@@ -6,8 +6,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -17,6 +19,7 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
@@ -27,6 +30,7 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPalette
 import java.io.File
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,6 +44,58 @@ import org.robolectric.annotation.GraphicsMode
 class SideRailLayoutTest {
     @get:Rule
     val composeTestRule = createComposeRule()
+
+    @Test
+    @Config(qualifiers = "w1024dp-h1366dp-xhdpi")
+    fun railLabelsUseTheFullSystemFontScale() {
+        composeTestRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                TandemTheme(
+                    ThemeMode.LIGHT,
+                    AccentChoice.ACTUAL_PURPLE,
+                    reduceMotion = true,
+                    interfaceMode = InterfaceMode.ADVANCED,
+                ) {
+                    SideNavigationRail(selected = AppRoute.ACTIVITY, selectTab = {})
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        val label =
+            composeTestRule
+                .onAllNodesWithText("Accounts", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .first()
+        assertEquals(2f, label.layoutInfo.density.fontScale)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp-xhdpi")
+    fun bottomNavigationLabelsUseTheFullSystemFontScale() {
+        composeTestRule.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 2f)) {
+                TandemTheme(
+                    ThemeMode.LIGHT,
+                    AccentChoice.ACTUAL_PURPLE,
+                    reduceMotion = true,
+                    interfaceMode = InterfaceMode.ADVANCED,
+                ) {
+                    BottomNavigation(selected = AppRoute.ACTIVITY, selectTab = {})
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        val label =
+            composeTestRule
+                .onAllNodesWithText("Activity", useUnmergedTree = true)
+                .fetchSemanticsNodes()
+                .first()
+        assertEquals(2f, label.layoutInfo.density.fontScale)
+    }
 
     @Test
     @Config(qualifiers = "w1024dp-h1366dp-xhdpi")

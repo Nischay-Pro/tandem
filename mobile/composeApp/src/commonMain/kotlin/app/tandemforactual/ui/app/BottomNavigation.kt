@@ -27,14 +27,12 @@ import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -43,7 +41,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
@@ -63,8 +60,6 @@ internal fun BottomNavigation(
     visible: Boolean = true,
 ) {
     val palette = tandemPalette
-    val density = LocalDensity.current
-    val labelDensity = navigationLabelDensity(density)
     val items =
         navigationTabs()
     val gap = TandemSpacing.xxSmall
@@ -111,7 +106,7 @@ internal fun BottomNavigation(
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
             items.forEach { (route, label) ->
-                BottomNavigationTab(route, label, route == selected, visible, tabShape, labelDensity, selectTab)
+                BottomNavigationTab(route, label, route == selected, visible, tabShape, selectTab)
             }
         }
     }
@@ -125,7 +120,6 @@ private fun RowScope.BottomNavigationTab(
     active: Boolean,
     visible: Boolean,
     tabShape: RoundedCornerShape,
-    labelDensity: Density,
     selectTab: (AppRoute) -> Unit,
 ) {
     val palette = tandemPalette
@@ -164,24 +158,22 @@ private fun RowScope.BottomNavigationTab(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
     ) {
         NavigationGlyph(route, tabColor, iconScale)
-        CompositionLocalProvider(LocalDensity provides labelDensity) {
-            BasicText(
-                label,
-                style =
-                    LocalTextStyle.current.merge(
-                        TextStyle(fontSize = TandemTypography.micro, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal),
-                    ),
-                color = { tabColor },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                autoSize =
-                    TextAutoSize.StepBased(
-                        minFontSize = TandemTypography.micro * NARROW_LABEL_SCALE,
-                        maxFontSize = TandemTypography.micro,
-                        stepSize = TandemTypography.micro * LABEL_STEP_SCALE,
-                    ),
-            )
-        }
+        BasicText(
+            label,
+            style =
+                LocalTextStyle.current.merge(
+                    TextStyle(fontSize = TandemTypography.micro, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal),
+                ),
+            color = { tabColor },
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            autoSize =
+                TextAutoSize.StepBased(
+                    minFontSize = TandemTypography.micro * NARROW_LABEL_SCALE,
+                    maxFontSize = TandemTypography.micro,
+                    stepSize = TandemTypography.micro * LABEL_STEP_SCALE,
+                ),
+        )
     }
 }
 

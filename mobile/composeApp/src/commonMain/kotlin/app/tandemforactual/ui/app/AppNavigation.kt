@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
@@ -146,9 +145,6 @@ internal fun HeaderMenuAction(
         )
     }
 }
-
-/** Navigation labels grow with the system font size up to 130%, so they still fit the tab bar and rail. */
-internal fun navigationLabelDensity(density: Density): Density = Density(density.density, density.fontScale.coerceAtMost(1.3f))
 
 @Composable
 internal fun navigationTabs(): List<Pair<AppRoute, String>> = navigationTabs(LocalInterfaceMode.current)

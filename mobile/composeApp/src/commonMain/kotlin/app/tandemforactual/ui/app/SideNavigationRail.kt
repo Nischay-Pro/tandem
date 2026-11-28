@@ -27,7 +27,6 @@ import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -76,9 +75,14 @@ internal fun SideNavigationRail(
 ) {
     val palette = tandemPalette
     val items = navigationTabs()
+    val railWidth =
+        maxOf(
+            TandemLayout.railWidth,
+            TandemLayout.railWidth * (LocalDensity.current.fontScale / RAIL_WIDTH_FONT_SCALE_BASE),
+        )
     BoxWithConstraints(
         modifier
-            .width(TandemLayout.railWidth)
+            .width(railWidth)
             .fillMaxHeight()
             .background(palette.surface),
     ) {
@@ -162,19 +166,19 @@ private fun RailItem(
         ) {
             glyph(tint, iconScale)
         }
-        CompositionLocalProvider(LocalDensity provides navigationLabelDensity(LocalDensity.current)) {
-            Text(
-                label,
-                color = tint,
-                fontSize = TandemTypography.micro,
-                fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        Text(
+            label,
+            color = tint,
+            fontSize = TandemTypography.micro,
+            fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            softWrap = false,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
+
+private const val RAIL_WIDTH_FONT_SCALE_BASE = 1.5f
 
 @Composable
 private fun WorkspaceLayoutItem(
