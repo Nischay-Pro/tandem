@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -7,6 +8,38 @@ struct TandemWidgets: WidgetBundle {
         LeftToSpendWidget()
         ReadyToAssignWidget()
         QuickAddWidget()
+        if #available(iOS 18.0, *) {
+            QuickAddControl()
+            ScanReceiptControl()
+        }
+    }
+}
+
+/// A Control Center, Lock Screen and Action button control that opens a new transaction.
+@available(iOS 18.0, *)
+struct QuickAddControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "app.tandemforactual.control.add-transaction") {
+            ControlWidgetButton(action: OpenURLIntent(WidgetSnapshotStore.addTransactionLink)) {
+                Label("Add transaction", systemImage: "plus")
+            }
+        }
+        .displayName("Add transaction")
+        .description("Opens a new transaction in Tandem.")
+    }
+}
+
+/// A control that opens a new transaction and the camera to read a receipt.
+@available(iOS 18.0, *)
+struct ScanReceiptControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "app.tandemforactual.control.scan-receipt") {
+            ControlWidgetButton(action: OpenURLIntent(WidgetSnapshotStore.scanReceiptLink)) {
+                Label("Scan receipt", systemImage: "doc.text.viewfinder")
+            }
+        }
+        .displayName("Scan receipt")
+        .description("Opens Tandem’s receipt scanner for a new transaction.")
     }
 }
 
