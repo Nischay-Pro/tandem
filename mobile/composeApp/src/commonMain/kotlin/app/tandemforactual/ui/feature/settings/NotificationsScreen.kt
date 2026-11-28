@@ -54,7 +54,10 @@ internal fun NotificationsScreen(
             onToggleNotificationPermission,
         )
         val askOnEnable: (Boolean) -> Unit = { on ->
-            if (on && notificationPermissionEnabled == false) onRequestNotificationPermission?.invoke()
+            val permissionUnknownOnIos = appIconBadgeSupported && notificationPermissionEnabled == null
+            if (on && (notificationPermissionEnabled == false || permissionUnknownOnIos)) {
+                onRequestNotificationPermission?.invoke()
+            }
         }
         SectionCard("Sync and safety") {
             ToggleRow("Sync reminders", "When background sync fails", state.syncReminders) {
