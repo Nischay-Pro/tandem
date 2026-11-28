@@ -93,7 +93,7 @@ internal fun SelectorScreen(
             items(ungroupedItems, key = { "choice-${it.id}" }) { item ->
                 ChoiceRow(
                     item.label,
-                    selected = selected.isNotBlank() && selected == if (live) item.id else item.label,
+                    selected = selected == if (live) item.id else item.label,
                     onClick = { onSelect(item) },
                 )
             }
@@ -112,7 +112,7 @@ internal fun SelectorScreen(
                 items(groupItems, key = { "${group.title}-${it.id}" }) { item ->
                     ChoiceRow(
                         item.label,
-                        selected = selected.isNotBlank() && selected == if (live) item.id else item.label,
+                        selected = selected == if (live) item.id else item.label,
                         onClick = { onSelect(item) },
                     )
                 }
