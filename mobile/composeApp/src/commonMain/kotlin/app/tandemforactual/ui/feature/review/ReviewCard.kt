@@ -219,9 +219,10 @@ private fun SwipeHint(
     val palette = tandemPalette
     val accept = progress > 0
     val tint = if (accept) palette.approve else palette.decline
+    val markContent = if (accept) palette.approveContent else palette.declineContent
     val decided = abs(progress) >= 1f
     val circle by animateColorAsState(if (decided) tint else palette.background.copy(alpha = 0.9f), label = "review-swipe-circle")
-    val mark by animateColorAsState(if (decided) Color.White else tint, label = "review-swipe-mark")
+    val mark by animateColorAsState(if (decided) markContent else tint, label = "review-swipe-mark")
     val shape = RoundedCornerShape(TandemShapes.capsule)
     Box(
         Modifier
