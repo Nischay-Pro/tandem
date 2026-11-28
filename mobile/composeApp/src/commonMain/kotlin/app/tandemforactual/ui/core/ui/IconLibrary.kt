@@ -45,6 +45,8 @@ internal val accountIconLibrary: List<IconChoice> =
 
 internal fun thesvgIconChoiceKey(slug: String): String = "$THESVG_ICON_PREFIX$slug"
 
+internal fun isTheSvgIconChoice(choice: String?): Boolean = choice?.startsWith(THESVG_ICON_PREFIX) == true
+
 /** Looks up a bundled TheSVG mark for an icon choice saved by its stable slug. */
 internal fun thesvgIconResourceForChoice(choice: String?): DrawableResource? {
     val slug = choice?.takeIf { it.startsWith(THESVG_ICON_PREFIX) }?.removePrefix(THESVG_ICON_PREFIX) ?: return null

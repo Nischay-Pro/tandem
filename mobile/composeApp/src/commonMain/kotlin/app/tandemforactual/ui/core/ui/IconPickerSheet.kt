@@ -95,9 +95,9 @@ internal fun IconPickerSheet(
     var query by rememberSaveable(title) { mutableStateOf("") }
     var thesvgChoices by remember(title) { mutableStateOf<List<IconChoice>?>(null) }
     val normalizedQuery = query.trim()
-    LaunchedEffect(visible) {
+    LaunchedEffect(visible, title) {
         if (!visible || thesvgChoices != null) return@LaunchedEffect
-        snapshotFlow { query.isNotBlank() }.first { it }
+        snapshotFlow { query.isNotBlank() || isTheSvgIconChoice(selectedKey) }.first { it }
         thesvgChoices =
             withContext(Dispatchers.Default) {
                 runCatching {
@@ -129,9 +129,14 @@ internal fun IconPickerSheet(
                 Text("Searching TheSVG icons…", color = tandemPalette.muted, fontSize = TandemTypography.label)
             }
             val shown =
-                remember(choices, normalizedQuery, thesvgChoices) {
+                remember(choices, normalizedQuery, selectedKey, thesvgChoices) {
                     val automatic = IconChoice("", "Automatic", automaticIcon)
-                    val merchantChoices = if (normalizedQuery.isEmpty()) emptyList() else thesvgChoices.orEmpty()
+                    val merchantChoices =
+                        if (normalizedQuery.isEmpty()) {
+                            listOfNotNull(thesvgChoices?.firstOrNull { it.key == selectedKey })
+                        } else {
+                            thesvgChoices.orEmpty()
+                        }
                     filterIconChoices(listOf(automatic) + choices + merchantChoices, normalizedQuery)
                 }
             if (shown.isEmpty() && (thesvgChoices != null || normalizedQuery.isEmpty())) {
