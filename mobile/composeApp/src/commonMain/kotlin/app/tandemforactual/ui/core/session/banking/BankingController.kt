@@ -33,6 +33,14 @@ import app.tandemforactual.ui.core.session.banking.BankingController
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
+/** A server value that should only be shown while its budget is selected. */
+internal data class BudgetScopedValue<T>(
+    val budgetId: String,
+    val value: T,
+) {
+    fun forBudget(selectedBudgetId: String): T? = value.takeIf { budgetId == selectedBudgetId }
+}
+
 /** Bank links for the open budget: providers, browser sign-in, linking and bank sync through the Actual server. */
 internal class BankingController(
     private val apiClient: TandemApiClient,
@@ -87,17 +95,21 @@ internal class BankingController(
         return BrowserLinkStatus.Failed("timeout")
     }
 
-    /** Bank links for the open budget, with when each last synced and whether its last sync failed. */
-    var bankLinks by mutableStateOf<List<LinkedAccount>>(emptyList())
+    /** Bank links for the last budget loaded, with when each last synced and whether its last sync failed. */
+    private var bankLinksState by mutableStateOf<BudgetScopedValue<List<LinkedAccount>>?>(null)
 
     /** Actual's Automatic syncing interval for the open budget in minutes, 0 when off, null until loaded. */
-    var syncIntervalMinutes by mutableStateOf<Int?>(null)
+    private var syncIntervalState by mutableStateOf<BudgetScopedValue<Int>?>(null)
+
+    fun linkedAccountsForBudget(budgetId: String): List<LinkedAccount> = bankLinksState?.forBudget(budgetId).orEmpty()
+
+    fun syncIntervalMinutesForBudget(budgetId: String): Int? = syncIntervalState?.forBudget(budgetId)
 
     suspend fun loadSyncInterval(
         budgetId: String,
         encryptionPassword: String?,
     ) {
-        syncIntervalMinutes = apiClient.budgetBankSyncInterval(budgetId, encryptionPassword)
+        syncIntervalState = BudgetScopedValue(budgetId, apiClient.budgetBankSyncInterval(budgetId, encryptionPassword))
     }
 
     suspend fun setSyncInterval(
@@ -123,7 +135,8 @@ internal class BankingController(
     suspend fun loadLinkedAccounts(
         budgetId: String,
         encryptionPassword: String?,
-    ): List<LinkedAccount> = apiClient.budgetLinkedAccounts(budgetId, encryptionPassword).also { bankLinks = it }
+    ): List<LinkedAccount> =
+        apiClient.budgetLinkedAccounts(budgetId, encryptionPassword).also { bankLinksState = BudgetScopedValue(budgetId, it) }
 
     suspend fun linkBankAccount(
         budgetId: String,

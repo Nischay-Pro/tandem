@@ -59,7 +59,7 @@ internal fun BankConnectionsScreen(
 ) {
     val scope = rememberCoroutineScope()
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-    val linked = mobileSession.banking.bankLinks
+    val linked = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId)
     val ui = remember { BankConnectionsState() }
     LaunchedEffect(state.selectedBudgetId, ui.reload) {
         runCatching { mobileSession.banking.loadLinkedAccounts(state.selectedBudgetId, password) }
@@ -72,7 +72,10 @@ internal fun BankConnectionsScreen(
             "Your Actual server keeps the bank credentials. Link accounts here, then sync them from the device.",
         )
         LinkedAccountsSection(state, mobileSession, linked, onManage = { ui.managing = it }, onSync = actions::syncLinkedAccounts)
-        BankSyncScheduleCard(mobileSession.banking.syncIntervalMinutes, enabled = !state.readOnlyMode) { minutes ->
+        BankSyncScheduleCard(
+            mobileSession.banking.syncIntervalMinutesForBudget(state.selectedBudgetId),
+            enabled = !state.readOnlyMode,
+        ) { minutes ->
             scope.launch { mobileSession.banking.setSyncInterval(state.selectedBudgetId, minutes, password) }
         }
         ui.relinkFor?.let { target ->

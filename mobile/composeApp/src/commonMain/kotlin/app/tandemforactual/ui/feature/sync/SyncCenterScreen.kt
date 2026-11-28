@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.BudgetSyncOverview
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -67,8 +68,9 @@ internal fun SyncCenterScreen(
     val attentionCount = work.attentionCount
     val scope = rememberCoroutineScope()
     val vault = LocalEncryptedBudgetVault.current
+    val bankLinks = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId)
     val retryable =
-        work.transactionsNeedingReview.count { it.status == "uncertain" } + mobileSession.banking.bankLinks.count { it.failure != null } +
+        work.transactionsNeedingReview.count { it.status == "uncertain" } + bankLinks.count { it.failure != null } +
             (if (mobileSession.planning.syncStatus.retryable) 1 else 0)
     val conflictCount = work.transactionsNeedingReview.count { it.status == "conflict" }
     var retrying by remember { mutableStateOf(false) }
@@ -108,7 +110,7 @@ internal fun SyncCenterScreen(
                 )
             }
         }
-        syncCenterDetailItems(budgetOverview, mobileSession, navigation, state) { confirmingDownload = true }
+        syncCenterDetailItems(budgetOverview, bankLinks, mobileSession, navigation, state) { confirmingDownload = true }
     }
     if (confirmingDownload) {
         val password = state.encryptedPassword
@@ -126,6 +128,7 @@ internal fun SyncCenterScreen(
 /** Budgets, bank links, services, device history, starting over and the bottom spacer below the sync actions. */
 private fun LazyListScope.syncCenterDetailItems(
     budgetOverview: List<BudgetSyncOverview>,
+    bankLinks: List<LinkedAccount>,
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     state: AppState,
@@ -136,9 +139,9 @@ private fun LazyListScope.syncCenterDetailItems(
             SyncCenterBudgets(budgetOverview, mobileSession) { navigation.open(AppRoute.SWITCH_BUDGET) }
         }
     }
-    if (mobileSession.banking.bankLinks.isNotEmpty()) {
+    if (bankLinks.isNotEmpty()) {
         item(key = "sync-center-bank-links") {
-            SyncCenterBankLinks(mobileSession) { navigation.open(AppRoute.BANK_CONNECTIONS) }
+            SyncCenterBankLinks(bankLinks, mobileSession) { navigation.open(AppRoute.BANK_CONNECTIONS) }
         }
     }
     item(key = "sync-center-services") {

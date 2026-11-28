@@ -260,7 +260,7 @@ private fun LazyListScope.accountGroupItems(
         val movableAccountIds = group.accounts.map(AccountListItemUi::id)
         group.accounts.forEach { account ->
             item(key = "account:${account.id}") {
-                val link = mobileSession.banking.bankLinks.firstOrNull { it.id == account.id }
+                val link = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId).firstOrNull { it.id == account.id }
                 AccountListCard(
                     account = account,
                     movableAccountIds = movableAccountIds,

@@ -59,8 +59,9 @@ internal fun SessionQueueEffects(
         mobileSession.scheduleOpenIdProofExpiry()
     }
     SideEffect { mobileSession.setReadOnlyMode(state.readOnlyMode) }
-    LaunchedEffect(mobileSession.banking.bankLinks) {
-        val links = mobileSession.banking.bankLinks.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
+    val bankLinks = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId)
+    LaunchedEffect(state.selectedBudgetId, bankLinks) {
+        val links = bankLinks.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect
         val store = appPreferencesStore ?: return@LaunchedEffect
         val post = env.postLocalAlert ?: return@LaunchedEffect
         val failing = links.filter { it.failure != null }.map { it.name }
