@@ -44,6 +44,7 @@ class ActualBudgetReader(
         groups.forEach { records += record("category-group", withNote(it.external(), notes[it.id])) }
         categories.forEach { records += record("category", withNote(it.external(), notes[it.id])) }
         readPayees(records)
+        readDashboards(records)
         val rules = rules()
         refreshScheduleJsonPaths(rules)
         scheduleRows().forEach { records += record("schedule", it) }
@@ -132,6 +133,31 @@ class ActualBudgetReader(
                 )
             (it["sort_order"] as? Number)?.let { order -> fields["sort_order"] = jsonNumber(order) }
             records += record("account", withNote(fields, notes[ActualNoteIds.account(it["id"] as String)]))
+        }
+    }
+
+    /** Dashboard pages and their cards, as Actual's reports page lays them out; budgets from before dashboards have none. */
+    private fun readDashboards(records: MutableList<ActualRecord>) {
+        val tables = db.query("SELECT name FROM sqlite_master WHERE type = 'table'").mapTo(HashSet()) { it["name"] }
+        if ("dashboard" !in tables || "dashboard_pages" !in tables) return
+        db.query("SELECT id, name FROM dashboard_pages WHERE tombstone = 0 ORDER BY name, id").forEach {
+            records += record("dashboard-page", obj("id" to jsonString(it["id"]), "name" to jsonString(it["name"])))
+        }
+        db.query("SELECT * FROM dashboard WHERE tombstone = 0 ORDER BY y, x, id").forEach {
+            records +=
+                record(
+                    "dashboard-card",
+                    obj(
+                        "id" to jsonString(it["id"]),
+                        "page" to jsonString(it["dashboard_page_id"]),
+                        "type" to jsonString(it["type"]),
+                        "x" to jsonNumber(it["x"]),
+                        "y" to jsonNumber(it["y"]),
+                        "width" to jsonNumber(it["width"]),
+                        "height" to jsonNumber(it["height"]),
+                        "meta" to jsonString(it["meta"]),
+                    ),
+                )
         }
     }
 
