@@ -59,6 +59,7 @@ enum WidgetSnapshotStore {
     static let appGroup = "group.app.tandemforactual.ios"
     static let fileName = "widget-summary.json"
     static let addTransactionLink = URL(string: "app.tandemforactual://open/add-transaction")!
+    static let scanReceiptLink = URL(string: "app.tandemforactual://open/scan-receipt")!
 
     static func fileURL(fileManager: FileManager = .default) -> URL? {
         fileManager.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?.appendingPathComponent(fileName)
