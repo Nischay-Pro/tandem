@@ -68,7 +68,13 @@ private fun storedGroupItems(
 ): List<SelectorItem> =
     records.mapNotNull { record ->
         val body = record.recordBody() ?: return@mapNotNull null
-        if ((body.booleanValue("is_income") ?: false) != income || body.booleanValue("hidden") == true) return@mapNotNull null
+        if (
+            (body.booleanValue("is_income") ?: false) != income ||
+            body.booleanValue("hidden") == true ||
+            body.booleanValue("deleted") == true
+        ) {
+            return@mapNotNull null
+        }
         record.recordName()?.let { SelectorItem(record.recordId, it) }
     }
 
