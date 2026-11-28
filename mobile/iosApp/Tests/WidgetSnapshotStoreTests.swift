@@ -58,6 +58,20 @@ final class WidgetSnapshotStoreTests: XCTestCase {
         XCTAssertNil(older.spending)
     }
 
+    func testChosenAccountsKeepTheirOrderAndClosedOnesDrop() throws {
+        let summary = """
+        {"version":1,"month":"2026-11","state":"ready","categories":[],
+        "accounts":[{"id":"checking","name":"Checking","balance":"$10.00","negative":false},
+        {"id":"card","name":"Card","balance":"-$7.00","negative":true}]}
+        """
+        XCTAssertTrue(WidgetSnapshotStore.save(summary, to: fileURL))
+        let snapshot = try XCTUnwrap(WidgetSnapshotStore.load(from: fileURL))
+        XCTAssertEqual(snapshot.accounts(withIds: ["card", "closed", "checking", "card"]).map(\.id), ["card", "checking"])
+        XCTAssertEqual(snapshot.accounts(withIds: ["card"]).first?.negative, true)
+        XCTAssertTrue(WidgetSnapshotStore.save(ready, to: fileURL))
+        XCTAssertEqual(try XCTUnwrap(WidgetSnapshotStore.load(from: fileURL)).accounts(withIds: ["card"]), [])
+    }
+
     func testOnlyValidSummariesAreSaved() {
         XCTAssertFalse(WidgetSnapshotStore.save("not json", to: fileURL))
         XCTAssertFalse(WidgetSnapshotStore.save(#"{"version":2,"month":"2026-11","state":"none"}"#, to: fileURL))
