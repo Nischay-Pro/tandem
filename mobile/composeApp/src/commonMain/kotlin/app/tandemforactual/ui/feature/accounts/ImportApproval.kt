@@ -13,6 +13,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.store.IMPORT_REVIEW_OFF
+import app.tandemforactual.data.store.importReviewKey
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
@@ -35,14 +37,9 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.launch
 
-internal fun importReviewKey(
-    budgetId: String,
-    accountId: String,
-): String = "internal:import-review:$budgetId:$accountId"
-
 /** The imported transactions already let into the register, or null when the account doesn't hold imports for review. */
 internal fun decodeSettledImports(stored: String?): Set<String>? =
-    stored?.takeIf { it != REVIEW_OFF }?.let { text -> text.split(',').filter { it.isNotBlank() }.toSet() }
+    stored?.takeIf { it != IMPORT_REVIEW_OFF }?.let { text -> text.split(',').filter { it.isNotBlank() }.toSet() }
 
 internal fun encodeSettledImports(ids: Set<String>): String = ids.sorted().joinToString(",")
 
@@ -81,7 +78,7 @@ internal fun rememberImportReview(
     fun save(next: Set<String>?) {
         settled = next
         if (key == null) return
-        scope.launch { mobileSession.preferencesStore?.putValue(key, next?.let(::encodeSettledImports) ?: REVIEW_OFF) }
+        scope.launch { mobileSession.preferencesStore?.putValue(key, next?.let(::encodeSettledImports) ?: IMPORT_REVIEW_OFF) }
     }
     val current = settled?.takeIf { key != null }
     return ImportReview(
@@ -146,5 +143,3 @@ internal fun ImportApprovalCard(
         }
     }
 }
-
-internal const val REVIEW_OFF = "off"

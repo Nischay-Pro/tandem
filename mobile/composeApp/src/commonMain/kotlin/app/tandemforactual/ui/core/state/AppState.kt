@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.platform.APP_ICON_BADGE_PREFERENCE
 import app.tandemforactual.ui.core.platform.PickedStatementFile
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySortOrder
@@ -245,6 +246,9 @@ internal class AppState {
     var rejectedEditAlerts by mutableStateOf(false)
     var overspendingAlerts by mutableStateOf(false)
     var uncategorizedAlerts by mutableStateOf(false)
+
+    /** Whether the app icon counts transactions that need a category or approval, where the platform can. */
+    var appIconBadge by mutableStateOf(false)
     var bankSyncAlerts by mutableStateOf(false)
     var upcomingBillAlerts by mutableStateOf(false)
     var cardDueAlerts by mutableStateOf(false)
@@ -387,6 +391,7 @@ internal class AppState {
                 "rejectedEditAlerts" to rejectedEditAlerts.toString(),
                 "overspendingAlerts" to overspendingAlerts.toString(),
                 "uncategorizedAlerts" to uncategorizedAlerts.toString(),
+                APP_ICON_BADGE_PREFERENCE to appIconBadge.toString(),
                 "bankSyncAlerts" to bankSyncAlerts.toString(),
                 "upcomingBillAlerts" to upcomingBillAlerts.toString(),
                 "cardDueAlerts" to cardDueAlerts.toString(),
@@ -490,6 +495,7 @@ internal class AppState {
             saved["rejectedEditAlerts"]?.toBooleanStrictOrNull() ?: legacyNotifications ?: rejectedEditAlerts
         overspendingAlerts = saved["overspendingAlerts"]?.toBooleanStrictOrNull() ?: overspendingAlerts
         uncategorizedAlerts = saved["uncategorizedAlerts"]?.toBooleanStrictOrNull() ?: uncategorizedAlerts
+        appIconBadge = saved[APP_ICON_BADGE_PREFERENCE]?.toBooleanStrictOrNull() ?: appIconBadge
         bankSyncAlerts = saved["bankSyncAlerts"]?.toBooleanStrictOrNull() ?: bankSyncAlerts
         upcomingBillAlerts = saved["upcomingBillAlerts"]?.toBooleanStrictOrNull() ?: upcomingBillAlerts
         cardDueAlerts = saved["cardDueAlerts"]?.toBooleanStrictOrNull() ?: cardDueAlerts

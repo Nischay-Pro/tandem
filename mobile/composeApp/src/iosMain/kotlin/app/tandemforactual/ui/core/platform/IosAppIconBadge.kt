@@ -1,0 +1,34 @@
+package app.tandemforactual.ui.core.platform
+
+import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.attentionCount
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import platform.UserNotifications.UNUserNotificationCenter
+
+private val badgeScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+/** How many transactions in the open budget want attention; none while the badge is off, app lock is on or it's encrypted. */
+internal suspend fun appIconBadgeCount(database: TandemDatabase): Int {
+    val preferences = AppPreferencesStore(database).read()
+    val on = preferences[APP_ICON_BADGE_PREFERENCE] == "true"
+    val closed = preferences["biometricLockEnabled"] == "true" || preferences["selectedBudgetEncrypted"] == "true"
+    if (!on || closed) return 0
+    val budgetId = preferences["selectedBudgetId"]?.takeIf(String::isNotBlank) ?: return 0
+    return attentionCount(LocalBudgetRepository(database) { 0L }, preferences, budgetId)
+}
+
+/** Sets the app icon's count from this device's copy of the open budget, after a sync or when Tandem leaves the screen. */
+internal suspend fun updateIosAppIconBadge() {
+    val count = runCatching { appIconBadgeCount(iosTandemDatabase) }.getOrDefault(0)
+    UNUserNotificationCenter.currentNotificationCenter().setBadgeCount(count.toLong(), withCompletionHandler = null)
+}
+
+/** [updateIosAppIconBadge] for Swift, which doesn't wait for it. */
+fun refreshIosAppIconBadge() {
+    badgeScope.launch { updateIosAppIconBadge() }
+}

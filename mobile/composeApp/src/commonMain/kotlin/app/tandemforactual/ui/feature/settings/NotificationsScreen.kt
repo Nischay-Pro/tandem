@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.store.QuietHours
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.platform.appIconBadgeSupported
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -163,6 +164,13 @@ private fun MoneyAlertsSection(
         ToggleRow("New transactions to categorize", "When new transactions come in without a category", state.uncategorizedAlerts) {
             state.uncategorizedAlerts = it
             askOnEnable(it)
+        }
+        if (appIconBadgeSupported) {
+            DividerLine()
+            ToggleRow("Count on the app icon", "How many transactions need a category or approval", state.appIconBadge) {
+                state.appIconBadge = it
+                askOnEnable(it)
+            }
         }
         DividerLine()
         ToggleRow(
