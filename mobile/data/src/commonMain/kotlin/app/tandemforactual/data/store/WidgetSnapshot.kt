@@ -5,6 +5,7 @@ import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * The summary Tandem leaves for widgets that run outside the app, as JSON with amounts already formatted: this month's
@@ -32,8 +33,55 @@ suspend fun widgetSnapshotJson(
             },
         )
         budget?.let { put("budgetName", it.name) }
-        if (summary != null) putAmounts(summary, categories, format)
+        if (summary != null) {
+            putAmounts(summary, categories, format)
+            putExtras(repository, preferences, todayIso, format)
+        }
     }.toString()
+}
+
+/** Net worth, bills due soon and this month's spending, for the widgets that show them. */
+private suspend fun JsonObjectBuilder.putExtras(
+    repository: LocalBudgetRepository,
+    preferences: Map<String, String>,
+    todayIso: String,
+    format: (Long, BudgetDisplaySettings?) -> String,
+) {
+    netWorthWidgetSummary(repository, preferences)?.let { worth ->
+        val total = worth.netWorthMinor ?: 0L
+        putJsonObject("netWorth") {
+            put("total", format(total, worth.displaySettings))
+            put("negative", total < 0)
+            put("assets", format(worth.assetsMinor ?: 0L, worth.displaySettings))
+            put("debts", format(worth.debtsMinor ?: 0L, worth.displaySettings))
+        }
+    }
+    val bills = upcomingBillsWidgetSummary(repository, preferences, todayIso)
+    putJsonArray("bills") {
+        bills?.bills.orEmpty().forEach { bill ->
+            addJsonObject {
+                put("id", bill.key)
+                put("name", bill.name)
+                put("date", bill.date)
+                bill.amountMinor?.let { put("amount", format(kotlin.math.abs(it), bills?.displaySettings)) }
+            }
+        }
+    }
+    monthlySpendingWidgetSummary(repository, preferences, todayIso)?.let { spending ->
+        val settings = spending.displaySettings
+        putJsonObject("spending") {
+            spending.spentMinor?.let { put("spent", format(it, settings)) }
+            put("compared", spendingComparisonText(spending.spentMinor, spending.lastMonthSpentMinor) { format(it, settings) })
+            putJsonArray("top") {
+                spending.topCategories.forEach { category ->
+                    addJsonObject {
+                        put("name", category.name)
+                        put("amount", format(category.spentMinor, settings))
+                    }
+                }
+            }
+        }
+    }
 }
 
 /** A category's balance as widgets show it: overspending says "over" so it never relies on colour alone. */

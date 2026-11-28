@@ -44,6 +44,17 @@ fun topSpendingCategories(budgetMonthJson: String): List<SpendingCategory> {
         .take(MONTHLY_SPENDING_TOP_CATEGORIES)
 }
 
+/** "$90.00 less than last month", or just "Spent this month" when there's nothing to compare with. */
+fun spendingComparisonText(
+    spentMinor: Long?,
+    lastMonthMinor: Long?,
+    format: (Long) -> String,
+): String {
+    if (spentMinor == null || lastMonthMinor == null || spentMinor == lastMonthMinor) return "Spent this month"
+    val difference = format(kotlin.math.abs(spentMinor - lastMonthMinor))
+    return if (spentMinor > lastMonthMinor) "$difference more than last month" else "$difference less than last month"
+}
+
 /** Null when no budget is open; amounts and names stay hidden while app lock, privacy mode or encryption protects the budget. */
 suspend fun monthlySpendingWidgetSummary(
     repository: LocalBudgetRepository,
