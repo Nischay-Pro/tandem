@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -43,6 +44,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
+import app.tandemforactual.ui.design.icons.LogoPainter
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.inputs.pointerHighlight
@@ -59,6 +61,7 @@ import com.composables.icons.lucide.CircleDot
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.WalletCards
+import org.jetbrains.compose.resources.DrawableResource
 
 @Composable
 internal fun ListRow(
@@ -128,28 +131,14 @@ private fun ListRowLeadingTile(
     titleColor: Color,
 ) {
     val palette = tandemPalette
-    val logos = LocalRowLogos.current
-    val merchantResource =
-        when (leading) {
-            is RowLeading.Merchant -> leading.resource
-            is RowLeading.Payee -> leading.name?.takeIf(String::isNotBlank)?.let { logos?.payee?.invoke(it) }
-            is RowLeading.Account -> leading.name?.takeIf(String::isNotBlank)?.let { logos?.account?.invoke(it) }
-            else -> null
-        }
-    val bankIcon = (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)?.let { logos?.bankIcon?.invoke(it) }
-    val photo = (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)?.let { logos?.photo?.invoke(it) }
-    val chosen = (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)?.let { logos?.chosenIcon?.invoke(it) }
-    val chosenArtworkResource =
-        (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)?.let { logos?.chosenArtwork?.invoke(it) }
-    val chosenArtwork = rememberMerchantArtwork(chosenArtworkResource)
-    val artwork = rememberMerchantArtwork(merchantResource)
+    val artwork = rememberLeadingArtwork(leading, LocalRowLogos.current)
     val resolvedPainter =
         when {
-            chosen != null -> null
-            chosenArtworkResource != null -> chosenArtwork
-            else -> bankIcon ?: artwork
+            artwork.chosen != null -> null
+            artwork.chosenArtworkResource != null -> artwork.chosenArtwork
+            else -> artwork.bankIcon ?: artwork.merchantArtwork
         }
-    val resolvedVector = if (chosenArtwork != null) null else leadingVector(leading, title, chosen)
+    val resolvedVector = if (artwork.chosenArtwork != null) null else leadingVector(leading, title, artwork.chosen)
     val tint = (leading as? RowLeading.Icon)?.tint?.takeUnless { options.muted }
     Box {
         Box(
@@ -165,8 +154,8 @@ private fun ListRowLeadingTile(
             contentAlignment = Alignment.Center,
         ) {
             when {
-                photo != null -> {
-                    AccountPhotoFill(photo)
+                artwork.photo != null -> {
+                    AccountPhotoFill(artwork.photo)
                 }
 
                 resolvedPainter != null -> {
@@ -207,6 +196,39 @@ private fun ListRowLeadingTile(
         }
         options.badge?.let { RowBadgeMark(it) }
     }
+}
+
+private data class LeadingArtwork(
+    val bankIcon: LogoPainter?,
+    val photo: ImageBitmap?,
+    val chosen: ImageVector?,
+    val chosenArtworkResource: DrawableResource?,
+    val chosenArtwork: LogoPainter?,
+    val merchantArtwork: LogoPainter?,
+)
+
+@Composable
+private fun rememberLeadingArtwork(
+    leading: RowLeading,
+    logos: RowLogos?,
+): LeadingArtwork {
+    val accountName = (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)
+    val merchantResource =
+        when (leading) {
+            is RowLeading.Merchant -> leading.resource
+            is RowLeading.Payee -> leading.name?.takeIf(String::isNotBlank)?.let { logos?.payee?.invoke(it) }
+            is RowLeading.Account -> accountName?.let { logos?.account?.invoke(it) }
+            else -> null
+        }
+    val chosenArtworkResource = accountName?.let { logos?.chosenArtwork?.invoke(it) }
+    return LeadingArtwork(
+        bankIcon = accountName?.let { logos?.bankIcon?.invoke(it) },
+        photo = accountName?.let { logos?.photo?.invoke(it) },
+        chosen = accountName?.let { logos?.chosenIcon?.invoke(it) },
+        chosenArtworkResource = chosenArtworkResource,
+        chosenArtwork = rememberMerchantArtwork(chosenArtworkResource),
+        merchantArtwork = rememberMerchantArtwork(merchantResource),
+    )
 }
 
 /** The symbol a row's leading tile falls back to when it has no logo or photo, or null for none. */
