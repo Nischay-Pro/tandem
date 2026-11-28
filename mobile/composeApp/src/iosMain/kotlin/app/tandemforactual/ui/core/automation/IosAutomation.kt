@@ -135,6 +135,23 @@ object IosAutomation {
         }
     }
 
+    /**
+     * The names Spotlight may index: only while reads are allowed and neither app lock nor Hide budget amounts is on, and
+     * never an encrypted budget's.
+     */
+    fun spotlightRecords(completion: (AutomationRecords) -> Unit) {
+        scope.launch {
+            val records =
+                runCatching {
+                    val preferences = AppPreferencesStore(iosTandemDatabase).read()
+                    val hidden = preferences["biometricLockEnabled"] == "true" || preferences["privacyModeEnabled"] == "true"
+                    val target = automationNamesTarget(preferences).takeIf { AutomationAccess.readsAllowed(preferences) && !hidden }
+                    target?.let { automationRecords(iosTandemDatabase, it.budgetId) }
+                }.getOrNull()
+            completion(records ?: AutomationRecords(emptyList(), emptyList()))
+        }
+    }
+
     /** Accounts and categories to offer; empty while both opt-ins are off or an encrypted budget may not be read locked. */
     fun records(completion: (AutomationRecords) -> Unit) {
         scope.launch {

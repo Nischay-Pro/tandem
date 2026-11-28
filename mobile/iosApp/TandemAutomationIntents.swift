@@ -1,5 +1,6 @@
 import AppIntents
 import ComposeApp
+import CoreSpotlight
 import Foundation
 import SwiftUI
 import UserNotifications
@@ -399,6 +400,12 @@ enum TandemAutomation {
         }
     }
 
+    static func spotlightRecords() async -> AutomationRecords {
+        await withCheckedContinuation { continuation in
+            IosAutomation.shared.spotlightRecords { continuation.resume(returning: $0) }
+        }
+    }
+
     static func records() async -> AutomationRecords {
         await withCheckedContinuation { continuation in
             IosAutomation.shared.records { continuation.resume(returning: $0) }
@@ -501,3 +508,25 @@ struct AutomationUndoInfo: Equatable {
         return AutomationUndoInfo(budgetId: budgetId, transactionId: transactionId)
     }
 }
+
+/// Keeps Spotlight's copy of the open budget's account and category names in step with what Shortcuts may read, so
+/// searching a category offers its left to spend. An encrypted budget's names are never indexed.
+enum SpotlightEntities {
+    static func refresh() {
+        guard #available(iOS 18, *) else { return }
+        Task {
+            let records = await TandemAutomation.spotlightRecords()
+            let index = CSSearchableIndex.default()
+            try? await index.deleteAppEntities(ofType: AccountEntity.self)
+            try? await index.deleteAppEntities(ofType: CategoryEntity.self)
+            try? await index.indexAppEntities(records.accounts.map { AccountEntity(id: $0.id, name: $0.name) })
+            try? await index.indexAppEntities(records.categories.map { CategoryEntity(id: $0.id, name: $0.name) })
+        }
+    }
+}
+
+@available(iOS 18, *)
+extension AccountEntity: IndexedEntity {}
+
+@available(iOS 18, *)
+extension CategoryEntity: IndexedEntity {}

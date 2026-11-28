@@ -191,6 +191,7 @@ private final class TandemSceneDelegate: NSObject, UIWindowSceneDelegate {
 enum WidgetRefresh {
     static func refresh(then done: @escaping () -> Void = {}) {
         PhoneWatchSession.shared.refreshSummary()
+        SpotlightEntities.refresh()
         IosAppIconBadgeKt.refreshIosAppIconBadge()
         IosWidgetSnapshotKt.readIosWidgetSnapshot { json in
             if let json, WidgetSnapshotStore.save(json, to: WidgetSnapshotStore.fileURL()) {
