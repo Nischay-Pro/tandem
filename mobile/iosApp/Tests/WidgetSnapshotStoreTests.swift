@@ -41,7 +41,8 @@ final class WidgetSnapshotStoreTests: XCTestCase {
         let full = """
         {"version":1,"month":"2026-11","state":"ready","categories":[],
         "netWorth":{"total":"-$7.00","negative":true,"assets":"$0.00","debts":"$7.00"},
-        "bills":[{"id":"rent@2026-11-28","name":"Rent","date":"2026-11-28","amount":"$300.00"},{"id":"gym@2026-11-30","name":"Gym","date":"2026-11-30"}],
+        "bills":[{"id":"rent@2026-11-28","name":"Rent","date":"2026-11-28","amount":"$300.00"},
+        {"id":"gym@2026-11-30","name":"Gym","date":"2026-11-30"}],
         "spending":{"spent":"$15.00","compared":"$5.00 more than last month","top":[{"name":"Food","amount":"$15.00"}]}}
         """
         XCTAssertTrue(WidgetSnapshotStore.save(full, to: fileURL))
