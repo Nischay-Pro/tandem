@@ -59,7 +59,7 @@ internal fun SimpleFinSetupSheet(
                     "Save token",
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
-                    enabled = token.isNotBlank() && !saving,
+                    enabled = token.isNotBlank() && !saving && setup?.checkingServerAccess != true,
                     loading = saving,
                 ) { onSave(token, target) }
             },
@@ -71,7 +71,23 @@ internal fun SimpleFinSetupSheet(
                 fontSize = TandemTypography.compactBody,
             )
             TextFieldCard("Setup token", token, { token = it }, TextFieldOptions(placeholder = "Paste token", isSecret = true))
-            CredentialScopeChoice(setup?.allowServer == true, target) { scope = it }
+            when {
+                setup?.checkingServerAccess == true -> {
+                    Text("Checking server access…", color = palette.muted, fontSize = TandemTypography.caption)
+                }
+
+                setup?.serverAccessCheckFailed == true -> {
+                    Text(
+                        "Couldn’t check your server access. You can still save a token for this budget.",
+                        color = palette.muted,
+                        fontSize = TandemTypography.caption,
+                    )
+                }
+
+                else -> {
+                    CredentialScopeChoice(setup?.allowServer == true, target) { scope = it }
+                }
+            }
             AnimatedVisibility(
                 setup?.error != null,
                 enter = tandemRevealEnter(tandemReduceMotion),
