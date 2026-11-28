@@ -30,6 +30,10 @@ class IosLockedReadsTest {
             IosAutomation.records { records.complete(it) }
             assertTrue(records.await().accounts.isEmpty())
             assertTrue(records.await().categories.isEmpty())
+
+            val cleared = CompletableDeferred<IosAutomationFailure?>()
+            IosAutomation.markCleared("synced") { _, error -> cleared.complete(error) }
+            assertEquals(AutomationErrorCode.BUDGET_LOCKED, cleared.await()?.code)
             AppPreferencesStore(iosTandemDatabase).save(emptyMap())
         }
 }

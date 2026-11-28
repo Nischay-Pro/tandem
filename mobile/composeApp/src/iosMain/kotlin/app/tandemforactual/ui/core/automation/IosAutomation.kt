@@ -109,6 +109,21 @@ object IosAutomation {
         IosAutomationAdded(target.budgetId, added.transactionId, added.summary, added.repeated, added.sealed)
     }
 
+    /** Marks [transactionId] cleared, answering with what to say; an encrypted budget's are left for Tandem. */
+    fun markCleared(
+        transactionId: String,
+        completion: (String?, IosAutomationFailure?) -> Unit,
+    ) = answer(completion) {
+        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.WRITE)
+        if (target.encrypted) throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, LOCKED)
+        val now = Clock.System.now().toEpochMilliseconds()
+        if (markAutomatedTransactionCleared(iosTandemDatabase, target.budgetId, transactionId, now)) {
+            "Marked cleared. It syncs to Actual next."
+        } else {
+            "It’s already cleared."
+        }
+    }
+
     /** This month's left to spend from this device's copy, for [categoryId] or the whole budget. */
     fun leftToSpend(
         categoryId: String?,

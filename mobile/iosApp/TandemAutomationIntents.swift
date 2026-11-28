@@ -132,6 +132,29 @@ struct TransferMoneyIntent: AppIntent {
 }
 
 /// Reads a category's left to spend from this device's copy of the budget.
+/// Marks a transaction cleared, such as one Log transaction returned earlier in the same shortcut.
+struct MarkClearedIntent: AppIntent {
+    static let title: LocalizedStringResource = "Mark transaction cleared"
+    static let description: IntentDescription? = IntentDescription(
+        "Marks a transaction cleared, such as the result of Log transaction. Needs Allow automation apps to add transactions on."
+    )
+
+    @Parameter(title: "Transaction ID")
+    var transactionId: String
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Mark \(\.$transactionId) cleared")
+    }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let id = transactionId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !id.isEmpty else { throw TandemIntentError(message: "Give it the ID of a transaction.") }
+        let message = try await TandemAutomation.markCleared(transactionId: id)
+        IosBackgroundSyncScheduler.shared.requestAfterAutomation()
+        return .result(dialog: "\(message)")
+    }
+}
+
 struct LeftToSpendIntent: AppIntent {
     static let title: LocalizedStringResource = "Left to spend"
     static let description: IntentDescription? = IntentDescription(
@@ -380,6 +403,14 @@ enum TandemAutomation {
                 externalId: externalId
             ) { added, failure in
                 TandemAutomation.resume(continuation, with: added, failure)
+            }
+        }
+    }
+
+    static func markCleared(transactionId: String) async throws -> String {
+        try await withCheckedThrowingContinuation { continuation in
+            IosAutomation.shared.markCleared(transactionId: transactionId) { message, failure in
+                TandemAutomation.resume(continuation, with: message, failure)
             }
         }
     }

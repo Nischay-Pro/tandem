@@ -1,0 +1,74 @@
+package app.tandemforactual.ui.core.automation
+
+import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.LocalWriteAction
+import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.data.store.enqueueWrite
+import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.session.toProjection
+import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
+import app.tandemforactual.ui.core.state.booleanValue
+import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.stringValue
+import kotlin.uuid.Uuid
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+
+/**
+ * Marks a synced transaction cleared through the outbox, the way ticking it in Tandem does; false when it already was.
+ * One with edits still waiting, a reconciled one or a split line is left for Tandem, where its context shows.
+ */
+suspend fun markAutomatedTransactionCleared(
+    database: TandemDatabase,
+    budgetId: String,
+    transactionId: String,
+    nowEpochMs: Long,
+): Boolean {
+    val repository = LocalBudgetRepository(database) { nowEpochMs }
+    val record = repository.findRecord(budgetId, "transaction", transactionId)
+    val body =
+        record?.takeUnless { it.remoteDeleted }?.recordBody()
+            ?: throw AutomationException(AutomationErrorCode.NOT_ON_DEVICE, "Tandem couldn’t find this transaction on this device.")
+    val waiting =
+        repository.readPendingWrites(budgetId).any {
+            it.recordType == "transaction" && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
+        }
+    val base = record.remoteJson
+    val revision = record.remoteRevision
+    if (waiting || base == null ||
+        revision.isNullOrBlank()
+    ) {
+        throw refused("Open Tandem to clear this transaction. It has changes not yet synced.")
+    }
+    if (body.booleanValue("reconciled") == true) throw refused("This transaction is reconciled. Open Tandem to change it.")
+    if (listOf("isChild", "is_child").any { body.booleanValue(it) == true } ||
+        listOf("parentId", "parent_id").any { body.stringValue(it) != null }
+    ) {
+        throw refused("This is part of a split. Open Tandem to clear the whole transaction.")
+    }
+    if (body.booleanValue("cleared") == true) return false
+    val patch = JsonObject(mapOf("cleared" to JsonPrimitive(true)))
+    val optimistic = JsonObject(body + patch)
+    val operationId = Uuid.random().toString()
+    repository.enqueueWrite(
+        LocalWriteRequest(
+            operationId = operationId,
+            idempotencyKey = operationId,
+            budgetId = budgetId,
+            recordType = "transaction",
+            recordId = transactionId,
+            action = LocalWriteAction.UPDATE,
+            baseRevision = revision,
+            baseSnapshotJson = base,
+            patchJson = patch.toString(),
+            optimisticJson = optimistic.toString(),
+            createdAtEpochMs = nowEpochMs,
+            optimisticProjection = optimistic.toProjection(),
+        ),
+    )
+    return true
+}
+
+private fun refused(message: String) = AutomationException(AutomationErrorCode.CLEARED, message)

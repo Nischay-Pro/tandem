@@ -295,6 +295,28 @@ class AutomationTest {
         }
 
     @Test
+    fun syncedTransactionsAreMarkedClearedAndOthersAreLeftForTandem() =
+        withDatabase { database ->
+            val extra =
+                listOf(
+                    record("transaction", "done", """{"id":"done","account":"checking","amount":-5,"cleared":true}"""),
+                    record("transaction", "locked", """{"id":"locked","account":"checking","amount":-5,"reconciled":true}"""),
+                    record("transaction", "line", """{"id":"line","account":"checking","amount":-5,"is_child":true}"""),
+                )
+            repository(database).applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, budgetRecords() + extra)
+            assertTrue(markAutomatedTransactionCleared(database, BUDGET, "synced", NOW))
+            val write = repository(database).readPendingWrites(BUDGET).single()
+            assertEquals("""{"cleared":true}""", write.patchJson)
+            assertEquals("revision-1", write.baseRevision)
+            assertEquals(JsonPrimitive(true), Json.parseToJsonElement(write.optimisticJson!!).jsonObject["cleared"])
+            assertFalse(markAutomatedTransactionCleared(database, BUDGET, "done", NOW))
+            assertEquals(AutomationErrorCode.CLEARED, suspendCode { markAutomatedTransactionCleared(database, BUDGET, "synced", NOW) })
+            assertEquals(AutomationErrorCode.CLEARED, suspendCode { markAutomatedTransactionCleared(database, BUDGET, "locked", NOW) })
+            assertEquals(AutomationErrorCode.CLEARED, suspendCode { markAutomatedTransactionCleared(database, BUDGET, "line", NOW) })
+            assertEquals(AutomationErrorCode.NOT_ON_DEVICE, suspendCode { markAutomatedTransactionCleared(database, BUDGET, "gone", NOW) })
+        }
+
+    @Test
     fun namesAreOfferedOnlyOnceAnOptInIsOnAndNeverForEncryptedBudgets() =
         withBudget { database ->
             val open = mapOf("selectedBudgetId" to BUDGET)
