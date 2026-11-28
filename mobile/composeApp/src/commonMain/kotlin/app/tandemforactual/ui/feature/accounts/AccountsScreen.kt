@@ -81,6 +81,8 @@ internal fun AccountsScreen(
     val model = rememberAccountListModel(state, mobileSession, isLiveBudget, orderedLiveAccounts)
     val closedAccountCount = model.groups.filter { it.name == CLOSED_ACCOUNT_GROUP }.sumOf { it.accounts.size }
     val visibleGroups = visibleAccountGroups(state, mobileSession, model, closedOnly, selectedAccountFilter, accountSearchQuery)
+    val hasFilter = accountFilterIsActive(accountSearchQuery, selectedAccountFilter)
+    val showFilterEmptyState = shouldShowAccountFilterEmptyState(visibleGroups.size, closedAccountCount, hasFilter)
 
     PageLazyColumn(
         verticalSpacing = TandemSpacing.small,
@@ -110,13 +112,7 @@ internal fun AccountsScreen(
             closedAccountsEmptyItem()
         } else if (model.groups.isEmpty()) {
             accountsEmptyItem(isLiveBudget, navigation)
-        } else if (shouldShowAccountFilterEmptyState(
-                visibleGroups.size,
-                closedAccountCount,
-                accountSearchQuery,
-                selectedAccountFilter,
-            )
-        ) {
+        } else if (showFilterEmptyState) {
             accountsFilterEmptyItem()
         } else {
             accountGroupItems(visibleGroups, closedOnly, reorder, state, navigation, mobileSession, merchantIconMatcher, detailInPane)

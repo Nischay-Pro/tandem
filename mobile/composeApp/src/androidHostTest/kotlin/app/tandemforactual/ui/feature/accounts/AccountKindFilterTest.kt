@@ -46,44 +46,44 @@ class AccountKindFilterTest {
 
     @Test
     fun anUnmatchedSearchOrFilterShowsItsEmptyStateWhenClosedAccountsExist() {
+        val searchActive = accountFilterIsActive(searchQuery = "missing", selectedFilter = "All")
+        val typeFilterActive = accountFilterIsActive(searchQuery = "", selectedFilter = "Credit")
+        assertTrue(searchActive)
+        assertTrue(typeFilterActive)
+        assertFalse(accountFilterIsActive(searchQuery = "", selectedFilter = "All"))
         assertTrue(
             shouldShowAccountFilterEmptyState(
                 visibleGroupCount = 0,
                 closedAccountCount = 2,
-                searchQuery = "missing",
-                selectedFilter = "All",
+                hasActiveFilter = searchActive,
             ),
         )
         assertTrue(
             shouldShowAccountFilterEmptyState(
                 visibleGroupCount = 0,
                 closedAccountCount = 2,
-                searchQuery = "",
-                selectedFilter = "Credit",
+                hasActiveFilter = typeFilterActive,
             ),
         )
         assertFalse(
             shouldShowAccountFilterEmptyState(
                 visibleGroupCount = 0,
                 closedAccountCount = 2,
-                searchQuery = "",
-                selectedFilter = "All",
+                hasActiveFilter = false,
             ),
         )
         assertTrue(
             shouldShowAccountFilterEmptyState(
                 visibleGroupCount = 0,
                 closedAccountCount = 0,
-                searchQuery = "",
-                selectedFilter = "All",
+                hasActiveFilter = false,
             ),
         )
         assertFalse(
             shouldShowAccountFilterEmptyState(
                 visibleGroupCount = 1,
                 closedAccountCount = 2,
-                searchQuery = "missing",
-                selectedFilter = "All",
+                hasActiveFilter = true,
             ),
         )
     }

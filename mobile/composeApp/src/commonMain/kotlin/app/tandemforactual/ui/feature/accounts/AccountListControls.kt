@@ -93,14 +93,16 @@ internal fun accountMatchesFilter(
     return matchesType && matchesSearch
 }
 
+internal fun accountFilterIsActive(
+    searchQuery: String,
+    selectedFilter: String,
+): Boolean = searchQuery.isNotBlank() || selectedFilter != "All"
+
 internal fun shouldShowAccountFilterEmptyState(
     visibleGroupCount: Int,
     closedAccountCount: Int,
-    searchQuery: String,
-    selectedFilter: String,
-): Boolean =
-    visibleGroupCount == 0 &&
-        (closedAccountCount == 0 || searchQuery.isNotBlank() || selectedFilter != "All")
+    hasActiveFilter: Boolean,
+): Boolean = visibleGroupCount == 0 && (closedAccountCount == 0 || hasActiveFilter)
 
 @Composable
 internal fun AccountSearchField(
