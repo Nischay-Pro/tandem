@@ -5,6 +5,7 @@ import android.view.View
 import android.widget.RemoteViews
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.MonthlySpendingWidgetSummary
+import app.tandemforactual.data.store.spendingComparisonText
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 
 /** This month's spending in large type, how it compares with last month, and the categories that took the most. */
@@ -40,15 +41,11 @@ internal fun monthlySpendingWidgetViews(
     return views
 }
 
-/** "$90.00 less than last month", or just "Spent this month" when there's nothing to compare with. */
+/** How this month's spending compares with last month's, as the widget's second line. */
 internal fun spendingComparison(
     spentMinor: Long?,
     lastMonthMinor: Long?,
     settings: BudgetDisplaySettings?,
-): String {
-    if (spentMinor == null || lastMonthMinor == null || spentMinor == lastMonthMinor) return "Spent this month"
-    val difference = formatBudgetCurrency(kotlin.math.abs(spentMinor - lastMonthMinor), settings)
-    return if (spentMinor > lastMonthMinor) "$difference more than last month" else "$difference less than last month"
-}
+): String = spendingComparisonText(spentMinor, lastMonthMinor) { formatBudgetCurrency(it, settings) }
 
 private const val SPENDING_REQUEST = 9

@@ -12,6 +12,31 @@ struct WidgetSnapshot: Codable, Equatable {
         let overspent: Bool
     }
 
+    struct NetWorth: Codable, Equatable {
+        let total: String
+        let negative: Bool
+        let assets: String
+        let debts: String
+    }
+
+    struct Bill: Codable, Equatable, Identifiable {
+        let id: String
+        let name: String
+        let date: String
+        let amount: String?
+    }
+
+    struct SpendingCategory: Codable, Equatable {
+        let name: String
+        let amount: String
+    }
+
+    struct Spending: Codable, Equatable {
+        let spent: String?
+        let compared: String
+        let top: [SpendingCategory]
+    }
+
     enum Status: Equatable {
         case noBudget
         case hidden
@@ -29,6 +54,9 @@ struct WidgetSnapshot: Codable, Equatable {
     let spent: String?
     let categories: [Category]?
     var readyLabel: String? = nil
+    var netWorth: NetWorth? = nil
+    var bills: [Bill]? = nil
+    var spending: Spending? = nil
 
     /// What a widget can show on [date]: amounts from an earlier month wait until the app writes this month's.
     func status(on date: Date, calendar: Calendar = .current) -> Status {
