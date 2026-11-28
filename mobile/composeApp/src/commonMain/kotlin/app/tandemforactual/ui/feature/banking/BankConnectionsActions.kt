@@ -16,6 +16,7 @@ import app.tandemforactual.data.regions.us.bank.simplefin.SimpleFin
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -78,10 +79,22 @@ internal class BankConnectionsActions(
     }
 
     fun openSimpleFinSetup(current: BankCredentialSource?) {
-        ui.simpleFinSetup = SimpleFinSetup(current)
+        ui.simpleFinSetup = SimpleFinSetup(current, checkingServerAccess = true)
         scope.launch {
-            val admin = runCatching { mobileSession.banking.canManageServerBankCredentials() }.getOrDefault(false)
-            ui.simpleFinSetup = ui.simpleFinSetup?.copy(allowServer = admin)
+            val access =
+                try {
+                    mobileSession.banking.canManageServerBankCredentials() to false
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    false to true
+                }
+            ui.simpleFinSetup =
+                ui.simpleFinSetup?.copy(
+                    allowServer = access.first,
+                    checkingServerAccess = false,
+                    serverAccessCheckFailed = access.second,
+                )
         }
     }
 
@@ -183,6 +196,8 @@ internal class BankConnectionsActions(
 internal data class SimpleFinSetup(
     val current: BankCredentialSource?,
     val allowServer: Boolean = false,
+    val checkingServerAccess: Boolean = false,
+    val serverAccessCheckFailed: Boolean = false,
     val saving: Boolean = false,
     val error: String? = null,
 )
