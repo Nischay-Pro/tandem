@@ -14,9 +14,14 @@ struct TandemApp: App {
             ComposeRootView(preferredScheme: $preferredScheme)
                 .preferredColorScheme(preferredScheme)
                 .ignoresSafeArea()
+                .dropDestination(for: URL.self) { urls, _ in
+                    guard let url = urls.first(where: StatementDrop.accepts) else { return false }
+                    StatementDrop.open(url)
+                    return true
+                }
                 .onOpenURL { url in
                     if url.isFileURL {
-                        IosSharedFilesKt.openSharedStatement(path: url.path, filename: url.lastPathComponent)
+                        StatementDrop.open(url)
                     } else if !QuickActionEvents.shared.openLink(link: url.absoluteString) {
                         AuthReturnEvents.shared.publish(uri: url.absoluteString)
                     }
@@ -25,6 +30,21 @@ struct TandemApp: App {
         .commands {
             TandemCommands(model: keyboardCommands)
         }
+    }
+}
+
+/// Statement files dropped on the window on a Mac or iPad, or opened from Files and Mail, go to statement import.
+enum StatementDrop {
+    static let extensions: Set<String> = ["csv", "ofx", "qfx", "qif"]
+
+    static func accepts(_ url: URL) -> Bool {
+        url.isFileURL && extensions.contains(url.pathExtension.lowercased())
+    }
+
+    static func open(_ url: URL) {
+        let scoped = url.startAccessingSecurityScopedResource()
+        defer { if scoped { url.stopAccessingSecurityScopedResource() } }
+        IosSharedFilesKt.openSharedStatement(path: url.path, filename: url.lastPathComponent)
     }
 }
 
