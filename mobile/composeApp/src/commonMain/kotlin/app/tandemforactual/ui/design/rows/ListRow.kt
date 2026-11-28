@@ -139,9 +139,17 @@ private fun ListRowLeadingTile(
     val bankIcon = (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)?.let { logos?.bankIcon?.invoke(it) }
     val photo = (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)?.let { logos?.photo?.invoke(it) }
     val chosen = (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)?.let { logos?.chosenIcon?.invoke(it) }
+    val chosenArtworkResource =
+        (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)?.let { logos?.chosenArtwork?.invoke(it) }
+    val chosenArtwork = rememberMerchantArtwork(chosenArtworkResource)
     val artwork = rememberMerchantArtwork(merchantResource)
-    val resolvedPainter = (bankIcon ?: artwork).takeIf { chosen == null }
-    val resolvedVector = leadingVector(leading, title, chosen)
+    val resolvedPainter =
+        when {
+            chosen != null -> null
+            chosenArtworkResource != null -> chosenArtwork
+            else -> bankIcon ?: artwork
+        }
+    val resolvedVector = if (chosenArtwork != null) null else leadingVector(leading, title, chosen)
     val tint = (leading as? RowLeading.Icon)?.tint?.takeUnless { options.muted }
     Box {
         Box(

@@ -43,6 +43,7 @@ import app.tandemforactual.ui.core.state.setCategoryIconChoice
 import app.tandemforactual.ui.core.ui.IconPickerSheet
 import app.tandemforactual.ui.core.ui.categoryIconLibrary
 import app.tandemforactual.ui.core.ui.colorFor
+import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -190,10 +191,13 @@ private fun CategoryIconPicker(
     val choice = sheets.selectedIconChoice.takeUnless { it == "Automatic" }
     val automatic = financeIcon(category.name) ?: Lucide.Receipt
     val color = tandemPalette.colorFor(category.id)
+    val thesvgIcon = thesvgIconResourceForChoice(choice)
     ListRow(
         "Icon",
         choice ?: "Automatic",
-        leading = RowLeading.Icon(choice?.let(::categoryIconVector) ?: automatic, tint = color),
+        leading =
+            thesvgIcon?.let { RowLeading.Merchant(it, automatic) }
+                ?: RowLeading.Icon(choice?.let(::categoryIconVector) ?: automatic, tint = color),
         onClick = if (state.readOnlyMode) null else ({ choosing = true }),
     )
     IconPickerSheet(

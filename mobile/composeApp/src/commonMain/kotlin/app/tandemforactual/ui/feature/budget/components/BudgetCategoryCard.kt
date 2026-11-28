@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,9 +26,11 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.ui.SelectedIcon
 import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -236,11 +237,12 @@ private fun BudgetCategoryProgressCard(
                     .background(palette.raised),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
+                SelectedIcon(
+                    state.categoryIconChoice(category.id),
                     state.categoryIconFor(category.id, category.name),
-                    contentDescription = null,
-                    modifier = Modifier.size(TandemLayout.listRowIconSize),
-                    tint = palette.accent,
+                    Modifier.size(TandemLayout.listRowIconSize),
+                    palette.accent,
+                    palette.raised,
                 )
             }
             CategoryProgressDetails(state, category, overspent)

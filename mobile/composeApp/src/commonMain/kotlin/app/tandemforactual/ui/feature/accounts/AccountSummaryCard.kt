@@ -172,8 +172,14 @@ private fun AccountSummaryIcon(
 ) {
     val palette = tandemPalette
     val chosen = LocalRowLogos.current?.chosenIcon?.invoke(account.name)
+    val chosenArtworkResource = LocalRowLogos.current?.chosenArtwork?.invoke(account.name)
+    val chosenArtwork = rememberMerchantArtwork(chosenArtworkResource)
     val photo = LocalRowLogos.current?.photo?.invoke(account.name)
-    val artwork = logo.takeIf { chosen == null }
+    val artwork =
+        when {
+            chosen != null || chosenArtworkResource != null -> chosenArtwork
+            else -> logo
+        }
     Box {
         Box(
             Modifier

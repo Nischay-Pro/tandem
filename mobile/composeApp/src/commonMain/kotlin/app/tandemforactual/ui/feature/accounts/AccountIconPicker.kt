@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.ui.IconPickerSheet
 import app.tandemforactual.ui.core.ui.accountIconFor
 import app.tandemforactual.ui.core.ui.accountIconLibrary
 import app.tandemforactual.ui.core.ui.accountTypeIcon
+import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -48,6 +49,7 @@ internal fun AccountIconPicker(
     val scope = rememberCoroutineScope()
     val photoKey = accountPhotoKey(state.selectedBudgetId, account.id)
     val hasPhoto = photoKey in state.accountPhotos
+    val pickedArtwork = thesvgIconResourceForChoice(picked)
     val choosePhoto =
         rememberSquarePhotoPicker { jpeg ->
             photoFailed = jpeg == null
@@ -69,7 +71,9 @@ internal fun AccountIconPicker(
                 picked == null -> "Automatic"
                 else -> "Chosen"
             },
-            leading = RowLeading.Icon(accountIconFor(picked) ?: accountTypeIcon(account.name, account.kind)),
+            leading =
+                pickedArtwork?.let { RowLeading.Merchant(it, accountTypeIcon(account.name, account.kind)) }
+                    ?: RowLeading.Icon(accountIconFor(picked) ?: accountTypeIcon(account.name, account.kind)),
             onClick = { choosing = true }.takeUnless { state.readOnlyMode },
         )
     }

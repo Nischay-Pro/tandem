@@ -7,7 +7,6 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +20,7 @@ import androidx.compose.ui.semantics.Role
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.ui.IconPickerSheet
+import app.tandemforactual.ui.core.ui.SelectedIcon
 import app.tandemforactual.ui.core.ui.categoryIconLibrary
 import app.tandemforactual.ui.core.ui.colorFor
 import app.tandemforactual.ui.core.ui.groupIconChoice
@@ -44,11 +44,13 @@ internal fun GroupIconTile(
     val color = palette.colorFor(groupIconKey(group.id))
     var choosing by rememberSaveable(group.id) { mutableStateOf(false) }
     val shape = RoundedCornerShape(TandemShapes.medium)
+    val choice = state.groupIconChoice(group.id)
+    val surface = color.copy(alpha = GROUP_WASH).compositeOver(palette.raised)
     Box(
         modifier
             .size(if (editable) MIN_TOUCH_TARGET else TandemLayout.listRowLeadingSize)
             .clip(shape)
-            .background(color.copy(alpha = GROUP_WASH).compositeOver(palette.raised))
+            .background(surface)
             .then(
                 if (editable) {
                     Modifier.clickable(role = Role.Button, onClickLabel = "Change the icon for ${group.name}") { choosing = true }
@@ -58,14 +60,20 @@ internal fun GroupIconTile(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(state.groupIconFor(group.id, group.name), contentDescription = null, Modifier.size(TandemLayout.listRowIconSize), tint = color)
+        SelectedIcon(
+            choice,
+            state.groupIconFor(group.id, group.name),
+            Modifier.size(TandemLayout.listRowIconSize),
+            color,
+            surface,
+        )
     }
     if (editable) {
         IconPickerSheet(
             visible = choosing,
             title = "Icon for ${group.name}",
             choices = categoryIconLibrary,
-            selectedKey = state.groupIconChoice(group.id),
+            selectedKey = choice,
             automaticIcon = state.groupIconFor("", group.name),
             tint = color,
             onPick = { state.setGroupIconChoice(group.id, it) },
