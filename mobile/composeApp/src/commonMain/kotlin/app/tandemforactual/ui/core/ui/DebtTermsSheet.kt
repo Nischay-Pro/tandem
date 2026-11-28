@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -46,7 +47,7 @@ internal fun DebtTermsSheet(
     var dueDay by remember(account) { mutableStateOf(terms?.dueDay?.toString().orEmpty()) }
     var closeDay by remember(account) { mutableStateOf(terms?.statementCloseDay?.toString().orEmpty()) }
     var limit by remember(account) { mutableStateOf(terms?.creditLimitMinor?.let { formatAmount(it, settings) }.orEmpty()) }
-    var kind by remember(account) { mutableStateOf(terms?.kind ?: DebtKind.UNSPECIFIED) }
+    var kind by remember(account) { mutableStateOf(terms?.kind?.takeUnless { it == DebtKind.UNSPECIFIED } ?: account?.kind.debtKind()) }
     var paysInFull by remember(account) { mutableStateOf(terms?.paysInFull == true) }
     var keepPrivate by remember(account) { mutableStateOf(terms?.shared == false) }
     var error by remember(account) { mutableStateOf<String?>(null) }
@@ -92,6 +93,30 @@ internal fun DebtTermsSheet(
             error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
         }
     }
+}
+
+/** The kind of debt an account's type suggests, for terms not yet saved. */
+internal fun AccountKind?.debtKind(): DebtKind =
+    when {
+        this == AccountKind.CREDIT_CARD -> DebtKind.CARD
+        this?.owesMoney == true -> DebtKind.LOAN
+        else -> DebtKind.UNSPECIFIED
+    }
+
+/** One line about the saved terms for the account's options, or what to add when there are none. */
+internal fun debtTermsSummary(
+    terms: DebtTerms?,
+    money: (Long) -> String,
+): String {
+    val parts =
+        listOfNotNull(
+            terms?.aprBasisPoints?.let { "${formatRateBasisPoints(it)} APR" },
+            terms?.minimumPaymentMinor?.let { "${money(it)} minimum" },
+            terms?.dueDay?.let { "due on day $it" },
+            "paid in full each month".takeIf { terms?.paysInFull == true },
+        )
+    if (parts.isEmpty()) return "Add the APR, minimum payment and due day"
+    return parts.joinToString(" · ").replaceFirstChar { it.uppercase() }
 }
 
 /** Whether the account is a card, a loan or not a debt, and for cards whether it is paid in full. */
