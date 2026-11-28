@@ -7,7 +7,8 @@ prereleases. An iOS build is available from source only.
 
 1. **Download the APK and its checksum** from the
    [latest nightly release](https://github.com/Nischay-Pro/tandem/releases/tag/nightly).
-   Download the `.apk` and matching `.apk.sha256` file from the same release.
+   Download the phone `.apk` (the one without `-wear`) and its matching
+   `.apk.sha256` file from the same release.
 
    **Check:** both file names contain the same nightly version and source
    commit. If either file is missing, wait for the next complete nightly
@@ -57,7 +58,29 @@ open **Settings → Server and device → Local address**. Enter the address and
 tap **Save and check**. Tandem uses it after verifying the server's identity.
 It falls back to your main address when the local address is unavailable.
 
+## Install on a Wear OS watch
+
+The watch app is the `-wear.apk` in the same nightly release. It signs in
+through the phone app, so install Tandem on the phone first.
+
+1. **Turn on Wi-Fi debugging on the watch.** In the watch's **Settings →
+   Developer options**, turn on **ADB debugging** and **Debug over Wi-Fi**,
+   then note the address it shows.
+2. **Install the watch app** from a computer with Android's platform tools:
+
+   ```sh
+   adb connect WATCH-ADDRESS
+   adb -s WATCH-ADDRESS install Tandem-VERSION-COMMIT-wear.apk
+   ```
+
+   **Check:** Tandem appears in the watch's app list and shows the phone's
+   budget. If it asks to open the phone app, open Tandem on the phone once.
+
 ## Install on iPhone
 
-Tandem does not currently have an App Store or TestFlight build. Developers can
-build the iOS app from the [source instructions](../develop/build-from-source.md).
+Tandem does not currently have an App Store or TestFlight build. The nightly
+release has an unsigned `.ipa` you can install with AltStore or Sideloadly,
+which sign it with your Apple ID. It includes the Apple Watch app: after
+installing, add Tandem from the Watch app's **Available apps** on the iPhone.
+Developers can also build the iOS app from the
+[source instructions](../develop/build-from-source.md).

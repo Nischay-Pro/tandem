@@ -322,7 +322,7 @@ jobs:
           printf 'code=%s\n' "$((300000000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
           printf 'name=%s-nightly.%s\n' "$(date -u +%Y.%m.%d)" "$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
 
-      - name: Assemble and verify signed nightly Android APK
+      - name: Assemble and verify signed nightly Android and Wear OS APKs
         working-directory: mobile
         env:
           TANDEM_ANDROID_NIGHTLY_KEYSTORE: ${{ runner.temp }}/tandem-nightly.p12
@@ -334,6 +334,7 @@ jobs:
         run: |
           ./gradlew \
             :androidApp:assembleRelease \
+            :wearApp:assembleRelease \
             -PtandemVersionCode="$NIGHTLY_VERSION_CODE" \
             -PtandemVersionName="$NIGHTLY_VERSION_NAME"
 
@@ -344,18 +345,22 @@ jobs:
           SOURCE_SHA: ${{ needs.publish_api_image.outputs.source_sha }}
         run: |
           set -euo pipefail
-          apk=mobile/androidApp/build/outputs/apk/release/androidApp-release.apk
-          apksigner verify --verbose --print-certs "$apk"
-          test "$(apkanalyzer manifest application-id "$apk")" = "app.tandemforactual.android"
-          test "$(apkanalyzer manifest version-code "$apk")" = "$NIGHTLY_VERSION_CODE"
-          test "$(apkanalyzer manifest version-name "$apk")" = "$NIGHTLY_VERSION_NAME"
           mkdir -p "$RUNNER_TEMP/nightly-release"
-          apk_name="Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA.apk"
-          cp "$apk" "$RUNNER_TEMP/nightly-release/$apk_name"
-          (
-            cd "$RUNNER_TEMP/nightly-release"
-            sha256sum "$apk_name" > "$apk_name.sha256"
-          )
+          # The watch app shares the phone app's id and key, so Wear OS pairs the two.
+          for build in androidApp:"" wearApp:-wear; do
+            module="${build%%:*}"
+            apk="mobile/$module/build/outputs/apk/release/$module-release.apk"
+            apksigner verify --verbose --print-certs "$apk"
+            test "$(apkanalyzer manifest application-id "$apk")" = "app.tandemforactual.android"
+            test "$(apkanalyzer manifest version-code "$apk")" = "$NIGHTLY_VERSION_CODE"
+            test "$(apkanalyzer manifest version-name "$apk")" = "$NIGHTLY_VERSION_NAME"
+            apk_name="Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA${build#*:}.apk"
+            cp "$apk" "$RUNNER_TEMP/nightly-release/$apk_name"
+            (
+              cd "$RUNNER_TEMP/nightly-release"
+              sha256sum "$apk_name" > "$apk_name.sha256"
+            )
+          done
           printf '%s\n' "$NIGHTLY_VERSION_CODE" > "$RUNNER_TEMP/nightly-release/version-code.txt"
           printf '%s\n' "$SOURCE_SHA" > "$RUNNER_TEMP/nightly-release/source-commit.txt"
 
@@ -402,7 +407,7 @@ jobs:
           NIGHTLY_VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           set -euo pipefail
-          release_notes=$(printf 'Nightly %s\n\nSource commit: %s\n\nThis is a prerelease build. The iOS .ipa is unsigned: install it with AltStore or Sideloadly, which sign it with your Apple ID.' "$NIGHTLY_VERSION_NAME" "$SOURCE_SHA")
+          release_notes=$(printf 'Nightly %s\n\nSource commit: %s\n\nThis is a prerelease build. The -wear.apk is the Wear OS app; install it on the watch alongside the phone app. The iOS .ipa includes the Apple Watch app and is unsigned: install it with AltStore or Sideloadly, which sign it with your Apple ID.' "$NIGHTLY_VERSION_NAME" "$SOURCE_SHA")
           if gh release view nightly >/dev/null 2>&1; then
             gh release edit nightly --title "Tandem $NIGHTLY_VERSION_NAME" --notes "$release_notes" --prerelease
           else
@@ -416,13 +421,15 @@ jobs:
           gh release upload nightly \
             "$RUNNER_TEMP/nightly-release/Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA.apk" \
             "$RUNNER_TEMP/nightly-release/Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA.apk.sha256" \
+            "$RUNNER_TEMP/nightly-release/Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA-wear.apk" \
+            "$RUNNER_TEMP/nightly-release/Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA-wear.apk.sha256" \
             --clobber
           # The release always offers only the current build: remove assets left
           # by earlier nightlies, whose file names include their own version.
           current_build="Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA"
           gh release view nightly --json assets --jq '.assets[].name' |
             while IFS= read -r asset; do
-              if [[ "$asset" != "$current_build".* ]]; then
+              if [[ "$asset" != "$current_build".* && "$asset" != "$current_build"-wear.* ]]; then
                 gh release delete-asset nightly "$asset" --yes
               fi
             done
