@@ -206,6 +206,7 @@ private suspend fun postSyncAlerts(
     val format = { minor: Long -> formatCurrency(minor, settings) }
     val store = AppPreferencesStore(database)
     val post = { alert: LocalAlert -> postIosLocalAlert(policy.forBudget(alert, choices.encrypted)) }
+    updateIosAppIconBadge()
     if (policy.allows(AlertKind.UPCOMING_BILLS, minute)) {
         upcomingBillsAlert(repository, store, budgetId, today, policy, format)?.let(post)
     }

@@ -315,7 +315,7 @@ suspend fun bankSyncFailureAlert(
 private const val LARGE_TRANSACTION_WINDOW_DAYS = 3
 private const val UNCATEGORIZED_WINDOW_DAYS = 14
 
-private fun app.tandemforactual.data.database.BudgetRecordEntity.body(): JsonObject? =
+internal fun app.tandemforactual.data.database.BudgetRecordEntity.body(): JsonObject? =
     runCatching { Json.parseToJsonElement(localJson ?: remoteJson ?: "") as? JsonObject }.getOrNull()
 
 private fun app.tandemforactual.data.database.BudgetRecordEntity.isSplitLine(): Boolean {

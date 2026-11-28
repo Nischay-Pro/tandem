@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.feature.accounts
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.store.IMPORT_REVIEW_OFF
+import app.tandemforactual.data.store.importReviewKey
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -47,7 +49,7 @@ class ImportApprovalTest {
         assertEquals(setOf("a", "b"), decodeSettledImports(encodeSettledImports(setOf("b", "a"))))
         assertEquals(emptySet(), decodeSettledImports(encodeSettledImports(emptySet())))
         assertNull(decodeSettledImports(null))
-        assertNull(decodeSettledImports(REVIEW_OFF))
+        assertNull(decodeSettledImports(IMPORT_REVIEW_OFF))
         assertEquals("internal:import-review:budget-1:checking", importReviewKey("budget-1", "checking"))
     }
 }
