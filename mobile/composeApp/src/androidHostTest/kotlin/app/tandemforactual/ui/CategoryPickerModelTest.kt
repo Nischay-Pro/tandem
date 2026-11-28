@@ -73,6 +73,14 @@ class CategoryPickerModelTest {
     }
 
     @Test
+    fun doesNotOfferDeletedGroupsWhenFallingBackToStoredGroups() {
+        val deletedGroup = record("category-group", "deleted", "Deleted group", """{"deleted":true}""")
+        val model = categoryPickerModel(true, false, null, categories, groups + deletedGroup, emptyList())
+
+        assertEquals(listOf(SelectorItem("bills", "Bills")), model.categoryGroups)
+    }
+
+    @Test
     fun fallsBackToStoredCategoriesAndGroupsWithoutAMonth() {
         val model = categoryPickerModel(true, true, null, categories, groups, emptyList())
         assertEquals(listOf("", "food", "rent", "pay"), model.values.map { it.id })
