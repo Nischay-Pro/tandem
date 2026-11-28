@@ -2030,6 +2030,30 @@ class TandemMobileSessionTest {
         }
 
     @Test
+    fun signingInAgainClearsTheEarlierSignInFailureButNotOtherSyncErrors() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val apiClient = TandemApiClient()
+                val session = TandemMobileSession(apiClient, database, { 1_000L })
+                val device = apiClient.restoreStoredSession(storedSession("https://budget.example.test", "principal-1"))
+                session.syncPresentation = SyncPresentationState().failed("Sign in again.", "sign_in_expired", 401)
+                session.credentialStorageError = "Your saved sign-in is no longer active. Sign in again."
+
+                assertTrue(session.acceptAuthenticatedIdentity(device, null))
+
+                assertNull(session.syncError)
+                assertEquals(SyncRecovery.RETRY, session.syncRecovery)
+                assertNull(session.credentialStorageError)
+                session.syncPresentation = SyncPresentationState().failed("Actual is unreachable.", "network-error")
+                session.clearSignInFailures()
+                assertEquals("Actual is unreachable.", session.syncError)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun changingIdentityWithoutUnresolvedWritesClearsThePreviousCacheBeforeAdopting() =
         runBlocking {
             val database = newDatabase()

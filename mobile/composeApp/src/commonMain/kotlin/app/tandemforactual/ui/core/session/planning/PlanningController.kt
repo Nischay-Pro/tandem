@@ -179,6 +179,11 @@ internal class PlanningController(
     var syncStatus by mutableStateOf(PlanningSyncStatus.OFF)
         private set
 
+    /** An expired sign-in was replaced, so planning details wait for the next sync instead of asking to sign in. */
+    internal fun signedInAgain() {
+        if (syncStatus == PlanningSyncStatus.SIGN_IN_EXPIRED) syncStatus = PlanningSyncStatus.WAITING
+    }
+
     /**
      * Shares planning records through extension sync when the server runs it. It never blocks budget sync: any failure
      * leaves the records on this device to try again next time.
