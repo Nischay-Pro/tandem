@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.review
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -25,6 +26,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
@@ -204,7 +206,10 @@ private fun Detail(
     }
 }
 
-/** Names what letting go does, fading in with the drag: skip on the left, the accept action on the right. */
+/**
+ * Names what letting go does, fading in with the drag: green with a tick to accept on the right, red with a cross to skip on
+ * the left. Its circle fills once letting go would decide.
+ */
 @Composable
 private fun SwipeHint(
     progress: Float,
@@ -213,12 +218,17 @@ private fun SwipeHint(
     if (progress == 0f) return
     val palette = tandemPalette
     val accept = progress > 0
-    val tint: Color = if (accept) palette.accent else palette.muted
+    val tint = if (accept) palette.approve else palette.decline
+    val decided = abs(progress) >= 1f
+    val circle by animateColorAsState(if (decided) tint else palette.background.copy(alpha = 0.9f), label = "review-swipe-circle")
+    val mark by animateColorAsState(if (decided) Color.White else tint, label = "review-swipe-mark")
+    val shape = RoundedCornerShape(TandemShapes.capsule)
     Box(
         Modifier
             .fillMaxSize()
-            .clip(RoundedCornerShape(TandemShapes.capsule))
-            .background(tint.copy(alpha = 0.55f * abs(progress)))
+            .clip(shape)
+            .background(tint.copy(alpha = 0.42f * abs(progress)))
+            .border(2.dp, tint.copy(alpha = abs(progress)), shape)
             .padding(TandemSpacing.large),
         contentAlignment = if (accept) Alignment.TopStart else Alignment.TopEnd,
     ) {
@@ -228,10 +238,10 @@ private fun SwipeHint(
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
             Box(
-                Modifier.size(48.dp).clip(RoundedCornerShape(TandemShapes.pill)).background(palette.background.copy(alpha = 0.85f)),
+                Modifier.size(52.dp).clip(RoundedCornerShape(TandemShapes.pill)).background(circle),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (accept) Lucide.Check else Lucide.X, null, Modifier.size(24.dp), tint = tint)
+                Icon(if (accept) Lucide.Check else Lucide.X, null, Modifier.size(26.dp), tint = mark)
             }
             Text(
                 if (accept) acceptLabel else "Skip for now",
