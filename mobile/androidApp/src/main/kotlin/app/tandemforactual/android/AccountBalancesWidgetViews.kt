@@ -1,0 +1,53 @@
+package app.tandemforactual.android
+
+import android.content.Context
+import android.view.View
+import android.widget.RemoteViews
+import app.tandemforactual.data.store.AccountBalancesWidgetSummary
+import app.tandemforactual.ui.core.format.formatBudgetCurrency
+
+/** One row per chosen account with its balance, debts in the negative colour; an empty widget opens its setup. */
+internal fun accountBalancesWidgetViews(
+    context: Context,
+    widgetId: Int,
+    summary: AccountBalancesWidgetSummary?,
+): RemoteViews {
+    val views = RemoteViews(context.packageName, R.layout.widget_bills)
+    views.setTextViewText(R.id.widget_budget_name, "Accounts")
+    val message = accountsMessage(summary)
+    val needsSetup = summary != null && !summary.amountsHidden && summary.accounts.isEmpty()
+    views.setOnClickPendingIntent(
+        android.R.id.background,
+        if (needsSetup) widgetSetup(context, widgetId) else openApp(context, null, ACCOUNTS_REQUEST),
+    )
+    views.setViewVisibility(R.id.widget_locked, if (message != null) View.VISIBLE else View.GONE)
+    views.setViewVisibility(R.id.widget_rows, if (message == null) View.VISIBLE else View.GONE)
+    message?.let { views.setTextViewText(R.id.widget_locked, it) }
+    if (message == null && summary != null) {
+        views.removeAllViews(R.id.widget_rows)
+        summary.accounts.forEach { account ->
+            val row = RemoteViews(context.packageName, R.layout.widget_category_row)
+            val owed = account.balanceMinor < 0
+            val amount = formatBudgetCurrency(account.balanceMinor, summary.displaySettings)
+            row.setTextViewText(R.id.widget_row_name, account.name)
+            row.setTextViewText(R.id.widget_row_amount, amount)
+            row.setTextViewText(R.id.widget_row_amount_negative, amount)
+            row.setViewVisibility(R.id.widget_row_amount, if (owed) View.GONE else View.VISIBLE)
+            row.setViewVisibility(R.id.widget_row_amount_negative, if (owed) View.VISIBLE else View.GONE)
+            views.addView(R.id.widget_rows, row)
+        }
+    }
+    return views
+}
+
+/** Why the widget shows no balances, or null when it has some to show. */
+internal fun accountsMessage(summary: AccountBalancesWidgetSummary?): String? =
+    when {
+        summary == null -> "Open Tandem to choose a budget."
+        summary.locked -> LOCKED_WIDGET_TEXT
+        summary.amountsHidden -> "Open Tandem to see your accounts."
+        summary.accounts.isEmpty() -> "Tap to choose accounts."
+        else -> null
+    }
+
+private const val ACCOUNTS_REQUEST = 10

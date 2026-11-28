@@ -13,6 +13,8 @@
   <string name="widget_bills_description">See the bills due in the next two weeks.</string>
   <string name="widget_spending_label">Monthly spending</string>
   <string name="widget_spending_description">See this month’s spending against last month and where it went.</string>
+  <string name="widget_accounts_label">Account balances</string>
+  <string name="widget_accounts_description">See the balances of the accounts you pick.</string>
   <string name="widget_quick_add_label">Quick add</string>
   <string name="widget_quick_add_short">Add</string>
   <string name="widget_quick_add_description">Start a new transaction in one tap, in an account you pick.</string>
