@@ -41,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -236,7 +237,7 @@ private fun PinToggle(
     Box(
         Modifier
             .padding(start = TandemSpacing.small)
-            .size(44.dp)
+            .size(MIN_TOUCH_TARGET)
             .clip(CircleShape)
             .background(if (pinned) palette.accentSurface else Color.Transparent)
             .toggleable(value = pinned, role = Role.Checkbox) { onToggle() }

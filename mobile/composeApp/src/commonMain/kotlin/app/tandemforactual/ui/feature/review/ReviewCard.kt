@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.ui.AccountIconTile
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -277,7 +278,7 @@ private fun ReviewChip(
     val shape = RoundedCornerShape(TandemShapes.pill)
     Row(
         Modifier
-            .heightIn(min = 44.dp)
+            .heightIn(min = MIN_TOUCH_TARGET)
             .clip(shape)
             .background(color.copy(alpha = 0.16f))
             .border(1.dp, color.copy(alpha = 0.5f), shape)
