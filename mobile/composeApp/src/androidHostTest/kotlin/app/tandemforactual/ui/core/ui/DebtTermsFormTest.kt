@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.core.ui
 
+import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.DebtKind
+import app.tandemforactual.data.planning.DebtTerms
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -40,5 +42,20 @@ class DebtTermsFormTest {
         assertEquals(350_000L to 30, creditUse(150_000, 500_000))
         assertEquals(0L to 120, creditUse(600_000, 500_000))
         assertEquals(500_000L to 0, creditUse(-2_000, 500_000))
+    }
+
+    @Test
+    fun accountsSuggestTheirKindOfDebtAndSummariseTheirTerms() {
+        assertEquals(DebtKind.CARD, AccountKind.CREDIT_CARD.debtKind())
+        assertEquals(DebtKind.LOAN, AccountKind.MORTGAGE.debtKind())
+        assertEquals(DebtKind.UNSPECIFIED, AccountKind.SAVINGS.debtKind())
+        assertEquals(DebtKind.UNSPECIFIED, null.debtKind())
+        val money = { minor: Long -> "$" + minor / 100 }
+        assertEquals("Add the APR, minimum payment and due day", debtTermsSummary(null, money))
+        assertEquals(
+            "19.99% APR · $25 minimum · due on day 12",
+            debtTermsSummary(DebtTerms("t", "card", aprBasisPoints = 1999, minimumPaymentMinor = 2500, dueDay = 12), money),
+        )
+        assertEquals("Paid in full each month", debtTermsSummary(DebtTerms("t", "card", paysInFull = true), money))
     }
 }
