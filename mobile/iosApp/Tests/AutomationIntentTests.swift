@@ -40,4 +40,12 @@ final class AutomationIntentTests: XCTestCase {
         let error = TandemIntentError(message: "Enter an amount other than zero.")
         XCTAssertEqual(String(localized: error.localizedStringResource), "Enter an amount other than zero.")
     }
+
+    func testTypedPayeesMatchKnownOnesOrStayAsNewNames() {
+        let known = [PayeeEntity(id: "cafe", name: "Corner Café"), PayeeEntity(id: "grocer", name: "Green Grocer")]
+        XCTAssertEqual(PayeeMatches.make("corner café", known: known).map(\.id), ["cafe"])
+        XCTAssertEqual(PayeeMatches.make("Corner", known: known).map(\.id), ["cafe", "Corner"])
+        XCTAssertEqual(PayeeMatches.make(" Bakery ", known: known).map(\.name), ["Bakery"])
+        XCTAssertEqual(PayeeMatches.make("  ", known: known).map(\.id), [])
+    }
 }

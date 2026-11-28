@@ -308,6 +308,7 @@ class AutomationTest {
             val records = automationRecords(database, BUDGET)
             assertEquals(listOf(AutomationRecord("checking", "Checking"), AutomationRecord("savings", "Savings")), records.accounts)
             assertEquals(listOf(AutomationRecord("groceries", "Groceries")), records.categories)
+            assertEquals(listOf(AutomationRecord("cafe", "Corner Café")), records.payees)
         }
 
     @Test

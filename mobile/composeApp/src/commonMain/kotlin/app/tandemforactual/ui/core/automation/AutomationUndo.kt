@@ -76,7 +76,7 @@ data class AutomationChoices(
     val payees: List<String>,
 )
 
-/** An account or category an assistant offers by name and sends back by id. */
+/** An account, category or payee an assistant offers by name and sends back by id. */
 data class AutomationRecord(
     val id: String,
     val name: String,
@@ -85,6 +85,7 @@ data class AutomationRecord(
 data class AutomationRecords(
     val accounts: List<AutomationRecord>,
     val categories: List<AutomationRecord>,
+    val payees: List<AutomationRecord>,
 )
 
 suspend fun automationChoices(
@@ -99,13 +100,17 @@ suspend fun automationChoices(
     )
 }
 
-/** Open accounts and visible categories, for Shortcuts and Siri to offer. */
+/** Open accounts, visible categories and payees other than transfers, for Shortcuts and Siri to offer. */
 suspend fun automationRecords(
     database: TandemDatabase,
     budgetId: String,
 ): AutomationRecords {
     val repository = LocalBudgetRepository(database) { 0L }
-    return AutomationRecords(repository.offered(budgetId, "account"), repository.offered(budgetId, "category"))
+    return AutomationRecords(
+        repository.offered(budgetId, "account"),
+        repository.offered(budgetId, "category"),
+        repository.offered(budgetId, "payee"),
+    )
 }
 
 private suspend fun LocalBudgetRepository.offered(
