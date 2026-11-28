@@ -57,6 +57,7 @@ internal fun AccountsScreen(
     val scope = rememberCoroutineScope()
     val addAccountSheet = rememberAddAccountSheetState()
     var accountSearchQuery by rememberSaveable(state.selectedBudgetId) { mutableStateOf("") }
+    val accountSearchIsVisible = state.accountsSearchExpanded && !closedOnly
     LaunchedEffect(state.accountsSearchExpanded) {
         if (!state.accountsSearchExpanded) accountSearchQuery = ""
     }
@@ -93,15 +94,7 @@ internal fun AccountsScreen(
             item(key = "account-action-message") { budgetActionFeedbackMessage(mobileSession) }
         }
         if (!closedOnly) pendingStatementItem(state)
-        if (state.accountsSearchExpanded && !closedOnly) {
-            item(key = "account-search-field") {
-                AccountSearchField(
-                    value = accountSearchQuery,
-                    onValueChange = { accountSearchQuery = it },
-                    onClear = { accountSearchQuery = "" },
-                )
-            }
-        }
+        accountSearchFieldItem(accountSearchIsVisible, accountSearchQuery) { accountSearchQuery = it }
         if (!closedOnly) {
             netWorthItem(state, navigation, mobileSession, orderedLiveAccounts)
             item(key = "account-type-filters") {
@@ -125,6 +118,21 @@ internal fun AccountsScreen(
         }
     }
     AddAccountSheet(addAccountSheet, state, mobileSession)
+}
+
+private fun LazyListScope.accountSearchFieldItem(
+    visible: Boolean,
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    if (!visible) return
+    item(key = "account-search-field") {
+        AccountSearchField(
+            value = query,
+            onValueChange = onQueryChange,
+            onClear = { onQueryChange("") },
+        )
+    }
 }
 
 @Composable
