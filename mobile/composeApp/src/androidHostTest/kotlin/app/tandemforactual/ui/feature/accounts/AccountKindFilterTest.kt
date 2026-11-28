@@ -45,6 +45,14 @@ class AccountKindFilterTest {
     }
 
     @Test
+    fun anUnmatchedSearchShowsItsEmptyStateEvenWhenClosedAccountsExist() {
+        assertTrue(shouldShowAccountFilterEmptyState(visibleGroupCount = 0, closedAccountCount = 2, searchQuery = "missing"))
+        assertFalse(shouldShowAccountFilterEmptyState(visibleGroupCount = 0, closedAccountCount = 2, searchQuery = ""))
+        assertTrue(shouldShowAccountFilterEmptyState(visibleGroupCount = 0, closedAccountCount = 0, searchQuery = ""))
+        assertFalse(shouldShowAccountFilterEmptyState(visibleGroupCount = 1, closedAccountCount = 2, searchQuery = "missing"))
+    }
+
+    @Test
     fun pickerMarksGuessesAndAsksWhenThereIsNone() {
         assertNull(accountKindPickerHint(AccountKind.CREDIT_CARD, suggested = false))
         assertEquals("Suggested from the name", accountKindPickerHint(AccountKind.CREDIT_CARD, suggested = true))
