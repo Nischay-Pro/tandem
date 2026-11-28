@@ -38,4 +38,8 @@
     <!-- Needs native review -->
     <string name="settings_balance_after_save">సేవ్ చేసిన తర్వాత బ్యాలెన్స్</string>
     <string name="settings_balance_after_save_detail">లావాదేవీ జోడించినప్పుడు వర్గంలో మిగిలిన మొత్తం మరియు ఖాతా బ్యాలెన్స్ చూపించు</string>
+    <!-- Needs native review -->
+    <string name="sync_moment_today_at">ఈ రోజు %1$s సమయంలో</string>
+    <string name="sync_moment_yesterday_at">నిన్న %1$s సమయంలో</string>
+    <string name="sync_moment_date_at">%1$s, %2$s సమయంలో</string>
 </resources>

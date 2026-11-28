@@ -323,4 +323,7 @@
     <string name="watch_pinned_detail">Up to 6, in the order you pick them. With none picked, the watch shows the first 6.</string>
     <string name="watch_pinned_empty">Open the budget once to pick its categories.</string>
     <string name="watch_status_pinned">%1$d pinned</string>
+    <string name="sync_moment_today_at">today at %1$s</string>
+    <string name="sync_moment_yesterday_at">yesterday at %1$s</string>
+    <string name="sync_moment_date_at">%1$s at %2$s</string>
 </resources>

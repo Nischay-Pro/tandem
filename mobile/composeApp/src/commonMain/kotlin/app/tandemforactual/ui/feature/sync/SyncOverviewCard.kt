@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.SyncRecovery
 import app.tandemforactual.ui.core.session.syncRecovery
 import app.tandemforactual.ui.core.ui.SyncStatusRing
@@ -66,6 +67,7 @@ internal fun SyncOverviewCard(
     onPendingClick: () -> Unit,
     onReviewClick: () -> Unit,
 ) {
+    val momentTemplates = syncMomentFormatTemplates()
     val status = syncStatusPresentation(isSyncing, isServerReachable, syncError, attentionCount, waitingCount, lastSyncedAtEpochMs)
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
         SyncPageHeading(
@@ -78,7 +80,7 @@ internal fun SyncOverviewCard(
             color = status.color,
             active = isSyncing,
             caption =
-                lastSyncedAtEpochMs?.let { "Last synced ${formatMomentAtEpochMilliseconds(it, nowEpochMilliseconds)}" }
+                lastSyncedAtEpochMs?.let { "Last synced ${formatMomentAtEpochMilliseconds(it, nowEpochMilliseconds, momentTemplates)}" }
                     ?: "Not synced yet",
         )
         if (syncError != null) {

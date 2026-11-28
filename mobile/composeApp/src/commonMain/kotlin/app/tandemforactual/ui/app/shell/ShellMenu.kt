@@ -7,6 +7,7 @@ import androidx.compose.runtime.remember
 import app.tandemforactual.ui.app.AppMenu
 import app.tandemforactual.ui.app.appMenuItems
 import app.tandemforactual.ui.app.navigationRoutes
+import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.formatCurrency
@@ -37,7 +38,7 @@ internal fun ShellMenu(chrome: ShellChromeState) {
         visible = state.menuOpen && state.selectedBudgetId.isNotBlank(),
         state = state,
         syncStatus = chrome.mainCloudStatus,
-        syncCaption = chrome.syncCaption(),
+        syncCaption = chrome.syncCaption(syncMomentFormatTemplates()),
         items =
             appMenuItems(
                 advanced = state.interfaceMode == InterfaceMode.ADVANCED,

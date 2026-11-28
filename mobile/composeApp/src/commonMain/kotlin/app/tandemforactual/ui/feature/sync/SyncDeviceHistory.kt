@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.deviceWriteHistory
 import app.tandemforactual.ui.core.state.AppState
@@ -45,6 +46,7 @@ internal fun DeviceWriteHistory(
     }
     var showAll by rememberSaveable(budgetId) { mutableStateOf(false) }
     if (history.isEmpty()) return
+    val momentTemplates = syncMomentFormatTemplates()
     val payeeNames = remember(mobileSession.payeeRecords) { mobileSession.payeeRecords.associate { it.recordId to it.recordName() } }
     val now = mobileSession.nowEpochMillis()
     SectionCard("Sent from this device", "Your transaction changes from the last 90 days") {
@@ -65,7 +67,7 @@ internal fun DeviceWriteHistory(
                 "${deviceWriteStatusLabel(
                     write.status,
                     write.lastErrorCode,
-                )} · ${formatMomentAtEpochMilliseconds(write.updatedAtEpochMs, now)}",
+                )} · ${formatMomentAtEpochMilliseconds(write.updatedAtEpochMs, now, momentTemplates)}",
                 amount?.let { state.formatCurrency(it) },
                 leading = RowLeading.None,
                 options = ListRowOptions(dense = true, trailingColor = tandemPalette.muted),
