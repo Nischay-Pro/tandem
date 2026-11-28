@@ -10,6 +10,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.feature.reports.CustomReportScreen
 import app.tandemforactual.ui.feature.reports.CustomReportsScreen
+import app.tandemforactual.ui.feature.reports.DashboardsScreen
 import app.tandemforactual.ui.feature.reports.ReportDetailScreen
 import app.tandemforactual.ui.feature.reports.ReportsScreen
 import app.tandemforactual.ui.feature.reports.openReportCategoryActivity
@@ -64,6 +65,15 @@ internal val reportsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> 
             @Composable { ctx ->
                 with(ctx) {
                     CustomReportsScreen(state, mobileSession, navigation)
+                }
+            },
+        AppRoute.DASHBOARDS to
+            @Composable { ctx ->
+                with(ctx) {
+                    DashboardsScreen(state, mobileSession) { kind ->
+                        state.selectedReportKindName = kind.name
+                        navigation.open(AppRoute.REPORT_DETAIL)
+                    }
                 }
             },
         AppRoute.CUSTOM_REPORT to
