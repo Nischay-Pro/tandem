@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.LocalPaneDetailRoute
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.core.ui.GettingStartedSheet
 import app.tandemforactual.ui.core.ui.externalConnectionsStatus
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -35,7 +36,6 @@ import app.tandemforactual.ui.design.templates.PageGrid
 import app.tandemforactual.ui.design.templates.PreviewNote
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.feature.budget.components.GettingStartedSheet
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_title
 import app.tandemforactual.ui.generated.resources.home_customize
