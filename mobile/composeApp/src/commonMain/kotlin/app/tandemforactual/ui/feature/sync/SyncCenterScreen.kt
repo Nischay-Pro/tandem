@@ -65,7 +65,6 @@ internal fun SyncCenterScreen(
         return
     }
     val work = syncCenterWork(state, mobileSession)
-    val attentionCount = work.attentionCount
     val scope = rememberCoroutineScope()
     val vault = LocalEncryptedBudgetVault.current
     val bankLinks = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId)
@@ -82,11 +81,11 @@ internal fun SyncCenterScreen(
         item(key = "sync-center-overview") {
             SyncCenterOverview(state, mobileSession, navigation, work, onSyncNow) { confirmingDownload = true }
         }
-        if (attentionCount > 0) {
+        if (work.attentionCount > 0) {
             item(key = "sync-center-review-section") {
                 SyncNeedsReviewSection(
                     work,
-                    attentionCount,
+                    work.attentionCount,
                     state,
                     mobileSession,
                     navigation,
