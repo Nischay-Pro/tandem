@@ -43,6 +43,10 @@ internal suspend fun TransactionController.updateSplit(
 ): Boolean {
     host.reportTransactionWriteMessage(null)
     if (host.refuseWriteInReadOnlyMode()) return false
+    if (!host.isCurrentIdentityCacheOwner()) {
+        host.reportTransactionWriteMessage("Sign in to the server and account that own this budget before editing a transaction.")
+        return false
+    }
     val localRepository = host.repository
     val current = localRepository?.findRecord(budgetId, "transaction", edit.parentId)
     val baseJson = current?.remoteJson
