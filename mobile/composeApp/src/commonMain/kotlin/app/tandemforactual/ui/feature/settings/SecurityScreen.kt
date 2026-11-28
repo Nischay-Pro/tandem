@@ -100,6 +100,7 @@ private fun BiometricUnlockToggle(state: AppState) {
         subtitle =
             when {
                 authenticator == null -> "Not available on this device"
+                state.biometricLockEnabled -> "Turning this off removes all saved budget passwords on this device"
                 !biometricAvailable -> "Set up a screen lock on this device first"
                 state.selectedBudgetEncrypted -> "Unlock your encrypted budget with biometrics"
                 else -> "Fingerprint, face, or screen lock"
