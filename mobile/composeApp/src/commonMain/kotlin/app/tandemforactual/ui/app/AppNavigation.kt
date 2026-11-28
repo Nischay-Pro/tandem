@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.LocalInterfaceMode
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -126,7 +127,7 @@ internal fun HeaderMenuAction(
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 44.dp)
+            .heightIn(min = MIN_TOUCH_TARGET)
             .clip(RoundedCornerShape(TandemShapes.control))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),

@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -104,7 +105,7 @@ internal fun ActivitySearchInput(
             if (value.isNotEmpty()) {
                 Box(
                     Modifier
-                        .size(44.dp)
+                        .size(MIN_TOUCH_TARGET)
                         .clip(CircleShape)
                         .clickable(role = Role.Button, onClickLabel = "Clear search", onClick = { onValueChange("") }),
                     contentAlignment = Alignment.Center,
