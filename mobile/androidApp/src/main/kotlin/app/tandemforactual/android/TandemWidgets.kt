@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import app.tandemforactual.data.database.openTandemDatabase
 import app.tandemforactual.data.database.tandemDatabaseBuilder
+import app.tandemforactual.data.store.AccountBalancesWidgetSummary
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetWidgetSummary
 import app.tandemforactual.data.store.CategoryWidgetSummary
@@ -16,6 +17,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.MonthlySpendingWidgetSummary
 import app.tandemforactual.data.store.NetWorthWidgetSummary
 import app.tandemforactual.data.store.UpcomingBillsWidgetSummary
+import app.tandemforactual.data.store.accountBalancesWidgetSummary
 import app.tandemforactual.data.store.budgetWidgetSummary
 import app.tandemforactual.data.store.categoryWidgetSummary
 import app.tandemforactual.data.store.monthlySpendingWidgetSummary
@@ -37,6 +39,7 @@ internal object TandemWidgets {
     private val netWorthProviders = listOf(NetWorthWidget::class.java)
     private val billsProviders = listOf(UpcomingBillsWidget::class.java)
     private val spendingProviders = listOf(MonthlySpendingWidget::class.java)
+    private val accountsProviders = listOf(AccountBalancesWidget::class.java)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun refreshesOnAction(action: String?): Boolean = action in dateActions
@@ -89,15 +92,18 @@ internal object TandemWidgets {
         val netWorthIds = ids(context, manager, netWorthProviders, only)
         val billsIds = ids(context, manager, billsProviders, only)
         val spendingIds = ids(context, manager, spendingProviders, only)
-        if (listOf(budgetIds, categoryIds, netWorthIds, billsIds, spendingIds).all { it.isEmpty() }) return
+        val accountsIds = ids(context, manager, accountsProviders, only)
+        if (listOf(budgetIds, categoryIds, netWorthIds, billsIds, spendingIds, accountsIds).all { it.isEmpty() }) return
         val choices = categoryIds.associateWith { WidgetSettings.categories(context, it) }
+        val accountChoices = accountsIds.associateWith { WidgetSettings.accounts(context, it) }
         val wanted = WidgetsWanted(budgetIds.isNotEmpty(), netWorthIds.isNotEmpty(), billsIds.isNotEmpty(), spendingIds.isNotEmpty())
-        val data = runCatching { readWidgetData(context, wanted, choices) }.getOrNull()
+        val data = runCatching { readWidgetData(context, wanted, choices, accountChoices) }.getOrNull()
         budgetIds.forEach { manager.updateAppWidget(it, budgetWidgetViews(context, manager, it, data?.budget)) }
         categoryIds.forEach { manager.updateAppWidget(it, categoryWidgetViews(context, manager, it, data?.categories?.get(it))) }
         netWorthIds.forEach { manager.updateAppWidget(it, netWorthWidgetViews(context, data?.netWorth)) }
         billsIds.forEach { manager.updateAppWidget(it, upcomingBillsWidgetViews(context, data?.bills)) }
         spendingIds.forEach { manager.updateAppWidget(it, monthlySpendingWidgetViews(context, data?.spending)) }
+        accountsIds.forEach { manager.updateAppWidget(it, accountBalancesWidgetViews(context, it, data?.accounts?.get(it))) }
         scheduleMonthChange(context)
     }
 
@@ -107,6 +113,7 @@ internal object TandemWidgets {
         val netWorth: NetWorthWidgetSummary?,
         val bills: UpcomingBillsWidgetSummary?,
         val spending: MonthlySpendingWidgetSummary?,
+        val accounts: Map<Int, AccountBalancesWidgetSummary?>,
     )
 
     private class WidgetsWanted(
@@ -120,6 +127,7 @@ internal object TandemWidgets {
         context: Context,
         wanted: WidgetsWanted,
         categoryChoices: Map<Int, List<String>>,
+        accountChoices: Map<Int, List<String>>,
     ): WidgetData {
         val database = openTandemDatabase(tandemDatabaseBuilder(context))
         try {
@@ -131,7 +139,8 @@ internal object TandemWidgets {
             val netWorth = if (wanted.netWorth) netWorthWidgetSummary(repository, preferences) else null
             val bills = if (wanted.bills) upcomingBillsWidgetSummary(repository, preferences, today) else null
             val spending = if (wanted.spending) monthlySpendingWidgetSummary(repository, preferences, today) else null
-            return WidgetData(budget, categories, netWorth, bills, spending)
+            val accounts = accountChoices.mapValues { (_, ids) -> accountBalancesWidgetSummary(repository, preferences, ids) }
+            return WidgetData(budget, categories, netWorth, bills, spending, accounts)
         } finally {
             database.close()
         }

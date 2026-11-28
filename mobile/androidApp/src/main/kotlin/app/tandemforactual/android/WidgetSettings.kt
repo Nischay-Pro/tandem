@@ -25,6 +25,24 @@ internal object WidgetSettings {
         preferences(context).edit().putString("categories-$widgetId", categoryIds.joinToString(",")).apply()
     }
 
+    fun accounts(
+        context: Context,
+        widgetId: Int,
+    ): List<String> =
+        preferences(context)
+            .getString("accounts-$widgetId", null)
+            .orEmpty()
+            .split(',')
+            .filter(String::isNotBlank)
+
+    fun setAccounts(
+        context: Context,
+        widgetId: Int,
+        accountIds: List<String>,
+    ) {
+        preferences(context).edit().putString("accounts-$widgetId", accountIds.joinToString(",")).apply()
+    }
+
     fun account(
         context: Context,
         widgetId: Int,
@@ -53,7 +71,13 @@ internal object WidgetSettings {
         widgetIds: IntArray,
     ) {
         val editor = preferences(context).edit()
-        widgetIds.forEach { editor.remove("categories-$it").remove("account-$it").remove("account-name-$it") }
+        widgetIds.forEach {
+            editor
+                .remove("categories-$it")
+                .remove("accounts-$it")
+                .remove("account-$it")
+                .remove("account-name-$it")
+        }
         editor.apply()
     }
 
