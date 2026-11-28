@@ -15,7 +15,9 @@ struct TandemApp: App {
                 .preferredColorScheme(preferredScheme)
                 .ignoresSafeArea()
                 .onOpenURL { url in
-                    if !QuickActionEvents.shared.openLink(link: url.absoluteString) {
+                    if url.isFileURL {
+                        IosSharedFilesKt.openSharedStatement(path: url.path, filename: url.lastPathComponent)
+                    } else if !QuickActionEvents.shared.openLink(link: url.absoluteString) {
                         AuthReturnEvents.shared.publish(uri: url.absoluteString)
                     }
                 }

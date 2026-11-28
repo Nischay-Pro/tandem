@@ -40,6 +40,22 @@
       <meta-data
         android:name="android.app.shortcuts"
         android:resource="@xml/shortcuts" />
+      <intent-filter android:label="Import into Tandem">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:scheme="content" />
+        <data android:scheme="file" />
+        <data android:mimeType="text/csv" />
+        <data android:mimeType="text/comma-separated-values" />
+        <data android:mimeType="text/tab-separated-values" />
+        <data android:mimeType="application/csv" />
+        <data android:mimeType="application/ofx" />
+        <data android:mimeType="application/x-ofx" />
+        <data android:mimeType="application/x-qfx" />
+        <data android:mimeType="application/vnd.intu.qfx" />
+        <data android:mimeType="application/qif" />
+        <data android:mimeType="application/x-qif" />
+      </intent-filter>
       <intent-filter android:label="Add to Tandem">
         <action android:name="android.intent.action.SEND" />
         <category android:name="android.intent.category.DEFAULT" />
