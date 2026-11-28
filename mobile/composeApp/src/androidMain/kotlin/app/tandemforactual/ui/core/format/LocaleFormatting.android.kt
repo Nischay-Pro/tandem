@@ -13,6 +13,7 @@ import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Currency
 import java.util.Date
+import java.util.GregorianCalendar
 import java.util.Locale
 
 private data class BudgetNumberFormatKey(
@@ -249,8 +250,7 @@ private fun calendarDate(
     month: Int,
     day: Int,
 ): Date =
-    Calendar
-        .getInstance(Locale.getDefault())
+    GregorianCalendar(Locale.getDefault())
         .apply {
             clear()
             set(year, month - 1, day, 12, 0, 0)
