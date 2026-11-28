@@ -40,6 +40,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LoadedSplit
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
+import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.findSplit
 import app.tandemforactual.ui.core.state.formatCurrency
@@ -47,7 +48,9 @@ import app.tandemforactual.ui.core.state.loadSplitForEdit
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.selectedTransactionScheduleSeed
 import app.tandemforactual.ui.core.ui.ReimbursementCard
+import app.tandemforactual.ui.core.ui.SelectedIcon
 import app.tandemforactual.ui.core.ui.TransactionSyncNotice
+import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
@@ -98,6 +101,10 @@ internal fun TransactionDetailScreen(
         remember(state.categoryIconOverrides, state.transactionCategory, state.newTransactionCategoryId) {
             state.categoryIconFor(state.newTransactionCategoryId, state.transactionCategory)
         }
+    val categoryIconChoice =
+        remember(state.categoryIconOverrides, state.newTransactionCategoryId) {
+            state.categoryIconChoice(state.newTransactionCategoryId)
+        }
     val syncOperation = transactionSyncOperations(mobileSession.pendingWrites)[state.selectedTransactionRecordId]
     val hasUnsentTransactionChange = syncOperation != null
     val isSyncedToActual = isLive && state.selectedTransactionRecordId.isNotBlank() && !hasUnsentTransactionChange
@@ -107,7 +114,16 @@ internal fun TransactionDetailScreen(
             else -> "Changes not synced to Actual"
         }
     PageColumn(verticalSpacing = 12.dp) {
-        TransactionDetailHeader(state, amount, merchantIcon, categoryIcon, showPayee, isSyncedToActual, syncDescription)
+        TransactionDetailHeader(
+            state,
+            amount,
+            merchantIcon,
+            categoryIconChoice,
+            categoryIcon,
+            showPayee,
+            isSyncedToActual,
+            syncDescription,
+        )
         AnimatedVisibility(syncOperation != null) {
             syncOperation?.let { TransactionSyncNotice(it, state, navigation) }
         }
@@ -138,6 +154,7 @@ private fun TransactionDetailHeader(
     state: AppState,
     amount: Long,
     merchantIcon: DrawableResource?,
+    categoryIconChoice: String?,
     categoryIcon: ImageVector,
     showPayee: Boolean,
     isSyncedToActual: Boolean,
@@ -160,11 +177,12 @@ private fun TransactionDetailHeader(
                         contentScale = ContentScale.Fit,
                     )
                 } else {
-                    Icon(
-                        imageVector = categoryIcon,
-                        contentDescription = null,
-                        modifier = Modifier.size(30.dp),
-                        tint = tandemPalette.accent,
+                    SelectedIcon(
+                        categoryIconChoice,
+                        categoryIcon,
+                        Modifier.size(30.dp),
+                        tandemPalette.accent,
+                        tandemPalette.raised,
                     )
                 }
             }
@@ -293,7 +311,7 @@ private fun TransactionSplitParts(
             ListRow(
                 line.categoryName.ifBlank { "Uncategorized" },
                 trailing = line.amountText,
-                leading = RowLeading.Icon(state.categoryIconFor(line.categoryId, line.categoryName)),
+                leading = state.categoryLeading(line.categoryId, line.categoryName),
             )
         }
     }

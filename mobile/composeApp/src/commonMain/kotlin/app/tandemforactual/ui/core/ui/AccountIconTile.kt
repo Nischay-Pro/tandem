@@ -39,10 +39,17 @@ internal fun AccountIconTile(
 ) {
     val logos = LocalRowLogos.current
     val chosen = logos?.chosenIcon?.invoke(accountName)
+    val chosenArtworkResource = logos?.chosenArtwork?.invoke(accountName)
+    val chosenArtwork = rememberMerchantArtwork(chosenArtworkResource)
     val photo = logos?.photo?.invoke(accountName)
     val bankIcon = logos?.bankIcon?.invoke(accountName)
     val packLogo = rememberMerchantArtwork(logos?.account?.invoke(accountName))
-    val artwork = (bankIcon ?: packLogo).takeIf { chosen == null }
+    val artwork =
+        when {
+            chosen != null -> null
+            chosenArtworkResource != null -> chosenArtwork
+            else -> bankIcon ?: packLogo
+        }
     val badge = rememberMerchantArtwork(network?.let { logos?.bySlug?.invoke(it.iconSlug) })
     Box(modifier.size(TandemLayout.listRowLeadingSize)) {
         Box(

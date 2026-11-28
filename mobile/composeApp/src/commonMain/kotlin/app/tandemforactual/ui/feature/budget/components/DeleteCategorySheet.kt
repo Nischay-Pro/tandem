@@ -32,8 +32,10 @@ import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.setCategoryIconChoice
+import app.tandemforactual.ui.core.ui.SelectedIcon
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.UsageSummary
 import app.tandemforactual.ui.core.usage.isChecking
@@ -187,17 +189,12 @@ private fun DeleteDestinationTile(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
-            Icon(
-                if (destinationId ==
-                    null
-                ) {
-                    Lucide.CircleDot
-                } else {
-                    state.categoryIconFor(destinationId, destinationName)
-                },
-                contentDescription = null,
-                modifier = Modifier.size(21.dp),
-                tint = tandemPalette.accent,
+            SelectedIcon(
+                destinationId?.let(state::categoryIconChoice),
+                destinationId?.let { state.categoryIconFor(it, destinationName) } ?: Lucide.CircleDot,
+                Modifier.size(21.dp),
+                tandemPalette.accent,
+                tandemPalette.surface,
             )
             Text(
                 destinationName,

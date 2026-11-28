@@ -94,6 +94,7 @@ internal fun LazyItemScope.BudgetGroupCard(
     ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                GroupIconTile(state, group, Modifier.padding(start = TandemSpacing.large))
                 BudgetGroupHeading(state, group, isReordering, context.isTrackingBudget)
                 if (isReordering && isLiveBudget) {
                     BudgetItemReorderActions(

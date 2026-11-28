@@ -44,6 +44,7 @@ import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.routeContentStateKey
 import app.tandemforactual.ui.core.state.shouldRenderStandaloneRouteHeader
 import app.tandemforactual.ui.core.ui.accountIconFor
+import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
 import app.tandemforactual.ui.design.rows.LocalRowLogos
 import app.tandemforactual.ui.design.rows.RowLogos
 import app.tandemforactual.ui.design.rows.accountPhotoKey
@@ -159,6 +160,10 @@ private fun ShellRouteContent(
         remember(pickedIcons, liveAccounts) {
             liveAccounts.mapNotNull { account -> accountIconFor(pickedIcons[account.id])?.let { account.name to it } }.toMap()
         }
+    val iconArtworksByName =
+        remember(pickedIcons, liveAccounts) {
+            liveAccounts.mapNotNull { account -> thesvgIconResourceForChoice(pickedIcons[account.id])?.let { account.name to it } }.toMap()
+        }
     val photos = ctx.state.accountPhotos
     val budgetId = ctx.state.selectedBudgetId
     val photosByName =
@@ -172,13 +177,14 @@ private fun ShellRouteContent(
                 }.toMap()
         }
     val logos =
-        remember(matcher, bankIds, downloadBankIcons, iconsByName, photosByName) {
+        remember(matcher, bankIds, downloadBankIcons, iconsByName, iconArtworksByName, photosByName) {
             RowLogos(
                 payee = { matcher?.iconFor(it) },
                 account = { matcher?.accountIconFor(it) },
                 bankIcon = { name -> rememberBankIcon(bankIds[name], downloadBankIcons) },
                 bySlug = { matcher?.iconForSlug(it) },
                 chosenIcon = { iconsByName[it] },
+                chosenArtwork = { iconArtworksByName[it] },
                 photo = { photosByName[it] },
             )
         }

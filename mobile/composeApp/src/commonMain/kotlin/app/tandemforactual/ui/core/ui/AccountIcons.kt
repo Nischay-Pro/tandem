@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.ui
 
 import androidx.compose.ui.graphics.vector.ImageVector
+import app.tandemforactual.ui.core.state.categoryIconVector
 import com.composables.icons.lucide.Baby
 import com.composables.icons.lucide.Banknote
 import com.composables.icons.lucide.Briefcase
@@ -46,4 +47,5 @@ internal val accountIconChoices: List<Pair<String, ImageVector>> =
         "phone" to Lucide.Smartphone,
     )
 
-internal fun accountIconFor(name: String?): ImageVector? = accountIconChoices.firstOrNull { it.first == name }?.second
+internal fun accountIconFor(name: String?): ImageVector? =
+    accountIconChoices.firstOrNull { it.first == name }?.second ?: name?.let(::categoryIconVector)

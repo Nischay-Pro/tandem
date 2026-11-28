@@ -18,7 +18,10 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.jetbrains.compose.resources.DrawableResource
 
 internal data class MerchantIconNotice(
+    val slug: String,
     val title: String,
+    val aliases: List<String>,
+    val categories: List<String>,
     val license: String,
     val registryUrl: String,
     val brandUrl: String,
@@ -102,14 +105,16 @@ internal suspend fun loadMerchantIconCatalog(): MerchantIconCatalog {
                 val icon = element.jsonObject
                 val resourceName = icon["resourceName"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 val resource = resources[resourceName] ?: return@mapNotNull null
+                val slug = icon["slug"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 val title = icon["title"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
                 val license = icon["license"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null
-                val slug = icon["slug"]?.jsonPrimitive?.contentOrNull.orEmpty()
+                val aliases = icon["aliases"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
+                val categories = icon["categories"]?.jsonArray?.mapNotNull { it.jsonPrimitive.contentOrNull }.orEmpty()
                 val registryUrl =
                     icon["registryUrl"]?.jsonPrimitive?.contentOrNull
                         ?: "https://thesvg.org/icon/$slug"
                 val brandUrl = icon["url"]?.jsonPrimitive?.contentOrNull.orEmpty()
-                MerchantIconNotice(title, license, registryUrl, brandUrl, resourceName, resource)
+                MerchantIconNotice(slug, title, aliases, categories, license, registryUrl, brandUrl, resourceName, resource)
             }.sortedBy { it.title.lowercase() }
 
     return MerchantIconCatalog(notices)
