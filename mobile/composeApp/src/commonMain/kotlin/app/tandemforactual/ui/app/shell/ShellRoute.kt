@@ -151,7 +151,7 @@ private fun ShellRouteContent(
     val env = ctx.env
     val visibleRoute = visibleEntry.route
     val matcher = ctx.shell.merchantIconMatcher
-    val bankLinks = ctx.mobileSession.banking.bankLinks
+    val bankLinks = ctx.mobileSession.banking.linkedAccountsForBudget(ctx.state.selectedBudgetId)
     val bankIds = remember(bankLinks) { bankLinks.mapNotNull { link -> link.bankId?.let { link.name to it } }.toMap() }
     val downloadBankIcons = ctx.state.bankIconsEnabled
     val pickedIcons = ctx.mobileSession.planning.accountIcons

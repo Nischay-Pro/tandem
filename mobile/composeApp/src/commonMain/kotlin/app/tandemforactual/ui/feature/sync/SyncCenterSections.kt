@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.sync
 
 import androidx.compose.runtime.Composable
+import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.regions.global.bank.BankProviders
 import app.tandemforactual.ui.core.format.bankFailureLabel
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
@@ -92,10 +93,10 @@ internal fun SyncCenterBudgets(
 /** Each bank link's health: when it last synced and whether its last sync failed. */
 @Composable
 internal fun SyncCenterBankLinks(
+    links: List<LinkedAccount>,
     mobileSession: TandemMobileSession,
     onManage: () -> Unit,
 ) {
-    val links = mobileSession.banking.bankLinks
     val failing = links.count { it.failure != null }
     val now = mobileSession.nowEpochMillis()
     SectionCard(

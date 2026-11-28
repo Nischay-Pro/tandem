@@ -233,7 +233,7 @@ internal suspend fun TandemMobileSession.retryFailedWork(
         .forEach { runCatching { localRepository.retryUncertainWrite(it.operationId) } }
     synchronize(budgetId, encryptionPassword)
     loadLocalRecords(budgetId)
-    if (banking.bankLinks.any { it.failure != null }) banking.runBankSync(budgetId, encryptionPassword)
+    if (banking.linkedAccountsForBudget(budgetId).any { it.failure != null }) banking.runBankSync(budgetId, encryptionPassword)
     if (planning.syncStatus.retryable) planning.sync(budgetId)
 }
 
