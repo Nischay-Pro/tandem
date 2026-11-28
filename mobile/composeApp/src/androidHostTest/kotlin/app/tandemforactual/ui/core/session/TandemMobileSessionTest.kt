@@ -1334,6 +1334,25 @@ class TandemMobileSessionTest {
         }
 
     @Test
+    fun localDatabaseFailureDuringSyncDoesNotReportActualAsUnreachable() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val session = TandemMobileSession(TandemApiClient(), database, { 20L })
+                session.markServerReachable(true)
+                database.close()
+
+                assertNull(session.synchronize("budget-1", null, false, null, false, false))
+
+                assertTrue(session.isServerReachable)
+                assertEquals("Tandem couldn’t sync this budget. Your saved copy is still available.", session.syncError)
+                assertEquals("sync-request-failed", session.syncPresentation.errorCode)
+            } finally {
+                runCatching { database.close() }
+            }
+        }
+
+    @Test
     fun restoresBudgetMutationOrderFromMetadataInsteadOfDeviceClock() =
         runBlocking {
             val firstMove =

@@ -183,7 +183,6 @@ private fun TandemMobileSession.reportApiSyncFailure(
 }
 
 private fun TandemMobileSession.reportUnexpectedSyncFailure(background: Boolean) {
-    isServerReachable = false
     if (apiClient.isUsingLocalServer) {
         apiClient.useExternalServerAfterLocalFailure()
         isUsingLocalServer = false
@@ -192,11 +191,13 @@ private fun TandemMobileSession.reportUnexpectedSyncFailure(background: Boolean)
         background,
         syncPresentation.failed(
             apiFailureMessage(
-                errorCode = "network-error",
+                // Unclassified failures can come from local storage or sync processing, not just the network.
+                errorCode = "sync-request-failed",
                 httpStatus = null,
                 context = ApiFailureContext.SYNC,
                 fallback = "Tandem couldn’t sync this budget. Your saved copy is still available.",
             ),
+            "sync-request-failed",
         ),
     )
 }
