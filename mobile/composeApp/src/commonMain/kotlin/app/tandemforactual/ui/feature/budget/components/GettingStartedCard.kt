@@ -23,8 +23,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -54,9 +59,7 @@ internal fun GettingStartedCard(onDismiss: () -> Unit) {
                 )
                 TandemIconButton(Lucide.X, "Dismiss getting started", sizeDp = 36, iconSizeDp = 16, onClick = onDismiss)
             }
-            GettingStartedTip(Lucide.Tags, "Tap a category", "See its activity and change what’s assigned.")
-            GettingStartedTip(Lucide.Plus, "Add a transaction", "It’s saved on this device first, then synced.")
-            GettingStartedTip(Lucide.RefreshCw, "Sync with Actual", "Pull down here or tap the cloud to sync now.")
+            GettingStartedTips()
             Text(
                 "Got it",
                 Modifier
@@ -69,6 +72,31 @@ internal fun GettingStartedCard(onDismiss: () -> Unit) {
                 fontSize = TandemTypography.compactBody,
                 fontWeight = FontWeight.SemiBold,
             )
+        }
+    }
+}
+
+/** The first-run tips, on the budget screen's card and in Settings. */
+@Composable
+internal fun GettingStartedTips() {
+    GettingStartedTip(Lucide.Tags, "Tap a category", "See its activity and change what’s assigned.")
+    GettingStartedTip(Lucide.Plus, "Add a transaction", "It’s saved on this device first, then synced.")
+    GettingStartedTip(Lucide.RefreshCw, "Sync with Actual", "Pull down on Budget or tap the cloud to sync now.")
+}
+
+/** The tips in a sheet, opened from Settings without leaving it. */
+@Composable
+internal fun GettingStartedSheet(
+    visible: Boolean,
+    onClose: () -> Unit,
+) {
+    TandemTaskSheet(visible = visible, onDismissRequest = onClose, onDismissed = {}) {
+        SheetCard(
+            maxWidth = 560.dp,
+            header = { TandemModalHeader(title = "Getting started", onClose = onClose) },
+            actions = { TandemActionButton("Got it", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), onClick = onClose) },
+        ) {
+            GettingStartedTips()
         }
     }
 }
