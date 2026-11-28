@@ -4,6 +4,8 @@ package app.tandemforactual.ui.feature.accounts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,6 +31,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import com.composables.icons.lucide.Check
@@ -119,14 +122,25 @@ internal fun ImportApprovalCard(
     val scope = rememberCoroutineScope()
     val enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
     SectionCard("To approve", detail = "${review.waiting.size} imported, not in the register yet") {
-        TandemActionButton("Approve all", TandemActionButtonTone.PRIMARY, icon = Lucide.CircleCheck, enabled = enabled) {
-            review.approve(review.waiting)
+        SectionCardBody {
+            TandemActionButton(
+                "Approve all",
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                icon = Lucide.CircleCheck,
+                enabled = enabled,
+            ) {
+                review.approve(review.waiting)
+            }
         }
         waiting.forEach { item ->
             val id = item.recordId ?: return@forEach
             DividerLine()
             TransactionRow(item, state.privacyModeEnabled) { openTransaction(state, navigation, item, isLive = true) }
-            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            Row(
+                Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+            ) {
                 TandemActionButton("Approve", TandemActionButtonTone.NEUTRAL, Modifier.weight(1f), icon = Lucide.Check, enabled = enabled) {
                     review.approve(setOf(id))
                 }
