@@ -148,7 +148,7 @@ object IosAutomation {
                     val target = automationNamesTarget(preferences).takeIf { AutomationAccess.readsAllowed(preferences) && !hidden }
                     target?.let { automationRecords(iosTandemDatabase, it.budgetId) }
                 }.getOrNull()
-            completion(records ?: AutomationRecords(emptyList(), emptyList()))
+            completion(records ?: AutomationRecords(emptyList(), emptyList(), emptyList()))
         }
     }
 
@@ -162,7 +162,7 @@ object IosAutomation {
                     val target = automationNamesTarget(preferences, encryptedReadable = readable)
                     target?.let { withReadableBudget(it) { database -> automationRecords(database, it.budgetId) } }
                 }.getOrNull()
-            completion(records ?: AutomationRecords(emptyList(), emptyList()))
+            completion(records ?: AutomationRecords(emptyList(), emptyList(), emptyList()))
         }
     }
 

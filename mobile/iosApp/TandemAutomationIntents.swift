@@ -22,7 +22,7 @@ struct LogTransactionIntent: AppIntent {
     var account: AccountEntity
 
     @Parameter(title: "Payee")
-    var payee: String?
+    var payee: PayeeEntity?
 
     @Parameter(title: "Category")
     var category: CategoryEntity?
@@ -56,7 +56,7 @@ struct LogTransactionIntent: AppIntent {
         }
         let added = try await TandemAutomation.add(
             amount: text,
-            payee: payee,
+            payee: payee?.name,
             category: category?.id,
             account: account.id,
             date: date.map(AutomationDateText.make),
@@ -234,6 +234,16 @@ struct AccountEntity: AppEntity {
     var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
 }
 
+struct PayeeEntity: AppEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Payee"
+    static let defaultQuery = PayeeQuery()
+
+    let id: String
+    let name: String
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+}
+
 struct CategoryEntity: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Category"
     static let defaultQuery = CategoryQuery()
@@ -259,6 +269,31 @@ struct AccountQuery: EntityStringQuery {
 
     func suggestedEntities() async throws -> [AccountEntity] {
         await TandemAutomation.records().accounts.map { AccountEntity(id: $0.id, name: $0.name) }
+    }
+}
+
+/// Offers the budget's payees; a typed name that matches none is kept as a new payee.
+struct PayeeQuery: EntityStringQuery {
+    func entities(for identifiers: [String]) async throws -> [PayeeEntity] {
+        let known = try await suggestedEntities()
+        return identifiers.map { id in known.first { $0.id == id } ?? PayeeEntity(id: id, name: id) }
+    }
+
+    func entities(matching string: String) async throws -> [PayeeEntity] {
+        PayeeMatches.make(string, known: try await suggestedEntities())
+    }
+
+    func suggestedEntities() async throws -> [PayeeEntity] {
+        await TandemAutomation.records().payees.map { PayeeEntity(id: $0.id, name: $0.name) }
+    }
+}
+
+enum PayeeMatches {
+    static func make(_ typed: String, known: [PayeeEntity]) -> [PayeeEntity] {
+        let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        let matches = known.filter { $0.name.localizedCaseInsensitiveContains(name) }
+        if name.isEmpty || matches.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) { return matches }
+        return matches + [PayeeEntity(id: name, name: name)]
     }
 }
 
@@ -509,7 +544,7 @@ struct AutomationUndoInfo: Equatable {
     }
 }
 
-/// Keeps Spotlight's copy of the open budget's account and category names in step with what Shortcuts may read, so
+/// Keeps Spotlight's copy of the open budget's account, category and payee names in step with what Shortcuts may read, so
 /// searching a category offers its left to spend. An encrypted budget's names are never indexed.
 enum SpotlightEntities {
     static func refresh() {
@@ -519,8 +554,10 @@ enum SpotlightEntities {
             let index = CSSearchableIndex.default()
             try? await index.deleteAppEntities(ofType: AccountEntity.self)
             try? await index.deleteAppEntities(ofType: CategoryEntity.self)
+            try? await index.deleteAppEntities(ofType: PayeeEntity.self)
             try? await index.indexAppEntities(records.accounts.map { AccountEntity(id: $0.id, name: $0.name) })
             try? await index.indexAppEntities(records.categories.map { CategoryEntity(id: $0.id, name: $0.name) })
+            try? await index.indexAppEntities(records.payees.map { PayeeEntity(id: $0.id, name: $0.name) })
         }
     }
 }
@@ -530,3 +567,6 @@ extension AccountEntity: IndexedEntity {}
 
 @available(iOS 18, *)
 extension CategoryEntity: IndexedEntity {}
+
+@available(iOS 18, *)
+extension PayeeEntity: IndexedEntity {}
