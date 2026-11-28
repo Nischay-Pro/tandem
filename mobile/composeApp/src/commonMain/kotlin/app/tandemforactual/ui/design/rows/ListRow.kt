@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.layout
@@ -136,17 +137,10 @@ private fun ListRowLeadingTile(
         }
     val bankIcon = (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)?.let { logos?.bankIcon?.invoke(it) }
     val photo = (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)?.let { logos?.photo?.invoke(it) }
+    val chosen = (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)?.let { logos?.chosenIcon?.invoke(it) }
     val artwork = rememberMerchantArtwork(merchantResource)
-    val resolvedPainter = bankIcon ?: artwork
-    val resolvedVector =
-        when (leading) {
-            RowLeading.Automatic -> financeIcon(title) ?: Lucide.CircleDot
-            RowLeading.None, is RowLeading.Letter -> null
-            is RowLeading.Icon -> leading.imageVector ?: financeIcon(title) ?: Lucide.CircleDot
-            is RowLeading.Merchant -> leading.fallback ?: financeIcon(title) ?: Lucide.CircleDot
-            is RowLeading.Payee -> leading.fallback ?: financeIcon(leading.name.orEmpty()) ?: Lucide.Store
-            is RowLeading.Account -> leading.fallback ?: Lucide.WalletCards
-        }
+    val resolvedPainter = (bankIcon ?: artwork).takeIf { chosen == null }
+    val resolvedVector = leadingVector(leading, title, chosen)
     Box {
         Box(
             modifier =
@@ -201,6 +195,21 @@ private fun ListRowLeadingTile(
         options.badge?.let { RowBadgeMark(it) }
     }
 }
+
+/** The symbol a row's leading tile falls back to when it has no logo or photo, or null for none. */
+private fun leadingVector(
+    leading: RowLeading,
+    title: String,
+    chosen: ImageVector?,
+): ImageVector? =
+    when (leading) {
+        RowLeading.Automatic -> financeIcon(title) ?: Lucide.CircleDot
+        RowLeading.None, is RowLeading.Letter -> null
+        is RowLeading.Icon -> leading.imageVector ?: financeIcon(title) ?: Lucide.CircleDot
+        is RowLeading.Merchant -> leading.fallback ?: financeIcon(title) ?: Lucide.CircleDot
+        is RowLeading.Payee -> leading.fallback ?: financeIcon(leading.name.orEmpty()) ?: Lucide.Store
+        is RowLeading.Account -> chosen ?: leading.fallback ?: Lucide.WalletCards
+    }
 
 /** The title column with [trailing] beside it, or under it once the two no longer fit side by side. */
 @Composable
