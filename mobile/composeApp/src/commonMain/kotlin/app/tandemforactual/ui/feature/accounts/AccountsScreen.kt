@@ -110,7 +110,13 @@ internal fun AccountsScreen(
             closedAccountsEmptyItem()
         } else if (model.groups.isEmpty()) {
             accountsEmptyItem(isLiveBudget, navigation)
-        } else if (shouldShowAccountFilterEmptyState(visibleGroups.size, closedAccountCount, accountSearchQuery)) {
+        } else if (shouldShowAccountFilterEmptyState(
+                visibleGroups.size,
+                closedAccountCount,
+                accountSearchQuery,
+                selectedAccountFilter,
+            )
+        ) {
             accountsFilterEmptyItem()
         } else {
             accountGroupItems(visibleGroups, closedOnly, reorder, state, navigation, mobileSession, merchantIconMatcher, detailInPane)

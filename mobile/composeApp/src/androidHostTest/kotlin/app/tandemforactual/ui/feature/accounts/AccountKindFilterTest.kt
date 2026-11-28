@@ -45,11 +45,47 @@ class AccountKindFilterTest {
     }
 
     @Test
-    fun anUnmatchedSearchShowsItsEmptyStateEvenWhenClosedAccountsExist() {
-        assertTrue(shouldShowAccountFilterEmptyState(visibleGroupCount = 0, closedAccountCount = 2, searchQuery = "missing"))
-        assertFalse(shouldShowAccountFilterEmptyState(visibleGroupCount = 0, closedAccountCount = 2, searchQuery = ""))
-        assertTrue(shouldShowAccountFilterEmptyState(visibleGroupCount = 0, closedAccountCount = 0, searchQuery = ""))
-        assertFalse(shouldShowAccountFilterEmptyState(visibleGroupCount = 1, closedAccountCount = 2, searchQuery = "missing"))
+    fun anUnmatchedSearchOrFilterShowsItsEmptyStateWhenClosedAccountsExist() {
+        assertTrue(
+            shouldShowAccountFilterEmptyState(
+                visibleGroupCount = 0,
+                closedAccountCount = 2,
+                searchQuery = "missing",
+                selectedFilter = "All",
+            ),
+        )
+        assertTrue(
+            shouldShowAccountFilterEmptyState(
+                visibleGroupCount = 0,
+                closedAccountCount = 2,
+                searchQuery = "",
+                selectedFilter = "Credit",
+            ),
+        )
+        assertFalse(
+            shouldShowAccountFilterEmptyState(
+                visibleGroupCount = 0,
+                closedAccountCount = 2,
+                searchQuery = "",
+                selectedFilter = "All",
+            ),
+        )
+        assertTrue(
+            shouldShowAccountFilterEmptyState(
+                visibleGroupCount = 0,
+                closedAccountCount = 0,
+                searchQuery = "",
+                selectedFilter = "All",
+            ),
+        )
+        assertFalse(
+            shouldShowAccountFilterEmptyState(
+                visibleGroupCount = 1,
+                closedAccountCount = 2,
+                searchQuery = "missing",
+                selectedFilter = "All",
+            ),
+        )
     }
 
     @Test

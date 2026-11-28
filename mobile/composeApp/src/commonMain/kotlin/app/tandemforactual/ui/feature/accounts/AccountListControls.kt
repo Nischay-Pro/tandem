@@ -97,7 +97,10 @@ internal fun shouldShowAccountFilterEmptyState(
     visibleGroupCount: Int,
     closedAccountCount: Int,
     searchQuery: String,
-): Boolean = visibleGroupCount == 0 && (closedAccountCount == 0 || searchQuery.isNotBlank())
+    selectedFilter: String,
+): Boolean =
+    visibleGroupCount == 0 &&
+        (closedAccountCount == 0 || searchQuery.isNotBlank() || selectedFilter != "All")
 
 @Composable
 internal fun AccountSearchField(
