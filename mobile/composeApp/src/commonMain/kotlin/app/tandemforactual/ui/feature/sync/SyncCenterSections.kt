@@ -7,6 +7,7 @@ import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.regions.global.bank.BankProviders
 import app.tandemforactual.ui.core.format.bankFailureLabel
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.BudgetSyncOverview
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
@@ -39,6 +40,7 @@ internal fun SyncCenterBudgets(
 ) {
     val palette = tandemPalette
     val now = mobileSession.nowEpochMillis()
+    val momentTemplates = syncMomentFormatTemplates()
     SectionCard("Budgets", "${overview.size} on your Actual server") {
         overview.forEachIndexed { index, budget ->
             if (index > 0) DividerLine()
@@ -54,7 +56,7 @@ internal fun SyncCenterBudgets(
 
                     else -> {
                         listOfNotNull(
-                            "Synced ${formatMomentAtEpochMilliseconds(budget.lastSyncedAtEpochMs, now)}",
+                            "Synced ${formatMomentAtEpochMilliseconds(budget.lastSyncedAtEpochMs, now, momentTemplates)}",
                             budget.waiting.takeIf { it > 0 }?.let { "$it waiting" },
                             budget.needsReview.takeIf { it > 0 }?.let { "$it to review" },
                         ).joinToString(" · ")
@@ -99,6 +101,7 @@ internal fun SyncCenterBankLinks(
 ) {
     val failing = links.count { it.failure != null }
     val now = mobileSession.nowEpochMillis()
+    val momentTemplates = syncMomentFormatTemplates()
     SectionCard(
         "Bank links",
         if (failing > 0) "$failing ${if (failing == 1) "link needs" else "links need"} attention" else "All linked accounts are healthy",
@@ -112,7 +115,7 @@ internal fun SyncCenterBankLinks(
                 listOfNotNull(
                     BankProviders.forSource(link.source).displayName,
                     link.failure?.let { "Failed: ${bankFailureLabel(it)}" }
-                        ?: link.lastSyncMillis?.let { "Synced ${formatMomentAtEpochMilliseconds(it, now)}" }
+                        ?: link.lastSyncMillis?.let { "Synced ${formatMomentAtEpochMilliseconds(it, now, momentTemplates)}" }
                         ?: "Not synced yet",
                 ).joinToString(" · "),
                 leading = RowLeading.Account(link.name, fallback = accountTypeIcon(link.name)),
