@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.ui.groupIconChoice
 import app.tandemforactual.ui.core.ui.groupIconFor
 import app.tandemforactual.ui.core.ui.groupIconKey
 import app.tandemforactual.ui.core.ui.setGroupIconChoice
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -45,7 +46,7 @@ internal fun GroupIconTile(
     val shape = RoundedCornerShape(TandemShapes.medium)
     Box(
         modifier
-            .size(TandemLayout.listRowLeadingSize)
+            .size(if (editable) MIN_TOUCH_TARGET else TandemLayout.listRowLeadingSize)
             .clip(shape)
             .background(color.copy(alpha = GROUP_WASH).compositeOver(palette.raised))
             .then(
