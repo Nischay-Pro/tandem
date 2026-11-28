@@ -60,6 +60,24 @@ class AutomationTest {
     }
 
     @Test
+    fun automationNotificationSummaryHidesAmountsWhenPrivacyModeIsOn() {
+        val added =
+            AutomatedTransaction(
+                transactionId = "tandem:privacy-test",
+                operationId = "privacy-test",
+                amountMinor = -1240,
+                payeeName = "Corner Café",
+                categoryName = "Coffee",
+                repeated = false,
+                displaySettings = null,
+            )
+
+        assertEquals("Transaction added · Corner Café · Coffee", added.notificationSummary(hideAmounts = true))
+        assertTrue(added.notificationSummary(hideAmounts = false).contains("12.40"))
+        assertEquals(AutomatedTransaction.SEALED_SUMMARY, added.copy(sealed = true).notificationSummary(hideAmounts = true))
+    }
+
+    @Test
     fun aLockedEncryptedBudgetFailsInsteadOfAsking() =
         withDatabase { database ->
             val encrypted = AutomationTarget(BUDGET, encrypted = true)

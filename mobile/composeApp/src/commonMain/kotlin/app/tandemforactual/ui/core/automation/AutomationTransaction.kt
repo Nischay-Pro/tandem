@@ -66,13 +66,16 @@ data class AutomatedTransaction(
     val sealed: Boolean = false,
 ) {
     /** The notification line, such as "Added −€12.40 · Corner Café · Coffee"; a sealed entry says only when it's added. */
-    val summary: String
-        get() =
-            if (sealed) {
-                SEALED_SUMMARY
-            } else {
-                listOfNotNull("Added ${formatCurrency(amountMinor, displaySettings)}", payeeName, categoryName).joinToString(" · ")
-            }
+    val summary: String get() = notificationSummary(hideAmounts = false)
+
+    /** Keeps automation notifications consistent with the app's Hide budget amounts setting. */
+    fun notificationSummary(hideAmounts: Boolean): String =
+        if (sealed) {
+            SEALED_SUMMARY
+        } else {
+            val leading = if (hideAmounts) "Transaction added" else "Added ${formatCurrency(amountMinor, displaySettings)}"
+            listOfNotNull(leading, payeeName, categoryName).joinToString(" · ")
+        }
 
     companion object {
         const val SEALED_SUMMARY = "Saved. It will be added when you next open Tandem."

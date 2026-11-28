@@ -97,7 +97,8 @@ object IosAutomation {
         input: AutomationTransactionInput,
         completion: (IosAutomationAdded?, IosAutomationFailure?) -> Unit,
     ) = answer(completion) {
-        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.WRITE)
+        val preferences = AppPreferencesStore(iosTandemDatabase).read()
+        val target = automationTarget(preferences, AutomationKind.WRITE)
         val now = Clock.System.now().toEpochMilliseconds()
         val added =
             if (target.encrypted) {
@@ -106,7 +107,13 @@ object IosAutomation {
             } else {
                 addAutomatedTransaction(iosTandemDatabase, target.budgetId, input, SOURCE, platformTodayIsoDate(), now)
             }
-        IosAutomationAdded(target.budgetId, added.transactionId, added.summary, added.repeated, added.sealed)
+        IosAutomationAdded(
+            target.budgetId,
+            added.transactionId,
+            added.notificationSummary(hideAmounts = preferences["privacyModeEnabled"] == "true"),
+            added.repeated,
+            added.sealed,
+        )
     }
 
     /** Marks [transactionId] cleared, answering with what to say; an encrypted budget's are left for Tandem. */
