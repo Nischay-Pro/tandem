@@ -13,10 +13,12 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetWidgetSummary
 import app.tandemforactual.data.store.CategoryWidgetSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.MonthlySpendingWidgetSummary
 import app.tandemforactual.data.store.NetWorthWidgetSummary
 import app.tandemforactual.data.store.UpcomingBillsWidgetSummary
 import app.tandemforactual.data.store.budgetWidgetSummary
 import app.tandemforactual.data.store.categoryWidgetSummary
+import app.tandemforactual.data.store.monthlySpendingWidgetSummary
 import app.tandemforactual.data.store.netWorthWidgetSummary
 import app.tandemforactual.data.store.upcomingBillsWidgetSummary
 import java.time.LocalDate
@@ -34,6 +36,7 @@ internal object TandemWidgets {
     private val categoryProviders = listOf(CategoryWidget::class.java, CategoryCoverWidget::class.java)
     private val netWorthProviders = listOf(NetWorthWidget::class.java)
     private val billsProviders = listOf(UpcomingBillsWidget::class.java)
+    private val spendingProviders = listOf(MonthlySpendingWidget::class.java)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun refreshesOnAction(action: String?): Boolean = action in dateActions
@@ -85,14 +88,16 @@ internal object TandemWidgets {
         val categoryIds = ids(context, manager, categoryProviders, only)
         val netWorthIds = ids(context, manager, netWorthProviders, only)
         val billsIds = ids(context, manager, billsProviders, only)
-        if (listOf(budgetIds, categoryIds, netWorthIds, billsIds).all { it.isEmpty() }) return
+        val spendingIds = ids(context, manager, spendingProviders, only)
+        if (listOf(budgetIds, categoryIds, netWorthIds, billsIds, spendingIds).all { it.isEmpty() }) return
         val choices = categoryIds.associateWith { WidgetSettings.categories(context, it) }
-        val wanted = WidgetsWanted(budgetIds.isNotEmpty(), netWorthIds.isNotEmpty(), billsIds.isNotEmpty())
+        val wanted = WidgetsWanted(budgetIds.isNotEmpty(), netWorthIds.isNotEmpty(), billsIds.isNotEmpty(), spendingIds.isNotEmpty())
         val data = runCatching { readWidgetData(context, wanted, choices) }.getOrNull()
         budgetIds.forEach { manager.updateAppWidget(it, budgetWidgetViews(context, manager, it, data?.budget)) }
         categoryIds.forEach { manager.updateAppWidget(it, categoryWidgetViews(context, manager, it, data?.categories?.get(it))) }
         netWorthIds.forEach { manager.updateAppWidget(it, netWorthWidgetViews(context, data?.netWorth)) }
         billsIds.forEach { manager.updateAppWidget(it, upcomingBillsWidgetViews(context, data?.bills)) }
+        spendingIds.forEach { manager.updateAppWidget(it, monthlySpendingWidgetViews(context, data?.spending)) }
         scheduleMonthChange(context)
     }
 
@@ -101,12 +106,14 @@ internal object TandemWidgets {
         val categories: Map<Int, CategoryWidgetSummary?>,
         val netWorth: NetWorthWidgetSummary?,
         val bills: UpcomingBillsWidgetSummary?,
+        val spending: MonthlySpendingWidgetSummary?,
     )
 
     private class WidgetsWanted(
         val budget: Boolean,
         val netWorth: Boolean,
         val bills: Boolean,
+        val spending: Boolean,
     )
 
     private suspend fun readWidgetData(
@@ -123,7 +130,8 @@ internal object TandemWidgets {
             val categories = categoryChoices.mapValues { (_, ids) -> categoryWidgetSummary(repository, preferences, today, ids) }
             val netWorth = if (wanted.netWorth) netWorthWidgetSummary(repository, preferences) else null
             val bills = if (wanted.bills) upcomingBillsWidgetSummary(repository, preferences, today) else null
-            return WidgetData(budget, categories, netWorth, bills)
+            val spending = if (wanted.spending) monthlySpendingWidgetSummary(repository, preferences, today) else null
+            return WidgetData(budget, categories, netWorth, bills, spending)
         } finally {
             database.close()
         }

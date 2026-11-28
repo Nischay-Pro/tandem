@@ -62,3 +62,6 @@ class NetWorthWidget : BudgetAmountWidget()
 
 /** Scheduled payments due in the next two weeks, soonest first. */
 class UpcomingBillsWidget : BudgetAmountWidget()
+
+/** This month's spending against last month's, and the categories that took the most. */
+class MonthlySpendingWidget : BudgetAmountWidget()
