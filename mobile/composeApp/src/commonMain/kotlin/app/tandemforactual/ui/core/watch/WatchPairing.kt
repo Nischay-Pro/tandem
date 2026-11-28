@@ -8,6 +8,9 @@ object WatchPairing : WatchLink {
     /** Whether a paired watch has Tandem installed, so Settings offers the Watch page. */
     val available = MutableStateFlow(false)
 
+    /** Whether Tandem is foregrounded with its current budget unlocked, as observed by the app shell. */
+    val phoneBudgetOpen = MutableStateFlow(false)
+
     override val paired = available
 
     /** Asks the platform to send the watch a fresh summary, such as after a watch setting changed. */

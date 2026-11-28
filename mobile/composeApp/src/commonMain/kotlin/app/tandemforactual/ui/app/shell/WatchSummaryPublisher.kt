@@ -4,12 +4,14 @@ package app.tandemforactual.ui.app.shell
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import app.tandemforactual.data.store.watchSummaryJson
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.platform.LocalWatchLink
+import app.tandemforactual.ui.core.watch.WatchPairing
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -28,13 +30,16 @@ internal fun PublishWatchSummary(
 ) {
     val link = LocalWatchLink.current ?: return
     val paired by link.paired.collectAsState()
-    if (!paired) return
     val state = ctx.state
     val session = ctx.mobileSession
     val encryptedOpen =
         !state.selectedBudgetEncrypted ||
             (state.encryptedPassword.isNotBlank() && session.boundEncryptedBudgetId == state.selectedBudgetId)
     val opened = isAppInForeground && (!state.biometricLockEnabled || ctx.shell.appLockState.unlocked) && encryptedOpen
+    SideEffect {
+        if (link === WatchPairing) WatchPairing.phoneBudgetOpen.value = opened
+    }
+    if (!paired) return
     LaunchedEffect(
         link,
         opened,

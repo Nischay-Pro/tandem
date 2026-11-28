@@ -337,6 +337,7 @@ class MainActivity : FragmentActivity() {
     override fun onStop() {
         appInForeground.value = false
         AppVisibility.visible = false
+        WatchPairing.phoneBudgetOpen.value = false
         TandemWidgets.refresh(this)
         PhoneWatch.refresh(this)
         if (networkCallbackRegistered) {
