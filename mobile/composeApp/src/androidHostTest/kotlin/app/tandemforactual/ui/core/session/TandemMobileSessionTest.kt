@@ -64,12 +64,15 @@ import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
 import app.tandemforactual.ui.core.session.budget.setBudgetMonthNote
 import app.tandemforactual.ui.core.session.budget.statementLedger
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
+import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.session.transactions.undoTransactionDeletes
+import app.tandemforactual.ui.core.session.transactions.updateSplit
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
+import app.tandemforactual.ui.core.state.SplitEditLine
 import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.feature.sync.canOfferUncertainWriteRecoveryActions
 import app.tandemforactual.ui.feature.sync.isBudgetMutationReviewable
@@ -2166,6 +2169,55 @@ class TandemMobileSessionTest {
         }
 
     @Test
+    fun splitEditsAreBlockedWhenAuthenticatedIdentityDoesNotOwnTheCache() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(
+                    repository,
+                    preferences,
+                    withPendingWrite = false,
+                    transactionBodyJson =
+                        """{"id":"txn-1","amount":-1000,"account":"checking","isParent":true,"subtransactions":[{"id":"child-1","amount":-500,"category":"food"},{"id":"child-2","amount":-500,"category":"home"}]}""",
+                )
+                val apiClient = TandemApiClient()
+                val session = TandemMobileSession(apiClient, database, { 1_000L })
+                val restoredDevice = apiClient.restoreStoredSession(storedSession("https://old.example.test", "principal-old"))
+                session.acceptAuthenticatedIdentity(restoredDevice, null)
+                preferences.putValue(
+                    "internal:budget-cache-owner-v1",
+                    cacheOwner("https://new.example.test", "principal-new"),
+                )
+
+                assertFalse(
+                    session.transactions.updateSplit(
+                        "budget-1",
+                        SplitEdit(
+                            parentId = "txn-1",
+                            lines =
+                                listOf(
+                                    SplitEditLine("child-1", -500L, "food"),
+                                    SplitEditLine("child-2", -500L, "home"),
+                                ),
+                            amountMinor = -1_000L,
+                            notes = "",
+                            payeeId = null,
+                        ),
+                    ),
+                )
+                assertEquals(
+                    "Sign in to the server and account that own this budget before editing a transaction.",
+                    session.transactionWriteMessage,
+                )
+                assertTrue(repository.readPendingWrites("budget-1").isEmpty())
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun forgettingLocallyKeepsUnresolvedRowsAndExplainsTheyStayOnDevice() =
         runBlocking {
             val database = newDatabase()
@@ -2297,6 +2349,7 @@ class TandemMobileSessionTest {
         preferences: AppPreferencesStore,
         withPendingWrite: Boolean,
         saveOwner: Boolean = true,
+        transactionBodyJson: String = """{"id":"txn-1","amount":1000,"account":"checking"}""",
     ) {
         repository.applyFullSnapshot(
             budgetId = "budget-1",
@@ -2310,7 +2363,7 @@ class TandemMobileSessionTest {
                         recordType = "transaction",
                         recordId = "txn-1",
                         revision = "revision-1",
-                        bodyJson = """{"id":"txn-1","amount":1000,"account":"checking"}""",
+                        bodyJson = transactionBodyJson,
                         generation = "generation-1",
                     ),
                 ),
