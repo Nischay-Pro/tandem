@@ -49,7 +49,8 @@ internal object AutomationCalls {
         input: AutomationTransactionInput,
         source: String,
     ): AutomatedTransaction {
-        val target = automationTarget(preferences(context), AutomationKind.WRITE)
+        val preferences = preferences(context)
+        val target = automationTarget(preferences, AutomationKind.WRITE)
         val today = LocalDate.now().toString()
         val now = System.currentTimeMillis()
         val added =
@@ -60,7 +61,9 @@ internal object AutomationCalls {
                 val inbox = AndroidInboxFile.forBudget(context, target.budgetId)
                 sealAutomatedTransaction(TandemProcess.database(context), inbox, target.budgetId, input, source, today, now)
             }
-        if (!added.repeated) AutomationNotifications.added(context, target, added, source)
+        if (!added.repeated) {
+            AutomationNotifications.added(context, target, added, source, hideAmounts = preferences["privacyModeEnabled"] == "true")
+        }
         if (!added.repeated && !added.sealed) requestSync(context)
         return added
     }

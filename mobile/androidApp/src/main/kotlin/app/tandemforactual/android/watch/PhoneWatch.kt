@@ -110,7 +110,13 @@ internal object PhoneWatch {
         val added = outcome.added
         val target = outcome.target
         if (outcome.result.status == WatchQuickAddStatus.ADDED && added != null && target != null) {
-            AutomationNotifications.added(context, target, added, WATCH_SOURCE)
+            AutomationNotifications.added(
+                context,
+                target,
+                added,
+                WATCH_SOURCE,
+                hideAmounts = preferences["privacyModeEnabled"] == "true",
+            )
             if (!added.sealed) AutomationCalls.requestSync(context)
         }
         publish(context, afterUnlock = false)
