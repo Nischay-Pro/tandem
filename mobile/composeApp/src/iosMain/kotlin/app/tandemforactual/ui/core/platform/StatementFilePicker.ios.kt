@@ -74,7 +74,7 @@ private class StatementDocumentPickerDelegate(
 }
 
 @OptIn(ExperimentalForeignApi::class)
-private fun readStatementFile(
+internal fun readStatementFile(
     path: String,
     filename: String,
     binary: Boolean,

@@ -257,6 +257,10 @@ class MainActivity : FragmentActivity() {
 
     private fun handleQuickAction(intent: Intent?) {
         when {
+            intent?.action == Intent.ACTION_VIEW && intent.data?.scheme in FILE_SCHEMES -> {
+                intent.data?.let { receiveSharedFile(this, it, intent.type, lifecycleScope) }
+            }
+
             intent?.action == Intent.ACTION_VIEW -> {
                 intent.dataString?.let { link -> if (!QuickActionEvents.openLink(link)) AuthReturnEvents.publish(link) }
             }
@@ -366,3 +370,6 @@ internal fun usesSecureWindowFlag(
     sdkInt: Int,
     hidden: Boolean,
 ): Boolean = hidden && sdkInt < Build.VERSION_CODES.TIRAMISU
+
+/** Schemes of a statement opened with Tandem from a file manager or mail app, rather than a link into the app. */
+private val FILE_SCHEMES = setOf("content", "file")
