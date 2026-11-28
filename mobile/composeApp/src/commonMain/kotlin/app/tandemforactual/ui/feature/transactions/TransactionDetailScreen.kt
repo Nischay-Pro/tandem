@@ -48,6 +48,7 @@ import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.selectedTransactionScheduleSeed
 import app.tandemforactual.ui.core.ui.ReimbursementCard
 import app.tandemforactual.ui.core.ui.TransactionSyncNotice
+import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
@@ -293,7 +294,7 @@ private fun TransactionSplitParts(
             ListRow(
                 line.categoryName.ifBlank { "Uncategorized" },
                 trailing = line.amountText,
-                leading = RowLeading.Icon(state.categoryIconFor(line.categoryId, line.categoryName)),
+                leading = state.categoryLeading(line.categoryId, line.categoryName),
             )
         }
     }

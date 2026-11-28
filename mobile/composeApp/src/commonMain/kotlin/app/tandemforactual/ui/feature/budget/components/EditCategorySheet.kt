@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
@@ -40,21 +38,22 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
-import app.tandemforactual.ui.core.state.categoryIconChoices
 import app.tandemforactual.ui.core.state.categoryIconVector
 import app.tandemforactual.ui.core.state.setCategoryIconChoice
-import app.tandemforactual.ui.design.buttons.SelectableTile
+import app.tandemforactual.ui.core.ui.IconPickerSheet
+import app.tandemforactual.ui.core.ui.categoryIconLibrary
+import app.tandemforactual.ui.core.ui.colorFor
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
-import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
 import app.tandemforactual.ui.design.templates.financeIcon
-import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
@@ -109,7 +108,7 @@ internal fun EditCategorySheet(
                                 candidateGroup.isIncome == currentIncomeType
                             }
                         CategoryGroupPicker(state, destinationGroups, sheets)
-                        CategoryIconPicker(category, sheets)
+                        CategoryIconPicker(state, category, sheets)
                         budgetActionFeedbackMessage(mobileSession)
                     }
                     EditCategoryActions(state, mobileSession, category, selectedGroup, sheets, scope)
@@ -183,57 +182,30 @@ private fun CategoryGroupPicker(
 
 @Composable
 private fun CategoryIconPicker(
+    state: AppState,
     category: LiveCategorySummary,
     sheets: CategoryDetailSheetState,
 ) {
-    TextFieldCard(
+    var choosing by rememberSaveable(category.id) { mutableStateOf(false) }
+    val choice = sheets.selectedIconChoice.takeUnless { it == "Automatic" }
+    val automatic = financeIcon(category.name) ?: Lucide.Receipt
+    val color = tandemPalette.colorFor(category.id)
+    ListRow(
         "Icon",
-        sheets.iconSearch,
-        { sheets.iconSearch = it },
-        TextFieldOptions(placeholder = "Search icons"),
+        choice ?: "Automatic",
+        leading = RowLeading.Icon(choice?.let(::categoryIconVector) ?: automatic, tint = color),
+        onClick = if (state.readOnlyMode) null else ({ choosing = true }),
     )
-    val visibleIconChoices = categoryIconChoices.filter { it.contains(sheets.iconSearch.trim(), ignoreCase = true) }
-    if (visibleIconChoices.isEmpty()) {
-        EmptyStateCard("No icons match", "Try another name.")
-    }
-    visibleIconChoices.chunked(4).forEach { rowChoices ->
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            rowChoices.forEach { choice ->
-                val icon = categoryIconVector(choice) ?: financeIcon(category.name) ?: Lucide.Receipt
-                SelectableTile(
-                    selected = sheets.selectedIconChoice == choice,
-                    contentDescription = if (choice == "Automatic") "Automatic icon" else choice,
-                    onSelect = { sheets.selectedIconChoice = choice },
-                    modifier = Modifier.weight(1f).heightIn(min = 66.dp),
-                    shape = RoundedCornerShape(TandemShapes.control),
-                    selectedBackground = tandemPalette.accentSurface,
-                    unselectedBackground = tandemPalette.surface,
-                    selectedBorder = tandemPalette.accent,
-                    unselectedBorder = tandemPalette.border,
-                ) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
-                    ) {
-                        Icon(
-                            icon,
-                            contentDescription = null,
-                            modifier = Modifier.size(23.dp),
-                            tint = tandemPalette.accent,
-                        )
-                        Text(
-                            choice,
-                            color = tandemPalette.text,
-                            fontSize = TandemTypography.micro,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
-            repeat(4 - rowChoices.size) { Spacer(Modifier.weight(1f)) }
-        }
-    }
+    IconPickerSheet(
+        visible = choosing,
+        title = "Icon for ${category.name}",
+        choices = categoryIconLibrary,
+        selectedKey = choice,
+        automaticIcon = automatic,
+        tint = color,
+        onPick = { sheets.selectedIconChoice = it ?: "Automatic" },
+        onDismiss = { choosing = false },
+    )
 }
 
 @Composable

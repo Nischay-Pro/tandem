@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.ProgressBar
@@ -37,7 +38,6 @@ import app.tandemforactual.ui.design.money.AvailableAmountPill
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
-import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -130,7 +130,7 @@ private fun BudgetCategoryListCard(
     SurfaceCard(modifier = modifier, animateSizeChanges = false) {
         ListRow(
             maskedName(category.name),
-            leading = RowLeading.Icon(state.categoryIconFor(category.id, category.name)),
+            leading = state.categoryLeading(category.id, category.name),
             options = ListRowOptions(dense = compact),
             subtitleContent = { CategoryAssignedAndSpent(state, category, words) },
             onClick = onClick,
@@ -360,7 +360,7 @@ private fun IncomeCategoryProgressCard(
             } else {
                 "${state.formatCurrency(received)} received of ${state.formatCurrency(expected)} expected"
             },
-            leading = RowLeading.Icon(state.categoryIconFor(category.id, category.name)),
+            leading = state.categoryLeading(category.id, category.name),
             trailingContent = {
                 if (reorder.isReordering) {
                     CategoryReorderActions(state, category, reorder)

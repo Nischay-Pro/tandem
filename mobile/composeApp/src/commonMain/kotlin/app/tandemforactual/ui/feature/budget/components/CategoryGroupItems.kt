@@ -28,8 +28,8 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
-import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.usage.WhereUsedRow
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -38,7 +38,6 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
-import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.AmountHero
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -72,6 +71,7 @@ internal fun LazyListScope.categoryGroupHeaderItems(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
+            GroupIconTile(state, group, editable = context.isLiveBudget && !state.readOnlyMode)
             Box(Modifier.weight(1f)) {
                 Badge(state.selectedMonth, tandemPalette.muted)
             }
@@ -208,7 +208,7 @@ private fun RowScope.CategoryGroupCategoryRow(
         category.name,
         if (isReordering) null else categoryRowSummary(category, words) { state.formatCurrency(it) },
         if (isReordering || words.plan == null) null else state.formatCurrency(category.assignedMinor),
-        leading = RowLeading.Icon(state.categoryIconFor(category.id, category.name)),
+        leading = state.categoryLeading(category.id, category.name),
         options =
             ListRowOptions(
                 trailingColor = if (category.balanceMinor >= 0) palette.positive else palette.warning,

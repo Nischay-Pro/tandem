@@ -113,8 +113,10 @@ internal sealed interface RowLeading {
 
     data object None : RowLeading
 
+    /** A symbol on the row's tile; with [tint], the symbol takes that colour on a soft wash of it. */
     data class Icon(
         val imageVector: ImageVector?,
+        val tint: Color? = null,
     ) : RowLeading
 
     data class Merchant(

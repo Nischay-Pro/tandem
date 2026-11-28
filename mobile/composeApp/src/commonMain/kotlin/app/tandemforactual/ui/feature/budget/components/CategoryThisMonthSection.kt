@@ -29,10 +29,10 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.categoryIconChoice
-import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -109,7 +109,7 @@ internal fun CategoryThisMonthSection(
         ListRow(
             "Icon",
             state.categoryIconChoice(category.id) ?: "Automatic",
-            leading = RowLeading.Icon(state.categoryIconFor(category.id, category.name)),
+            leading = state.categoryLeading(category.id, category.name),
         )
         if (!isIncome) {
             DividerLine()

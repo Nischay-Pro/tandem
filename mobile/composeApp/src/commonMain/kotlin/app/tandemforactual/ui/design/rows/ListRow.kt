@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
@@ -141,6 +142,7 @@ private fun ListRowLeadingTile(
     val artwork = rememberMerchantArtwork(merchantResource)
     val resolvedPainter = (bankIcon ?: artwork).takeIf { chosen == null }
     val resolvedVector = leadingVector(leading, title, chosen)
+    val tint = (leading as? RowLeading.Icon)?.tint?.takeUnless { options.muted }
     Box {
         Box(
             modifier =
@@ -148,7 +150,10 @@ private fun ListRowLeadingTile(
                     .size(
                         if (options.dense) TandemLayout.compactListRowLeadingSize else TandemLayout.listRowLeadingSize,
                     ).clip(RoundedCornerShape(TandemShapes.medium))
-                    .background(logoTileColor(resolvedPainter, if (options.muted) palette.surface else palette.raised, options.muted)),
+                    .background(
+                        tint?.copy(alpha = TINT_WASH)?.compositeOver(palette.raised)
+                            ?: logoTileColor(resolvedPainter, if (options.muted) palette.surface else palette.raised, options.muted),
+                    ),
             contentAlignment = Alignment.Center,
         ) {
             when {
@@ -177,7 +182,7 @@ private fun ListRowLeadingTile(
                             Modifier.size(
                                 if (options.dense) TandemLayout.compactListRowIconSize else TandemLayout.listRowIconSize,
                             ),
-                        tint = if (options.muted) palette.muted else palette.accent,
+                        tint = tint ?: if (options.muted) palette.muted else palette.accent,
                     )
                 }
 
@@ -411,3 +416,5 @@ private fun Modifier.trailingWidthCap(): Modifier =
         val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = minOf(constraints.maxWidth, cap)))
         layout(placeable.width, placeable.height) { placeable.place(0, 0) }
     }
+
+private const val TINT_WASH = 0.16f
