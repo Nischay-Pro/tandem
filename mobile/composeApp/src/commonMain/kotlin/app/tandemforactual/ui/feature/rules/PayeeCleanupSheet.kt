@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.rules
 
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -9,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.store.PayeeDuplicateGroup
 import app.tandemforactual.data.store.PayeeUsage
@@ -24,6 +26,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import com.composables.icons.lucide.Lucide
@@ -168,17 +171,20 @@ private fun UnusedPayeesCard(
     val names = unused.take(MAX_UNUSED_SHOWN).joinToString(", ") { it.second }
     val more = if (unused.size > MAX_UNUSED_SHOWN) " and ${unused.size - MAX_UNUSED_SHOWN} more" else ""
     SectionCard("No transactions", detail = "$names$more") {
-        TandemActionButton(
-            if (confirming) "Remove ${unused.size} for good?" else "Remove ${payeeCount(unused.size)} with no transactions",
-            TandemActionButtonTone.DESTRUCTIVE,
-            icon = Lucide.Trash2,
-            enabled = enabled,
-        ) {
-            if (!confirming) {
-                confirming = true
-            } else {
-                confirming = false
-                runSteps(unused.map { PayeeCleanupStep.Delete(it.first) }, state, mobileSession, scope)
+        SectionCardBody {
+            TandemActionButton(
+                if (confirming) "Remove ${unused.size} for good?" else "Remove ${payeeCount(unused.size)} with no transactions",
+                TandemActionButtonTone.DESTRUCTIVE,
+                Modifier.fillMaxWidth(),
+                icon = Lucide.Trash2,
+                enabled = enabled,
+            ) {
+                if (!confirming) {
+                    confirming = true
+                } else {
+                    confirming = false
+                    runSteps(unused.map { PayeeCleanupStep.Delete(it.first) }, state, mobileSession, scope)
+                }
             }
         }
     }

@@ -154,6 +154,16 @@ internal fun SectionCard(
     SectionCardLayout(title, detail, action, null, onClick, animateDetail, null, actionContent, content)
 }
 
+/** Fields, messages and buttons inside a [SectionCard], inset like its title; rows go straight in the card instead. */
+@Composable
+internal fun SectionCardBody(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(TandemSpacing.large),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+        content = content,
+    )
+}
+
 private data class SectionCollapse(
     val expanded: Boolean,
     val onToggle: () -> Unit,

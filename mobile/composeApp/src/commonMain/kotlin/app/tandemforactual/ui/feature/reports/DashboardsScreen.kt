@@ -19,6 +19,7 @@ import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.NoteText
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 
@@ -58,7 +59,7 @@ private fun DashboardCardView(
         action = report?.let { "Open" },
         onClick = report?.let { { onOpenReport(it) } },
     ) {
-        card.text?.takeIf { card.type == MARKDOWN_CARD && it.isNotBlank() }?.let { NoteText(it) }
+        card.text?.takeIf { card.type == MARKDOWN_CARD && it.isNotBlank() }?.let { SectionCardBody { NoteText(it) } }
     }
 }
 

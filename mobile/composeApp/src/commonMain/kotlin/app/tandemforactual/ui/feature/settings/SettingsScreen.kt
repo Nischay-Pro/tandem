@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.LocalPaneDetailRoute
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.core.ui.GettingStartedSheet
 import app.tandemforactual.ui.core.ui.externalConnectionsStatus
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -125,7 +126,7 @@ internal fun SettingsScreen(
             DashboardCard("settings-privacy") { PrivacySection(state, navigation, mobileSession) },
             DashboardCard("settings-data") { YourDataSection(navigation) },
             DashboardCard("settings-automation") { AutomationConnectionsSection(state, navigation) },
-            DashboardCard("settings-support") { SupportSection(state, navigation) },
+            DashboardCard("settings-support") { SupportSection(navigation) },
         ),
     )
 }
@@ -377,20 +378,16 @@ private fun AutomationConnectionsSection(
 
 /** Getting started again and about Tandem. */
 @Composable
-private fun SupportSection(
-    state: AppState,
-    navigation: AppNavigation,
-) {
+private fun SupportSection(navigation: AppNavigation) {
+    var showingTips by remember { mutableStateOf(false) }
+    GettingStartedSheet(showingTips) { showingTips = false }
     SectionCard(stringResource(Res.string.settings_section_support)) {
         ListRow(
             stringResource(Res.string.settings_getting_started),
             stringResource(Res.string.settings_getting_started_detail),
             leading = RowLeading.Icon(Lucide.BookOpen),
             options = ListRowOptions(subtitleMaxLines = 1),
-            onClick = {
-                state.hasDismissedBudgetHint = false
-                navigation.selectTab(AppRoute.BUDGET)
-            },
+            onClick = { showingTips = true },
         )
         DividerLine()
         SettingsPageRow(

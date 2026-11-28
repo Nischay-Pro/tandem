@@ -43,6 +43,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.CheckBoxRow
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -224,14 +225,16 @@ private fun ReconcileTransactionsCard(
         }
         if (hasMoreTransactions) {
             if (transactions.isNotEmpty()) DividerLine()
-            TandemActionButton(
-                if (loadingMoreTransactions) "Loading…" else "Load older transactions",
-                TandemActionButtonTone.NEUTRAL,
-                Modifier.fillMaxWidth(),
-                enabled = !busy && !loadingMoreTransactions,
-                loading = loadingMoreTransactions,
-                onClick = onLoadMoreTransactions,
-            )
+            SectionCardBody {
+                TandemActionButton(
+                    if (loadingMoreTransactions) "Loading…" else "Load older transactions",
+                    TandemActionButtonTone.NEUTRAL,
+                    Modifier.fillMaxWidth(),
+                    enabled = !busy && !loadingMoreTransactions,
+                    loading = loadingMoreTransactions,
+                    onClick = onLoadMoreTransactions,
+                )
+            }
         }
     }
 }

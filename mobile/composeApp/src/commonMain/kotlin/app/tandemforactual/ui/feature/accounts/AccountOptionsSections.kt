@@ -5,6 +5,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.AccountKind
@@ -16,18 +21,24 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.ui.DebtTermsSheet
+import app.tandemforactual.ui.core.ui.debtTermsSummary
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.Heading
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
+import com.composables.icons.lucide.Percent
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -127,4 +138,34 @@ internal fun AccountOpenCloseActions(
         )
     }
     budgetActionFeedbackMessage(mobileSession)
+}
+
+/** A card's or loan's APR, minimum payment and due day, set here as well as from debt payoff. */
+@Composable
+internal fun AccountDebtTermsRow(
+    account: LiveAccountSummary,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
+    val scope = rememberCoroutineScope()
+    var editing by rememberSaveable(account.id) { mutableStateOf(false) }
+    val terms = mobileSession.planning.debtTerms.firstOrNull { it.accountId == account.id }
+    SurfaceCard {
+        ListRow(
+            if (account.kind == AccountKind.CREDIT_CARD) "Card terms" else "Loan terms",
+            debtTermsSummary(terms, state::formatCurrency),
+            leading = RowLeading.Icon(Lucide.Percent),
+            onClick = if (state.readOnlyMode) null else ({ editing = true }),
+        )
+    }
+    DebtTermsSheet(
+        account.takeIf { editing },
+        terms,
+        mobileSession.budgetDisplaySettings,
+        onSave = { saved ->
+            scope.launch { mobileSession.planning.saveDebtTerms(state.selectedBudgetId, saved) }
+            editing = false
+        },
+        onDismiss = { editing = false },
+    )
 }

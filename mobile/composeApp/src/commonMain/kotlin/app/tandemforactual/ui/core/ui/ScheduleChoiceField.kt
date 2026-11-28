@@ -1,12 +1,16 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.core.ui
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -15,11 +19,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.FieldFrame
+import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
 
@@ -42,27 +50,54 @@ internal fun ScheduleChoiceField(
         )
         Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(18.dp), tint = tandemPalette.muted)
     }
-    TandemChoiceDialog(visible = expanded, onDismissRequest = { expanded = false }) {
+    var query by rememberSaveable(label) { mutableStateOf("") }
+    val close = {
+        expanded = false
+        query = ""
+    }
+    TandemChoiceDialog(visible = expanded, onDismissRequest = close) {
         SheetCard(
+            scrollBody = false,
             maxWidth = 420.dp,
+            spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader(
-                    title = "Choose $label",
-                    titleSize = TandemTypography.cardTitle,
-                    onClose = { expanded = false },
-                )
+                TandemModalHeader(title = "Choose $label", titleSize = TandemTypography.cardTitle, onClose = close)
             },
         ) {
-            options.forEach { (id, name) ->
-                ListRow(
-                    name,
-                    trailing = if (name == selectedLabel) "✓" else null,
-                    onClick = {
-                        onSelect(id)
-                        expanded = false
-                    },
-                )
+            if (options.size > SEARCH_THRESHOLD) {
+                ActivitySearchInput(query, onValueChange = { query = it }, placeholder = "Find ${label.lowercase()}")
+            }
+            val shown = remember(options, query) { filterChoices(options, query) }
+            LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 420.dp)) {
+                items(shown) { (id, name) ->
+                    ListRow(
+                        name,
+                        leading = RowLeading.None,
+                        options = ListRowOptions(dense = true),
+                        trailingContent =
+                            if (name == selectedLabel) {
+                                { Icon(Lucide.Check, contentDescription = "Selected", tint = tandemPalette.accent) }
+                            } else {
+                                null
+                            },
+                        onClick = {
+                            onSelect(id)
+                            close()
+                        },
+                    )
+                }
             }
         }
     }
 }
+
+/** The choices whose name holds [query], ignoring case; all of them while it's blank. */
+internal fun filterChoices(
+    options: List<Pair<String, String>>,
+    query: String,
+): List<Pair<String, String>> {
+    val needle = query.trim()
+    return if (needle.isEmpty()) options else options.filter { it.second.contains(needle, ignoreCase = true) }
+}
+
+private const val SEARCH_THRESHOLD = 8
