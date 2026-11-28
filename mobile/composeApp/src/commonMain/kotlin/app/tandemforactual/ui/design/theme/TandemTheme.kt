@@ -134,8 +134,10 @@ internal data class TandemPalette(
     val negativeContent: Color,
     /** Accepting a choice, such as swiping a transaction in review to categorize it. */
     val approve: Color,
+    val approveContent: Color,
     /** Turning one down, such as swiping a transaction in review to skip it. */
     val decline: Color,
+    val declineContent: Color,
     val categories: List<Color>,
 )
 
@@ -237,7 +239,9 @@ internal fun tandemPaletteFor(
         negative = status.negative,
         negativeContent = readableContentOn(status.negative),
         approve = status.approve,
+        approveContent = readableContentOn(status.approve),
         decline = status.decline,
+        declineContent = readableContentOn(status.decline),
         categories = if (dark) darkCategoryColors else lightCategoryColors,
     )
 }
