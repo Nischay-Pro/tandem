@@ -14,4 +14,13 @@ final class QuickAddLinkTests: XCTestCase {
         XCTAssertEqual(QuickAddLink.make(amount: .infinity, payee: nil), "app.tandemforactual://open/add-transaction")
         XCTAssertEqual(QuickAddLink.make(amount: 12, payee: nil), "app.tandemforactual://open/add-transaction?amount=12")
     }
+
+    func testOnlyStatementFilesAreTakenFromADrop() {
+        XCTAssertTrue(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/March.OFX")))
+        XCTAssertTrue(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/bank.csv")))
+        XCTAssertTrue(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/card.qfx")))
+        XCTAssertTrue(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/old.qif")))
+        XCTAssertFalse(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/photo.jpg")))
+        XCTAssertFalse(StatementDrop.accepts(URL(string: "https://example.com/bank.csv")!))
+    }
 }
