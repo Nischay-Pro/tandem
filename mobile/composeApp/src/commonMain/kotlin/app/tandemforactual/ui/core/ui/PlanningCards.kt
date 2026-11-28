@@ -23,7 +23,6 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import com.composables.icons.lucide.CreditCard
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
 
@@ -102,7 +101,7 @@ internal fun DebtOverviewCard(
             ListRow(
                 account.name,
                 listOfNotNull(credit, detail).joinToString(" · "),
-                leading = RowLeading.Icon(Lucide.CreditCard),
+                leading = RowLeading.Account(account.name, fallback = accountTypeIcon(account.name, account.kind)),
                 trailingContent = { money(owed) },
                 onClick = { onEdit(account) },
             )

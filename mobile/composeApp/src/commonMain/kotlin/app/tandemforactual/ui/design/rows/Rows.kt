@@ -132,7 +132,7 @@ internal sealed interface RowLeading {
         val fallback: ImageVector? = null,
     ) : RowLeading
 
-    /** The account's bank or brokerage logo when one is known, otherwise [fallback]. */
+    /** The account's photo or picked icon, else its bank or brokerage logo when one is known, otherwise [fallback]. */
     data class Account(
         val name: String?,
         val fallback: ImageVector? = null,

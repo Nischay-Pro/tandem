@@ -136,8 +136,9 @@ private fun ListRowLeadingTile(
         }
     val bankIcon = (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)?.let { logos?.bankIcon?.invoke(it) }
     val photo = (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)?.let { logos?.photo?.invoke(it) }
+    val chosen = (leading as? RowLeading.Account)?.name?.takeIf(String::isNotBlank)?.let { logos?.chosenIcon?.invoke(it) }
     val artwork = rememberMerchantArtwork(merchantResource)
-    val resolvedPainter = bankIcon ?: artwork
+    val resolvedPainter = (bankIcon ?: artwork).takeIf { chosen == null }
     val resolvedVector =
         when (leading) {
             RowLeading.Automatic -> financeIcon(title) ?: Lucide.CircleDot
@@ -145,7 +146,7 @@ private fun ListRowLeadingTile(
             is RowLeading.Icon -> leading.imageVector ?: financeIcon(title) ?: Lucide.CircleDot
             is RowLeading.Merchant -> leading.fallback ?: financeIcon(title) ?: Lucide.CircleDot
             is RowLeading.Payee -> leading.fallback ?: financeIcon(leading.name.orEmpty()) ?: Lucide.Store
-            is RowLeading.Account -> leading.fallback ?: Lucide.WalletCards
+            is RowLeading.Account -> chosen ?: leading.fallback ?: Lucide.WalletCards
         }
     Box {
         Box(
