@@ -109,6 +109,11 @@ extension WidgetSnapshot {
             Category(id: "groceries", name: "Groceries", group: "Living", amount: "$182.40", text: "$182.40", overspent: false),
             Category(id: "eating-out", name: "Eating out", group: "Fun", amount: "-$12.50", text: "$12.50 over", overspent: true),
             Category(id: "fuel", name: "Fuel", group: "Transport", amount: "$64.00", text: "$64.00", overspent: false),
+        ],
+        accounts: [
+            Account(id: "checking", name: "Checking", balance: "$2,410.00", negative: false),
+            Account(id: "savings", name: "Savings", balance: "$8,900.00", negative: false),
+            Account(id: "card", name: "Credit card", balance: "-$312.40", negative: true),
         ]
     )
 }

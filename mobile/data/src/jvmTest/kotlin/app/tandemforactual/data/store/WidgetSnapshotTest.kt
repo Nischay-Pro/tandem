@@ -57,19 +57,19 @@ class WidgetSnapshotTest {
                         """"amount":"E-1240","text":"E1240 over","overspent":true},{"id":"rent","name":"Rent","group":"Living",""" +
                         """"amount":"E300","text":"E300","overspent":false}]""" +
                         ""","netWorth":{"total":"E0","negative":false,"assets":"E0","debts":"E0"}""" +
-                        ""","bills":[],"spending":{"spent":"E2500","compared":"Spent this month","top":[]}}""",
+                        ""","bills":[],"spending":{"spent":"E2500","compared":"Spent this month","top":[]},"accounts":[]}""",
                     widgetSnapshotJson(repository, open, "2026-11-26", format),
                 )
                 assertEquals(
                     """{"version":1,"month":"2026-12","state":"ready","budgetName":"Home","categories":[]""" +
                         ""","netWorth":{"total":"E0","negative":false,"assets":"E0","debts":"E0"}""" +
-                        ""","bills":[],"spending":{"compared":"Spent this month","top":[]}}""",
+                        ""","bills":[],"spending":{"compared":"Spent this month","top":[]},"accounts":[]}""",
                     widgetSnapshotJson(repository, open, "2026-12-01", format),
                 )
                 assertEquals(
                     """{"version":1,"month":"2027-01","state":"ready","budgetName":"Home","categories":[]""" +
                         ""","netWorth":{"total":"E0","negative":false,"assets":"E0","debts":"E0"}""" +
-                        ""","bills":[],"spending":{"compared":"Spent this month","top":[]}}""",
+                        ""","bills":[],"spending":{"compared":"Spent this month","top":[]},"accounts":[]}""",
                     widgetSnapshotJson(repository, open, "2027-01-01", format),
                 )
             } finally {
@@ -123,6 +123,7 @@ class WidgetSnapshotTest {
                         json,
                     json,
                 )
+                assertTrue(""""accounts":[{"id":"card","name":"Card","balance":"E-700","negative":true}]""" in json, json)
             } finally {
                 database.close()
             }

@@ -11,6 +11,7 @@ struct TandemWidgets: WidgetBundle {
         NetWorthWidget()
         UpcomingBillsWidget()
         MonthlySpendingWidget()
+        AccountBalancesWidget()
         if #available(iOS 18.0, *) {
             QuickAddControl()
             ScanReceiptControl()
@@ -292,6 +293,129 @@ private struct MonthlySpendingView: View {
             } else {
                 Spacer(minLength: 0)
                 WidgetStatusMessage(status: status == .ready ? .outdated : status)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The balances of the accounts someone picks, in the order picked.
+struct AccountBalancesWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "AccountBalances", intent: AccountBalancesIntent.self, provider: AccountBalancesProvider()) { entry in
+            AccountBalancesView(entry: entry)
+                .containerBackground(.fill.tertiary, for: .widget)
+        }
+        .configurationDisplayName("Account balances")
+        .description("See the balances of the accounts you pick.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    }
+}
+
+struct WidgetAccountEntity: AppEntity {
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Account")
+    static var defaultQuery = WidgetAccountQuery()
+
+    let id: String
+    let name: String
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+}
+
+/// Lists the open accounts from the summary the app saved. A chosen account stays chosen while amounts are hidden.
+struct WidgetAccountQuery: EntityQuery {
+    func entities(for identifiers: [WidgetAccountEntity.ID]) async throws -> [WidgetAccountEntity] {
+        let known = Self.all()
+        return identifiers.map { id in known.first { $0.id == id } ?? WidgetAccountEntity(id: id, name: "Account") }
+    }
+
+    func suggestedEntities() async throws -> [WidgetAccountEntity] {
+        Self.all()
+    }
+
+    static func all() -> [WidgetAccountEntity] {
+        let accounts = WidgetSnapshotStore.load(from: WidgetSnapshotStore.fileURL())?.accounts ?? []
+        return accounts.map { WidgetAccountEntity(id: $0.id, name: $0.name) }
+    }
+}
+
+struct AccountBalancesIntent: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Account balances"
+    static var description = IntentDescription("Pick the accounts this widget shows.")
+
+    @Parameter(title: "Accounts")
+    var accounts: [WidgetAccountEntity]?
+
+    init() {}
+}
+
+struct AccountBalancesEntry: TimelineEntry {
+    let date: Date
+    let snapshot: WidgetSnapshot?
+    let accountIds: [String]
+}
+
+struct AccountBalancesProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> AccountBalancesEntry {
+        AccountBalancesEntry(date: Date(), snapshot: .preview, accountIds: WidgetSnapshot.preview.accounts?.map(\.id) ?? [])
+    }
+
+    func snapshot(for configuration: AccountBalancesIntent, in context: Context) async -> AccountBalancesEntry {
+        context.isPreview ? placeholder(in: context) : entry(for: configuration)
+    }
+
+    func timeline(for configuration: AccountBalancesIntent, in context: Context) async -> Timeline<AccountBalancesEntry> {
+        let current = entry(for: configuration)
+        return Timeline(entries: [current], policy: .after(WidgetSnapshotStore.nextMonthStart(after: current.date)))
+    }
+
+    private func entry(for configuration: AccountBalancesIntent) -> AccountBalancesEntry {
+        AccountBalancesEntry(
+            date: Date(),
+            snapshot: WidgetSnapshotStore.load(from: WidgetSnapshotStore.fileURL()),
+            accountIds: configuration.accounts?.map(\.id) ?? []
+        )
+    }
+}
+
+private struct AccountBalancesView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: AccountBalancesEntry
+
+    private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
+    private var limit: Int {
+        switch family {
+        case .systemSmall: return 3
+        case .systemLarge: return 9
+        default: return 4
+        }
+    }
+
+    private var accounts: [WidgetSnapshot.Account] {
+        Array((entry.snapshot?.accounts(withIds: entry.accountIds) ?? []).prefix(limit))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            WidgetHeader(title: "Accounts", showsAdd: false)
+            if status != .ready {
+                Spacer(minLength: 0)
+                WidgetStatusMessage(status: status)
+            } else if accounts.isEmpty {
+                Spacer(minLength: 0)
+                Text("Touch and hold to choose accounts.").font(.footnote).foregroundStyle(.secondary)
+            } else {
+                ForEach(accounts) { account in
+                    HStack {
+                        Text(account.name).font(.subheadline).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(account.balance)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(account.negative ? Color.red : Color.primary)
+                            .lineLimit(1)
+                    }
+                }
             }
             Spacer(minLength: 0)
         }

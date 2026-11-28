@@ -82,6 +82,27 @@ private suspend fun JsonObjectBuilder.putExtras(
             }
         }
     }
+    putAccounts(repository, preferences, format)
+}
+
+/** Every open account's balance, for the account balances widget to show the ones picked. */
+private suspend fun JsonObjectBuilder.putAccounts(
+    repository: LocalBudgetRepository,
+    preferences: Map<String, String>,
+    format: (Long, BudgetDisplaySettings?) -> String,
+) {
+    val ids = widgetAccountChoices(repository, preferences).orEmpty().map(WidgetAccount::id)
+    val summary = accountBalancesWidgetSummary(repository, preferences, ids)
+    putJsonArray("accounts") {
+        summary?.accounts.orEmpty().forEach { account ->
+            addJsonObject {
+                put("id", account.id)
+                put("name", account.name)
+                put("balance", format(account.balanceMinor, summary?.displaySettings))
+                put("negative", account.balanceMinor < 0)
+            }
+        }
+    }
 }
 
 /** A category's balance as widgets show it: overspending says "over" so it never relies on colour alone. */
