@@ -417,6 +417,56 @@ class LiveBudgetModelsTest {
     }
 
     @Test
+    fun appliesPendingAssignmentsToCategoriesCreatedOffline() {
+        val month =
+            record(
+                type = "budget-month",
+                id = "2026-11",
+                json =
+                    """{"month":"2026-11","toBudget":6000,"totalBudgeted":5000,"categoryGroups":[{"id":"home","categories":[{"id":"rent","budgeted":5000,"activity":0,"balance":5000}]}]}""",
+            )
+        val categoryId = "local-category-1"
+        val create =
+            QueuedBudgetReorder(
+                budgetId = "budget",
+                scopeId = "home",
+                kind = BudgetReorderKind.CREATE_CATEGORY,
+                itemId = categoryId,
+                targetId = null,
+                desiredOrder = listOf(categoryId),
+                encryptionPassword = null,
+                name = "Savings",
+                parentGroupId = "home",
+            )
+        val assignment =
+            queuedBudgetMutation(
+                BudgetReorderKind.SET_CATEGORY_AMOUNT,
+                itemId = categoryId,
+                payload = """{"month":"2026-11","amountMinor":2400}""",
+            )
+        val queue = BudgetReorderQueueState().enqueue(create).enqueue(assignment)
+
+        val projected =
+            requireNotNull(
+                liveBudgetMonthSummary(
+                    monthRecord = month,
+                    categoryRecords = emptyList(),
+                    categoryGroupRecords = listOf(record(type = "category-group", id = "home", name = "Home")),
+                    pendingCategories = queue.pendingCategoryCreatesFor("budget"),
+                    categoryBudgetOverrides = mapOf(categoryId to 2_400L),
+                    pendingBudgetMutations = queue.moves,
+                ),
+            )
+
+        assertEquals(3_600L, projected.toBudgetMinor)
+        assertEquals(7_400L, projected.totalBudgetedMinor)
+        val budgetGroup = projected.groups.single()
+        val savings = budgetGroup.categories.single { it.id == categoryId }
+        assertEquals(2_400L, savings.assignedMinor)
+        assertEquals(2_400L, savings.balanceMinor)
+    }
+
+    @Test
     fun hidesQueuedCategoryCreateWhenItHasAlsoBeenQueuedForDeletion() {
         val month =
             record(
