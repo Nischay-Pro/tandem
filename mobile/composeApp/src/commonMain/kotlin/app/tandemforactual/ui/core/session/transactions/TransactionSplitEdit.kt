@@ -101,12 +101,24 @@ internal fun splitEditPatch(
     edit: SplitEdit,
 ): JsonObject =
     buildJsonObject {
+        val existingLineNotes =
+            (base["subtransactions"] as? JsonArray)
+                .orEmpty()
+                .mapNotNull { element ->
+                    val line = element as? JsonObject ?: return@mapNotNull null
+                    val id = (line["id"] as? JsonPrimitive)?.content ?: return@mapNotNull null
+                    val notes = line["notes"]?.takeUnless { it == JsonNull } ?: return@mapNotNull null
+                    id to notes
+                }.toMap()
         put(
             "subtransactions",
             JsonArray(
                 edit.lines.map { line ->
                     buildJsonObject {
-                        line.id?.let { put("id", it) }
+                        line.id?.let { id ->
+                            put("id", id)
+                            existingLineNotes[id]?.let { put("notes", it) }
+                        }
                         put("amount", line.amountMinor)
                         put("category", line.categoryId)
                     }
