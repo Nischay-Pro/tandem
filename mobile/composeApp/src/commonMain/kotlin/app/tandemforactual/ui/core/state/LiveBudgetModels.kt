@@ -427,7 +427,21 @@ private class LiveBudgetMonthBuilder(
             if (groupIndex < 0) return@forEach
             val group = groupsWithPendingCategories[groupIndex]
             if (group.categories.none { it.id == pending.category.id }) {
-                groupsWithPendingCategories[groupIndex] = group.copy(categories = group.categories + pending.category)
+                val category = pending.category
+                val assigned = effectiveBudgetOverrides[category.id] ?: category.assignedMinor
+                val assignedDeltaForCategory = assigned - category.assignedMinor
+                if (!group.isIncome) assignedDelta += assignedDeltaForCategory
+                groupsWithPendingCategories[groupIndex] =
+                    group.copy(
+                        categories =
+                            group.categories +
+                                category.copy(
+                                    assignedMinor = assigned,
+                                    balanceMinor = category.balanceMinor + assignedDeltaForCategory,
+                                    carryover = effectiveCarryoverOverrides[category.id] ?: category.carryover,
+                                    pendingChanges = category.pendingChanges || category.id in pendingCategoryIds,
+                                ),
+                    )
             }
         }
     }
