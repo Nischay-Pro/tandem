@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.review
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -23,7 +25,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -37,8 +39,10 @@ import app.tandemforactual.ui.core.state.uncategorized
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemBreathing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
@@ -150,15 +154,29 @@ private fun AllCaughtUp(
     onRevisit: () -> Unit,
     onDone: () -> Unit,
 ) {
+    val palette = tandemPalette
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
         Spacer(Modifier.size(48.dp))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Icon(Lucide.CircleCheck, null, Modifier.size(96.dp).graphicsLayer(), tint = tandemPalette.positive)
+            Box(
+                Modifier
+                    .size(128.dp)
+                    .tandemBreathing(
+                        minScale = 0.94f,
+                        minAlpha = 0.80f,
+                        durationMillis = TandemMotion.CALM_BREATH_MILLIS,
+                        label = "review-caught-up-breath",
+                    ).clip(CircleShape)
+                    .background(palette.positive.copy(alpha = 0.10f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Lucide.CircleCheck, null, Modifier.size(80.dp), tint = palette.positive)
+            }
         }
         Text(
             "All caught up",
             Modifier.fillMaxWidth(),
-            color = tandemPalette.text,
+            color = palette.text,
             fontSize = TandemTypography.pageTitle,
             fontWeight = FontWeight.Bold,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,

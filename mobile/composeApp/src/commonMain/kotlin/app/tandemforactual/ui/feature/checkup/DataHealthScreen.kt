@@ -1,9 +1,19 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.checkup
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -15,7 +25,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -44,17 +57,22 @@ import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageLazyColumn
+import app.tandemforactual.ui.design.templates.tandemListItemModifier
+import app.tandemforactual.ui.design.theme.TandemLayout
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
+import app.tandemforactual.ui.design.theme.tandemBreathing
+import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.CircleCheck
@@ -62,6 +80,7 @@ import com.composables.icons.lucide.CircleDashed
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Scale
+import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.UserX
@@ -130,56 +149,130 @@ internal fun DataHealthScreen(
     var acting by remember { mutableStateOf<Pair<HealthIssue, HealthRow>?>(null) }
     var openFinding by remember { mutableStateOf<RuleFinding?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
-    val palette = tandemPalette
     PageLazyColumn(isRefreshing = loading && issues != null && reload > 0, onRefresh = { reload++ }) {
         val found = issues
         item(key = "summary") { DataHealthSummary(state.selectedBudget, found, ruleFindings.size, loading) }
-        failure?.let { text -> item(key = "failure") { InlineMessage(text, InlineMessageKind.ERROR, onDismiss = { failure = null }) } }
-        when {
-            found == null && loading -> {
-                item(key = "loading") { TandemLoadingIndicator(Modifier.size(24.dp), palette.accent, 2.dp) }
-            }
-
-            found == null -> {
-                item(key = "error") {
-                    EmptyStateCard("Couldn’t check this budget", "Open it while connected to Actual, then pull to try again.")
-                }
-            }
-
-            found.isEmpty() && ruleFindings.isEmpty() -> {
-                item(key = "clear") {
-                    SectionCard("Nothing needs attention", "Categories, payees, rules and reconciliation all look good") {
-                        ListRow(
-                            "Checked just now",
-                            leading = RowLeading.Icon(Lucide.CircleCheck),
-                            options = ListRowOptions(showChevron = false),
-                        )
-                    }
+        failure?.let { text ->
+            item(key = "failure") {
+                Box(tandemListItemModifier(tandemReduceMotion)) {
+                    InlineMessage(text, InlineMessageKind.ERROR, onDismiss = { failure = null })
                 }
             }
         }
+        dataHealthStatusItem(found, ruleFindings.size, loading)
         found?.forEach { issue ->
             item(key = issue.kind.name) {
                 val open = issue.kind.name in expanded
                 val limit = shown[issue.kind.name] ?: PAGE
-                HealthIssueCard(
-                    issue,
-                    open = open,
-                    limit = limit,
-                    onToggle = { expanded = if (open) expanded - issue.kind.name else expanded + issue.kind.name },
-                    onShowMore = { shown[issue.kind.name] = limit + PAGE },
-                    state = state,
-                    liveTransactions = liveTransactions,
-                    onAct = { row -> acting = issue to row },
-                ) { item -> openTransaction(state, navigation, item, isLive = true) }
+                Box(tandemListItemModifier(tandemReduceMotion)) {
+                    HealthIssueCard(
+                        issue,
+                        open = open,
+                        limit = limit,
+                        onToggle = { expanded = if (open) expanded - issue.kind.name else expanded + issue.kind.name },
+                        onShowMore = { shown[issue.kind.name] = limit + PAGE },
+                        state = state,
+                        liveTransactions = liveTransactions,
+                        onAct = { row -> acting = issue to row },
+                    ) { item -> openTransaction(state, navigation, item, isLive = true) }
+                }
             }
         }
         if (ruleFindings.isNotEmpty()) {
-            item(key = "rules") { RuleFindingsSection(ruleFindings, ruleTexts) { openFinding = it } }
+            item(key = "rules") {
+                Box(tandemListItemModifier(tandemReduceMotion)) { RuleFindingsSection(ruleFindings, ruleTexts) { openFinding = it } }
+            }
         }
     }
     CheckupActions(state, navigation, mobileSession, liveTransactions, acting, { acting = null }) { failure = it }
     RuleFindingActions(state, navigation, mobileSession, openFinding, ruleTexts, { openFinding = null }, { reload++ }) { failure = it }
+}
+
+private fun LazyListScope.dataHealthStatusItem(
+    found: List<HealthIssue>?,
+    ruleFindingsCount: Int,
+    loading: Boolean,
+) {
+    when {
+        found == null && loading -> {
+            item(key = "loading") { Box(tandemListItemModifier(tandemReduceMotion)) { DataHealthCheckingState() } }
+        }
+
+        found == null -> {
+            item(key = "error") {
+                Box(tandemListItemModifier(tandemReduceMotion)) {
+                    EmptyStateCard("Couldn’t check this budget", "Open it while connected to Actual, then pull to try again.")
+                }
+            }
+        }
+
+        found.isEmpty() && ruleFindingsCount == 0 -> {
+            item(key = "clear") { Box(tandemListItemModifier(tandemReduceMotion)) { DataHealthAllClearCard() } }
+        }
+    }
+}
+
+@Composable
+internal fun DataHealthCheckingState() {
+    val palette = tandemPalette
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = TandemSpacing.extraLarge),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+    ) {
+        Box(
+            Modifier
+                .size(72.dp)
+                .tandemBreathing(
+                    active = true,
+                    minScale = 0.92f,
+                    minAlpha = 0.65f,
+                    durationMillis = 1_200,
+                    label = "checkup-loading-breath",
+                ).clip(CircleShape)
+                .background(palette.accent.copy(alpha = 0.12f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Lucide.ShieldCheck, contentDescription = null, modifier = Modifier.size(32.dp), tint = palette.accent)
+        }
+        Text("Checking your budget…", color = palette.muted, fontSize = TandemTypography.compactBody)
+    }
+}
+
+@Composable
+internal fun DataHealthAllClearCard() {
+    val palette = tandemPalette
+    SectionCard("Nothing needs attention", "Categories, payees, rules and reconciliation all look good") {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .defaultMinSize(minHeight = TandemLayout.listRowMinHeight)
+                .padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemLayout.listRowVerticalInset),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),
+        ) {
+            Box(
+                Modifier
+                    .size(TandemLayout.listRowLeadingSize)
+                    .tandemBreathing(
+                        minScale = 0.94f,
+                        minAlpha = 0.78f,
+                        durationMillis = TandemMotion.CALM_BREATH_MILLIS,
+                        label = "checkup-clear-breath",
+                    ).clip(CircleShape)
+                    .background(palette.positive.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(
+                    Lucide.CircleCheck,
+                    contentDescription = null,
+                    modifier = Modifier.size(TandemLayout.compactListRowIconSize),
+                    tint = palette.positive,
+                )
+            }
+            Text("Checked just now", color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.Medium)
+        }
+    }
 }
 
 /** Issues with their ignored rows left out, likely duplicates in pairs, and issues with nothing left dropped. */
@@ -365,7 +458,7 @@ private fun DataHealthSummary(
 
 /** One kind of issue, expandable to its rows a page at a time. */
 @Composable
-private fun HealthIssueCard(
+internal fun HealthIssueCard(
     issue: HealthIssue,
     open: Boolean,
     limit: Int,
@@ -376,7 +469,37 @@ private fun HealthIssueCard(
     onAct: (HealthRow) -> Unit,
     onOpen: (TransactionItem) -> Unit,
 ) {
-    SectionCard(issue.kind.title(issue.rows.size), issue.kind.detail(), if (open) "Hide" else "Show", onClick = onToggle) {
+    val palette = tandemPalette
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (open) 180f else 0f,
+        animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTROL_MILLIS),
+        label = "checkup-chevron-${issue.kind.name}",
+    )
+    SectionCard(
+        issue.kind.title(issue.rows.size),
+        issue.kind.detail(),
+        onClick = onToggle,
+        actionContent = {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+            ) {
+                Text(
+                    if (open) "Hide" else "Show",
+                    color = palette.accent,
+                    fontSize = TandemTypography.label,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                )
+                Icon(
+                    Lucide.ChevronDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = chevronRotation },
+                    tint = palette.accent,
+                )
+            }
+        },
+    ) {
         AnimatedReveal(visible = open) {
             Column {
                 issue.rows.take(limit).forEachIndexed { index, row ->

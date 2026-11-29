@@ -2,24 +2,15 @@
 
 package app.tandemforactual.ui.app
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.contentDescription
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.mainCloudStatusAccessibilityDescription
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.theme.TandemMotion
+import app.tandemforactual.ui.design.theme.rememberBreathingEmphasis
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -49,19 +40,12 @@ internal fun MainCloudStatusButton(
             animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
             label = "cloud-tint",
         )
-    val breathing = syncStatus == MainCloudStatus.SYNCING && !tandemReduceMotion
-    val breath by
-        rememberInfiniteTransition(label = "cloud-breath").animateFloat(
-            initialValue = 1f,
-            targetValue = 0f,
-            animationSpec = infiniteRepeatable(tween(800, easing = TandemMotion.movementEasing), RepeatMode.Reverse),
-            label = "cloud-breath-phase",
+    val emphasis =
+        rememberBreathingEmphasis(
+            active = syncStatus == MainCloudStatus.SYNCING,
+            durationMillis = 800,
+            label = "cloud-breath",
         )
-    val emphasis by animateFloatAsState(
-        targetValue = if (breathing) breath else 1f,
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "cloud-breath-emphasis",
-    )
     TandemIconButton(
         modifier =
             Modifier.graphicsLayer {

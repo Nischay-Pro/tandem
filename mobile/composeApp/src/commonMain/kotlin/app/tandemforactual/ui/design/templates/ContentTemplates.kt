@@ -34,6 +34,7 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
+import app.tandemforactual.ui.design.theme.tandemBreathing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
@@ -53,7 +54,15 @@ internal fun AttentionBanner(
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
             Box(
-                Modifier.size(28.dp).clip(CircleShape).background(palette.warning.copy(alpha = 0.16f)),
+                Modifier
+                    .size(28.dp)
+                    .tandemBreathing(
+                        minScale = 0.92f,
+                        minAlpha = 0.78f,
+                        durationMillis = 1_800,
+                        label = "attention-banner-breath",
+                    ).clip(CircleShape)
+                    .background(palette.warning.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Text("!", color = palette.warning, fontSize = TandemTypography.label, fontWeight = FontWeight.Bold)
