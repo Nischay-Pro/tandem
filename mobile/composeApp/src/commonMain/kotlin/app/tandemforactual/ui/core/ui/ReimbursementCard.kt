@@ -121,7 +121,7 @@ private fun ReimbursementDialog(
                 })
             }
             TextFieldCard("Who pays you back", from, { from = it }, TextFieldOptions(placeholder = "e.g. Sam, work"))
-            TextFieldCard("Amount owed", owed, { owed = it }, TextFieldOptions(placeholder = "0.00"))
+            TextFieldCard("Amount owed", owed, { owed = it }, state.budgetDisplaySettings.amountOptions())
             DateField("Claim by", claimBy, "No deadline", { claimBy = it })
             Text(
                 "It stays on this budget’s encrypted planning data, not in Actual.",

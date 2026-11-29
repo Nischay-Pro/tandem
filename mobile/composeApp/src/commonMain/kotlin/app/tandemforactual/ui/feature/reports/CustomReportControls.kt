@@ -12,10 +12,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.CustomReport
+import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -61,20 +60,10 @@ internal fun CustomRangeFields(
 ) {
     Row(Modifier.padding(horizontal = TandemSpacing.large), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Column(Modifier.weight(1f)) {
-            TextFieldCard(
-                "From",
-                draft.startDate.orEmpty(),
-                { onChange(draft.copy(startDate = it.take(10))) },
-                TextFieldOptions(placeholder = "2026-01-01"),
-            )
+            DateField("From", draft.startDate?.ifBlank { null }, "Choose date") { onChange(draft.copy(startDate = it)) }
         }
         Column(Modifier.weight(1f)) {
-            TextFieldCard(
-                "To",
-                draft.endDate.orEmpty(),
-                { onChange(draft.copy(endDate = it.take(10))) },
-                TextFieldOptions(placeholder = "2026-03-31"),
-            )
+            DateField("To", draft.endDate?.ifBlank { null }, "Choose date") { onChange(draft.copy(endDate = it)) }
         }
     }
 }

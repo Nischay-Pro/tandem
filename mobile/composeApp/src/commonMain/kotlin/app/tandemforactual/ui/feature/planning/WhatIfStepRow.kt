@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -23,7 +24,6 @@ import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -98,13 +98,7 @@ internal fun WhatIfAmountDialog(
                 "Amount each month",
                 draft,
                 { draft = it },
-                TextFieldOptions(
-                    placeholder = "0",
-                    currencySymbol = settings?.currencySymbol ?: "$",
-                    currencySymbolAfter = settings?.currencySymbolPosition == "after",
-                    currencySymbolSpace = settings?.currencySpaceBetweenAmountAndSymbol == true,
-                    amountFractionDigits = settings?.currencyFractionDigits ?: 2,
-                ),
+                settings.amountOptions(),
             )
         }
     }

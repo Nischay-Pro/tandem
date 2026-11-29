@@ -2,11 +2,13 @@
 
 package app.tandemforactual.ui.feature.transactions.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -19,6 +21,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +44,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
+import app.tandemforactual.ui.design.templates.amountFractionTransformation
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -155,21 +159,28 @@ private fun SplitAmountField(
     onValueChange: (String) -> Unit,
 ) {
     val palette = tandemPalette
+    val shape = RoundedCornerShape(TandemShapes.control)
     Column(
         Modifier
             .width(112.dp)
-            .border(1.dp, palette.border, RoundedCornerShape(TandemShapes.control))
+            .defaultMinSize(minHeight = 48.dp)
+            .clip(shape)
+            .background(palette.surface)
+            .border(1.dp, palette.border, shape)
             .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
+        verticalArrangement = Arrangement.Center,
     ) {
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+            visualTransformation = amountFractionTransformation(state.budgetDisplaySettings?.currencyFractionDigits ?: 2),
             textStyle =
                 TextStyle(
                     color = palette.text,
                     fontSize = TandemTypography.body,
+                    lineHeight = TandemTypography.bodyLineHeight,
                     fontWeight = FontWeight.SemiBold,
                     textAlign = TextAlign.End,
                 ),
@@ -177,7 +188,14 @@ private fun SplitAmountField(
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Amount" },
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterEnd) {
-                    if (value.isEmpty()) Text(state.formatAmount(0), color = palette.muted, fontSize = TandemTypography.body)
+                    if (value.isEmpty()) {
+                        Text(
+                            state.formatAmount(0),
+                            color = palette.muted,
+                            fontSize = TandemTypography.body,
+                            lineHeight = TandemTypography.bodyLineHeight,
+                        )
+                    }
                     inner()
                 }
             },

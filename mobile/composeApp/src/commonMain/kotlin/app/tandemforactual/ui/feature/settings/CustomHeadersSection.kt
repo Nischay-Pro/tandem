@@ -2,12 +2,14 @@
 
 package app.tandemforactual.ui.feature.settings
 
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import app.tandemforactual.ui.core.format.formatServerHeaders
 import app.tandemforactual.ui.core.format.parseServerHeaders
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -33,7 +35,15 @@ internal fun CustomHeadersSection(mobileSession: TandemMobileSession) {
             "Headers, one per line",
             text,
             { text = it },
-            TextFieldOptions(placeholder = "CF-Access-Client-Id: …", singleLine = false),
+            TextFieldOptions(
+                placeholder = "CF-Access-Client-Id: …",
+                singleLine = false,
+                keyboardOptions =
+                    KeyboardOptions(
+                        capitalization = KeyboardCapitalization.None,
+                        autoCorrectEnabled = false,
+                    ),
+            ),
         )
         parsed.exceptionOrNull()?.message?.let { InlineMessage(it, InlineMessageKind.ERROR) }
         TandemActionButton(

@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -30,6 +31,8 @@ internal fun FieldFrame(
     label: String,
     modifier: Modifier = Modifier,
     large: Boolean = false,
+    minHeight: Dp? = null,
+    verticalAlignment: Alignment.Vertical = Alignment.CenterVertically,
     onClickLabel: String? = null,
     onClick: (() -> Unit)? = null,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(TandemSpacing.medium),
@@ -37,13 +40,14 @@ internal fun FieldFrame(
 ) {
     val palette = tandemPalette
     val shape = RoundedCornerShape(TandemShapes.medium)
+    val resolvedMinHeight = minHeight ?: if (large) 82.dp else 52.dp
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         FieldLabel(label)
         Row(
             modifier =
                 modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = if (large) 82.dp else 52.dp)
+                    .defaultMinSize(minHeight = resolvedMinHeight)
                     .clip(shape)
                     .background(palette.surface)
                     .border(1.dp, palette.outline, shape)
@@ -57,7 +61,7 @@ internal fun FieldFrame(
                         horizontal = if (large) TandemSpacing.screen else TandemSpacing.large,
                         vertical = if (large) TandemSpacing.screen else TandemSpacing.medium,
                     ),
-            verticalAlignment = Alignment.CenterVertically,
+            verticalAlignment = verticalAlignment,
             horizontalArrangement = horizontalArrangement,
         ) {
             content()

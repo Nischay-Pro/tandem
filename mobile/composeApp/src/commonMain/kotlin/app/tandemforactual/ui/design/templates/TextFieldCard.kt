@@ -4,6 +4,7 @@ package app.tandemforactual.ui.design.templates
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -46,7 +47,13 @@ internal fun TextFieldCard(
 ) {
     val palette = tandemPalette
     var secretRevealed by remember { mutableStateOf(false) }
-    FieldFrame(label, large = options.large) {
+    val multiline = !options.singleLine
+    FieldFrame(
+        label,
+        large = options.large,
+        minHeight = 96.dp.takeIf { multiline && !options.large },
+        verticalAlignment = if (multiline) Alignment.Top else Alignment.CenterVertically,
+    ) {
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -75,6 +82,7 @@ internal fun TextFieldCard(
             modifier =
                 Modifier
                     .fillMaxWidth()
+                    .then(if (multiline && !options.large) Modifier.defaultMinSize(minHeight = 72.dp) else Modifier)
                     .onFocusChanged { focusState -> options.onFocusedChange?.invoke(focusState.isFocused) }
                     .semantics { contentDescription = label },
             decorationBox = { innerTextField ->
@@ -125,7 +133,7 @@ private fun TextFieldDecoration(
     innerTextField: @Composable () -> Unit,
 ) {
     val palette = tandemPalette
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(verticalAlignment = if (options.singleLine) Alignment.CenterVertically else Alignment.Top) {
         options.leadingIcon?.let { icon ->
             Icon(
                 icon,
@@ -141,6 +149,7 @@ private fun TextFieldDecoration(
                     modifier = Modifier.fillMaxWidth(),
                     color = palette.muted,
                     fontSize = if (options.large) TandemTypography.keypadNumber else TandemTypography.body,
+                    lineHeight = if (options.large) TandemTypography.largeInputLineHeight else TandemTypography.bodyLineHeight,
                     textAlign = options.textAlign,
                 )
             }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -32,10 +33,13 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -116,14 +120,35 @@ internal fun AccountSearchField(
             BasicTextField(
                 value = value,
                 onValueChange = onValueChange,
-                modifier = Modifier.weight(1f).focusRequester(focusRequester),
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .heightIn(min = 48.dp)
+                        .focusRequester(focusRequester)
+                        .semantics { contentDescription = "Search accounts" },
                 singleLine = true,
-                textStyle = TextStyle(color = palette.text, fontSize = TandemTypography.body),
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+                textStyle =
+                    TextStyle(
+                        color = palette.text,
+                        fontSize = TandemTypography.body,
+                        lineHeight = TandemTypography.bodyLineHeight,
+                    ),
                 cursorBrush = SolidColor(palette.accent),
                 decorationBox = { innerTextField ->
-                    Box {
+                    Box(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
                         if (value.isEmpty()) {
-                            Text("Search accounts", color = palette.muted, fontSize = TandemTypography.body)
+                            Text(
+                                "Search accounts",
+                                color = palette.muted,
+                                fontSize = TandemTypography.body,
+                                lineHeight = TandemTypography.bodyLineHeight,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                         innerTextField()
                     }

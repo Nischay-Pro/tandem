@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.core.ui
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -10,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -71,20 +73,25 @@ internal fun DebtTermsSheet(
                 fontSize = TandemTypography.compactBody,
             )
             DebtKindPills(kind, paysInFull, { kind = it }, { paysInFull = it })
-            TextFieldCard("APR (%)", apr, { apr = it.take(6) }, TextFieldOptions(placeholder = "19.99"))
+            TextFieldCard(
+                "APR (%)",
+                apr,
+                { apr = it.take(6) },
+                TextFieldOptions(placeholder = "19.99", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
+            )
             TextFieldCard("Minimum payment", minimum, { minimum = it }, settings.amountOptions())
             TextFieldCard(
                 "Due day of the month",
                 dueDay,
                 { dueDay = it.filter(Char::isDigit).take(2) },
-                TextFieldOptions(placeholder = "12"),
+                TextFieldOptions(placeholder = "12", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
             )
             if (kind == DebtKind.CARD) {
                 TextFieldCard(
                     "Statement closes on day",
                     closeDay,
                     { closeDay = it.filter(Char::isDigit).take(2) },
-                    TextFieldOptions(placeholder = "24"),
+                    TextFieldOptions(placeholder = "24", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
                 )
                 TextFieldCard("Credit limit", limit, { limit = it }, settings.amountOptions())
             }
