@@ -342,6 +342,10 @@ private fun CustomReportTrend(
             "${report.flow.label} each month from ${formatLiveDate(result.from)}",
             height = 140.dp,
             selected = scrub,
+            accessibilityInitialSelection = shown,
+            accessibilityPointDescription = { index ->
+                "${reportMonthLabelShort(result.months[index].first)}, ${state.formatCurrency(values[index])}"
+            },
             onScrub = { scrub = it },
         )
         Row {

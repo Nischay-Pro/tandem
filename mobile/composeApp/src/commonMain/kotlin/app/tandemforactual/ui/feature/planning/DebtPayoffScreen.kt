@@ -93,8 +93,9 @@ internal fun DebtPayoffScreen(
     }
     PageColumns(
         primary = {
-            DebtPayoffSummary(state, plan, scrub, { monthLabel(today, it) })
-            plan?.let { DebtPayoffChart(ready, it, scrub) { i -> scrub = i } }
+            val currentBalance = ready.sumOf(DebtInput::balanceMinor)
+            DebtPayoffSummary(state, plan, scrub, currentBalance, { monthLabel(today, it) })
+            plan?.let { DebtPayoffChart(state, today, currentBalance, it, scrub) { index -> scrub = index } }
             DebtPayoffControls(state, strategy, extra, { strategy = it }, { extra = it })
             if (plan != null) DebtPayoffComparison(state, plan, other, minimumsOnly, ready.size, strategy)
         },
@@ -115,16 +116,26 @@ internal fun DebtPayoffScreen(
 /** Total owed each month until every debt is paid off, scrubbable to a month. */
 @Composable
 private fun DebtPayoffChart(
-    ready: List<DebtInput>,
+    state: AppState,
+    today: String,
+    currentBalance: Long,
     plan: DebtPlan,
     scrub: Int?,
     onScrub: (Int?) -> Unit,
 ) {
+    val values = listOf(currentBalance) + plan.balances
     AreaChart(
-        listOf(ready.sumOf { d -> d.balanceMinor }) + plan.balances,
+        values,
         "Total owed each month until debt-free",
         selected = scrub,
-        onScrub = { i -> onScrub(i?.minus(1)?.takeIf { s -> s >= 0 }) },
+        accessibilityPointDescription = { index ->
+            if (index == 0) {
+                "Today, ${state.formatCurrency(currentBalance)}"
+            } else {
+                "Owed after ${monthLabel(today, index)}, ${state.formatCurrency(plan.balances[index - 1])}"
+            }
+        },
+        onScrub = onScrub,
     )
 }
 
@@ -155,13 +166,18 @@ private fun DebtPayoffSummary(
     state: AppState,
     plan: DebtPlan?,
     scrub: Int?,
+    currentBalance: Long,
     monthLabel: (Int) -> String,
 ) {
     val palette = tandemPalette
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        val point = scrub?.let { plan?.balances?.getOrNull(it) }
+        val point = plan?.let { debtBalanceAtChartIndex(scrub, currentBalance, it.balances) }
         Text(
-            if (point != null) "Owed after ${monthLabel(scrub!! + 1)}" else "Debt-free by",
+            when {
+                point == null -> "Debt-free by"
+                scrub == 0 -> "Today"
+                else -> "Owed after ${monthLabel(scrub!!)}"
+            },
             color = palette.muted,
             fontSize = TandemTypography.body,
         )
@@ -187,6 +203,17 @@ private fun DebtPayoffSummary(
         )
     }
 }
+
+internal fun debtBalanceAtChartIndex(
+    chartIndex: Int?,
+    currentBalance: Long,
+    monthlyBalances: List<Long>,
+): Long? =
+    when {
+        chartIndex == 0 -> currentBalance
+        chartIndex != null && chartIndex in 1..monthlyBalances.size -> monthlyBalances[chartIndex - 1]
+        else -> null
+    }
 
 /** Interest saved against paying minimums only, and how the other strategy compares. */
 @Composable
