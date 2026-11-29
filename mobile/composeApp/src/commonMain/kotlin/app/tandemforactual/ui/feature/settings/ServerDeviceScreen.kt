@@ -14,6 +14,7 @@ import app.tandemforactual.api.client.AuthenticatedDevice
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.eraseLossSummary
 import app.tandemforactual.ui.core.session.pendingDeviceChangeNotice
 import app.tandemforactual.ui.core.session.signOutAndClearLocalData
 import app.tandemforactual.ui.core.session.signOutBlocker

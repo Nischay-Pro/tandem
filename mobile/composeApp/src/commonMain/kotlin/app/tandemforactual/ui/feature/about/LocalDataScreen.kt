@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.security.budgetPasswordSecretId
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.eraseLossSummary
 import app.tandemforactual.ui.core.session.removeBudgetBlocker
 import app.tandemforactual.ui.core.session.removeBudgetFromDevice
 import app.tandemforactual.ui.core.session.unsyncedPlanningRecords
@@ -43,7 +44,6 @@ import app.tandemforactual.ui.design.templates.AnimatedPreviewNote
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
-import app.tandemforactual.ui.feature.settings.eraseLossSummary
 import com.composables.icons.lucide.CloudAlert
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Lucide
