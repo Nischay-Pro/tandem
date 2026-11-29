@@ -4,9 +4,11 @@ package app.tandemforactual.ui.core.ui
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -15,6 +17,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
@@ -25,6 +28,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -107,18 +111,22 @@ internal fun NoteSection(
 }
 
 @Composable
-private fun NoteEditAction(onClick: () -> Unit) {
-    Text(
-        "Edit",
-        color = tandemPalette.accent,
-        fontSize = TandemTypography.label,
-        fontWeight = FontWeight.SemiBold,
-        modifier =
-            Modifier
-                .clip(RoundedCornerShape(TandemShapes.small))
-                .clickable(role = Role.Button, onClick = onClick)
-                .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.extraSmall),
-    )
+internal fun NoteEditAction(onClick: () -> Unit) {
+    Box(
+        Modifier
+            .sizeIn(minWidth = MIN_TOUCH_TARGET, minHeight = MIN_TOUCH_TARGET)
+            .clip(RoundedCornerShape(TandemShapes.small))
+            .clickable(role = Role.Button, onClickLabel = "Edit", onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            "Edit",
+            color = tandemPalette.accent,
+            fontSize = TandemTypography.label,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.extraSmall),
+        )
+    }
 }
 
 @Composable
