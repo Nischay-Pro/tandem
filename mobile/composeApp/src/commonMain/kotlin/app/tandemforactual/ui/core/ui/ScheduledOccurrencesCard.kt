@@ -4,8 +4,11 @@ package app.tandemforactual.ui.core.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
+import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.amountLabel
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
+import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -50,12 +53,12 @@ internal fun rememberRegisterOccurrences(
 }
 
 /** What a scheduled row says about its date: missed, due today, or when it's coming. */
-internal fun ScheduledOccurrence.statusLabel(): String {
+internal fun ScheduledOccurrence.statusLabel(labels: TransactionDateLabels = ENGLISH_TRANSACTION_DATE_LABELS): String {
     val date =
         when (status) {
-            OccurrenceStatus.MISSED -> "Missed · ${formatLiveDate(date)}"
+            OccurrenceStatus.MISSED -> "Missed · ${formatLiveDate(date, labels.undated)}"
             OccurrenceStatus.DUE -> "Due today"
-            OccurrenceStatus.UPCOMING -> formatTransactionListDate(date)
+            OccurrenceStatus.UPCOMING -> formatTransactionListDate(date, labels = labels)
         }
     return if (schedule.postsTransaction) "$date · Adds automatically" else date
 }
@@ -68,6 +71,7 @@ internal fun ScheduledOccurrencesCard(
     occurrences: List<ScheduledOccurrence>,
 ) {
     if (occurrences.isEmpty()) return
+    val dateLabels = transactionDateLabels()
     val missed = occurrences.count { it.status == OccurrenceStatus.MISSED }
     SectionCard(
         "Scheduled",
@@ -79,7 +83,7 @@ internal fun ScheduledOccurrencesCard(
             if (index > 0) DividerLine()
             ListRow(
                 occurrence.schedule.name,
-                occurrence.statusLabel(),
+                occurrence.statusLabel(dateLabels),
                 occurrence.schedule.amountLabel(state),
                 leading = RowLeading.Icon(Lucide.CalendarClock),
                 options =

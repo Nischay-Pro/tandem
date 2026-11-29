@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.structuralEqualityPolicy
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
+import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.budget.accountClosedOverridesFor
 import app.tandemforactual.ui.core.session.budget.accountNameOverridesFor
 import app.tandemforactual.ui.core.session.budget.accountRecordsWithPendingCreates
@@ -116,6 +117,7 @@ private fun LiveTransactionEffects(
     val categoryRecords = mobileSession.categoryRecords
     val displaySettings = mobileSession.budgetDisplaySettings
     val todayIso = rememberTodayIsoDate()
+    val dateLabels = transactionDateLabels()
     LaunchedEffect(
         transactionRecords,
         accountRecords,
@@ -124,6 +126,7 @@ private fun LiveTransactionEffects(
         displaySettings,
         shell.merchantIconMatcher,
         todayIso,
+        dateLabels,
     ) {
         shell.liveTransactions =
             withContext(Dispatchers.Default) {
@@ -135,6 +138,7 @@ private fun LiveTransactionEffects(
                     displaySettings,
                     shell.merchantIconMatcher,
                     todayIso,
+                    dateLabels,
                 )
             }
     }
@@ -146,6 +150,7 @@ private fun LiveTransactionEffects(
         displaySettings,
         shell.merchantIconMatcher,
         todayIso,
+        dateLabels,
     ) {
         val activityTransactionRecordsSnapshot = activityTransactionRecords.toList()
         shell.liveActivityTransactions =
@@ -158,6 +163,7 @@ private fun LiveTransactionEffects(
                     displaySettings,
                     shell.merchantIconMatcher,
                     todayIso,
+                    dateLabels,
                 )
             }
     }
@@ -246,7 +252,17 @@ private fun UncategorizedEffect(
     val categoryRecords = mobileSession.categoryRecords
     val displaySettings = mobileSession.budgetDisplaySettings
     val todayIso = rememberTodayIsoDate()
-    LaunchedEffect(records, accountRecords, payeeRecords, categoryRecords, displaySettings, shell.merchantIconMatcher, todayIso) {
+    val dateLabels = transactionDateLabels()
+    LaunchedEffect(
+        records,
+        accountRecords,
+        payeeRecords,
+        categoryRecords,
+        displaySettings,
+        shell.merchantIconMatcher,
+        todayIso,
+        dateLabels,
+    ) {
         shell.liveUncategorized =
             withContext(Dispatchers.Default) {
                 liveUncategorizedItems(
@@ -257,6 +273,7 @@ private fun UncategorizedEffect(
                     displaySettings,
                     shell.merchantIconMatcher,
                     todayIso,
+                    dateLabels,
                 )
             }
     }

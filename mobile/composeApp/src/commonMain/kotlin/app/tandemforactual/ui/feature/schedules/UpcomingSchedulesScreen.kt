@@ -18,9 +18,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.app.ListDetailPanes
+import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.amountLabel
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -71,6 +73,7 @@ internal fun UpcomingSchedulesScreen(
     accounts: List<LiveAccountSummary>,
     payeeRecords: List<BudgetRecordEntity>,
 ) {
+    val dateLabels = transactionDateLabels()
     // A dismissed action sheet must stay dismissed when this route is restored from the
     // navigation stack. Persisting this transient visibility state can reopen the sheet
     // after Back returns to an earlier Upcoming bills route entry.
@@ -121,7 +124,7 @@ internal fun UpcomingSchedulesScreen(
         emptyTitle = "Choose a bill",
         emptyMessage = "Post it, skip it or change it here.",
         list = { detailInPane ->
-            UpcomingScheduleList(state, mobileSession, schedules, selection, dialog, detailInPane, discovery)
+            UpcomingScheduleList(state, mobileSession, schedules, selection, dialog, detailInPane, discovery, dateLabels)
             if (!detailInPane) {
                 ScheduleActionsSheet(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
                 ScheduleCreateSheet(mobileSession, selection, createForm)
@@ -215,6 +218,7 @@ private fun UpcomingScheduleList(
     dialog: ScheduleDialogState,
     detailInPane: Boolean,
     discovery: ScheduleDiscoveryState,
+    dateLabels: TransactionDateLabels,
 ) {
     val openId = selection.selectedScheduleId.takeIf { detailInPane && selection.showScheduleEditor && !selection.creating }
     TandemBackHandler(
@@ -242,7 +246,7 @@ private fun UpcomingScheduleList(
                 selection.startCreating(ScheduleDraftValues(date = platformTodayIsoDate(), endDate = platformTodayIsoDate()))
             }
         }
-        upcomingScheduleItems(state, mobileSession, schedules, openId) { schedule ->
+        upcomingScheduleItems(state, mobileSession, schedules, openId, dateLabels) { schedule ->
             selection.creating = false
             selection.selectedScheduleId = schedule.id
             selection.showScheduleEditor = true
@@ -293,6 +297,7 @@ private fun LazyListScope.upcomingScheduleItems(
     mobileSession: TandemMobileSession,
     schedules: List<LiveScheduleSummary>,
     openId: String?,
+    dateLabels: TransactionDateLabels,
     onOpen: (LiveScheduleSummary) -> Unit,
 ) {
     if (schedules.isEmpty()) {
@@ -313,7 +318,10 @@ private fun LazyListScope.upcomingScheduleItems(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ListRow(
                         schedule.name,
-                        listOfNotNull(formatTransactionListDate(schedule.nextDate), schedule.accountName).joinToString(" · "),
+                        listOfNotNull(
+                            formatTransactionListDate(schedule.nextDate, labels = dateLabels),
+                            schedule.accountName,
+                        ).joinToString(" · "),
                         schedule.amountLabel(state),
                         leading = RowLeading.Icon(Lucide.CalendarDays),
                         onClick = { onOpen(schedule) },

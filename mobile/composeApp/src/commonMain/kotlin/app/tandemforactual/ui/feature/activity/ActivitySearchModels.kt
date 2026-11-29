@@ -6,6 +6,8 @@ import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavedSearchFilter
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
+import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -69,11 +71,12 @@ internal fun ActivitySearchRecord.toTransactionItem(
     displaySettings: BudgetDisplaySettings?,
     merchantIconMatcher: MerchantIconMatcherPack?,
     todayIso: String = platformTodayIsoDate(),
+    dateLabels: TransactionDateLabels = ENGLISH_TRANSACTION_DATE_LABELS,
 ): TransactionItem =
     TransactionItem(
         payee = payee,
         category = category,
-        dateLabel = formatTransactionListDate(dateIso, todayIso),
+        dateLabel = formatTransactionListDate(dateIso, todayIso, dateLabels),
         amountMinorUnits = amountMinorUnits,
         icon = payee.take(1).uppercase(),
         categoryIcon = financeIcon(category),

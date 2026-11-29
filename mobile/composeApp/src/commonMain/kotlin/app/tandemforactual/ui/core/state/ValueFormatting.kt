@@ -3,6 +3,8 @@
 package app.tandemforactual.ui.core.state
 import androidx.compose.foundation.layout.size
 import app.tandemforactual.ui.core.format.CalendarDate
+import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
+import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatDate
@@ -24,7 +26,12 @@ internal fun AppState.formatSignedCurrency(minorUnits: Long): String = formatSig
 
 internal fun AppState.parseAmountMinorUnits(value: String): Long? = parseAmountMinorUnits(value, budgetDisplaySettings)
 
-internal fun formatLiveDate(value: String?): String {
+internal fun formatLiveDate(value: String?): String = formatLiveDate(value, ENGLISH_TRANSACTION_DATE_LABELS.undated)
+
+internal fun formatLiveDate(
+    value: String?,
+    undatedLabel: String,
+): String {
     val parts = value?.split('-')
     val year = parts?.getOrNull(0)?.toIntOrNull()
     val month = parts?.getOrNull(1)?.toIntOrNull()
@@ -32,19 +39,20 @@ internal fun formatLiveDate(value: String?): String {
     return if (year != null && month != null && day != null) {
         formatDate(CalendarDate(year, month, day))
     } else {
-        value ?: "Undated"
+        value ?: undatedLabel
     }
 }
 
 internal fun formatTransactionListDate(
     value: String?,
     todayIso: String = platformTodayIsoDate(),
+    labels: TransactionDateLabels = ENGLISH_TRANSACTION_DATE_LABELS,
 ): String {
-    val date = parseCalendarDate(value) ?: return formatLiveDate(value)
+    val date = parseCalendarDate(value) ?: return formatLiveDate(value, labels.undated)
     val today = parseCalendarDate(todayIso) ?: return formatDate(date)
     return when (calendarDayNumber(today) - calendarDayNumber(date)) {
-        0L -> "Today"
-        1L -> "Yesterday"
+        0L -> labels.today
+        1L -> labels.yesterday
         else -> formatDate(date)
     }
 }
