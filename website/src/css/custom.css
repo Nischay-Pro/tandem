@@ -260,25 +260,6 @@
   box-shadow: 0 0 0 3px var(--tandem-accent-surface) !important;
 }
 
-/* Center the search results popup like a command palette */
-.navbar__search [class*="dropdownMenu_"],
-[class*="searchBar_"] [class*="dropdownMenu_"] {
-  position: fixed !important;
-  top: 5rem !important;
-  left: 50% !important;
-  right: auto !important;
-  transform: translateX(-50%) !important;
-  width: min(640px, 92vw) !important;
-  max-height: 70vh !important;
-  overflow-y: auto !important;
-  border-radius: 18px !important;
-  background: var(--tandem-surface) !important;
-  border: 1px solid var(--tandem-border) !important;
-  box-shadow: 0 24px 72px rgba(10, 9, 20, 0.42) !important;
-  padding: 0.75rem !important;
-  z-index: 1000 !important;
-}
-
 .theme-doc-sidebar-container {
   border-right-color: var(--tandem-border) !important;
 }
