@@ -43,4 +43,9 @@
     <string name="sync_moment_today_at">ఈ రోజు %1$s సమయంలో</string>
     <string name="sync_moment_yesterday_at">నిన్న %1$s సమయంలో</string>
     <string name="sync_moment_date_at">%1$s, %2$s సమయంలో</string>
+    <string name="sync_conflict_comparison_title">ఏం మారింది?</string>
+    <string name="sync_conflict_comparison_show">వివరాల పోలికను చూపు</string>
+    <string name="sync_conflict_comparison_hide">వివరాల పోలికను దాచు</string>
+    <string name="sync_conflict_comparison_collapsed">వివరాలు దాచబడ్డాయి</string>
+    <string name="sync_conflict_comparison_expanded">వివరాలు చూపబడుతున్నాయి</string>
 </resources>

@@ -2,6 +2,10 @@ package app.tandemforactual.ui.feature.sync
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -236,6 +240,33 @@ class ConflictPresentationTest {
             "Groceries",
             "Uncleared",
         ).forEach { composeTestRule.onNodeWithText(it).assertExists() }
+    }
+
+    @Test
+    fun conflictComparisonDisclosureAnnouncesItsStateAndAction() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                ConflictComparisonToggle(
+                    operationId = "conflicted-edit",
+                    comparisons = listOf(ConflictFieldComparison("Amount", "-$12.00", "-$15.00")),
+                    actualLabel = "Actual",
+                )
+            }
+        }
+
+        val disclosure = composeTestRule.onNodeWithText("What changed?")
+        var semantics = disclosure.fetchSemanticsNode().config
+        assertEquals(Role.Button, semantics.getOrNull(SemanticsProperties.Role))
+        assertEquals("Collapsed", semantics.getOrNull(SemanticsProperties.StateDescription))
+        assertEquals("Show comparison", semantics.getOrNull(SemanticsActions.OnClick)?.label)
+
+        disclosure.performClick()
+        composeTestRule.waitForIdle()
+
+        semantics = disclosure.fetchSemanticsNode().config
+        assertEquals("Expanded", semantics.getOrNull(SemanticsProperties.StateDescription))
+        assertEquals("Hide comparison", semantics.getOrNull(SemanticsActions.OnClick)?.label)
+        composeTestRule.onNodeWithText("Amount").assertExists()
     }
 
     @Test
