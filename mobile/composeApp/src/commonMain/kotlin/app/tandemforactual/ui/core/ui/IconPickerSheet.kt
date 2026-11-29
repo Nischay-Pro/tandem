@@ -101,12 +101,43 @@ internal fun IconPickerSheet(
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
     var query by rememberSaveable(itemName) { mutableStateOf("") }
-    var thesvgChoices by remember(itemName) { mutableStateOf<List<IconChoice>?>(null) }
-    val normalizedQuery = query.trim()
-    LaunchedEffect(visible, itemName) {
-        if (!visible || thesvgChoices != null) return@LaunchedEffect
+    val thesvgChoices = rememberMerchantIconChoices(visible, itemName, query, selectedKey)
+    val close = {
+        query = ""
+        onDismiss()
+    }
+    TandemChoiceDialog(visible = visible, onDismissRequest = close) {
+        IconPickerContent(
+            itemName = itemName,
+            choices = choices,
+            selectedKey = selectedKey,
+            automaticIcon = automaticIcon,
+            tint = tint,
+            query = query,
+            thesvgChoices = thesvgChoices,
+            onQueryChange = { query = it },
+            onPick = { key ->
+                onPick(key)
+                close()
+            },
+            close = close,
+            extra = extra,
+        )
+    }
+}
+
+@Composable
+private fun rememberMerchantIconChoices(
+    visible: Boolean,
+    itemName: String,
+    query: String,
+    selectedKey: String?,
+): List<IconChoice>? {
+    var choices by remember(itemName) { mutableStateOf<List<IconChoice>?>(null) }
+    LaunchedEffect(visible, itemName, selectedKey) {
+        if (!visible || choices != null) return@LaunchedEffect
         snapshotFlow { query.isNotBlank() || isTheSvgIconChoice(selectedKey) }.first { it }
-        thesvgChoices =
+        choices =
             withContext(Dispatchers.Default) {
                 runCatching {
                     loadMerchantIconCatalog().notices.map { notice ->
@@ -120,63 +151,111 @@ internal fun IconPickerSheet(
                 }.getOrDefault(emptyList())
             }
     }
-    val close = {
-        query = ""
-        onDismiss()
-    }
-    TandemChoiceDialog(visible = visible, onDismissRequest = close) {
-        SheetCard(
-            scrollBody = false,
-            maxWidth = 520.dp,
-            spacing = TandemSpacing.small,
-            header = {
-                TandemModalHeader(
-                    title = stringResource(Res.string.icon_picker_title, itemName),
-                    titleSize = TandemTypography.cardTitle,
-                    onClose = close,
-                )
-            },
-        ) {
-            extra?.invoke(this)
-            ActivitySearchInput(
-                query,
-                onValueChange = { query = it },
-                placeholder = stringResource(Res.string.icon_picker_search_placeholder),
+    return choices
+}
+
+@Composable
+private fun IconPickerContent(
+    itemName: String,
+    choices: List<IconChoice>,
+    selectedKey: String?,
+    automaticIcon: ImageVector,
+    tint: Color?,
+    query: String,
+    thesvgChoices: List<IconChoice>?,
+    onQueryChange: (String) -> Unit,
+    onPick: (String?) -> Unit,
+    close: () -> Unit,
+    extra: (@Composable ColumnScope.() -> Unit)?,
+) {
+    val normalizedQuery = query.trim()
+    SheetCard(
+        scrollBody = false,
+        maxWidth = 520.dp,
+        spacing = TandemSpacing.small,
+        header = {
+            TandemModalHeader(
+                title = stringResource(Res.string.icon_picker_title, itemName),
+                titleSize = TandemTypography.cardTitle,
+                onClose = close,
             )
-            if (normalizedQuery.isNotEmpty() && thesvgChoices == null) {
-                Text(stringResource(Res.string.icon_picker_searching), color = tandemPalette.muted, fontSize = TandemTypography.label)
+        },
+    ) {
+        extra?.invoke(this)
+        ActivitySearchInput(
+            query,
+            onValueChange = onQueryChange,
+            placeholder = stringResource(Res.string.icon_picker_search_placeholder),
+        )
+        IconPickerLoading(query = normalizedQuery, loaded = thesvgChoices != null)
+        val shown = rememberShownIconChoices(choices, normalizedQuery, selectedKey, thesvgChoices, automaticIcon)
+        IconPickerEmptyState(shown = shown, query = normalizedQuery, catalogLoaded = thesvgChoices != null)
+        IconPickerGrid(shown, selectedKey, tint, onPick)
+    }
+}
+
+@Composable
+private fun IconPickerLoading(
+    query: String,
+    loaded: Boolean,
+) {
+    if (query.isNotEmpty() && !loaded) {
+        Text(stringResource(Res.string.icon_picker_searching), color = tandemPalette.muted, fontSize = TandemTypography.label)
+    }
+}
+
+@Composable
+private fun rememberShownIconChoices(
+    choices: List<IconChoice>,
+    query: String,
+    selectedKey: String?,
+    thesvgChoices: List<IconChoice>?,
+    automaticIcon: ImageVector,
+): List<IconChoice> {
+    val automaticLabel = stringResource(Res.string.icon_picker_automatic)
+    return remember(choices, query, selectedKey, thesvgChoices, automaticLabel) {
+        val automatic = IconChoice("", automaticLabel, automaticIcon)
+        val merchantChoices =
+            if (query.isEmpty()) {
+                listOfNotNull(thesvgChoices?.firstOrNull { it.key == selectedKey })
+            } else {
+                thesvgChoices.orEmpty()
             }
-            val automaticLabel = stringResource(Res.string.icon_picker_automatic)
-            val shown =
-                remember(choices, normalizedQuery, selectedKey, thesvgChoices, automaticLabel) {
-                    val automatic = IconChoice("", automaticLabel, automaticIcon)
-                    val merchantChoices =
-                        if (normalizedQuery.isEmpty()) {
-                            listOfNotNull(thesvgChoices?.firstOrNull { it.key == selectedKey })
-                        } else {
-                            thesvgChoices.orEmpty()
-                        }
-                    filterIconChoices(listOf(automatic) + choices + merchantChoices, normalizedQuery)
-                }
-            if (shown.isEmpty() && (thesvgChoices != null || normalizedQuery.isEmpty())) {
-                EmptyState(
-                    stringResource(Res.string.icon_picker_no_matches),
-                    stringResource(Res.string.icon_picker_try_another),
-                    Modifier.padding(TandemSpacing.large),
-                )
-            }
-            LazyVerticalGrid(
-                GridCells.Adaptive(ICON_TILE_MIN),
-                Modifier.weight(1f, fill = false).heightIn(max = 440.dp),
-                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-            ) {
-                items(shown, key = { it.key.ifEmpty { "automatic" } }) { choice ->
-                    IconTile(choice, selected = choice.key == selectedKey.orEmpty(), tint) {
-                        onPick(choice.key.ifEmpty { null })
-                        close()
-                    }
-                }
+        filterIconChoices(listOf(automatic) + choices + merchantChoices, query)
+    }
+}
+
+@Composable
+private fun IconPickerEmptyState(
+    shown: List<IconChoice>,
+    query: String,
+    catalogLoaded: Boolean,
+) {
+    if (shown.isEmpty() && (catalogLoaded || query.isEmpty())) {
+        EmptyState(
+            stringResource(Res.string.icon_picker_no_matches),
+            stringResource(Res.string.icon_picker_try_another),
+            Modifier.padding(TandemSpacing.large),
+        )
+    }
+}
+
+@Composable
+private fun ColumnScope.IconPickerGrid(
+    shown: List<IconChoice>,
+    selectedKey: String?,
+    tint: Color?,
+    onPick: (String?) -> Unit,
+) {
+    LazyVerticalGrid(
+        GridCells.Adaptive(ICON_TILE_MIN),
+        Modifier.weight(1f, fill = false).heightIn(max = 440.dp),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+    ) {
+        items(shown, key = { it.key.ifEmpty { "automatic" } }) { choice ->
+            IconTile(choice, selected = choice.key == selectedKey.orEmpty(), tint) {
+                onPick(choice.key.ifEmpty { null })
             }
         }
     }
