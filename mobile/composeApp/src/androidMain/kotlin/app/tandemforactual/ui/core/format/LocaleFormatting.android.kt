@@ -278,7 +278,7 @@ private fun fallbackMonthYearPattern(
         if (monthField.count <= 2 && hasMonthUnit) {
             monthField.pattern
         } else {
-            (if (abbreviated) "L" else "L".repeat(4))
+            monthField.symbol.toString().repeat(if (abbreviated) 3 else 4)
         }
     val fields = parts.mapIndexed { index, part -> if (index == monthIndex) formattedMonth else part.pattern }
 
