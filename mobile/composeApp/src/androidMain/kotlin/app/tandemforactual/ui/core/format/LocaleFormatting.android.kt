@@ -355,6 +355,14 @@ internal actual fun platformFormatReportPercentage(ratio: Double): String =
             maximumFractionDigits = 1
         }.format(ratio.coerceAtLeast(0.0))
 
+internal actual fun platformFormatWholePercentage(value: Long): String =
+    NumberFormat
+        .getPercentInstance(Locale.getDefault())
+        .apply {
+            minimumFractionDigits = 0
+            maximumFractionDigits = 0
+        }.format(value.toDouble() / 100.0)
+
 internal actual fun platformCurrencyCode(): String =
     runCatching { Currency.getInstance(Locale.getDefault()).currencyCode }.getOrDefault("XXX")
 

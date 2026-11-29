@@ -51,4 +51,4 @@ internal fun LiveScheduleSummary.amountLabel(state: AppState): String =
     }
 
 /** A whole percentage from basis points, such as 1,250 as “13%”. */
-internal fun wholePercent(basisPoints: Int): String = "${(kotlin.math.abs(basisPoints) + 50) / 100}%"
+internal fun wholePercent(basisPoints: Int): String = platformFormatWholePercentage((kotlin.math.abs(basisPoints.toLong()) + 50) / 100)
