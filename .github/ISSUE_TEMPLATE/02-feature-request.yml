@@ -1,0 +1,53 @@
+name: Feature request
+description: Suggest a capability or improvement for Tandem.
+title: "feat: "
+labels:
+  - enhancement
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please describe the problem or need first. A proposed implementation is optional. Issues are public, so do not include real budget data, credentials, or private server details.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Which Tandem surface would this affect?
+      options:
+        - Android phone or tablet
+        - Wear OS watch
+        - iPhone or iPad
+        - Apple Watch
+        - Extension sync service
+        - More than one surface
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do, and what gets in the way?
+      description: Who would benefit and when would this help?
+      placeholder: When I…, I need to…, because…
+    validations:
+      required: true
+  - type: textarea
+    id: desired-outcome
+    attributes:
+      label: What outcome would you like?
+      description: Describe what you would like Tandem to make possible. Leave this blank if you are not sure about the solution.
+    validations:
+      required: false
+  - type: textarea
+    id: actual-parity
+    attributes:
+      label: Should this match behavior in Actual Budget?
+      description: Optional. Link to or describe the relevant Actual behavior if you know it.
+    validations:
+      required: false
+  - type: textarea
+    id: supporting-context
+    attributes:
+      label: Examples or other context
+      description: Optional. Use made-up examples and redact screenshots; do not share real budget data.
+    validations:
+      required: false

@@ -60,5 +60,4 @@ Tandem isn't directed at children under 13.
 ## Changes and contact
 
 Changes to this policy are made on this page, with a new effective date.
-Questions: open an issue at
-[github.com/Nischay-Pro/tandem/issues](https://github.com/Nischay-Pro/tandem/issues).
+Questions: [open an issue](https://github.com/Nischay-Pro/tandem/issues/new/choose).

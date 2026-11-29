@@ -1,0 +1,86 @@
+name: Bug report
+description: Report something in Tandem that is not working as expected.
+title: "bug: "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues first. If an open issue describes the same problem, add any new details there so reports stay together.
+
+        Issues are public. Never attach a real budget file or share account names, payees, balances, transaction details, passwords, session tokens, or private server URLs. Redact screenshots and logs; use a small example with made-up data where possible.
+
+        For a security vulnerability, use [private vulnerability reporting](https://github.com/Nischay-Pro/tandem/security/advisories/new) instead of opening a public issue.
+  - type: dropdown
+    id: surface
+    attributes:
+      label: Which Tandem surface is affected?
+      options:
+        - Android phone or tablet
+        - Wear OS watch
+        - iPhone or iPad
+        - Apple Watch
+        - Extension sync service
+        - More than one surface
+        - Other or not sure
+    validations:
+      required: true
+  - type: textarea
+    id: actual-behavior
+    attributes:
+      label: What happened?
+      description: Describe the problem and include the exact error text if there is one.
+      placeholder: I was trying to… Instead, Tandem…
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the steps in order. If it happened only once or you cannot reproduce it, explain what you were doing.
+      placeholder: |
+        1. Open…
+        2. Go to…
+        3. Tap…
+        4. Observe…
+    validations:
+      required: true
+  - type: textarea
+    id: expected-behavior
+    attributes:
+      label: What did you expect to happen?
+    validations:
+      required: true
+  - type: input
+    id: tandem-version
+    attributes:
+      label: Tandem version
+      description: Include this if available; it appears on the About Tandem screen.
+      placeholder: For example, 1.4.0
+    validations:
+      required: false
+  - type: input
+    id: device-os
+    attributes:
+      label: Device and operating system
+      description: Include the device model and OS version for the affected phone or watch.
+      placeholder: For example, Pixel 9 / Android 16, or Apple Watch Series 10 / watchOS 26
+    validations:
+      required: false
+  - type: input
+    id: actual-version
+    attributes:
+      label: Actual Budget server version
+      description: Especially useful for sync, sign-in, encrypted budget, or calculation issues. Write “unknown” if you cannot find it.
+      placeholder: For example, 26.11.0
+    validations:
+      required: false
+  - type: textarea
+    id: sanitized-evidence
+    attributes:
+      label: Screenshot, short screen recording, or crash report
+      description: |
+        Optional. A short recording of the steps can help with visual or timing bugs. If Tandem saved a crash report, open About Tandem → Crash reports → Share latest crash report, then attach or paste it here. Review every attachment and redact personal or financial details, server addresses, and credentials first. Use made-up budget data in recordings.
+    validations:
+      required: false
