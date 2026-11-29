@@ -21,8 +21,8 @@ const ACCENTS: AccentOption[] = [
     name: "Actual Purple",
     light: "#7047e8",
     dark: "#b9a8ff",
-    lightShot: "screenshots/hero-light.webp",
-    darkShot: "screenshots/hero-dark.webp",
+    lightShot: "screenshots/accents/actual_purple-light.webp",
+    darkShot: "screenshots/accents/actual_purple-dark.webp",
   },
   {
     id: "clarity",
@@ -567,7 +567,7 @@ function ThemedScreenshot({
   const mode = forcedMode ?? colorMode;
   const resolved = mode === "dark" && darkSrc ? darkSrc : lightSrc;
   const src = useBaseUrl(resolved);
-  return <img src={src} alt={alt} className={className} loading="lazy" />;
+  return <img key={src} src={src} alt={alt} className={className} />;
 }
 
 function HomeContent(): ReactNode {
@@ -662,40 +662,12 @@ function HomeContent(): ReactNode {
             </Link>
           </div>
 
-          <div className={styles.accentPicker} aria-label="Preview app accents">
-            <span className={styles.accentLabel}>Try Tandem’s 8 accents:</span>
-            <div className={styles.accentSwatches}>
-              {ACCENTS.map((accent) => (
-                <button
-                  key={accent.id}
-                  type="button"
-                  title={accent.name}
-                  aria-label={accent.name}
-                  aria-pressed={activeAccent === accent.id}
-                  className={clsx(
-                    styles.swatch,
-                    activeAccent === accent.id && styles.swatchActive,
-                  )}
-                  style={{
-                    backgroundColor:
-                      colorMode === "dark" ? accent.dark : accent.light,
-                  }}
-                  onClick={() => setActiveAccent(accent.id)}
-                />
-              ))}
-            </div>
-          </div>
-
           <div className={styles.heroScreenshotWrap}>
             <ThemedScreenshot
-              lightSrc={currentAccent.lightShot}
-              darkSrc={currentAccent.darkShot}
-              alt={`Tandem shown in ${currentAccent.name} accent theme`}
-              className={
-                currentAccent.id === "actual"
-                  ? styles.heroScreenshot
-                  : styles.heroAccentScreenshot
-              }
+              lightSrc="screenshots/hero-light.webp"
+              darkSrc="screenshots/hero-dark.webp"
+              alt="Tandem on iPhone and Android showing a budget, recent activity, spending reports, and category insights"
+              className={styles.heroScreenshot}
             />
           </div>
         </div>
@@ -865,6 +837,82 @@ function HomeContent(): ReactNode {
               }
               alt={currentDevice.alt}
               className={styles.showcaseImg}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <div className={styles.sectionHeader}>
+          <span className={styles.sectionEyebrow}>Make It Yours</span>
+          <h2 className={styles.sectionTitle}>
+            Eight built-in accents, light, dark, and pure black themes
+          </h2>
+          <p className={styles.sectionSubtitle}>
+            Pick any accent below to preview the real Tandem app capture and
+            live-retheme this page in that palette.
+          </p>
+        </div>
+
+        <div className={styles.showcaseRow}>
+          <div className={styles.showcaseCopy}>
+            <h3>{currentAccent.name}</h3>
+            <p>
+              Every built-in Tandem palette adjusts backgrounds, surfaces,
+              borders, and controls across light, dark, and pure black modes
+              while preserving high-contrast readability.
+            </p>
+            <div
+              className={styles.accentPicker}
+              aria-label="Preview app accents"
+            >
+              <div className={styles.accentSwatches}>
+                {ACCENTS.map((accent) => (
+                  <button
+                    key={accent.id}
+                    type="button"
+                    title={accent.name}
+                    aria-label={accent.name}
+                    aria-pressed={activeAccent === accent.id}
+                    className={clsx(
+                      styles.swatch,
+                      activeAccent === accent.id && styles.swatchActive,
+                    )}
+                    style={{
+                      backgroundColor:
+                        colorMode === "dark" ? accent.dark : accent.light,
+                    }}
+                    onClick={() => setActiveAccent(accent.id)}
+                  />
+                ))}
+              </div>
+            </div>
+            <div className={styles.modeToggleRow}>
+              <span className={styles.modeToggleLabel}>Preview theme:</span>
+              {(["auto", "light", "dark"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={clsx(
+                    styles.modePill,
+                    devicePreviewMode === m && styles.modePillActive,
+                  )}
+                  onClick={() => setDevicePreviewMode(m)}
+                >
+                  {m === "auto" ? "Auto" : m === "light" ? "Light" : "Dark"}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className={styles.showcaseMedia}>
+            <ThemedScreenshot
+              lightSrc={currentAccent.lightShot}
+              darkSrc={currentAccent.darkShot}
+              forcedMode={
+                devicePreviewMode === "auto" ? undefined : devicePreviewMode
+              }
+              alt={`Tandem shown in ${currentAccent.name} accent theme`}
+              className={styles.heroAccentScreenshot}
             />
           </div>
         </div>
