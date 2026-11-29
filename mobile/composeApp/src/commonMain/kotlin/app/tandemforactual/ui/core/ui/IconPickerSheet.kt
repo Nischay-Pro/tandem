@@ -46,12 +46,20 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.icon_picker_automatic
+import app.tandemforactual.ui.generated.resources.icon_picker_no_matches
+import app.tandemforactual.ui.generated.resources.icon_picker_search_placeholder
+import app.tandemforactual.ui.generated.resources.icon_picker_searching
+import app.tandemforactual.ui.generated.resources.icon_picker_title
+import app.tandemforactual.ui.generated.resources.icon_picker_try_another
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Store
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.stringResource
 
 /** A symbol someone can pick, by the [key] it's saved under. */
 internal data class IconChoice(
@@ -83,7 +91,7 @@ internal fun filterIconChoices(
 @Composable
 internal fun IconPickerSheet(
     visible: Boolean,
-    title: String,
+    itemName: String,
     choices: List<IconChoice>,
     selectedKey: String?,
     automaticIcon: ImageVector,
@@ -92,10 +100,10 @@ internal fun IconPickerSheet(
     onDismiss: () -> Unit,
     extra: (@Composable ColumnScope.() -> Unit)? = null,
 ) {
-    var query by rememberSaveable(title) { mutableStateOf("") }
-    var thesvgChoices by remember(title) { mutableStateOf<List<IconChoice>?>(null) }
+    var query by rememberSaveable(itemName) { mutableStateOf("") }
+    var thesvgChoices by remember(itemName) { mutableStateOf<List<IconChoice>?>(null) }
     val normalizedQuery = query.trim()
-    LaunchedEffect(visible, title) {
+    LaunchedEffect(visible, itemName) {
         if (!visible || thesvgChoices != null) return@LaunchedEffect
         snapshotFlow { query.isNotBlank() || isTheSvgIconChoice(selectedKey) }.first { it }
         thesvgChoices =
@@ -121,16 +129,27 @@ internal fun IconPickerSheet(
             scrollBody = false,
             maxWidth = 520.dp,
             spacing = TandemSpacing.small,
-            header = { TandemModalHeader(title = title, titleSize = TandemTypography.cardTitle, onClose = close) },
+            header = {
+                TandemModalHeader(
+                    title = stringResource(Res.string.icon_picker_title, itemName),
+                    titleSize = TandemTypography.cardTitle,
+                    onClose = close,
+                )
+            },
         ) {
             extra?.invoke(this)
-            ActivitySearchInput(query, onValueChange = { query = it }, placeholder = "Search icons")
+            ActivitySearchInput(
+                query,
+                onValueChange = { query = it },
+                placeholder = stringResource(Res.string.icon_picker_search_placeholder),
+            )
             if (normalizedQuery.isNotEmpty() && thesvgChoices == null) {
-                Text("Searching TheSVG icons…", color = tandemPalette.muted, fontSize = TandemTypography.label)
+                Text(stringResource(Res.string.icon_picker_searching), color = tandemPalette.muted, fontSize = TandemTypography.label)
             }
+            val automaticLabel = stringResource(Res.string.icon_picker_automatic)
             val shown =
-                remember(choices, normalizedQuery, selectedKey, thesvgChoices) {
-                    val automatic = IconChoice("", "Automatic", automaticIcon)
+                remember(choices, normalizedQuery, selectedKey, thesvgChoices, automaticLabel) {
+                    val automatic = IconChoice("", automaticLabel, automaticIcon)
                     val merchantChoices =
                         if (normalizedQuery.isEmpty()) {
                             listOfNotNull(thesvgChoices?.firstOrNull { it.key == selectedKey })
@@ -140,7 +159,11 @@ internal fun IconPickerSheet(
                     filterIconChoices(listOf(automatic) + choices + merchantChoices, normalizedQuery)
                 }
             if (shown.isEmpty() && (thesvgChoices != null || normalizedQuery.isEmpty())) {
-                EmptyState("No icons match", "Try another word.", Modifier.padding(TandemSpacing.large))
+                EmptyState(
+                    stringResource(Res.string.icon_picker_no_matches),
+                    stringResource(Res.string.icon_picker_try_another),
+                    Modifier.padding(TandemSpacing.large),
+                )
             }
             LazyVerticalGrid(
                 GridCells.Adaptive(ICON_TILE_MIN),
