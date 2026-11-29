@@ -17,8 +17,7 @@ internal data class BudgetEquation(
 )
 
 /**
- * Envelope: available − overspent last month − budgeted − held = to budget, with budgeted taken as what makes the
- * sum come out, so it agrees with to budget even while edits wait to sync. Tracking: income − spent = saved.
+ * Envelope: available − overspent last month − budgeted − held = to budget. Tracking: income − spent = saved.
  */
 internal fun budgetEquation(
     month: LiveBudgetMonthSummary,
@@ -35,12 +34,14 @@ internal fun budgetEquation(
     val available = month.incomeAvailableMinor ?: return null
     val toBudget = month.toBudgetMinor ?: return null
     val overspent = abs(month.lastMonthOverspentMinor ?: 0L)
-    val held = month.heldForNextMonthMinor ?: 0L
+    val heldFromMonth = month.heldForNextMonthMinor ?: 0L
+    val budgeted = month.totalBudgetedMinor?.let(::abs) ?: (available - overspent - heldFromMonth - toBudget)
+    val held = available - overspent - budgeted - toBudget
     val terms =
         listOfNotNull(
             EquationTerm("Available", available),
             EquationTerm("Overspent last month", overspent, subtract = true).takeIf { overspent != 0L },
-            EquationTerm("Budgeted", available - overspent - held - toBudget, subtract = true),
+            EquationTerm("Budgeted", budgeted, subtract = true),
             EquationTerm("Held", held, subtract = true).takeIf { held != 0L },
         )
     return BudgetEquation(terms, EquationTerm("To budget", toBudget))

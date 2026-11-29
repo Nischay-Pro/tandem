@@ -10,6 +10,7 @@ class BudgetEquationTest {
     private fun month(
         toBudget: Long? = 12_709,
         available: Long? = 500_000,
+        budgeted: Long? = null,
         overspent: Long? = -2_500,
         held: Long? = 10_000,
         income: Long? = 600_000,
@@ -17,7 +18,7 @@ class BudgetEquationTest {
     ) = LiveBudgetMonthSummary(
         toBudgetMinor = toBudget,
         incomeAvailableMinor = available,
-        totalBudgetedMinor = null,
+        totalBudgetedMinor = budgeted,
         totalSpentMinor = spent,
         groups = emptyList(),
         heldForNextMonthMinor = held,
@@ -48,6 +49,25 @@ class BudgetEquationTest {
         assertEquals(listOf("Available", "Budgeted"), equation.terms.map { it.label })
         assertNull(budgetEquation(month(available = null), tracking = false))
         assertNull(budgetEquation(month(toBudget = null), tracking = false))
+    }
+
+    @Test
+    fun automaticIncomeRolloverIsHeldInsteadOfCountedAsBudgeted() {
+        val equation =
+            budgetEquation(
+                month(toBudget = 200_000, available = 390_000, budgeted = -150_000, overspent = 0, held = 0),
+                tracking = false,
+            )!!
+
+        assertEquals(
+            listOf(
+                EquationTerm("Available", 390_000),
+                EquationTerm("Budgeted", 150_000, subtract = true),
+                EquationTerm("Held", 40_000, subtract = true),
+            ),
+            equation.terms,
+        )
+        assertEquals(EquationTerm("To budget", 200_000), equation.result)
     }
 
     @Test
