@@ -141,7 +141,7 @@ class TandemApiClient(
     }
 
     suspend fun readActualLoginMethods(serverUrl: String): ActualLoginMethods {
-        val status = call { ActualServerClient(serverHttp, parse(serverUrl).toString()).status() }
+        val status = call(serverUrl) { ActualServerClient(serverHttp, parse(serverUrl).toString()).status() }
         return ActualLoginMethods(
             bootstrapped = status.bootstrapped,
             loginMethod = status.loginMethods.firstOrNull { it.active }?.method,
@@ -183,7 +183,7 @@ class TandemApiClient(
     ): String =
         sessionMutex.withLock {
             val client = ActualServerClient(serverHttp, parse(serverUrl).toString())
-            call { client.startOpenId("$OPEN_ID_RETURN/$callbackState") }
+            call(serverUrl) { client.startOpenId("$OPEN_ID_RETURN/$callbackState") }
         }
 
     /** Finishes OpenID sign-in with the session token Actual returned, as Actual's own web app does. */
@@ -737,7 +737,10 @@ class TandemApiClient(
         openBudgets.clear()
     }
 
-    internal suspend fun <T> call(block: suspend () -> T): T = callActual(block)
+    internal suspend fun <T> call(
+        requestServerUrl: String? = serverUrl,
+        block: suspend () -> T,
+    ): T = callActual(requestServerUrl?.let { runCatching { parse(it).host }.getOrNull() }, block)
 }
 
 /** Foreground and background clients download, replace and retire the same budget files, so they share one lock. */

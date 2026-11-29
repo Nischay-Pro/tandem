@@ -35,8 +35,11 @@ internal fun HttpClient.withHeaders(headers: Map<String, String>): HttpClient =
     }
 
 /** Runs a call to Actual and reports its failures with Tandem's error codes. */
-internal suspend fun <T> callActual(block: suspend () -> T): T {
-    val refusalsBefore = TrustedCertificates.refusals
+internal suspend fun <T> callActual(
+    requestHost: String? = null,
+    block: suspend () -> T,
+): T {
+    val refusalsBefore = requestHost?.let(TrustedCertificates::refusalsFor)
     return try {
         withContext(Dispatchers.IO) { block() }
     } catch (error: CancellationException) {
@@ -58,10 +61,14 @@ internal suspend fun <T> callActual(block: suspend () -> T): T {
     } catch (error: SocketTimeoutException) {
         throw TandemApiException("server_timeout", null, error)
     } catch (error: IOException) {
-        if (TrustedCertificates.refusals != refusalsBefore) throw TandemApiException("certificate_untrusted", null, error)
+        if (requestHost != null && TrustedCertificates.refusalsFor(requestHost) != refusalsBefore) {
+            throw TandemApiException("certificate_untrusted", null, error)
+        }
         throw TandemApiException("address_unreachable", null, error)
     } catch (error: Exception) {
-        if (TrustedCertificates.refusals != refusalsBefore) throw TandemApiException("certificate_untrusted", null, error)
+        if (requestHost != null && TrustedCertificates.refusalsFor(requestHost) != refusalsBefore) {
+            throw TandemApiException("certificate_untrusted", null, error)
+        }
         throw TandemApiException("unexpected_error", null, error)
     }
 }
