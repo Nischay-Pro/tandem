@@ -37,6 +37,20 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
+/** The oldest queued action for each schedule that has no earlier action still awaiting an outcome. */
+internal fun nextQueuedScheduleAction(actions: List<OutboxOperationEntity>): OutboxOperationEntity? =
+    actions.firstOrNull { candidate ->
+        candidate.status == "queued" &&
+            actions.none { earlier ->
+                earlier.operationId != candidate.operationId &&
+                    earlier.budgetId == candidate.budgetId &&
+                    earlier.recordId == candidate.recordId &&
+                    earlier.status in setOf("queued", "sending", "uncertain", "conflict") &&
+                    earlier.createdAtEpochMs <= candidate.createdAtEpochMs &&
+                    (earlier.createdAtEpochMs < candidate.createdAtEpochMs || earlier.operationId < candidate.operationId)
+            }
+    }
+
 /** Schedule actions (post, skip, edit, create, delete) saved on the device and sent to Actual in order once there's a connection. */
 internal class ScheduleActionController(
     internal val host: SessionHost,
@@ -192,18 +206,7 @@ internal class ScheduleActionController(
 
     private suspend fun awaitRetrySignal(observed: Int): Int = snapshotFlow { scheduleActionRetrySignal }.first { it != observed }
 
-    /** The oldest queued action for each schedule, so a schedule's actions are always sent in the order they were made. */
-    private fun nextQueuedAction(): OutboxOperationEntity? =
-        pendingScheduleActions.firstOrNull { candidate ->
-            candidate.status == "queued" &&
-                pendingScheduleActions.none { earlier ->
-                    earlier.operationId != candidate.operationId &&
-                        earlier.budgetId == candidate.budgetId &&
-                        earlier.recordId == candidate.recordId &&
-                        earlier.createdAtEpochMs <= candidate.createdAtEpochMs &&
-                        (earlier.createdAtEpochMs < candidate.createdAtEpochMs || earlier.operationId < candidate.operationId)
-                }
-        }
+    private fun nextQueuedAction(): OutboxOperationEntity? = nextQueuedScheduleAction(pendingScheduleActions)
 
     private sealed interface Prepared {
         data object Wait : Prepared
