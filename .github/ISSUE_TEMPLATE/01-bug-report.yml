@@ -79,7 +79,8 @@ body:
   - type: textarea
     id: sanitized-evidence
     attributes:
-      label: Screenshots, logs, or other details
-      description: Optional. Remove personal and financial information, server addresses, and credentials before attaching anything.
+      label: Screenshot, short screen recording, or crash report
+      description: |
+        Optional. A short recording of the steps can help with visual or timing bugs. If Tandem saved a crash report, open About Tandem → Crash reports → Share latest crash report, then attach or paste it here. Review every attachment and redact personal or financial details, server addresses, and credentials first. Use made-up budget data in recordings.
     validations:
       required: false
