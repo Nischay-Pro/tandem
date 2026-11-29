@@ -21,6 +21,18 @@ internal fun unlockWaitMillis(failures: Int): Long {
     return UNLOCK_WAIT_STEPS_MILLIS[step.coerceAtMost(UNLOCK_WAIT_STEPS_MILLIS.lastIndex)]
 }
 
+internal fun canEnableBiometricUnlock(
+    encryptedBudget: Boolean,
+    hasEncryptionPassword: Boolean,
+    canStoreSecrets: Boolean,
+    deviceAuthenticationAvailable: Boolean,
+): Boolean =
+    if (encryptedBudget) {
+        hasEncryptionPassword && canStoreSecrets
+    } else {
+        deviceAuthenticationAvailable
+    }
+
 private fun monotonicElapsedMillis(): () -> Long {
     val processStarted = TimeSource.Monotonic.markNow()
     return { processStarted.elapsedNow().inWholeMilliseconds }
