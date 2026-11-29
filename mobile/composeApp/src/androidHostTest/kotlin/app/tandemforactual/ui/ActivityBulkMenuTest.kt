@@ -118,7 +118,12 @@ class ActivityBulkMenuTest {
         )
         val sources =
             ActivityBulkSources(
-                categories = listOf(record("food", "Food"), record("old", "Old", """{"hidden":true}""")),
+                categories =
+                    listOf(
+                        record("food", "Food"),
+                        record("old", "Old", """{"hidden":true}"""),
+                        record("deleted", "Deleted", """{"deleted":true}"""),
+                    ),
                 payees = listOf(record("zed", "Zed"), record("cafe", "Cafe"), record("move", "Savings", """{"transfer_acct":"s"}""")),
                 accounts = listOf(record("chk", "Checking"), record("gone", "Gone", """{"closed":true}""")),
                 schedules =

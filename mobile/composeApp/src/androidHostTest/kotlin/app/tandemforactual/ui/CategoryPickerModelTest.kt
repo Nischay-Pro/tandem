@@ -40,6 +40,7 @@ class CategoryPickerModelTest {
             record("category", "food", "Food"),
             record("category", "rent", "Rent"),
             record("category", "old", "Old", """{"hidden":true}"""),
+            record("category", "deleted", "Deleted", """{"deleted":true}"""),
             record("category", "pay", "Paycheck"),
         )
     private val groups =

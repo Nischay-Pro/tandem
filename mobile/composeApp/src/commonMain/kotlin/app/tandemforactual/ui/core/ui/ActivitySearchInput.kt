@@ -39,10 +39,14 @@ import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_search_clear
+import app.tandemforactual.ui.generated.resources.activity_search_placeholder
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ActivitySearchInput(
@@ -50,9 +54,11 @@ internal fun ActivitySearchInput(
     onValueChange: (String) -> Unit,
     autoFocus: Boolean = false,
     focusRequestKey: Int = 0,
-    placeholder: String = "Payee, account, category or amount",
+    placeholder: String? = null,
 ) {
     val palette = tandemPalette
+    val searchPlaceholder = placeholder ?: stringResource(Res.string.activity_search_placeholder)
+    val clearSearchLabel = stringResource(Res.string.activity_search_clear)
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(autoFocus, focusRequestKey) {
@@ -78,7 +84,7 @@ internal fun ActivitySearchInput(
                         .weight(1f)
                         .heightIn(min = 48.dp)
                         .focusRequester(focusRequester)
-                        .semantics { contentDescription = placeholder },
+                        .semantics { contentDescription = searchPlaceholder },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
                 textStyle =
@@ -96,7 +102,7 @@ internal fun ActivitySearchInput(
                     ) {
                         if (value.isEmpty()) {
                             Text(
-                                placeholder,
+                                searchPlaceholder,
                                 color = palette.muted,
                                 fontSize = TandemTypography.body,
                                 lineHeight = TandemTypography.bodyLineHeight,
@@ -113,7 +119,8 @@ internal fun ActivitySearchInput(
                     Modifier
                         .size(MIN_TOUCH_TARGET)
                         .clip(CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = "Clear search", onClick = { onValueChange("") }),
+                        .semantics { contentDescription = clearSearchLabel }
+                        .clickable(role = Role.Button, onClickLabel = clearSearchLabel, onClick = { onValueChange("") }),
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(Lucide.X, contentDescription = null, modifier = Modifier.size(20.dp), tint = palette.muted)
