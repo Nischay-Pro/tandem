@@ -6,7 +6,7 @@
   </style>
   <style name="Theme.Tandem.AppBase" parent="android:style/Theme.Material.Light.NoActionBar">
     <item name="android:fontFamily">sans</item>
-    <item name="android:colorAccent">#31D4C7</item>
+    <item name="android:colorAccent">@color/widget_accent</item>
     <item name="android:windowBackground">@color/tandem_splash_background</item>
     <item name="android:statusBarColor">@color/tandem_splash_background</item>
     <item name="android:navigationBarColor">@color/tandem_navigation_bar</item>
