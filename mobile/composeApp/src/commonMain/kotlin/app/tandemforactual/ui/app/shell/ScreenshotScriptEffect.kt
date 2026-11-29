@@ -119,7 +119,7 @@ private suspend fun showScriptedScreen(
         }
 
         else -> {
-            SCRIPTED_OPEN_ROUTES[screenshotScript.screen]?.let(navigation::open)
+            SCRIPTED_OPEN_ROUTES[screenshotScript.screen]?.let { navigation.open(it) }
         }
     }
 }
