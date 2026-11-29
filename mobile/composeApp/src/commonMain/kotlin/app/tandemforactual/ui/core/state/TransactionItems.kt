@@ -3,6 +3,8 @@
 package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
+import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.design.templates.financeIcon
 import kotlinx.serialization.json.Json
@@ -19,6 +21,7 @@ internal fun liveUncategorizedItems(
     displaySettings: BudgetDisplaySettings?,
     merchantIconMatcher: MerchantIconMatcherPack?,
     todayIso: String = platformTodayIsoDate(),
+    dateLabels: TransactionDateLabels = ENGLISH_TRANSACTION_DATE_LABELS,
 ): List<TransactionItem> {
     val offBudget = accountRecords.filter { it.recordBody().isOffBudgetAccount() }.map { it.recordId }.toSet()
     return buildLiveTransactionItems(
@@ -29,6 +32,7 @@ internal fun liveUncategorizedItems(
         displaySettings,
         merchantIconMatcher,
         todayIso,
+        dateLabels,
     ).uncategorized()
 }
 
@@ -40,6 +44,7 @@ internal fun buildLiveTransactionItems(
     displaySettings: BudgetDisplaySettings?,
     merchantIconMatcher: MerchantIconMatcherPack?,
     todayIso: String = platformTodayIsoDate(),
+    dateLabels: TransactionDateLabels = ENGLISH_TRANSACTION_DATE_LABELS,
 ): List<TransactionItem> {
     val accounts = accountRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
     val payees = payeeRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
@@ -58,7 +63,7 @@ internal fun buildLiveTransactionItems(
         TransactionItem(
             payee = displayedPayee,
             category = categoryName,
-            dateLabel = formatTransactionListDate(record.recordDate, todayIso),
+            dateLabel = formatTransactionListDate(record.recordDate, todayIso, dateLabels),
             amountMinorUnits = amount,
             icon = displayedPayee.take(1).uppercase(),
             categoryIcon = financeIcon(categoryName),

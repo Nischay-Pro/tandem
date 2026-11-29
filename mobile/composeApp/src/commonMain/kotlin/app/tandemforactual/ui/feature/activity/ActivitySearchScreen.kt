@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
+import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
@@ -244,6 +245,7 @@ private fun ColumnScope.ActivitySearchResultList(
     balanceNow: Long?,
 ) {
     val todayIso = rememberTodayIsoDate()
+    val dateLabels = transactionDateLabels()
     val balances =
         remember(sortedResultIndices, searchableRecords, balanceNow) {
             val amounts = sortedResultIndices.mapNotNull { searchableRecords.getOrNull(it)?.amountMinorUnits }
@@ -271,8 +273,8 @@ private fun ColumnScope.ActivitySearchResultList(
                         ?.let(searchableRecords::getOrNull)
                         ?.dateIso
                 val transaction =
-                    remember(record, state.budgetDisplaySettings, merchantIconMatcher, todayIso) {
-                        record.toTransactionItem(state.budgetDisplaySettings, merchantIconMatcher, todayIso)
+                    remember(record, state.budgetDisplaySettings, merchantIconMatcher, todayIso, dateLabels) {
+                        record.toTransactionItem(state.budgetDisplaySettings, merchantIconMatcher, todayIso, dateLabels)
                     }
                 val transactionId = transaction.recordId
                 TransactionRow(
