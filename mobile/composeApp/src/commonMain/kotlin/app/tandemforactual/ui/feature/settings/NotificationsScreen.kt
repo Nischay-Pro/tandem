@@ -191,11 +191,11 @@ private fun MoneyAlertsSection(
         if (state.selectedBudgetEncrypted) {
             DividerLine()
             ToggleRow(
-                "Show details",
+                "Show details on all encrypted budgets",
                 if (state.encryptedAlertDetails) {
-                    "Alerts include names and amounts; your device controls lock-screen visibility"
+                    "Alerts from every encrypted budget can show names and amounts; your device controls lock-screen visibility"
                 } else {
-                    "Alerts hide names and amounts"
+                    "Alerts from every encrypted budget hide names and amounts"
                 },
                 state.encryptedAlertDetails,
             ) { state.encryptedAlertDetails = it }
