@@ -3,8 +3,84 @@ import { useColorMode } from "@docusaurus/theme-common";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import Layout from "@theme/Layout";
 import clsx from "clsx";
-import type { ReactNode } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import styles from "./index.module.css";
+
+interface AccentOption {
+  id: string;
+  name: string;
+  light: string;
+  dark: string;
+  lightShot: string;
+  darkShot: string;
+}
+
+const ACCENTS: AccentOption[] = [
+  {
+    id: "actual",
+    name: "Actual Purple",
+    light: "#7047e8",
+    dark: "#b9a8ff",
+    lightShot: "screenshots/accents/actual_purple-light.webp",
+    darkShot: "screenshots/accents/actual_purple-dark.webp",
+  },
+  {
+    id: "clarity",
+    name: "Clarity",
+    light: "#176b4b",
+    dark: "#76dda6",
+    lightShot: "screenshots/accents/clarity-light.webp",
+    darkShot: "screenshots/accents/clarity-dark.webp",
+  },
+  {
+    id: "warm",
+    name: "Warm",
+    light: "#a84d2a",
+    dark: "#ffb98b",
+    lightShot: "screenshots/accents/warm-light.webp",
+    darkShot: "screenshots/accents/warm-dark.webp",
+  },
+  {
+    id: "teal",
+    name: "Teal",
+    light: "#006c70",
+    dark: "#54d7ce",
+    lightShot: "screenshots/accents/teal-light.webp",
+    darkShot: "screenshots/accents/teal-dark.webp",
+  },
+  {
+    id: "blue",
+    name: "Blue",
+    light: "#0055a4",
+    dark: "#85c1ff",
+    lightShot: "screenshots/accents/blue-light.webp",
+    darkShot: "screenshots/accents/blue-dark.webp",
+  },
+  {
+    id: "violet",
+    name: "Violet",
+    light: "#6941a5",
+    dark: "#c6aaff",
+    lightShot: "screenshots/accents/violet-light.webp",
+    darkShot: "screenshots/accents/violet-dark.webp",
+  },
+  {
+    id: "amber",
+    name: "Amber",
+    light: "#8a4c00",
+    dark: "#ffd08a",
+    lightShot: "screenshots/accents/amber-light.webp",
+    darkShot: "screenshots/accents/amber-dark.webp",
+  },
+  {
+    id: "rose",
+    name: "Rose",
+    light: "#b22650",
+    dark: "#ffabc1",
+    lightShot: "screenshots/accents/rose-light.webp",
+    darkShot: "screenshots/accents/rose-dark.webp",
+  },
+];
 
 interface FeatureItem {
   badge: string;
@@ -65,38 +141,412 @@ const FEATURES: FeatureItem[] = [
   },
 ];
 
-const AUTOMATION_ITEMS: FeatureItem[] = [
+interface DeviceShot {
+  id: string;
+  label: string;
+  title: string;
+  description: string;
+  bullets: string[];
+  lightSrc: string;
+  darkSrc?: string;
+  alt: string;
+}
+
+const DEVICE_SHOTS: DeviceShot[] = [
   {
-    badge: "iOS & iPadOS",
-    title: "Apple Shortcuts, Siri & Spotlight",
+    id: "foldable",
+    label: "Foldables",
+    title: "Two-pane editing on unfolded foldables",
     description:
-      "Seven native App Intents for logging expenses, transferring money, marking cleared, checking left-to-spend, and querying balances — plus iOS 18 Control Center controls and Apple Pay tap automations.",
+      "Unfold your device to inspect activity and edit transactions side by side without losing your place in the register.",
+    bullets: [
+      "Hinge-aware and tabletop layouts",
+      "Full splits, transfers, and one-tap templates",
+      "Reconciled transaction edit protection",
+    ],
+    lightSrc: "screenshots/foldable-two-pane-light.webp",
+    darkSrc: "screenshots/foldable-two-pane-dark.webp",
+    alt: "Activity list and transaction detail side by side on an unfolded foldable",
+  },
+  {
+    id: "ipad-accounts",
+    label: "iPad Accounts",
+    title: "Desktop-class account registers on iPad",
+    description:
+      "Review on-budget, off-budget, loan, and term-deposit accounts with running balances, custom account symbols, and hardware keyboard shortcuts.",
+    bullets: [
+      "On-device CSV, TSV, OFX, QFX, and QIF statement import",
+      "Direct bank sync via 5 supported providers",
+      "Multi-currency accounts with live exchange rates",
+    ],
+    lightSrc: "screenshots/ipad-accounts-light.webp",
+    darkSrc: "screenshots/ipad-accounts-dark.webp",
+    alt: "Accounts on iPad showing balances, quick actions, and recent activity beside the account list",
+  },
+  {
+    id: "tablet-budget",
+    label: "Android Tablet",
+    title: "Full-width budget grids on Android tablets",
+    description:
+      "Plan the month across a spacious landscape layout with Assigned, Activity, and Available balances alongside category details.",
+    bullets: [
+      "Bulk grid actions, Copy Last Month, and Hold for Next Month",
+      "One-tap Move Money to cover overspending",
+      "Goal Templates and Auto-Assign",
+    ],
+    lightSrc: "screenshots/tablet-budget-light.webp",
+    darkSrc: "screenshots/tablet-budget-dark.webp",
+    alt: "Android tablet showing the two-pane monthly budget grid and category details",
+  },
+  {
+    id: "ipad-reports",
+    label: "iPad Reports",
+    title: "Reports, cash flow, and dashboards",
+    description:
+      "Track net worth, spending trends, cash flow, and custom saved reports — all calculated locally on your device.",
+    bullets: [
+      "Custom Reports builder and saved Dashboards",
+      "Monthly review, spending forecast, and bill calendar",
+      "Budget Checkup to spot uncategorized or mismatched items",
+    ],
+    lightSrc: "screenshots/ipad-reports-light.webp",
+    darkSrc: "screenshots/ipad-reports-dark.webp",
+    alt: "iPad showing Tandem spending and cash flow reports",
+  },
+  {
+    id: "category",
+    label: "Category Insights",
+    title: "Pacing and month-over-month category insights",
+    description:
+      "See immediately when a category is pacing over budget, compare against last month, and adjust funds in a tap.",
+    bullets: [
+      "Envelope and Tracking budget modes",
+      "Per-category rollover and target tracking",
+      "Instant comparison with prior months",
+    ],
+    lightSrc: "screenshots/category-insights-light.webp",
+    darkSrc: "screenshots/category-insights-dark.webp",
+    alt: "Category insights showing over-budget pacing and comparison with last month",
+  },
+  {
+    id: "apple-watch",
+    label: "Apple Watch",
+    title: "Apple Watch on your wrist",
+    description:
+      "Check your left-to-spend balance, see upcoming bills, and log quick purchases right from Apple Watch — plus complications and Smart Stack bill-day relevance.",
+    bullets: [
+      "Glance view with per-day allowance and pinned categories",
+      "Upcoming bills screen and due-day Smart Stack widgets",
+      "Fast keypad Quick Add synced back to your iPhone",
+    ],
+    lightSrc: "screenshots/apple-watch-showcase.webp",
+    alt: "Apple Watch showing Tandem glance, upcoming bills, and quick add screens",
+  },
+  {
+    id: "wear-os",
+    label: "Wear OS",
+    title: "Wear OS app, Tiles, and Complications",
+    description:
+      "Glance at your budget tile, check upcoming bills, or log an expense by keypad or voice on Wear OS watches.",
+    bullets: [
+      "Native Wear OS Tiles for Left to Spend and Next Bill",
+      "Watch-face complications with category picker",
+      "Keypad and voice Quick Add straight from your wrist",
+    ],
+    lightSrc: "screenshots/wear-os-showcase.webp",
+    alt: "Wear OS showing Tandem glance, tile, upcoming bills, and quick add screens",
+  },
+];
+
+interface CapabilityItem {
+  name: string;
+  detail: string;
+}
+
+interface CapabilityGroup {
+  id: string;
+  label: string;
+  lightSrc: string;
+  darkSrc: string;
+  alt: string;
+  caption: string;
+  items: CapabilityItem[];
+}
+
+const CAPABILITY_GROUPS: CapabilityGroup[] = [
+  {
+    id: "budgeting",
+    label: "Budgeting & Control",
+    lightSrc: "screenshots/features/rules-schedules-payees-light.webp",
+    darkSrc: "screenshots/features/rules-schedules-payees-dark.webp",
+    alt: "Tandem Budget Rules, Upcoming Bills Schedules, Payees, and Bill Calendar screens",
+    caption:
+      "Budget Rules · Upcoming Bills & Schedules · Payees · Bill Calendar",
+    items: [
+      {
+        name: "Envelope & Tracking Budgets",
+        detail:
+          "Assign every dollar or track spending with rollover, Move Money, and Hold for Next Month.",
+      },
+      {
+        name: "Budget Rules & Diagnostics",
+        detail: "Create, edit, and test Actual rules right from your device.",
+      },
+      {
+        name: "Schedules & Bill Discovery",
+        detail:
+          "Create, post, and skip recurring bills — plus automatic schedule detection.",
+      },
+      {
+        name: "Payees & Cleanup",
+        detail:
+          "Merge, rename, and remove unused payees to keep your ledger tidy.",
+      },
+      {
+        name: "Budget Checkup",
+        detail:
+          "Find uncategorized transactions, overspent categories, and data issues in one place.",
+      },
+      {
+        name: "Templates, Splits & OCR",
+        detail:
+          "One-tap transaction templates, multi-line splits, and on-device receipt scanning.",
+      },
+      {
+        name: "Change History",
+        detail:
+          "Inspect recent edits and undo any change whenever you need to.",
+      },
+      {
+        name: "Home Personalization",
+        detail:
+          "Reorder or hide Home sections, pin favorite tools, and switch Minimal or Advanced tabs.",
+      },
+      {
+        name: "Multi-Currency",
+        detail:
+          "Track accounts in other currencies with automatic exchange rate lookups.",
+      },
+    ],
+  },
+  {
+    id: "reports",
+    label: "Reports & Insights",
+    lightSrc: "screenshots/features/insights-reports-light.webp",
+    darkSrc: "screenshots/features/insights-reports-dark.webp",
+    alt: "Tandem Monthly Review, Spending Trends, Spending Forecast, and Cash Flow screens",
+    caption: "Monthly Review · Spending Trends · Spending Forecast · Cash Flow",
+    items: [
+      {
+        name: "Custom Reports Builder",
+        detail:
+          "Build and save custom charts filtered by accounts, categories, payees, and date ranges.",
+      },
+      {
+        name: "Dashboards",
+        detail:
+          "Combine key metrics and saved reports into glanceable overview boards.",
+      },
+      {
+        name: "Monthly Review",
+        detail:
+          "Walk through income, spending, savings rate, and biggest movers each month.",
+      },
+      {
+        name: "Spending Trends",
+        detail:
+          "Spot rising or falling categories over time across months and years.",
+      },
+      {
+        name: "Spending Forecast",
+        detail:
+          "Project upcoming spending and balances based on your pace and scheduled bills.",
+      },
+      {
+        name: "Cash Flow",
+        detail:
+          "Compare money in versus money out across accounts and time periods.",
+      },
+      {
+        name: "Subscriptions",
+        detail:
+          "See all recurring services and their monthly or annual cost at a glance.",
+      },
+      {
+        name: "Bill Calendar",
+        detail:
+          "View upcoming scheduled payments and due dates on a calendar timeline.",
+      },
+      {
+        name: "Transaction Review Queue",
+        detail:
+          "Approve, categorize, and clear imported or automated transactions quickly.",
+      },
+    ],
+  },
+  {
+    id: "planning",
+    label: "Financial Planning",
+    lightSrc: "screenshots/features/planning-goals-debt-light.webp",
+    darkSrc: "screenshots/features/planning-goals-debt-dark.webp",
+    alt: "Tandem What If, Extra Money, Goal Timeline, and Debt Payoff screens",
+    caption: "What If · Extra Money · Goal Timeline · Debt Payoff",
+    items: [
+      {
+        name: "What If Scenarios",
+        detail:
+          "Model income changes, big purchases, or life transitions against your real numbers.",
+      },
+      {
+        name: "Extra Money",
+        detail:
+          "Compare putting a windfall toward employer match, debt, savings, or goals.",
+      },
+      {
+        name: "Goal Timeline",
+        detail:
+          "Track savings targets, target dates, and monthly contribution pace.",
+      },
+      {
+        name: "Debt Payoff",
+        detail:
+          "Compare snowball and avalanche strategies alongside loan and term-deposit tracking.",
+      },
+      {
+        name: "Retirement & Savings",
+        detail:
+          "Plan 401(k), IRA, HSA, RRSP room, employer match, plan limits, and public pensions.",
+      },
+      {
+        name: "Where You’ve Lived & Relocation",
+        detail:
+          "Track residence history and model moving between countries or cities.",
+      },
+      {
+        name: "Reimbursements",
+        detail:
+          "Track work or shared expenses waiting to be paid back without distorting your budget.",
+      },
+      {
+        name: "Shared Bills",
+        detail:
+          "Split recurring bills with partners or roommates and record partial payments.",
+      },
+      {
+        name: "Household",
+        detail:
+          "Coordinate shared household planning across devices with optional encrypted sync.",
+      },
+    ],
+  },
+  {
+    id: "platforms",
+    label: "Sync, Privacy & Platforms",
+    lightSrc: "screenshots/features/automations-banking-security-light.webp",
+    darkSrc: "screenshots/features/automations-banking-security-dark.webp",
+    alt: "Tandem Automation, Bank Connections, Security & Privacy, and Export & Backup screens",
+    caption:
+      "Automation · Bank Connections · Security & Privacy · Export & Backup",
+    items: [
+      {
+        name: "5 Bank Sync Providers",
+        detail:
+          "Connect SimpleFIN, GoCardless, Enable Banking, Pluggy.ai, or Akahu.",
+      },
+      {
+        name: "On-Device Statement Imports",
+        detail:
+          "Import CSV, TSV, OFX, QFX, and QIF files with local duplicate matching.",
+      },
+      {
+        name: "Encrypted & WebDAV Backups",
+        detail:
+          "Manual or scheduled full backups with optional passphrase encryption and WebDAV upload.",
+      },
+      {
+        name: "OpenID & Access Proxies",
+        detail:
+          "Password or OpenID sign-in, custom HTTP headers, LAN fallback, and self-signed TLS trust.",
+      },
+      {
+        name: "Biometrics & Privacy Mode",
+        detail:
+          "Android & iOS biometric lock, two-finger double tap to hide amounts, and name masking.",
+      },
+      {
+        name: "Widgets & Watch Apps",
+        detail:
+          "Android, Samsung Cover, and iOS widgets plus Wear OS and Apple Watch apps.",
+      },
+    ],
+  },
+];
+
+interface AutomationRecipe {
+  id: string;
+  label: string;
+  title: string;
+  summary: string;
+  snippet: string;
+  to: string;
+}
+
+const AUTOMATION_RECIPES: AutomationRecipe[] = [
+  {
+    id: "shortcuts",
+    label: "Apple Shortcuts",
+    title: "Auto-log Apple Pay taps with iOS App Intents",
+    summary:
+      "Trigger Log transaction automatically when you tap Wallet, with 30-day duplicate protection and one-tap Undo notifications.",
+    snippet: `Trigger: When I tap any Wallet card
+Action:  Tandem → Log transaction
+  Amount:      Shortcut Input (Amount)
+  Type:        Money out
+  Account:     Everyday checking
+  Payee:       Shortcut Input (Merchant)
+  External ID: applepay-<Transaction Time>`,
     to: "/docs/using/automations#2-apple-shortcuts--siri-ios--ipados",
-    linkLabel: "iOS Shortcuts recipes →",
   },
   {
-    badge: "Android",
-    title: "Native Tasker Plugin",
-    description:
-      "Built-in Tasker actions (Add transaction, Read budget), events (Category overspent, Schedule due today, Sync failed), and states (Category over budget) with rich %tandem_* output variables.",
+    id: "tasker",
+    label: "Android Tasker",
+    title: "Native Tasker actions, events, and %tandem_* variables",
+    summary:
+      "Log expenses from bank notifications or trigger alerts when a category goes over budget or a schedule is due today.",
+    snippet: `Profile: Event → Tandem → Category overspent
+  Category filter: Groceries
+Task:    Notify "Groceries overspent by %tandem_overspent_by"
+
+Action:  Plugin → Tandem → Add transaction
+  amount: -12.40 | payee: Corner Cafe | account: Everyday checking
+  Output: %tandem_transaction_id`,
     to: "/docs/using/automations#3-android-tasker-plugin-native-integration",
-    linkLabel: "Tasker variables & recipes →",
   },
   {
-    badge: "Android 16+ & Voice",
-    title: "Gemini AppFunctions & Google Assistant",
-    description:
-      "Expose logTransaction, transferMoney, leftToSpend, and accountBalance to Gemini via Android 16 AppFunctions, alongside Google Assistant App Actions and app.tandemforactual:// deep links.",
+    id: "gemini",
+    label: "Gemini & Assistant",
+    title: "Android 16+ AppFunctions & voice queries",
+    summary:
+      "Ask Gemini to log expenses, transfer money, or check your left-to-spend balance directly through TandemAppFunctionService.",
+    snippet: `"Log $18.50 at Corner Cafe on Everyday checking in Tandem"
+  → logTransaction({ amount: "18.50", direction: "out",
+                     account: "Everyday checking", payee: "Corner Cafe" })
+
+"How much is left for Groceries in Tandem?"
+  → leftToSpend({ category: "Groceries" })`,
     to: "/docs/using/automations#4-gemini--google-assistant-android",
-    linkLabel: "Gemini & Assistant setup →",
   },
   {
-    badge: "Encrypted Budgets",
-    title: "Sealed Automation Inbox",
-    description:
-      "Automations can still log transactions while an encrypted budget is locked. Entries are sealed locally with P-256 ECDH + AES-256-GCM and decrypted automatically the next time you unlock Tandem.",
-    to: "/docs/using/automations#6-encrypted-budgets--the-sealed-automation-inbox",
-    linkLabel: "How the sealed inbox works →",
+    id: "regex",
+    label: "Bank Alert Regex",
+    title: "Share any bank SMS or alert with custom capture groups",
+    summary:
+      "Define custom named regex patterns in Settings → Automation to parse local bank alerts on Android Share or iOS Share Extension.",
+    snippet: `Spent (?<amount>[0-9.,]+) at (?<payee>.+?) on (?<account>.+?)\\s+Ref (?<ref>\\w+)
+
+// Also works when encrypted budgets are locked:
+// Sealed locally with P-256 ECDH + AES-256-GCM until next unlock.`,
+    to: "/docs/using/automations#5-custom-payment-message-formats-share-sheet-and-bank-alerts",
   },
 ];
 
@@ -105,19 +555,68 @@ function ThemedScreenshot({
   darkSrc,
   alt,
   className,
+  forcedMode,
 }: {
   lightSrc: string;
-  darkSrc: string;
+  darkSrc?: string;
   alt: string;
   className?: string;
+  forcedMode?: "light" | "dark";
 }): ReactNode {
   const { colorMode } = useColorMode();
-  const src = useBaseUrl(colorMode === "dark" ? darkSrc : lightSrc);
-  return <img src={src} alt={alt} className={className} loading="lazy" />;
+  const mode = forcedMode ?? colorMode;
+  const resolved = mode === "dark" && darkSrc ? darkSrc : lightSrc;
+  const src = useBaseUrl(resolved);
+  return <img key={src} src={src} alt={alt} className={className} />;
 }
 
 function HomeContent(): ReactNode {
   const markUrl = useBaseUrl("img/tandem-mark.svg");
+  const { colorMode } = useColorMode();
+
+  const [activeAccent, setActiveAccent] = useState(ACCENTS[0].id);
+  const [activeTab, setActiveTab] = useState(CAPABILITY_GROUPS[0].id);
+  const [activeDevice, setActiveDevice] = useState(DEVICE_SHOTS[0].id);
+  const [devicePreviewMode, setDevicePreviewMode] = useState<
+    "auto" | "light" | "dark"
+  >("auto");
+  const [activeRecipe, setActiveRecipe] = useState(AUTOMATION_RECIPES[0].id);
+  const [copied, setCopied] = useState(false);
+
+  const currentAccent =
+    ACCENTS.find((a) => a.id === activeAccent) ?? ACCENTS[0];
+  const currentGroup =
+    CAPABILITY_GROUPS.find((g) => g.id === activeTab) ?? CAPABILITY_GROUPS[0];
+  const currentDevice =
+    DEVICE_SHOTS.find((d) => d.id === activeDevice) ?? DEVICE_SHOTS[0];
+  const currentRecipe =
+    AUTOMATION_RECIPES.find((r) => r.id === activeRecipe) ??
+    AUTOMATION_RECIPES[0];
+
+  useEffect(() => {
+    const accent = ACCENTS.find((a) => a.id === activeAccent) ?? ACCENTS[0];
+    const root = document.documentElement;
+    if (accent.id === "actual") {
+      root.style.removeProperty("--ifm-color-primary");
+      root.style.removeProperty("--tandem-live-accent");
+    } else {
+      const hex = colorMode === "dark" ? accent.dark : accent.light;
+      root.style.setProperty("--ifm-color-primary", hex);
+      root.style.setProperty("--tandem-live-accent", accent.light);
+    }
+    return () => {
+      root.style.removeProperty("--ifm-color-primary");
+      root.style.removeProperty("--tandem-live-accent");
+    };
+  }, [activeAccent, colorMode]);
+
+  const handleCopy = (): void => {
+    if (typeof navigator !== "undefined" && navigator.clipboard) {
+      void navigator.clipboard.writeText(currentRecipe.snippet);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    }
+  };
 
   return (
     <main className={styles.page}>
@@ -130,9 +629,10 @@ function HomeContent(): ReactNode {
             width={72}
             height={72}
           />
+          <div className={styles.heroBrand}>Tandem</div>
           <div>
             <span className={styles.heroBadge}>
-              Local-first · Direct Actual Sync · AGPL-3.0
+              100% Free · Local-first · AGPL-3.0
             </span>
           </div>
           <h1 className={styles.heroTitle}>
@@ -162,6 +662,7 @@ function HomeContent(): ReactNode {
               Extension Sync
             </Link>
           </div>
+
           <div className={styles.heroScreenshotWrap}>
             <ThemedScreenshot
               lightSrc="screenshots/hero-light.webp"
@@ -201,86 +702,219 @@ function HomeContent(): ReactNode {
 
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
-          <span className={styles.sectionEyebrow}>Adaptive Design</span>
-          <h2 className={styles.sectionTitle}>
-            Tailored for phones, foldables, tablets, and iPad
-          </h2>
+          <span className={styles.sectionEyebrow}>Full Feature Suite</span>
+          <h2 className={styles.sectionTitle}>Everything built into Tandem</h2>
           <p className={styles.sectionSubtitle}>
-            One codebase with native layouts that expand gracefully to two-pane
-            views, hardware keyboard shortcuts, and glanceable insights.
+            From rules, schedules, and payee cleanup to spending forecasts,
+            what-if modeling, retirement planning, shared bills, and home
+            personalization — every tool is included out of the box.
           </p>
         </div>
-        <div className={styles.showcaseList}>
-          <div className={styles.showcaseRow}>
-            <div className={styles.showcaseCopy}>
-              <h3>Two-pane editing on foldables and tablets</h3>
-              <p>
-                Unfold your device or open Tandem on a tablet to inspect
-                activity and edit transactions side by side without losing your
-                place in the register.
-              </p>
-              <ul className={styles.showcaseBullets}>
-                <li>Hinge-aware and tabletop layouts on foldables</li>
-                <li>Full splits, transfers, and one-tap templates</li>
-                <li>Reconciled transaction edit protection</li>
-              </ul>
+        <div className={styles.tabBarWrap}>
+          <div
+            className={styles.tabBar}
+            role="tablist"
+            aria-label="Feature categories"
+          >
+            {CAPABILITY_GROUPS.map((group) => (
+              <button
+                key={group.id}
+                type="button"
+                role="tab"
+                aria-selected={group.id === currentGroup.id}
+                className={clsx(
+                  styles.tabBtn,
+                  group.id === currentGroup.id && styles.tabBtnActive,
+                )}
+                onClick={() => setActiveTab(group.id)}
+              >
+                {group.label}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className={styles.featureGalleryPreview}>
+          <ThemedScreenshot
+            lightSrc={currentGroup.lightSrc}
+            darkSrc={currentGroup.darkSrc}
+            alt={currentGroup.alt}
+            className={styles.featureGalleryImg}
+          />
+          <p className={styles.featureGalleryCaption}>
+            {currentGroup.caption} — click screenshot to zoom
+          </p>
+        </div>
+        <div className={styles.featureListGrid} role="tabpanel">
+          {currentGroup.items.map((item) => (
+            <article key={item.name} className={styles.featureMiniCard}>
+              <h3>{item.name}</h3>
+              <p>{item.detail}</p>
+            </article>
+          ))}
+        </div>
+        <div
+          className={styles.heroActions}
+          style={{ marginTop: "2rem", marginBottom: 0 }}
+        >
+          <Link
+            className={styles.btnSecondary}
+            to="/docs/using/features-overview"
+          >
+            Read the complete feature guide →
+          </Link>
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <div className={styles.sectionHeader}>
+          <span className={styles.sectionEyebrow}>Interactive Device Tour</span>
+          <h2 className={styles.sectionTitle}>
+            Tailored for phones, foldables, tablets, iPad, and watches
+          </h2>
+          <p className={styles.sectionSubtitle}>
+            Switch devices below, toggle light or dark screenshots on the spot,
+            and click any screenshot to zoom full-screen.
+          </p>
+        </div>
+
+        <div className={styles.tabBarWrap}>
+          <div
+            className={styles.tabBar}
+            role="tablist"
+            aria-label="Device screenshots"
+          >
+            {DEVICE_SHOTS.map((shot) => (
+              <button
+                key={shot.id}
+                type="button"
+                role="tab"
+                aria-selected={shot.id === currentDevice.id}
+                className={clsx(
+                  styles.tabBtn,
+                  shot.id === currentDevice.id && styles.tabBtnActive,
+                )}
+                onClick={() => setActiveDevice(shot.id)}
+              >
+                {shot.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.showcaseRow} role="tabpanel">
+          <div className={styles.showcaseCopy}>
+            <h3>{currentDevice.title}</h3>
+            <p>{currentDevice.description}</p>
+            <ul className={styles.showcaseBullets}>
+              {currentDevice.bullets.map((bullet) => (
+                <li key={bullet}>{bullet}</li>
+              ))}
+            </ul>
+            {currentDevice.darkSrc && (
+              <div className={styles.modeToggleRow}>
+                <span className={styles.modeToggleLabel}>Preview theme:</span>
+                {(["auto", "light", "dark"] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    className={clsx(
+                      styles.modePill,
+                      devicePreviewMode === m && styles.modePillActive,
+                    )}
+                    onClick={() => setDevicePreviewMode(m)}
+                  >
+                    {m === "auto" ? "Auto" : m === "light" ? "Light" : "Dark"}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+          <div className={styles.showcaseMedia}>
+            <ThemedScreenshot
+              lightSrc={currentDevice.lightSrc}
+              darkSrc={currentDevice.darkSrc}
+              forcedMode={
+                devicePreviewMode === "auto" ? undefined : devicePreviewMode
+              }
+              alt={currentDevice.alt}
+              className={styles.showcaseImg}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <div className={styles.sectionHeader}>
+          <span className={styles.sectionEyebrow}>Make It Yours</span>
+          <h2 className={styles.sectionTitle}>
+            Eight built-in accents, light, dark, and pure black themes
+          </h2>
+          <p className={styles.sectionSubtitle}>
+            Pick any accent below to preview the real Tandem app capture and
+            live-retheme this page in that palette.
+          </p>
+        </div>
+
+        <div className={styles.showcaseRow}>
+          <div className={styles.showcaseCopy}>
+            <h3>{currentAccent.name}</h3>
+            <p>
+              Every built-in Tandem palette adjusts backgrounds, surfaces,
+              borders, and controls across light, dark, and pure black modes
+              while preserving high-contrast readability.
+            </p>
+            <div
+              className={styles.accentPicker}
+              aria-label="Preview app accents"
+            >
+              <div className={styles.accentSwatches}>
+                {ACCENTS.map((accent) => (
+                  <button
+                    key={accent.id}
+                    type="button"
+                    title={accent.name}
+                    aria-label={accent.name}
+                    aria-pressed={activeAccent === accent.id}
+                    className={clsx(
+                      styles.swatch,
+                      activeAccent === accent.id && styles.swatchActive,
+                    )}
+                    style={{
+                      backgroundColor:
+                        colorMode === "dark" ? accent.dark : accent.light,
+                    }}
+                    onClick={() => setActiveAccent(accent.id)}
+                  />
+                ))}
+              </div>
             </div>
-            <div className={styles.showcaseMedia}>
-              <ThemedScreenshot
-                lightSrc="screenshots/foldable-two-pane-light.webp"
-                darkSrc="screenshots/foldable-two-pane-dark.webp"
-                alt="Activity list and transaction detail side by side on an unfolded foldable"
-                className={styles.showcaseImg}
-              />
+            <div className={styles.modeToggleRow}>
+              <span className={styles.modeToggleLabel}>Preview theme:</span>
+              {(["auto", "light", "dark"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  className={clsx(
+                    styles.modePill,
+                    devicePreviewMode === m && styles.modePillActive,
+                  )}
+                  onClick={() => setDevicePreviewMode(m)}
+                >
+                  {m === "auto" ? "Auto" : m === "light" ? "Light" : "Dark"}
+                </button>
+              ))}
             </div>
           </div>
-
-          <div className={clsx(styles.showcaseRow, styles.showcaseRowReverse)}>
-            <div className={styles.showcaseMedia}>
-              <ThemedScreenshot
-                lightSrc="screenshots/ipad-accounts-light.webp"
-                darkSrc="screenshots/ipad-accounts-dark.webp"
-                alt="Accounts on iPad showing balances, quick actions, and recent activity beside the account list"
-                className={styles.showcaseImg}
-              />
-            </div>
-            <div className={styles.showcaseCopy}>
-              <h3>Desktop-class account registers on iPad</h3>
-              <p>
-                Review on-budget, off-budget, loan, and term-deposit accounts
-                with running balances, custom account symbols, and hardware
-                keyboard shortcuts.
-              </p>
-              <ul className={styles.showcaseBullets}>
-                <li>On-device CSV, TSV, OFX, QFX, and QIF statement import</li>
-                <li>Direct bank sync via 5 supported providers</li>
-                <li>Multi-currency accounts with exchange rate lookups</li>
-              </ul>
-            </div>
-          </div>
-
-          <div className={styles.showcaseRow}>
-            <div className={styles.showcaseCopy}>
-              <h3>Pacing, goal templates, and category insights</h3>
-              <p>
-                See immediately when a category is pacing over budget, compare
-                against last month, move money to cover overspending, or run
-                goal templates and auto-assign.
-              </p>
-              <ul className={styles.showcaseBullets}>
-                <li>Envelope and Tracking budget modes</li>
-                <li>Custom reports, dashboards, and bill calendar</li>
-                <li>Monthly review, spending forecast, and Budget Checkup</li>
-              </ul>
-            </div>
-            <div className={styles.showcaseMedia}>
-              <ThemedScreenshot
-                lightSrc="screenshots/category-insights-light.webp"
-                darkSrc="screenshots/category-insights-dark.webp"
-                alt="Category insights showing over-budget pacing and comparison with last month"
-                className={styles.showcaseImg}
-              />
-            </div>
+          <div className={styles.showcaseMedia}>
+            <ThemedScreenshot
+              lightSrc={currentAccent.lightShot}
+              darkSrc={currentAccent.darkShot}
+              forcedMode={
+                devicePreviewMode === "auto" ? undefined : devicePreviewMode
+              }
+              alt={`Tandem shown in ${currentAccent.name} accent theme`}
+              className={styles.heroAccentScreenshot}
+            />
           </div>
         </div>
       </section>
@@ -344,7 +978,7 @@ function HomeContent(): ReactNode {
 
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
-          <span className={styles.sectionEyebrow}>Automations</span>
+          <span className={styles.sectionEyebrow}>Interactive Automations</span>
           <h2 className={styles.sectionTitle}>
             Log transactions without even opening the app
           </h2>
@@ -354,17 +988,56 @@ function HomeContent(): ReactNode {
             encrypted budgets.
           </p>
         </div>
-        <div className={styles.automationGrid}>
-          {AUTOMATION_ITEMS.map((item) => (
-            <article key={item.title} className={styles.card}>
-              <span className={styles.cardBadge}>{item.badge}</span>
-              <h3 className={styles.cardTitle}>{item.title}</h3>
-              <p className={styles.cardText}>{item.description}</p>
-              <Link className={styles.cardLink} to={item.to}>
-                {item.linkLabel}
-              </Link>
-            </article>
-          ))}
+
+        <div className={styles.tabBarWrap}>
+          <div
+            className={styles.tabBar}
+            role="tablist"
+            aria-label="Automation platforms"
+          >
+            {AUTOMATION_RECIPES.map((recipe) => (
+              <button
+                key={recipe.id}
+                type="button"
+                role="tab"
+                aria-selected={recipe.id === currentRecipe.id}
+                className={clsx(
+                  styles.tabBtn,
+                  recipe.id === currentRecipe.id && styles.tabBtnActive,
+                )}
+                onClick={() => {
+                  setActiveRecipe(recipe.id);
+                  setCopied(false);
+                }}
+              >
+                {recipe.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className={styles.recipeStage} role="tabpanel">
+          <div className={styles.recipeHeader}>
+            <h3>{currentRecipe.title}</h3>
+            <p>{currentRecipe.summary}</p>
+          </div>
+          <div className={styles.recipeCodeWrap}>
+            <button
+              type="button"
+              className={styles.copyBtn}
+              onClick={handleCopy}
+            >
+              {copied ? "Copied!" : "Copy"}
+            </button>
+            <pre className={styles.recipeCode}>
+              <code>{currentRecipe.snippet}</code>
+            </pre>
+          </div>
+          <div className={styles.recipeFooter}>
+            <Link className={styles.cardLink} to={currentRecipe.to}>
+              Read full {currentRecipe.label} guide →
+            </Link>
+          </div>
         </div>
       </section>
 
@@ -372,8 +1045,8 @@ function HomeContent(): ReactNode {
         <div className={styles.ctaBanner}>
           <h2>Ready to take Actual Budget everywhere?</h2>
           <p>
-            Install the latest nightly build on Android, Wear OS, iPhone, iPad,
-            or Apple Watch, or self-host the optional Extension Sync service
+            Install Tandem on Android, Wear OS, iPhone, iPad, or Apple Watch —
+            100% free forever — or self-host the optional Extension Sync service
             alongside your Actual server.
           </p>
           <div className={styles.heroActions} style={{ marginBottom: 0 }}>

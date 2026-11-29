@@ -29,7 +29,56 @@ const config: Config = {
     },
   },
 
-  themes: ["@docusaurus/theme-mermaid"],
+  future: {
+    faster: true,
+    v4: true,
+  },
+
+  plugins: [
+    "docusaurus-plugin-image-zoom",
+    [
+      "@docusaurus/plugin-pwa",
+      {
+        debug: false,
+        offlineModeActivationStrategies: [
+          "appInstalled",
+          "standalone",
+          "queryString",
+        ],
+        pwaHead: [
+          {
+            tagName: "link",
+            rel: "icon",
+            href: "/tandem/img/tandem-mark.svg",
+          },
+          {
+            tagName: "link",
+            rel: "manifest",
+            href: "/tandem/manifest.json",
+          },
+          {
+            tagName: "meta",
+            name: "theme-color",
+            content: "#7047e8",
+          },
+        ],
+      },
+    ],
+  ],
+
+  themes: [
+    "@docusaurus/theme-mermaid",
+    [
+      "@easyops-cn/docusaurus-search-local",
+      {
+        hashed: true,
+        indexBlog: false,
+        docsDir: "../docs",
+        docsRouteBasePath: "/docs",
+        highlightSearchTermsOnTargetPage: true,
+      },
+    ],
+  ],
 
   presets: [
     [
@@ -52,6 +101,16 @@ const config: Config = {
 
   themeConfig: {
     image: "screenshots/hero-dark.webp",
+    zoom: {
+      selector: ".markdown img, main img:not([width='72'])",
+      background: {
+        light: "rgba(246, 244, 252, 0.92)",
+        dark: "rgba(16, 15, 25, 0.92)",
+      },
+      config: {
+        margin: 24,
+      },
+    },
     colorMode: {
       defaultMode: "dark",
       disableSwitch: false,
@@ -101,65 +160,40 @@ const config: Config = {
       style: "dark",
       links: [
         {
-          title: "Get Started",
+          title: "Download",
           items: [
             {
-              label: "Install the App",
-              to: "/docs/using/install-app",
+              label: "Android",
+              to: "/docs/using/install-app#install-on-android",
             },
             {
-              label: "Features Overview",
+              label: "iOS",
+              to: "/docs/using/install-app#install-on-iphone-and-ipad",
+            },
+            {
+              label: "Extension Sync",
+              to: "/docs/deploy/install",
+            },
+          ],
+        },
+        {
+          title: "Docs",
+          items: [
+            {
+              label: "Features",
               to: "/docs/using/features-overview",
             },
             {
-              label: "Tandem Extension Sync",
-              to: "/docs/using/tandem-extension",
-            },
-            {
-              label: "Offline Sync & Conflicts",
-              to: "/docs/using/offline-sync-and-conflicts",
-            },
-          ],
-        },
-        {
-          title: "Power Features",
-          items: [
-            {
-              label: "Shortcuts, Tasker & Gemini",
+              label: "Automations",
               to: "/docs/using/automations",
             },
             {
-              label: "Bank Sync & Statement Imports",
-              to: "/docs/using/bank-sync-and-imports",
-            },
-            {
-              label: "Widgets, Wear OS & Apple Watch",
-              to: "/docs/using/widgets-and-watches",
-            },
-            {
-              label: "Privacy, Security & Proxies",
-              to: "/docs/using/security-and-connectivity",
-            },
-          ],
-        },
-        {
-          title: "Self-Host & Architecture",
-          items: [
-            {
-              label: "Install Extension Sync",
-              to: "/docs/deploy/install",
-            },
-            {
-              label: "Configuration Reference",
-              to: "/docs/deploy/configuration",
-            },
-            {
-              label: "Architecture & Trust",
+              label: "Architecture",
               to: "/docs/concepts/architecture-and-trust",
             },
             {
-              label: "Actual Compatibility",
-              to: "/docs/concepts/actual-compatibility",
+              label: "API",
+              to: "/docs/develop/api-reference",
             },
           ],
         },
@@ -167,25 +201,37 @@ const config: Config = {
           title: "Project",
           items: [
             {
-              label: "GitHub Repository",
+              label: "GitHub",
               href: "https://github.com/Nischay-Pro/tandem",
             },
             {
-              label: "Nightly Releases",
+              label: "Releases",
               href: "https://github.com/Nischay-Pro/tandem/releases/tag/nightly",
             },
             {
-              label: "Build from Source",
+              label: "Build",
               to: "/docs/develop/build-from-source",
             },
+          ],
+        },
+        {
+          title: "More",
+          items: [
             {
-              label: "Extension Sync API",
-              to: "/docs/develop/api-reference",
+              label: "Privacy",
+              to: "/docs/using/privacy",
+            },
+            {
+              label: "Compatibility",
+              to: "/docs/concepts/actual-compatibility",
+            },
+            {
+              label: "Glossary",
+              to: "/docs/concepts/glossary",
             },
           ],
         },
       ],
-      copyright: `Copyright © ${new Date().getFullYear()} Tandem for Actual Budget. Licensed under AGPL-3.0-or-later.`,
     },
     mermaid: {
       theme: {

@@ -8,6 +8,8 @@ Everything runs on this device against your local copy of the open budget and sy
 
 ## 1. Security Gates & How Automation Works
 
+![Tandem Automation, Bank Connections, Security & Privacy, and Export & Backup screens](../images/screenshots/features/automations-banking-security-light.webp)
+
 Before any automation app or assistant can touch your budget, turn on the access you want in **Settings → Automation**. Both switches start **off**.
 
 | Setting (`Settings → Automation`) | Preference key            | What it allows                                                                                                                                              | Blocked when…                                                                                         |

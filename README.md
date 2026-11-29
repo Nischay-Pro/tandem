@@ -73,6 +73,16 @@ Actual remains the source of truth.
 </p>
 <p align="center"><em>Each category shows how spending is pacing and how it compares with last month.</em></p>
 
+<p align="center">
+  <img src="docs/images/screenshots/apple-watch-showcase.webp" alt="Apple Watch showing Tandem glance, upcoming bills, and quick add screens" width="560">
+</p>
+<p align="center"><em>Apple Watch brings glanceable balances, upcoming bills, quick add, and complications to your wrist.</em></p>
+
+<p align="center">
+  <img src="docs/images/screenshots/wear-os-showcase.webp" alt="Wear OS showing Tandem glance, tile, upcoming bills, and quick add screens" width="680">
+</p>
+<p align="center"><em>Wear OS includes a native watch app, Left to Spend and Next Bill tiles, complications, and quick add.</em></p>
+
 ## Get started
 
 1. Run an Actual Budget server.

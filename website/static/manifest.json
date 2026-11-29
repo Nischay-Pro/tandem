@@ -1,0 +1,17 @@
+{
+  "name": "Tandem for Actual Budget Docs",
+  "short_name": "Tandem Docs",
+  "theme_color": "#7047e8",
+  "background_color": "#100f19",
+  "display": "standalone",
+  "scope": "/tandem/",
+  "start_url": "/tandem/",
+  "icons": [
+    {
+      "src": "img/tandem-mark.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

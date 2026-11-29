@@ -1,9 +1,35 @@
 /**
  * Tandem for Actual Budget — Docusaurus theme
- * Colors mirror mobile/composeApp/.../theme/TandemTheme.kt (ACTUAL_PURPLE).
+ * Colors and fonts mirror mobile/composeApp/.../theme/TandemTheme.kt (ACTUAL_PURPLE)
+ * and TandemTypefaces.kt (Inter + Allo).
  */
 
+@font-face {
+  font-family: "Inter";
+  src: url("../../../mobile/composeApp/src/commonMain/composeResources/font/inter_variable.ttf")
+    format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Allo";
+  src: url("../../../mobile/composeApp/src/commonMain/composeResources/font/allo_variable.ttf")
+    format("truetype");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
 :root {
+  --ifm-font-family-base:
+    "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  --ifm-heading-font-family:
+    "Allo", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+
   /* ACTUAL_PURPLE Light */
   --ifm-color-primary: #7047e8;
   --ifm-color-primary-dark: #5c30e0;
@@ -13,35 +39,67 @@
   --ifm-color-primary-lighter: #9373ef;
   --ifm-color-primary-lightest: #b39cf5;
 
-  --ifm-background-color: #f6f4fc;
+  --ifm-background-color: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 5%,
+    #ffffff
+  );
   --ifm-background-surface-color: #ffffff;
   --ifm-navbar-background-color: rgba(255, 255, 255, 0.88);
   --ifm-footer-background-color: #100f19;
   --ifm-font-color-base: #1e1b2b;
   --ifm-font-color-secondary: #5b576d;
   --ifm-heading-color: #1e1b2b;
-  --ifm-toc-border-color: #e2dff0;
-  --ifm-color-emphasis-200: #e2dff0;
-  --ifm-color-emphasis-300: #d1cce6;
-  --ifm-hr-border-color: #e2dff0;
+  --ifm-toc-border-color: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 16%,
+    #e6e6e6
+  );
+  --ifm-color-emphasis-200: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 16%,
+    #e6e6e6
+  );
+  --ifm-color-emphasis-300: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 24%,
+    #d6d6d6
+  );
+  --ifm-hr-border-color: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 16%,
+    #e6e6e6
+  );
 
   /* Tandem semantic tokens */
-  --tandem-bg: #f6f4fc;
+  --tandem-bg: var(--ifm-background-color);
   --tandem-surface: #ffffff;
-  --tandem-surface-raised: #faf9ff;
-  --tandem-border: #e2dff0;
+  --tandem-surface-raised: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 4%,
+    #ffffff
+  );
+  --tandem-border: var(--ifm-toc-border-color);
   --tandem-outline: #8d899d;
   --tandem-text: #1e1b2b;
   --tandem-text-muted: #5b576d;
-  --tandem-accent-surface: rgba(112, 71, 232, 0.1);
-  --tandem-accent-border: rgba(112, 71, 232, 0.25);
+  --tandem-accent-surface: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 12%,
+    transparent
+  );
+  --tandem-accent-border: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 28%,
+    transparent
+  );
   --tandem-positive: #00696e;
   --tandem-syncing: #2f57c4;
   --tandem-warning: #704800;
   --tandem-negative: #c42b1c;
   --tandem-hero-glow: radial-gradient(
     ellipse 70% 50% at 50% -10%,
-    rgba(112, 71, 232, 0.18),
+    color-mix(in srgb, var(--ifm-color-primary) 20%, transparent),
     transparent 70%
   );
 
@@ -60,34 +118,70 @@
   --ifm-color-primary-lighter: #e4deff;
   --ifm-color-primary-lightest: #ffffff;
 
-  --ifm-background-color: #100f19;
-  --ifm-background-surface-color: #171622;
-  --ifm-navbar-background-color: rgba(16, 15, 25, 0.88);
+  --ifm-background-color: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 6%,
+    #0e0e11
+  );
+  --ifm-background-surface-color: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 8%,
+    #141418
+  );
+  --ifm-navbar-background-color: color-mix(
+    in srgb,
+    var(--ifm-background-color) 88%,
+    transparent
+  );
   --ifm-footer-background-color: #0b0a12;
   --ifm-font-color-base: #f6f3ff;
   --ifm-font-color-secondary: #c2bdd2;
   --ifm-heading-color: #f6f3ff;
-  --ifm-toc-border-color: #39364e;
-  --ifm-color-emphasis-200: #28253a;
-  --ifm-color-emphasis-300: #39364e;
-  --ifm-hr-border-color: #39364e;
+  --ifm-toc-border-color: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 22%,
+    #25252b
+  );
+  --ifm-color-emphasis-200: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 16%,
+    #202026
+  );
+  --ifm-color-emphasis-300: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 22%,
+    #25252b
+  );
+  --ifm-hr-border-color: var(--ifm-toc-border-color);
 
-  --tandem-bg: #100f19;
-  --tandem-surface: #171622;
-  --tandem-surface-raised: #211f31;
-  --tandem-border: #39364e;
+  --tandem-bg: var(--ifm-background-color);
+  --tandem-surface: var(--ifm-background-surface-color);
+  --tandem-surface-raised: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 12%,
+    #1b1b22
+  );
+  --tandem-border: var(--ifm-toc-border-color);
   --tandem-outline: #6e6b81;
   --tandem-text: #f6f3ff;
   --tandem-text-muted: #c2bdd2;
-  --tandem-accent-surface: rgba(185, 168, 255, 0.14);
-  --tandem-accent-border: rgba(185, 168, 255, 0.3);
+  --tandem-accent-surface: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 16%,
+    transparent
+  );
+  --tandem-accent-border: color-mix(
+    in srgb,
+    var(--ifm-color-primary) 34%,
+    transparent
+  );
   --tandem-positive: #4fd1c5;
   --tandem-syncing: #8ab4f8;
   --tandem-warning: #f5ce6e;
   --tandem-negative: #ff8a65;
   --tandem-hero-glow: radial-gradient(
     ellipse 70% 50% at 50% -10%,
-    rgba(128, 90, 213, 0.32),
+    color-mix(in srgb, var(--ifm-color-primary) 26%, transparent),
     transparent 70%
   );
 
@@ -106,8 +200,71 @@
 }
 
 .navbar__title {
+  font-family: var(--ifm-heading-font-family);
   font-weight: 700;
   letter-spacing: -0.02em;
+}
+
+@media (min-width: 997px) and (max-width: 1240px) {
+  .navbar__item {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.92rem;
+  }
+}
+
+@media (min-width: 1180px) {
+  .navbar__inner {
+    position: relative;
+    align-items: center;
+  }
+
+  .navbar__items:not(.navbar__items--right) {
+    flex: 1 1 auto;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .navbar__brand {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    margin-right: 0;
+    display: flex;
+    align-items: center;
+  }
+
+  .navbar__items--right {
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+  }
+}
+
+.navbar__items--right .navbar__link {
+  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+}
+
+.navbar__search-input {
+  border-radius: 999px !important;
+  border: 1px solid var(--tandem-border) !important;
+  background-color: var(--tandem-surface) !important;
+  color: var(--tandem-text) !important;
+  font-family: var(--ifm-font-family-base) !important;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.navbar__search-input:focus {
+  border-color: var(--ifm-color-primary) !important;
+  box-shadow: 0 0 0 3px var(--tandem-accent-surface) !important;
 }
 
 .theme-doc-sidebar-container {
@@ -136,6 +293,8 @@
 
 .markdown img {
   border-radius: 12px;
+  max-width: 100%;
+  height: auto !important;
 }
 
 .docusaurus-mermaid-container {
