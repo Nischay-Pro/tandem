@@ -35,6 +35,7 @@ class AreaChartAccessibilityTest {
                 AreaChart(
                     values = listOf(10L, 20L, 30L),
                     description = "Projected balance",
+                    selected = selected.value,
                     accessibilityPointDescription = { "Point ${it + 1}, value ${(it + 1) * 10}" },
                     onScrub = { selected.value = it },
                 )
@@ -64,6 +65,7 @@ class AreaChartAccessibilityTest {
                 AreaChart(
                     values = listOf(10L, 20L, 30L),
                     description = "Projected balance",
+                    selected = selected.value,
                     accessibilityPointDescription = { "Point ${it + 1}" },
                     onScrub = { selected.value = it },
                 )
