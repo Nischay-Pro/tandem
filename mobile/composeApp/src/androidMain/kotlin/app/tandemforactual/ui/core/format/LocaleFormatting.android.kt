@@ -212,7 +212,17 @@ internal actual fun platformFormatMonth(
 ): String {
     val locale = Locale.getDefault()
     val template = if (abbreviated) "MMMy" else "MMMMy"
-    val pattern = AndroidDateFormat.getBestDateTimePattern(locale, template)
+    val pattern =
+        try {
+            AndroidDateFormat.getBestDateTimePattern(locale, template)
+        } catch (_: RuntimeException) {
+            // Android's host-test stubs do not implement this API.
+            when (locale.language) {
+                "ja", "zh" -> "yyyy年M月"
+                "ko" -> "yyyy년 M월"
+                else -> if (abbreviated) "MMM yyyy" else "MMMM yyyy"
+            }
+        }
     return SimpleDateFormat(pattern, locale)
         .format(calendarDate(year, month, 1))
 }
