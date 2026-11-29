@@ -32,7 +32,7 @@ internal fun budgetEquation(
                 EquationTerm("Income", income),
                 EquationTerm(if (refunds) "Refunds" else "Spent", abs(activity), subtract = !refunds),
             ),
-            EquationTerm("Saved", income - activity),
+            EquationTerm("Saved", income + activity),
         )
     }
     val available = month.incomeAvailableMinor ?: return null
