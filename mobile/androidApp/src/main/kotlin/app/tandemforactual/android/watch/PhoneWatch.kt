@@ -38,6 +38,18 @@ internal object PhoneWatch {
     fun start(context: Context) {
         val appContext = context.applicationContext
         WatchPairing.phoneBudgetOpen.value = false
+        WatchPairing.clearOpenSummary()
+        WatchPairing.publishOpenSummary = { summary ->
+            scope.launch {
+                try {
+                    withTimeoutOrNull(PUBLISH_MS) { link(appContext).publish(summary) }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    return@launch
+                }
+            }
+        }
         WatchPairing.refresh = { scope.launch { publish(appContext, afterUnlock = true) } }
         checkPairing(context)
     }
@@ -64,6 +76,10 @@ internal object PhoneWatch {
     ) {
         try {
             withTimeoutOrNull(PUBLISH_MS) {
+                if (afterUnlock && WatchPairing.phoneBudgetOpen.value && WatchPairing.openSummaryReady.value) {
+                    link(context).publish(WatchPairing.openSummary.value)
+                    return@withTimeoutOrNull
+                }
                 val database = TandemProcess.database(context)
                 val preferences = AppPreferencesStore(database).read()
                 val waitsForUnlock = preferences["biometricLockEnabled"] == "true" && WatchSettings.from(preferences).summaryAfterUnlock

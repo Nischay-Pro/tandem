@@ -80,6 +80,27 @@ suspend fun watchSummary(
     }
 }
 
+/** Builds a Wear summary from the budget repository already open in Tandem's unlocked foreground session. */
+suspend fun watchSummaryFromOpenSession(
+    repository: LocalBudgetRepository,
+    preferences: Map<String, String>,
+    todayIso: String,
+    nowEpochMs: Long,
+): WatchSummary? {
+    val budgetId = preferences["selectedBudgetId"]?.takeIf(String::isNotBlank) ?: return null
+    val settings = WatchSettings.from(preferences)
+    val base =
+        WatchSummary(
+            version = WatchSummary.VERSION,
+            state = WatchState.LOCKED,
+            budgetName = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: "Budget",
+            sentAtEpochMs = nowEpochMs,
+            quickAdd = settings.quickAddEnabled && preferences["readOnlyMode"] != "true",
+        )
+    val visible = visibleSummary(repository, budgetId, base, settings, preferences, todayIso)
+    return if (preferences["privacyModeEnabled"] == "true") visible.withoutAmounts() else visible
+}
+
 /** The same summary with every amount and recent transaction left out. */
 fun WatchSummary.withoutAmounts(): WatchSummary =
     copy(
