@@ -2,6 +2,12 @@ import Foundation
 import UIKit
 import UserNotifications
 
+enum IosNotificationPermissionAction: Equatable {
+    case requestAuthorization
+    case openSettings
+    case none
+}
+
 final class IosBudgetNotifications {
     static let shared = IosBudgetNotifications()
 
@@ -9,10 +15,23 @@ final class IosBudgetNotifications {
 
     private init() {}
 
+    static func permissionAction(for status: UNAuthorizationStatus) -> IosNotificationPermissionAction {
+        switch status {
+        case .notDetermined:
+            return .requestAuthorization
+        case .denied:
+            return .openSettings
+        case .authorized, .provisional, .ephemeral:
+            return .none
+        @unknown default:
+            return .none
+        }
+    }
+
     func requestPermission() {
         center.getNotificationSettings { settings in
-            switch settings.authorizationStatus {
-            case .notDetermined:
+            switch Self.permissionAction(for: settings.authorizationStatus) {
+            case .requestAuthorization:
                 self.center.requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
                     if let error {
                         NSLog("Tandem notification permission request failed: %@", String(describing: error))
@@ -20,9 +39,9 @@ final class IosBudgetNotifications {
                         NSLog("Tandem notifications remain disabled until enabled in Settings.")
                     }
                 }
-            case .denied, .authorized, .provisional, .ephemeral:
-                break
-            @unknown default:
+            case .openSettings:
+                self.openSettings()
+            case .none:
                 break
             }
         }
