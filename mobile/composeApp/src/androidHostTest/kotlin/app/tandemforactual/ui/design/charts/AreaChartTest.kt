@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.design.charts
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
@@ -23,20 +24,24 @@ class AreaChartTest {
 
     @Test
     fun allNegativeAndZeroHeightChartsRenderWithoutDegenerateGradientCrash() {
-        listOf(
-            listOf(-100L, -50L, -25L) to 180.dp,
-            listOf(-100L, 0L, -50L) to 180.dp,
-            listOf(25L, 50L, 100L) to 180.dp,
-            listOf(-50L, 50L) to 180.dp,
-            listOf(-50L, 50L) to 0.dp,
-        ).forEach { (values, height) ->
-            composeTestRule.setContent {
-                TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                    AreaChart(values, "Chart", height = height)
+        val cases =
+            listOf(
+                listOf(-100L, -50L, -25L) to 180.dp,
+                listOf(-100L, 0L, -50L) to 180.dp,
+                listOf(25L, 50L, 100L) to 180.dp,
+                listOf(-50L, 50L) to 180.dp,
+                listOf(-50L, 50L) to 0.dp,
+            )
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                Column {
+                    cases.forEachIndexed { index, (values, height) ->
+                        AreaChart(values, "Chart $index", height = height)
+                    }
                 }
             }
-            composeTestRule.waitForIdle()
-            composeTestRule.onRoot().captureToImage()
         }
+        composeTestRule.waitForIdle()
+        composeTestRule.onRoot().captureToImage()
     }
 }
