@@ -629,6 +629,7 @@ function HomeContent(): ReactNode {
             width={72}
             height={72}
           />
+          <div className={styles.heroBrand}>Tandem</div>
           <div>
             <span className={styles.heroBadge}>
               100% Free · Local-first · AGPL-3.0
