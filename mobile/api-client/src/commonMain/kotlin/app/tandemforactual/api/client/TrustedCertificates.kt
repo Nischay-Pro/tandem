@@ -24,10 +24,6 @@ object TrustedCertificates {
     var lastRefused: PresentedCertificate? = null
         private set
 
-    /** Total number of certificate refusals observed in this process. */
-    var refusals: Int = 0
-        private set
-
     fun trusts(
         host: String,
         fingerprint: String,
@@ -44,7 +40,6 @@ object TrustedCertificates {
 
     internal fun refused(certificate: PresentedCertificate) {
         lastRefused = certificate
-        refusals += 1
         val host = certificate.host.lowercase()
         refusalsByHost = refusalsByHost + (host to (refusalsByHost[host] ?: 0) + 1)
     }
