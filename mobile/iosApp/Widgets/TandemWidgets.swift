@@ -2,6 +2,17 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
+func tandemWidgetNegativeColor(_ colorScheme: ColorScheme) -> Color {
+    switch colorScheme {
+    case .light:
+        return Color(red: 196.0 / 255.0, green: 43.0 / 255.0, blue: 28.0 / 255.0)
+    case .dark:
+        return Color(red: 1, green: 138.0 / 255.0, blue: 101.0 / 255.0)
+    @unknown default:
+        return Color(red: 196.0 / 255.0, green: 43.0 / 255.0, blue: 28.0 / 255.0)
+    }
+}
+
 @main
 struct TandemWidgets: WidgetBundle {
     var body: some Widget {
@@ -158,6 +169,7 @@ struct NetWorthWidget: Widget {
 
 private struct NetWorthView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
     let entry: SnapshotEntry
 
     private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
@@ -183,7 +195,7 @@ private struct NetWorthView: View {
                 if status == .ready, let worth {
                     Text(worth.total)
                         .font(.title2.weight(.bold))
-                        .foregroundStyle(worth.negative ? Color.red : Color.primary)
+                        .foregroundStyle(worth.negative ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
                     Text("Assets \(worth.assets) · Debts \(worth.debts)")
@@ -381,6 +393,7 @@ struct AccountBalancesProvider: AppIntentTimelineProvider {
 
 private struct AccountBalancesView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
     let entry: AccountBalancesEntry
 
     private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
@@ -412,7 +425,7 @@ private struct AccountBalancesView: View {
                         Spacer(minLength: 8)
                         Text(account.balance)
                             .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(account.negative ? Color.red : Color.primary)
+                            .foregroundStyle(account.negative ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                             .lineLimit(1)
                     }
                 }

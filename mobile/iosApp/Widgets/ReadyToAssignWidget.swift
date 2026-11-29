@@ -38,6 +38,7 @@ struct SnapshotProvider: TimelineProvider {
 
 private struct ReadyToAssignView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
     let entry: SnapshotEntry
 
     private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
@@ -78,7 +79,7 @@ private struct ReadyToAssignView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(ready)
                     .font(.title2.weight(.bold))
-                    .foregroundStyle(negative ? Color.red : Color.primary)
+                    .foregroundStyle(negative ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
                 Text(label).font(.caption).foregroundStyle(.secondary)
