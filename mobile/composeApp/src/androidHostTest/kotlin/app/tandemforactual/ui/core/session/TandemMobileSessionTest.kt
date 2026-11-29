@@ -253,17 +253,21 @@ class TandemMobileSessionTest {
                         budgetId = "budget-1",
                         accountId = "car",
                         payeeId = null,
-                        categoryId = "category-1",
+                        categoryId = "category-removed-after-selection",
                         amountText = "-1500.00",
                         dateText = "2026-11-12",
                         notes = "Balance adjustment",
                         encryptionPassword = null,
+                        splitLines = listOf(-75_000L to "category-removed-after-selection", -75_000L to "another-removed-category"),
                     ),
                     session.transactionWriteMessage,
                 )
                 val queued = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
                 assertEquals(-150_000L, queued.optimisticAmountMinor)
                 assertTrue(""""category":null""" in queued.patchJson)
+                assertTrue(""""category":null""" in queued.optimisticJson.orEmpty())
+                assertNull(queued.optimisticCategoryId)
+                assertFalse("subtransactions" in queued.patchJson)
             } finally {
                 database.close()
             }
