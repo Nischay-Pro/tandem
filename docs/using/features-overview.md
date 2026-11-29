@@ -86,6 +86,8 @@ On the **Budget grid**, arrow keys move between cells, `Enter` edits a cell, `Es
 
 ## Budgeting (Envelope and Tracking modes)
 
+![Android tablet showing the two-pane monthly budget grid and category details](../images/screenshots/tablet-budget-light.webp)
+
 Tandem supports both budgeting styles available in Actual Budget and calculates every month’s numbers locally on this device.
 
 ### Envelope budgeting
@@ -169,6 +171,8 @@ The **Review** queue gathers newly imported, synced, or uncategorized transactio
 ---
 
 ## Reports, custom dashboards, and insights
+
+![iPad showing Tandem spending and cash flow reports](../images/screenshots/ipad-reports-light.webp)
 
 Tandem includes a full suite of local analytics built directly on your synced budget database:
 

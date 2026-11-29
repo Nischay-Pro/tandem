@@ -54,6 +54,8 @@ On iOS 18 and later, Tandem registers two native controls you can place in **Con
 
 ## Wear OS app, Tiles, and Complications
 
+![Wear OS showing Tandem glance, tile, upcoming bills, and quick add screens](../images/screenshots/wear-os-showcase.webp)
+
 The Wear OS app connects to Tandem on your paired Android device. Nothing on the watch signs in to Actual or stores a full copy of your budget — the watch only receives lightweight summaries and sends quick-added transactions back to Tandem on your Android device. See [Install on a Wear OS watch](install-app.md#install-on-a-wear-os-watch) to install it.
 
 ### Glance view and Quick Add
@@ -84,6 +86,8 @@ Add Tandem Complications directly to your watch face:
 ---
 
 ## Apple Watch app, Complications, and Smart Stack
+
+![Apple Watch showing Tandem glance, upcoming bills, and quick add screens](../images/screenshots/apple-watch-showcase.webp)
 
 The Apple Watch app is bundled with the iOS app. After installing Tandem on iPhone, add it from the iPhone **Watch** app under **Available apps**. Just like Wear OS, the Apple Watch never stores your server credentials or full budget — it receives compact summaries from Tandem on iPhone.
 

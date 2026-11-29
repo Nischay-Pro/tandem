@@ -132,7 +132,7 @@ function HomeContent(): ReactNode {
           />
           <div>
             <span className={styles.heroBadge}>
-              Local-first · Direct Actual Sync · AGPL-3.0
+              100% Free (Zero. Zilch. Nada.) · Local-first · AGPL-3.0
             </span>
           </div>
           <h1 className={styles.heroTitle}>
@@ -279,6 +279,110 @@ function HomeContent(): ReactNode {
                 darkSrc="screenshots/category-insights-dark.webp"
                 alt="Category insights showing over-budget pacing and comparison with last month"
                 className={styles.showcaseImg}
+              />
+            </div>
+          </div>
+
+          <div className={clsx(styles.showcaseRow, styles.showcaseRowReverse)}>
+            <div className={styles.showcaseMedia}>
+              <ThemedScreenshot
+                lightSrc="screenshots/tablet-budget-light.webp"
+                darkSrc="screenshots/tablet-budget-dark.webp"
+                alt="Android tablet showing the two-pane monthly budget grid and category details"
+                className={styles.showcaseImg}
+              />
+            </div>
+            <div className={styles.showcaseCopy}>
+              <h3>Full-width budget grids on Android tablets</h3>
+              <p>
+                Plan the month across a spacious landscape layout with quick
+                access to Assigned, Activity, and Available balances alongside
+                category details.
+              </p>
+              <ul className={styles.showcaseBullets}>
+                <li>
+                  Bulk grid actions, Copy Last Month, and Hold for Next Month
+                </li>
+                <li>One-tap Move Money to cover overspending</li>
+                <li>Seamless light, dark, and pure black themes</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className={styles.showcaseRow}>
+            <div className={styles.showcaseCopy}>
+              <h3>Reports, cash flow, and dashboards on iPad and phones</h3>
+              <p>
+                Track net worth, spending trends, cash flow, and custom reports
+                across every screen size — all calculated locally on your
+                device.
+              </p>
+              <ul className={styles.showcaseBullets}>
+                <li>Built-in and custom saved reports with flexible filters</li>
+                <li>Monthly review, spending forecast, and bill calendar</li>
+                <li>
+                  Budget Checkup to catch uncategorized or mismatched items
+                </li>
+              </ul>
+            </div>
+            <div className={styles.showcaseMedia}>
+              <ThemedScreenshot
+                lightSrc="screenshots/ipad-reports-light.webp"
+                darkSrc="screenshots/ipad-reports-dark.webp"
+                alt="iPad showing Tandem spending and cash flow reports"
+                className={styles.showcaseImg}
+              />
+            </div>
+          </div>
+
+          <div className={clsx(styles.showcaseRow, styles.showcaseRowReverse)}>
+            <div className={styles.showcaseMedia}>
+              <img
+                src={useBaseUrl("screenshots/apple-watch-showcase.webp")}
+                alt="Apple Watch showing Tandem glance, upcoming bills, and quick add screens"
+                className={styles.showcaseImg}
+                loading="lazy"
+              />
+            </div>
+            <div className={styles.showcaseCopy}>
+              <h3>Apple Watch on your wrist</h3>
+              <p>
+                Check your left-to-spend balance, see upcoming bills, and log
+                quick purchases right from Apple Watch — plus complications and
+                Smart Stack relevance on bill due days.
+              </p>
+              <ul className={styles.showcaseBullets}>
+                <li>
+                  Glance view with per-day allowance and pinned categories
+                </li>
+                <li>Upcoming bills screen and due-day Smart Stack widgets</li>
+                <li>Fast keypad Quick Add synced back to your iPhone</li>
+              </ul>
+            </div>
+          </div>
+
+          <div className={styles.showcaseRow}>
+            <div className={styles.showcaseCopy}>
+              <h3>Wear OS app, Tiles, and Complications</h3>
+              <p>
+                Glance at your budget tile, check upcoming bills, or log an
+                expense by keypad or voice on Wear OS watches — with watch-face
+                complications for Left to Spend, To Budget, and Next Bill.
+              </p>
+              <ul className={styles.showcaseBullets}>
+                <li>Native Wear OS Tiles for Left to Spend and Next Bill</li>
+                <li>
+                  Configurable watch-face complications with category picker
+                </li>
+                <li>Keypad and voice Quick Add straight from your wrist</li>
+              </ul>
+            </div>
+            <div className={styles.showcaseMedia}>
+              <img
+                src={useBaseUrl("screenshots/wear-os-showcase.webp")}
+                alt="Wear OS showing Tandem glance, tile, upcoming bills, and quick add screens"
+                className={styles.showcaseImg}
+                loading="lazy"
               />
             </div>
           </div>

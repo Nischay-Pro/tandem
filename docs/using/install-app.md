@@ -2,8 +2,7 @@
 
 Tandem ships nightly prerelease builds for Android (phones, tablets, and
 foldables), Wear OS watches, and iOS/iPadOS (including an embedded Apple Watch
-app). Android testers can also receive builds through the
-[Google Play internal testing track](../develop/play-internal-testing.md).
+app), ahead of upcoming Google Play and App Store releases.
 
 ## Install on Android
 
