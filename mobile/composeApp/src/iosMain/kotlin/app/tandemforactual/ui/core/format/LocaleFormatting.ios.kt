@@ -248,12 +248,12 @@ internal actual fun platformFormatMonth(
     abbreviated: Boolean,
 ): String {
     val locale = NSLocale.currentLocale
-    val pattern = if (abbreviated) "MMM yyyy" else "MMMM yyyy"
-    return withDateFormatter("month:$locale:$pattern", {
+    val template = if (abbreviated) "yMMM" else "yMMMM"
+    return withDateFormatter("month:$locale:$template", {
         NSDateFormatter().apply {
             this.locale = locale
             calendar = gregorianCalendar()
-            dateFormat = pattern
+            setLocalizedDateFormatFromTemplate(template)
         }
     }) { it.stringFromDate(calendarDate(year, month, 1)) }
 }

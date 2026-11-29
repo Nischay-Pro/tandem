@@ -55,6 +55,17 @@ class LocaleFormattingTest {
     }
 
     @Test
+    fun monthYearLabelsUseThePhoneLocalesOrderingAndMonthNames() {
+        withPhoneLocale(Locale.US) {
+            assertEquals("November 2026", platformFormatMonth(2026, 11, abbreviated = false))
+            assertEquals("Nov 2026", platformFormatMonth(2026, 11, abbreviated = true))
+        }
+        withPhoneLocale(Locale.JAPAN) {
+            assertEquals("2026年11月", platformFormatMonth(2026, 11, abbreviated = false))
+        }
+    }
+
+    @Test
     fun relativeTransactionDatesUseCalendarDaysAcrossMonthAndYearBoundaries() {
         assertEquals("Today", formatTransactionListDate("2026-01-01", "2026-01-01"))
         assertEquals("Yesterday", formatTransactionListDate("2025-12-31", "2026-01-01"))

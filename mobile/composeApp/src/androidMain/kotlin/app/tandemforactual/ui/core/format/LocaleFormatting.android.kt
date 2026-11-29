@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.format
 
 import android.content.pm.PackageManager
 import android.os.Build
+import android.text.format.DateFormat as AndroidDateFormat
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -208,9 +209,13 @@ internal actual fun platformFormatMonth(
     year: Int,
     month: Int,
     abbreviated: Boolean,
-): String =
-    SimpleDateFormat(if (abbreviated) "MMM yyyy" else "MMMM yyyy", Locale.getDefault())
+): String {
+    val locale = Locale.getDefault()
+    val template = if (abbreviated) "MMMy" else "MMMMy"
+    val pattern = AndroidDateFormat.getBestDateTimePattern(locale, template)
+    return SimpleDateFormat(pattern, locale)
         .format(calendarDate(year, month, 1))
+}
 
 internal actual fun platformFormatInteger(value: Int): String = NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)
 
