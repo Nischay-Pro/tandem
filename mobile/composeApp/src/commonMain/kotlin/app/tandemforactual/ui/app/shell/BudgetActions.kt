@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.session.budget.requestBudgetOrderFlush
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
+import app.tandemforactual.ui.core.session.transactions.signedEditAmount
 import app.tandemforactual.ui.core.session.transactions.updateSplit
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -138,11 +139,12 @@ internal class BudgetActions(
     private fun rememberSavedTransaction(originalAmount: Long) {
         val amount = state.parseAmountMinorUnits(state.transactionAmount) ?: kotlin.math.abs(originalAmount)
         state.selectedTransactionAmountMinor =
-            when {
-                state.transactionType == "Income" -> amount
-                state.transactionType == "Transfer" && originalAmount >= 0L -> amount
-                else -> -amount
-            }
+            signedEditAmount(
+                transactionType = state.transactionType,
+                enteredAmount = amount,
+                originalAmountMinor = originalAmount,
+                wasTransfer = state.selectedTransactionIsTransfer,
+            )
         state.selectedTransactionIsTransfer = state.transactionType == "Transfer"
         state.selectedTransactionNotes = state.transactionNotes
         state.selectedTransactionAccountId = state.newTransactionAccountId
