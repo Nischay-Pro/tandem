@@ -193,6 +193,9 @@ class ActualServerClientTest {
                 assertEquals("file-has-reset", assertFailsWith<ActualServerException> { client.listFiles() }.reason)
                 reply = """{"data":[{}]}"""
                 assertEquals("invalid-response", assertFailsWith<ActualServerException> { client.listFiles() }.reason)
+                reply = "not a JSON response"
+                status = HttpStatusCode.OK
+                assertEquals("invalid-response", assertFailsWith<ActualServerException> { client.listFiles() }.reason)
                 reply = "file-has-reset"
                 status = HttpStatusCode.Conflict
                 assertEquals(
