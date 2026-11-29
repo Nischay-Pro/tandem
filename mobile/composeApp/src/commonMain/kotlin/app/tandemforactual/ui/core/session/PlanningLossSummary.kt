@@ -1,4 +1,4 @@
-package app.tandemforactual.ui.feature.settings
+package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.planning.CustomPaymentFormat
 import app.tandemforactual.data.planning.CustomReport

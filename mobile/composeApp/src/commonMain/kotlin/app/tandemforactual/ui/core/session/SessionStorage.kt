@@ -72,11 +72,16 @@ internal suspend fun TandemMobileSession.removeBudgetFromDevice(
     vault: EncryptedBudgetVault?,
 ): String? {
     removeBudgetBlocker(budgetId)?.let { return it }
+    listOfNotNull(
+        mainStorage?.database,
+        budgetStorage?.takeIf { it.budgetId == budgetId }?.database,
+    ).distinct().forEach { it.planningRecordDao().deleteBudget(budgetId) }
     if (boundEncryptedBudgetId == budgetId) unbindEncryptedBudgetDatabase()
     mainStorage?.repository?.removeBudget(budgetId)
     apiClient.removeBudget(budgetId)
     vault?.delete(budgetId)
     forgetSealedInboxKeys(budgetId)
+    planning.keyring.forget(budgetId)
     cachedBudgets = cachedBudgets.filterNot { it.budgetId == budgetId }
     loadLocalRecords(budgetId)
     return null
