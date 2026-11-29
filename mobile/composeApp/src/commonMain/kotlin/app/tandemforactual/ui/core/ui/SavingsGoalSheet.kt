@@ -99,7 +99,7 @@ internal fun SavingsGoalSheet(
         ) {
             TextFieldCard("Name", name, { name = it.take(60) }, TextFieldOptions(placeholder = "Emergency fund"))
             TextFieldCard("Target", target, { target = it }, settings.amountOptions())
-            TextFieldCard("Target date (optional)", date, { date = it.take(10) }, TextFieldOptions(placeholder = "2027-06-01"))
+            DateField("Target date (optional)", date.ifBlank { null }, "No target date") { date = it.orEmpty() }
             ListRow(
                 "Track with category",
                 categories.firstOrNull { it.id == categoryId }?.name ?: "None",

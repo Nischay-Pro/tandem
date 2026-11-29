@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.noteWithTemplateLine
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -29,6 +31,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -120,7 +123,12 @@ private fun GoalTemplateFields(
 
         GoalTemplateKind.BY_DATE -> {
             TextFieldCard("Target", draft.amount, { onChange(draft.copy(amount = it)) }, decimal)
-            TextFieldCard("By month", draft.month, { onChange(draft.copy(month = it)) }, TextFieldOptions(placeholder = "2027-06"))
+            TextFieldCard(
+                "By month",
+                draft.month,
+                { onChange(draft.copy(month = it.take(7))) },
+                TextFieldOptions(placeholder = "2027-06", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)),
+            )
             ToggleRow("Repeat every year", checked = draft.repeatYearly) { onChange(draft.copy(repeatYearly = it)) }
         }
 
@@ -130,9 +138,12 @@ private fun GoalTemplateFields(
 
         GoalTemplateKind.AVERAGE -> {
             PillGrid(listOf(3, 6, 12).map { it to "$it months" }, draft.months, { onChange(draft.copy(months = it)) }, columns = 3)
-            TextFieldCard("Adjust by % (optional)", draft.adjustPercent, {
-                onChange(draft.copy(adjustPercent = it))
-            }, TextFieldOptions(placeholder = "10 or -5"))
+            TextFieldCard(
+                "Adjust by % (optional)",
+                draft.adjustPercent,
+                { onChange(draft.copy(adjustPercent = it)) },
+                decimalTemplateFieldOptions("10 or -5"),
+            )
         }
 
         GoalTemplateKind.SCHEDULE -> {
@@ -142,11 +153,7 @@ private fun GoalTemplateFields(
                     .distinct()
                     .sorted()
             if (names.isEmpty()) {
-                Text(
-                    "This budget has no named schedules yet.",
-                    color = tandemPalette.muted,
-                    fontSize = TandemTypography.body,
-                )
+                Text("This budget has no named schedules yet.", color = tandemPalette.muted, fontSize = TandemTypography.body)
             }
             if (names.isNotEmpty()) PillGrid(names.map { it to it }, draft.schedule, { onChange(draft.copy(schedule = it)) }, columns = 2)
             ToggleRow("Budget the full amount when it’s due", checked = draft.full) { onChange(draft.copy(full = it)) }
@@ -157,9 +164,7 @@ private fun GoalTemplateFields(
         }
 
         GoalTemplateKind.REMAINDER -> {
-            TextFieldCard("Weight", draft.weight, {
-                onChange(draft.copy(weight = it))
-            }, TextFieldOptions(placeholder = "1"))
+            TextFieldCard("Weight", draft.weight, { onChange(draft.copy(weight = it)) }, numberTemplateFieldOptions("1"))
         }
 
         GoalTemplateKind.GOAL -> {
@@ -167,9 +172,12 @@ private fun GoalTemplateFields(
         }
     }
     if (draft.kind != GoalTemplateKind.REMAINDER && draft.kind != GoalTemplateKind.GOAL) {
-        TextFieldCard("Priority (optional)", draft.priority, {
-            onChange(draft.copy(priority = it))
-        }, TextFieldOptions(placeholder = "Lower numbers are funded first"))
+        TextFieldCard(
+            "Priority (optional)",
+            draft.priority,
+            { onChange(draft.copy(priority = it)) },
+            numberTemplateFieldOptions("Lower numbers are funded first"),
+        )
     }
 }
 
@@ -183,7 +191,7 @@ private fun PercentFields(
         mobileSession.categoryRecords
             .filter { (it.recordBody()?.get("is_income") as? JsonPrimitive)?.booleanOrNull == true }
             .mapNotNull { it.recordName() }
-    TextFieldCard("Percent", draft.percent, { onChange(draft.copy(percent = it)) }, TextFieldOptions(placeholder = "10"))
+    TextFieldCard("Percent", draft.percent, { onChange(draft.copy(percent = it)) }, decimalTemplateFieldOptions("10"))
     val sources = listOf("all income" to "All income") + incomes.map { it to it } + listOf("available funds" to "Available funds")
     PillGrid(sources, draft.source, { onChange(draft.copy(source = it)) }, columns = 2)
     ToggleRow("Use last month’s income", checked = draft.previous) { onChange(draft.copy(previous = it)) }
@@ -200,15 +208,18 @@ private fun CapFields(
         onChange(draft.copy(period = it))
     }, columns = 3)
     if (draft.period == "weekly") {
-        TextFieldCard(
-            "Weeks start on",
-            draft.weekStart,
-            { onChange(draft.copy(weekStart = it)) },
-            TextFieldOptions(placeholder = "2027-01-04"),
-        )
+        DateField("Weeks start on", draft.weekStart.ifBlank { null }, "Choose date") {
+            onChange(draft.copy(weekStart = it.orEmpty()))
+        }
     }
     ToggleRow("Keep any extra above the cap", checked = draft.hold) { onChange(draft.copy(hold = it)) }
 }
+
+private fun decimalTemplateFieldOptions(placeholder: String = "0") =
+    TextFieldOptions(placeholder = placeholder, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+
+private fun numberTemplateFieldOptions(placeholder: String) =
+    TextFieldOptions(placeholder = placeholder, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
 
 /** The line the template adds to the category's note, in Actual's syntax, set apart like code. */
 @Composable

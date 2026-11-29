@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.export
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -10,6 +11,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.api.client.WebDavClient
 import app.tandemforactual.api.client.WebDavException
 import app.tandemforactual.ui.core.session.LocalLanAccess
@@ -78,13 +81,56 @@ internal fun WebDavBackupDialog(
                 }
             },
         ) {
-            BodyText("Each backup is also copied to this folder, such as one on Nextcloud or a NAS. Old copies are removed too.")
-            TextFieldCard("Folder address", address, {
-                address = it
-            }, TextFieldOptions(placeholder = "https://cloud.example/remote.php/dav/files/sam/Tandem"))
-            TextFieldCard("Username", name, { name = it })
-            TextFieldCard("Password", password, { password = it }, TextFieldOptions(isSecret = true))
-            FieldErrorMessage(problem)
+            WebDavBackupFields(
+                address = address,
+                onAddressChange = { address = it },
+                name = name,
+                onNameChange = { name = it },
+                password = password,
+                onPasswordChange = { password = it },
+                problem = problem,
+            )
         }
     }
+}
+
+@Composable
+private fun WebDavBackupFields(
+    address: String,
+    onAddressChange: (String) -> Unit,
+    name: String,
+    onNameChange: (String) -> Unit,
+    password: String,
+    onPasswordChange: (String) -> Unit,
+    problem: String?,
+) {
+    BodyText("Each backup is also copied to this folder, such as one on Nextcloud or a NAS. Old copies are removed too.")
+    TextFieldCard(
+        "Folder address",
+        address,
+        onAddressChange,
+        TextFieldOptions(
+            placeholder = "https://cloud.example/remote.php/dav/files/sam/Tandem",
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                    keyboardType = KeyboardType.Uri,
+                ),
+        ),
+    )
+    TextFieldCard(
+        "Username",
+        name,
+        onNameChange,
+        TextFieldOptions(
+            keyboardOptions =
+                KeyboardOptions(
+                    capitalization = KeyboardCapitalization.None,
+                    autoCorrectEnabled = false,
+                ),
+        ),
+    )
+    TextFieldCard("Password", password, onPasswordChange, TextFieldOptions(isSecret = true))
+    FieldErrorMessage(problem)
 }

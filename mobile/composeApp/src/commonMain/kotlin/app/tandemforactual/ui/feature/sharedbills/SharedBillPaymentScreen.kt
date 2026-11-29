@@ -29,6 +29,8 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.ui.DateField
+import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -42,7 +44,6 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -162,14 +163,9 @@ private fun RecordPayment(
                 "Amount",
                 amount,
                 { amount = it },
-                TextFieldOptions(
-                    placeholder = "0",
-                    currencySymbol = settings?.currencySymbol ?: "$",
-                    currencySymbolAfter = settings?.currencySymbolPosition == "after",
-                    amountFractionDigits = settings?.currencyFractionDigits ?: 2,
-                ),
+                settings.amountOptions(),
             )
-            TextFieldCard("Date", date, { date = it.take(10) }, TextFieldOptions(placeholder = "YYYY-MM-DD"))
+            DateField("Date", date.ifBlank { null }, "Choose date") { date = it.orEmpty() }
             if (accounts.isEmpty()) {
                 Text("Add an on-budget account first.", color = tandemPalette.muted, fontSize = TandemTypography.label)
             } else {
@@ -182,7 +178,8 @@ private fun RecordPayment(
         "Add payment",
         TandemActionButtonTone.PRIMARY,
         Modifier.fillMaxWidth(),
-        enabled = accountId.isNotBlank() && amount.isNotBlank() && !state.readOnlyMode && !mobileSession.isSavingTransaction,
+        enabled =
+            accountId.isNotBlank() && amount.isNotBlank() && date.isNotBlank() && !state.readOnlyMode && !mobileSession.isSavingTransaction,
     ) {
         scope.launch {
             if (mobileSession.recordPayment(state, bill, member, accountId, amount, date, how)) navigation.back()

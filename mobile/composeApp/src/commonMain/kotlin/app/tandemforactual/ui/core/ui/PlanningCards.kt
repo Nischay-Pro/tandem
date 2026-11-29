@@ -2,12 +2,14 @@
 
 package app.tandemforactual.ui.core.ui
 
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
@@ -33,6 +35,7 @@ internal fun BudgetDisplaySettings?.amountOptions() =
         currencySymbolAfter = this?.currencySymbolPosition == "after",
         currencySymbolSpace = this?.currencySpaceBetweenAmountAndSymbol == true,
         amountFractionDigits = this?.currencyFractionDigits ?: 2,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
     )
 
 /** Parses a percentage such as "19.99" into basis points exactly, without floating point. */

@@ -2,11 +2,13 @@
 
 package app.tandemforactual.ui.feature.onboarding
 
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import app.tandemforactual.ui.core.format.parseServerHeaders
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -26,7 +28,16 @@ internal fun ServerHeadersField(state: AppState) {
             "Headers, one per line",
             state.serverHeaders,
             { state.serverHeaders = it },
-            TextFieldOptions(placeholder = "CF-Access-Client-Id: …", singleLine = false, isSecret = false),
+            TextFieldOptions(
+                placeholder = "CF-Access-Client-Id: …",
+                singleLine = false,
+                isSecret = false,
+                keyboardOptions =
+                    KeyboardOptions(
+                        capitalization = KeyboardCapitalization.None,
+                        autoCorrectEnabled = false,
+                    ),
+            ),
         )
     }
     parseServerHeaders(state.serverHeaders).exceptionOrNull()?.message?.let { InlineMessage(it, InlineMessageKind.ERROR) }

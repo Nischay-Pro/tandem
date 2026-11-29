@@ -190,7 +190,7 @@ internal fun RuleActionEditor(
 
             else -> {
                 Column(Modifier.padding(start = TandemSpacing.medium, end = TandemSpacing.medium, bottom = TandemSpacing.medium)) {
-                    TextFieldCard("Notes", action.text, { onChange(action.copy(text = it)) })
+                    TextFieldCard("Notes", action.text, { onChange(action.copy(text = it)) }, TextFieldOptions(singleLine = false))
                 }
             }
         }

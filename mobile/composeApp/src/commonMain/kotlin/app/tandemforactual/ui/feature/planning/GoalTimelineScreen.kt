@@ -42,6 +42,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -55,7 +56,6 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageColumns
 import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -110,7 +110,7 @@ internal fun GoalTimelineScreen(
     PageColumns(
         primary = {
             GoalTimelineSummary(state, goals.size, plan, monthly, today, inputs)
-            TextFieldCard("Each month", amountText, { amountText = it }, goalAmountOptions(state))
+            TextFieldCard("Each month", amountText, { amountText = it }, state.budgetDisplaySettings.amountOptions())
             FilterPills(listOf(GoalSplit.PRIORITY to "One at a time", GoalSplit.EVEN to "Split evenly"), split, { split = it })
             GoalTimelineCard(plan, ordered, split, today, horizon)
         },
@@ -320,12 +320,3 @@ private fun TimelineBar(
         }
     }
 }
-
-private fun goalAmountOptions(state: AppState) =
-    TextFieldOptions(
-        placeholder = "0",
-        currencySymbol = state.budgetDisplaySettings?.currencySymbol ?: "$",
-        currencySymbolAfter = state.budgetDisplaySettings?.currencySymbolPosition == "after",
-        currencySymbolSpace = state.budgetDisplaySettings?.currencySpaceBetweenAmountAndSymbol == true,
-        amountFractionDigits = state.budgetDisplaySettings?.currencyFractionDigits ?: 2,
-    )

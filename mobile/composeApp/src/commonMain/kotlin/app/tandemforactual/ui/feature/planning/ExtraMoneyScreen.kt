@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -37,7 +38,6 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageColumns
 import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 
 /** Compares where an extra amount each month would do the most, without moving any money. */
@@ -84,13 +84,7 @@ internal fun ExtraMoneyScreen(
                         "Amount",
                         draft,
                         { draft = it },
-                        TextFieldOptions(
-                            placeholder = "0",
-                            currencySymbol = settings?.currencySymbol ?: "$",
-                            currencySymbolAfter = settings?.currencySymbolPosition == "after",
-                            currencySymbolSpace = settings?.currencySpaceBetweenAmountAndSymbol == true,
-                            amountFractionDigits = settings?.currencyFractionDigits ?: 2,
-                        ),
+                        settings.amountOptions(),
                     )
                 }
             }

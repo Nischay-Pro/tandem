@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.currency
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -10,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.ConvertedTotal
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.rateBetween
@@ -25,6 +27,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -277,8 +280,13 @@ private fun ExchangeRateDialog(
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.compactBody,
             )
-            TextFieldCard("1 $currency in $budgetCurrency", rate, { rate = it.take(14) }, TextFieldOptions(placeholder = "1.08"))
-            TextFieldCard("As of", date, { date = it.take(10) }, TextFieldOptions(placeholder = "2026-11-21"))
+            TextFieldCard(
+                "1 $currency in $budgetCurrency",
+                rate,
+                { rate = it.take(14) },
+                TextFieldOptions(placeholder = "1.08", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
+            )
+            DateField("As of", date.ifBlank { null }, "Choose date") { date = it.orEmpty() }
             if (history.size > 1) {
                 Text(
                     "Earlier rates\n" +

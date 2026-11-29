@@ -92,6 +92,7 @@ internal fun BudgetGridEditor(
                     if (it.isFocused) hadFocus.value = true
                     if (!it.isFocused && hadFocus.value && grid.editing) grid.finishEditing(context.data, context.io)
                 }.onPreviewKeyEvent { grid.onEditorKey(it.keyPress(), context.data, context.io) }
+                .semantics { contentDescription = "Budgeted amount" }
                 .background(palette.surface, RoundedCornerShape(TandemShapes.small))
                 .drawBehind {
                     val stroke = 1.5.dp.toPx()
@@ -104,6 +105,7 @@ internal fun BudgetGridEditor(
             TextStyle(
                 color = palette.text,
                 fontSize = TandemTypography.caption,
+                lineHeight = TandemTypography.tightLineHeight,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.End,
             ),

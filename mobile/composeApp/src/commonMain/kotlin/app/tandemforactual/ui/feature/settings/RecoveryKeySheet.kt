@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.settings
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -11,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import app.tandemforactual.ui.core.session.parseRecoveryKey
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -54,7 +56,14 @@ internal fun RecoveryKeySheet(
                 "Key from another device",
                 entered,
                 { entered = it.take(80) },
-                TextFieldOptions(placeholder = "8 groups of 8 characters"),
+                TextFieldOptions(
+                    placeholder = "8 groups of 8 characters",
+                    keyboardOptions =
+                        KeyboardOptions(
+                            capitalization = KeyboardCapitalization.None,
+                            autoCorrectEnabled = false,
+                        ),
+                ),
             )
             error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
             TandemActionButton(

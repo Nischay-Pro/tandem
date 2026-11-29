@@ -5,6 +5,7 @@ package app.tandemforactual.ui.feature.settings
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CustomPaymentFormat
 import app.tandemforactual.ui.core.format.PaymentTextFormat
@@ -32,6 +34,7 @@ import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
+import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
@@ -128,7 +131,18 @@ private fun PaymentFormatSheet(
                     "(?<date>…) and (?<ref>…) are optional.",
             )
             TextFieldCard("Name", name, { name = it })
-            TextFieldCard("Pattern", pattern, { pattern = it })
+            TextFieldCard(
+                "Pattern",
+                pattern,
+                { pattern = it },
+                TextFieldOptions(
+                    keyboardOptions =
+                        KeyboardOptions(
+                            capitalization = KeyboardCapitalization.None,
+                            autoCorrectEnabled = false,
+                        ),
+                ),
+            )
             TextFieldCard("Sample message", sample, { sample = it })
             BodyText(problem ?: "Reads: ${preview.orEmpty()}")
         }

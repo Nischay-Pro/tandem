@@ -4,12 +4,14 @@ package app.tandemforactual.ui.feature.accounts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.Compounding
 import app.tandemforactual.data.planning.DepositTerms
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -17,6 +19,7 @@ import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.formatRateBasisPoints
 import app.tandemforactual.ui.core.ui.parseRateBasisPoints
@@ -96,10 +99,15 @@ internal fun DepositTermsSheet(
                 }
             },
         ) {
-            TextFieldCard("Yearly rate (%)", rate, { rate = it.take(6) }, TextFieldOptions(placeholder = "7.25"))
+            TextFieldCard(
+                "Yearly rate (%)",
+                rate,
+                { rate = it.take(6) },
+                TextFieldOptions(placeholder = "7.25", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
+            )
             FilterPills(compoundingLabels, compounding, { compounding = it })
             TextFieldCard("Added each month", contribution, { contribution = it }, settings.amountOptions())
-            TextFieldCard("Matures on", maturesOn, { maturesOn = it.take(10) }, TextFieldOptions(placeholder = "2028-06-30"))
+            DateField("Matures on", maturesOn.ifBlank { null }, "No maturity date") { maturesOn = it.orEmpty() }
             error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
         }
     }
