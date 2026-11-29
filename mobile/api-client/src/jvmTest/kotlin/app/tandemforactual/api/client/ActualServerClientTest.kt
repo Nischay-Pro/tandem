@@ -215,7 +215,7 @@ class ActualServerClientTest {
         }
 
     @Test
-    fun cancellationOfOptionalLoginMethodsRequestPropagates() =
+    fun cancellationOfOptionalLoginMethodsRequestPropagates(): Unit =
         runBlocking {
             HttpClient(
                 MockEngine { request ->
