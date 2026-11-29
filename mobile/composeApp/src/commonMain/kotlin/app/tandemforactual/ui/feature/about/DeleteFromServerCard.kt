@@ -35,7 +35,7 @@ import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
 
-/** Deleting the open budget from the Actual server, for every device, after typing its name. */
+/** Deleting the shared server copy after typing its name; offline copies on other devices may remain. */
 @Composable
 internal fun DeleteFromServerCard(
     state: AppState,
@@ -47,7 +47,7 @@ internal fun DeleteFromServerCard(
     SectionCard("Server") {
         ListRow(
             "Delete from server",
-            "Removes the budget from Actual for every device",
+            "Removes the shared copy from Actual; other devices may keep offline copies",
             leading = RowLeading.Icon(Lucide.CloudOff),
             onClick = {
                 error = null
@@ -79,8 +79,8 @@ private fun DeleteFromServerDialog(
     DestructiveConfirmationDialog(
         title = "Delete $name from the server?",
         message =
-            "Every device loses this budget, and Actual can’t bring it back. Back up first if you might need it. " +
-                "Tandem keeps this device’s copy as a backup.",
+            "Removes the shared copy from Actual. Other devices can no longer sync it, though saved copies may remain. " +
+                "Actual can’t restore it. Back up first if you might need it. Tandem keeps this device’s copy as a dated backup.",
         confirmLabel = if (deleting) "Deleting…" else "Delete",
         dismissLabel = "Cancel",
         enabled = !deleting && deleteNameMatches(typed, name),
