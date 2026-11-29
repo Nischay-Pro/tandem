@@ -4,7 +4,6 @@ package app.tandemforactual.ui.design.feedback
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -17,7 +16,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
@@ -105,7 +103,7 @@ private fun FieldFeedback(
     }
 }
 
-/** Tinted banner with optional title, detail, action and dismiss button. */
+/** Soft tinted banner with optional title, detail, action and dismiss button. */
 @Composable
 private fun BannerFeedback(
     message: FeedbackMessage,
@@ -116,7 +114,7 @@ private fun BannerFeedback(
     modifier: Modifier,
 ) {
     val palette = tandemPalette
-    val shape = RoundedCornerShape(TandemShapes.large)
+    val shape = RoundedCornerShape(TandemShapes.medium)
     val tone = if (message.kind == InlineMessageKind.INFO) palette.accent else color
     val hasAction = message.actionLabel != null && message.onAction != null
     val simple = message.title == null && message.detail == null && !hasAction
@@ -125,23 +123,22 @@ private fun BannerFeedback(
             modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(tone.copy(alpha = 0.08f))
-                .border(1.dp, tone.copy(alpha = 0.3f), shape)
+                .background(tone.copy(alpha = 0.12f))
                 .padding(
                     start = TandemSpacing.medium,
                     end = if (message.onDismiss != null) TandemSpacing.extraSmall else TandemSpacing.medium,
                     top = TandemSpacing.medium,
                     bottom = TandemSpacing.medium,
                 ),
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         verticalAlignment = if (simple) Alignment.CenterVertically else Alignment.Top,
     ) {
-        Box(
-            Modifier.size(36.dp).clip(CircleShape).background(tone.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = kindDescription, modifier = Modifier.size(18.dp), tint = tone)
-        }
+        Icon(
+            icon,
+            contentDescription = kindDescription,
+            modifier = Modifier.padding(top = if (simple) 0.dp else TandemSpacing.xxSmall).size(20.dp),
+            tint = tone,
+        )
         BannerFeedbackText(message, tone, hasAction, simple, textModifier)
         message.onDismiss?.let { dismiss ->
             TandemIconButton(

@@ -3,16 +3,13 @@
 package app.tandemforactual.ui.core.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
@@ -103,24 +100,18 @@ internal fun SyncNoticeCard(
     modifier: Modifier = Modifier,
 ) {
     val palette = tandemPalette
-    val shape = RoundedCornerShape(TandemShapes.large)
+    val shape = RoundedCornerShape(TandemShapes.medium)
     Row(
         modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(color.copy(alpha = 0.08f))
-            .border(1.dp, color.copy(alpha = 0.35f), shape)
+            .background(color.copy(alpha = 0.12f))
             .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
-            .padding(TandemSpacing.large),
+            .padding(TandemSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        Box(
-            Modifier.size(40.dp).clip(CircleShape).background(color.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = color)
-        }
+        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = color)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             Text(title, color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
             Text(detail, color = palette.muted, fontSize = TandemTypography.caption)
