@@ -25,4 +25,16 @@ class ActivitySearchInputSemanticsTest {
 
         composeTestRule.onNodeWithContentDescription("Search icons").assertExists()
     }
+
+    @Test
+    fun defaultPlaceholderIsLocalizedAndClearButtonHasAnAccessibleName() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                ActivitySearchInput(value = "coffee", onValueChange = {})
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Payee, account, category or amount").assertExists()
+        composeTestRule.onNodeWithContentDescription("Clear search").assertExists()
+    }
 }

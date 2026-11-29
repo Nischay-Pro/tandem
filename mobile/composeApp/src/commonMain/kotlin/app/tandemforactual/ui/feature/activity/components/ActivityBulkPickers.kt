@@ -70,8 +70,10 @@ internal fun activityBulkOptions(
         ActivityBulkPicker.CATEGORY -> {
             listOf(ActivityBulkOption(null, "No category")) +
                 sources.categories
-                    .filterNot { it.recordBody()?.booleanValue("hidden") == true }
-                    .mapNotNull { record -> record.recordName()?.let { ActivityBulkOption(record.recordId, it) } }
+                    .filterNot {
+                        val body = it.recordBody()
+                        body?.booleanValue("hidden") == true || body?.booleanValue("deleted") == true
+                    }.mapNotNull { record -> record.recordName()?.let { ActivityBulkOption(record.recordId, it) } }
         }
 
         ActivityBulkPicker.PAYEE -> {

@@ -46,6 +46,8 @@
     <string name="icon_picker_searching">చిహ్నాల లైబ్రరీలో వెతుకుతోంది…</string>
     <string name="icon_picker_no_matches">సరిపోలే చిహ్నాలు లేవు</string>
     <string name="icon_picker_try_another">మరో పదాన్ని ప్రయత్నించండి.</string>
+    <string name="activity_search_placeholder">చెల్లింపు గ్రహీత, ఖాతా, వర్గం లేదా మొత్తం కోసం వెతకండి</string>
+    <string name="activity_search_clear">శోధనను తీసివేయండి</string>
     <string name="activity_search_date_prefix">తేదీ:</string>
     <string name="activity_search_date_is_prefix">తేదీ:</string>
     <string name="activity_search_remove_filter">%1$s ను తీసివేయండి</string>

@@ -160,6 +160,8 @@
     <string name="icon_picker_searching">Searching icon library…</string>
     <string name="icon_picker_no_matches">No icons match</string>
     <string name="icon_picker_try_another">Try another word.</string>
+    <string name="activity_search_placeholder">Payee, account, category or amount</string>
+    <string name="activity_search_clear">Clear search</string>
     <string name="activity_search_date_prefix">Date:</string>
     <string name="activity_search_date_is_prefix">Date is:</string>
     <string name="activity_search_remove_filter">Remove %1$s</string>

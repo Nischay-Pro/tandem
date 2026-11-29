@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -39,10 +40,14 @@ import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_search_clear
+import app.tandemforactual.ui.generated.resources.activity_search_placeholder
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ActivitySearchInput(
@@ -50,9 +55,11 @@ internal fun ActivitySearchInput(
     onValueChange: (String) -> Unit,
     autoFocus: Boolean = false,
     focusRequestKey: Int = 0,
-    placeholder: String = "Payee, account, category or amount",
+    placeholder: String? = null,
 ) {
     val palette = tandemPalette
+    val searchPlaceholder = placeholder ?: stringResource(Res.string.activity_search_placeholder)
+    val clearSearchLabel = stringResource(Res.string.activity_search_clear)
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
     LaunchedEffect(autoFocus, focusRequestKey) {
@@ -70,55 +77,73 @@ internal fun ActivitySearchInput(
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
             Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(21.dp), tint = palette.muted)
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .focusRequester(focusRequester)
-                        .semantics { contentDescription = placeholder },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
-                textStyle =
-                    TextStyle(
-                        color = palette.text,
+            SearchTextField(value, onValueChange, searchPlaceholder, focusRequester)
+            if (value.isNotEmpty()) SearchClearButton(clearSearchLabel) { onValueChange("") }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.SearchTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    focusRequester: FocusRequester,
+) {
+    val palette = tandemPalette
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier =
+            Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .focusRequester(focusRequester)
+                .semantics { contentDescription = placeholder },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+        textStyle =
+            TextStyle(
+                color = palette.text,
+                fontSize = TandemTypography.body,
+                lineHeight = TandemTypography.bodyLineHeight,
+                textAlign = TextAlign.Start,
+            ),
+        cursorBrush = SolidColor(palette.accent),
+        decorationBox = { innerTextField ->
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        placeholder,
+                        color = palette.muted,
                         fontSize = TandemTypography.body,
                         lineHeight = TandemTypography.bodyLineHeight,
-                        textAlign = TextAlign.Start,
-                    ),
-                cursorBrush = SolidColor(palette.accent),
-                decorationBox = { innerTextField ->
-                    Box(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        if (value.isEmpty()) {
-                            Text(
-                                placeholder,
-                                color = palette.muted,
-                                fontSize = TandemTypography.body,
-                                lineHeight = TandemTypography.bodyLineHeight,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        innerTextField()
-                    }
-                },
-            )
-            if (value.isNotEmpty()) {
-                Box(
-                    Modifier
-                        .size(MIN_TOUCH_TARGET)
-                        .clip(CircleShape)
-                        .clickable(role = Role.Button, onClickLabel = "Clear search", onClick = { onValueChange("") }),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Lucide.X, contentDescription = null, modifier = Modifier.size(20.dp), tint = palette.muted)
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
+                innerTextField()
             }
-        }
+        },
+    )
+}
+
+@Composable
+private fun SearchClearButton(
+    label: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .size(MIN_TOUCH_TARGET)
+            .clip(CircleShape)
+            .semantics { contentDescription = label }
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Lucide.X, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.muted)
     }
 }
