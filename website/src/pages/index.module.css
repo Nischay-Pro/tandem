@@ -204,6 +204,7 @@
   font-weight: 700;
   margin: 0;
   color: var(--tandem-text);
+  text-align: center;
 }
 
 .cardText {
@@ -252,6 +253,7 @@
   font-weight: 700;
   letter-spacing: -0.02em;
   margin-bottom: 0.75rem;
+  text-align: center;
 }
 
 .showcaseCopy p {
@@ -325,6 +327,7 @@
 .compareCard h3 {
   font-size: 1.3rem;
   margin-bottom: 0.6rem;
+  text-align: center;
 }
 
 .compareCard p {
