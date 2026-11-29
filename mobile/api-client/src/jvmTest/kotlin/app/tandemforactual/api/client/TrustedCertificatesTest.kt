@@ -104,6 +104,12 @@ class TrustedCertificatesTest {
                         client.call { throw IOException("down") }
                     }
                 assertEquals("address_unreachable", error.errorCode)
+
+                val invalidUrlError =
+                    assertFailsWith<TandemApiException> {
+                        client.call("http://budget.example") { throw IOException("down") }
+                    }
+                assertEquals("address_unreachable", invalidUrlError.errorCode)
             } finally {
                 client.close()
             }
