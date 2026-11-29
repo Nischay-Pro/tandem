@@ -49,6 +49,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Unlink
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
 /** Links budget accounts to the bank providers set up on the Actual server, grouped by where each provider works. */
@@ -83,6 +84,21 @@ internal fun BankConnectionsScreen(
         }
     }
     val actions = BankConnectionsActions(ui, scope, state, mobileSession, password)
+    BankConnectionsContent(state, mobileSession, liveAccounts, linked, ui, actions, password, scope)
+    BankConnectionsDialogs(ui, mobileSession, liveAccounts, linked, actions)
+}
+
+@Composable
+private fun BankConnectionsContent(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    liveAccounts: List<LiveAccountSummary>,
+    linked: List<LinkedAccount>,
+    ui: BankConnectionsState,
+    actions: BankConnectionsActions,
+    password: String?,
+    scope: CoroutineScope,
+) {
     PageColumn(verticalSpacing = TandemSpacing.large) {
         IntroCard(
             "Your Actual server keeps the bank credentials. Link accounts here, then sync them from the device.",
@@ -122,6 +138,16 @@ internal fun BankConnectionsScreen(
             onSetUpSimpleFin = actions::openSimpleFinSetup,
         )
     }
+}
+
+@Composable
+private fun BankConnectionsDialogs(
+    ui: BankConnectionsState,
+    mobileSession: TandemMobileSession,
+    liveAccounts: List<LiveAccountSummary>,
+    linked: List<LinkedAccount>,
+    actions: BankConnectionsActions,
+) {
     ManageBankLinkDialog(ui.managing, onDismiss = { ui.managing = null }, onRelink = actions::relink, onUnlink = actions::confirmUnlink)
     ui.unlinking?.let { account ->
         DestructiveConfirmationDialog(
