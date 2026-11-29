@@ -8,6 +8,7 @@ import app.tandemforactual.ui.core.format.ReportMonth
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.formatReportPercentage
 import app.tandemforactual.ui.core.format.formatShortMonth
+import app.tandemforactual.ui.core.format.formatShortMonthName
 import app.tandemforactual.ui.core.format.parseReportMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -213,8 +214,7 @@ internal fun reportMonthRangeLabel(
 internal fun reportMonthLabelShort(monthId: String): String =
     parseReportMonth(monthId)?.let { formatShortMonth(it.year, it.month) } ?: monthId
 
-internal fun reportMonthAxisLabel(monthId: String): String =
-    parseReportMonth(monthId)?.let { formatShortMonth(it.year, it.month).substringBeforeLast(' ') } ?: monthId
+internal fun reportMonthAxisLabel(monthId: String): String = parseReportMonth(monthId)?.let { formatShortMonthName(it.month) } ?: monthId
 
 internal fun categorySpendingPoints(
     aggregates: List<CategoryMonthAggregate>,

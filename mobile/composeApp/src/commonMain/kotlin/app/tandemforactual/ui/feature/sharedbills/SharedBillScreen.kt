@@ -29,6 +29,7 @@ import app.tandemforactual.data.planning.SharedBillMember
 import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.planning.TaggedPayment
 import app.tandemforactual.ui.core.format.formatShortMonth
+import app.tandemforactual.ui.core.format.formatShortMonthName
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -164,7 +165,7 @@ private fun MonthDot(
     month: String,
     state: ShareState,
 ) {
-    val label = formatShortMonth(month.take(4).toInt(), month.drop(5).toInt()).substringBefore(' ')
+    val label = formatShortMonthName(month.drop(5).toInt())
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =

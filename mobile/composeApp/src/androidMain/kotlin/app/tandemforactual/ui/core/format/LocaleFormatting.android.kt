@@ -213,18 +213,136 @@ internal actual fun platformFormatMonth(
     val locale = Locale.getDefault()
     val template = if (abbreviated) "MMMy" else "MMMMy"
     val pattern =
-        try {
-            AndroidDateFormat.getBestDateTimePattern(locale, template)
-        } catch (_: RuntimeException) {
-            // Android's host-test stubs do not implement this API.
-            when (locale.language) {
-                "ja", "zh" -> "yyyy年M月"
-                "ko" -> "yyyy년 M월"
-                else -> if (abbreviated) "MMM yyyy" else "MMMM yyyy"
-            }
-        }
+        runCatching { AndroidDateFormat.getBestDateTimePattern(locale, template) }.getOrNull()
+            ?: fallbackMonthYearPattern(locale, abbreviated)
     return SimpleDateFormat(pattern, locale)
+        .apply { calendar = GregorianCalendar(locale) }
         .format(calendarDate(year, month, 1))
+}
+
+internal actual fun platformFormatMonthName(
+    month: Int,
+    abbreviated: Boolean,
+): String {
+    val locale = Locale.getDefault()
+    val pattern = if (abbreviated) "LLL" else "LLLL"
+    return SimpleDateFormat(pattern, locale)
+        .apply { calendar = GregorianCalendar(locale) }
+        .format(calendarDate(2000, month, 1))
+}
+
+private sealed interface DatePatternPart {
+    val pattern: String
+}
+
+private data class DatePatternField(
+    val symbol: Char,
+    val count: Int,
+) : DatePatternPart {
+    override val pattern: String = symbol.toString().repeat(count)
+}
+
+private data class DatePatternLiteral(
+    override val pattern: String,
+) : DatePatternPart
+
+/**
+ * Android's best-pattern API is unavailable in plain JVM host tests. Derive the host fallback from
+ * the locale's long date pattern, retaining the locale's month/year order and any month/year unit
+ * markers rather than assuming English ordering or spacing.
+ */
+private fun fallbackMonthYearPattern(
+    locale: Locale,
+    abbreviated: Boolean,
+): String {
+    val datePattern =
+        (DateFormat.getDateInstance(DateFormat.LONG, locale) as? SimpleDateFormat)?.toPattern()
+            ?: return if (abbreviated) "MMM y" else "MMMM y"
+    val parts = parseDatePattern(datePattern)
+    val monthIndex = parts.indexOfFirst { it is DatePatternField && it.symbol in "ML" }
+    val yearIndex = parts.indexOfFirst { it is DatePatternField && it.symbol in "yYuUr" }
+    if (monthIndex < 0 || yearIndex < 0) return if (abbreviated) "MMM y" else "MMMM y"
+
+    val dayIndex = parts.indexOfFirst { it is DatePatternField && it.symbol in "dDFg" }
+    val firstIndex = minOf(monthIndex, yearIndex)
+    val lastIndex = maxOf(monthIndex, yearIndex)
+    val hasDayBetweenMonthAndYear = dayIndex in (firstIndex + 1) until lastIndex
+    val monthField = parts[monthIndex] as DatePatternField
+    val monthSuffix =
+        parts
+            .drop(monthIndex + 1)
+            .takeWhile { it is DatePatternLiteral }
+            .joinToString("") { it.pattern }
+    val hasMonthUnit = monthSuffix.any(Char::isLetter)
+    val formattedMonth =
+        if (monthField.count <= 2 && hasMonthUnit) {
+            monthField.pattern
+        } else {
+            (if (abbreviated) "L" else "L".repeat(4))
+        }
+    val fields = parts.mapIndexed { index, part -> if (index == monthIndex) formattedMonth else part.pattern }
+
+    val monthYearPattern =
+        if (hasDayBetweenMonthAndYear) {
+            val laterIndex = maxOf(monthIndex, yearIndex)
+            val dayConnector =
+                (if (dayIndex < laterIndex) parts.subList(dayIndex + 1, laterIndex) else parts.subList(laterIndex + 1, dayIndex))
+                    .filterIsInstance<DatePatternLiteral>()
+                    .joinToString("") { it.pattern }
+            val connector = if (dayConnector.any(Char::isLetter)) dayConnector else " "
+            fields[firstIndex] + connector + fields[lastIndex]
+        } else {
+            fields.subList(firstIndex, lastIndex + 1).joinToString("")
+        }
+
+    val suffix =
+        if (dayIndex > lastIndex || dayIndex < firstIndex || dayIndex < 0) {
+            parts
+                .drop(lastIndex + 1)
+                .takeWhile { it is DatePatternLiteral }
+                .joinToString("") { it.pattern }
+                .takeIf { literal -> dayIndex <= lastIndex || literal.any(Char::isLetter) }
+                .orEmpty()
+        } else {
+            ""
+        }
+    return monthYearPattern + suffix
+}
+
+private fun parseDatePattern(pattern: String): List<DatePatternPart> {
+    val parts = mutableListOf<DatePatternPart>()
+    val literal = StringBuilder()
+    var quoted = false
+    var index = 0
+    while (index < pattern.length) {
+        val char = pattern[index]
+        if (char == '\'') {
+            literal.append(char)
+            if (index + 1 < pattern.length && pattern[index + 1] == '\'') {
+                literal.append(pattern[index + 1])
+                index += 2
+                continue
+            }
+            quoted = !quoted
+            index++
+            continue
+        }
+        if (!quoted && char.isLetter()) {
+            if (literal.isNotEmpty()) {
+                parts += DatePatternLiteral(literal.toString())
+                literal.clear()
+            }
+            var end = index + 1
+            while (end < pattern.length && pattern[end] == char) end++
+            parts += DatePatternField(char, end - index)
+            index = end
+        } else {
+            literal.append(char)
+            index++
+        }
+    }
+    if (literal.isNotEmpty()) parts += DatePatternLiteral(literal.toString())
+    return parts
 }
 
 internal actual fun platformFormatInteger(value: Int): String = NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)

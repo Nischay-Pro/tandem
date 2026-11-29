@@ -258,6 +258,21 @@ internal actual fun platformFormatMonth(
     }) { it.stringFromDate(calendarDate(year, month, 1)) }
 }
 
+internal actual fun platformFormatMonthName(
+    month: Int,
+    abbreviated: Boolean,
+): String {
+    val locale = NSLocale.currentLocale
+    val template = if (abbreviated) "LLL" else "LLLL"
+    return withDateFormatter("month-name:$locale:$template", {
+        NSDateFormatter().apply {
+            this.locale = locale
+            calendar = gregorianCalendar()
+            setLocalizedDateFormatFromTemplate(template)
+        }
+    }) { it.stringFromDate(calendarDate(2000, month, 1)) }
+}
+
 internal actual fun platformFormatInteger(value: Int): String {
     val locale = NSLocale.currentLocale
     return withNumberFormatter("integer:$locale", {

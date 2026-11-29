@@ -59,9 +59,17 @@ class LocaleFormattingTest {
         withPhoneLocale(Locale.US) {
             assertEquals("November 2026", platformFormatMonth(2026, 11, abbreviated = false))
             assertEquals("Nov 2026", platformFormatMonth(2026, 11, abbreviated = true))
+            assertEquals("Nov", formatShortMonthName(11))
         }
         withPhoneLocale(Locale.JAPAN) {
             assertEquals("2026年11月", platformFormatMonth(2026, 11, abbreviated = false))
+            assertEquals("11月", formatShortMonthName(11))
+        }
+        withPhoneLocale(Locale.forLanguageTag("es-ES")) {
+            assertEquals("noviembre de 2026", platformFormatMonth(2026, 11, abbreviated = false))
+        }
+        withPhoneLocale(Locale.forLanguageTag("th-TH-u-ca-buddhist")) {
+            assertTrue(platformFormatMonth(2026, 11, abbreviated = false).endsWith("2026"))
         }
     }
 
