@@ -23,7 +23,7 @@ macOS; a Linux build cannot validate Apple toolchains.
 
 - Node.js 26.13.1
 - pnpm 12.16.1
-- PostgreSQL 18.6
+- PostgreSQL 19.0
 - Kotlin Multiplatform Gradle plugin: 2.4.21
 - Android Gradle plugin: 9.5.2
 - Gradle wrapper: 9.9.2
