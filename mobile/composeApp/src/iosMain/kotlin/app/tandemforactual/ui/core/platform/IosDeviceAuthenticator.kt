@@ -86,27 +86,39 @@ class IosDeviceAuthenticator : DeviceAuthenticator {
         title: String,
         onResult: (Boolean) -> Unit,
     ) {
-        deleteSecret(id)
-        val access =
-            SecAccessControlCreateWithFlags(
-                kCFAllocatorDefault,
-                kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly,
-                kSecAccessControlBiometryCurrentSet,
-                null,
-            )
-        if (access == null) {
-            onResult(false)
-            return
-        }
-        val data = NSString.create(string = secret).dataUsingEncoding(NSUTF8StringEncoding)
-        val status =
-            withQuery(id) { query ->
-                query.put(kSecAttrAccessControl, access)
-                query.putObject(kSecValueData, data)
-                SecItemAdd(query.ref, null)
+        val context = LAContext()
+        iosAuthenticationPrompts++
+        context.evaluatePolicy(LAPolicyDeviceOwnerAuthenticationWithBiometrics, localizedReason = title) { success, _ ->
+            onMain {
+                iosAuthenticationPrompts--
+                if (!success) {
+                    onResult(false)
+                    return@onMain
+                }
+
+                val access =
+                    SecAccessControlCreateWithFlags(
+                        kCFAllocatorDefault,
+                        kSecAttrAccessibleWhenPasscodeSetThisDeviceOnly,
+                        kSecAccessControlBiometryCurrentSet,
+                        null,
+                    )
+                if (access == null) {
+                    onResult(false)
+                    return@onMain
+                }
+                val data = NSString.create(string = secret).dataUsingEncoding(NSUTF8StringEncoding)
+                deleteSecret(id)
+                val status =
+                    withQuery(id) { query ->
+                        query.put(kSecAttrAccessControl, access)
+                        query.putObject(kSecValueData, data)
+                        SecItemAdd(query.ref, null)
+                    }
+                CFRelease(access)
+                onResult(status == errSecSuccess)
             }
-        CFRelease(access)
-        onResult(status == errSecSuccess)
+        }
     }
 
     override fun readSecret(
