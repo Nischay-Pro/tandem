@@ -1,17 +1,33 @@
 package app.tandemforactual.ui.core.format
 
 private val HEADER_NAME = Regex("""[A-Za-z0-9!#$%&'*+.^_`|~-]+""")
+private val RESERVED_HEADERS = setOf("host", "content-length", "transfer-encoding", "x-actual-token")
 
 /** Headers written one per line as `Name: value`, or the first line that can't be read. Blank lines are skipped. */
 internal fun parseServerHeaders(text: String): Result<Map<String, String>> {
     val headers = linkedMapOf<String, String>()
-    val lines = text.lines().map(String::trim).filter(String::isNotEmpty)
+    val seenNames = hashSetOf<String>()
+    val lines = text.lines().map { it.trim { ch -> ch == ' ' } }.filter(String::isNotEmpty)
     for (line in lines) {
-        val name = line.substringBefore(':', "").trim()
+        val name = line.substringBefore(':', "").trim { it == ' ' }
         if (!HEADER_NAME.matches(name)) {
             return Result.failure(IllegalArgumentException("Write each header as Name: value. “$line” isn’t."))
         }
-        headers[name] = line.substringAfter(':').trim()
+        val normalizedName = name.lowercase()
+        if (normalizedName in RESERVED_HEADERS) {
+            return Result.failure(IllegalArgumentException("“$name” is managed by Tandem and can’t be set here."))
+        }
+        if (!seenNames.add(normalizedName)) {
+            return Result.failure(IllegalArgumentException("Header “$name” appears more than once."))
+        }
+        val value = line.substringAfter(':').trim { it == ' ' }
+        if (value.isEmpty()) {
+            return Result.failure(IllegalArgumentException("Header “$name” needs a value."))
+        }
+        if (value.any { it < '\u0020' || it > '\u007E' }) {
+            return Result.failure(IllegalArgumentException("Header “$name” can’t contain control or non-ASCII characters."))
+        }
+        headers[name] = value
     }
     return Result.success(headers)
 }

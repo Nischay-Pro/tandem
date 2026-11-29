@@ -52,6 +52,11 @@ class GoalTemplateEngineTest {
     fun editorTemplatesThatAreNotJsonAreIgnored() {
         assertNull(GoalTemplate.fromGoalDef("not json"))
         assertNull(GoalTemplate.fromGoalDef(null))
+        assertNull(GoalTemplate.fromGoalDef("""{}"""))
+        assertNull(GoalTemplate.fromGoalDef("""[1]"""))
+        assertNull(GoalTemplate.fromGoalDef("""[null]"""))
+        assertNull(GoalTemplate.fromGoalDef("""["bad"]"""))
+        assertNull(GoalTemplate.fromGoalDef("""[1, {"type":"simple","amount":10}]"""))
         assertEquals(listOf(GoalTemplate("error", priority = null)), GoalTemplate.fromGoalDef("""[{}]"""))
     }
 

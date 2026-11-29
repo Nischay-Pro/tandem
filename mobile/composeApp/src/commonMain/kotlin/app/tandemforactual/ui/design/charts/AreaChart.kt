@@ -117,11 +117,16 @@ private fun DrawScope.drawAreaChart(
     val stroke = Stroke(2.5.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
     if (hasNegatives) drawLine(palette.border, Offset(0f, zeroY), Offset(size.width, zeroY), 1.dp.toPx())
     clipRect(right = size.width * revealFraction) {
-        clipRect(bottom = if (hasNegatives) zeroY else size.height) {
-            drawPath(fill, Brush.verticalGradient(listOf(palette.accent.copy(alpha = 0.28f), palette.accent.copy(alpha = 0f)), top, zeroY))
-            drawPath(line, palette.accent, style = stroke)
+        if (zeroY > top) {
+            clipRect(bottom = if (hasNegatives) zeroY else size.height) {
+                drawPath(
+                    fill,
+                    Brush.verticalGradient(listOf(palette.accent.copy(alpha = 0.28f), palette.accent.copy(alpha = 0f)), top, zeroY),
+                )
+                drawPath(line, palette.accent, style = stroke)
+            }
         }
-        if (hasNegatives) {
+        if (hasNegatives && bottom > zeroY) {
             clipRect(top = zeroY) {
                 drawPath(
                     fill,

@@ -21,11 +21,23 @@ class CustomPaymentFormatsTest {
 
     @Test
     fun aRepeatInsideARepeatIsRefused() {
-        assertEquals(
-            "Avoid a repeat inside a repeat, such as (a+)+. It can make matching very slow.",
-            paymentFormatProblem("(?<amount>(\\d+)+)", "12"),
-        )
+        val nestedMessage = "Avoid a repeat inside a repeat, such as (a+)+. It can make matching very slow."
+        listOf(
+            "(?<amount>(\\d+)+)",
+            "(?<amount>((a)+)+)",
+            "(?<amount>(?:(\\d)+)+)",
+            "(?<amount>(\\d+(?:,\\d+)*)+)",
+            "(?<amount>(?:\\d{1,2})+)",
+            "(?<amount>(\\d+){2,})",
+            "(?<amount>(\\d+){1,3})",
+            "(?<amount>(\\d+){5})",
+        ).forEach { pattern ->
+            assertEquals(nestedMessage, paymentFormatProblem(pattern, "12"), pattern)
+        }
         assertNull(paymentFormatProblem("(?<amount>\\d+)(?: on (?<date>\\S+))?", "12 on 1/2"))
+        assertNull(paymentFormatProblem("(?<amount>\\d+)(?: on (?<date>(?:\\d{1,2}/){2}\\d{2,4}))?", "12 on 11/28/2026"))
+        assertNull(paymentFormatProblem("spent (?<amount>\\d+)(?:\\+)+", "spent 12++"))
+        assertNull(paymentFormatProblem("spent (?<amount>\\d+)(?:[+]+)", "spent 12++"))
     }
 
     @Test

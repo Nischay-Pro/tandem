@@ -150,7 +150,7 @@ internal fun TransactionAmountHeader(
         amountMinorUnits = amountMinorUnits,
         transactionType = state.transactionType,
         showCursor = keypadVisible,
-        fractionDigits = state.budgetDisplaySettings?.currencyFractionDigits ?: 2,
+        fractionDigits = state.amountFractionDigits,
         onShowKeypad = onShowKeypad,
     )
     budgetAmountPreview?.let { BodyText("Budget format: $it") }

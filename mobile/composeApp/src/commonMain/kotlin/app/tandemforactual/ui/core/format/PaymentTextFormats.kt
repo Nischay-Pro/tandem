@@ -122,7 +122,103 @@ internal fun readPaymentText(
     }
 
 private const val MAX_CUSTOM_PATTERN = 500
-private val NESTED_REPEAT = Regex("""\((?:[^()\\]|\\.)*[+*}](?:[^()\\]|\\.)*\)\s*[+*{]""")
+private val BRACE_QUANTIFIER = Regex("""\{(\d+)(?:,(\d*))?\}""")
+
+private fun hasNestedQuantifier(pattern: String): Boolean {
+    val groupHasRepeat = mutableListOf<Boolean>()
+    var inCharClass = false
+    var charClassStart = -1
+    var index = 0
+    while (index < pattern.length) {
+        val ch = pattern[index]
+        if (ch == '\\') {
+            index += 2
+            continue
+        }
+        if (inCharClass) {
+            val isLeadingClose = index == charClassStart + 1 || (index == charClassStart + 2 && pattern[charClassStart + 1] == '^')
+            if (ch == ']' && !isLeadingClose) inCharClass = false
+            index++
+            continue
+        }
+        when (ch) {
+            '[' -> {
+                inCharClass = true
+                charClassStart = index
+                index++
+            }
+
+            '(' -> {
+                groupHasRepeat.add(false)
+                index++
+            }
+
+            ')' -> {
+                val innerHasRepeat = groupHasRepeat.removeLastOrNull() ?: false
+                val (hasRepeat, nextIndex) = parseRepeatingQuantifier(pattern, index + 1)
+                if (innerHasRepeat && hasRepeat) return true
+                if (groupHasRepeat.isNotEmpty() && (innerHasRepeat || hasRepeat)) {
+                    groupHasRepeat[groupHasRepeat.lastIndex] = true
+                }
+                index = nextIndex
+            }
+
+            '*', '+' -> {
+                if (groupHasRepeat.isNotEmpty()) groupHasRepeat[groupHasRepeat.lastIndex] = true
+                index = skipQuantifierModifier(pattern, index + 1)
+            }
+
+            '{' -> {
+                val (hasRepeat, nextIndex) = parseBraceQuantifier(pattern, index, onGroup = false)
+                if (hasRepeat && groupHasRepeat.isNotEmpty()) {
+                    groupHasRepeat[groupHasRepeat.lastIndex] = true
+                }
+                index = nextIndex
+            }
+
+            else -> {
+                index++
+            }
+        }
+    }
+    return false
+}
+
+private fun parseRepeatingQuantifier(
+    pattern: String,
+    start: Int,
+): Pair<Boolean, Int> {
+    if (start >= pattern.length) return false to start
+    return when (pattern[start]) {
+        '*', '+' -> true to skipQuantifierModifier(pattern, start + 1)
+        '?' -> false to skipQuantifierModifier(pattern, start + 1)
+        '{' -> parseBraceQuantifier(pattern, start, onGroup = true)
+        else -> false to start
+    }
+}
+
+private fun parseBraceQuantifier(
+    pattern: String,
+    start: Int,
+    onGroup: Boolean,
+): Pair<Boolean, Int> {
+    val match = BRACE_QUANTIFIER.matchAt(pattern, start) ?: return false to (start + 1)
+    val min = match.groupValues[1].toIntOrNull() ?: 0
+    val hasComma = ',' in match.value
+    val maxText = match.groupValues[2]
+    val isRepeating =
+        if (hasComma) {
+            maxText.isEmpty() || (maxText.toIntOrNull() ?: 0).let { max -> max > 1 && max > min }
+        } else {
+            onGroup && min >= 3
+        }
+    return isRepeating to skipQuantifierModifier(pattern, match.range.last + 1)
+}
+
+private fun skipQuantifierModifier(
+    pattern: String,
+    index: Int,
+): Int = if (index < pattern.length && (pattern[index] == '?' || pattern[index] == '+')) index + 1 else index
 
 /**
  * Why a pattern the user wrote can't be used, or null when it can: it must compile, name the amount, read its own
@@ -146,7 +242,7 @@ internal fun paymentFormatProblem(
             "Name the amount with (?<amount>…)."
         }
 
-        NESTED_REPEAT.containsMatchIn(pattern) -> {
+        hasNestedQuantifier(pattern) -> {
             "Avoid a repeat inside a repeat, such as (a+)+. It can make matching very slow."
         }
 

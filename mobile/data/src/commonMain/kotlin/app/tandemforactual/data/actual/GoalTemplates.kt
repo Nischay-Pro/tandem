@@ -7,7 +7,6 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.doubleOrNull
-import kotlinx.serialization.json.jsonObject
 
 /** An `up to` cap: [period] is `monthly`, `weekly` or `daily`; a weekly cap counts weeks from [start]. */
 data class GoalTemplateLimit(
@@ -97,9 +96,13 @@ data class GoalTemplate(
         }
 
         fun fromGoalDef(goalDef: String?): List<GoalTemplate>? =
-            goalDef
-                ?.let { runCatching { Json.parseToJsonElement(it) as? JsonArray }.getOrNull() }
-                ?.map { fromJson(it.jsonObject) }
+            goalDef?.let {
+                runCatching {
+                    val elements = Json.parseToJsonElement(it) as? JsonArray ?: return@runCatching null
+                    if (elements.any { element -> element !is JsonObject }) return@runCatching null
+                    elements.map { element -> fromJson(element as JsonObject) }
+                }.getOrNull()
+            }
     }
 }
 
