@@ -42,10 +42,24 @@ struct TandemAppShortcuts: AppShortcutsProvider {
             ]
         )
         AppShortcut(
+            intent: TransferMoneyIntent(),
+            phrases: [
+                "Transfer money in \(.applicationName)",
+                "Move money between accounts in \(.applicationName)",
+            ]
+        )
+        AppShortcut(
             intent: LeftToSpendIntent(),
             phrases: [
                 "How much is left for \(\.$category) in \(.applicationName)",
                 "How much is left to spend in \(.applicationName)",
+            ]
+        )
+        AppShortcut(
+            intent: AccountBalanceIntent(),
+            phrases: [
+                "What’s the balance of \(\.$account) in \(.applicationName)",
+                "Account balance in \(.applicationName)",
             ]
         )
         AppShortcut(

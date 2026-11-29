@@ -40,6 +40,22 @@
       <meta-data
         android:name="android.app.shortcuts"
         android:resource="@xml/shortcuts" />
+      <intent-filter android:label="Import into Tandem">
+        <action android:name="android.intent.action.VIEW" />
+        <category android:name="android.intent.category.DEFAULT" />
+        <data android:scheme="content" />
+        <data android:scheme="file" />
+        <data android:mimeType="text/csv" />
+        <data android:mimeType="text/comma-separated-values" />
+        <data android:mimeType="text/tab-separated-values" />
+        <data android:mimeType="application/csv" />
+        <data android:mimeType="application/ofx" />
+        <data android:mimeType="application/x-ofx" />
+        <data android:mimeType="application/x-qfx" />
+        <data android:mimeType="application/vnd.intu.qfx" />
+        <data android:mimeType="application/qif" />
+        <data android:mimeType="application/x-qif" />
+      </intent-filter>
       <intent-filter android:label="Add to Tandem">
         <action android:name="android.intent.action.SEND" />
         <category android:name="android.intent.category.DEFAULT" />
@@ -205,6 +221,54 @@
       <meta-data
         android:name="android.appwidget.provider"
         android:resource="@xml/budget_widget_info" />
+    </receiver>
+    <receiver
+      android:name=".NetWorthWidget"
+      android:exported="false"
+      android:label="@string/widget_net_worth_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/net_worth_widget_info" />
+    </receiver>
+    <receiver
+      android:name=".UpcomingBillsWidget"
+      android:exported="false"
+      android:label="@string/widget_bills_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/bills_widget_info" />
+    </receiver>
+    <receiver
+      android:name=".MonthlySpendingWidget"
+      android:exported="false"
+      android:label="@string/widget_spending_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+        <action android:name="android.intent.action.TIME_SET" />
+        <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/spending_widget_info" />
+    </receiver>
+    <receiver
+      android:name=".AccountBalancesWidget"
+      android:exported="false"
+      android:label="@string/widget_accounts_label">
+      <intent-filter>
+        <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+      </intent-filter>
+      <meta-data
+        android:name="android.appwidget.provider"
+        android:resource="@xml/accounts_widget_info" />
     </receiver>
     <receiver
       android:name=".BudgetCoverWidget"

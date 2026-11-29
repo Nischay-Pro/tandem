@@ -12,6 +12,38 @@ struct WidgetSnapshot: Codable, Equatable {
         let overspent: Bool
     }
 
+    struct NetWorth: Codable, Equatable {
+        let total: String
+        let negative: Bool
+        let assets: String
+        let debts: String
+    }
+
+    struct Bill: Codable, Equatable, Identifiable {
+        let id: String
+        let name: String
+        let date: String
+        let amount: String?
+    }
+
+    struct SpendingCategory: Codable, Equatable {
+        let name: String
+        let amount: String
+    }
+
+    struct Account: Codable, Equatable, Identifiable {
+        let id: String
+        let name: String
+        let balance: String
+        let negative: Bool
+    }
+
+    struct Spending: Codable, Equatable {
+        let spent: String?
+        let compared: String
+        let top: [SpendingCategory]
+    }
+
     enum Status: Equatable {
         case noBudget
         case hidden
@@ -29,6 +61,10 @@ struct WidgetSnapshot: Codable, Equatable {
     let spent: String?
     let categories: [Category]?
     var readyLabel: String? = nil
+    var netWorth: NetWorth? = nil
+    var bills: [Bill]? = nil
+    var spending: Spending? = nil
+    var accounts: [Account]? = nil
 
     /// What a widget can show on [date]: amounts from an earlier month wait until the app writes this month's.
     func status(on date: Date, calendar: Calendar = .current) -> Status {
@@ -41,6 +77,16 @@ struct WidgetSnapshot: Codable, Equatable {
             return .locked
         default:
             return .noBudget
+        }
+    }
+
+    /// The chosen accounts in the order chosen; closed or removed ones are left out.
+    func accounts(withIds ids: [String]) -> [Account] {
+        let all = accounts ?? []
+        var seen = Set<String>()
+        return ids.compactMap { id in
+            guard seen.insert(id).inserted else { return nil }
+            return all.first { $0.id == id }
         }
     }
 
@@ -59,6 +105,7 @@ enum WidgetSnapshotStore {
     static let appGroup = "group.app.tandemforactual.ios"
     static let fileName = "widget-summary.json"
     static let addTransactionLink = URL(string: "app.tandemforactual://open/add-transaction")!
+    static let scanReceiptLink = URL(string: "app.tandemforactual://open/scan-receipt")!
 
     static func fileURL(fileManager: FileManager = .default) -> URL? {
         fileManager.containerURL(forSecurityApplicationGroupIdentifier: appGroup)?.appendingPathComponent(fileName)

@@ -2,10 +2,15 @@
 
 package app.tandemforactual.ui.feature.budget.components
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -26,6 +32,7 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.DateField
+import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.PillGrid
@@ -34,6 +41,7 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -94,12 +102,7 @@ internal fun GoalTemplateEditorSheet(
             Text(category.name, color = tandemPalette.muted, fontSize = TandemTypography.caption)
             PillGrid(GoalTemplateKind.entries.map { it to it.label }, draft.kind, { draft = draft.copy(kind = it) }, columns = 2)
             GoalTemplateFields(draft, mobileSession) { draft = it }
-            Text(
-                line ?: "Fill in the fields to see the note line.",
-                color = if (line == null) tandemPalette.muted else tandemPalette.text,
-                fontSize = TandemTypography.caption,
-                fontFamily = FontFamily.Monospace,
-            )
+            TemplateLinePreview(line)
             budgetActionFeedbackMessage(mobileSession)
         }
     }
@@ -111,7 +114,7 @@ private fun GoalTemplateFields(
     mobileSession: TandemMobileSession,
     onChange: (GoalTemplateDraft) -> Unit,
 ) {
-    val decimal = decimalTemplateFieldOptions()
+    val decimal = mobileSession.budgetDisplaySettings.amountOptions()
     when (draft.kind) {
         GoalTemplateKind.FIXED -> {
             TextFieldCard("Each month", draft.amount, { onChange(draft.copy(amount = it)) }, decimal)
@@ -157,7 +160,7 @@ private fun GoalTemplateFields(
         }
 
         GoalTemplateKind.CAP -> {
-            CapFields(draft, onChange)
+            CapFields(draft, decimal, onChange)
         }
 
         GoalTemplateKind.REMAINDER -> {
@@ -197,9 +200,10 @@ private fun PercentFields(
 @Composable
 private fun CapFields(
     draft: GoalTemplateDraft,
+    money: TextFieldOptions,
     onChange: (GoalTemplateDraft) -> Unit,
 ) {
-    TextFieldCard("Up to", draft.cap, { onChange(draft.copy(cap = it)) }, decimalTemplateFieldOptions())
+    TextFieldCard("Up to", draft.cap, { onChange(draft.copy(cap = it)) }, money)
     PillGrid(listOf("monthly" to "Month", "weekly" to "Week", "daily" to "Day"), draft.period, {
         onChange(draft.copy(period = it))
     }, columns = 3)
@@ -216,3 +220,25 @@ private fun decimalTemplateFieldOptions(placeholder: String = "0") =
 
 private fun numberTemplateFieldOptions(placeholder: String) =
     TextFieldOptions(placeholder = placeholder, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
+
+/** The line the template adds to the category's note, in Actual's syntax, set apart like code. */
+@Composable
+private fun TemplateLinePreview(line: String?) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(TandemShapes.medium))
+            .background(tandemPalette.raised)
+            .border(1.dp, tandemPalette.border, RoundedCornerShape(TandemShapes.medium))
+            .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
+    ) {
+        Text("Adds to the note", color = tandemPalette.muted, fontSize = TandemTypography.caption)
+        Text(
+            line ?: "Fill in the fields to see it.",
+            color = if (line == null) tandemPalette.muted else tandemPalette.text,
+            fontSize = TandemTypography.compactBody,
+            fontFamily = if (line == null) null else FontFamily.Monospace,
+        )
+    }
+}

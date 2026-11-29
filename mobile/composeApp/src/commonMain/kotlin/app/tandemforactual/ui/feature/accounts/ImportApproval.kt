@@ -4,6 +4,8 @@ package app.tandemforactual.ui.feature.accounts
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -13,6 +15,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.store.IMPORT_REVIEW_OFF
+import app.tandemforactual.data.store.importReviewKey
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
@@ -27,6 +31,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import com.composables.icons.lucide.Check
@@ -35,14 +40,9 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.launch
 
-internal fun importReviewKey(
-    budgetId: String,
-    accountId: String,
-): String = "internal:import-review:$budgetId:$accountId"
-
 /** The imported transactions already let into the register, or null when the account doesn't hold imports for review. */
 internal fun decodeSettledImports(stored: String?): Set<String>? =
-    stored?.takeIf { it != REVIEW_OFF }?.let { text -> text.split(',').filter { it.isNotBlank() }.toSet() }
+    stored?.takeIf { it != IMPORT_REVIEW_OFF }?.let { text -> text.split(',').filter { it.isNotBlank() }.toSet() }
 
 internal fun encodeSettledImports(ids: Set<String>): String = ids.sorted().joinToString(",")
 
@@ -81,7 +81,7 @@ internal fun rememberImportReview(
     fun save(next: Set<String>?) {
         settled = next
         if (key == null) return
-        scope.launch { mobileSession.preferencesStore?.putValue(key, next?.let(::encodeSettledImports) ?: REVIEW_OFF) }
+        scope.launch { mobileSession.preferencesStore?.putValue(key, next?.let(::encodeSettledImports) ?: IMPORT_REVIEW_OFF) }
     }
     val current = settled?.takeIf { key != null }
     return ImportReview(
@@ -122,14 +122,25 @@ internal fun ImportApprovalCard(
     val scope = rememberCoroutineScope()
     val enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
     SectionCard("To approve", detail = "${review.waiting.size} imported, not in the register yet") {
-        TandemActionButton("Approve all", TandemActionButtonTone.PRIMARY, icon = Lucide.CircleCheck, enabled = enabled) {
-            review.approve(review.waiting)
+        SectionCardBody {
+            TandemActionButton(
+                "Approve all",
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                icon = Lucide.CircleCheck,
+                enabled = enabled,
+            ) {
+                review.approve(review.waiting)
+            }
         }
         waiting.forEach { item ->
             val id = item.recordId ?: return@forEach
             DividerLine()
             TransactionRow(item, state.privacyModeEnabled) { openTransaction(state, navigation, item, isLive = true) }
-            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            Row(
+                Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.medium),
+                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+            ) {
                 TandemActionButton("Approve", TandemActionButtonTone.NEUTRAL, Modifier.weight(1f), icon = Lucide.Check, enabled = enabled) {
                     review.approve(setOf(id))
                 }
@@ -146,5 +157,3 @@ internal fun ImportApprovalCard(
         }
     }
 }
-
-internal const val REVIEW_OFF = "off"

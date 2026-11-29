@@ -85,6 +85,7 @@ struct LeftToSpendProvider: AppIntentTimelineProvider {
 
 private struct LeftToSpendView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
     let entry: LeftToSpendEntry
 
     private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
@@ -141,7 +142,7 @@ private struct LeftToSpendView: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(category.amount)
                 .font(.title2.weight(.bold))
-                .foregroundStyle(category.overspent ? Color.red : Color.primary)
+                .foregroundStyle(category.overspent ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
             Text(category.overspent ? "\(category.name) · overspent" : category.name)
@@ -158,7 +159,7 @@ private struct LeftToSpendView: View {
             Spacer(minLength: 8)
             Text(category.text)
                 .fontWeight(.semibold)
-                .foregroundStyle(category.overspent ? Color.red : Color.primary)
+                .foregroundStyle(category.overspent ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                 .lineLimit(1)
         }
         .font(family == .accessoryRectangular ? .caption : .subheadline)

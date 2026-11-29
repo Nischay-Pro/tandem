@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -29,6 +30,7 @@ import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -61,8 +63,16 @@ internal fun PaymentFormatsSection(
             )
             DividerLine()
         }
-        TandemActionButton("Add a format", TandemActionButtonTone.NEUTRAL, icon = Lucide.Plus, enabled = !state.readOnlyMode) {
-            editing = CustomPaymentFormat(Uuid.random().toString(), "", "", "")
+        SectionCardBody {
+            TandemActionButton(
+                "Add a format",
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth(),
+                icon = Lucide.Plus,
+                enabled = !state.readOnlyMode,
+            ) {
+                editing = CustomPaymentFormat(Uuid.random().toString(), "", "", "")
+            }
         }
     }
     editing?.let { format ->

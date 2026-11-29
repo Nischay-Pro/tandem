@@ -17,6 +17,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.app.AppHeader
 import app.tandemforactual.ui.app.windowControlsPadding
+import app.tandemforactual.ui.core.format.MomentFormatTemplates
+import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.keyboard.TypingState
 import app.tandemforactual.ui.core.security.hidesContentInAppSwitcher
 import app.tandemforactual.ui.core.session.budget.budgetMutationsWaitingForConnection
@@ -27,6 +30,7 @@ import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.headerSyncCaption
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.resolveMainCloudStatus
+import app.tandemforactual.ui.core.ui.LocalMaskNames
 import app.tandemforactual.ui.core.ui.twoFingerDoubleTap
 import app.tandemforactual.ui.design.feedback.LocalNoticeClearance
 import app.tandemforactual.ui.design.feedback.NoticeClearance
@@ -51,12 +55,13 @@ internal class ShellChromeState(
 ) {
     val useRail get() = window.usesRail
 
-    fun syncCaption(): String? =
+    fun syncCaption(templates: MomentFormatTemplates = MomentFormatTemplates.ENGLISH): String? =
         headerSyncCaption(
             mainCloudStatus,
             ctx.mobileSession.pendingWrites.map { it.status },
             ctx.mobileSession.localSyncState?.lastSyncedAtEpochMs,
             headerClockMs.value,
+            formatMoment = { moment, now -> formatMomentAtEpochMilliseconds(moment, now, templates) },
         )
 }
 
@@ -85,7 +90,11 @@ internal fun ShellFrame(
     val tabletopFold by ctx.env.tabletopFold.collectAsState()
     val noticeClearance = remember { NoticeClearance() }
     val typing = remember { TypingState() }
-    CompositionLocalProvider(LocalTabletopFold provides tabletopFold, LocalNoticeClearance provides noticeClearance) {
+    CompositionLocalProvider(
+        LocalTabletopFold provides tabletopFold,
+        LocalNoticeClearance provides noticeClearance,
+        LocalMaskNames provides (state.privacyModeEnabled && state.privacyMaskNames),
+    ) {
         typing.TrackTyping {
             val toggleAmounts = { state.privacyModeEnabled = !state.privacyModeEnabled }
             Box(Modifier.fillMaxSize().twoFingerDoubleTap(state.hideAmountsGesture, toggleAmounts)) {
@@ -192,7 +201,7 @@ internal fun ShellHeader(
                     null
                 },
             addTransactionEnabled = !state.readOnlyMode,
-            syncCaption = chrome.syncCaption(),
+            syncCaption = chrome.syncCaption(syncMomentFormatTemplates()),
             onRefreshBudgets =
                 ctx.signInActions::refreshBudgets.takeIf { mobileSession.isAuthenticated && mobileSession.isServerReachable },
             refreshingBudgets = mobileSession.isLoadingBudgets,

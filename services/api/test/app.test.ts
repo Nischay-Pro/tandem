@@ -1,6 +1,8 @@
 import type { Access, BudgetAccess } from "../src/actual-access.js";
 import { buildApp } from "../src/app.js";
 import { type ExtensionStore, InMemoryExtensionStore } from "../src/store.js";
+import type { FastifyRequest } from "fastify";
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 
 const budget = "9f1c2a6e-budget";
@@ -53,9 +55,56 @@ describe("extension sync", () => {
     expect((await get(auth)).statusCode).toBe(200);
     const limited = await get(auth);
     expect(limited.statusCode).toBe(429);
-    expect(limited.json().error.code).toBe("rate_limited");
+    expect(limited.json()).toEqual({
+      error: {
+        code: "rate_limited",
+        message: "Too many requests. Try again in a minute.",
+      },
+    });
     expect((await get({ "x-actual-token": "other" })).statusCode).toBe(200);
     expect((await get()).statusCode).toBe(401);
+  });
+
+  it("hashes session tokens before storing rate-limit keys", async () => {
+    const secret = "actual-session-secret-token";
+    const expectedKey = `t:${createHash("sha256").update(secret).digest("hex")}`;
+    const server = await buildApp({
+      store: new InMemoryExtensionStore(),
+      access: { ...allow(), isKnown: (token) => token === secret },
+      actualServerUrl: "https://actual.example",
+      requestsPerMinute: 2,
+    });
+    expect(
+      (
+        await server.inject({
+          method: "GET",
+          url: "/extension/v1/budgets/b1/changes",
+          headers: { "x-actual-token": secret },
+        })
+      ).statusCode,
+    ).toBe(200);
+    const inspectRateLimit = server.createRateLimit();
+    const knownRate = await inspectRateLimit(
+      {
+        headers: { "x-actual-token": secret },
+        ip: "127.0.0.1",
+        routeOptions: {},
+      } as unknown as FastifyRequest,
+      { increment: false },
+    );
+    expect(knownRate.key).toBe(expectedKey);
+    expect(knownRate.key).not.toContain(secret);
+    expect(knownRate).toMatchObject({ isAllowed: false, remaining: 1 });
+
+    const emptyRate = await inspectRateLimit(
+      {
+        headers: { "x-actual-token": "" },
+        ip: "127.0.0.1",
+        routeOptions: {},
+      } as unknown as FastifyRequest,
+      { increment: false },
+    );
+    expect(emptyRate.key).toBe("ip:127.0.0.1");
   });
 
   it("limits unverified tokens by client address", async () => {
@@ -326,6 +375,76 @@ describe("extension sync", () => {
     });
     expect(failed.body).not.toContain("planning_records");
     expect(lines.join("")).toContain("planning_records");
+
+    class UpstreamFailureStore extends InMemoryExtensionStore {
+      override async changes(): Promise<never> {
+        throw Object.assign(new Error("upstream bad gateway"), {
+          statusCode: 502,
+        });
+      }
+    }
+    const upstream = await app(new UpstreamFailureStore());
+    const upstreamFailed = await upstream.inject({
+      url: `/extension/v1/budgets/${budget}/changes`,
+      headers: auth,
+    });
+    expect(upstreamFailed.statusCode).toBe(500);
+    expect(upstreamFailed.json()).toEqual({
+      error: {
+        code: "internal_error",
+        message: "Something went wrong on the server.",
+      },
+    });
+    expect(upstreamFailed.body).not.toContain("upstream bad gateway");
+  });
+
+  it("wraps 4xx Fastify errors in the standard error envelope", async () => {
+    const server = await app();
+    const malformedJson = await server.inject({
+      method: "PUT",
+      url: `/extension/v1/budgets/${budget}/records/r1`,
+      payload: "{bad",
+      headers: { ...auth, "content-type": "application/json" },
+    });
+    expect(malformedJson.statusCode).toBe(400);
+    expect(malformedJson.json()).toEqual({
+      error: {
+        code: "FST_ERR_CTP_INVALID_JSON_BODY",
+        message: expect.any(String),
+      },
+    });
+
+    const unsupportedMedia = await server.inject({
+      method: "PUT",
+      url: `/extension/v1/budgets/${budget}/records/r1`,
+      payload: "<record/>",
+      headers: { ...auth, "content-type": "application/xml" },
+    });
+    expect(unsupportedMedia.statusCode).toBe(415);
+    expect(unsupportedMedia.json()).toEqual({
+      error: {
+        code: "FST_ERR_CTP_INVALID_MEDIA_TYPE",
+        message: "Unsupported Media Type",
+      },
+    });
+
+    class UncodedClientErrorStore extends InMemoryExtensionStore {
+      override async changes(): Promise<never> {
+        throw Object.assign(new Error("Invalid cursor"), { statusCode: 400 });
+      }
+    }
+    const uncodedServer = await app(new UncodedClientErrorStore());
+    const uncoded = await uncodedServer.inject({
+      url: `/extension/v1/budgets/${budget}/changes`,
+      headers: auth,
+    });
+    expect(uncoded.statusCode).toBe(400);
+    expect(uncoded.json()).toEqual({
+      error: {
+        code: "bad_request",
+        message: "Invalid cursor",
+      },
+    });
   });
 
   it("rejects integers outside what storage can hold", async () => {
@@ -344,16 +463,24 @@ describe("extension sync", () => {
     ]) {
       const rejected = await put(body);
       expect(rejected.statusCode).toBe(400);
-      expect(rejected.json().code).toBe("FST_ERR_VALIDATION");
+      expect(rejected.json()).toEqual({
+        error: {
+          code: "FST_ERR_VALIDATION",
+          message: expect.any(String),
+        },
+      });
     }
-    expect(
-      (
-        await server.inject({
-          url: `/extension/v1/budgets/${budget}/changes?after=99999999999999999999`,
-          headers: auth,
-        })
-      ).statusCode,
-    ).toBe(400);
+    const invalidQuery = await server.inject({
+      url: `/extension/v1/budgets/${budget}/changes?after=99999999999999999999`,
+      headers: auth,
+    });
+    expect(invalidQuery.statusCode).toBe(400);
+    expect(invalidQuery.json()).toEqual({
+      error: {
+        code: "FST_ERR_VALIDATION",
+        message: expect.any(String),
+      },
+    });
   });
 
   it("publishes an OpenAPI description", async () => {

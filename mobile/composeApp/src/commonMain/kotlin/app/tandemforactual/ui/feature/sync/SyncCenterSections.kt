@@ -3,9 +3,11 @@
 package app.tandemforactual.ui.feature.sync
 
 import androidx.compose.runtime.Composable
+import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.regions.global.bank.BankProviders
 import app.tandemforactual.ui.core.format.bankFailureLabel
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.BudgetSyncOverview
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
@@ -21,6 +23,7 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.CloudCheck
 import com.composables.icons.lucide.CloudOff
+import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.GitMerge
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lock
@@ -37,6 +40,7 @@ internal fun SyncCenterBudgets(
 ) {
     val palette = tandemPalette
     val now = mobileSession.nowEpochMillis()
+    val momentTemplates = syncMomentFormatTemplates()
     SectionCard("Budgets", "${overview.size} on your Actual server") {
         overview.forEachIndexed { index, budget ->
             if (index > 0) DividerLine()
@@ -52,7 +56,7 @@ internal fun SyncCenterBudgets(
 
                     else -> {
                         listOfNotNull(
-                            "Synced ${formatMomentAtEpochMilliseconds(budget.lastSyncedAtEpochMs, now)}",
+                            "Synced ${formatMomentAtEpochMilliseconds(budget.lastSyncedAtEpochMs, now, momentTemplates)}",
                             budget.waiting.takeIf { it > 0 }?.let { "$it waiting" },
                             budget.needsReview.takeIf { it > 0 }?.let { "$it to review" },
                         ).joinToString(" · ")
@@ -91,12 +95,13 @@ internal fun SyncCenterBudgets(
 /** Each bank link's health: when it last synced and whether its last sync failed. */
 @Composable
 internal fun SyncCenterBankLinks(
+    links: List<LinkedAccount>,
     mobileSession: TandemMobileSession,
     onManage: () -> Unit,
 ) {
-    val links = mobileSession.banking.bankLinks
     val failing = links.count { it.failure != null }
     val now = mobileSession.nowEpochMillis()
+    val momentTemplates = syncMomentFormatTemplates()
     SectionCard(
         "Bank links",
         if (failing > 0) "$failing ${if (failing == 1) "link needs" else "links need"} attention" else "All linked accounts are healthy",
@@ -110,7 +115,7 @@ internal fun SyncCenterBankLinks(
                 listOfNotNull(
                     BankProviders.forSource(link.source).displayName,
                     link.failure?.let { "Failed: ${bankFailureLabel(it)}" }
-                        ?: link.lastSyncMillis?.let { "Synced ${formatMomentAtEpochMilliseconds(it, now)}" }
+                        ?: link.lastSyncMillis?.let { "Synced ${formatMomentAtEpochMilliseconds(it, now, momentTemplates)}" }
                         ?: "Not synced yet",
                 ).joinToString(" · "),
                 leading = RowLeading.Account(link.name, fallback = accountTypeIcon(link.name)),
@@ -168,6 +173,22 @@ internal fun SyncCenterServices(
                         },
                 ),
             onClick = onRecoveryKey.takeIf { status == PlanningSyncStatus.NEEDS_RECOVERY_KEY },
+        )
+    }
+}
+
+/** A fresh copy from Actual for when sync can't sort itself out; this device's copy is set aside as a backup first. */
+@Composable
+internal fun SyncCenterStartOver(
+    enabled: Boolean,
+    onReset: () -> Unit,
+) {
+    SectionCard("Start over", "If this device’s copy stays out of step with Actual") {
+        ListRow(
+            "Reset sync state",
+            "Downloads the budget again; this device’s copy is kept as a backup first",
+            leading = RowLeading.Icon(Lucide.Download),
+            onClick = onReset.takeIf { enabled },
         )
     }
 }

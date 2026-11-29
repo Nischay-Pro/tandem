@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.store.QuietHours
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.platform.appIconBadgeSupported
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -53,7 +54,7 @@ internal fun NotificationsScreen(
             onToggleNotificationPermission,
         )
         val askOnEnable: (Boolean) -> Unit = { on ->
-            if (on && notificationPermissionEnabled == false) onRequestNotificationPermission?.invoke()
+            if (on && notificationPermissionEnabled != true) onRequestNotificationPermission?.invoke()
         }
         SectionCard("Sync and safety") {
             ToggleRow("Sync reminders", "When background sync fails", state.syncReminders) {
@@ -164,6 +165,13 @@ private fun MoneyAlertsSection(
             state.uncategorizedAlerts = it
             askOnEnable(it)
         }
+        if (appIconBadgeSupported) {
+            DividerLine()
+            ToggleRow("Count on the app icon", "How many transactions need a category or approval", state.appIconBadge) {
+                state.appIconBadge = it
+                askOnEnable(it)
+            }
+        }
         DividerLine()
         ToggleRow(
             "Large transactions",
@@ -184,7 +192,11 @@ private fun MoneyAlertsSection(
             DividerLine()
             ToggleRow(
                 "Show details",
-                if (state.encryptedAlertDetails) "Names and amounts appear on the lock screen" else "Off: says only what happened",
+                if (state.encryptedAlertDetails) {
+                    "Alerts include names and amounts; your device controls lock-screen visibility"
+                } else {
+                    "Alerts hide names and amounts"
+                },
                 state.encryptedAlertDetails,
             ) { state.encryptedAlertDetails = it }
         }

@@ -1,5 +1,6 @@
 import AppIntents
 import ComposeApp
+import CoreSpotlight
 import Foundation
 import SwiftUI
 import UserNotifications
@@ -21,7 +22,7 @@ struct LogTransactionIntent: AppIntent {
     var account: AccountEntity
 
     @Parameter(title: "Payee")
-    var payee: String?
+    var payee: PayeeEntity?
 
     @Parameter(title: "Category")
     var category: CategoryEntity?
@@ -55,7 +56,7 @@ struct LogTransactionIntent: AppIntent {
         }
         let added = try await TandemAutomation.add(
             amount: text,
-            payee: payee,
+            payee: payee?.name,
             category: category?.id,
             account: account.id,
             date: date.map(AutomationDateText.make),
@@ -74,7 +75,86 @@ struct LogTransactionIntent: AppIntent {
     }
 }
 
+/// Moves money between two accounts in the open budget; Actual adds the matching transaction in the other account.
+struct TransferMoneyIntent: AppIntent {
+    static let title: LocalizedStringResource = "Transfer money"
+    static let description: IntentDescription? = IntentDescription(
+        "Moves money from one account to another in the open budget without opening Tandem. Turn on Allow automation apps to add transactions in Tandem’s settings first."
+    )
+
+    @Parameter(title: "Amount")
+    var amount: Double
+
+    @Parameter(title: "From account")
+    var fromAccount: AccountEntity
+
+    @Parameter(title: "To account")
+    var toAccount: AccountEntity
+
+    @Parameter(title: "Date")
+    var date: Date?
+
+    @Parameter(title: "Notes")
+    var notes: String?
+
+    @Parameter(title: "External ID", description: "Repeats with the same ID within 30 days add nothing.")
+    var externalId: String?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Transfer \(\.$amount) from \(\.$fromAccount) to \(\.$toAccount)") {
+            \.$date
+            \.$notes
+            \.$externalId
+        }
+    }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        guard let text = AutomationAmountText.make(amount, moneyIn: false) else {
+            throw TandemIntentError(message: "Enter an amount other than zero.")
+        }
+        let added = try await TandemAutomation.transfer(
+            amount: text,
+            fromAccount: fromAccount.id,
+            toAccount: toAccount.id,
+            date: date.map(AutomationDateText.make),
+            notes: notes,
+            externalId: externalId
+        )
+        if added.repeated {
+            return .result(value: added.transactionId, dialog: "Already added, so nothing new was added.")
+        }
+        TandemAutomationNotifications.shared.added(added)
+        if !added.sealed {
+            IosBackgroundSyncScheduler.shared.requestAfterAutomation()
+        }
+        return .result(value: added.transactionId, dialog: "\(added.summary)")
+    }
+}
+
 /// Reads a category's left to spend from this device's copy of the budget.
+/// Marks a transaction cleared, such as one Log transaction returned earlier in the same shortcut.
+struct MarkClearedIntent: AppIntent {
+    static let title: LocalizedStringResource = "Mark transaction cleared"
+    static let description: IntentDescription? = IntentDescription(
+        "Marks a transaction cleared, such as the result of Log transaction. Needs Allow automation apps to add transactions on."
+    )
+
+    @Parameter(title: "Transaction ID")
+    var transactionId: String
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Mark \(\.$transactionId) cleared")
+    }
+
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let id = transactionId.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !id.isEmpty else { throw TandemIntentError(message: "Give it the ID of a transaction.") }
+        let message = try await TandemAutomation.markCleared(transactionId: id)
+        IosBackgroundSyncScheduler.shared.requestAfterAutomation()
+        return .result(dialog: "\(message)")
+    }
+}
+
 struct LeftToSpendIntent: AppIntent {
     static let title: LocalizedStringResource = "Left to spend"
     static let description: IntentDescription? = IntentDescription(
@@ -96,6 +176,27 @@ struct LeftToSpendIntent: AppIntent {
             dialog: "\(left.sentence)",
             view: LeftToSpendSnippet(title: category.name, left: left)
         )
+    }
+}
+
+/// Reads an account's balance from this device's copy of the budget.
+struct AccountBalanceIntent: AppIntent {
+    static let title: LocalizedStringResource = "Account balance"
+    static let description: IntentDescription? = IntentDescription(
+        "Shows an account’s balance, including changes not yet synced. Turn on Allow automation apps to read balances in Tandem’s settings first."
+    )
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @Parameter(title: "Account")
+    var account: AccountEntity
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Balance of \(\.$account)")
+    }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<Double> & ProvidesDialog {
+        let balance = try await TandemAutomation.accountBalance(accountId: account.id, accountName: account.name)
+        return .result(value: Double(balance.value) ?? 0, dialog: "\(balance.sentence)")
     }
 }
 
@@ -156,6 +257,16 @@ struct AccountEntity: AppEntity {
     var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
 }
 
+struct PayeeEntity: AppEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Payee"
+    static let defaultQuery = PayeeQuery()
+
+    let id: String
+    let name: String
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+}
+
 struct CategoryEntity: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Category"
     static let defaultQuery = CategoryQuery()
@@ -181,6 +292,31 @@ struct AccountQuery: EntityStringQuery {
 
     func suggestedEntities() async throws -> [AccountEntity] {
         await TandemAutomation.records().accounts.map { AccountEntity(id: $0.id, name: $0.name) }
+    }
+}
+
+/// Offers the budget's payees; a typed name that matches none is kept as a new payee.
+struct PayeeQuery: EntityStringQuery {
+    func entities(for identifiers: [String]) async throws -> [PayeeEntity] {
+        let known = try await suggestedEntities()
+        return identifiers.map { id in known.first { $0.id == id } ?? PayeeEntity(id: id, name: id) }
+    }
+
+    func entities(matching string: String) async throws -> [PayeeEntity] {
+        PayeeMatches.make(string, known: try await suggestedEntities())
+    }
+
+    func suggestedEntities() async throws -> [PayeeEntity] {
+        await TandemAutomation.records().payees.map { PayeeEntity(id: $0.id, name: $0.name) }
+    }
+}
+
+enum PayeeMatches {
+    static func make(_ typed: String, known: [PayeeEntity]) -> [PayeeEntity] {
+        let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        let matches = known.filter { $0.name.localizedCaseInsensitiveContains(name) }
+        if name.isEmpty || matches.contains(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }) { return matches }
+        return matches + [PayeeEntity(id: name, name: name)]
     }
 }
 
@@ -284,11 +420,55 @@ enum TandemAutomation {
         }
     }
 
+    static func transfer(
+        amount: String,
+        fromAccount: String,
+        toAccount: String,
+        date: String?,
+        notes: String?,
+        externalId: String?
+    ) async throws -> IosAutomationAdded {
+        try await withCheckedThrowingContinuation { continuation in
+            IosAutomation.shared.transfer(
+                amount: amount,
+                fromAccount: fromAccount,
+                toAccount: toAccount,
+                date: date,
+                notes: notes,
+                externalId: externalId
+            ) { added, failure in
+                TandemAutomation.resume(continuation, with: added, failure)
+            }
+        }
+    }
+
+    static func markCleared(transactionId: String) async throws -> String {
+        try await withCheckedThrowingContinuation { continuation in
+            IosAutomation.shared.markCleared(transactionId: transactionId) { message, failure in
+                TandemAutomation.resume(continuation, with: message, failure)
+            }
+        }
+    }
+
+    static func accountBalance(accountId: String, accountName: String) async throws -> AutomationAccountBalance {
+        try await withCheckedThrowingContinuation { continuation in
+            IosAutomation.shared.accountBalance(accountId: accountId, accountName: accountName) { balance, failure in
+                TandemAutomation.resume(continuation, with: balance, failure)
+            }
+        }
+    }
+
     static func leftToSpend(categoryId: String, categoryName: String) async throws -> AutomationLeftToSpend {
         try await withCheckedThrowingContinuation { continuation in
             IosAutomation.shared.leftToSpend(categoryId: categoryId, categoryName: categoryName) { left, failure in
                 TandemAutomation.resume(continuation, with: left, failure)
             }
+        }
+    }
+
+    static func spotlightRecords() async -> AutomationRecords {
+        await withCheckedContinuation { continuation in
+            IosAutomation.shared.spotlightRecords { continuation.resume(returning: $0) }
         }
     }
 
@@ -394,3 +574,30 @@ struct AutomationUndoInfo: Equatable {
         return AutomationUndoInfo(budgetId: budgetId, transactionId: transactionId)
     }
 }
+
+/// Keeps Spotlight's copy of the open budget's account, category and payee names in step with what Shortcuts may read, so
+/// searching a category offers its left to spend. An encrypted budget's names are never indexed.
+enum SpotlightEntities {
+    static func refresh() {
+        guard #available(iOS 18, *) else { return }
+        Task {
+            let records = await TandemAutomation.spotlightRecords()
+            let index = CSSearchableIndex.default()
+            try? await index.deleteAppEntities(ofType: AccountEntity.self)
+            try? await index.deleteAppEntities(ofType: CategoryEntity.self)
+            try? await index.deleteAppEntities(ofType: PayeeEntity.self)
+            try? await index.indexAppEntities(records.accounts.map { AccountEntity(id: $0.id, name: $0.name) })
+            try? await index.indexAppEntities(records.categories.map { CategoryEntity(id: $0.id, name: $0.name) })
+            try? await index.indexAppEntities(records.payees.map { PayeeEntity(id: $0.id, name: $0.name) })
+        }
+    }
+}
+
+@available(iOS 18, *)
+extension AccountEntity: IndexedEntity {}
+
+@available(iOS 18, *)
+extension CategoryEntity: IndexedEntity {}
+
+@available(iOS 18, *)
+extension PayeeEntity: IndexedEntity {}

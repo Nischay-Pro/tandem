@@ -312,7 +312,15 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
         clearCachedBudgetPresentation()
     }
     store.putValue(BUDGET_CACHE_OWNER_KEY, owner)
+    clearSignInFailures()
     return true
+}
+
+/** A sign-in that worked answers every earlier "sign in again", so those go until a sync says otherwise. */
+internal fun TandemMobileSession.clearSignInFailures() {
+    if (syncRecovery == SyncRecovery.SIGN_IN) syncPresentation = syncPresentation.copy(error = null, errorCode = null, errorStatus = null)
+    credentialStorageError = null
+    planning.signedInAgain()
 }
 
 internal suspend fun TandemMobileSession.restorePreviousSessionAfterSignIn(previousSession: String?) {

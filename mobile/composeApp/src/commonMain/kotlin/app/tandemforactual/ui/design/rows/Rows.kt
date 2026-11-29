@@ -113,8 +113,10 @@ internal sealed interface RowLeading {
 
     data object None : RowLeading
 
+    /** A symbol on the row's tile; with [tint], the symbol takes that colour on a soft wash of it. */
     data class Icon(
         val imageVector: ImageVector?,
+        val tint: Color? = null,
     ) : RowLeading
 
     data class Merchant(
@@ -132,7 +134,7 @@ internal sealed interface RowLeading {
         val fallback: ImageVector? = null,
     ) : RowLeading
 
-    /** The account's bank or brokerage logo when one is known, otherwise [fallback]. */
+    /** The account's photo or picked icon, else its bank or brokerage logo when one is known, otherwise [fallback]. */
     data class Account(
         val name: String?,
         val fallback: ImageVector? = null,
@@ -150,6 +152,16 @@ internal fun SectionCard(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     SectionCardLayout(title, detail, action, null, onClick, animateDetail, null, actionContent, content)
+}
+
+/** Fields, messages and buttons inside a [SectionCard], inset like its title; rows go straight in the card instead. */
+@Composable
+internal fun SectionCardBody(content: @Composable ColumnScope.() -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().padding(TandemSpacing.large),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+        content = content,
+    )
 }
 
 private data class SectionCollapse(

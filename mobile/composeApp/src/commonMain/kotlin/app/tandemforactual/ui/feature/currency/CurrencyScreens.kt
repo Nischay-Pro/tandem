@@ -224,7 +224,7 @@ private fun AccountCurrenciesSection(
                 account.name,
                 account.balanceMinor?.let { state.formatAccountMoney(it, code) },
                 code ?: "$budgetCurrency · Budget",
-                leading = RowLeading.Icon(accountTypeIcon(account.name, account.kind)),
+                leading = RowLeading.Account(account.name, fallback = accountTypeIcon(account.name, account.kind)),
                 options = ListRowOptions(dense = true, trailingColor = if (code == null) palette.muted else palette.text),
                 onClick = { onPick(account) }.takeIf { !state.readOnlyMode },
             )

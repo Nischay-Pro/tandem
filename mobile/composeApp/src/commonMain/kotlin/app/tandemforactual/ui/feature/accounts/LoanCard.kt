@@ -24,6 +24,7 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
 
 /** How much sooner a loan is cleared and how much interest is saved when [faster] pays more each month than [base]. */
@@ -62,7 +63,7 @@ internal fun LoanCard(
     }
     SectionCard("Loan", detail = "From its APR and monthly payment") {
         if (base == null) {
-            BodyText("The monthly payment doesn’t cover the interest, so this loan wouldn’t be paid off.")
+            SectionCardBody { BodyText("The monthly payment doesn’t cover the interest, so this loan wouldn’t be paid off.") }
             return@SectionCard
         }
         val today = platformTodayIsoDate()
@@ -73,9 +74,11 @@ internal fun LoanCard(
             options = ListRowOptions(showChevron = false),
         )
         if (!state.readOnlyMode) ListRow("Record a payment", "Principal, interest and escrow", onClick = { paying = true })
-        MoneyAmountInput("Extra each month", extraText, state.formatCurrency(0), { extraText = it })
-        faster?.let { extraPaymentSavings(base, it) }?.let { (months, interest) ->
-            BodyText("Paid off $months months sooner, saving ${money(interest)} in interest.")
+        SectionCardBody {
+            MoneyAmountInput("Extra each month", extraText, state.formatCurrency(0), { extraText = it })
+            faster?.let { extraPaymentSavings(base, it) }?.let { (months, interest) ->
+                BodyText("Paid off $months months sooner, saving ${money(interest)} in interest.")
+            }
         }
         (faster ?: base).take(SCHEDULE_SHOWN).forEach { row ->
             DividerLine()

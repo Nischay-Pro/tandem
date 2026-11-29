@@ -72,7 +72,9 @@ class BudgetWidgetSummaryTest {
                 assertNull(budgetWidgetSummary(repository, open, "2027-01-01")!!.readyToAssignMinor)
                 assertEquals(
                     """{"version":1,"month":"2026-11","state":"ready","budgetName":"Home","readyToAssign":"1500",""" +
-                        """"readyToAssignNegative":false,"readyLabel":"Saved this month","spent":"3500","categories":[]}""",
+                        """"readyToAssignNegative":false,"readyLabel":"Saved this month","spent":"3500","categories":[]""" +
+                        ""","netWorth":{"total":"0","negative":false,"assets":"0","debts":"0"}""" +
+                        ""","bills":[],"spending":{"spent":"3500","compared":"Spent this month","top":[]},"accounts":[]}""",
                     widgetSnapshotJson(repository, open, "2026-11-30") { minor, _ -> "$minor" },
                 )
             } finally {

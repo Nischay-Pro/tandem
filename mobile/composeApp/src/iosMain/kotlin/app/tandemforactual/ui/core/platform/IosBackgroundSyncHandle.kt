@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.platform
 import app.tandemforactual.api.client.DirectBudgetSyncRemote
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.api.client.claimDueBankSync
 import app.tandemforactual.api.client.runBudgetBankSync
 import app.tandemforactual.data.database.TandemDatabase
@@ -18,6 +19,7 @@ import app.tandemforactual.data.store.largeTransactionAlert
 import app.tandemforactual.data.store.overspendingAlert
 import app.tandemforactual.data.store.overspendingForBudget
 import app.tandemforactual.data.store.readBudgetDisplaySettings
+import app.tandemforactual.data.store.uncategorizedAlert
 import app.tandemforactual.data.store.upcomingBillsAlert
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformMinuteOfDay
@@ -90,7 +92,7 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
     var rejectedAlertsEnabled = false
     var overspendingAlertsEnabled = false
     return try {
-        val preferences = AppPreferencesStore(database).read()
+        val preferences = AppPreferencesStore(database).read().also(TrustedCertificates::restoreFrom)
         if (preferences["backgroundSyncEnabled"] != "true" && !afterAutomation) {
             return IosBackgroundSyncAlerts(taskSucceeded = true)
         }
@@ -204,6 +206,7 @@ private suspend fun postSyncAlerts(
     val format = { minor: Long -> formatCurrency(minor, settings) }
     val store = AppPreferencesStore(database)
     val post = { alert: LocalAlert -> postIosLocalAlert(policy.forBudget(alert, choices.encrypted)) }
+    updateIosAppIconBadge()
     if (policy.allows(AlertKind.UPCOMING_BILLS, minute)) {
         upcomingBillsAlert(repository, store, budgetId, today, policy, format)?.let(post)
     }
@@ -214,6 +217,7 @@ private suspend fun postSyncAlerts(
     if (policy.allows(AlertKind.LARGE_TRANSACTION, minute)) {
         largeTransactionAlert(repository, store, budgetId, today, policy, format)?.let(post)
     }
+    uncategorizedAlert(repository, store, budgetId, today, policy, minute, format)?.let(post)
     return if (policy.quietHours?.contains(minute) == true) {
         IosBackgroundSyncAlerts(taskSucceeded = true)
     } else {

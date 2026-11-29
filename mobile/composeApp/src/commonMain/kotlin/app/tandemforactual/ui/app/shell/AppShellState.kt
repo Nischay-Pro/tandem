@@ -33,7 +33,6 @@ internal class AppShellState(
     nextRouteEntryIdState: MutableState<Long>,
     savedTabBackStacksState: MutableState<String>,
     showDiscardTransactionDialogState: MutableState<Boolean>,
-    nowEpochMillis: () -> Long,
 ) {
     var accessibilitySettingsRevision by mutableStateOf(0)
     var nextRouteEntryId by nextRouteEntryIdState
@@ -78,7 +77,7 @@ internal class AppShellState(
     var liveUncategorized by mutableStateOf(emptyList<TransactionItem>())
     var liveBudgetMonth by mutableStateOf<LiveBudgetMonthSummary?>(null)
 
-    val appLockState = AppLockState(nowEpochMillis)
+    val appLockState = AppLockState()
     val routeScrollStates = mutableMapOf<String, ScrollState>()
     val routeLazyListStates = mutableMapOf<String, LazyListState>()
     val reportsDataCache = ReportsDataCache()
@@ -93,12 +92,12 @@ internal class BudgetScopedShellState {
 }
 
 @Composable
-internal fun rememberAppShellState(nowEpochMillis: () -> Long): AppShellState {
+internal fun rememberAppShellState(): AppShellState {
     val showDiscardTransactionDialog = rememberSaveable { mutableStateOf(false) }
     val nextRouteEntryId = rememberSaveable { mutableStateOf(2L) }
     val backStack = rememberSaveable(saver = appRouteStackSaver) { mutableStateListOf(AppRouteEntry(AppRoute.STARTUP, 1)) }
     val savedTabBackStacks = rememberSaveable { mutableStateOf("") }
     return remember {
-        AppShellState(backStack, nextRouteEntryId, savedTabBackStacks, showDiscardTransactionDialog, nowEpochMillis)
+        AppShellState(backStack, nextRouteEntryId, savedTabBackStacks, showDiscardTransactionDialog)
     }
 }

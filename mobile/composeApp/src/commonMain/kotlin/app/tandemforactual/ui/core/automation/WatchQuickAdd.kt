@@ -57,7 +57,16 @@ suspend fun addWatchQuickAdd(
             } else {
                 addAutomatedTransaction(database, budgetId, input, WATCH_SOURCE, todayIso, nowEpochMs)
             }
-        WatchQuickAddReply(entry.id, added = true, message = if (added.repeated) "Already added." else added.summary)
+        WatchQuickAddReply(
+            entry.id,
+            added = true,
+            message =
+                if (added.repeated) {
+                    "Already added."
+                } else {
+                    added.notificationSummary(hideAmounts = preferences["privacyModeEnabled"] == "true")
+                },
+        )
     } catch (error: AutomationException) {
         WatchQuickAddReply(entry.id, added = false, message = error.message.orEmpty())
     }

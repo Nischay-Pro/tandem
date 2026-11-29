@@ -44,8 +44,11 @@ import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.routeContentStateKey
 import app.tandemforactual.ui.core.state.shouldRenderStandaloneRouteHeader
 import app.tandemforactual.ui.core.ui.accountIconFor
+import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
 import app.tandemforactual.ui.design.rows.LocalRowLogos
 import app.tandemforactual.ui.design.rows.RowLogos
+import app.tandemforactual.ui.design.rows.accountPhotoKey
+import app.tandemforactual.ui.design.rows.decodeAccountPhoto
 import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -148,7 +151,7 @@ private fun ShellRouteContent(
     val env = ctx.env
     val visibleRoute = visibleEntry.route
     val matcher = ctx.shell.merchantIconMatcher
-    val bankLinks = ctx.mobileSession.banking.bankLinks
+    val bankLinks = ctx.mobileSession.banking.linkedAccountsForBudget(ctx.state.selectedBudgetId)
     val bankIds = remember(bankLinks) { bankLinks.mapNotNull { link -> link.bankId?.let { link.name to it } }.toMap() }
     val downloadBankIcons = ctx.state.bankIconsEnabled
     val pickedIcons = ctx.mobileSession.planning.accountIcons
@@ -157,14 +160,32 @@ private fun ShellRouteContent(
         remember(pickedIcons, liveAccounts) {
             liveAccounts.mapNotNull { account -> accountIconFor(pickedIcons[account.id])?.let { account.name to it } }.toMap()
         }
+    val iconArtworksByName =
+        remember(pickedIcons, liveAccounts) {
+            liveAccounts.mapNotNull { account -> thesvgIconResourceForChoice(pickedIcons[account.id])?.let { account.name to it } }.toMap()
+        }
+    val photos = ctx.state.accountPhotos
+    val budgetId = ctx.state.selectedBudgetId
+    val photosByName =
+        remember(photos, liveAccounts, budgetId) {
+            liveAccounts
+                .mapNotNull { account ->
+                    photos[accountPhotoKey(budgetId, account.id)]?.let(::decodeAccountPhoto)?.let {
+                        account.name to
+                            it
+                    }
+                }.toMap()
+        }
     val logos =
-        remember(matcher, bankIds, downloadBankIcons, iconsByName) {
+        remember(matcher, bankIds, downloadBankIcons, iconsByName, iconArtworksByName, photosByName) {
             RowLogos(
                 payee = { matcher?.iconFor(it) },
                 account = { matcher?.accountIconFor(it) },
                 bankIcon = { name -> rememberBankIcon(bankIds[name], downloadBankIcons) },
                 bySlug = { matcher?.iconForSlug(it) },
                 chosenIcon = { iconsByName[it] },
+                chosenArtwork = { iconArtworksByName[it] },
+                photo = { photosByName[it] },
             )
         }
     CompositionLocalProvider(

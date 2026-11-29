@@ -45,6 +45,15 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import kotlinx.coroutines.flow.first
 
+/** Filters picker choices without treating accidental outer spaces as part of a name. */
+internal fun filterSelectorItems(
+    values: List<SelectorItem>,
+    query: String,
+): List<SelectorItem> {
+    val needle = query.trim()
+    return if (needle.isEmpty()) values else values.filter { it.label.contains(needle, ignoreCase = true) }
+}
+
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
 internal fun SelectorScreen(
@@ -61,7 +70,7 @@ internal fun SelectorScreen(
     var query by remember { mutableStateOf("") }
     val filteredContent =
         remember(values, groups, query) {
-            val filtered = values.filter { it.label.contains(query, ignoreCase = true) }
+            val filtered = filterSelectorItems(values, query)
             val filteredIds = filtered.mapTo(mutableSetOf(), SelectorItem::id)
             val groupedItems =
                 groups.mapNotNull { group ->
@@ -93,7 +102,7 @@ internal fun SelectorScreen(
             items(ungroupedItems, key = { "choice-${it.id}" }) { item ->
                 ChoiceRow(
                     item.label,
-                    selected = selected.isNotBlank() && selected == if (live) item.id else item.label,
+                    selected = selected == if (live) item.id else item.label,
                     onClick = { onSelect(item) },
                 )
             }
@@ -112,7 +121,7 @@ internal fun SelectorScreen(
                 items(groupItems, key = { "${group.title}-${it.id}" }) { item ->
                     ChoiceRow(
                         item.label,
-                        selected = selected.isNotBlank() && selected == if (live) item.id else item.label,
+                        selected = selected == if (live) item.id else item.label,
                         onClick = { onSelect(item) },
                     )
                 }
@@ -171,8 +180,12 @@ internal fun TransactionAccountPickerDialog(
         } else {
             listOf("Checking", "Savings", "Credit card", "Cash").map { SelectorItem(it, it) }
         }
-    val filtered = values.filter { it.label.contains(query, ignoreCase = true) }
-    TandemChoiceDialog(visible, onDismiss) {
+    val filtered = filterSelectorItems(values, query)
+    val dismiss = {
+        query = ""
+        onDismiss()
+    }
+    TandemChoiceDialog(visible, dismiss) {
         SheetCard(
             scrollBody = false,
             modifier = Modifier.heightIn(max = 640.dp),
@@ -181,7 +194,7 @@ internal fun TransactionAccountPickerDialog(
                 TandemModalHeader(
                     title = "Choose account",
                     titleSize = TandemTypography.cardTitle,
-                    onClose = onDismiss,
+                    onClose = dismiss,
                 )
             },
         ) {
@@ -205,7 +218,10 @@ internal fun TransactionAccountPickerDialog(
                                 ChoiceRow(
                                     item.label,
                                     selected = if (live) selectedId == item.id else selectedName == item.label,
-                                    onClick = { onSelect(item) },
+                                    onClick = {
+                                        query = ""
+                                        onSelect(item)
+                                    },
                                 )
                             }
                         }

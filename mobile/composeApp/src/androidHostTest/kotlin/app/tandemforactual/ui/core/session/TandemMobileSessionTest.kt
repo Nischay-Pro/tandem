@@ -64,12 +64,15 @@ import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
 import app.tandemforactual.ui.core.session.budget.setBudgetMonthNote
 import app.tandemforactual.ui.core.session.budget.statementLedger
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
+import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.session.transactions.undoTransactionDeletes
+import app.tandemforactual.ui.core.session.transactions.updateSplit
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
+import app.tandemforactual.ui.core.state.SplitEditLine
 import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.feature.sync.canOfferUncertainWriteRecoveryActions
 import app.tandemforactual.ui.feature.sync.isBudgetMutationReviewable
@@ -261,6 +264,103 @@ class TandemMobileSessionTest {
                 val queued = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
                 assertEquals(-150_000L, queued.optimisticAmountMinor)
                 assertTrue(""""category":null""" in queued.patchJson)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun queuedSplitCreateCanBeEditedWithoutDroppingItsLines() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                repository.applyFullSnapshot(
+                    budgetId = "budget-1",
+                    generation = "generation-1",
+                    cursor = "cursor-1",
+                    expectedCheckpoint = null,
+                    records =
+                        listOf(
+                            RemoteBudgetRecord(
+                                budgetId = "budget-1",
+                                recordType = "account",
+                                recordId = "checking",
+                                revision = "checking-revision-1",
+                                bodyJson = """{"id":"checking","name":"Checking","offbudget":false}""",
+                                generation = "generation-1",
+                            ),
+                            RemoteBudgetRecord(
+                                budgetId = "budget-1",
+                                recordType = "category",
+                                recordId = "food",
+                                revision = "food-revision-1",
+                                bodyJson = """{"id":"food","name":"Food"}""",
+                                generation = "generation-1",
+                            ),
+                            RemoteBudgetRecord(
+                                budgetId = "budget-1",
+                                recordType = "category",
+                                recordId = "home",
+                                revision = "home-revision-1",
+                                bodyJson = """{"id":"home","name":"Home"}""",
+                                generation = "generation-1",
+                            ),
+                        ),
+                )
+                preferences.putValue("internal:budget-cache-owner-v1", cacheOwner("http://127.0.0.1:1", "principal-old"))
+                val session =
+                    TandemMobileSession(
+                        TandemApiClient(allowInsecurePrivateNetwork = true),
+                        database,
+                        { 1_000L },
+                        currentDateIso = { "2026-11-12" },
+                    )
+                session.loadLocalRecords("budget-1")
+
+                assertTrue(
+                    session.transactions.createTransaction(
+                        budgetId = "budget-1",
+                        accountId = "checking",
+                        payeeId = null,
+                        categoryId = null,
+                        amountText = "-10.00",
+                        dateText = "2026-11-12",
+                        notes = "before",
+                        encryptionPassword = null,
+                        splitLines = listOf(-600L to "food", -400L to "home"),
+                    ),
+                    session.transactionWriteMessage,
+                )
+                val queuedCreate = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
+
+                assertTrue(
+                    session.transactions.updateSplit(
+                        "budget-1",
+                        SplitEdit(
+                            parentId = queuedCreate.recordId,
+                            lines = listOf(SplitEditLine(null, -700L, "food"), SplitEditLine(null, -300L, "home")),
+                            amountMinor = -1_000L,
+                            notes = "after",
+                            payeeId = null,
+                        ),
+                    ),
+                    session.transactionWriteMessage,
+                )
+
+                val updated = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
+                val body = Json.parseToJsonElement(updated.patchJson).jsonObject
+                val lines = body.getValue("subtransactions") as kotlinx.serialization.json.JsonArray
+                val amounts =
+                    lines.map { line ->
+                        val amount = line.jsonObject.getValue("amount")
+                        amount.jsonPrimitive.content
+                    }
+                assertEquals(queuedCreate.operationId, updated.operationId)
+                assertEquals("CREATE", updated.action)
+                assertEquals(listOf("-700", "-300"), amounts)
+                assertEquals("after", body.getValue("notes").jsonPrimitive.content)
             } finally {
                 database.close()
             }
@@ -1331,6 +1431,25 @@ class TandemMobileSessionTest {
         }
 
     @Test
+    fun localDatabaseFailureDuringSyncDoesNotReportActualAsUnreachable() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val session = TandemMobileSession(TandemApiClient(), database, { 20L })
+                session.markServerReachable(true)
+                database.close()
+
+                assertNull(session.synchronize("budget-1", null, false, null, false, false))
+
+                assertTrue(session.isServerReachable)
+                assertEquals("Tandem couldn’t sync this budget. Your saved copy is still available.", session.syncError)
+                assertEquals("sync-request-failed", session.syncPresentation.errorCode)
+            } finally {
+                runCatching { database.close() }
+            }
+        }
+
+    @Test
     fun restoresBudgetMutationOrderFromMetadataInsteadOfDeviceClock() =
         runBlocking {
             val firstMove =
@@ -2030,6 +2149,30 @@ class TandemMobileSessionTest {
         }
 
     @Test
+    fun signingInAgainClearsTheEarlierSignInFailureButNotOtherSyncErrors() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val apiClient = TandemApiClient()
+                val session = TandemMobileSession(apiClient, database, { 1_000L })
+                val device = apiClient.restoreStoredSession(storedSession("https://budget.example.test", "principal-1"))
+                session.syncPresentation = SyncPresentationState().failed("Sign in again.", "sign_in_expired", 401)
+                session.credentialStorageError = "Your saved sign-in is no longer active. Sign in again."
+
+                assertTrue(session.acceptAuthenticatedIdentity(device, null))
+
+                assertNull(session.syncError)
+                assertEquals(SyncRecovery.RETRY, session.syncRecovery)
+                assertNull(session.credentialStorageError)
+                session.syncPresentation = SyncPresentationState().failed("Actual is unreachable.", "network-error")
+                session.clearSignInFailures()
+                assertEquals("Actual is unreachable.", session.syncError)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun changingIdentityWithoutUnresolvedWritesClearsThePreviousCacheBeforeAdopting() =
         runBlocking {
             val database = newDatabase()
@@ -2136,6 +2279,55 @@ class TandemMobileSessionTest {
                 assertTrue(session.transactionRecords.isEmpty())
                 assertNotNull(repository.findRecord("budget-1", "transaction", "txn-1"))
                 Unit
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun splitEditsAreBlockedWhenAuthenticatedIdentityDoesNotOwnTheCache() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(
+                    repository,
+                    preferences,
+                    withPendingWrite = false,
+                    transactionBodyJson =
+                        """{"id":"txn-1","amount":-1000,"account":"checking","isParent":true,"subtransactions":[{"id":"child-1","amount":-500,"category":"food"},{"id":"child-2","amount":-500,"category":"home"}]}""",
+                )
+                val apiClient = TandemApiClient()
+                val session = TandemMobileSession(apiClient, database, { 1_000L })
+                val restoredDevice = apiClient.restoreStoredSession(storedSession("https://old.example.test", "principal-old"))
+                session.acceptAuthenticatedIdentity(restoredDevice, null)
+                preferences.putValue(
+                    "internal:budget-cache-owner-v1",
+                    cacheOwner("https://new.example.test", "principal-new"),
+                )
+
+                assertFalse(
+                    session.transactions.updateSplit(
+                        "budget-1",
+                        SplitEdit(
+                            parentId = "txn-1",
+                            lines =
+                                listOf(
+                                    SplitEditLine("child-1", -500L, "food"),
+                                    SplitEditLine("child-2", -500L, "home"),
+                                ),
+                            amountMinor = -1_000L,
+                            notes = "",
+                            payeeId = null,
+                        ),
+                    ),
+                )
+                assertEquals(
+                    "Sign in to the server and account that own this budget before editing a transaction.",
+                    session.transactionWriteMessage,
+                )
+                assertTrue(repository.readPendingWrites("budget-1").isEmpty())
             } finally {
                 database.close()
             }
@@ -2273,6 +2465,7 @@ class TandemMobileSessionTest {
         preferences: AppPreferencesStore,
         withPendingWrite: Boolean,
         saveOwner: Boolean = true,
+        transactionBodyJson: String = """{"id":"txn-1","amount":1000,"account":"checking"}""",
     ) {
         repository.applyFullSnapshot(
             budgetId = "budget-1",
@@ -2286,7 +2479,7 @@ class TandemMobileSessionTest {
                         recordType = "transaction",
                         recordId = "txn-1",
                         revision = "revision-1",
-                        bodyJson = """{"id":"txn-1","amount":1000,"account":"checking"}""",
+                        bodyJson = transactionBodyJson,
                         generation = "generation-1",
                     ),
                 ),

@@ -57,6 +57,7 @@ internal fun AccountsScreen(
     val scope = rememberCoroutineScope()
     val addAccountSheet = rememberAddAccountSheetState()
     var accountSearchQuery by rememberSaveable(state.selectedBudgetId) { mutableStateOf("") }
+    val accountSearchIsVisible = state.accountsSearchExpanded && !closedOnly
     LaunchedEffect(state.accountsSearchExpanded) {
         if (!state.accountsSearchExpanded) accountSearchQuery = ""
     }
@@ -81,6 +82,8 @@ internal fun AccountsScreen(
     val model = rememberAccountListModel(state, mobileSession, isLiveBudget, orderedLiveAccounts)
     val closedAccountCount = model.groups.filter { it.name == CLOSED_ACCOUNT_GROUP }.sumOf { it.accounts.size }
     val visibleGroups = visibleAccountGroups(state, mobileSession, model, closedOnly, selectedAccountFilter, accountSearchQuery)
+    val hasFilter = accountFilterIsActive(accountSearchQuery, selectedAccountFilter)
+    val showFilterEmptyState = shouldShowAccountFilterEmptyState(visibleGroups.size, closedAccountCount, hasFilter)
 
     PageLazyColumn(
         verticalSpacing = TandemSpacing.small,
@@ -91,15 +94,7 @@ internal fun AccountsScreen(
             item(key = "account-action-message") { budgetActionFeedbackMessage(mobileSession) }
         }
         if (!closedOnly) pendingStatementItem(state)
-        if (state.accountsSearchExpanded && !closedOnly) {
-            item(key = "account-search-field") {
-                AccountSearchField(
-                    value = accountSearchQuery,
-                    onValueChange = { accountSearchQuery = it },
-                    onClear = { accountSearchQuery = "" },
-                )
-            }
-        }
+        accountSearchFieldItem(accountSearchIsVisible, accountSearchQuery) { accountSearchQuery = it }
         if (!closedOnly) {
             netWorthItem(state, navigation, mobileSession, orderedLiveAccounts)
             item(key = "account-type-filters") {
@@ -110,7 +105,7 @@ internal fun AccountsScreen(
             closedAccountsEmptyItem()
         } else if (model.groups.isEmpty()) {
             accountsEmptyItem(isLiveBudget, navigation)
-        } else if (visibleGroups.isEmpty() && closedAccountCount == 0) {
+        } else if (showFilterEmptyState) {
             accountsFilterEmptyItem()
         } else {
             accountGroupItems(visibleGroups, closedOnly, reorder, state, navigation, mobileSession, merchantIconMatcher, detailInPane)
@@ -123,6 +118,21 @@ internal fun AccountsScreen(
         }
     }
     AddAccountSheet(addAccountSheet, state, mobileSession)
+}
+
+private fun LazyListScope.accountSearchFieldItem(
+    visible: Boolean,
+    query: String,
+    onQueryChange: (String) -> Unit,
+) {
+    if (!visible) return
+    item(key = "account-search-field") {
+        AccountSearchField(
+            value = query,
+            onValueChange = onQueryChange,
+            onClear = { onQueryChange("") },
+        )
+    }
 }
 
 @Composable
@@ -260,7 +270,7 @@ private fun LazyListScope.accountGroupItems(
         val movableAccountIds = group.accounts.map(AccountListItemUi::id)
         group.accounts.forEach { account ->
             item(key = "account:${account.id}") {
-                val link = mobileSession.banking.bankLinks.firstOrNull { it.id == account.id }
+                val link = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId).firstOrNull { it.id == account.id }
                 AccountListCard(
                     account = account,
                     movableAccountIds = movableAccountIds,

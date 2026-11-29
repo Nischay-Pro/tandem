@@ -14,6 +14,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
@@ -21,7 +22,7 @@ import kotlinx.serialization.json.jsonObject
 class TransactionSplitEditTest {
     private val parentJson =
         """{"id":"tandem:p","amount":-5000,"payee":"store","notes":"weekly","isParent":true,"subtransactions":[""" +
-            """{"id":"c1","amount":-3000,"category":"food"},{"id":"c2","amount":-2000,"category":"home"}]}"""
+            """{"id":"c1","amount":-3000,"category":"food","notes":"line memo"},{"id":"c2","amount":-2000,"category":"home"}]}"""
 
     private fun record(
         id: String,
@@ -68,6 +69,16 @@ class TransactionSplitEditTest {
         assertEquals(fromChild, findSplit(records, "tandem:p", names::get, format))
         assertNull(findSplit(records, "plain", names::get, format))
         assertNull(findSplit(listOf(record("tandem:p", """{"subtransactions":[]}""", parent = true)), "tandem:p", names::get, format))
+
+        val queuedCreate =
+            record("tandem:p", parentJson, parent = false).copy(
+                remoteJson = null,
+                remoteRevision = null,
+                localJson = parentJson,
+            )
+        val fromQueuedCreate = findSplit(listOf(queuedCreate), "tandem:p", names::get, format)!!
+        assertEquals("tandem:p", fromQueuedCreate.parent.recordId)
+        assertEquals(fromChild.lines, fromQueuedCreate.lines)
     }
 
     @Test
@@ -121,6 +132,9 @@ class TransactionSplitEditTest {
         val patch = splitEditPatch(base, SplitEdit("tandem:p", lines, -5500, "weekly", "store"))
         assertEquals(setOf("subtransactions", "amount"), patch.keys)
         assertEquals(JsonPrimitive(-5500), patch["amount"])
+        val patchedLines = patch["subtransactions"] as JsonArray
+        assertEquals(JsonPrimitive("line memo"), patchedLines[0].jsonObject["notes"])
+        assertNull(patchedLines[1].jsonObject["notes"])
 
         val unsplit = splitEditPatch(base, SplitEdit("tandem:p", emptyList(), -5000, " ", "other", unsplitCategoryId = "food"))
         assertEquals(setOf("subtransactions", "notes", "payee", "category"), unsplit.keys)

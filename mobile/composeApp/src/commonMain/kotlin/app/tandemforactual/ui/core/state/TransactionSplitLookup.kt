@@ -27,7 +27,7 @@ internal fun findSplit(
     fun parts(record: BudgetRecordEntity): List<JsonObject> =
         (record.recordBody()?.get("subtransactions") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
     val parent =
-        records.firstOrNull { it.recordId == recordId && it.isParent }
+        records.firstOrNull { it.recordId == recordId && (it.isParent || it.localJson.hasSplitLines()) }
             ?: records.firstOrNull { record -> record.isParent && parts(record).any { it.id() == recordId } }
             ?: return null
     val spending = (parent.amountMinor ?: 0L) < 0

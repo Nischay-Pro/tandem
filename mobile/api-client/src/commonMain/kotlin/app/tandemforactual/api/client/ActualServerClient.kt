@@ -27,6 +27,7 @@ import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.hostWithPortIfSpecified
 import io.ktor.http.isSuccess
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -91,8 +92,16 @@ class ActualServerClient(
 
     suspend fun status(): ActualServerStatus {
         val bootstrap = json(http.get("$base/account/needs-bootstrap")).getValue("data").jsonObject
+        val methodsResponse =
+            try {
+                json(http.get("$base/account/login-methods"))["methods"]?.jsonArray
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                null
+            }
         val methods =
-            runCatching { json(http.get("$base/account/login-methods"))["methods"]?.jsonArray }.getOrNull()?.map {
+            methodsResponse?.map {
                 val method = it.jsonObject
                 ActualLoginMethod(
                     method.text("method") ?: "password",
@@ -146,7 +155,15 @@ class ActualServerClient(
 
     suspend fun validate(): Boolean {
         val response = http.get("$base/account/validate") { auth() }
-        return response.status.isSuccess() && runCatching { json(response) }.isSuccess
+        if (!response.status.isSuccess()) return false
+        return try {
+            json(response)
+            true
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            false
+        }
     }
 
     suspend fun listFiles(): List<ActualRemoteFile> =
@@ -214,6 +231,11 @@ class ActualServerClient(
     /** Clears the file's sync group, so devices still on it are told to download the budget again. */
     suspend fun resetFile(fileId: String) {
         filePost("reset-user-file", buildJsonObject { put("fileId", fileId) })
+    }
+
+    /** Removes the file from the server, as Actual's Delete from server does; every device loses access to it. */
+    suspend fun deleteFile(fileId: String) {
+        filePost("delete-user-file", buildJsonObject { put("fileId", fileId) })
     }
 
     suspend fun createKey(

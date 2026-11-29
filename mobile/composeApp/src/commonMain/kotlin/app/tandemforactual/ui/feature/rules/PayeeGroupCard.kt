@@ -23,6 +23,7 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -75,7 +76,7 @@ internal fun PayeeGroupCard(
                 enabled = enabled,
             ) { on -> edit = edit.copy(left = if (on) edit.left - member.id else edit.left + member.id) }
         }
-        TextFieldCard("Name", edit.name ?: group.name, { edit = edit.copy(name = it) })
+        DividerLine()
         result?.let { merged ->
             val keptName = merged.members.first { it.id == merged.keepId }.name
             PayeeChoice("Keep", Lucide.CircleCheck, keptName, merged.members) { id -> edit = edit.copy(keepId = id) }
@@ -84,23 +85,26 @@ internal fun PayeeGroupCard(
         PayeeChoice("Add a payee", Lucide.Plus, "", addable) { id ->
             payees.firstOrNull { it.id == id }?.let { edit = edit.copy(added = edit.added + it) }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-            TandemActionButton(
-                "Merge into ${result?.name ?: group.name}",
-                TandemActionButtonTone.PRIMARY,
-                modifier = Modifier.weight(1f),
-                icon = Lucide.Merge,
-                enabled = enabled && result != null,
-                onClick = { result?.let(onMerge) },
-            )
-            TandemActionButton(
-                "Not the same",
-                TandemActionButtonTone.NEUTRAL,
-                modifier = Modifier.weight(1f),
-                icon = Lucide.X,
-                enabled = enabled,
-                onClick = onNotDuplicates,
-            )
+        SectionCardBody {
+            TextFieldCard("Name", edit.name ?: group.name, { edit = edit.copy(name = it) })
+            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+                TandemActionButton(
+                    "Merge into ${result?.name ?: group.name}",
+                    TandemActionButtonTone.PRIMARY,
+                    modifier = Modifier.weight(1f),
+                    icon = Lucide.Merge,
+                    enabled = enabled && result != null,
+                    onClick = { result?.let(onMerge) },
+                )
+                TandemActionButton(
+                    "Not the same",
+                    TandemActionButtonTone.NEUTRAL,
+                    modifier = Modifier.weight(1f),
+                    icon = Lucide.X,
+                    enabled = enabled,
+                    onClick = onNotDuplicates,
+                )
+            }
         }
     }
 }

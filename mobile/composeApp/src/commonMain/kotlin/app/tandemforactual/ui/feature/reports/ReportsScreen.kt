@@ -58,6 +58,7 @@ import com.composables.icons.lucide.ChartPie
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Gauge
 import com.composables.icons.lucide.Landmark
+import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TrendingUp
 
@@ -199,7 +200,7 @@ internal fun ReportsPeriodItem(
     )
 }
 
-/** Links to the custom reports, spending trends and spending forecast screens. */
+/** Links to the custom reports, dashboards, spending trends and spending forecast screens. */
 @Composable
 private fun ReportsMoreCard(
     saved: Int,
@@ -211,6 +212,13 @@ private fun ReportsMoreCard(
             if (saved == 0) "Build your own by category, payee or account" else "$saved saved",
             leading = RowLeading.Icon(Lucide.ChartBar),
             onClick = { onOpenInsight(AppRoute.CUSTOM_REPORTS) },
+        )
+        DividerLine()
+        ListRow(
+            "Dashboards",
+            "The dashboards set up in Actual",
+            leading = RowLeading.Icon(Lucide.LayoutDashboard),
+            onClick = { onOpenInsight(AppRoute.DASHBOARDS) },
         )
         DividerLine()
         ListRow(

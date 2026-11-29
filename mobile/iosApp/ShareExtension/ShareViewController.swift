@@ -39,7 +39,7 @@ final class ShareViewController: UIViewController {
     }
 
     private func layoutCard() {
-        card.backgroundColor = .systemBackground
+        card.backgroundColor = .secondarySystemBackground
         card.layer.cornerRadius = 22
         card.layer.cornerCurve = .continuous
         card.translatesAutoresizingMaskIntoConstraints = false
@@ -54,7 +54,14 @@ final class ShareViewController: UIViewController {
         detailLabel.numberOfLines = 0
         var configuration = UIButton.Configuration.filled()
         configuration.title = "Done"
-        configuration.baseBackgroundColor = UIColor(red: 0.44, green: 0.28, blue: 0.91, alpha: 1)
+        configuration.baseBackgroundColor = Self.dynamicColor(
+            light: UIColor(red: CGFloat(0x70) / 255, green: CGFloat(0x47) / 255, blue: CGFloat(0xE8) / 255, alpha: 1),
+            dark: UIColor(red: CGFloat(0xB9) / 255, green: CGFloat(0xA8) / 255, blue: CGFloat(0xFF) / 255, alpha: 1)
+        )
+        configuration.baseForegroundColor = Self.dynamicColor(
+            light: .white,
+            dark: UIColor(red: CGFloat(0x11) / 255, green: CGFloat(0x18) / 255, blue: CGFloat(0x27) / 255, alpha: 1)
+        )
         configuration.cornerStyle = .large
         doneButton.configuration = configuration
         doneButton.isHidden = true
@@ -79,5 +86,9 @@ final class ShareViewController: UIViewController {
             stack.trailingAnchor.constraint(equalTo: card.trailingAnchor, constant: -20),
             doneButton.heightAnchor.constraint(greaterThanOrEqualToConstant: 48),
         ])
+    }
+
+    private static func dynamicColor(light: UIColor, dark: UIColor) -> UIColor {
+        UIColor { traits in traits.userInterfaceStyle == .dark ? dark : light }
     }
 }

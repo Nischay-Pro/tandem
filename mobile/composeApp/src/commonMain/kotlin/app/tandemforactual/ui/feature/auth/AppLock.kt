@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import kotlin.time.TimeSource
 
 internal const val APP_LOCK_GRACE_MILLIS = 60_000L
 
@@ -20,8 +21,13 @@ internal fun unlockWaitMillis(failures: Int): Long {
     return UNLOCK_WAIT_STEPS_MILLIS[step.coerceAtMost(UNLOCK_WAIT_STEPS_MILLIS.lastIndex)]
 }
 
+private fun monotonicElapsedMillis(): () -> Long {
+    val processStarted = TimeSource.Monotonic.markNow()
+    return { processStarted.elapsedNow().inWholeMilliseconds }
+}
+
 internal class AppLockState(
-    private val now: () -> Long,
+    private val monotonicMillis: () -> Long = monotonicElapsedMillis(),
 ) {
     var unlocked by mutableStateOf(false)
         private set
@@ -29,8 +35,8 @@ internal class AppLockState(
 
     fun onForegroundChanged(foreground: Boolean) {
         if (!foreground) {
-            backgroundedAt = now()
-        } else if (backgroundedAt >= 0 && now() - backgroundedAt >= APP_LOCK_GRACE_MILLIS) {
+            backgroundedAt = monotonicMillis()
+        } else if (backgroundedAt >= 0 && monotonicMillis() - backgroundedAt >= APP_LOCK_GRACE_MILLIS) {
             unlocked = false
             backgroundedAt = -1L
         }

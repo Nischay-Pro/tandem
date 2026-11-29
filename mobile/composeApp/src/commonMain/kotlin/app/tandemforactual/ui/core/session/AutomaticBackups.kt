@@ -124,8 +124,8 @@ object AutomaticBackups {
     private const val SLUG_LENGTH = 40
 
     /**
-     * `tandem-backup-household-2026-11-24-0930.zip`; sealed backups aren't zips, so they get their own extension. Names
-     * longer than the slug allows also carry a hash of [budgetId], so two long names never share a file pattern.
+     * `tandem-backup-household-<budget-id-hash>-2026-11-24-0930.zip`; sealed backups aren't zips, so they get their own
+     * extension. The ID hash keeps two budgets with the same name in separate files.
      */
     fun fileName(
         budgetName: String,
@@ -134,13 +134,14 @@ object AutomaticBackups {
         sealed: Boolean,
     ): String = "$FILE_PREFIX${stem(budgetName, budgetId)}-$stamp.${if (sealed) "tandembackup" else "zip"}"
 
-    /** The oldest of this budget's finished backups beyond the newest [keep], plus any partial copies left by failed writes. */
+    /** This budget's ID-scoped backups beyond the newest [keep], plus its partial copies left by failed writes. */
     fun toDelete(
         names: List<String>,
         budgetName: String,
         budgetId: String,
         keep: Int,
     ): List<String> {
+        // Older short-name backups had no budget ID, so leave those ambiguous files untouched.
         val backup = Regex("${Regex.escape(FILE_PREFIX + stem(budgetName, budgetId))}-\\d{4}-\\d{2}-\\d{2}-\\d{4}\\.(zip|tandembackup)")
         val finished = names.filter(backup::matches).sortedDescending().drop(keep)
         val partial = names.filter { it.endsWith(PARTIAL_SUFFIX) && backup.matches(it.removeSuffix(PARTIAL_SUFFIX)) }
@@ -174,7 +175,8 @@ object AutomaticBackups {
                 .replace(Regex("[^a-z0-9]+"), "-")
                 .trim('-')
                 .ifEmpty { "budget" }
-        return if (slug.length <= SLUG_LENGTH) slug else "${slug.take(SLUG_LENGTH).trimEnd('-')}-${shortHash(budgetId)}"
+        val readableName = if (slug.length <= SLUG_LENGTH) slug else slug.take(SLUG_LENGTH).trimEnd('-')
+        return "$readableName-${shortHash(budgetId)}"
     }
 
     private fun shortHash(value: String): String {

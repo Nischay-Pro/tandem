@@ -15,7 +15,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -27,16 +26,19 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.ui.SelectedIcon
+import app.tandemforactual.ui.core.ui.categoryLeading
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.money.AvailableAmountPill
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
-import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -128,8 +130,8 @@ private fun BudgetCategoryListCard(
 ) {
     SurfaceCard(modifier = modifier, animateSizeChanges = false) {
         ListRow(
-            category.name,
-            leading = RowLeading.Icon(state.categoryIconFor(category.id, category.name)),
+            maskedName(category.name),
+            leading = state.categoryLeading(category.id, category.name),
             options = ListRowOptions(dense = compact),
             subtitleContent = { CategoryAssignedAndSpent(state, category, words) },
             onClick = onClick,
@@ -157,6 +159,7 @@ private fun BudgetCategoryListCard(
                                 isOverspent = category.balanceMinor < 0,
                                 privacyModeEnabled = state.privacyModeEnabled,
                                 fractionDigits = state.currencyFractionDigitsForDisplay,
+                                statusColors = state.budgetStatusColors,
                             )
                         }
                     }
@@ -211,7 +214,12 @@ private fun BudgetCategoryProgressCard(
 ) {
     val palette = tandemPalette
     val overspent = category.balanceMinor < 0L
-    val statusColor = if (overspent) palette.negative else palette.positive
+    val statusColor =
+        when {
+            !state.budgetStatusColors -> palette.text
+            overspent -> palette.negative
+            else -> palette.positive
+        }
     SurfaceCard(
         modifier = modifier,
         onClick = onClick,
@@ -229,11 +237,12 @@ private fun BudgetCategoryProgressCard(
                     .background(palette.raised),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(
+                SelectedIcon(
+                    state.categoryIconChoice(category.id),
                     state.categoryIconFor(category.id, category.name),
-                    contentDescription = null,
-                    modifier = Modifier.size(TandemLayout.listRowIconSize),
-                    tint = palette.accent,
+                    Modifier.size(TandemLayout.listRowIconSize),
+                    palette.accent,
+                    palette.raised,
                 )
             }
             CategoryProgressDetails(state, category, overspent)
@@ -277,7 +286,7 @@ private fun RowScope.CategoryProgressDetails(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                category.name,
+                maskedName(category.name),
                 modifier = Modifier.weight(1f),
                 color = palette.text,
                 fontSize = TandemTypography.body,
@@ -319,7 +328,7 @@ private fun RowScope.CategoryProgressDetails(
                     .fillMaxWidth(progress)
                     .fillMaxHeight()
                     .clip(CircleShape)
-                    .background(if (overspent) palette.negative else palette.accent),
+                    .background(if (overspent && state.budgetStatusColors) palette.negative else palette.accent),
             )
         }
     }
@@ -345,7 +354,7 @@ private fun IncomeCategoryProgressCard(
         }
     SurfaceCard(modifier = modifier, onClick = onClick, animateSizeChanges = false) {
         ListRow(
-            category.name,
+            maskedName(category.name),
             if (state.privacyModeEnabled) {
                 null
             } else if (words.plan == null) {
@@ -353,7 +362,7 @@ private fun IncomeCategoryProgressCard(
             } else {
                 "${state.formatCurrency(received)} received of ${state.formatCurrency(expected)} expected"
             },
-            leading = RowLeading.Icon(state.categoryIconFor(category.id, category.name)),
+            leading = state.categoryLeading(category.id, category.name),
             trailingContent = {
                 if (reorder.isReordering) {
                     CategoryReorderActions(state, category, reorder)

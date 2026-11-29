@@ -518,6 +518,21 @@ class ActualBudgetEditsTest {
     }
 
     @Test
+    fun movingMoneyCannotExceedTheDestinationAmountLimit() {
+        val f = fixture()
+        val groceries = f.id("categories", "Groceries")
+        val dining = f.id("categories", "Dining")
+        f.edits.setBudgetAmount(groceries, month, MAX_BUDGET_AMOUNT_MINOR)
+        f.edits.setBudgetAmount(dining, month, MAX_BUDGET_AMOUNT_MINOR)
+
+        f.rejects("The destination category would exceed the maximum budget amount") {
+            moveMoney(month, groceries, dining, 1)
+        }
+
+        assertEquals(MAX_BUDGET_AMOUNT_MINOR, f.category(month, dining).value("budgeted"))
+    }
+
+    @Test
     fun copyLastMonthCopiesOnlyThePreviousMonthsVisibleExpenseRows() {
         val f = fixture()
         val groceries = f.id("categories", "Groceries")

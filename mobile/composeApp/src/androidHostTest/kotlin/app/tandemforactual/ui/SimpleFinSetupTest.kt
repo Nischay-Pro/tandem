@@ -69,6 +69,29 @@ class SimpleFinSetupTest {
     }
 
     @Test
+    fun savingWaitsForServerCredentialAccessCheck() {
+        val saved = mutableListOf<Pair<String, BankCredentialSource>>()
+        show(SimpleFinSetup(current = BankCredentialSource.SERVER, checkingServerAccess = true), saved)
+        composeTestRule.onNode(hasSetTextAction()).performTextInput("token")
+
+        composeTestRule.onNodeWithText("Checking server access…").assertExists()
+        composeTestRule.onNodeWithText("Save token").assertIsNotEnabled()
+        assertTrue(saved.isEmpty())
+    }
+
+    @Test
+    fun failedServerAccessCheckDoesNotClaimTheUserIsNotAnAdmin() {
+        show(SimpleFinSetup(current = BankCredentialSource.SERVER, serverAccessCheckFailed = true))
+
+        composeTestRule
+            .onNodeWithText("Couldn’t check your server access. You can still save a token for this budget.")
+            .assertExists()
+        composeTestRule
+            .onNodeWithText("Saved for this budget only. Only a server admin can set a token for every budget.")
+            .assertDoesNotExist()
+    }
+
+    @Test
     fun otherUsersOnlySetTheirBudgetsTokenAndCanRemoveIt() {
         val saved = mutableListOf<Pair<String, BankCredentialSource>>()
         val removed = mutableListOf<Unit>()

@@ -80,6 +80,7 @@ internal enum class AppRoute(
     SUBSCRIPTIONS("Subscriptions"),
     GOAL_TIMELINE("Goal timeline"),
     CUSTOM_REPORTS("Custom reports"),
+    DASHBOARDS("Dashboards"),
     SHARED_BILLS("Shared bills"),
     SHARED_BILL("Shared bill"),
     SHARED_BILL_EDIT("Edit shared bill"),

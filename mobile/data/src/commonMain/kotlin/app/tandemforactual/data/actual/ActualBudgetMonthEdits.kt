@@ -182,8 +182,12 @@ fun ActualBudgetEdits.moveMoney(
     if (source == null || destination == null) fail("Choose categories in this budget month")
     if (source.value("is_income") != destination.value("is_income")) fail("Move money between categories of the same type")
     if ((source.value("balance") as Long? ?: 0L) < amount) fail("The source category does not have enough available money")
+    val destinationBudgeted = destination.value("budgeted") as Long? ?: 0L
+    if (destinationBudgeted > MAX_BUDGET_AMOUNT_MINOR - amount) {
+        fail("The destination category would exceed the maximum budget amount")
+    }
     setBudget(month, fromCategoryId, (source.value("budgeted") as Long? ?: 0L) - amount)
-    setBudget(month, toCategoryId, (destination.value("budgeted") as Long? ?: 0L) + amount)
+    setBudget(month, toCategoryId, destinationBudgeted + amount)
     addMovementNote(month, amount, fromCategoryId, toCategoryId)
 }
 

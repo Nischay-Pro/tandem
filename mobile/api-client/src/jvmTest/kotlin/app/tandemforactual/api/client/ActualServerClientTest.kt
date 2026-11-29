@@ -17,6 +17,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.runBlocking
 
 class ActualServerClientTest {
@@ -210,6 +211,23 @@ class ActualServerClientTest {
                     status = code
                     assertEquals(reason, assertFailsWith<ActualServerException> { client.download("file") }.reason)
                 }
+            }
+        }
+
+    @Test
+    fun cancellationOfOptionalLoginMethodsRequestPropagates(): Unit =
+        runBlocking {
+            HttpClient(
+                MockEngine { request ->
+                    when (request.url.encodedPath) {
+                        "/account/needs-bootstrap" -> respond("""{"data":{"bootstrapped":true}}""")
+                        "/account/login-methods" -> throw CancellationException("cancelled")
+                        else -> error("Unexpected request to ${request.url.encodedPath}")
+                    }
+                },
+            ).use { http ->
+                val client = ActualServerClient(http, "https://budget.example")
+                assertFailsWith<CancellationException> { client.status() }
             }
         }
 }

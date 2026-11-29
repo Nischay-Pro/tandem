@@ -41,7 +41,7 @@ class ActualParityTest {
                     .jsonArray
                     .map { it.jsonObject }
                     .associateBy { it.key() }
-            val got = snapshot.records.associateBy { "${it.type}/${it.id}" }
+            val got = snapshot.records.filterNot { it.type in DEVICE_ONLY_TYPES }.associateBy { "${it.type}/${it.id}" }
             assertEquals(want.keys.sorted(), got.keys.sorted())
             want.forEach { (key, record) ->
                 assertEquals(record.getValue("body"), got.getValue(key).body, key)
@@ -64,3 +64,6 @@ class ActualParityTest {
     @Test
     fun trackingBudgetMatchesActual() = parity("parity-tracking")
 }
+
+/** Records only the device reader makes, which the server's reader the fixtures were recorded with doesn't. */
+private val DEVICE_ONLY_TYPES = setOf("dashboard-page", "dashboard-card")

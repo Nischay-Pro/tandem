@@ -83,6 +83,10 @@ private fun animatedTandemPalette(
         warning = animateColorAsState(palette.warning, colorSpec, label = "theme-warning").value,
         negative = animateColorAsState(palette.negative, colorSpec, label = "theme-negative").value,
         negativeContent = animateColorAsState(palette.negativeContent, colorSpec, label = "theme-negative-content").value,
+        approve = animateColorAsState(palette.approve, colorSpec, label = "theme-approve").value,
+        approveContent = animateColorAsState(palette.approveContent, colorSpec, label = "theme-approve-content").value,
+        decline = animateColorAsState(palette.decline, colorSpec, label = "theme-decline").value,
+        declineContent = animateColorAsState(palette.declineContent, colorSpec, label = "theme-decline-content").value,
         categories = palette.categories,
     )
 

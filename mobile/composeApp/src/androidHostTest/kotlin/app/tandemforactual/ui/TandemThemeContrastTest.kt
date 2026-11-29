@@ -76,6 +76,21 @@ class TandemThemeContrastTest {
                     wcagContrastRatio(palette.negativeContent, palette.negative) >= 4.5f,
                     "Text on the negative color is below 4.5:1 in $mode with $accent",
                 )
+                listOf(
+                    "approve" to (palette.approveContent to palette.approve),
+                    "decline" to (palette.declineContent to palette.decline),
+                ).forEach { (label, colors) ->
+                    assertTrue(
+                        wcagContrastRatio(colors.first, colors.second) >= 3f,
+                        "$label mark contrast is below 3:1 in $mode with $accent",
+                    )
+                    listOf(palette.background, palette.surface, palette.raised).forEach { background ->
+                        assertTrue(
+                            wcagContrastRatio(colors.second, background) >= 3f,
+                            "$label action contrast is below 3:1 in $mode with $accent on $background",
+                        )
+                    }
+                }
             }
         }
     }

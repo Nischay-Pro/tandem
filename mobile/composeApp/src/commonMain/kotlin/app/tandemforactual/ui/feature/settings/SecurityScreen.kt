@@ -57,6 +57,13 @@ internal fun SecurityScreen(
                 onChange = { state.hideAmountsGesture = it },
             )
             DividerLine()
+            ToggleRow(
+                title = "Hide names too",
+                subtitle = "Hide budget amounts also masks account, category and payee names, for sharing your screen",
+                checked = state.privacyMaskNames,
+                onChange = { state.privacyMaskNames = it },
+            )
+            DividerLine()
             ListRow(
                 "Encrypted budget",
                 when {
@@ -93,6 +100,7 @@ private fun BiometricUnlockToggle(state: AppState) {
         subtitle =
             when {
                 authenticator == null -> "Not available on this device"
+                state.biometricLockEnabled -> "Turning this off removes all saved budget passwords on this device"
                 !biometricAvailable -> "Set up a screen lock on this device first"
                 state.selectedBudgetEncrypted -> "Unlock your encrypted budget with biometrics"
                 else -> "Fingerprint, face, or screen lock"

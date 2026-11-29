@@ -45,6 +45,50 @@ class AccountKindFilterTest {
     }
 
     @Test
+    fun anUnmatchedSearchOrFilterShowsItsEmptyStateWhenClosedAccountsExist() {
+        val searchActive = accountFilterIsActive(searchQuery = "missing", selectedFilter = "All")
+        val typeFilterActive = accountFilterIsActive(searchQuery = "", selectedFilter = "Credit")
+        assertTrue(searchActive)
+        assertTrue(typeFilterActive)
+        assertFalse(accountFilterIsActive(searchQuery = "", selectedFilter = "All"))
+        assertTrue(
+            shouldShowAccountFilterEmptyState(
+                visibleGroupCount = 0,
+                closedAccountCount = 2,
+                hasActiveFilter = searchActive,
+            ),
+        )
+        assertTrue(
+            shouldShowAccountFilterEmptyState(
+                visibleGroupCount = 0,
+                closedAccountCount = 2,
+                hasActiveFilter = typeFilterActive,
+            ),
+        )
+        assertFalse(
+            shouldShowAccountFilterEmptyState(
+                visibleGroupCount = 0,
+                closedAccountCount = 2,
+                hasActiveFilter = false,
+            ),
+        )
+        assertTrue(
+            shouldShowAccountFilterEmptyState(
+                visibleGroupCount = 0,
+                closedAccountCount = 0,
+                hasActiveFilter = false,
+            ),
+        )
+        assertFalse(
+            shouldShowAccountFilterEmptyState(
+                visibleGroupCount = 1,
+                closedAccountCount = 2,
+                hasActiveFilter = true,
+            ),
+        )
+    }
+
+    @Test
     fun pickerMarksGuessesAndAsksWhenThereIsNone() {
         assertNull(accountKindPickerHint(AccountKind.CREDIT_CARD, suggested = false))
         assertEquals("Suggested from the name", accountKindPickerHint(AccountKind.CREDIT_CARD, suggested = true))

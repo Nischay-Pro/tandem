@@ -35,6 +35,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -82,52 +83,66 @@ internal fun CategoryTemplatesSection(
         status = mobileSession.budgetEdits.goalTemplateStatus(state.selectedBudgetId, state.selectedMonthId, category.id, password)
     }
     val canEdit = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
-    val money: (Double) -> String = { state.formatCurrency((it * MINOR_PER_MAJOR).roundToLong()) }
     SectionCard("Templates", action = if (canEdit) "Add" else null, onClick = if (canEdit) ({ adding = true }) else null) {
-        val current = status
-        if (current == null || current.templates.isEmpty()) {
-            Text(
-                "No templates. Add one and Tandem budgets this category the way Actual does.",
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.body,
-            )
-        } else {
-            goalTemplateStatusText(current, category.assignedMinor, category.balanceMinor, state::formatCurrency)?.let { (good, text) ->
-                StatusRow(good, text)
-            }
-            current.templates.forEachIndexed { index, template ->
-                TemplateRow(describeGoalTemplate(template, money), canEdit) {
-                    scope.launch {
-                        mobileSession.budgetEdits.setBudgetCategoryNote(
-                            state.selectedBudgetId,
-                            category.id,
-                            noteWithoutTemplateLine(note, index),
-                            password,
-                        )
-                    }
+        SectionCardBody { TemplatesBody(state, mobileSession, category, status, note, canEdit, scope) }
+    }
+    GoalTemplateEditorSheet(adding, state, mobileSession, category, note, scope) { adding = false }
+}
+
+@Composable
+private fun TemplatesBody(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    category: LiveCategorySummary,
+    status: GoalTemplateStatus?,
+    note: String,
+    canEdit: Boolean,
+    scope: CoroutineScope,
+) {
+    val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+    val money: (Double) -> String = { state.formatCurrency((it * MINOR_PER_MAJOR).roundToLong()) }
+    val current = status
+    if (current == null || current.templates.isEmpty()) {
+        Text(
+            "No templates. Add one and Tandem budgets this category the way Actual does.",
+            color = tandemPalette.muted,
+            fontSize = TandemTypography.body,
+        )
+    } else {
+        goalTemplateStatusText(current, category.assignedMinor, category.balanceMinor, state::formatCurrency)?.let { (good, text) ->
+            StatusRow(good, text)
+        }
+        current.templates.forEachIndexed { index, template ->
+            TemplateRow(describeGoalTemplate(template, money), canEdit) {
+                scope.launch {
+                    mobileSession.budgetEdits.setBudgetCategoryNote(
+                        state.selectedBudgetId,
+                        category.id,
+                        noteWithoutTemplateLine(note, index),
+                        password,
+                    )
                 }
             }
-            TandemActionButton(
-                "Apply to ${state.selectedMonth}",
-                TandemActionButtonTone.NEUTRAL,
-                Modifier.fillMaxWidth(),
-                icon = Lucide.Wand,
-                enabled = canEdit && current.problems.isEmpty(),
-            ) {
-                scope.launch {
-                    val ids = listOf(category.id)
-                    val edits = mobileSession.budgetEdits
-                    val preview = edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, true, ids, password)
-                    if (preview != null &&
-                        preview.errors.isEmpty()
-                    ) {
-                        edits.applyGoalTemplates(state.selectedBudgetId, state.selectedMonthId, true, ids, preview, password)
-                    }
+        }
+        TandemActionButton(
+            "Apply to ${state.selectedMonth}",
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
+            icon = Lucide.Wand,
+            enabled = canEdit && current.problems.isEmpty(),
+        ) {
+            scope.launch {
+                val ids = listOf(category.id)
+                val edits = mobileSession.budgetEdits
+                val preview = edits.previewGoalTemplates(state.selectedBudgetId, state.selectedMonthId, true, ids, password)
+                if (preview != null &&
+                    preview.errors.isEmpty()
+                ) {
+                    edits.applyGoalTemplates(state.selectedBudgetId, state.selectedMonthId, true, ids, preview, password)
                 }
             }
         }
     }
-    GoalTemplateEditorSheet(adding, state, mobileSession, category, note, scope) { adding = false }
 }
 
 @Composable

@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.state.categoryCountLabel
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.toggleBudgetSection
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.money.PrivacyAmountText
@@ -93,6 +94,7 @@ internal fun LazyItemScope.BudgetGroupCard(
     ) {
         Column {
             Row(verticalAlignment = Alignment.CenterVertically) {
+                GroupIconTile(state, group, Modifier.padding(start = TandemSpacing.large))
                 BudgetGroupHeading(state, group, isReordering, context.isTrackingBudget)
                 if (isReordering && isLiveBudget) {
                     BudgetItemReorderActions(
@@ -130,14 +132,14 @@ private fun RowScope.BudgetGroupHeading(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
         Text(
-            group.name,
+            maskedName(group.name),
             color = palette.text,
             fontSize = TandemTypography.body,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        val headingAmount = budgetGroupHeadingAmount(group, isTrackingBudget)
+        val headingAmount = budgetGroupHeadingAmount(group, isTrackingBudget).takeIf { state.budgetGroupTotals }
         when {
             isReordering || headingAmount == null -> {
                 Text(
@@ -213,6 +215,22 @@ private fun BudgetGroupBalance(
     groupExpanded: Boolean,
     groupSectionKey: String,
 ) {
+    if (state.budgetGroupTotals) {
+        BudgetGroupTotal(state, group, isTrackingBudget)
+    }
+    TandemIconButton(
+        if (groupExpanded) Lucide.ChevronDown else Lucide.ChevronRight,
+        if (groupExpanded) "Collapse ${group.name}" else "Expand ${group.name}",
+        onClick = { state.toggleBudgetSection(groupSectionKey) },
+    )
+}
+
+@Composable
+private fun BudgetGroupTotal(
+    state: AppState,
+    group: LiveCategoryGroupSummary,
+    isTrackingBudget: Boolean,
+) {
     Column(
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
@@ -235,11 +253,6 @@ private fun BudgetGroupBalance(
             overflow = TextOverflow.Ellipsis,
         )
     }
-    TandemIconButton(
-        if (groupExpanded) Lucide.ChevronDown else Lucide.ChevronRight,
-        if (groupExpanded) "Collapse ${group.name}" else "Expand ${group.name}",
-        onClick = { state.toggleBudgetSection(groupSectionKey) },
-    )
 }
 
 /** The planned amount a group header shows under its name, and the word for it; envelope income has none. */

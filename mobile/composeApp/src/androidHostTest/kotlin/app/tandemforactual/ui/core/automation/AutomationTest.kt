@@ -60,6 +60,24 @@ class AutomationTest {
     }
 
     @Test
+    fun automationNotificationSummaryHidesAmountsWhenPrivacyModeIsOn() {
+        val added =
+            AutomatedTransaction(
+                transactionId = "tandem:privacy-test",
+                operationId = "privacy-test",
+                amountMinor = -1240,
+                payeeName = "Corner Café",
+                categoryName = "Coffee",
+                repeated = false,
+                displaySettings = null,
+            )
+
+        assertEquals("Transaction added · Corner Café · Coffee", added.notificationSummary(hideAmounts = true))
+        assertTrue(added.notificationSummary(hideAmounts = false).contains("12.40"))
+        assertEquals(AutomatedTransaction.SEALED_SUMMARY, added.copy(sealed = true).notificationSummary(hideAmounts = true))
+    }
+
+    @Test
     fun aLockedEncryptedBudgetFailsInsteadOfAsking() =
         withDatabase { database ->
             val encrypted = AutomationTarget(BUDGET, encrypted = true)
@@ -167,6 +185,28 @@ class AutomationTest {
         }
 
     @Test
+    fun transfersMoveMoneyThroughTheOtherAccountsTransferPayee() =
+        withBudget { database ->
+            val moved = add(database, AutomationTransactionInput("25", "Ignored", "groceries", "Checking", transferTo = "savings"))
+            val patch = Json.parseToJsonElement(repository(database).readPendingWrites(BUDGET).single().patchJson).jsonObject
+            assertEquals(JsonPrimitive(-2500), patch["amount"])
+            assertEquals(JsonPrimitive("to-savings"), patch["payee"])
+            assertEquals(JsonNull, patch["category"])
+            assertNull(patch["payee_name"])
+            assertTrue(moved.summary.endsWith("25.00 · Transfer to Savings"), moved.summary)
+            assertEquals(-2500L, add(database, AutomationTransactionInput("-25", account = "Checking", transferTo = "Savings")).amountMinor)
+            assertEquals(2500L, add(database, AutomationTransactionInput("+25", account = "Checking", transferTo = "Savings")).amountMinor)
+            val refused = listOf("Checking" to "Checking", "Checking" to "Old card", "Savings" to "Checking", "Checking" to "Brokerage")
+            refused.forEach { (from, to) ->
+                assertEquals(
+                    AutomationErrorCode.ACCOUNT,
+                    suspendCode { add(database, AutomationTransactionInput("5", account = from, transferTo = to)) },
+                )
+            }
+            assertEquals(3, repository(database).readPendingWrites(BUDGET).size)
+        }
+
+    @Test
     fun repeatsOfAnExternalIdWithinThirtyDaysAddNothing() =
         withBudget { database ->
             val input = AutomationTransactionInput("-4.50", account = "Checking", externalId = "sms-42")
@@ -193,6 +233,17 @@ class AutomationTest {
             assertEquals(AutomationUndo.DELETING, undoAutomatedTransaction(database, BUDGET, "synced", NOW))
             assertEquals("synced", repository(database).readPendingWrites(BUDGET).single { it.action == "DELETE" }.recordId)
         }
+
+    @Test
+    fun anAccountBalanceReadsAsHeldOrOwed() {
+        val held = AutomationBudgetNumbers(null, null, null, 124_000, null, null).accountBalance("Checking")
+        assertEquals("1240.00", held.value)
+        assertTrue(held.sentence.startsWith("Checking has ") && held.sentence.endsWith("1,240.00."), held.sentence)
+        val owed = AutomationBudgetNumbers(null, null, null, -4_050, null, null).accountBalance("Card")
+        assertEquals("-40.50", owed.value)
+        assertTrue(owed.sentence.startsWith("Card owes ") && owed.sentence.endsWith("40.50."), owed.sentence)
+        assertEquals("0.00", AutomationBudgetNumbers(null, null, null, null, null, null).accountBalance("Cash").value)
+    }
 
     @Test
     fun readsBudgetNumbersFromThisDevice() =
@@ -262,6 +313,28 @@ class AutomationTest {
         }
 
     @Test
+    fun syncedTransactionsAreMarkedClearedAndOthersAreLeftForTandem() =
+        withDatabase { database ->
+            val extra =
+                listOf(
+                    record("transaction", "done", """{"id":"done","account":"checking","amount":-5,"cleared":true}"""),
+                    record("transaction", "locked", """{"id":"locked","account":"checking","amount":-5,"reconciled":true}"""),
+                    record("transaction", "line", """{"id":"line","account":"checking","amount":-5,"is_child":true}"""),
+                )
+            repository(database).applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, budgetRecords() + extra)
+            assertTrue(markAutomatedTransactionCleared(database, BUDGET, "synced", NOW))
+            val write = repository(database).readPendingWrites(BUDGET).single()
+            assertEquals("""{"cleared":true}""", write.patchJson)
+            assertEquals("revision-1", write.baseRevision)
+            assertEquals(JsonPrimitive(true), Json.parseToJsonElement(write.optimisticJson!!).jsonObject["cleared"])
+            assertFalse(markAutomatedTransactionCleared(database, BUDGET, "done", NOW))
+            assertEquals(AutomationErrorCode.CLEARED, suspendCode { markAutomatedTransactionCleared(database, BUDGET, "synced", NOW) })
+            assertEquals(AutomationErrorCode.CLEARED, suspendCode { markAutomatedTransactionCleared(database, BUDGET, "locked", NOW) })
+            assertEquals(AutomationErrorCode.CLEARED, suspendCode { markAutomatedTransactionCleared(database, BUDGET, "line", NOW) })
+            assertEquals(AutomationErrorCode.NOT_ON_DEVICE, suspendCode { markAutomatedTransactionCleared(database, BUDGET, "gone", NOW) })
+        }
+
+    @Test
     fun namesAreOfferedOnlyOnceAnOptInIsOnAndNeverForEncryptedBudgets() =
         withBudget { database ->
             val open = mapOf("selectedBudgetId" to BUDGET)
@@ -275,6 +348,7 @@ class AutomationTest {
             val records = automationRecords(database, BUDGET)
             assertEquals(listOf(AutomationRecord("checking", "Checking"), AutomationRecord("savings", "Savings")), records.accounts)
             assertEquals(listOf(AutomationRecord("groceries", "Groceries")), records.categories)
+            assertEquals(listOf(AutomationRecord("cafe", "Corner Café")), records.payees)
         }
 
     @Test

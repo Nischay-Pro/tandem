@@ -112,6 +112,15 @@
     <string name="setup_open_saved_copy">Open saved copy</string>
     <string name="setup_open_budget">Open budget</string>
     <string name="setup_cancel">Cancel</string>
+    <string name="setup_certificate_check">%1$s uses a certificate this device doesn’t trust, such as a self-signed one. If it’s your own server, check that this fingerprint matches the one your server shows.</string>
+    <string name="setup_certificate_fingerprint">SHA-256 fingerprint</string>
+    <string name="setup_certificate_trust">Trust this certificate for this server</string>
+    <string name="setup_new_budget">New budget</string>
+    <string name="setup_new_budget_detail">Start an empty budget on this server</string>
+    <string name="setup_new_budget_name">Budget name</string>
+    <string name="setup_new_budget_starts">It starts with Actual’s usual categories. Add accounts and rename categories once it’s open.</string>
+    <string name="setup_create_budget">Create</string>
+    <string name="setup_new_budget_failed">Couldn’t create the budget. Check your connection and try again.</string>
     <string name="setup_keep_tandem_open_for_the">Keep Tandem open for the first download.</string>
     <string name="setup_done">Done</string>
     <string name="setup_keep_it_up_to_date">Keep it up to date.</string>
@@ -140,6 +149,7 @@
     <string name="language_change">Change language</string>
     <string name="language_close">Close</string>
     <string name="language_device_detail">Follows the language set on this device</string>
+    <string name="date_picker_today">Today</string>
     <string name="personalize_title">Want Tandem tailored to you?</string>
     <string name="personalize_detail">Pick what you want help with. You can change everything later.</string>
     <string name="personalize_choose_goals">Choose my goals</string>
@@ -314,4 +324,7 @@
     <string name="watch_pinned_detail">Up to 6, in the order you pick them. With none picked, the watch shows the first 6.</string>
     <string name="watch_pinned_empty">Open the budget once to pick its categories.</string>
     <string name="watch_status_pinned">%1$d pinned</string>
+    <string name="sync_moment_today_at">today at %1$s</string>
+    <string name="sync_moment_yesterday_at">yesterday at %1$s</string>
+    <string name="sync_moment_date_at">%1$s at %2$s</string>
 </resources>

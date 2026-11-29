@@ -1,5 +1,17 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
+
+func tandemWidgetNegativeColor(_ colorScheme: ColorScheme) -> Color {
+    switch colorScheme {
+    case .light:
+        return Color(red: 196.0 / 255.0, green: 43.0 / 255.0, blue: 28.0 / 255.0)
+    case .dark:
+        return Color(red: 1, green: 138.0 / 255.0, blue: 101.0 / 255.0)
+    @unknown default:
+        return Color(red: 196.0 / 255.0, green: 43.0 / 255.0, blue: 28.0 / 255.0)
+    }
+}
 
 @main
 struct TandemWidgets: WidgetBundle {
@@ -7,6 +19,42 @@ struct TandemWidgets: WidgetBundle {
         LeftToSpendWidget()
         ReadyToAssignWidget()
         QuickAddWidget()
+        NetWorthWidget()
+        UpcomingBillsWidget()
+        MonthlySpendingWidget()
+        AccountBalancesWidget()
+        if #available(iOS 18.0, *) {
+            QuickAddControl()
+            ScanReceiptControl()
+        }
+    }
+}
+
+/// A Control Center, Lock Screen and Action button control that opens a new transaction.
+@available(iOS 18.0, *)
+struct QuickAddControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "app.tandemforactual.control.add-transaction") {
+            ControlWidgetButton(action: OpenURLIntent(WidgetSnapshotStore.addTransactionLink)) {
+                Label("Add transaction", systemImage: "plus")
+            }
+        }
+        .displayName("Add transaction")
+        .description("Opens a new transaction in Tandem.")
+    }
+}
+
+/// A control that opens a new transaction and the camera to read a receipt.
+@available(iOS 18.0, *)
+struct ScanReceiptControl: ControlWidget {
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: "app.tandemforactual.control.scan-receipt") {
+            ControlWidgetButton(action: OpenURLIntent(WidgetSnapshotStore.scanReceiptLink)) {
+                Label("Scan receipt", systemImage: "doc.text.viewfinder")
+            }
+        }
+        .displayName("Scan receipt")
+        .description("Opens Tandem’s receipt scanner for a new transaction.")
     }
 }
 
@@ -103,5 +151,287 @@ private struct QuickAddView: View {
             }
             .accessibilityElement(children: .combine)
         }
+    }
+}
+
+/// What the budget's open accounts add up to, with what they hold and owe; on the Lock Screen too.
+struct NetWorthWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "NetWorth", provider: SnapshotProvider()) { entry in
+            NetWorthView(entry: entry)
+                .containerBackground(.fill.tertiary, for: .widget)
+        }
+        .configurationDisplayName("Net worth")
+        .description("See what your open accounts hold, less what they owe.")
+        .supportedFamilies([.systemSmall, .accessoryRectangular, .accessoryInline])
+    }
+}
+
+private struct NetWorthView: View {
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
+    let entry: SnapshotEntry
+
+    private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
+    private var worth: WidgetSnapshot.NetWorth? { entry.snapshot?.netWorth }
+
+    var body: some View {
+        switch family {
+        case .accessoryInline:
+            Text(status == .ready ? "Net worth \(worth?.total ?? "—")" : WidgetStatusMessage.text(for: status))
+        case .accessoryRectangular:
+            VStack(alignment: .leading) {
+                Text("Net worth").font(.caption)
+                if status == .ready {
+                    Text(worth?.total ?? "—").font(.headline)
+                } else {
+                    WidgetStatusMessage(status: status)
+                }
+            }
+        default:
+            VStack(alignment: .leading, spacing: 6) {
+                WidgetHeader(title: "Net worth", showsAdd: false)
+                Spacer(minLength: 0)
+                if status == .ready, let worth {
+                    Text(worth.total)
+                        .font(.title2.weight(.bold))
+                        .foregroundStyle(worth.negative ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
+                        .minimumScaleFactor(0.6)
+                        .lineLimit(1)
+                    Text("Assets \(worth.assets) · Debts \(worth.debts)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                } else {
+                    WidgetStatusMessage(status: status == .ready ? .outdated : status)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+}
+
+/// Scheduled payments due in the next two weeks, soonest first.
+struct UpcomingBillsWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "UpcomingBills", provider: SnapshotProvider()) { entry in
+            UpcomingBillsView(entry: entry)
+                .containerBackground(.fill.tertiary, for: .widget)
+        }
+        .configurationDisplayName("Upcoming bills")
+        .description("See the bills due in the next two weeks.")
+        .supportedFamilies([.systemMedium, .systemLarge])
+    }
+}
+
+private struct UpcomingBillsView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: SnapshotEntry
+
+    private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
+    private var bills: [WidgetSnapshot.Bill] { Array((entry.snapshot?.bills ?? []).prefix(family == .systemLarge ? 9 : 4)) }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            WidgetHeader(title: "Upcoming bills", showsAdd: false)
+            if status != .ready {
+                Spacer(minLength: 0)
+                WidgetStatusMessage(status: status)
+            } else if bills.isEmpty {
+                Spacer(minLength: 0)
+                Text("Nothing due in the next two weeks.").font(.footnote).foregroundStyle(.secondary)
+            } else {
+                ForEach(bills) { bill in
+                    HStack {
+                        Text("\(BillDate.label(bill.date)) · \(bill.name)").font(.subheadline).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(bill.amount ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// "28 Nov" for a bill's ISO date, or the date as it came when it can't be read.
+enum BillDate {
+    private static let parser: DateFormatter = {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter
+    }()
+
+    static func label(_ iso: String) -> String {
+        guard let date = parser.date(from: iso) else { return iso }
+        return date.formatted(.dateTime.day().month(.abbreviated))
+    }
+}
+
+/// This month's spending against last month's, and the categories that took the most.
+struct MonthlySpendingWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "MonthlySpending", provider: SnapshotProvider()) { entry in
+            MonthlySpendingView(entry: entry)
+                .containerBackground(.fill.tertiary, for: .widget)
+        }
+        .configurationDisplayName("Monthly spending")
+        .description("See this month’s spending against last month and where it went.")
+        .supportedFamilies([.systemMedium, .systemLarge])
+    }
+}
+
+private struct MonthlySpendingView: View {
+    let entry: SnapshotEntry
+
+    private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
+    private var spending: WidgetSnapshot.Spending? { entry.snapshot?.spending }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            WidgetHeader(title: "Monthly spending", showsAdd: false)
+            if status == .ready, let spending {
+                Text(spending.spent ?? "—").font(.title2.weight(.bold)).lineLimit(1)
+                Text(spending.compared).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                ForEach(spending.top, id: \.name) { category in
+                    HStack {
+                        Text(category.name).font(.subheadline).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(category.amount).font(.subheadline.weight(.semibold)).lineLimit(1)
+                    }
+                }
+            } else {
+                Spacer(minLength: 0)
+                WidgetStatusMessage(status: status == .ready ? .outdated : status)
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// The balances of the accounts someone picks, in the order picked.
+struct AccountBalancesWidget: Widget {
+    var body: some WidgetConfiguration {
+        AppIntentConfiguration(kind: "AccountBalances", intent: AccountBalancesIntent.self, provider: AccountBalancesProvider()) { entry in
+            AccountBalancesView(entry: entry)
+                .containerBackground(.fill.tertiary, for: .widget)
+        }
+        .configurationDisplayName("Account balances")
+        .description("See the balances of the accounts you pick.")
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+    }
+}
+
+struct WidgetAccountEntity: AppEntity {
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Account")
+    static var defaultQuery = WidgetAccountQuery()
+
+    let id: String
+    let name: String
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+}
+
+/// Lists the open accounts from the summary the app saved. A chosen account stays chosen while amounts are hidden.
+struct WidgetAccountQuery: EntityQuery {
+    func entities(for identifiers: [WidgetAccountEntity.ID]) async throws -> [WidgetAccountEntity] {
+        let known = Self.all()
+        return identifiers.map { id in known.first { $0.id == id } ?? WidgetAccountEntity(id: id, name: "Account") }
+    }
+
+    func suggestedEntities() async throws -> [WidgetAccountEntity] {
+        Self.all()
+    }
+
+    static func all() -> [WidgetAccountEntity] {
+        let accounts = WidgetSnapshotStore.load(from: WidgetSnapshotStore.fileURL())?.accounts ?? []
+        return accounts.map { WidgetAccountEntity(id: $0.id, name: $0.name) }
+    }
+}
+
+struct AccountBalancesIntent: WidgetConfigurationIntent {
+    static var title: LocalizedStringResource = "Account balances"
+    static var description = IntentDescription("Pick the accounts this widget shows.")
+
+    @Parameter(title: "Accounts")
+    var accounts: [WidgetAccountEntity]?
+
+    init() {}
+}
+
+struct AccountBalancesEntry: TimelineEntry {
+    let date: Date
+    let snapshot: WidgetSnapshot?
+    let accountIds: [String]
+}
+
+struct AccountBalancesProvider: AppIntentTimelineProvider {
+    func placeholder(in context: Context) -> AccountBalancesEntry {
+        AccountBalancesEntry(date: Date(), snapshot: .preview, accountIds: WidgetSnapshot.preview.accounts?.map(\.id) ?? [])
+    }
+
+    func snapshot(for configuration: AccountBalancesIntent, in context: Context) async -> AccountBalancesEntry {
+        context.isPreview ? placeholder(in: context) : entry(for: configuration)
+    }
+
+    func timeline(for configuration: AccountBalancesIntent, in context: Context) async -> Timeline<AccountBalancesEntry> {
+        let current = entry(for: configuration)
+        return Timeline(entries: [current], policy: .after(WidgetSnapshotStore.nextMonthStart(after: current.date)))
+    }
+
+    private func entry(for configuration: AccountBalancesIntent) -> AccountBalancesEntry {
+        AccountBalancesEntry(
+            date: Date(),
+            snapshot: WidgetSnapshotStore.load(from: WidgetSnapshotStore.fileURL()),
+            accountIds: configuration.accounts?.map(\.id) ?? []
+        )
+    }
+}
+
+private struct AccountBalancesView: View {
+    @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var colorScheme
+    let entry: AccountBalancesEntry
+
+    private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
+    private var limit: Int {
+        switch family {
+        case .systemSmall: return 3
+        case .systemLarge: return 9
+        default: return 4
+        }
+    }
+
+    private var accounts: [WidgetSnapshot.Account] {
+        Array((entry.snapshot?.accounts(withIds: entry.accountIds) ?? []).prefix(limit))
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            WidgetHeader(title: "Accounts", showsAdd: false)
+            if status != .ready {
+                Spacer(minLength: 0)
+                WidgetStatusMessage(status: status)
+            } else if accounts.isEmpty {
+                Spacer(minLength: 0)
+                Text("Touch and hold to choose accounts.").font(.footnote).foregroundStyle(.secondary)
+            } else {
+                ForEach(accounts) { account in
+                    HStack {
+                        Text(account.name).font(.subheadline).lineLimit(1)
+                        Spacer(minLength: 8)
+                        Text(account.balance)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(account.negative ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
+                            .lineLimit(1)
+                    }
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

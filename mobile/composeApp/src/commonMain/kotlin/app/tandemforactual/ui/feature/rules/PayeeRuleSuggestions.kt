@@ -12,10 +12,10 @@ import app.tandemforactual.ui.core.session.budget.createBudgetRule
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Wand
@@ -118,17 +118,24 @@ internal fun PayeeRuleSuggestionsCard(
     SectionCard("Payees that need a rule", detail = "The bank’s text doesn’t match these names, so imports won’t find them.") {
         suggestions.take(MAX_SUGGESTIONS).forEachIndexed { index, suggestion ->
             if (index > 0) DividerLine()
-            TandemActionButton(
+            ListRow(
                 "“${suggestion.match}” → ${suggestion.payeeName}",
-                TandemActionButtonTone.NEUTRAL,
-                icon = Lucide.Wand,
-                enabled = enabled,
-            ) {
-                val body = suggestion.toRuleDraft().toRequestBody { null }.getOrNull() ?: return@TandemActionButton
-                val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-                scope.launch { mobileSession.budgetEdits.createBudgetRule(budgetId, body, password) }
-            }
-            BodyText(suggestionTally(suggestion))
+                suggestionTally(suggestion),
+                trailing = "Add rule",
+                leading = RowLeading.Icon(Lucide.Wand),
+                options = ListRowOptions(muted = !enabled),
+                onClick =
+                    if (enabled) {
+                        {
+                            suggestion.toRuleDraft().toRequestBody { null }.getOrNull()?.let { body ->
+                                val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+                                scope.launch { mobileSession.budgetEdits.createBudgetRule(budgetId, body, password) }
+                            }
+                        }
+                    } else {
+                        null
+                    },
+            )
         }
     }
 }

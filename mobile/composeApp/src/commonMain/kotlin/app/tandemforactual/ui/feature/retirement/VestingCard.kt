@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import app.tandemforactual.data.regions.us.retirement.k401.VestingStep
 import app.tandemforactual.ui.core.format.formatShortMonth
+import app.tandemforactual.ui.core.format.formatShortMonthName
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -129,7 +130,7 @@ internal fun AdvancedMatchCard(
                     Text("Month you joined", color = palette.muted, fontSize = TandemTypography.label)
                     PillGrid(
                         (1..12).map<Int, Pair<Int?, String>> {
-                            it to formatShortMonth(2000, it).substringBefore(' ')
+                            it to formatShortMonthName(it)
                         },
                         joined.month,
                         joined.onMonth,

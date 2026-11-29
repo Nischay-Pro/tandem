@@ -56,20 +56,49 @@ object IosAutomation {
         cleared: Boolean,
         externalId: String?,
         completion: (IosAutomationAdded?, IosAutomationFailure?) -> Unit,
+    ) = save(
+        AutomationTransactionInput(
+            amount = amount,
+            payee = payee,
+            category = category,
+            account = account,
+            date = date,
+            notes = notes,
+            cleared = cleared.toString(),
+            externalId = externalId,
+            amountFormat = AutomationAmountFormat.PLAIN,
+        ),
+        completion,
+    )
+
+    /** Moves money from [fromAccount] to [toAccount] through the outbox; [amount] is plain decimal text, such as "250". */
+    fun transfer(
+        amount: String,
+        fromAccount: String,
+        toAccount: String,
+        date: String?,
+        notes: String?,
+        externalId: String?,
+        completion: (IosAutomationAdded?, IosAutomationFailure?) -> Unit,
+    ) = save(
+        AutomationTransactionInput(
+            amount = amount,
+            account = fromAccount,
+            date = date,
+            notes = notes,
+            externalId = externalId,
+            amountFormat = AutomationAmountFormat.PLAIN,
+            transferTo = toAccount,
+        ),
+        completion,
+    )
+
+    private fun save(
+        input: AutomationTransactionInput,
+        completion: (IosAutomationAdded?, IosAutomationFailure?) -> Unit,
     ) = answer(completion) {
-        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.WRITE)
-        val input =
-            AutomationTransactionInput(
-                amount = amount,
-                payee = payee,
-                category = category,
-                account = account,
-                date = date,
-                notes = notes,
-                cleared = cleared.toString(),
-                externalId = externalId,
-                amountFormat = AutomationAmountFormat.PLAIN,
-            )
+        val preferences = AppPreferencesStore(iosTandemDatabase).read()
+        val target = automationTarget(preferences, AutomationKind.WRITE)
         val now = Clock.System.now().toEpochMilliseconds()
         val added =
             if (target.encrypted) {
@@ -78,7 +107,28 @@ object IosAutomation {
             } else {
                 addAutomatedTransaction(iosTandemDatabase, target.budgetId, input, SOURCE, platformTodayIsoDate(), now)
             }
-        IosAutomationAdded(target.budgetId, added.transactionId, added.summary, added.repeated, added.sealed)
+        IosAutomationAdded(
+            target.budgetId,
+            added.transactionId,
+            added.notificationSummary(hideAmounts = preferences["privacyModeEnabled"] == "true"),
+            added.repeated,
+            added.sealed,
+        )
+    }
+
+    /** Marks [transactionId] cleared, answering with what to say; an encrypted budget's are left for Tandem. */
+    fun markCleared(
+        transactionId: String,
+        completion: (String?, IosAutomationFailure?) -> Unit,
+    ) = answer(completion) {
+        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.WRITE)
+        if (target.encrypted) throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, LOCKED)
+        val now = Clock.System.now().toEpochMilliseconds()
+        if (markAutomatedTransactionCleared(iosTandemDatabase, target.budgetId, transactionId, now)) {
+            "Marked cleared. It syncs to Actual next."
+        } else {
+            "It’s already cleared."
+        }
     }
 
     /** This month's left to spend from this device's copy, for [categoryId] or the whole budget. */
@@ -94,6 +144,36 @@ object IosAutomation {
         }
     }
 
+    /** [accountId]'s balance from this device's copy, with edits not yet synced. */
+    fun accountBalance(
+        accountId: String,
+        accountName: String,
+        completion: (AutomationAccountBalance?, IosAutomationFailure?) -> Unit,
+    ) = answer(completion) {
+        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.READ)
+        withReadableBudget(target) { database ->
+            readAutomationBudget(database, target.budgetId, AutomationReadInput(account = accountId), platformTodayIsoDate())
+                .accountBalance(accountName)
+        }
+    }
+
+    /**
+     * The names Spotlight may index: only while reads are allowed and neither app lock nor Hide budget amounts is on, and
+     * never an encrypted budget's.
+     */
+    fun spotlightRecords(completion: (AutomationRecords) -> Unit) {
+        scope.launch {
+            val records =
+                runCatching {
+                    val preferences = AppPreferencesStore(iosTandemDatabase).read()
+                    val hidden = preferences["biometricLockEnabled"] == "true" || preferences["privacyModeEnabled"] == "true"
+                    val target = automationNamesTarget(preferences).takeIf { AutomationAccess.readsAllowed(preferences) && !hidden }
+                    target?.let { automationRecords(iosTandemDatabase, it.budgetId) }
+                }.getOrNull()
+            completion(records ?: AutomationRecords(emptyList(), emptyList(), emptyList()))
+        }
+    }
+
     /** Accounts and categories to offer; empty while both opt-ins are off or an encrypted budget may not be read locked. */
     fun records(completion: (AutomationRecords) -> Unit) {
         scope.launch {
@@ -104,7 +184,7 @@ object IosAutomation {
                     val target = automationNamesTarget(preferences, encryptedReadable = readable)
                     target?.let { withReadableBudget(it) { database -> automationRecords(database, it.budgetId) } }
                 }.getOrNull()
-            completion(records ?: AutomationRecords(emptyList(), emptyList()))
+            completion(records ?: AutomationRecords(emptyList(), emptyList(), emptyList()))
         }
     }
 

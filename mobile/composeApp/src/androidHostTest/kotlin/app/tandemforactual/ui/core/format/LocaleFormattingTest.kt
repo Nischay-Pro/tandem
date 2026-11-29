@@ -3,7 +3,10 @@ package app.tandemforactual.ui.core.format
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.formatTransactionListDate
+import java.text.DateFormat
 import java.time.Instant
+import java.util.Calendar
+import java.util.GregorianCalendar
 import java.util.Locale
 import java.util.TimeZone
 import kotlin.random.Random
@@ -31,6 +34,42 @@ class LocaleFormattingTest {
             assertEquals(expected, formatLiveDate("2026-05-14"))
             assertEquals(expected, displayTransactionDate("2026-05-14"))
             assertEquals("12 May 2026", formatTransactionListDate("2026-05-12", "2026-05-14"))
+        }
+    }
+
+    @Test
+    fun isoDatesStayGregorianBeforeFormattingWithALocalizedCalendar() {
+        val thaiBuddhist = Locale.forLanguageTag("th-TH-u-ca-buddhist")
+        withPhoneLocale(thaiBuddhist) {
+            val expectedDate =
+                GregorianCalendar(thaiBuddhist)
+                    .apply {
+                        clear()
+                        set(2026, Calendar.NOVEMBER, 28, 12, 0, 0)
+                    }.time
+            val expectedLabel = DateFormat.getDateInstance(DateFormat.MEDIUM, thaiBuddhist).format(expectedDate)
+
+            assertEquals(expectedLabel, formatLiveDate("2026-11-28"))
+            assertEquals(Calendar.SATURDAY, platformWeekday(2026, 11, 28))
+        }
+    }
+
+    @Test
+    fun monthYearLabelsUseThePhoneLocalesOrderingAndMonthNames() {
+        withPhoneLocale(Locale.US) {
+            assertEquals("November 2026", platformFormatMonth(2026, 11, abbreviated = false))
+            assertEquals("Nov 2026", platformFormatMonth(2026, 11, abbreviated = true))
+            assertEquals("Nov", formatShortMonthName(11))
+        }
+        withPhoneLocale(Locale.JAPAN) {
+            assertEquals("2026年11月", platformFormatMonth(2026, 11, abbreviated = false))
+            assertEquals("11月", formatShortMonthName(11))
+        }
+        withPhoneLocale(Locale.forLanguageTag("es-ES")) {
+            assertEquals("noviembre de 2026", platformFormatMonth(2026, 11, abbreviated = false))
+        }
+        withPhoneLocale(Locale.forLanguageTag("th-TH-u-ca-buddhist")) {
+            assertTrue(platformFormatMonth(2026, 11, abbreviated = false).endsWith("2026"))
         }
     }
 

@@ -12,26 +12,26 @@ import kotlin.test.assertTrue
 class AppLockStateTest {
     @Test
     fun startsLockedAndStaysUnlockedAfterABriefSwitch() {
-        var now = 0L
-        val lock = AppLockState { now }
+        var elapsedMillis = 0L
+        val lock = AppLockState { elapsedMillis }
         assertFalse(lock.unlocked)
 
         lock.unlock()
         lock.onForegroundChanged(false)
-        now += APP_LOCK_GRACE_MILLIS - 1
+        elapsedMillis += APP_LOCK_GRACE_MILLIS - 1
         lock.onForegroundChanged(true)
 
         assertTrue(lock.unlocked)
     }
 
     @Test
-    fun locksAgainAfterTheGracePeriodInTheBackground() {
-        var now = 0L
-        val lock = AppLockState { now }
+    fun locksAgainAfterTheMonotonicGracePeriodInTheBackground() {
+        var elapsedMillis = 0L
+        val lock = AppLockState { elapsedMillis }
         lock.unlock()
 
         lock.onForegroundChanged(false)
-        now += APP_LOCK_GRACE_MILLIS
+        elapsedMillis += APP_LOCK_GRACE_MILLIS
         lock.onForegroundChanged(true)
 
         assertFalse(lock.unlocked)

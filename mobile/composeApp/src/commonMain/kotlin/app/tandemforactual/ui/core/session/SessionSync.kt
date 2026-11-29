@@ -183,7 +183,6 @@ private fun TandemMobileSession.reportApiSyncFailure(
 }
 
 private fun TandemMobileSession.reportUnexpectedSyncFailure(background: Boolean) {
-    isServerReachable = false
     if (apiClient.isUsingLocalServer) {
         apiClient.useExternalServerAfterLocalFailure()
         isUsingLocalServer = false
@@ -192,11 +191,13 @@ private fun TandemMobileSession.reportUnexpectedSyncFailure(background: Boolean)
         background,
         syncPresentation.failed(
             apiFailureMessage(
-                errorCode = "network-error",
+                // Unclassified failures can come from local storage or sync processing, not just the network.
+                errorCode = "sync-request-failed",
                 httpStatus = null,
                 context = ApiFailureContext.SYNC,
                 fallback = "Tandem couldn’t sync this budget. Your saved copy is still available.",
             ),
+            "sync-request-failed",
         ),
     )
 }
@@ -233,7 +234,7 @@ internal suspend fun TandemMobileSession.retryFailedWork(
         .forEach { runCatching { localRepository.retryUncertainWrite(it.operationId) } }
     synchronize(budgetId, encryptionPassword)
     loadLocalRecords(budgetId)
-    if (banking.bankLinks.any { it.failure != null }) banking.runBankSync(budgetId, encryptionPassword)
+    if (banking.linkedAccountsForBudget(budgetId).any { it.failure != null }) banking.runBankSync(budgetId, encryptionPassword)
     if (planning.syncStatus.retryable) planning.sync(budgetId)
 }
 

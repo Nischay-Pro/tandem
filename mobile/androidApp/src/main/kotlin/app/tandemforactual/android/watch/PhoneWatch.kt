@@ -37,6 +37,7 @@ internal object PhoneWatch {
     /** Lets Settings ask for a fresh summary, and finds out whether a watch with Tandem is paired. */
     fun start(context: Context) {
         val appContext = context.applicationContext
+        WatchPairing.phoneBudgetOpen.value = false
         WatchPairing.refresh = { scope.launch { publish(appContext, afterUnlock = true) } }
         checkPairing(context)
     }
@@ -109,7 +110,13 @@ internal object PhoneWatch {
         val added = outcome.added
         val target = outcome.target
         if (outcome.result.status == WatchQuickAddStatus.ADDED && added != null && target != null) {
-            AutomationNotifications.added(context, target, added, WATCH_SOURCE)
+            AutomationNotifications.added(
+                context,
+                target,
+                added,
+                WATCH_SOURCE,
+                hideAmounts = preferences["privacyModeEnabled"] == "true",
+            )
             if (!added.sealed) AutomationCalls.requestSync(context)
         }
         publish(context, afterUnlock = false)

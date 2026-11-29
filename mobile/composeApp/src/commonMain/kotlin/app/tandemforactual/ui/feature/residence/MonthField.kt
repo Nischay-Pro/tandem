@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.ui.core.format.formatShortMonth
+import app.tandemforactual.ui.core.format.formatShortMonthName
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -38,7 +39,7 @@ internal fun MonthField(
     }
 }
 
-internal fun monthName(month: Int): String = formatShortMonth(2000, month).substringBefore(' ')
+internal fun monthName(month: Int): String = formatShortMonthName(month)
 
 internal fun monthId(
     year: String,

@@ -35,6 +35,7 @@ internal object AutomationNotifications {
         target: AutomationTarget,
         added: AutomatedTransaction,
         source: String,
+        hideAmounts: Boolean,
     ) {
         val appContext = context.applicationContext
         val manager = appContext.getSystemService(NotificationManager::class.java) ?: return
@@ -64,7 +65,7 @@ internal object AutomationNotifications {
             Notification
                 .Builder(appContext, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_tandem_notification)
-                .setContentTitle(if (added.sealed) "Transaction saved" else added.summary)
+                .setContentTitle(if (added.sealed) "Transaction saved" else added.notificationSummary(hideAmounts))
                 .setContentText(if (added.sealed) "From $source. Added when you open Tandem." else "Added by $source. Undo removes it.")
                 .setContentIntent(PendingIntent.getActivity(appContext, id, open, flags))
                 .addAction(Notification.Action.Builder(null, "Undo", PendingIntent.getBroadcast(appContext, id, undo, flags)).build())

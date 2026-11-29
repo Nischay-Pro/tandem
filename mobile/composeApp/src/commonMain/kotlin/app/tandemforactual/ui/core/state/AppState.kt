@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.mapSaver
 import androidx.compose.runtime.setValue
+import app.tandemforactual.api.client.TrustedCertificates
+import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.QuietHours
@@ -13,6 +15,7 @@ import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.platform.APP_ICON_BADGE_PREFERENCE
 import app.tandemforactual.ui.core.platform.PickedStatementFile
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySortOrder
@@ -35,6 +38,8 @@ internal fun AppState.restorePendingBudgetSelectionOrigin(): Boolean {
 }
 
 internal const val MENU_PINS_UNSET = "default"
+
+private const val ACCOUNT_PHOTO_PREFIX = "accountPhoto:"
 
 internal class AppState {
     var theme by mutableStateOf(ThemeMode.SYSTEM)
@@ -130,6 +135,26 @@ internal class AppState {
     var homeLayout by mutableStateOf("Comfortable")
     var budgetShowProgressBars by mutableStateOf(false)
 
+    /** Photos chosen as account icons, kept on this device only: Base64 JPEG by "budget id/account id". */
+    var accountPhotos by mutableStateOf<Map<String, String>>(emptyMap())
+
+    /** The day of the month reports and insights start each month on, such as payday; 1 is the calendar month. */
+    var monthStartDay by mutableStateOf(1)
+
+    /** Whether a month that would start on a weekend starts on the Friday before. */
+    var monthStartPreviousWorkingDay by mutableStateOf(false)
+
+    val monthStart: MonthStart get() = MonthStart(monthStartDay.coerceIn(1, MonthStart.MAX_DAY), monthStartPreviousWorkingDay)
+
+    /** Whether the budget leaves out categories whose money has all been spent this month. */
+    var budgetHideSpentCategories by mutableStateOf(false)
+
+    /** Whether category amounts are green or red for what's left or overspent; plain text when off. */
+    var budgetStatusColors by mutableStateOf(true)
+
+    /** Whether each category group's header shows its totals. */
+    var budgetGroupTotals by mutableStateOf(true)
+
     /** The sort the accounts are in right now, or null after they were arranged by hand. */
     var accountsActiveSort by mutableStateOf<AccountSort?>(null)
     var privacyModeEnabled by mutableStateOf(false)
@@ -139,6 +164,19 @@ internal class AppState {
 
     /** Whether a two-finger double tap anywhere turns Hide budget amounts on or off. */
     var hideAmountsGesture by mutableStateOf(false)
+
+    private var trustedCertificatesState by mutableStateOf("")
+
+    /** Certificates trusted for their own servers, as `host=fingerprint` lines; every API client uses them. */
+    var trustedCertificates: String
+        get() = trustedCertificatesState
+        set(value) {
+            trustedCertificatesState = value
+            TrustedCertificates.restore(value)
+        }
+
+    /** Whether Hide budget amounts also masks account, category and payee names, for sharing the screen. */
+    var privacyMaskNames by mutableStateOf(false)
 
     /** The tab the app opens on, by route name; Home when blank or not shown. */
     var startPageName by mutableStateOf("")
@@ -208,6 +246,9 @@ internal class AppState {
     var rejectedEditAlerts by mutableStateOf(false)
     var overspendingAlerts by mutableStateOf(false)
     var uncategorizedAlerts by mutableStateOf(false)
+
+    /** Whether the app icon counts transactions that need a category or approval, where the platform can. */
+    var appIconBadge by mutableStateOf(false)
     var bankSyncAlerts by mutableStateOf(false)
     var upcomingBillAlerts by mutableStateOf(false)
     var cardDueAlerts by mutableStateOf(false)
@@ -291,9 +332,16 @@ internal class AppState {
             "workspace" to workspace.encode(),
             "homeLayout" to homeLayout,
             "budgetShowProgressBars" to budgetShowProgressBars.toString(),
+            "monthStartDay" to monthStartDay.toString(),
+            "monthStartPreviousWorkingDay" to monthStartPreviousWorkingDay.toString(),
+            "budgetHideSpentCategories" to budgetHideSpentCategories.toString(),
+            "budgetStatusColors" to budgetStatusColors.toString(),
+            "budgetGroupTotals" to budgetGroupTotals.toString(),
             "privacyModeEnabled" to privacyModeEnabled.toString(),
             "bankIconsEnabled" to bankIconsEnabled.toString(),
             "hideAmountsGesture" to hideAmountsGesture.toString(),
+            TrustedCertificates.PREFERENCE_KEY to trustedCertificates,
+            "privacyMaskNames" to privacyMaskNames.toString(),
             "startPage" to startPageName,
             "defaultTransactionAccountId" to defaultTransactionAccountId,
             "balanceAfterSaveEnabled" to balanceAfterSaveEnabled.toString(),
@@ -325,7 +373,8 @@ internal class AppState {
             "syncOnOpen" to syncOnOpen.toString(),
             "appLanguage" to appLanguage,
             "backgroundSyncEnabled" to backgroundSyncEnabled.toString(),
-        ) + automaticBackup.toPreferences() + exchangeRateFetching.toPreferences() + watchSettings.toPreferences() +
+        ) + accountPhotos.mapKeys { ACCOUNT_PHOTO_PREFIX + it.key } + automaticBackup.toPreferences() +
+            exchangeRateFetching.toPreferences() + watchSettings.toPreferences() +
             mapOf(
                 "syncNetwork" to syncNetwork.name,
                 "hasCompletedSyncOnboarding" to hasCompletedSyncOnboarding.toString(),
@@ -342,6 +391,7 @@ internal class AppState {
                 "rejectedEditAlerts" to rejectedEditAlerts.toString(),
                 "overspendingAlerts" to overspendingAlerts.toString(),
                 "uncategorizedAlerts" to uncategorizedAlerts.toString(),
+                APP_ICON_BADGE_PREFERENCE to appIconBadge.toString(),
                 "bankSyncAlerts" to bankSyncAlerts.toString(),
                 "upcomingBillAlerts" to upcomingBillAlerts.toString(),
                 "cardDueAlerts" to cardDueAlerts.toString(),
@@ -364,9 +414,16 @@ internal class AppState {
         workspace = saved["workspace"]?.let(Workspace::decode) ?: workspace
         homeLayout = normalizeHomeLayoutName(saved["homeLayout"] ?: homeLayout)
         budgetShowProgressBars = saved["budgetShowProgressBars"]?.toBooleanStrictOrNull() ?: budgetShowProgressBars
+        monthStartDay = saved["monthStartDay"]?.toIntOrNull()?.coerceIn(1, MonthStart.MAX_DAY) ?: monthStartDay
+        monthStartPreviousWorkingDay = saved["monthStartPreviousWorkingDay"]?.toBooleanStrictOrNull() ?: monthStartPreviousWorkingDay
+        budgetHideSpentCategories = saved["budgetHideSpentCategories"]?.toBooleanStrictOrNull() ?: budgetHideSpentCategories
+        budgetStatusColors = saved["budgetStatusColors"]?.toBooleanStrictOrNull() ?: budgetStatusColors
+        budgetGroupTotals = saved["budgetGroupTotals"]?.toBooleanStrictOrNull() ?: budgetGroupTotals
         privacyModeEnabled = saved["privacyModeEnabled"]?.toBooleanStrictOrNull() ?: privacyModeEnabled
         bankIconsEnabled = saved["bankIconsEnabled"]?.toBooleanStrictOrNull() ?: bankIconsEnabled
         hideAmountsGesture = saved["hideAmountsGesture"]?.toBooleanStrictOrNull() ?: hideAmountsGesture
+        trustedCertificates = saved[TrustedCertificates.PREFERENCE_KEY] ?: trustedCertificates
+        privacyMaskNames = saved["privacyMaskNames"]?.toBooleanStrictOrNull() ?: privacyMaskNames
         startPageName = saved["startPage"] ?: startPageName
         defaultTransactionAccountId = saved["defaultTransactionAccountId"] ?: defaultTransactionAccountId
         balanceAfterSaveEnabled = saved["balanceAfterSaveEnabled"]?.toBooleanStrictOrNull() ?: balanceAfterSaveEnabled
@@ -422,6 +479,11 @@ internal class AppState {
         recentServerUrls = saved["recentServerUrls"] ?: recentServerUrls
         unlockRetryAtEpochMillis = saved["unlockRetryAtEpochMillis"]?.toLongOrNull()?.coerceAtLeast(0L) ?: unlockRetryAtEpochMillis
         restoreNotificationSettings(saved)
+        accountPhotos =
+            saved
+                .filterKeys { it.startsWith(ACCOUNT_PHOTO_PREFIX) }
+                .mapKeys { it.key.removePrefix(ACCOUNT_PHOTO_PREFIX) }
+                .takeIf { it.isNotEmpty() } ?: accountPhotos
     }
 
     private fun restoreNotificationSettings(saved: Map<String, String>) {
@@ -433,6 +495,7 @@ internal class AppState {
             saved["rejectedEditAlerts"]?.toBooleanStrictOrNull() ?: legacyNotifications ?: rejectedEditAlerts
         overspendingAlerts = saved["overspendingAlerts"]?.toBooleanStrictOrNull() ?: overspendingAlerts
         uncategorizedAlerts = saved["uncategorizedAlerts"]?.toBooleanStrictOrNull() ?: uncategorizedAlerts
+        appIconBadge = saved[APP_ICON_BADGE_PREFERENCE]?.toBooleanStrictOrNull() ?: appIconBadge
         bankSyncAlerts = saved["bankSyncAlerts"]?.toBooleanStrictOrNull() ?: bankSyncAlerts
         upcomingBillAlerts = saved["upcomingBillAlerts"]?.toBooleanStrictOrNull() ?: upcomingBillAlerts
         cardDueAlerts = saved["cardDueAlerts"]?.toBooleanStrictOrNull() ?: cardDueAlerts

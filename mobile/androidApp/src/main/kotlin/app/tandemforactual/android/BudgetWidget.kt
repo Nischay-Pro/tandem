@@ -56,3 +56,15 @@ open class CategoryWidget : BudgetAmountWidget()
 
 /** The categories widget sized for a flip phone's cover screen. */
 class CategoryCoverWidget : CategoryWidget()
+
+/** What every open account adds up to: what they hold, less what they owe. */
+class NetWorthWidget : BudgetAmountWidget()
+
+/** The balances of the accounts someone picked, in the order picked. */
+class AccountBalancesWidget : BudgetAmountWidget()
+
+/** Scheduled payments due in the next two weeks, soonest first. */
+class UpcomingBillsWidget : BudgetAmountWidget()
+
+/** This month's spending against last month's, and the categories that took the most. */
+class MonthlySpendingWidget : BudgetAmountWidget()
