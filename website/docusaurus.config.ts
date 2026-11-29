@@ -29,6 +29,43 @@ const config: Config = {
     },
   },
 
+  future: {
+    faster: true,
+    v4: true,
+  },
+
+  plugins: [
+    "docusaurus-plugin-image-zoom",
+    [
+      "@docusaurus/plugin-pwa",
+      {
+        debug: false,
+        offlineModeActivationStrategies: [
+          "appInstalled",
+          "standalone",
+          "queryString",
+        ],
+        pwaHead: [
+          {
+            tagName: "link",
+            rel: "icon",
+            href: "/tandem/img/tandem-mark.svg",
+          },
+          {
+            tagName: "link",
+            rel: "manifest",
+            href: "/tandem/manifest.json",
+          },
+          {
+            tagName: "meta",
+            name: "theme-color",
+            content: "#7047e8",
+          },
+        ],
+      },
+    ],
+  ],
+
   themes: [
     "@docusaurus/theme-mermaid",
     [
@@ -64,6 +101,16 @@ const config: Config = {
 
   themeConfig: {
     image: "screenshots/hero-dark.webp",
+    zoom: {
+      selector: ".markdown img, main img:not([width='72'])",
+      background: {
+        light: "rgba(246, 244, 252, 0.92)",
+        dark: "rgba(16, 15, 25, 0.92)",
+      },
+      config: {
+        margin: 24,
+      },
+    },
     colorMode: {
       defaultMode: "dark",
       disableSwitch: false,

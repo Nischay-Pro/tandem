@@ -163,6 +163,8 @@ The **Review** queue gathers newly imported, synced, or uncategorized transactio
 
 ## Schedules, rules, and payee management
 
+![Tandem Budget Rules, Upcoming Bills Schedules, Payees, and Bill Calendar screens](../images/screenshots/features/rules-schedules-payees-light.webp)
+
 - **Schedules**: Create, edit, post early, or skip recurring bills and income. Tandem matches incoming transactions to upcoming schedules automatically.
 - **Automatic recurring bill discovery**: Tandem scans your transaction history to spot regular payments that do not have a schedule yet and offers to turn them into schedules with one tap.
 - **Budget rules**: Open **Settings → Budget rules** to inspect, create, or edit Actual’s rules that automatically rename payees, assign categories, or tag imported transactions.
@@ -171,6 +173,10 @@ The **Review** queue gathers newly imported, synced, or uncategorized transactio
 ---
 
 ## Reports, custom dashboards, and insights
+
+![Tandem Monthly Review, Spending Trends, Spending Forecast, and Cash Flow screens](../images/screenshots/features/insights-reports-light.webp)
+
+![Tandem Dashboards, Custom Reports, and Subscriptions screens](../images/screenshots/features/dashboards-subscriptions-light.webp)
 
 ![iPad showing Tandem spending and cash flow reports](../images/screenshots/ipad-reports-light.webp)
 
@@ -189,6 +195,10 @@ Tandem includes a full suite of local analytics built directly on your synced bu
 
 ## Financial planning suite
 
+![Tandem What If, Extra Money, Goal Timeline, and Debt Payoff screens](../images/screenshots/features/planning-goals-debt-light.webp)
+
+![Tandem Retirement and Savings, Where You've Lived, Reimbursements, and Shared Bills screens](../images/screenshots/features/retirement-life-light.webp)
+
 Beyond day-to-day budgeting, Tandem includes an integrated planning suite. Planning details are stored locally on this device and can optionally sync end-to-end encrypted across your devices using the [Tandem extension sync service](tandem-extension.md):
 
 - **What-if scenarios**: Model life changes (a raise, a new recurring expense, a lump-sum purchase, or changing savings contributions) and see the impact on your monthly cash flow and goals.
@@ -204,6 +214,10 @@ Beyond day-to-day budgeting, Tandem includes an integrated planning suite. Plann
 ---
 
 ## Appearance, localization, and notifications
+
+![Tandem Household, Currencies, and Appearance screens](../images/screenshots/features/household-currencies-light.webp)
+
+![Tandem Home, Personalize Home, Budget Checkup, and Change History screens](../images/screenshots/features/budgeting-control-light.webp)
 
 ### Themes and accent palettes
 

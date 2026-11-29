@@ -140,27 +140,56 @@
 @media (min-width: 1180px) {
   .navbar__inner {
     position: relative;
+    align-items: center;
   }
 
   .navbar__items:not(.navbar__items--right) {
     flex: 1 1 auto;
     justify-content: center;
+    align-items: center;
   }
 
   .navbar__brand {
     position: absolute;
     left: 0;
+    top: 50%;
+    transform: translateY(-50%);
     margin-right: 0;
+    display: flex;
+    align-items: center;
   }
 
   .navbar__items--right {
     position: absolute;
     right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
   }
 }
 
 .navbar__items--right .navbar__link {
   font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+}
+
+.navbar__search-input {
+  border-radius: 999px !important;
+  border: 1px solid var(--tandem-border) !important;
+  background-color: var(--tandem-surface) !important;
+  color: var(--tandem-text) !important;
+  font-family: var(--ifm-font-family-base) !important;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.navbar__search-input:focus {
+  border-color: var(--ifm-color-primary) !important;
+  box-shadow: 0 0 0 3px var(--tandem-accent-surface) !important;
 }
 
 .theme-doc-sidebar-container {
