@@ -14,6 +14,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -64,11 +65,13 @@ import app.tandemforactual.ui.generated.resources.setup_sign_in
 import app.tandemforactual.ui.generated.resources.setup_sign_in_with_your_existing
 import app.tandemforactual.ui.generated.resources.setup_signing_in
 import app.tandemforactual.ui.generated.resources.setup_tandem_can_t_use_this
+import app.tandemforactual.ui.generated.resources.setup_try_again
 import app.tandemforactual.ui.generated.resources.setup_welcome_back
 import app.tandemforactual.ui.generated.resources.setup_your_password_is_only_used
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -79,6 +82,7 @@ internal fun SignInScreen(
     onSignIn: () -> Unit,
     onStartOpenIdSignIn: () -> Unit,
 ) {
+    val scope = rememberCoroutineScope()
     LaunchedEffect(state.serverUrl) {
         state.actualPassword = ""
         mobileSession.clearActualLoginMethodState()
@@ -102,7 +106,24 @@ internal fun SignInScreen(
             if (loginMethods != null && mobileSession.signInError == null) ServerReachableNote()
             SignInOptions(state, mobileSession, passwordActive, openIdActive)
         },
-        actions = { SignInActions(state, mobileSession, navigation, passwordActive, openIdActive, onSignIn, onStartOpenIdSignIn) },
+        actions = {
+            SignInActions(
+                state,
+                mobileSession,
+                navigation,
+                passwordActive,
+                openIdActive,
+                onSignIn,
+                onStartOpenIdSignIn,
+            ) {
+                scope.launch {
+                    mobileSession.loadActualLoginMethods(
+                        state.serverUrl,
+                        parseServerHeaders(state.serverHeaders).getOrDefault(emptyMap()),
+                    )
+                }
+            }
+        },
     )
 }
 
@@ -250,6 +271,7 @@ private fun SignInActions(
     openIdActive: Boolean,
     onSignIn: () -> Unit,
     onStartOpenIdSignIn: () -> Unit,
+    onRetryLoginMethods: () -> Unit,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     if (!serverAddressIsValid(state.serverUrl)) {
@@ -304,5 +326,16 @@ private fun SignInActions(
                 onClick = onStartOpenIdSignIn,
             )
         }
+    }
+    if (serverAddressIsValid(state.serverUrl) &&
+        mobileSession.actualLoginMethods == null &&
+        mobileSession.signInError != null
+    ) {
+        SecondaryButton(
+            stringResource(Res.string.setup_try_again),
+            modifier = Modifier.fillMaxWidth(),
+            enabled = !mobileSession.isLoadingLoginMethods,
+            onClick = onRetryLoginMethods,
+        )
     }
 }
