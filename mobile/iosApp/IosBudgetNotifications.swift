@@ -8,41 +8,67 @@ enum IosNotificationPermissionAction: Equatable {
     case none
 }
 
-final class IosBudgetNotifications {
-    static let shared = IosBudgetNotifications()
+struct IosNotificationPermissionPrompt {
+    private(set) var openedSettingsAfterDenial = false
 
-    private let center = UNUserNotificationCenter.current()
+    init(openedSettingsAfterDenial: Bool = false) {
+        self.openedSettingsAfterDenial = openedSettingsAfterDenial
+    }
 
-    private init() {}
-
-    static func permissionAction(for status: UNAuthorizationStatus) -> IosNotificationPermissionAction {
+    mutating func action(for status: UNAuthorizationStatus) -> IosNotificationPermissionAction {
         switch status {
         case .notDetermined:
+            openedSettingsAfterDenial = false
             return .requestAuthorization
         case .denied:
+            guard !openedSettingsAfterDenial else { return .none }
+            openedSettingsAfterDenial = true
             return .openSettings
         case .authorized, .provisional, .ephemeral:
+            openedSettingsAfterDenial = false
             return .none
         @unknown default:
             return .none
         }
     }
+}
+
+final class IosBudgetNotifications {
+    static let shared = IosBudgetNotifications()
+    private static let settingsPromptAfterDenialKey = "notificationSettingsPromptedAfterDenial"
+
+    private let center = UNUserNotificationCenter.current()
+    private var permissionPrompt: IosNotificationPermissionPrompt
+
+    private init() {
+        permissionPrompt =
+            IosNotificationPermissionPrompt(
+                openedSettingsAfterDenial: UserDefaults.standard.bool(forKey: Self.settingsPromptAfterDenialKey)
+            )
+    }
 
     func requestPermission() {
         center.getNotificationSettings { settings in
-            switch Self.permissionAction(for: settings.authorizationStatus) {
-            case .requestAuthorization:
-                self.center.requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
-                    if let error {
-                        NSLog("Tandem notification permission request failed: %@", String(describing: error))
-                    } else if !granted {
-                        NSLog("Tandem notifications remain disabled until enabled in Settings.")
+            DispatchQueue.main.async {
+                let action = self.permissionPrompt.action(for: settings.authorizationStatus)
+                UserDefaults.standard.set(
+                    self.permissionPrompt.openedSettingsAfterDenial,
+                    forKey: Self.settingsPromptAfterDenialKey
+                )
+                switch action {
+                case .requestAuthorization:
+                    self.center.requestAuthorization(options: [.alert, .badge, .sound]) { granted, error in
+                        if let error {
+                            NSLog("Tandem notification permission request failed: %@", String(describing: error))
+                        } else if !granted {
+                            NSLog("Tandem notifications remain disabled until enabled in Settings.")
+                        }
                     }
+                case .openSettings:
+                    self.openSettings()
+                case .none:
+                    break
                 }
-            case .openSettings:
-                self.openSettings()
-            case .none:
-                break
             }
         }
     }
