@@ -23,7 +23,7 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 /** The app shell: shell state, the start-up, session and sync effects, then the themed chrome and overlays. */
 @Composable
 internal fun AppShell(env: ShellEnvironment) {
-    val shell = rememberAppShellState(env.nowEpochMillis)
+    val shell = rememberAppShellState()
     val systemReduceMotion = key(shell.accessibilitySettingsRevision) { SystemReduceMotionEnabled() }
     val state = rememberSaveable(saver = AppState.Saver) { AppState() }
     val saveableStateHolder = rememberSaveableStateHolder()
