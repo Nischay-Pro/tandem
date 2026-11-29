@@ -53,9 +53,12 @@ import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.date_picker_today
 import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun DatePickerDialog(
@@ -82,7 +85,12 @@ internal fun DatePickerDialog(
                         Column(Modifier.weight(0.42f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                             DatePickerHeader(onDismiss)
                             DatePickerStepper(month)
-                            SecondaryButton("Today", Modifier.fillMaxWidth()) { onSelect(platformTodayIsoDate()) }
+                            SecondaryButton(
+                                stringResource(Res.string.date_picker_today),
+                                Modifier.fillMaxWidth(),
+                            ) {
+                                onSelect(platformTodayIsoDate())
+                            }
                         }
                         Column(Modifier.weight(0.58f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                             DatePickerMonthGrid(month, initialDate, onSelect)
@@ -93,7 +101,14 @@ internal fun DatePickerDialog(
                 SheetCard(
                     spacing = TandemSpacing.small,
                     header = { DatePickerHeader(onDismiss) },
-                    actions = { SecondaryButton("Today", Modifier.fillMaxWidth()) { onSelect(platformTodayIsoDate()) } },
+                    actions = {
+                        SecondaryButton(
+                            stringResource(Res.string.date_picker_today),
+                            Modifier.fillMaxWidth(),
+                        ) {
+                            onSelect(platformTodayIsoDate())
+                        }
+                    },
                 ) {
                     DatePickerStepper(month)
                     DatePickerMonthGrid(month, initialDate, onSelect)
