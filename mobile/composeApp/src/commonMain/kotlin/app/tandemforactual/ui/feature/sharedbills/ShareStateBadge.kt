@@ -7,16 +7,22 @@ import androidx.compose.ui.graphics.Color
 import app.tandemforactual.data.planning.MemberMonth
 import app.tandemforactual.data.planning.ShareState
 import app.tandemforactual.ui.design.feedback.Badge
+import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.tandemPalette
 
 @Composable
-internal fun shareStateColor(state: ShareState): Color =
+internal fun shareStateColor(state: ShareState): Color = shareStateColor(state, tandemPalette)
+
+internal fun shareStateColor(
+    state: ShareState,
+    palette: TandemPalette,
+): Color =
     when (state) {
-        ShareState.PAID -> tandemPalette.positive
-        ShareState.PARTLY_PAID -> tandemPalette.warning
-        ShareState.NOT_YET_DUE -> tandemPalette.muted
-        ShareState.MISSING -> tandemPalette.negative
-        ShareState.NOT_TRACKED -> tandemPalette.border
+        ShareState.PAID -> palette.positive
+        ShareState.PARTLY_PAID -> palette.warning
+        ShareState.NOT_YET_DUE -> palette.muted
+        ShareState.MISSING -> palette.negative
+        ShareState.NOT_TRACKED -> palette.muted
     }
 
 /** Paid, partly paid, not due yet or missing, for one person's share this month. */

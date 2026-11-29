@@ -2,11 +2,13 @@ package app.tandemforactual.ui
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
+import app.tandemforactual.data.planning.ShareState
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPaletteFor
 import app.tandemforactual.ui.design.theme.wcagContrastRatio
+import app.tandemforactual.ui.feature.sharedbills.shareStateColor
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
@@ -176,6 +178,21 @@ class TandemThemeContrastTest {
                         "$kind feedback action text is below 4.5:1 in $name on $surface",
                     )
                 }
+            }
+        }
+    }
+
+    @Test
+    fun notTrackedShareBadgeTextMeetsContrastOnTintedSurfaces() {
+        everyPalette.forEach { (name, palette) ->
+            val color = shareStateColor(ShareState.NOT_TRACKED, palette)
+            assertEquals(palette.muted, color, "Not tracked should use readable neutral text in $name")
+            listOf(palette.background, palette.surface, palette.raised).forEach { surface ->
+                val badgeSurface = color.copy(alpha = 0.13f).compositeOver(surface)
+                assertTrue(
+                    wcagContrastRatio(color, badgeSurface) >= 4.5f,
+                    "Not tracked badge text is below 4.5:1 in $name on $surface",
+                )
             }
         }
     }
