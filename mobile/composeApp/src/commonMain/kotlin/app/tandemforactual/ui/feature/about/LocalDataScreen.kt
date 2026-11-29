@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.removeBudgetBlocker
 import app.tandemforactual.ui.core.session.removeBudgetFromDevice
+import app.tandemforactual.ui.core.session.unsyncedPlanningRecords
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -42,6 +43,7 @@ import app.tandemforactual.ui.design.templates.AnimatedPreviewNote
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
+import app.tandemforactual.ui.feature.settings.eraseLossSummary
 import com.composables.icons.lucide.CloudAlert
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Lucide
@@ -177,10 +179,12 @@ private fun RemoveBudgetFromDeviceDialog(
     val authenticator = LocalDeviceAuthenticator.current
     val budgetName = state.selectedBudget.ifBlank { "this budget" }
     val keyStore = LocalBackgroundBudgetKeyStore.current
-    val blockers by produceState<List<String>?>(null, state.selectedBudgetId) {
-        value = listOfNotNull(mobileSession.removeBudgetBlocker(state.selectedBudgetId))
+    val removalCheck by produceState<RemoveBudgetCheck?>(null, state.selectedBudgetId) {
+        val budgetId = state.selectedBudgetId
+        val unsyncedPlanning = mobileSession.unsyncedPlanningRecords().filter { it.budgetId == budgetId }
+        value = RemoveBudgetCheck(mobileSession.removeBudgetBlocker(budgetId), eraseLossSummary(unsyncedPlanning, budgetId))
     }
-    val blocker = blockers?.firstOrNull()
+    val blocker = removalCheck?.blocker
     DestructiveConfirmationDialog(
         title = "Remove $budgetName from this device?",
         message =
@@ -188,8 +192,21 @@ private fun RemoveBudgetFromDeviceDialog(
                 "You can download it again from your server. Your budget in Actual isn’t changed.",
         confirmLabel = "Remove",
         dismissLabel = "Cancel",
-        enabled = !removing && blockers?.isEmpty() == true,
-        content = blocker?.let { message -> { InlineMessage(message, InlineMessageKind.WARNING) } },
+        enabled = !removing && removalCheck != null && blocker == null,
+        content = {
+            blocker?.let { InlineMessage(it, InlineMessageKind.WARNING) }
+            removalCheck?.planningLoss?.let {
+                InlineMessage(
+                    it,
+                    InlineMessageKind.WARNING,
+                    actionLabel = "Back up first",
+                    onAction = {
+                        onDismiss()
+                        navigation.open(AppRoute.EXPORT)
+                    },
+                )
+            }
+        },
         dismissEnabled = !removing,
         onDismissRequest = { if (!removing) onDismiss() },
         onConfirm = {
@@ -209,6 +226,11 @@ private fun RemoveBudgetFromDeviceDialog(
         },
     )
 }
+
+private data class RemoveBudgetCheck(
+    val blocker: String?,
+    val planningLoss: String?,
+)
 
 /** Drops what this device keeps for [budgetId] outside its copy: saved password, background key and catalog entry. */
 internal suspend fun forgetBudgetHere(

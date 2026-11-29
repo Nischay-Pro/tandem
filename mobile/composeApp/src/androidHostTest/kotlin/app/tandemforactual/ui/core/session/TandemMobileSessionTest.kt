@@ -7,6 +7,8 @@ import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.PlanningStore
+import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetSyncRemoteException
 import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
@@ -489,6 +491,27 @@ class TandemMobileSessionTest {
                 assertNull(session.removeBudgetBlocker("budget-1"))
                 assertNull(session.removeBudgetFromDevice("budget-1", null))
                 assertFalse(repository.hasCachedSnapshot("budget-1"))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun removingABudgetDeletesItsPlanningRecordsAndForgetsTheirKey() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val keyring = session.planning.keyring
+                val store = PlanningStore(database.planningRecordDao(), "budget-1", { keyring.cipherFor("budget-1") }) { 1_000L }
+                store.put("goal-1", SavingsGoal.TYPE, JsonObject(emptyMap()))
+                assertTrue(database.planningRecordDao().all("budget-1").isNotEmpty())
+                assertNotNull(keyring.existingKey("budget-1"))
+
+                assertNull(session.removeBudgetFromDevice("budget-1", null))
+
+                assertTrue(database.planningRecordDao().all("budget-1").isEmpty())
+                assertNull(keyring.existingKey("budget-1"))
             } finally {
                 database.close()
             }
