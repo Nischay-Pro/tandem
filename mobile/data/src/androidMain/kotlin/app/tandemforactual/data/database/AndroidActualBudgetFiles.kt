@@ -32,6 +32,10 @@ class AndroidActualBudgetFiles(
 
     private fun stagingFile(budgetId: String): File = File(file(budgetId).path + STAGING)
 
+    init {
+        synchronized(lock) { prepareRoot() }
+    }
+
     override val canSeal: Boolean get() = sealedDriver != null
 
     override fun open(budgetId: String): ActualDatabase? =
@@ -213,7 +217,7 @@ class AndroidActualBudgetFiles(
     /** A staging file left by a crash holds a decrypted budget, so it goes before anything new is written. */
     private fun prepareRoot() {
         ensureRoot()
-        root.listFiles { candidate -> candidate.name.contains(STAGING) }?.forEach(File::delete)
+        root.listFiles { candidate -> candidate.name.contains(STAGING) }?.forEach(::deleteWithSidecars)
     }
 
     private fun requireSealedDriver() = checkNotNull(sealedDriver) { "Encrypted budget copies aren't supported here." }
