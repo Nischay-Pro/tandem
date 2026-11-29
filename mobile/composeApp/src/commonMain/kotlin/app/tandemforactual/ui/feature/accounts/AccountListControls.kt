@@ -87,13 +87,14 @@ internal fun accountMatchesFilter(
     filter: String,
     query: String,
 ): Boolean {
+    val search = query.trim()
     val matchesType = filter == "All" || accountFilterFor(account.kind) == filter
     val matchesSearch =
-        query.isBlank() ||
-            account.name.contains(query, ignoreCase = true) ||
-            account.kind.label.contains(query, ignoreCase = true) ||
-            account.status.contains(query, ignoreCase = true) ||
-            groupName.contains(query, ignoreCase = true)
+        search.isEmpty() ||
+            account.name.contains(search, ignoreCase = true) ||
+            account.kind.label.contains(search, ignoreCase = true) ||
+            account.status.contains(search, ignoreCase = true) ||
+            groupName.contains(search, ignoreCase = true)
     return matchesType && matchesSearch
 }
 

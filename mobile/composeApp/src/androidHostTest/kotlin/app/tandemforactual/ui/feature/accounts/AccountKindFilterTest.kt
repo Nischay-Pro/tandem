@@ -45,6 +45,11 @@ class AccountKindFilterTest {
     }
 
     @Test
+    fun searchIgnoresAccidentalOuterWhitespace() {
+        assertTrue(accountMatchesFilter(item("Joint", AccountKind.MORTGAGE), "", "All", "  mortgage  "))
+    }
+
+    @Test
     fun anUnmatchedSearchOrFilterShowsItsEmptyStateWhenClosedAccountsExist() {
         val searchActive = accountFilterIsActive(searchQuery = "missing", selectedFilter = "All")
         val typeFilterActive = accountFilterIsActive(searchQuery = "", selectedFilter = "Credit")
