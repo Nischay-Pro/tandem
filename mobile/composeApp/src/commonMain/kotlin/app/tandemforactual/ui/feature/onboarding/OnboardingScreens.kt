@@ -45,6 +45,7 @@ import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.theme.TandemBrandMark
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemBreathing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.settings_section_budget
@@ -75,7 +76,16 @@ internal fun StartupScreen() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TandemBrandMark(Modifier.size(96.dp))
+        TandemBrandMark(
+            Modifier
+                .size(96.dp)
+                .tandemBreathing(
+                    minScale = 0.95f,
+                    minAlpha = 0.88f,
+                    durationMillis = 1_400,
+                    label = "startup-brand-breath",
+                ),
+        )
         AnimatedReveal(showLoadingIndicator) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(24.dp))

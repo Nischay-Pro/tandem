@@ -2,14 +2,6 @@
 
 package app.tandemforactual.ui.core.ui
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -23,41 +15,31 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.rememberBreathingEmphasis
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 
 @Composable
 internal fun SyncStatusRing(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    color: androidx.compose.ui.graphics.Color,
+    icon: ImageVector,
+    color: Color,
     active: Boolean,
     caption: String?,
 ) {
     val palette = tandemPalette
     val ringColor by animateColorAsState(color, tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS), label = "sync-ring")
-    val breath by
-        rememberInfiniteTransition(label = "sync-ring-breath").animateFloat(
-            initialValue = 1f,
-            targetValue = 0f,
-            animationSpec = infiniteRepeatable(tween(900, easing = TandemMotion.movementEasing), RepeatMode.Reverse),
-            label = "sync-ring-phase",
-        )
-    val emphasis by animateFloatAsState(
-        if (active && !tandemReduceMotion) breath else 1f,
-        spring(stiffness = Spring.StiffnessMediumLow),
-        label = "sync-ring-emphasis",
-    )
+    val emphasis = rememberBreathingEmphasis(active = active, durationMillis = 900, label = "sync-ring-breath")
     Column(
         Modifier.fillMaxWidth().padding(vertical = TandemSpacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally,

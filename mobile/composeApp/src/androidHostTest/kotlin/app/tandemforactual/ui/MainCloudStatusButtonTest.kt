@@ -108,4 +108,19 @@ class MainCloudStatusButtonTest {
 
         composeTestRule.onNodeWithContentDescription(description).assertExists()
     }
+
+    @Test
+    fun idleCloudSettlesWithoutReduceMotion() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = false) {
+                MainCloudStatusButton(
+                    syncStatus = MainCloudStatus.SYNCED,
+                    pendingWriteStatuses = emptyList(),
+                    onClick = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Everything synced").assertExists()
+    }
 }

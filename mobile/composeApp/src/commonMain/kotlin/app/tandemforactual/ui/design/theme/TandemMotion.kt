@@ -7,7 +7,12 @@ import androidx.compose.animation.core.FastOutLinearInEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -21,7 +26,10 @@ import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 
 /** Shared timing for app transitions so navigation and state changes feel like one system. */
 internal object TandemMotion {
@@ -38,11 +46,61 @@ internal object TandemMotion {
     const val ROUTE_PARALLAX = 0.25f
     const val ROUTE_COVERED_ALPHA = 0.55f
     const val BACK_CANCEL_MILLIS = 200
+    const val BREATH_MILLIS = 1_600
+    const val CALM_BREATH_MILLIS = 2_000
 
     val enterEasing = LinearOutSlowInEasing
     val exitEasing = FastOutLinearInEasing
     val movementEasing = FastOutSlowInEasing
     val emphasizedEasing = CubicBezierEasing(0.2f, 0f, 0f, 1f)
+}
+
+/**
+ * Returns a breathing emphasis in `0f..1f` while [active] and motion isn't reduced, settling back to `1f` when idle.
+ * Only creates an infinite transition when active so resting UI stops ticking.
+ */
+@Composable
+internal fun rememberBreathingEmphasis(
+    active: Boolean,
+    durationMillis: Int = TandemMotion.BREATH_MILLIS,
+    label: String = "tandem-breath",
+): Float {
+    val reduceMotion = tandemReduceMotion
+    val phase =
+        if (active && !reduceMotion) {
+            rememberInfiniteTransition(label = label)
+                .animateFloat(
+                    initialValue = 1f,
+                    targetValue = 0f,
+                    animationSpec = infiniteRepeatable(tween(durationMillis, easing = TandemMotion.movementEasing), RepeatMode.Reverse),
+                    label = "$label-phase",
+                ).value
+        } else {
+            1f
+        }
+    return animateFloatAsState(
+        targetValue = phase,
+        animationSpec = if (reduceMotion) snap() else spring(stiffness = Spring.StiffnessMediumLow),
+        label = "$label-emphasis",
+    ).value
+}
+
+/** Applies a gentle scale and alpha breath driven by [rememberBreathingEmphasis], resting at `1f` when inactive or reduced. */
+@Composable
+internal fun Modifier.tandemBreathing(
+    active: Boolean = true,
+    minScale: Float = 0.94f,
+    minAlpha: Float = 0.72f,
+    durationMillis: Int = TandemMotion.BREATH_MILLIS,
+    label: String = "tandem-breath",
+): Modifier {
+    val emphasis = rememberBreathingEmphasis(active = active, durationMillis = durationMillis, label = label)
+    return graphicsLayer {
+        val scale = minScale + (1f - minScale) * emphasis
+        scaleX = scale
+        scaleY = scale
+        alpha = minAlpha + (1f - minAlpha) * emphasis
+    }
 }
 
 internal fun <T> tandemMotionSpec(
