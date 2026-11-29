@@ -49,20 +49,21 @@ need macOS and Xcode.
    If the API does not start, inspect the Compose output and use the
    [server troubleshooting guide](../deploy/troubleshooting.md). To use Actual
    routes, set `ACTUAL_SERVER_URL` to the address reachable from the API
-   container; set `ACTUAL_PUBLIC_URL` only when testing Actual OpenID sign-in.
+   container.
 
 ## Build the Android app
 
 1. **Build the debug APK** from the `mobile/` directory:
 
    ```sh
-   ./gradlew :androidApp:assembleDebug
+   ./gradlew :androidApp:assembleDebug :wearApp:assembleDebug
    ```
 
    **Check:** Gradle reports success and creates
-   `androidApp/build/outputs/apk/debug/androidApp-debug.apk`. If the Android
-   SDK is not found, set `ANDROID_HOME` to its installation path; see the
-   [toolchain reference](toolchain.md).
+   `androidApp/build/outputs/apk/debug/androidApp-debug.apk` (and
+   `wearApp/build/outputs/apk/debug/wearApp-debug.apk` for Wear OS). If the
+   Android SDK is not found, set `ANDROID_HOME` to its installation path; see
+   the [toolchain reference](toolchain.md).
 
 2. **Install it on a connected Android device** if you need to inspect the UI:
 

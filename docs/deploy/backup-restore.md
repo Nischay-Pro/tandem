@@ -6,9 +6,17 @@ recover them.
 
 ## Back up
 
+Run `deploy/tandem-data.py` from a checkout of this repository (`tandem-setup.sh`
+does not download the backup script):
+
 ```sh
 deploy/tandem-data.py backup /secure/tandem-backups/tandem-$(date +%Y%m%d)
 ```
+
+If your Compose stack lives in another directory (such as `./tandem` created by
+`tandem-setup.sh`), point the script at it with `TANDEM_ENV_FILE` (path to the
+stack's `.env` file) and, if needed, `TANDEM_COMPOSE_PROJECT` (the Docker
+Compose project name).
 
 Set `TANDEM_BACKUP_GPG_PASSPHRASE_FILE` to a passphrase file to encrypt the dump
 with GPG. Keep the passphrase apart from the backup.
@@ -16,7 +24,9 @@ with GPG. Keep the passphrase apart from the backup.
 For a nightly backup, run `deploy/tandem-data.py scheduled-backup`. It writes to
 `TANDEM_BACKUP_DIRECTORY` and records the last success. `deploy/tandem-data.py
 status` fails when the last backup is older than `TANDEM_BACKUP_MAX_AGE_HOURS`
-(26 by default), so a monitor can alert on it.
+(26 by default), so a monitor can alert on it. Bundled systemd unit templates
+for running this on a schedule are in `deploy/systemd/tandem-backup.service` and
+`deploy/systemd/tandem-backup.timer`.
 
 A failed backup removes its partial file and leaves the last-success record
 unchanged.

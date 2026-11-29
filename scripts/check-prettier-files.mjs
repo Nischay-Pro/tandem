@@ -22,6 +22,7 @@ const prettierSuffixes = new Set([
 
 const generatedDirectories = new Set([
   ".dev-tmp",
+  ".docusaurus",
   ".git",
   ".gradle",
   ".idea",

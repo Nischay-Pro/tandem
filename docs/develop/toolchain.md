@@ -1,27 +1,23 @@
-# Generated Kotlin API client
+# Toolchain and Kotlin API client
 
-The mobile API client is generated from the checked-in
-[`docs/api/openapi-v1.json`](../api/openapi-v1.json) contract. The generator runs
-as part of Gradle compilation; generated sources stay under `mobile/api-client/build`
-and are not committed. The OpenAPI drift check remains the source-of-truth gate
-for route changes.
+`mobile/api-client` is a handwritten Kotlin Multiplatform Ktor client module. It
+contains `DirectBudgetSyncRemote` for direct sync with your Actual Budget
+server (sign-in, budget catalog, and `/sync/sync` protocol calls) and
+`ExtensionSyncClient` for the optional Tandem Extension Sync service. The
+checked-in [`docs/api/openapi-v1.json`](../api/openapi-v1.json) OpenAPI contract
+remains the source-of-truth gate for extension sync route changes.
 
-The module also contains `TandemApiClient` for Actual password/OpenID sign-in
-and the account's Actual budget catalog, plus `GeneratedBudgetSyncRemote`, the
-handwritten adapter between generated endpoint calls and the shared data
-module's sync protocol. The Compose app calls these APIs to sign in, list
-available budgets, perform the initial local sync, and display recent
-transactions from the local database. The persistence and sync lifecycle are
-documented in [offline sync and conflict handling](../using/offline-sync-and-conflicts.md).
+The Compose app calls these APIs to sign in, list available budgets, perform
+local-first sync with Actual, and optionally sync sealed planning records. The
+persistence and sync lifecycle are documented in
+[offline sync and conflict handling](../using/offline-sync-and-conflicts.md).
 
 For a source build, see [Build Tandem from source](build-from-source.md). For
 the test commands and platform coverage, see [Test Tandem](testing.md).
 
 The module targets Android (compileSdk 37, minSdk 26) and iOS (device ARM64 and
-Apple Silicon simulator). The pinned generator's stable release does
-not publish an Intel iOS simulator variant, so the client does not declare that
-target. iOS framework compilation and Xcode integration run on macOS; a Linux
-build cannot validate Apple toolchains.
+Apple Silicon simulator). iOS framework compilation and Xcode integration run on
+macOS; a Linux build cannot validate Apple toolchains.
 
 ## Pinned toolchain
 
@@ -31,7 +27,7 @@ build cannot validate Apple toolchains.
 - Kotlin Multiplatform Gradle plugin: 2.4.21
 - Android Gradle plugin: 9.5.2
 - Gradle wrapper: 9.9.2
-- OpenAPI KMP Gen: 1.6.0
+- OpenAPI KMP Gen: 1.6.0 (remains pinned in `mobile/gradle/libs.versions.toml`, though `:api-client` no longer applies the generator plugin)
 - ktlint Gradle plugin: 14.2.0
 - Kover: 0.9.11
 - JVM runtime: Java 25
@@ -59,8 +55,8 @@ From `mobile/`:
   :api-client:jvmTest :api-client:koverVerify :api-client:ktlintCheck
 ```
 
-This verifies parsing the OpenAPI 3.1 contract, generated client code, Android,
-JVM behavior, and lint. The app targets and Android host can be compiled with:
+This verifies Android, JVM behavior, coverage, and lint across `:data` and
+`:api-client`. The app targets and Android host can be compiled with:
 
 ```sh
 ./gradlew :composeApp:compileAndroidMain :composeApp:ktlintCheck :androidApp:assembleDebug
@@ -73,11 +69,10 @@ those tasks locally, use:
 ./gradlew :api-client:compileKotlinIosArm64 :api-client:compileKotlinIosSimulatorArm64
 ```
 
-The API client Kover gate requires 100% JVM line coverage for handwritten code
-and excludes the generated API package. Contract tests check the generated
-client's routes, methods, and headers. Kover reports coverage for common and
-JVM source sets. iOS simulator tests run separately.
+Kover enforces JVM line coverage across `:api-client` (common and JVM source
+sets), and contract tests check routes, methods, and headers against the
+extension sync API. iOS simulator tests run separately.
 
-Do not edit generated files. Change Fastify schemas, regenerate the OpenAPI
-contract, then rebuild the client. Review generated API/model changes as part of
-the contract update.
+When changing extension sync routes or schemas, update the Fastify schemas,
+regenerate `docs/api/openapi-v1.json` with `pnpm api:openapi:generate`, and
+update `ExtensionSyncClient` and its tests to match.

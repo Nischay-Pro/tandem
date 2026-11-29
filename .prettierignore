@@ -1,7 +1,10 @@
 .dev-tmp/
+.docusaurus/
 node_modules/
 dist/
+build/
 coverage/
 pnpm-lock.yaml
+website/package-lock.json
 /WORKTRACK.md
 /docs/architecture/decisions.md

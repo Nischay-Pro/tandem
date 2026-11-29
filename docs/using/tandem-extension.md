@@ -1,0 +1,113 @@
+# Tandem Extension Sync (On Top of Actual Budget)
+
+Tandem talks directly to your **Actual Budget** server — the exact same way Actual's own web and desktop apps do. You do **not** need any extra server to use Tandem for day-to-day budgeting.
+
+The **Tandem Extension Sync Service** is an **optional** self-hosted service you can run alongside Actual if you want **Tandem-only planning records** (such as savings goals, debt payoff plans, retirement room, shared bills, and transaction templates) to sync across multiple devices with end-to-end encryption.
+
+---
+
+## 1. Do You Need the Tandem Extension?
+
+- **Actual Budget is always the source of truth** for your financial ledger: accounts, transactions, categories, monthly budgets, schedules, rules, and payees all sync **directly** between Tandem and your Actual server with **zero extra services required**.
+- **If you use Tandem on one device** (or only care about syncing your Actual budget): you do **not** need the Tandem Extension. All planning features still work locally on this device and can be backed up manually.
+- **If you use Tandem on multiple devices** (e.g., a phone and a tablet, or two household devices) and want your **Tandem-only planning records** to stay in sync between them: deploy the optional Tandem Extension Sync Service alongside your Actual server.
+- **Resilient by design**: If the extension service is ever offline or removed, Tandem keeps working normally. Your budget continues syncing directly with Actual, and planning edits wait locally on this device until the extension service is reachable again.
+
+---
+
+## 2. Direct Actual Sync vs. Tandem Extension Sync
+
+| Data / Feature                                         | Syncs directly with Actual? | Syncs via Tandem Extension? | Notes                                                                    |
+| ------------------------------------------------------ | --------------------------- | --------------------------- | ------------------------------------------------------------------------ |
+| Accounts & balances                                    | **Yes**                     | No                          | Stored in Actual's ledger and synced via `/sync/sync`.                   |
+| Transactions, splits & transfers                       | **Yes**                     | No                          | Offline edits queue locally and sync directly to Actual.                 |
+| Categories & monthly budget amounts                    | **Yes**                     | No                          | Calculations match Actual's own budget engine.                           |
+| Payees, rules & schedules                              | **Yes**                     | No                          | Managed directly with your Actual server.                                |
+| Savings goals & timelines                              | No                          | **Yes**                     | Tandem-only planning record (`planning.*`), sealed E2EE.                 |
+| Debt payoff plans & terms (APR, min payment)           | No                          | **Yes**                     | Attached to your Actual debt accounts without modifying Actual's ledger. |
+| Retirement profiles & contribution room                | No                          | **Yes**                     | Tracks limits, targets, and contributions across devices.                |
+| Relocation / residence history & pension estimates     | No                          | **Yes**                     | Multi-jurisdiction residence periods and pension projections.            |
+| Shared bills & reimbursements                          | No                          | **Yes**                     | Tracks splits, member shares, and pending reimbursements.                |
+| Transaction templates, custom reports & saved searches | No                          | **Yes**                     | Reusable templates, custom report layouts, and search filters.           |
+| Multi-currency account settings & exchange rates       | No                          | **Yes**                     | Per-account currency overrides, account kinds/icons, and deposit terms.  |
+| Custom payment message formats                         | No                          | **Yes**                     | Custom regex formats from **Settings → Automation**.                     |
+| Household / planning settings & ignored checkups       | No                          | **Yes**                     | Syncs checkup dismissals, planning preferences, and device names.        |
+
+---
+
+## 3. Architecture & End-to-End Encryption
+
+Tandem keeps your **Actual budget sync** and **Tandem Extension planning sync** completely separate. Budget data never passes through the extension service, and the extension service never sees plaintext planning data.
+
+```mermaid
+flowchart LR
+    subgraph Devices["Your Devices (Phones & Tablets)"]
+        D1["Tandem Device A<br/>Local SQLite + Keystore/Keychain"]
+        D2["Tandem Device B<br/>Local SQLite + Keystore/Keychain"]
+    end
+
+    subgraph Server["Your Self-Hosted Server (HTTPS Reverse Proxy)"]
+        RP["Reverse Proxy<br/>(Caddy / Nginx / Traefik)"]
+        Actual["Actual Budget Server<br/>(/sync/*, /account/*)"]
+        Ext["Tandem Extension Sync Service<br/>(/extension/v1/*)"]
+        PG[("PostgreSQL<br/>(Ciphertext Only)")]
+    end
+
+    D1 <-->|"Direct Budget Sync<br/>(Accounts, Transactions, Budgets)"| RP
+    D2 <-->|"Direct Budget Sync<br/>(Accounts, Transactions, Budgets)"| RP
+    D1 <-->|"E2EE Planning Records<br/>(AES-256-GCM Ciphertext)"| RP
+    D2 <-->|"E2EE Planning Records<br/>(AES-256-GCM Ciphertext)"| RP
+
+    RP -->|"Default routes"| Actual
+    RP -->|"/extension/v1/*"| Ext
+    Ext -->|"Validate x-actual-token<br/>& budget access"| Actual
+    Ext <--> PG
+```
+
+### How Encryption Keys Work
+
+Every planning record is sealed on this device with **AES-256-GCM** under a per-budget random planning key stored in Android Keystore or iOS Keychain. Each seal binds the budget ID, record ID, record type, schema version, revision, and deletion flag into its authenticated data so records cannot be replayed or moved across budgets.
+
+How that planning key is shared with your other devices depends on whether your Actual budget uses end-to-end encryption:
+
+1. **For end-to-end encrypted Actual budgets**:
+   - Tandem wraps the budget's planning key using the **budget's own Actual encryption key** (which is derived from your Actual budget password and never leaves your devices).
+   - When you open the same encrypted budget on another device and unlock it with your Actual budget password, Tandem automatically unwraps the planning key and begins syncing planning records — no extra key to copy.
+   - To revoke a lost device's access to future updates, change the budget's password in Actual.
+
+2. **For unencrypted Actual budgets**:
+   - Because there is no Actual encryption key to wrap with, Tandem generates a dedicated **planning recovery key** so the extension server still stores **only ciphertext**.
+   - To connect a second device, open **Settings** on the first device to view and save your **planning recovery key**, then enter that recovery key on the new device when prompted.
+   - If you lose a device, you can **replace the key in Settings**: Tandem generates a new planning key and recovery key, re-encrypts every planning record, and uploads them again. The lost device cannot decrypt any future updates, and your remaining devices simply enter the new recovery key.
+
+### Authentication (No Extra Accounts)
+
+The Tandem Extension Sync Service has **no separate user accounts or passwords**. Every request from Tandem carries your existing Actual session token (`x-actual-token`). Before accepting a read or write, the extension service asks your Actual server whether that session is allowed to open that budget — so a budget ID alone grants nothing.
+
+Concurrent edits from two devices use optimistic concurrency (`baseRevision` / `revision`), so simultaneous changes surface cleanly instead of silently overwriting each other.
+
+For full threat-model details on what each component can see, read [Architecture and trust](../concepts/architecture-and-trust.md) and [Trust and security](../deploy/trust.md).
+
+---
+
+## 4. How to Deploy & Connect
+
+The fastest way to run the Tandem Extension Sync Service is with Docker Compose alongside your existing Actual server:
+
+1. **Generate the Compose stack** with the setup script (`deploy/tandem-setup.sh`), which writes `docker-compose.yml` and `.env` and asks for your internal `ACTUAL_SERVER_URL` (for example `http://actual:5006`):
+   ```sh
+   curl -fsSL https://raw.githubusercontent.com/Nischay-Pro/tandem/main/deploy/tandem-setup.sh | bash
+   docker compose up -d
+   ```
+2. **Route `/extension/v1/` on your Actual hostname** to the extension service in your HTTPS reverse proxy (Caddy, Nginx, or Traefik — or use the optional Nginx helper).
+3. **Verify readiness**: `GET https://<your-actual-host>/extension/v1/health/ready` should return `{"status":"ok"}`.
+4. **Connect in Tandem**: Once `/extension/v1/` is reachable on your Actual server address, Tandem detects the extension service automatically using your existing Actual sign-in — no separate server URL is needed.
+
+### Deployment & Technical References
+
+- [Install extension sync](../deploy/install.md) — step-by-step Docker Compose setup
+- [Configuration reference](../deploy/configuration.md) — environment variables and ports
+- [Reverse proxy](../deploy/reverse-proxy.md) — routing `/extension/v1/` alongside Actual
+- [Back up and restore](../deploy/backup-restore.md) — PostgreSQL backup and recovery
+- [Trust and security](../deploy/trust.md) — zero-knowledge storage and session validation
+- [Extension sync API](../develop/api-reference.md) — HTTP endpoints, revision checks, and error codes
