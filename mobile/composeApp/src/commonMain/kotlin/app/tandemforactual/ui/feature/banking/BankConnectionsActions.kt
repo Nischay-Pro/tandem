@@ -40,9 +40,17 @@ internal sealed interface BankProviderState {
     ) : BankProviderState
 }
 
+internal enum class BankDataLoadState {
+    LOADING,
+    LOADED,
+    FAILED,
+}
+
 /** Which link, relink or manage flow the bank connections screen is in. */
 internal class BankConnectionsState {
     var reload by mutableIntStateOf(0)
+    var linkedAccountsLoadState by mutableStateOf(BankDataLoadState.LOADING)
+    var syncIntervalLoadState by mutableStateOf(BankDataLoadState.LOADING)
     val providerStates = mutableStateMapOf<String, BankProviderState>()
     var linking by mutableStateOf<Pair<BankProvider, BankProviderAccount>?>(null)
     var managing by mutableStateOf<LinkedAccount?>(null)
@@ -50,6 +58,12 @@ internal class BankConnectionsState {
     var relinkFor by mutableStateOf<LinkedAccount?>(null)
     var browserProvider by mutableStateOf<BrowserBankProvider?>(null)
     var simpleFinSetup by mutableStateOf<SimpleFinSetup?>(null)
+
+    fun reloadBankDetails() {
+        linkedAccountsLoadState = BankDataLoadState.LOADING
+        syncIntervalLoadState = BankDataLoadState.LOADING
+        reload++
+    }
 }
 
 /** Links, relinks, unlinks and syncs bank accounts for the bank connections screen. */
@@ -146,7 +160,7 @@ internal class BankConnectionsActions(
         ui.managing = null
         ui.unlinking = null
         scope.launch {
-            if (mobileSession.banking.unlinkBankAccount(state.selectedBudgetId, account.id, password)) ui.reload++
+            if (mobileSession.banking.unlinkBankAccount(state.selectedBudgetId, account.id, password)) ui.reloadBankDetails()
         }
     }
 
@@ -162,7 +176,7 @@ internal class BankConnectionsActions(
                     password,
                 )
             ) {
-                ui.reload++
+                ui.reloadBankDetails()
             }
         }
     }
@@ -172,7 +186,7 @@ internal class BankConnectionsActions(
         ui.linking = null
         scope.launch {
             if (mobileSession.banking.linkBankAccountToNewAccount(state.selectedBudgetId, offBudget, provider, providerAccount, password)) {
-                ui.reload++
+                ui.reloadBankDetails()
             }
         }
     }
@@ -187,7 +201,9 @@ internal class BankConnectionsActions(
         providerAccount: BankProviderAccount,
     ) {
         scope.launch {
-            if (mobileSession.banking.linkBankAccount(state.selectedBudgetId, target.id, provider, providerAccount, password)) ui.reload++
+            if (mobileSession.banking.linkBankAccount(state.selectedBudgetId, target.id, provider, providerAccount, password)) {
+                ui.reloadBankDetails()
+            }
         }
     }
 }

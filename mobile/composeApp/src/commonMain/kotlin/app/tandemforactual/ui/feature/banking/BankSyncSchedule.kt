@@ -20,6 +20,8 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -70,6 +72,8 @@ internal fun customSyncInterval(
 internal fun BankSyncScheduleCard(
     minutes: Int?,
     enabled: Boolean,
+    loadState: BankDataLoadState,
+    onRetry: () -> Unit,
     onChoose: (Int) -> Unit,
 ) {
     var choosing by remember { mutableStateOf(false) }
@@ -81,10 +85,27 @@ internal fun BankSyncScheduleCard(
         ListRow(
             "Sync accounts",
             null,
-            minutes?.let(::syncIntervalLabel) ?: "…",
+            minutes?.let(::syncIntervalLabel)
+                ?: if (loadState == BankDataLoadState.LOADING) "Loading…" else "Unavailable",
             leading = RowLeading.Icon(Lucide.Clock),
             onClick = if (enabled && minutes != null) ({ choosing = true }) else null,
         )
+        if (loadState == BankDataLoadState.FAILED) {
+            InlineMessage(
+                if (minutes == null) {
+                    "Couldn’t load the sync schedule from your Actual server. Check your connection and try again."
+                } else {
+                    "Couldn’t refresh the sync schedule. Showing the last value from your Actual server."
+                },
+                InlineMessageKind.ERROR,
+            )
+            ListRow(
+                "Try again",
+                leading = RowLeading.Icon(Lucide.Clock),
+                options = ListRowOptions(showChevron = false),
+                onClick = onRetry,
+            )
+        }
     }
     SyncIntervalDialog(choosing, minutes ?: 0, onDismiss = { choosing = false }) {
         choosing = false
