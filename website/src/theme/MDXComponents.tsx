@@ -27,7 +27,10 @@ const ROOT_SCREENSHOTS = new Set([
 function ThemedMdxImg(props: ImgHTMLAttributes<HTMLImageElement>): ReactNode {
   const { colorMode } = useColorMode();
   const baseUrl = useBaseUrl("screenshots/");
-  const rawSrc = props.src ?? "";
+  const { width, height, ...rest } = props;
+  void width;
+  void height;
+  const rawSrc = rest.src ?? "";
 
   let resolvedSrc = rawSrc;
   const match = rawSrc.match(
@@ -43,7 +46,18 @@ function ThemedMdxImg(props: ImgHTMLAttributes<HTMLImageElement>): ReactNode {
     }
   }
 
-  return <img {...props} key={resolvedSrc} src={resolvedSrc} />;
+  return (
+    <img
+      {...rest}
+      key={resolvedSrc}
+      src={resolvedSrc}
+      style={{
+        ...rest.style,
+        maxWidth: "100%",
+        height: "auto",
+      }}
+    />
+  );
 }
 
 export default {

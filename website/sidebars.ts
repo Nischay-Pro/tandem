@@ -3,11 +3,6 @@ import type { SidebarsConfig } from "@docusaurus/plugin-content-docs";
 const sidebars: SidebarsConfig = {
   docsSidebar: [
     {
-      type: "doc",
-      id: "README",
-      label: "Documentation Index",
-    },
-    {
       type: "category",
       label: "Using Tandem",
       collapsed: false,
