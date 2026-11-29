@@ -181,7 +181,11 @@ internal fun TransactionAccountPickerDialog(
             listOf("Checking", "Savings", "Credit card", "Cash").map { SelectorItem(it, it) }
         }
     val filtered = filterSelectorItems(values, query)
-    TandemChoiceDialog(visible, onDismiss) {
+    val dismiss = {
+        query = ""
+        onDismiss()
+    }
+    TandemChoiceDialog(visible, dismiss) {
         SheetCard(
             scrollBody = false,
             modifier = Modifier.heightIn(max = 640.dp),
@@ -190,7 +194,7 @@ internal fun TransactionAccountPickerDialog(
                 TandemModalHeader(
                     title = "Choose account",
                     titleSize = TandemTypography.cardTitle,
-                    onClose = onDismiss,
+                    onClose = dismiss,
                 )
             },
         ) {
@@ -214,7 +218,10 @@ internal fun TransactionAccountPickerDialog(
                                 ChoiceRow(
                                     item.label,
                                     selected = if (live) selectedId == item.id else selectedName == item.label,
-                                    onClick = { onSelect(item) },
+                                    onClick = {
+                                        query = ""
+                                        onSelect(item)
+                                    },
                                 )
                             }
                         }
