@@ -9,6 +9,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
+import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.observeAccountActivityRecords
 import app.tandemforactual.ui.core.session.observeClearedAccountBalance
@@ -79,6 +80,7 @@ internal fun AccountActivityEffects(
     merchantIconMatcher: MerchantIconMatcherPack?,
 ) {
     val todayIso = rememberTodayIsoDate()
+    val dateLabels = transactionDateLabels()
     LaunchedEffect(
         mobileSession.databaseGeneration,
         state.selectedBudgetId,
@@ -90,6 +92,7 @@ internal fun AccountActivityEffects(
         mobileSession.budgetDisplaySettings,
         merchantIconMatcher,
         todayIso,
+        dateLabels,
     ) {
         val accountId = liveAccount?.id ?: return@LaunchedEffect
         val accountActivityFlow =
@@ -111,6 +114,7 @@ internal fun AccountActivityEffects(
                         mobileSession.budgetDisplaySettings,
                         merchantIconMatcher,
                         todayIso,
+                        dateLabels,
                     ).filterNot(TransactionItem::isSplitParent)
                 }
             val nextActivity =

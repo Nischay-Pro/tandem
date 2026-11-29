@@ -6,8 +6,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
+import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
+import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.observeActivitySearchRecords
 
@@ -96,9 +99,10 @@ internal fun rememberMonthTransactions(
     val names = mobileSession.rememberRecordNames()
     val accountRecords = mobileSession.accountRecords
     val todayIso = rememberTodayIsoDate()
-    return remember(records, names, accountRecords, state.selectedMonthId, todayIso) {
+    val dateLabels = transactionDateLabels()
+    return remember(records, names, accountRecords, state.selectedMonthId, todayIso, dateLabels) {
         val offBudget = accountRecords.filter { it.recordBody().isOffBudgetAccount() }.mapTo(mutableSetOf()) { it.recordId }
-        monthTransactionItems(records.orEmpty(), state.selectedMonthId, names, offBudget, todayIso)
+        monthTransactionItems(records.orEmpty(), state.selectedMonthId, names, offBudget, todayIso, dateLabels)
     }
 }
 
@@ -108,6 +112,7 @@ internal fun monthTransactionItems(
     names: RecordNames,
     offBudgetAccountIds: Set<String>,
     todayIso: String = platformTodayIsoDate(),
+    dateLabels: TransactionDateLabels = ENGLISH_TRANSACTION_DATE_LABELS,
 ): List<TransactionItem> =
     records
         .filter { !it.isParent && it.accountId !in offBudgetAccountIds && it.recordDate.orEmpty().startsWith(monthId) }
@@ -117,7 +122,7 @@ internal fun monthTransactionItems(
             TransactionItem(
                 payee = payee,
                 category = names.category(record.categoryId),
-                dateLabel = formatTransactionListDate(record.recordDate, todayIso),
+                dateLabel = formatTransactionListDate(record.recordDate, todayIso, dateLabels),
                 amountMinorUnits = amount,
                 icon = payee.take(1).uppercase(),
                 account = record.accountId?.let(names.accounts::get) ?: record.accountId ?: "No account",

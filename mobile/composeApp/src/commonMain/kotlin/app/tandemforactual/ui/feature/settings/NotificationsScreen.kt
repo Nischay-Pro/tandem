@@ -117,7 +117,7 @@ private fun NotificationPermissionCard(
                     fontSize = TandemTypography.compactBody,
                     fontWeight = FontWeight.Medium,
                 )
-                if (onRequestNotificationPermission != null) {
+                if (onRequestNotificationPermission != null && onOpenNotificationSettings == null) {
                     CompactActionButton("Turn on", Modifier.weight(1f), onRequestNotificationPermission)
                 }
                 if (onOpenNotificationSettings != null) {

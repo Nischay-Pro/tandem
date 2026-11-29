@@ -36,6 +36,9 @@
     <string name="language_close">మూసివేయి</string>
     <string name="language_device_detail">ఈ పరికరంలో సెట్ చేసిన భాషను అనుసరిస్తుంది</string>
     <string name="date_picker_today">ఈ రోజు</string>
+    <string name="transaction_date_today">ఈ రోజు</string>
+    <string name="transaction_date_yesterday">నిన్న</string>
+    <string name="transaction_date_undated">తేదీ లేదు</string>
     <string name="icon_picker_title">%1$s కోసం చిహ్నం</string>
     <string name="icon_picker_change_group">%1$s కోసం చిహ్నాన్ని మార్చండి</string>
     <string name="icon_picker_automatic">స్వయంచాలకం</string>

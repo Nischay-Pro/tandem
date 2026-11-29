@@ -98,6 +98,15 @@ class LocaleFormattingTest {
     }
 
     @Test
+    fun relativeTransactionDateLabelsCanFollowTheSelectedAppLanguage() {
+        val labels = TransactionDateLabels(today = "ఈ రోజు", yesterday = "నిన్న", undated = "తేదీ లేదు")
+
+        assertEquals("ఈ రోజు", formatTransactionListDate("2026-01-01", "2026-01-01", labels))
+        assertEquals("నిన్న", formatTransactionListDate("2025-12-31", "2026-01-01", labels))
+        assertEquals("తేదీ లేదు", formatTransactionListDate(null, "2026-01-01", labels))
+    }
+
+    @Test
     fun epochDateFormattingUsesTheLocalDayAcrossUtcMidnight() {
         val previousLocale = Locale.getDefault()
         val previousTimeZone = TimeZone.getDefault()
