@@ -47,6 +47,13 @@
       "last 5 safari version"
     ]
   },
+  "overrides": {
+    "glob": "^14.0.6",
+    "minimatch": "^11.0.9",
+    "serialize-javascript": "^7.1.4",
+    "tinypool": "^2.2.0",
+    "uuid": "^11.1.0"
+  },
   "engines": {
     "node": ">=20.0"
   }
