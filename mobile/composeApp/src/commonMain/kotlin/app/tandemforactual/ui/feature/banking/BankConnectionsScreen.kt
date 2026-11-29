@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.keepTogether
 import app.tandemforactual.ui.core.format.platformFormatDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.accountTypeIcon
@@ -103,6 +104,7 @@ private fun BankConnectionsContent(
         IntroCard(
             "Your Actual server keeps the bank credentials. Link accounts here, then sync them from the device.",
         )
+        budgetActionFeedbackMessage(mobileSession)
         LinkedAccountsSection(
             state,
             mobileSession,
