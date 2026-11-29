@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LabelText
 import app.tandemforactual.ui.design.icons.labelWords
 import app.tandemforactual.ui.design.money.amountAnnotatedString
@@ -297,24 +299,7 @@ internal fun PreviewNote(text: String) {
 
 @Composable
 internal fun InfoBubble(text: String) {
-    val palette = tandemPalette
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(TandemShapes.medium))
-            .background(palette.syncing.copy(alpha = 0.14f))
-            .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.medium),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-    ) {
-        Icon(Lucide.Info, contentDescription = null, modifier = Modifier.size(20.dp), tint = palette.syncing)
-        Text(
-            text,
-            modifier = Modifier.weight(1f),
-            color = palette.text,
-            fontSize = TandemTypography.label,
-        )
-    }
+    InlineMessage(text, InlineMessageKind.INFO)
 }
 
 @Composable
