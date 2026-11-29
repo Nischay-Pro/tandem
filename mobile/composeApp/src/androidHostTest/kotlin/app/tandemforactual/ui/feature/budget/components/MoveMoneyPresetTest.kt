@@ -20,6 +20,11 @@ class MoveMoneyPresetTest {
     }
 
     @Test
+    fun coveringOverspendingDoesNotPresetMoreThanTheSourceHas() {
+        assertEquals(MoveMoneyPreset("fun", "car", 22_000), moveMoneyPreset(MoveMoneyRequest(30_000), car, categories))
+    }
+
+    @Test
     fun coveringWithNothingLeftAnywhereLeavesTheSourceToChoose() {
         assertEquals(MoveMoneyPreset("", "car", 13_600), moveMoneyPreset(MoveMoneyRequest(13_600), car, listOf(car)))
     }
