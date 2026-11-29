@@ -4,6 +4,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.formatTransactionListDate
 import java.text.DateFormat
+import java.text.NumberFormat
 import java.time.Instant
 import java.util.Calendar
 import java.util.GregorianCalendar
@@ -17,6 +18,21 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class LocaleFormattingTest {
+    @Test
+    fun wholePercentagesUseThePhoneLocalePercentFormat() {
+        withPhoneLocale(Locale.FRANCE) {
+            val expected =
+                NumberFormat
+                    .getPercentInstance(Locale.FRANCE)
+                    .apply {
+                        minimumFractionDigits = 0
+                        maximumFractionDigits = 0
+                    }.format(0.13)
+
+            assertEquals(expected, wholePercent(1_250))
+        }
+    }
+
     @Test
     fun transactionDatesUseThePhoneLocaleMediumDateFormat() {
         withPhoneLocale(Locale.US) {

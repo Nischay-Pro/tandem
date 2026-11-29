@@ -296,6 +296,21 @@ internal actual fun platformFormatReportPercentage(ratio: Double): String {
     }) { it.stringFromNumber(NSNumber(ratio.coerceAtLeast(0.0))) ?: "0%" }
 }
 
+internal actual fun platformFormatWholePercentage(value: Long): String {
+    val locale = NSLocale.currentLocale
+    return withNumberFormatter("whole-percent:$locale", {
+        NSNumberFormatter().apply {
+            this.locale = locale
+            numberStyle = NSNumberFormatterPercentStyle
+            minimumFractionDigits = 0uL
+            maximumFractionDigits = 0uL
+        }
+    }) {
+        it.stringFromNumber(NSNumber(value.toDouble() / 100.0))
+            ?: platformFormatReportPercentage(value.toDouble() / 100.0)
+    }
+}
+
 internal actual fun platformCurrencyCode(): String = NSLocale.currentLocale.objectForKey(NSLocaleCurrencyCode) as String
 
 private fun BudgetDisplaySettings?.currencyFractionDigits(): Int {

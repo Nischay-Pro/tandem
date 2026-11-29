@@ -97,6 +97,8 @@ internal expect fun platformFormatInteger(value: Int): String
 
 internal expect fun platformFormatReportPercentage(ratio: Double): String
 
+internal expect fun platformFormatWholePercentage(value: Long): String
+
 internal expect fun platformCurrencyCode(): String
 
 internal expect fun platformFirstWeekday(): Int
