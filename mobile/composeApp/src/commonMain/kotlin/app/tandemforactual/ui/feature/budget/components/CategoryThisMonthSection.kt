@@ -86,7 +86,7 @@ internal fun CategoryThisMonthSection(
             DividerLine()
             RolloverRow(state, mobileSession, category, scope, isTrackingBudget)
         }
-        if (isLiveBudget && !isTrackingBudget) {
+        if (isLiveBudget && !isTrackingBudget && !isIncome) {
             DividerLine()
             ListRow(
                 "Move money",
