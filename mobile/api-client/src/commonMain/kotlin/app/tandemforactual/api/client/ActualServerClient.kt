@@ -435,6 +435,7 @@ class ActualServerClient(
     ): String =
         when {
             text.trim().matches(Regex("^[a-z-]{3,40}$")) -> text.trim()
+            status in 200..299 -> "invalid-response"
             status == 401 || status == 403 -> "unauthorized"
             status == 404 -> "not-found"
             status == 413 -> "file-too-large"
