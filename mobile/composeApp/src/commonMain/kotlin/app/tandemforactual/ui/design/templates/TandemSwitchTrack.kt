@@ -43,7 +43,12 @@ internal fun TandemSwitchTrack(
         )
     val trackColor by
         animateColorAsState(
-            targetValue = if (checked && enabled) palette.accent else palette.border,
+            targetValue =
+                when {
+                    !enabled -> palette.border
+                    checked -> palette.accent
+                    else -> palette.outline
+                },
             animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
             label = "toggle-track-color",
         )
@@ -58,7 +63,7 @@ internal fun TandemSwitchTrack(
             .width(TRACK_WIDTH)
             .height(TRACK_HEIGHT)
             .clip(CircleShape)
-            .background(if (enabled) trackColor else palette.border)
+            .background(trackColor)
             .padding(THUMB_INSET),
     ) {
         Box(
