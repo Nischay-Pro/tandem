@@ -149,6 +149,7 @@
     <string name="language_change">Change language</string>
     <string name="language_close">Close</string>
     <string name="language_device_detail">Follows the language set on this device</string>
+    <string name="date_picker_today">Today</string>
     <string name="personalize_title">Want Tandem tailored to you?</string>
     <string name="personalize_detail">Pick what you want help with. You can change everything later.</string>
     <string name="personalize_choose_goals">Choose my goals</string>
