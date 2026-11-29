@@ -20,6 +20,35 @@ class ServerHeadersTest {
     }
 
     @Test
+    fun emptyControlAndNonAsciiValuesAreRejected() {
+        assertTrue(parseServerHeaders("X-Test: ").isFailure)
+        assertTrue(parseServerHeaders("X-Test:").isFailure)
+        assertTrue(parseServerHeaders("X-Test: a\tb").isFailure)
+        assertTrue(parseServerHeaders("X-Test: a\t").isFailure)
+        assertTrue(parseServerHeaders("X-Test: a\u0000b").isFailure)
+        assertTrue(parseServerHeaders("X-Test: a\u001Fb").isFailure)
+        assertTrue(parseServerHeaders("X-Test: a\u007Fb").isFailure)
+        assertTrue(parseServerHeaders("X-Test: café").isFailure)
+        assertTrue(parseServerHeaders("X-Test: a…b").isFailure)
+        assertEquals(mapOf("X-Test" to "a ~!@#\$%^&*()b"), parseServerHeaders("X-Test: a ~!@#\$%^&*()b").getOrThrow())
+    }
+
+    @Test
+    fun duplicateAndReservedHeadersAreRejectedCaseInsensitively() {
+        assertTrue(parseServerHeaders("X-Token: one\nx-token: two").isFailure)
+        listOf(
+            "Host: evil.example",
+            "host: evil.example",
+            "Content-Length: 42",
+            "Transfer-Encoding: chunked",
+            "X-Actual-Token: secret",
+            "x-actual-token: secret",
+        ).forEach { header ->
+            assertTrue(parseServerHeaders(header).isFailure, header)
+        }
+    }
+
+    @Test
     fun savedHeadersAreWrittenBackSoTheyReadTheSame() {
         val headers = mapOf("CF-Access-Client-Id" to "abc", "X-Token" to "s3cr:et")
         assertEquals("CF-Access-Client-Id: abc\nX-Token: s3cr:et", formatServerHeaders(headers))

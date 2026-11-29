@@ -46,9 +46,13 @@ class AndroidEncryptedBudgetVault(
         withContext(Dispatchers.Default) {
             val entry = entries.getString(budgetId, null)?.let(VaultEntry::parse) ?: return@withContext null
             if (!appContext.getDatabasePath(entry.fileName).exists()) return@withContext null
-            val databaseKey = vaultKey?.takeIf { keyOpens(entry.fileName, it) } ?: unwrap(entry, password) ?: return@withContext null
-            opened[budgetId] = databaseKey
-            openDatabase(entry.fileName, databaseKey)
+            val databaseKey =
+                vaultKey?.takeIf { keyOpens(entry.fileName, it) }?.copyOf()
+                    ?: unwrap(entry, password)
+                    ?: return@withContext null
+            val database = openDatabase(entry.fileName, databaseKey)
+            opened.put(budgetId, databaseKey)?.takeIf { it !== databaseKey }?.fill(0)
+            database
         }
 
     override fun openedKey(budgetId: String): ByteArray? = opened[budgetId]?.copyOf()
@@ -59,28 +63,35 @@ class AndroidEncryptedBudgetVault(
     ): PendingEncryptedBudget =
         withContext(Dispatchers.Default) {
             val databaseKey = randomBytes(KEY_BYTES)
-            val salt = randomBytes(SALT_BYTES)
-            val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, passwordKey(password, salt)) }
-            val entry =
-                VaultEntry(
-                    fileName = "budget-${UUID.randomUUID()}.db",
-                    salt = salt,
-                    iv = cipher.iv,
-                    wrappedKey = cipher.doFinal(databaseKey),
-                )
-            val database = openDatabase(entry.fileName, databaseKey)
-            opened[budgetId] = databaseKey
+            val (entry, database) =
+                try {
+                    val salt = randomBytes(SALT_BYTES)
+                    val cipher = Cipher.getInstance(TRANSFORMATION).apply { init(Cipher.ENCRYPT_MODE, passwordKey(password, salt)) }
+                    val created =
+                        VaultEntry(
+                            fileName = "budget-${UUID.randomUUID()}.db",
+                            salt = salt,
+                            iv = cipher.iv,
+                            wrappedKey = cipher.doFinal(databaseKey),
+                        )
+                    created to openDatabase(created.fileName, databaseKey)
+                } catch (error: Throwable) {
+                    databaseKey.fill(0)
+                    throw error
+                }
             object : PendingEncryptedBudget {
                 override val database: TandemDatabase = database
 
                 override suspend fun commit() {
                     val previous = entries.getString(budgetId, null)?.let(VaultEntry::parse)
                     entries.edit(commit = true) { putString(budgetId, entry.serialize()) }
+                    opened.put(budgetId, databaseKey)?.takeIf { it !== databaseKey }?.fill(0)
                     previous?.let { deleteDatabaseFiles(it.fileName) }
                 }
 
                 override suspend fun discard() {
-                    opened.remove(budgetId)
+                    runCatching { database.close() }
+                    databaseKey.fill(0)
                     deleteDatabaseFiles(entry.fileName)
                 }
             }
@@ -89,14 +100,14 @@ class AndroidEncryptedBudgetVault(
     override fun inboxFile(budgetId: String): InboxFile = AndroidInboxFile.forBudget(appContext, budgetId)
 
     override fun delete(budgetId: String) {
-        opened.remove(budgetId)
+        opened.remove(budgetId)?.fill(0)
         AndroidInboxFile.delete(appContext, budgetId)
         entries.getString(budgetId, null)?.let(VaultEntry::parse)?.let { deleteDatabaseFiles(it.fileName) }
         entries.edit(commit = true) { remove(budgetId) }
     }
 
     override fun deleteAll() {
-        opened.clear()
+        opened.keys.toList().forEach { budgetId -> opened.remove(budgetId)?.fill(0) }
         AndroidInboxFile.deleteAll(appContext)
         entries.all.values
             .mapNotNull { (it as? String)?.let(VaultEntry::parse) }

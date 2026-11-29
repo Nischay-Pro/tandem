@@ -6,7 +6,10 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.pressKey
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -14,6 +17,7 @@ import app.tandemforactual.ui.feature.transactions.components.TransactionAmountE
 import app.tandemforactual.ui.feature.transactions.components.keypadActions
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -96,5 +100,112 @@ class AmountKeypadKeysTest {
 
         repeat(3) { actions.onDelete() }
         assertEquals("0.04", state.transactionAmount)
+    }
+
+    @Test
+    fun threeDecimalCurrencyUsesHundredthsScaleOnKeypad() {
+        val threeDecimal =
+            BudgetDisplaySettings(
+                currencyCode = "KWD",
+                currencySymbol = "KD",
+                currencyFractionDigits = 3,
+                numberFormat = "comma-dot",
+                hideFraction = false,
+                currencySymbolPosition = "before",
+                currencySpaceBetweenAmountAndSymbol = false,
+            )
+        val state = AppState().apply { budgetDisplaySettings = threeDecimal }
+        state.transactionAmount = state.formatAmount(0)
+        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val actions = entry.keypadActions(state, editing = false) {}
+
+        actions.onDigit(4)
+        actions.onDecimal?.invoke()
+        actions.onDigit(5)
+        assertEquals("4.50", state.transactionAmount)
+
+        actions.onOperator("×")
+        actions.onDigit(2)
+        actions.onDecimal?.invoke()
+        actions.onEquals()
+        assertEquals("9.00", state.transactionAmount)
+
+        val editState =
+            AppState().apply {
+                budgetDisplaySettings = threeDecimal
+                selectedTransactionAmountMinor = -450L
+                transactionAmount = formatAmount(450L)
+            }
+        val editEntry = TransactionAmountEntryState(keypadVisible = true)
+        val editActions = editEntry.keypadActions(editState, editing = true) {}
+
+        editActions.onOperator("÷")
+        editActions.onDigit(2)
+        editActions.onDecimal?.invoke()
+        editActions.onEquals()
+        assertEquals("2.25", editState.transactionAmount)
+    }
+
+    @Test
+    fun editModeReportsLimitAndCalculatorErrors() {
+        val usd =
+            BudgetDisplaySettings(
+                currencyCode = "USD",
+                currencySymbol = "$",
+                currencyFractionDigits = 2,
+                numberFormat = "comma-dot",
+                hideFraction = false,
+                currencySymbolPosition = "before",
+                currencySpaceBetweenAmountAndSymbol = false,
+            )
+        val state =
+            AppState().apply {
+                budgetDisplaySettings = usd
+                selectedTransactionAmountMinor = -MAX_TRANSACTION_AMOUNT_MINOR_UNITS
+                transactionAmount = formatAmount(MAX_TRANSACTION_AMOUNT_MINOR_UNITS)
+            }
+        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val actions = entry.keypadActions(state, editing = true) {}
+
+        actions.onDigit(1)
+        assertEquals("Largest amount is $10,000,000.00.", entry.amountEntryMessage)
+
+        actions.onDelete()
+        assertNull(entry.amountEntryMessage)
+
+        val calcState =
+            AppState().apply {
+                budgetDisplaySettings = usd
+                selectedTransactionAmountMinor = -500L
+                transactionAmount = formatAmount(500L)
+            }
+        val calcEntry = TransactionAmountEntryState(keypadVisible = true)
+        val calcActions = calcEntry.keypadActions(calcState, editing = true) {}
+
+        calcActions.onOperator("÷")
+        calcActions.onDigit(0)
+        calcActions.onOperator("+")
+        assertEquals("Can’t divide by zero.", calcEntry.amountEntryMessage)
+        assertEquals("÷", calcEntry.calculatorOperator)
+
+        calcActions.onEquals()
+        assertEquals("Can’t divide by zero.", calcEntry.amountEntryMessage)
+        assertEquals("÷", calcEntry.calculatorOperator)
+        assertEquals(500L, calcEntry.calculatorAccumulator)
+
+        calcActions.onDigit(2)
+        calcActions.onDecimal?.invoke()
+        calcActions.onEquals()
+        assertNull(calcEntry.amountEntryMessage)
+        assertEquals("2.50", calcState.transactionAmount)
+
+        calcState.transactionAmount = calcState.formatAmount(MAX_TRANSACTION_AMOUNT_MINOR_UNITS)
+        calcActions.onOperator("+")
+        calcActions.onDigit(1)
+        calcActions.onOperator("−")
+        assertEquals("Largest amount is $10,000,000.00.", calcEntry.amountEntryMessage)
+        assertEquals("+", calcEntry.calculatorOperator)
+        calcActions.onEquals()
+        assertEquals("Largest amount is $10,000,000.00.", calcEntry.amountEntryMessage)
     }
 }
