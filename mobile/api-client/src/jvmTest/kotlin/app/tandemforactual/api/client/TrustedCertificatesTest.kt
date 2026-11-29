@@ -61,6 +61,14 @@ class TrustedCertificatesTest {
                 "unexpected_error",
                 assertFailsWith<TandemApiException> { callActual(home.host) { throw IllegalStateException() } }.errorCode,
             )
+            assertEquals(
+                "address_unreachable",
+                assertFailsWith<TandemApiException> { callActual { throw IOException("down") } }.errorCode,
+            )
+            assertEquals(
+                "unexpected_error",
+                assertFailsWith<TandemApiException> { callActual { throw IllegalStateException() } }.errorCode,
+            )
         }
 
     @Test

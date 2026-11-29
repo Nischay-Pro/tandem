@@ -34,6 +34,15 @@ internal fun HttpClient.withHeaders(headers: Map<String, String>): HttpClient =
         config { defaultRequest { headers.forEach { (name, value) -> header(name, value) } } }
     }
 
+internal suspend fun <T> TandemApiClient.call(
+    requestServerUrl: String? = currentServerUrl,
+    block: suspend () -> T,
+): T =
+    callActual(
+        requestServerUrl?.let { runCatching { parseServerUrl(it, allowInsecurePrivateNetwork).host }.getOrNull() },
+        block,
+    )
+
 /** Runs a call to Actual and reports its failures with Tandem's error codes. */
 internal suspend fun <T> callActual(
     requestHost: String? = null,
