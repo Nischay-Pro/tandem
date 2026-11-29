@@ -54,11 +54,7 @@ internal data class GoalTemplateDraft(
                     "simple",
                     priority = priority,
                     monthly = number(amount) ?: return null,
-                    limit =
-                        cap.ifBlank { null }?.let {
-                            limit(it)
-                                ?: return null
-                        },
+                    limit = cap.ifBlank { null }?.let { GoalTemplateLimit(number(it) ?: return null) },
                 )
             }
 
@@ -126,19 +122,36 @@ internal data class GoalTemplateDraft(
     }
 }
 
-private fun number(text: String): Double? =
-    text
-        .trim()
-        .replace(',', '.')
-        .toDoubleOrNull()
-        ?.takeIf { it >= 0 && it.isFinite() }
+private val THOUSANDS_GROUPED = Regex("""^\d{1,3}(,\d{3})+$""")
 
-private fun signed(text: String): Double? =
-    text
-        .trim()
-        .replace(',', '.')
-        .toDoubleOrNull()
-        ?.takeIf { it.isFinite() }
+private fun number(text: String): Double? = signed(text)?.takeIf { it >= 0 }
+
+private fun signed(text: String): Double? {
+    val trimmed = text.trim()
+    val sign = if (trimmed.startsWith('-') || trimmed.startsWith('+')) trimmed.substring(0, 1) else ""
+    val body = trimmed.substring(sign.length)
+    val hasComma = ',' in body
+    val hasDot = '.' in body
+    val normalized =
+        when {
+            hasComma && hasDot -> {
+                if (body.lastIndexOf(',') < body.lastIndexOf('.')) {
+                    body.replace(",", "")
+                } else {
+                    body.replace(".", "").replace(',', '.')
+                }
+            }
+
+            hasComma -> {
+                if (THOUSANDS_GROUPED.matches(body)) body.replace(",", "") else body.replace(',', '.')
+            }
+
+            else -> {
+                body
+            }
+        }
+    return (sign + normalized).toDoubleOrNull()?.takeIf { it.isFinite() }
+}
 
 /** A template in plain words; [money] formats an amount written in the note, in the budget's major units. */
 internal fun describeGoalTemplate(

@@ -47,6 +47,42 @@ class GoalTemplateDraftTest {
     }
 
     @Test
+    fun commaGroupedAndLocalizedNumbersParseWithoutSilentTruncation() {
+        assertEquals("#template 1000", GoalTemplateDraft(amount = "1,000").line())
+        assertEquals("#template 1000.5", GoalTemplateDraft(amount = "1,000.50").line())
+        assertEquals("#template 1234567.89", GoalTemplateDraft(amount = "1,234,567.89").line())
+        assertEquals("#template 1000.5", GoalTemplateDraft(amount = "1.000,50").line())
+        assertEquals("#template 12.5", GoalTemplateDraft(amount = "12,50").line())
+        assertEquals("#template up to 1000", GoalTemplateDraft(GoalTemplateKind.CAP, cap = "1,000").line())
+        assertEquals("#goal 1000000", GoalTemplateDraft(GoalTemplateKind.GOAL, amount = "1,000,000").line())
+        assertEquals("#template 12.5% of Salary", GoalTemplateDraft(GoalTemplateKind.PERCENT, percent = "12,5", source = "Salary").line())
+        assertEquals(
+            "#template average 3 months [increase 1000%]",
+            GoalTemplateDraft(GoalTemplateKind.AVERAGE, months = 3, adjustPercent = "1,000").line(),
+        )
+        assertEquals(
+            "#template average 3 months [decrease 12.5%]",
+            GoalTemplateDraft(GoalTemplateKind.AVERAGE, months = 3, adjustPercent = "-12,50").line(),
+        )
+        assertNull(GoalTemplateDraft(GoalTemplateKind.AVERAGE, months = 3, adjustPercent = "-1,000").line())
+        assertNull(GoalTemplateDraft(GoalTemplateKind.AVERAGE, months = 3, adjustPercent = "-1,000.50").line())
+    }
+
+    @Test
+    fun switchingFromCapToFixedDoesNotLeakCapSettings() {
+        val capDraft = GoalTemplateDraft(GoalTemplateKind.CAP, cap = "200", period = "weekly", weekStart = "2027-01-04", hold = true)
+        val fixedFromWeeklyCap = capDraft.copy(kind = GoalTemplateKind.FIXED, amount = "50")
+        assertEquals("#template 50 up to 200", fixedFromWeeklyCap.line())
+        assertEquals(GoalTemplateLimit(200.0), fixedFromWeeklyCap.template()?.limit)
+
+        val incompleteWeeklyCap = GoalTemplateDraft(GoalTemplateKind.CAP, cap = "200", period = "weekly", weekStart = "", hold = true)
+        assertEquals("#template 50 up to 200", incompleteWeeklyCap.copy(kind = GoalTemplateKind.FIXED, amount = "50").line())
+
+        val dailyCap = GoalTemplateDraft(GoalTemplateKind.CAP, cap = "20", period = "daily", hold = true)
+        assertEquals("#template 50 up to 20", dailyCap.copy(kind = GoalTemplateKind.FIXED, amount = "50").line())
+    }
+
+    @Test
     fun templatesReadAsPlainWords() {
         val money: (Double) -> String = { "$" + it.toString().removeSuffix(".0") }
         assertEquals(
