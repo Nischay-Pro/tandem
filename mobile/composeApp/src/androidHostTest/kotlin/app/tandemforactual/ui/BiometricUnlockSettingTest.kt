@@ -1,5 +1,6 @@
 package app.tandemforactual.ui
 
+import app.tandemforactual.ui.feature.auth.biometricUnlockAfterPasswordChoice
 import app.tandemforactual.ui.feature.auth.biometricUnlockAfterUnlock
 import app.tandemforactual.ui.feature.settings.canEnableBiometricUnlock
 import kotlin.test.Test
@@ -62,5 +63,23 @@ class BiometricUnlockSettingTest {
         assertFalse(biometricUnlockAfterUnlock(current = true, fromBiometrics = false, kept = false))
         assertTrue(biometricUnlockAfterUnlock(current = true, fromBiometrics = false, kept = null))
         assertFalse(biometricUnlockAfterUnlock(current = false, fromBiometrics = false, kept = null))
+    }
+
+    @Test
+    fun unavailableBudgetPasswordStorageDoesNotDisableTheAppLock() {
+        assertTrue(
+            biometricUnlockAfterPasswordChoice(
+                current = true,
+                canStorePassword = false,
+                rememberPassword = true,
+            ),
+        )
+        assertFalse(
+            biometricUnlockAfterPasswordChoice(
+                current = true,
+                canStorePassword = true,
+                rememberPassword = false,
+            ),
+        )
     }
 }
