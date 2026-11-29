@@ -12,6 +12,7 @@ import androidx.compose.material.darkColors
 import androidx.compose.material.lightColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import app.tandemforactual.ui.core.format.AppLanguageController
@@ -20,6 +21,10 @@ import app.tandemforactual.ui.core.format.LocalAppLanguage
 import app.tandemforactual.ui.core.format.appLanguageTag
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.LocalInterfaceMode
+
+private class ThemePolarity(
+    var isDark: Boolean,
+)
 
 @Composable
 internal fun TandemTheme(
@@ -34,10 +39,14 @@ internal fun TandemTheme(
     val systemIsDark = isSystemInDarkTheme()
     val dark = isDarkTheme(mode, systemIsDark)
     val palette = tandemPaletteFor(mode, systemIsDark, accent)
+    val previousDarkMode = remember { ThemePolarity(dark) }
+    // Keep text and surfaces from crossing through low-contrast colors when the mode polarity flips.
+    val canAnimatePalette = animateThemeChanges && previousDarkMode.isDark == dark
+    SideEffect { previousDarkMode.isDark = dark }
 
     val colorSpec =
         tandemMotionSpec<Color>(
-            reduceMotion = reduceMotion || !animateThemeChanges,
+            reduceMotion = reduceMotion || !canAnimatePalette,
             durationMillis = TandemMotion.COLOR_MILLIS,
         )
     val animatedPalette = animatedTandemPalette(palette, colorSpec)

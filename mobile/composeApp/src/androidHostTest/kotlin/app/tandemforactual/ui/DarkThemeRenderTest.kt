@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
@@ -23,9 +25,11 @@ import app.tandemforactual.ui.design.icons.logoArtwork
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.design.theme.wcagContrastRatio
 import app.tandemforactual.ui.feature.reports.CategorySpendingPoint
 import app.tandemforactual.ui.feature.reports.MonthlyMoneyPoint
 import app.tandemforactual.ui.feature.reports.ReportChartSelection
@@ -133,4 +137,29 @@ class DarkThemeRenderTest {
 
     @Test
     fun chartsInPureBlack() = renderCharts(ThemeMode.PURE_BLACK)
+
+    @Test
+    fun lightAndDarkThemeChangesKeepTextContrastDuringTransition() {
+        composeTestRule.mainClock.autoAdvance = false
+        val mode = mutableStateOf(ThemeMode.LIGHT)
+        var renderedPalette: TandemPalette? = null
+        composeTestRule.setContent {
+            TandemTheme(mode.value, AccentChoice.ACTUAL_PURPLE) {
+                val palette = tandemPalette
+                SideEffect { renderedPalette = palette }
+            }
+        }
+
+        composeTestRule.mainClock.advanceTimeByFrame()
+        composeTestRule.runOnIdle { mode.value = ThemeMode.DARK }
+
+        var minimumContrast = Float.POSITIVE_INFINITY
+        repeat(18) {
+            composeTestRule.mainClock.advanceTimeByFrame()
+            val palette = requireNotNull(renderedPalette)
+            minimumContrast = minOf(minimumContrast, wcagContrastRatio(palette.text, palette.background))
+        }
+
+        assertTrue(minimumContrast >= 4.5f, "theme transition text contrast fell to $minimumContrast:1")
+    }
 }
