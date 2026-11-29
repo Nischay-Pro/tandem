@@ -145,7 +145,8 @@ class DarkThemeRenderTest {
         var renderedPalette: TandemPalette? = null
         composeTestRule.setContent {
             TandemTheme(mode.value, AccentChoice.ACTUAL_PURPLE) {
-                SideEffect { renderedPalette = tandemPalette }
+                val palette = tandemPalette
+                SideEffect { renderedPalette = palette }
             }
         }
 
