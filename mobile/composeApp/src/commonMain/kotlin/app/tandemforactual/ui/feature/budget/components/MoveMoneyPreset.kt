@@ -18,5 +18,6 @@ internal fun moveMoneyPreset(
     val others = candidates.filter { it.id != category.id }
     if (request.coverMinor <= 0L) return MoveMoneyPreset(category.id, others.firstOrNull()?.id.orEmpty(), null)
     val source = others.filter { it.balanceMinor > 0L }.maxByOrNull { it.balanceMinor }
-    return MoveMoneyPreset(source?.id.orEmpty(), category.id, request.coverMinor)
+    val amount = source?.balanceMinor?.let { minOf(request.coverMinor, it) } ?: request.coverMinor
+    return MoveMoneyPreset(source?.id.orEmpty(), category.id, amount)
 }
