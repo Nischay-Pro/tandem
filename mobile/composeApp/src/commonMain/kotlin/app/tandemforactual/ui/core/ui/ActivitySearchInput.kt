@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -76,56 +77,73 @@ internal fun ActivitySearchInput(
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
             Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(21.dp), tint = palette.muted)
-            BasicTextField(
-                value = value,
-                onValueChange = onValueChange,
-                modifier =
-                    Modifier
-                        .weight(1f)
-                        .heightIn(min = 48.dp)
-                        .focusRequester(focusRequester)
-                        .semantics { contentDescription = searchPlaceholder },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
-                textStyle =
-                    TextStyle(
-                        color = palette.text,
+            SearchTextField(value, onValueChange, searchPlaceholder, focusRequester)
+            if (value.isNotEmpty()) SearchClearButton(clearSearchLabel) { onValueChange("") }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.SearchTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    placeholder: String,
+    focusRequester: FocusRequester,
+) {
+    val palette = tandemPalette
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier =
+            Modifier
+                .weight(1f)
+                .heightIn(min = 48.dp)
+                .focusRequester(focusRequester)
+                .semantics { contentDescription = placeholder },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+        textStyle =
+            TextStyle(
+                color = palette.text,
+                fontSize = TandemTypography.body,
+                lineHeight = TandemTypography.bodyLineHeight,
+                textAlign = TextAlign.Start,
+            ),
+        cursorBrush = SolidColor(palette.accent),
+        decorationBox = { innerTextField ->
+            Box(
+                Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                contentAlignment = Alignment.CenterStart,
+            ) {
+                if (value.isEmpty()) {
+                    Text(
+                        placeholder,
+                        color = palette.muted,
                         fontSize = TandemTypography.body,
                         lineHeight = TandemTypography.bodyLineHeight,
-                        textAlign = TextAlign.Start,
-                    ),
-                cursorBrush = SolidColor(palette.accent),
-                decorationBox = { innerTextField ->
-                    Box(
-                        Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        if (value.isEmpty()) {
-                            Text(
-                                searchPlaceholder,
-                                color = palette.muted,
-                                fontSize = TandemTypography.body,
-                                lineHeight = TandemTypography.bodyLineHeight,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                        innerTextField()
-                    }
-                },
-            )
-            if (value.isNotEmpty()) {
-                Box(
-                    Modifier
-                        .size(MIN_TOUCH_TARGET)
-                        .clip(CircleShape)
-                        .semantics { contentDescription = clearSearchLabel }
-                        .clickable(role = Role.Button, onClickLabel = clearSearchLabel, onClick = { onValueChange("") }),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Lucide.X, contentDescription = null, modifier = Modifier.size(20.dp), tint = palette.muted)
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                 }
+                innerTextField()
             }
-        }
+        },
+    )
+}
+
+@Composable
+private fun SearchClearButton(
+    label: String,
+    onClick: () -> Unit,
+) {
+    Box(
+        Modifier
+            .size(MIN_TOUCH_TARGET)
+            .clip(CircleShape)
+            .semantics { contentDescription = label }
+            .clickable(role = Role.Button, onClickLabel = label, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(Lucide.X, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.muted)
     }
 }
