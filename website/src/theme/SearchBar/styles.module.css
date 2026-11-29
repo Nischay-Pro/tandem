@@ -143,4 +143,13 @@
   .triggerBtn {
     padding: 0 0.6rem;
   }
+  .backdrop {
+    padding: 4vh 0.75rem 1rem;
+  }
+  .hints {
+    display: none;
+  }
+  .modalFooter {
+    justify-content: flex-end;
+  }
 }

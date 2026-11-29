@@ -1,6 +1,7 @@
 .page {
   background: var(--tandem-bg);
   color: var(--tandem-text);
+  overflow-x: clip;
 }
 
 .hero {
@@ -414,18 +415,27 @@
   display: flex;
   justify-content: center;
   margin-bottom: 2.25rem;
+  max-width: 100%;
 }
 
 .tabBar {
   display: inline-flex;
-  flex-wrap: wrap;
-  justify-content: center;
+  flex-wrap: nowrap;
+  align-items: center;
   gap: 0.35rem;
   padding: 0.4rem;
   border-radius: 999px;
   background: var(--tandem-surface);
   border: 1px solid var(--tandem-border);
   box-shadow: 0 4px 20px rgba(16, 15, 25, 0.06);
+  max-width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+
+.tabBar::-webkit-scrollbar {
+  display: none;
 }
 
 .tabBtn {
@@ -438,6 +448,8 @@
   font-weight: 600;
   padding: 0.55rem 1.15rem;
   border-radius: 999px;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition:
     background-color 0.2s ease,
@@ -674,12 +686,29 @@
     grid-template-columns: 1fr;
   }
   .hero {
-    padding: 3rem 1rem 2.5rem;
+    padding: 2.75rem 1rem 2.25rem;
   }
   .section {
-    padding: 3rem 1rem;
+    padding: 2.75rem 1rem;
   }
-  .showcaseRow {
-    padding: 1.25rem;
+  .showcaseRow,
+  .recipeStage,
+  .compareCard,
+  .ctaBanner {
+    padding: 1.35rem;
+    border-radius: 18px;
+  }
+  .accentPicker {
+    border-radius: 16px;
+    padding: 0.65rem 0.9rem;
+    max-width: 100%;
+  }
+  .recipeCode {
+    font-size: 0.78rem;
+    padding: 2.6rem 1rem 1rem;
+  }
+  .tabBtn {
+    font-size: 0.84rem;
+    padding: 0.48rem 0.9rem;
   }
 }

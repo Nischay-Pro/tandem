@@ -247,7 +247,7 @@ private suspend fun seedDemoPlanningForScreenshots(
     val brokerageAccount = accounts.firstOrNull { it.name.contains("brokerage", ignoreCase = true) }
     val cardAccount = accounts.firstOrNull { it.name.contains("card", ignoreCase = true) && (it.balanceMinor ?: 0L) < 0L }
     val loanAccount = accounts.firstOrNull { it.name.contains("loan", ignoreCase = true) && (it.balanceMinor ?: 0L) < 0L }
-    val travelCategory = categories.firstOrNull { it.recordName().contains("travel", ignoreCase = true) }
+    val travelCategory = categories.firstOrNull { it.recordName()?.contains("travel", ignoreCase = true) == true }
 
     if (planning.savingsGoals.isEmpty()) {
         planning.saveSavingsGoal(

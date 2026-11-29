@@ -666,9 +666,7 @@ function HomeContent(): ReactNode {
       <section className={styles.section}>
         <div className={styles.sectionHeader}>
           <span className={styles.sectionEyebrow}>Full Feature Suite</span>
-          <h2 className={styles.sectionTitle}>
-            Everything built into Tandem — all $0
-          </h2>
+          <h2 className={styles.sectionTitle}>Everything built into Tandem</h2>
           <p className={styles.sectionSubtitle}>
             From rules, schedules, and payee cleanup to spending forecasts,
             what-if modeling, retirement planning, shared bills, and home
