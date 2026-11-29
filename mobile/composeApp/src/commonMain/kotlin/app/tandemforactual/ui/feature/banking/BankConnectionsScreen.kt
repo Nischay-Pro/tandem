@@ -48,6 +48,7 @@ import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Unlink
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Links budget accounts to the bank providers set up on the Actual server, grouped by where each provider works. */
@@ -60,20 +61,46 @@ internal fun BankConnectionsScreen(
     val scope = rememberCoroutineScope()
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     val linked = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId)
-    val ui = remember { BankConnectionsState() }
+    val ui = remember(state.selectedBudgetId) { BankConnectionsState() }
     LaunchedEffect(state.selectedBudgetId, ui.reload) {
-        runCatching { mobileSession.banking.loadLinkedAccounts(state.selectedBudgetId, password) }
-        runCatching { mobileSession.banking.loadSyncInterval(state.selectedBudgetId, password) }
+        ui.linkedAccountsLoadState = BankDataLoadState.LOADING
+        ui.syncIntervalLoadState = BankDataLoadState.LOADING
+        try {
+            mobileSession.banking.loadLinkedAccounts(state.selectedBudgetId, password)
+            ui.linkedAccountsLoadState = BankDataLoadState.LOADED
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            ui.linkedAccountsLoadState = BankDataLoadState.FAILED
+        }
+        try {
+            mobileSession.banking.loadSyncInterval(state.selectedBudgetId, password)
+            ui.syncIntervalLoadState = BankDataLoadState.LOADED
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            ui.syncIntervalLoadState = BankDataLoadState.FAILED
+        }
     }
     val actions = BankConnectionsActions(ui, scope, state, mobileSession, password)
     PageColumn(verticalSpacing = TandemSpacing.large) {
         IntroCard(
             "Your Actual server keeps the bank credentials. Link accounts here, then sync them from the device.",
         )
-        LinkedAccountsSection(state, mobileSession, linked, onManage = { ui.managing = it }, onSync = actions::syncLinkedAccounts)
+        LinkedAccountsSection(
+            state,
+            mobileSession,
+            linked,
+            ui.linkedAccountsLoadState,
+            onManage = { ui.managing = it },
+            onSync = actions::syncLinkedAccounts,
+            onRetry = ui::reloadBankDetails,
+        )
         BankSyncScheduleCard(
             mobileSession.banking.syncIntervalMinutesForBudget(state.selectedBudgetId),
             enabled = !state.readOnlyMode,
+            loadState = ui.syncIntervalLoadState,
+            onRetry = ui::reloadBankDetails,
         ) { minutes ->
             scope.launch { mobileSession.banking.setSyncInterval(state.selectedBudgetId, minutes, password) }
         }
@@ -138,10 +165,28 @@ private fun LinkedAccountsSection(
     state: AppState,
     mobileSession: TandemMobileSession,
     linked: List<LinkedAccount>,
+    loadState: BankDataLoadState,
     onManage: (LinkedAccount) -> Unit,
     onSync: () -> Unit,
+    onRetry: () -> Unit,
 ) {
-    SectionCard("Linked accounts", if (linked.isEmpty()) "No accounts are linked yet" else "${linked.size} syncing with a bank") {
+    SectionCard("Linked accounts", linkedAccountsSectionDescription(linked.size, loadState)) {
+        if (loadState == BankDataLoadState.FAILED) {
+            InlineMessage(
+                if (linked.isEmpty()) {
+                    "Couldn’t load linked accounts from your Actual server. Check your connection and try again."
+                } else {
+                    "Couldn’t refresh linked accounts. Showing the last list from your Actual server."
+                },
+                InlineMessageKind.ERROR,
+            )
+            ListRow(
+                "Try again",
+                leading = RowLeading.Icon(Lucide.RefreshCw),
+                options = ListRowOptions(showChevron = false),
+                onClick = onRetry,
+            )
+        }
         linked.forEachIndexed { index, account ->
             if (index > 0) DividerLine()
             val provider = BankProviders.forSource(account.source)
@@ -176,6 +221,19 @@ private fun LinkedAccountsSection(
         }
     }
 }
+
+internal fun linkedAccountsSectionDescription(
+    accountCount: Int,
+    loadState: BankDataLoadState,
+): String =
+    when {
+        loadState == BankDataLoadState.LOADING && accountCount == 0 -> "Loading linked accounts…"
+        loadState == BankDataLoadState.LOADING -> "Refreshing linked accounts…"
+        loadState == BankDataLoadState.FAILED && accountCount == 0 -> "Couldn’t load linked accounts"
+        loadState == BankDataLoadState.FAILED -> "Couldn’t refresh linked accounts"
+        accountCount == 0 -> "No accounts are linked yet"
+        else -> "$accountCount syncing with a bank"
+    }
 
 /** Options for one linked account: relink it to another bank account or unlink it. */
 @Composable
