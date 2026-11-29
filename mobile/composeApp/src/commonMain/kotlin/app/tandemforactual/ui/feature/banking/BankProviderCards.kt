@@ -144,7 +144,9 @@ private fun ProviderCard(
             },
     ) {
         if (onSetUp != null) CredentialRow(providerState, onSetUp)
-        if (providerState is BankProviderState.Ready) ProviderAccountRows(providerState.accounts, linked, liveAccounts, relinking, onLink)
+        if (providerState is BankProviderState.Ready) {
+            ProviderAccountRows(provider.source, providerState.accounts, linked, liveAccounts, relinking, onLink)
+        }
     }
 }
 
@@ -184,6 +186,12 @@ internal fun providerDetail(
         }
     }
 
+internal fun linkedAccountForProviderAccount(
+    providerSource: String,
+    providerAccountId: String,
+    linkedAccounts: List<LinkedAccount>,
+): LinkedAccount? = linkedAccounts.firstOrNull { it.source == providerSource && it.providerAccountId == providerAccountId }
+
 /** Whose SimpleFIN token the budget uses, with a way to change it. */
 @Composable
 private fun CredentialRow(
@@ -213,6 +221,7 @@ private fun CredentialRow(
 
 @Composable
 private fun ProviderAccountRows(
+    providerSource: String,
     accounts: List<BankProviderAccount>,
     linked: List<LinkedAccount>,
     liveAccounts: List<LiveAccountSummary>,
@@ -225,7 +234,7 @@ private fun ProviderAccountRows(
     accounts.forEachIndexed { index, account ->
         if (index > 0) DividerLine()
         val linkedTo =
-            linked.firstOrNull { it.providerAccountId == account.id }?.let { link ->
+            linkedAccountForProviderAccount(providerSource, account.id, linked)?.let { link ->
                 liveAccounts.firstOrNull { it.id == link.id }?.name ?: link.name
             }
         ListRow(
