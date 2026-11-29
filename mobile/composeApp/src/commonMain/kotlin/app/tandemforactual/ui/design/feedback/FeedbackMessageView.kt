@@ -199,7 +199,7 @@ private fun RowScope.BannerFeedbackText(
                             .background(tone.copy(alpha = 0.16f))
                             .indication(actionInteractions, LocalIndication.current)
                             .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
-                    color = tone,
+                    color = palette.text,
                     fontSize = TandemTypography.compactBody,
                     fontWeight = FontWeight.SemiBold,
                 )
