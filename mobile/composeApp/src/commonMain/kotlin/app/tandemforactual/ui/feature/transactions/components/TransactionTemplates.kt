@@ -12,7 +12,11 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
@@ -25,6 +29,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -81,19 +86,39 @@ internal fun TransactionTemplatesRow(
     mobileSession: TandemMobileSession,
 ) {
     val templates = mobileSession.planning.transactionTemplates
-    val current = templateFromForm(state, Uuid.random().toString())
-    if (templates.isEmpty() && current == null) return
+    val current = templateFromForm(state, "")
+    var pendingDelete by remember { mutableStateOf<TransactionTemplate?>(null) }
+    if (templates.isEmpty() && current == null && pendingDelete == null) return
     val scope = rememberCoroutineScope()
     val budgetId = state.selectedBudgetId
-    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        templates.forEach { template ->
-            TemplateChip(
-                "${template.payeeName} · ${state.formatAmount(template.amountMinor)}",
-                onLongClick = { scope.launch { mobileSession.planning.deleteTransactionTemplate(budgetId, template.id) } },
-            ) { state.applyTemplate(template, mobileSession.accountRecords) }
+    if (templates.isNotEmpty() || current != null) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            templates.forEach { template ->
+                TemplateChip(
+                    "${template.payeeName} · ${state.formatAmount(template.amountMinor)}",
+                    onLongClick = { pendingDelete = template },
+                ) { state.applyTemplate(template, mobileSession.accountRecords) }
+            }
+            if (current != null && templates.none { it.payeeName == current.payeeName && it.amountMinor == current.amountMinor }) {
+                TemplateChip("Save as template") {
+                    val saved = current.copy(id = Uuid.random().toString())
+                    scope.launch { mobileSession.planning.saveTransactionTemplate(budgetId, saved) }
+                }
+            }
         }
-        if (current != null && templates.none { it.payeeName == current.payeeName && it.amountMinor == current.amountMinor }) {
-            TemplateChip("Save as template") { scope.launch { mobileSession.planning.saveTransactionTemplate(budgetId, current) } }
+    }
+    pendingDelete?.let { template ->
+        DestructiveConfirmationDialog(
+            title = "Remove template?",
+            message =
+                "Remove ${template.payeeName} · ${state.formatAmount(template.amountMinor)} from your saved templates? " +
+                    "Existing transactions stay as they are.",
+            confirmLabel = "Remove",
+            dismissLabel = "Keep template",
+            onDismissRequest = { pendingDelete = null },
+        ) {
+            pendingDelete = null
+            scope.launch { mobileSession.planning.deleteTransactionTemplate(budgetId, template.id) }
         }
     }
 }

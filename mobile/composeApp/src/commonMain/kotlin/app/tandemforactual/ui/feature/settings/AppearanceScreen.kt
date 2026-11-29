@@ -42,8 +42,6 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.ThemeMode
-import app.tandemforactual.ui.design.theme.colorFor
-import app.tandemforactual.ui.design.theme.isDarkTheme
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemPaletteFor
 import app.tandemforactual.ui.generated.resources.Res
@@ -64,7 +62,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AppearanceScreen(state: AppState) {
-    val isDark = isDarkTheme(state.theme, isSystemInDarkTheme())
+    val systemIsDark = isSystemInDarkTheme()
     PageColumn {
         SectionCard("Theme") {
             ThemeMode.entries.forEachIndexed { index, mode ->
@@ -83,7 +81,8 @@ internal fun AppearanceScreen(state: AppState) {
                     title = preset.title,
                     description = preset.description,
                     accent = preset.accent,
-                    isDark = isDark,
+                    theme = state.theme,
+                    systemIsDark = systemIsDark,
                     selected = state.accent == preset.accent,
                 ) { state.accent = preset.accent }
             }
@@ -97,7 +96,8 @@ internal fun AppearanceScreen(state: AppState) {
                     title = stringResource(accent.labelRes),
                     description = null,
                     accent = accent,
-                    isDark = isDark,
+                    theme = state.theme,
+                    systemIsDark = systemIsDark,
                     selected = state.accent == accent,
                 ) { state.accent = accent }
             }
@@ -226,12 +226,13 @@ private fun AccentChoiceRow(
     title: String,
     description: String?,
     accent: AccentChoice,
-    isDark: Boolean,
+    theme: ThemeMode,
+    systemIsDark: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
-    val previewPalette = tandemPaletteFor(if (isDark) ThemeMode.DARK else ThemeMode.LIGHT, isDark, accent)
+    val previewPalette = tandemPaletteFor(theme, systemIsDark, accent)
     val rowShape = RoundedCornerShape(TandemShapes.medium)
     Row(
         Modifier
@@ -248,7 +249,7 @@ private fun AccentChoiceRow(
         horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),
     ) {
         if (description == null) {
-            Box(Modifier.size(22.dp).clip(CircleShape).background(accent.colorFor(isDark)))
+            Box(Modifier.size(22.dp).clip(CircleShape).background(previewPalette.accent))
         } else {
             Row(
                 Modifier

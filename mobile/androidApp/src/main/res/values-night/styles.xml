@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <style name="Theme.Tandem.AppBase" parent="android:style/Theme.Material.NoActionBar">
+    <item name="android:fontFamily">sans</item>
+    <item name="android:colorAccent">@color/widget_accent</item>
+    <item name="android:windowBackground">@color/tandem_splash_background</item>
+    <item name="android:statusBarColor">@color/tandem_splash_background</item>
+    <item name="android:navigationBarColor">@color/tandem_navigation_bar</item>
+    <item name="android:windowLightStatusBar">@bool/tandem_light_system_bars</item>
+    <item name="android:windowActionModeOverlay">true</item>
+  </style>
+</resources>
