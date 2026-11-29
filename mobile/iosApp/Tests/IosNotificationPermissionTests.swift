@@ -3,16 +3,24 @@ import XCTest
 
 final class IosNotificationPermissionTests: XCTestCase {
     func testUndeterminedPermissionRequestsAuthorization() {
-        XCTAssertEqual(IosBudgetNotifications.permissionAction(for: .notDetermined), .requestAuthorization)
+        var prompt = IosNotificationPermissionPrompt()
+        XCTAssertEqual(prompt.action(for: .notDetermined), .requestAuthorization)
     }
 
-    func testDeniedPermissionOpensSettings() {
-        XCTAssertEqual(IosBudgetNotifications.permissionAction(for: .denied), .openSettings)
+    func testDeniedPermissionOpensSettingsOnlyOnceUntilAccessIsGranted() {
+        var prompt = IosNotificationPermissionPrompt()
+        XCTAssertEqual(prompt.action(for: .denied), .openSettings)
+        XCTAssertEqual(prompt.action(for: .denied), .none)
+        var nextLaunchPrompt = IosNotificationPermissionPrompt(openedSettingsAfterDenial: prompt.openedSettingsAfterDenial)
+        XCTAssertEqual(nextLaunchPrompt.action(for: .denied), .none)
+        XCTAssertEqual(prompt.action(for: .authorized), .none)
+        XCTAssertEqual(prompt.action(for: .denied), .openSettings)
     }
 
     func testGrantedPermissionsDoNotRepeatTheRequest() {
-        XCTAssertEqual(IosBudgetNotifications.permissionAction(for: .authorized), .none)
-        XCTAssertEqual(IosBudgetNotifications.permissionAction(for: .provisional), .none)
-        XCTAssertEqual(IosBudgetNotifications.permissionAction(for: .ephemeral), .none)
+        var prompt = IosNotificationPermissionPrompt()
+        XCTAssertEqual(prompt.action(for: .authorized), .none)
+        XCTAssertEqual(prompt.action(for: .provisional), .none)
+        XCTAssertEqual(prompt.action(for: .ephemeral), .none)
     }
 }
