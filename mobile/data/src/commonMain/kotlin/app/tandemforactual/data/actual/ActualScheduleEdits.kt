@@ -182,7 +182,7 @@ class ActualScheduleEdits(
         val amountOp = fields.value("amountOp") as String?
         if (amount != null || amountOp != null) {
             val index = indexOf { it.value("field") == "amount" && it.value("op") in setOf("is", "isapprox", "isbetween") }
-            if (index < 0) fail("Ammount can not be found. There is a bug here")
+            if (index < 0) fail("This schedule is missing its amount rule. Sync the budget before editing it again.")
             var condition = conditions[index]
             if (amountOp != null) condition = JsonObject(condition + ("op" to JsonPrimitive(amountOp)))
             if (amount != null) condition = JsonObject(condition + ("value" to amount))
@@ -190,7 +190,7 @@ class ActualScheduleEdits(
         }
         if (date != null) {
             val index = indexOf { it.value("field") == "date" && it.value("op") in setOf("is", "isapprox") }
-            if (index < 0) fail("Date can not be found. Schedules can not be created without a date there is a bug here")
+            if (index < 0) fail("This schedule is missing its date rule. Sync the budget before editing it again.")
             conditions[index] = JsonObject(conditions[index] + ("value" to date))
         }
         return conditions
