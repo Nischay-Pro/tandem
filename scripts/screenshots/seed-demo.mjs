@@ -133,6 +133,24 @@ async function load(demo) {
       account: accounts[s.account],
       payee: payees[s.payee],
     });
+  // Ensure one recurring bill falls on `today` so Bill Calendar's default selected day is populated.
+  const defaultAccount = Object.values(accounts)[0];
+  const defaultPayee = Object.values(payees)[0];
+  if (defaultAccount && defaultPayee) {
+    await api.createSchedule({
+      name: "Cloud backup",
+      account: defaultAccount,
+      payee: defaultPayee,
+      amount: -1299,
+      amountOp: "is",
+      date: {
+        start: today,
+        frequency: "monthly",
+        interval: 1,
+        endMode: "never",
+      },
+    });
+  }
   for (const rule of demo.rules)
     await api.createRule({
       ...rule,

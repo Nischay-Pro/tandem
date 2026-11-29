@@ -61,6 +61,43 @@ case "$batch" in
       appearance
     )
     ;;
+  batch-accents)
+    accents=(
+      ACTUAL_PURPLE
+      CLARITY
+      WARM
+      TEAL
+      BLUE
+      VIOLET
+      AMBER
+      ROSE
+    )
+    wait=65
+    sleep 5
+    for mode in light dark; do
+      if [ "$mode" = dark ]; then adb shell cmd uimode night yes >/dev/null; else adb shell cmd uimode night no >/dev/null; fi
+      clean_status_bar
+      for accent in "${accents[@]}"; do
+        adb shell am force-stop "$package"
+        adb shell input keyevent KEYCODE_WAKEUP
+        adb shell wm dismiss-keyguard
+        adb shell am start -n "$package/app.tandemforactual.android.MainActivity" \
+          --es TANDEM_SCREENSHOT_SERVER "$server" \
+          --es TANDEM_SCREENSHOT_PASSWORD demo-password \
+          --es TANDEM_SCREENSHOT_BUDGET "'Demo household'" \
+          --es TANDEM_SCREENSHOT_SCREEN budget \
+          --es TANDEM_SCREENSHOT_ACCENT "$accent" >/dev/null
+        sleep "$wait"
+        wait=14
+        clean_status_bar
+        sleep 2
+        adb exec-out screencap -p > "$out/accent-$mode-${accent,,}.png"
+        echo "captured accent-$mode-${accent,,}"
+      done
+    done
+    adb shell cmd uimode night no >/dev/null
+    exit 0
+    ;;
   *)
     echo "Unknown feature batch: $batch" >&2
     exit 2

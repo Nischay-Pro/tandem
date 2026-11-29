@@ -7,6 +7,7 @@ data class ScreenshotScript(
     val budgetName: String,
     val screen: String,
     val select: String? = null,
+    val accent: String? = null,
 ) {
     companion object {
         /** Reads `TANDEM_SCREENSHOT_*` values; null unless the server, password and budget are all given. */
@@ -18,6 +19,7 @@ data class ScreenshotScript(
                 budgetName = value("BUDGET") ?: return null,
                 screen = value("SCREEN") ?: "budget",
                 select = value("SELECT"),
+                accent = value("ACCENT"),
             )
         }
     }
