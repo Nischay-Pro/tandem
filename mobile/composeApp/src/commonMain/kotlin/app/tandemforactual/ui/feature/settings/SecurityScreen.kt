@@ -21,7 +21,6 @@ import app.tandemforactual.ui.design.templates.AnimatedPreviewNote
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.tandemPalette
-import app.tandemforactual.ui.feature.auth.canEnableBiometricUnlock
 
 @Composable
 internal fun SecurityScreen(

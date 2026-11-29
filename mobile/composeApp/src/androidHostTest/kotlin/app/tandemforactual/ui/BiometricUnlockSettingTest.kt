@@ -1,7 +1,7 @@
 package app.tandemforactual.ui
 
 import app.tandemforactual.ui.feature.auth.biometricUnlockAfterUnlock
-import app.tandemforactual.ui.feature.auth.canEnableBiometricUnlock
+import app.tandemforactual.ui.feature.settings.canEnableBiometricUnlock
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
