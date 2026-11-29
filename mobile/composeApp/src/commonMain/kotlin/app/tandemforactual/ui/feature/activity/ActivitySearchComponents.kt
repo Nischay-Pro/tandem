@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
@@ -18,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.search.ActivitySearchField
@@ -150,16 +150,17 @@ internal fun ActivitySearchQuickFilter(
     val palette = tandemPalette
     Row(
         Modifier
+            .heightIn(min = MIN_TOUCH_TARGET)
             .clip(RoundedCornerShape(TandemShapes.pill))
             .background(palette.raised)
-            .clickable(role = Role.Button, onClickLabel = "Filter by ${filter.label}", onClick = onClick)
+            .toggleable(value = isActive, role = Role.Checkbox, onValueChange = { onClick() })
             .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
         Icon(
             if (isActive) Lucide.Minus else Lucide.Plus,
-            contentDescription = if (isActive) "Remove ${filter.label}" else "Add ${filter.label}",
+            contentDescription = null,
             modifier = Modifier.size(14.dp),
             tint = palette.accent,
         )
