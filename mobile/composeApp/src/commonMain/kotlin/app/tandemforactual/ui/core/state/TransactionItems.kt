@@ -90,6 +90,7 @@ internal data class SelectorItem(
 internal data class SelectorGroup(
     val title: String,
     val items: List<SelectorItem>,
+    val key: String = title,
 )
 
 /** Whether a transaction saved on this device but not yet sent is a split, so it reads "Split" until Actual has its lines. */

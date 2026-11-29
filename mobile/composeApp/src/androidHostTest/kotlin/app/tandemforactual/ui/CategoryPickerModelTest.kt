@@ -87,4 +87,18 @@ class CategoryPickerModelTest {
         assertEquals(listOf(SelectorItem("in", "Income")), model.categoryGroups)
         assertEquals(6, categoryPickerModel(false, false, null, categories, groups, recent).values.size)
     }
+
+    @Test
+    fun keepsLazyListKeysUniqueWhenAGroupIsNamedRecent() {
+        val recentNamedGroup =
+            LiveCategoryGroupSummary(
+                "recent-group",
+                "Recent",
+                listOf(LiveCategorySummary("food", "Food", 0, 0, 0)),
+            )
+        val model = categoryPickerModel(true, false, month.copy(groups = listOf(recentNamedGroup)), categories, groups, recent)
+
+        assertEquals(listOf("Recent", "Recent"), model.groups.map { it.title })
+        assertEquals(listOf("section:recent", "category-group:recent-group"), model.groups.map { it.key })
+    }
 }
