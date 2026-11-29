@@ -80,6 +80,14 @@ class BudgetEquationTest {
     }
 
     @Test
+    fun aTrackingMonthAddsNetRefundsToIncome() {
+        val equation = budgetEquation(month(income = 600_000, spent = 50_000), tracking = true)!!
+
+        assertEquals(listOf(EquationTerm("Income", 600_000), EquationTerm("Refunds", 50_000)), equation.terms)
+        assertEquals(EquationTerm("Saved", 650_000), equation.result)
+    }
+
+    @Test
     fun theGridShowsAllThreeFiguresOrJustTheOneChosen() {
         assertEquals(listOf(GridValue.BUDGETED, GridValue.SPENT, GridValue.BALANCE), GridValue.ALL.columns)
         assertEquals(listOf(GridValue.BALANCE), GridValue.BALANCE.columns)

@@ -25,10 +25,14 @@ internal fun budgetEquation(
 ): BudgetEquation? {
     if (tracking) {
         val income = month.totalIncomeMinor ?: return null
-        val spent = abs(month.totalSpentMinor ?: return null)
+        val activity = month.totalSpentMinor ?: return null
+        val refunds = activity > 0L
         return BudgetEquation(
-            listOf(EquationTerm("Income", income), EquationTerm("Spent", spent, subtract = true)),
-            EquationTerm("Saved", income - spent),
+            listOf(
+                EquationTerm("Income", income),
+                EquationTerm(if (refunds) "Refunds" else "Spent", abs(activity), subtract = !refunds),
+            ),
+            EquationTerm("Saved", income + activity),
         )
     }
     val available = month.incomeAvailableMinor ?: return null
