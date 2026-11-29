@@ -1055,8 +1055,11 @@ function HomeContent(): ReactNode {
             <Link className={styles.btnSecondary} to="/docs/deploy/install">
               Deploy Extension Sync
             </Link>
-            <Link className={styles.btnSecondary} to="/pricing">
-              Pricing ($0)
+            <Link
+              className={styles.btnSecondary}
+              href="https://github.com/Nischay-Pro/tandem"
+            >
+              View on GitHub
             </Link>
           </div>
         </div>

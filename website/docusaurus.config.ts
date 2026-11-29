@@ -150,11 +150,6 @@ const config: Config = {
           position: "left",
         },
         {
-          to: "/pricing",
-          label: "Pricing",
-          position: "left",
-        },
-        {
           href: "https://github.com/Nischay-Pro/tandem",
           label: "GitHub",
           position: "right",
