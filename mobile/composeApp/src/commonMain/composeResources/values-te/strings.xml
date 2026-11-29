@@ -36,6 +36,13 @@
     <string name="language_close">మూసివేయి</string>
     <string name="language_device_detail">ఈ పరికరంలో సెట్ చేసిన భాషను అనుసరిస్తుంది</string>
     <string name="date_picker_today">ఈ రోజు</string>
+    <string name="icon_picker_title">%1$s కోసం చిహ్నం</string>
+    <string name="icon_picker_change_group">%1$s కోసం చిహ్నాన్ని మార్చండి</string>
+    <string name="icon_picker_automatic">స్వయంచాలకం</string>
+    <string name="icon_picker_search_placeholder">చిహ్నాల కోసం వెతకండి</string>
+    <string name="icon_picker_searching">చిహ్నాల లైబ్రరీలో వెతుకుతోంది…</string>
+    <string name="icon_picker_no_matches">సరిపోలే చిహ్నాలు లేవు</string>
+    <string name="icon_picker_try_another">మరో పదాన్ని ప్రయత్నించండి.</string>
     <string name="activity_search_date_prefix">తేదీ:</string>
     <string name="activity_search_date_is_prefix">తేదీ:</string>
     <string name="activity_search_remove_filter">%1$s ను తీసివేయండి</string>

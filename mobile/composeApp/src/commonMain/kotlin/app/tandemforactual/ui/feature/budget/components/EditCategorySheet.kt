@@ -202,7 +202,7 @@ private fun CategoryIconPicker(
     )
     IconPickerSheet(
         visible = choosing,
-        title = "Icon for ${category.name}",
+        itemName = category.name,
         choices = categoryIconLibrary,
         selectedKey = choice,
         automaticIcon = automatic,

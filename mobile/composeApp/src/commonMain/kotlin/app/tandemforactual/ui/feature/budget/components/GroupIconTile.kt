@@ -31,6 +31,9 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.icon_picker_change_group
+import org.jetbrains.compose.resources.stringResource
 
 /** A category group's symbol on a soft wash of its colour; with [editable], tapping it picks another. */
 @Composable
@@ -53,7 +56,10 @@ internal fun GroupIconTile(
             .background(surface)
             .then(
                 if (editable) {
-                    Modifier.clickable(role = Role.Button, onClickLabel = "Change the icon for ${group.name}") { choosing = true }
+                    Modifier.clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(Res.string.icon_picker_change_group, group.name),
+                    ) { choosing = true }
                 } else {
                     Modifier
                 },
@@ -71,7 +77,7 @@ internal fun GroupIconTile(
     if (editable) {
         IconPickerSheet(
             visible = choosing,
-            title = "Icon for ${group.name}",
+            itemName = group.name,
             choices = categoryIconLibrary,
             selectedKey = choice,
             automaticIcon = state.groupIconFor("", group.name),

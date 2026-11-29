@@ -150,6 +150,13 @@
     <string name="language_close">Close</string>
     <string name="language_device_detail">Follows the language set on this device</string>
     <string name="date_picker_today">Today</string>
+    <string name="icon_picker_title">Icon for %1$s</string>
+    <string name="icon_picker_change_group">Change the icon for %1$s</string>
+    <string name="icon_picker_automatic">Automatic</string>
+    <string name="icon_picker_search_placeholder">Search icons</string>
+    <string name="icon_picker_searching">Searching icon library…</string>
+    <string name="icon_picker_no_matches">No icons match</string>
+    <string name="icon_picker_try_another">Try another word.</string>
     <string name="activity_search_date_prefix">Date:</string>
     <string name="activity_search_date_is_prefix">Date is:</string>
     <string name="activity_search_remove_filter">Remove %1$s</string>

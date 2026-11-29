@@ -79,7 +79,7 @@ internal fun AccountIconPicker(
     }
     IconPickerSheet(
         visible = choosing,
-        title = "Icon for ${account.name}",
+        itemName = account.name,
         choices = accountIconLibrary,
         selectedKey = picked,
         automaticIcon = accountTypeIcon(account.name, account.kind),
