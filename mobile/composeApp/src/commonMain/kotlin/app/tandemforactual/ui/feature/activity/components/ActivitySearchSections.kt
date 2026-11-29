@@ -42,13 +42,18 @@ import app.tandemforactual.ui.feature.activity.ActivitySearchSuggestion
 import app.tandemforactual.ui.feature.activity.ActivitySortControl
 import app.tandemforactual.ui.feature.activity.activityFilters
 import app.tandemforactual.ui.feature.activity.isActivitySearchFilterActive
+import app.tandemforactual.ui.feature.activity.localizedActivitySearchFilterLabel
 import app.tandemforactual.ui.feature.activity.summary
 import app.tandemforactual.ui.feature.activity.toggleActivitySearchFilter
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_search_date_is_prefix
+import app.tandemforactual.ui.generated.resources.activity_search_date_prefix
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** The saved searches row, and a "Save search" button while a query or filter is active. */
 @Composable
@@ -60,6 +65,8 @@ internal fun ActivitySavedSearchControls(
     saveSearch: SaveActivitySearchState,
     onSearchChange: (String) -> Unit,
 ) {
+    val datePrefix = stringResource(Res.string.activity_search_date_prefix)
+    val dateIsPrefix = stringResource(Res.string.activity_search_date_is_prefix)
     val savedSearches = mobileSession.planning.savedSearches
     val filters = state.activitySearchFilters
     if (savedSearches.isNotEmpty()) {
@@ -76,7 +83,10 @@ internal fun ActivitySavedSearchControls(
     }
     if (search.isNotBlank() || filters.isNotEmpty()) {
         ActivitySaveSearchButton {
-            saveSearch.savedSearchNameDraft = search.trim().ifBlank { filters.joinToString(" · ") { it.label }.take(80) }
+            saveSearch.savedSearchNameDraft =
+                search.trim().ifBlank {
+                    filters.joinToString(" · ") { localizedActivitySearchFilterLabel(it, datePrefix, dateIsPrefix) }.take(80)
+                }
             saveSearch.showSaveSearchDialog = true
         }
     }
