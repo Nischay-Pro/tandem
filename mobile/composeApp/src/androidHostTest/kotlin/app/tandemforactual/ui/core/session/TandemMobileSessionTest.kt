@@ -270,6 +270,103 @@ class TandemMobileSessionTest {
         }
 
     @Test
+    fun queuedSplitCreateCanBeEditedWithoutDroppingItsLines() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                repository.applyFullSnapshot(
+                    budgetId = "budget-1",
+                    generation = "generation-1",
+                    cursor = "cursor-1",
+                    expectedCheckpoint = null,
+                    records =
+                        listOf(
+                            RemoteBudgetRecord(
+                                budgetId = "budget-1",
+                                recordType = "account",
+                                recordId = "checking",
+                                revision = "checking-revision-1",
+                                bodyJson = """{"id":"checking","name":"Checking","offbudget":false}""",
+                                generation = "generation-1",
+                            ),
+                            RemoteBudgetRecord(
+                                budgetId = "budget-1",
+                                recordType = "category",
+                                recordId = "food",
+                                revision = "food-revision-1",
+                                bodyJson = """{"id":"food","name":"Food"}""",
+                                generation = "generation-1",
+                            ),
+                            RemoteBudgetRecord(
+                                budgetId = "budget-1",
+                                recordType = "category",
+                                recordId = "home",
+                                revision = "home-revision-1",
+                                bodyJson = """{"id":"home","name":"Home"}""",
+                                generation = "generation-1",
+                            ),
+                        ),
+                )
+                preferences.putValue("internal:budget-cache-owner-v1", cacheOwner("http://127.0.0.1:1", "principal-old"))
+                val session =
+                    TandemMobileSession(
+                        TandemApiClient(allowInsecurePrivateNetwork = true),
+                        database,
+                        { 1_000L },
+                        currentDateIso = { "2026-11-12" },
+                    )
+                session.loadLocalRecords("budget-1")
+
+                assertTrue(
+                    session.transactions.createTransaction(
+                        budgetId = "budget-1",
+                        accountId = "checking",
+                        payeeId = null,
+                        categoryId = null,
+                        amountText = "-10.00",
+                        dateText = "2026-11-12",
+                        notes = "before",
+                        encryptionPassword = null,
+                        splitLines = listOf(-600L to "food", -400L to "home"),
+                    ),
+                    session.transactionWriteMessage,
+                )
+                val queuedCreate = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
+
+                assertTrue(
+                    session.transactions.updateSplit(
+                        "budget-1",
+                        SplitEdit(
+                            parentId = queuedCreate.recordId,
+                            lines = listOf(SplitEditLine(null, -700L, "food"), SplitEditLine(null, -300L, "home")),
+                            amountMinor = -1_000L,
+                            notes = "after",
+                            payeeId = null,
+                        ),
+                    ),
+                    session.transactionWriteMessage,
+                )
+
+                val updated = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
+                val body = Json.parseToJsonElement(updated.patchJson).jsonObject
+                val lines = body.getValue("subtransactions") as kotlinx.serialization.json.JsonArray
+                val amounts =
+                    lines.map { line ->
+                        val amount = line.jsonObject.getValue("amount")
+                        amount.jsonPrimitive.content
+                    }
+                assertEquals(queuedCreate.operationId, updated.operationId)
+                assertEquals("CREATE", updated.action)
+                assertEquals(listOf("-700", "-300"), amounts)
+                assertEquals("after", body.getValue("notes").jsonPrimitive.content)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun transactionCanUseOfflinePayeeWhileSignedOut() =
         runBlocking {
             val database = newDatabase()

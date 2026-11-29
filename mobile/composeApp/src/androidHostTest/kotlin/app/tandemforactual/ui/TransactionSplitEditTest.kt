@@ -69,6 +69,14 @@ class TransactionSplitEditTest {
         assertEquals(fromChild, findSplit(records, "tandem:p", names::get, format))
         assertNull(findSplit(records, "plain", names::get, format))
         assertNull(findSplit(listOf(record("tandem:p", """{"subtransactions":[]}""", parent = true)), "tandem:p", names::get, format))
+
+        val queuedCreate =
+            record("tandem:p", parentJson, parent = false).copy(
+                remoteJson = null,
+                remoteRevision = null,
+                localJson = parentJson,
+            )
+        assertEquals(fromChild, findSplit(listOf(queuedCreate), "tandem:p", names::get, format))
     }
 
     @Test

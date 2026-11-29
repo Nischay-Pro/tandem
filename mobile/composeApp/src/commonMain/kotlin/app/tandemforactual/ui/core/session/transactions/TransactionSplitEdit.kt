@@ -6,8 +6,10 @@ import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.session.blockedTransactionEditMessage
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
+import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.SplitEditLine
 import app.tandemforactual.ui.core.state.unsentWrites
@@ -48,14 +50,30 @@ internal suspend fun TransactionController.updateSplit(
         return false
     }
     val localRepository = host.repository
-    val current = localRepository?.findRecord(budgetId, "transaction", edit.parentId)
-    val baseJson = current?.remoteJson
-    if (localRepository == null || current == null || baseJson == null || current.remoteRevision.isNullOrBlank()) {
+    if (localRepository == null) {
         host.reportTransactionWriteMessage("This split isn’t up to date. Sync the budget before editing.")
         return false
     }
-    if (localRepository.readPendingWrites(budgetId).unsentWrites().any { it.recordType == "transaction" && it.recordId == edit.parentId }) {
+    val pendingForRecord =
+        localRepository
+            .readPendingWrites(budgetId)
+            .filter { it.recordType == "transaction" && it.recordId == edit.parentId }
+    val blockingWrite = pendingForRecord.firstOrNull { it.status in setOf("sending", "uncertain", "conflict") }
+    if (blockingWrite != null) {
+        host.reportTransactionWriteMessage(blockedTransactionEditMessage(blockingWrite.status))
+        return false
+    }
+    val queuedCreate = queuedTransactionCreateToEdit(pendingForRecord)
+    if (pendingForRecord.unsentWrites().any { it.operationId != queuedCreate?.operationId }) {
         host.reportTransactionWriteMessage(pendingTransactionEditMessage())
+        return false
+    }
+    val editingLocalCreate = queuedCreate != null
+    val current = localRepository.findRecord(budgetId, "transaction", edit.parentId)
+    val baseJson = if (editingLocalCreate) current?.localJson else current?.remoteJson
+    val revision = if (editingLocalCreate) null else current?.remoteRevision
+    if (current == null || current.remoteDeleted || baseJson == null || (!editingLocalCreate && revision.isNullOrBlank())) {
+        host.reportTransactionWriteMessage("This split isn’t up to date. Sync the budget before editing.")
         return false
     }
     val base = runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull() ?: return false
@@ -71,10 +89,10 @@ internal suspend fun TransactionController.updateSplit(
                 budgetId = budgetId,
                 recordType = "transaction",
                 recordId = edit.parentId,
-                action = LocalWriteAction.UPDATE,
-                baseRevision = current.remoteRevision,
-                baseSnapshotJson = baseJson,
-                patchJson = patch.toString(),
+                action = if (editingLocalCreate) LocalWriteAction.CREATE else LocalWriteAction.UPDATE,
+                baseRevision = revision,
+                baseSnapshotJson = if (editingLocalCreate) null else baseJson,
+                patchJson = if (editingLocalCreate) optimistic.toString() else patch.toString(),
                 optimisticJson = optimistic.toString(),
                 createdAtEpochMs = host.nowEpochMillis(),
                 optimisticProjection = optimistic.toProjection(),
