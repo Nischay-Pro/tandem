@@ -295,7 +295,7 @@ class ActualScheduleEditsTest {
         )
 
         db.execute("UPDATE rules SET conditions = '[]' WHERE id = ?", ruleId)
-        schedules.rejects("Ammount can not be found. There is a bug here") {
+        schedules.rejects("This schedule is missing its amount rule. Sync the budget before editing it again.") {
             edit(
                 id,
                 buildJsonObject {
@@ -304,7 +304,7 @@ class ActualScheduleEditsTest {
                 },
             )
         }
-        schedules.rejects("Date can not be found. Schedules can not be created without a date there is a bug here") {
+        schedules.rejects("This schedule is missing its date rule. Sync the budget before editing it again.") {
             edit(id, buildJsonObject { put("date", "2027-01-01") })
         }
         schedules.edit(id, buildJsonObject { put("name", "Without conditions") })

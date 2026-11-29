@@ -137,7 +137,7 @@ private fun SplitLineRow(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         Box(Modifier.weight(1f)) { TransactionPickerRow(line.categoryName, "Choose category", Lucide.Tags, onChooseCategory) }
-        SplitAmountField(state, line.amountText) { text ->
+        SplitAmountField(state, line.amountText, line.categoryName) { text ->
             state.transactionSplit = state.transactionSplit?.setAmount(line.key, text)
         }
         if (removable) {
@@ -152,6 +152,7 @@ private fun SplitLineRow(
 private fun SplitAmountField(
     state: AppState,
     value: String,
+    categoryName: String,
     onValueChange: (String) -> Unit,
 ) {
     val palette = tandemPalette
@@ -174,7 +175,12 @@ private fun SplitAmountField(
                     textAlign = TextAlign.End,
                 ),
             cursorBrush = SolidColor(palette.accent),
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = "Amount" },
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        contentDescription = "Amount for ${categoryName.ifBlank { "this part" }}"
+                    },
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterEnd) {
                     if (value.isEmpty()) Text(state.formatAmount(0), color = palette.muted, fontSize = TandemTypography.body)
