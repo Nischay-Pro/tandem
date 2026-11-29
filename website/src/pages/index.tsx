@@ -3,7 +3,7 @@ import { useColorMode } from "@docusaurus/theme-common";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import Layout from "@theme/Layout";
 import clsx from "clsx";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import styles from "./index.module.css";
 
 interface FeatureItem {
@@ -100,85 +100,204 @@ const AUTOMATION_ITEMS: FeatureItem[] = [
   },
 ];
 
+interface CapabilityItem {
+  name: string;
+  detail: string;
+}
+
 interface CapabilityGroup {
-  title: string;
-  description: string;
-  items: string[];
+  id: string;
+  label: string;
+  items: CapabilityItem[];
 }
 
 const CAPABILITY_GROUPS: CapabilityGroup[] = [
   {
-    title: "Budgeting, Rules & Daily Control",
-    description:
-      "Everything you need to run your day-to-day budget with precision and zero friction.",
+    id: "budgeting",
+    label: "Budgeting & Control",
     items: [
-      "Envelope & Tracking Budgets",
-      "Goal Templates & Auto-Assign",
-      "Budget Rules & Diagnostics",
-      "Schedules & Bill Discovery",
-      "Payee Management & Cleanup",
-      "Budget Checkup & Cleanup",
-      "One-Tap Transaction Templates",
-      "Splits, Transfers & Reconcile Guard",
-      "Change History (Undo Any Edit)",
-      "Home Personalization & Pinned Menu",
-      "Multi-Currency & Exchange Rates",
-      "On-Device Receipt OCR",
+      {
+        name: "Envelope & Tracking Budgets",
+        detail:
+          "Assign every dollar or track spending with rollover, Move Money, and Hold for Next Month.",
+      },
+      {
+        name: "Budget Rules & Diagnostics",
+        detail: "Create, edit, and test Actual rules right from your device.",
+      },
+      {
+        name: "Schedules & Bill Discovery",
+        detail:
+          "Create, post, and skip recurring bills — plus automatic schedule detection.",
+      },
+      {
+        name: "Payees & Cleanup",
+        detail:
+          "Merge, rename, and remove unused payees to keep your ledger tidy.",
+      },
+      {
+        name: "Budget Checkup",
+        detail:
+          "Find uncategorized transactions, overspent categories, and data issues in one place.",
+      },
+      {
+        name: "Templates, Splits & OCR",
+        detail:
+          "One-tap transaction templates, multi-line splits, and on-device receipt scanning.",
+      },
+      {
+        name: "Change History",
+        detail:
+          "Inspect recent edits and undo any change whenever you need to.",
+      },
+      {
+        name: "Home Personalization",
+        detail:
+          "Reorder or hide Home sections, pin favorite tools, and switch Minimal or Advanced tabs.",
+      },
+      {
+        name: "Multi-Currency",
+        detail:
+          "Track accounts in other currencies with automatic exchange rate lookups.",
+      },
     ],
   },
   {
-    title: "Reports, Forecasts & Insights",
-    description:
-      "Understand where your money goes and where it is headed — computed locally on your device.",
+    id: "reports",
+    label: "Reports & Insights",
     items: [
-      "Custom Reports Builder",
-      "Custom Dashboards",
-      "Monthly Review",
-      "Spending Trends",
-      "Spending Forecast",
-      "Cash Flow",
-      "Subscriptions Tracker",
-      "Bill Calendar",
-      "Category Pacing & Comparisons",
-      "Saved Activity Searches",
-      "Transaction Review Queue",
+      {
+        name: "Custom Reports Builder",
+        detail:
+          "Build and save custom charts filtered by accounts, categories, payees, and date ranges.",
+      },
+      {
+        name: "Dashboards",
+        detail:
+          "Combine key metrics and saved reports into glanceable overview boards.",
+      },
+      {
+        name: "Monthly Review",
+        detail:
+          "Walk through income, spending, savings rate, and biggest movers each month.",
+      },
+      {
+        name: "Spending Trends",
+        detail:
+          "Spot rising or falling categories over time across months and years.",
+      },
+      {
+        name: "Spending Forecast",
+        detail:
+          "Project upcoming spending and balances based on your pace and scheduled bills.",
+      },
+      {
+        name: "Cash Flow",
+        detail:
+          "Compare money in versus money out across accounts and time periods.",
+      },
+      {
+        name: "Subscriptions",
+        detail:
+          "See all recurring services and their monthly or annual cost at a glance.",
+      },
+      {
+        name: "Bill Calendar",
+        detail:
+          "View upcoming scheduled payments and due dates on a calendar timeline.",
+      },
+      {
+        name: "Transaction Review Queue",
+        detail:
+          "Approve, categorize, and clear imported or automated transactions quickly.",
+      },
     ],
   },
   {
-    title: "Financial Planning & Life Events",
-    description:
-      "Model long-term decisions alongside your real budget, with optional encrypted sync via Tandem Extension.",
+    id: "planning",
+    label: "Financial Planning",
     items: [
-      "What If Scenarios",
-      "Extra Money Allocator",
-      "Goal Timeline",
-      "Debt Payoff (Snowball & Avalanche)",
-      "Loan & Term Deposit Tracking",
-      "Retirement & Savings (401k, IRA, HSA, RRSP)",
-      "Employer Match, Plan Limits & Pensions",
-      "Where You’ve Lived & Relocation",
-      "Reimbursements Tracker",
-      "Shared Bills & Split Payments",
-      "Household Management",
+      {
+        name: "What If Scenarios",
+        detail:
+          "Model income changes, big purchases, or life transitions against your real numbers.",
+      },
+      {
+        name: "Extra Money",
+        detail:
+          "Compare putting a windfall toward employer match, debt, savings, or goals.",
+      },
+      {
+        name: "Goal Timeline",
+        detail:
+          "Track savings targets, target dates, and monthly contribution pace.",
+      },
+      {
+        name: "Debt Payoff",
+        detail:
+          "Compare snowball and avalanche strategies alongside loan and term-deposit tracking.",
+      },
+      {
+        name: "Retirement & Savings",
+        detail:
+          "Plan 401(k), IRA, HSA, RRSP room, employer match, plan limits, and public pensions.",
+      },
+      {
+        name: "Where You’ve Lived & Relocation",
+        detail:
+          "Track residence history and model moving between countries or cities.",
+      },
+      {
+        name: "Reimbursements",
+        detail:
+          "Track work or shared expenses waiting to be paid back without distorting your budget.",
+      },
+      {
+        name: "Shared Bills",
+        detail:
+          "Split recurring bills with partners or roommates and record partial payments.",
+      },
+      {
+        name: "Household",
+        detail:
+          "Coordinate shared household planning across devices with optional encrypted sync.",
+      },
     ],
   },
   {
-    title: "Connectivity, Privacy & Platforms",
-    description:
-      "Built for self-hosters with zero-knowledge security across every device you own.",
+    id: "platforms",
+    label: "Sync, Privacy & Platforms",
     items: [
-      "SimpleFIN, GoCardless & Enable Banking",
-      "Pluggy.ai & Akahu Bank Sync",
-      "CSV, TSV, OFX, QFX & QIF Imports",
-      "Encrypted & WebDAV Automatic Backups",
-      "OpenID & Password Sign-In",
-      "Custom Proxy Headers & LAN Fallback",
-      "Self-Signed Certificate Trust",
-      "Biometric App Lock & Encrypted Vaults",
-      "Two-Finger Double Tap Privacy Mode",
-      "Hide Names Mode for Screen Sharing",
-      "Android, iOS, iPad, Foldables & Tablets",
-      "Wear OS, Apple Watch & Widgets",
+      {
+        name: "5 Bank Sync Providers",
+        detail:
+          "Connect SimpleFIN, GoCardless, Enable Banking, Pluggy.ai, or Akahu.",
+      },
+      {
+        name: "On-Device Statement Imports",
+        detail:
+          "Import CSV, TSV, OFX, QFX, and QIF files with local duplicate matching.",
+      },
+      {
+        name: "Encrypted & WebDAV Backups",
+        detail:
+          "Manual or scheduled full backups with optional passphrase encryption and WebDAV upload.",
+      },
+      {
+        name: "OpenID & Access Proxies",
+        detail:
+          "Password or OpenID sign-in, custom HTTP headers, LAN fallback, and self-signed TLS trust.",
+      },
+      {
+        name: "Biometrics & Privacy Mode",
+        detail:
+          "Android & iOS biometric lock, two-finger double tap to hide amounts, and name masking.",
+      },
+      {
+        name: "Widgets & Watch Apps",
+        detail:
+          "Android, Samsung Cover, and iOS widgets plus Wear OS and Apple Watch apps.",
+      },
     ],
   },
 ];
@@ -201,6 +320,9 @@ function ThemedScreenshot({
 
 function HomeContent(): ReactNode {
   const markUrl = useBaseUrl("img/tandem-mark.svg");
+  const [activeTab, setActiveTab] = useState(CAPABILITY_GROUPS[0].id);
+  const currentGroup =
+    CAPABILITY_GROUPS.find((g) => g.id === activeTab) ?? CAPABILITY_GROUPS[0];
 
   return (
     <main className={styles.page}>
@@ -215,7 +337,7 @@ function HomeContent(): ReactNode {
           />
           <div>
             <span className={styles.heroBadge}>
-              100% Free (Zero. Zilch. Nada.) · Local-first · AGPL-3.0
+              100% Free · Local-first · AGPL-3.0
             </span>
           </div>
           <h1 className={styles.heroTitle}>
@@ -294,18 +416,32 @@ function HomeContent(): ReactNode {
             personalization — every tool is included out of the box.
           </p>
         </div>
-        <div className={styles.capabilityGrid}>
+        <div
+          className={styles.tabBar}
+          role="tablist"
+          aria-label="Feature categories"
+        >
           {CAPABILITY_GROUPS.map((group) => (
-            <article key={group.title} className={styles.capabilityCard}>
-              <h3>{group.title}</h3>
-              <p className={styles.capabilityDesc}>{group.description}</p>
-              <ul className={styles.pillList}>
-                {group.items.map((item) => (
-                  <li key={item} className={styles.pill}>
-                    {item}
-                  </li>
-                ))}
-              </ul>
+            <button
+              key={group.id}
+              type="button"
+              role="tab"
+              aria-selected={group.id === currentGroup.id}
+              className={clsx(
+                styles.tabBtn,
+                group.id === currentGroup.id && styles.tabBtnActive,
+              )}
+              onClick={() => setActiveTab(group.id)}
+            >
+              {group.label}
+            </button>
+          ))}
+        </div>
+        <div className={styles.featureListGrid} role="tabpanel">
+          {currentGroup.items.map((item) => (
+            <article key={item.name} className={styles.featureMiniCard}>
+              <h3>{item.name}</h3>
+              <p>{item.detail}</p>
             </article>
           ))}
         </div>

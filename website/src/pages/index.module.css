@@ -173,29 +173,36 @@
 .card {
   background: var(--tandem-surface);
   border: 1px solid var(--tandem-border);
-  border-radius: 16px;
-  padding: 1.5rem;
+  border-radius: 18px;
+  padding: 1.75rem;
   display: flex;
   flex-direction: column;
-  gap: 0.65rem;
+  align-items: center;
+  text-align: center;
+  gap: 0.7rem;
+  box-shadow: 0 2px 12px rgba(16, 15, 25, 0.04);
   transition:
-    border-color 0.15s ease,
-    transform 0.15s ease;
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
 }
 
 .card:hover {
   border-color: var(--ifm-color-primary);
-  transform: translateY(-2px);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 32px rgba(112, 71, 232, 0.14);
 }
 
 .cardBadge {
   display: inline-flex;
-  align-self: flex-start;
-  padding: 0.2rem 0.6rem;
+  align-self: center;
+  padding: 0.25rem 0.75rem;
   border-radius: 999px;
   font-size: 0.75rem;
   font-weight: 700;
+  letter-spacing: 0.02em;
   background: var(--tandem-accent-surface);
+  border: 1px solid var(--tandem-accent-border);
   color: var(--ifm-color-primary);
 }
 
@@ -236,12 +243,13 @@
 .showcaseRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
-  gap: 2.5rem;
+  gap: 2.75rem;
   align-items: center;
   background: var(--tandem-surface);
   border: 1px solid var(--tandem-border);
-  border-radius: 20px;
-  padding: 2rem;
+  border-radius: 24px;
+  padding: 2.5rem;
+  box-shadow: 0 8px 32px rgba(16, 15, 25, 0.06);
 }
 
 .showcaseRowReverse {
@@ -348,53 +356,93 @@
   gap: 1.25rem;
 }
 
-.capabilityGrid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 1.25rem;
-}
-
-.capabilityCard {
-  background: var(--tandem-surface);
-  border: 1px solid var(--tandem-border);
-  border-radius: 18px;
-  padding: 1.75rem;
-}
-
-.capabilityCard h3 {
-  font-size: 1.25rem;
-  font-weight: 700;
-  margin: 0 0 0.5rem;
-  text-align: center;
-  color: var(--tandem-text);
-}
-
-.capabilityDesc {
-  font-size: 0.94rem;
-  line-height: 1.55;
-  color: var(--tandem-text-muted);
-  text-align: center;
-  margin: 0 0 1.25rem;
-}
-
-.pillList {
-  display: flex;
+.tabBar {
+  display: inline-flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 0.5rem;
-  list-style: none;
-  padding: 0;
-  margin: 0;
+  gap: 0.35rem;
+  padding: 0.4rem;
+  border-radius: 999px;
+  background: var(--tandem-surface);
+  border: 1px solid var(--tandem-border);
+  box-shadow: 0 4px 20px rgba(16, 15, 25, 0.06);
+  margin: 0 auto 2.25rem;
+  position: relative;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
-.pill {
-  padding: 0.35rem 0.75rem;
-  border-radius: 999px;
-  font-size: 0.84rem;
+.tabBtn {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--tandem-text-muted);
+  font-family: var(--ifm-font-family-base);
+  font-size: 0.9rem;
   font-weight: 600;
-  background: var(--tandem-surface-raised);
-  border: 1px solid var(--tandem-border);
+  padding: 0.55rem 1.15rem;
+  border-radius: 999px;
+  cursor: pointer;
+  transition:
+    background-color 0.2s ease,
+    color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.tabBtn:hover {
   color: var(--tandem-text);
+  background: var(--tandem-accent-surface);
+}
+
+.tabBtnActive {
+  background: linear-gradient(135deg, #7047e8 0%, #8a63f6 100%);
+  color: #ffffff;
+  box-shadow: 0 6px 18px rgba(112, 71, 232, 0.34);
+}
+
+.tabBtnActive:hover {
+  color: #ffffff;
+  background: linear-gradient(135deg, #6238e0 0%, #7d54f0 100%);
+}
+
+.featureListGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.featureMiniCard {
+  background: var(--tandem-surface);
+  border: 1px solid var(--tandem-border);
+  border-radius: 16px;
+  padding: 1.4rem 1.35rem;
+  box-shadow: 0 2px 10px rgba(16, 15, 25, 0.04);
+  transition:
+    border-color 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.featureMiniCard:hover {
+  border-color: var(--ifm-color-primary);
+  transform: translateY(-2px);
+  box-shadow: 0 10px 26px rgba(112, 71, 232, 0.12);
+}
+
+.featureMiniCard h3 {
+  font-size: 1.02rem;
+  font-weight: 700;
+  margin: 0 0 0.45rem;
+  color: var(--tandem-text);
+  text-align: center;
+}
+
+.featureMiniCard p {
+  font-size: 0.89rem;
+  line-height: 1.55;
+  color: var(--tandem-text-muted);
+  margin: 0;
+  text-align: center;
 }
 
 .ctaBanner {
@@ -420,20 +468,21 @@
 }
 
 @media (max-width: 996px) {
-  .cardGrid {
+  .cardGrid,
+  .featureListGrid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .showcaseRow,
   .showcaseRowReverse,
   .splitCompare,
-  .automationGrid,
-  .capabilityGrid {
+  .automationGrid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 640px) {
-  .cardGrid {
+  .cardGrid,
+  .featureListGrid {
     grid-template-columns: 1fr;
   }
   .hero {

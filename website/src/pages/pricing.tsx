@@ -15,7 +15,7 @@ export default function Pricing(): ReactNode {
           <span className={styles.badge}>
             Free &amp; Open Source · AGPL-3.0
           </span>
-          <h1 className={styles.title}>$0. Zero. Zilch. Nada.</h1>
+          <h1 className={styles.title}>$0</h1>
           <p className={styles.subtitle}>
             Tandem is 100% free — there is nothing to pay, ever. Zero. Zilch.
             Nada. No subscriptions, no paid tiers, no &ldquo;Pro&rdquo; unlock,

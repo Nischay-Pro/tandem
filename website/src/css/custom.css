@@ -137,6 +137,32 @@
   letter-spacing: -0.02em;
 }
 
+@media (min-width: 1180px) {
+  .navbar__inner {
+    position: relative;
+  }
+
+  .navbar__items:not(.navbar__items--right) {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .navbar__brand {
+    position: absolute;
+    left: 0;
+    margin-right: 0;
+  }
+
+  .navbar__items--right {
+    position: absolute;
+    right: 0;
+  }
+}
+
+.navbar__items--right .navbar__link {
+  font-weight: 600;
+}
+
 .theme-doc-sidebar-container {
   border-right-color: var(--tandem-border) !important;
 }
