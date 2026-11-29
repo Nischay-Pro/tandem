@@ -93,4 +93,19 @@ class TrustedCertificatesTest {
 
             assertEquals("address_unreachable", call.await().errorCode)
         }
+
+    @Test
+    fun aClientWithoutAServerUrlKeepsAnUnrelatedFailureAsUnreachable(): Unit =
+        runBlocking {
+            val client = TandemApiClient()
+            try {
+                val error =
+                    assertFailsWith<TandemApiException> {
+                        client.call { throw IOException("down") }
+                    }
+                assertEquals("address_unreachable", error.errorCode)
+            } finally {
+                client.close()
+            }
+        }
 }
