@@ -181,6 +181,15 @@
   display: block;
 }
 
+.heroAccentScreenshot {
+  max-height: 540px;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+}
+
 .section {
   max-width: 1120px;
   margin: 0 auto;

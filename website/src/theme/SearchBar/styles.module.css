@@ -68,33 +68,69 @@
 
 .modalBody {
   padding: 1rem 1rem 0.85rem;
+  --search-local-modal-background: var(--tandem-bg);
+  --search-local-hit-background: var(--tandem-surface);
+  --search-local-hit-color: var(--tandem-text);
+  --search-local-muted-color: var(--tandem-text-muted);
+  --search-local-highlight-color: var(--ifm-color-primary);
+  --search-local-modal-shadow: none;
+  --search-local-modal-width: 100%;
+  --search-local-modal-width-sm: 100%;
 }
 
-.modalBody :global(.navbar__search) {
+.modalBody :global(.navbar__search),
+.modalBody :global([class*="searchBar_"]),
+.modalBody :global([class*="searchBarContainer_"]),
+.modalBody :global(.algolia-autocomplete) {
   width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
   display: block !important;
   position: relative !important;
+  box-sizing: border-box !important;
+}
+
+.modalBody :global([class*="searchHintContainer_"]) {
+  display: none !important;
+}
+
+.modalBody :global([class*="searchIcon_"]) {
+  top: 23px !important;
+  left: 0.85rem !important;
+  transform: translateY(-50%) !important;
+}
+
+.modalBody :global([class*="searchClearButton_"]) {
+  top: 23px !important;
+  right: 0.85rem !important;
+  transform: translateY(-50%) !important;
+}
+
+.modalBody :global([class*="searchBarLoadingRing_"]) {
+  top: 13px !important;
+  left: 0.85rem !important;
 }
 
 .modalBody :global(.navbar__search-input) {
   width: 100% !important;
   height: 46px !important;
+  margin: 0 !important;
   font-size: 1rem !important;
   padding: 0 2.5rem 0 2.5rem !important;
   border-radius: 12px !important;
-}
-
-.modalBody :global([class*="searchBar_"]) {
-  width: 100% !important;
-  display: block !important;
+  box-sizing: border-box !important;
 }
 
 .modalBody :global([class*="dropdownMenu_"]) {
   position: static !important;
+  left: 0 !important;
+  right: 0 !important;
   transform: none !important;
   width: 100% !important;
+  max-width: 100% !important;
   max-height: 52vh !important;
-  margin-top: 0.75rem !important;
+  margin: 0.75rem 0 0 !important;
+  box-sizing: border-box !important;
   box-shadow: none !important;
   border: 1px solid var(--tandem-border) !important;
   border-radius: 12px !important;

@@ -11,17 +11,75 @@ interface AccentOption {
   name: string;
   light: string;
   dark: string;
+  lightShot: string;
+  darkShot: string;
 }
 
 const ACCENTS: AccentOption[] = [
-  { id: "actual", name: "Actual Purple", light: "#7047e8", dark: "#b9a8ff" },
-  { id: "clarity", name: "Clarity", light: "#176b4b", dark: "#76dda6" },
-  { id: "warm", name: "Warm", light: "#a84d2a", dark: "#ffb98b" },
-  { id: "teal", name: "Teal", light: "#006c70", dark: "#54d7ce" },
-  { id: "blue", name: "Blue", light: "#0055a4", dark: "#85c1ff" },
-  { id: "violet", name: "Violet", light: "#6941a5", dark: "#c6aaff" },
-  { id: "amber", name: "Amber", light: "#8a4c00", dark: "#ffd08a" },
-  { id: "rose", name: "Rose", light: "#b22650", dark: "#ffabc1" },
+  {
+    id: "actual",
+    name: "Actual Purple",
+    light: "#7047e8",
+    dark: "#b9a8ff",
+    lightShot: "screenshots/hero-light.webp",
+    darkShot: "screenshots/hero-dark.webp",
+  },
+  {
+    id: "clarity",
+    name: "Clarity",
+    light: "#176b4b",
+    dark: "#76dda6",
+    lightShot: "screenshots/accents/clarity-light.webp",
+    darkShot: "screenshots/accents/clarity-dark.webp",
+  },
+  {
+    id: "warm",
+    name: "Warm",
+    light: "#a84d2a",
+    dark: "#ffb98b",
+    lightShot: "screenshots/accents/warm-light.webp",
+    darkShot: "screenshots/accents/warm-dark.webp",
+  },
+  {
+    id: "teal",
+    name: "Teal",
+    light: "#006c70",
+    dark: "#54d7ce",
+    lightShot: "screenshots/accents/teal-light.webp",
+    darkShot: "screenshots/accents/teal-dark.webp",
+  },
+  {
+    id: "blue",
+    name: "Blue",
+    light: "#0055a4",
+    dark: "#85c1ff",
+    lightShot: "screenshots/accents/blue-light.webp",
+    darkShot: "screenshots/accents/blue-dark.webp",
+  },
+  {
+    id: "violet",
+    name: "Violet",
+    light: "#6941a5",
+    dark: "#c6aaff",
+    lightShot: "screenshots/accents/violet-light.webp",
+    darkShot: "screenshots/accents/violet-dark.webp",
+  },
+  {
+    id: "amber",
+    name: "Amber",
+    light: "#8a4c00",
+    dark: "#ffd08a",
+    lightShot: "screenshots/accents/amber-light.webp",
+    darkShot: "screenshots/accents/amber-dark.webp",
+  },
+  {
+    id: "rose",
+    name: "Rose",
+    light: "#b22650",
+    dark: "#ffabc1",
+    lightShot: "screenshots/accents/rose-light.webp",
+    darkShot: "screenshots/accents/rose-dark.webp",
+  },
 ];
 
 interface FeatureItem {
@@ -525,6 +583,8 @@ function HomeContent(): ReactNode {
   const [activeRecipe, setActiveRecipe] = useState(AUTOMATION_RECIPES[0].id);
   const [copied, setCopied] = useState(false);
 
+  const currentAccent =
+    ACCENTS.find((a) => a.id === activeAccent) ?? ACCENTS[0];
   const currentGroup =
     CAPABILITY_GROUPS.find((g) => g.id === activeTab) ?? CAPABILITY_GROUPS[0];
   const currentDevice =
@@ -628,10 +688,14 @@ function HomeContent(): ReactNode {
 
           <div className={styles.heroScreenshotWrap}>
             <ThemedScreenshot
-              lightSrc="screenshots/hero-light.webp"
-              darkSrc="screenshots/hero-dark.webp"
-              alt="Tandem on iPhone and Android showing a budget, recent activity, spending reports, and category insights"
-              className={styles.heroScreenshot}
+              lightSrc={currentAccent.lightShot}
+              darkSrc={currentAccent.darkShot}
+              alt={`Tandem shown in ${currentAccent.name} accent theme`}
+              className={
+                currentAccent.id === "actual"
+                  ? styles.heroScreenshot
+                  : styles.heroAccentScreenshot
+              }
             />
           </div>
         </div>
