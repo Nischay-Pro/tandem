@@ -1,7 +1,6 @@
 package app.tandemforactual.android
 
 import android.Manifest
-import android.app.NotificationManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -136,8 +135,8 @@ class MainActivity : FragmentActivity() {
         }
         if (isFreshLaunchIntent(savedInstanceState != null, intent?.flags ?: 0)) handleQuickAction(intent)
         runCatching { ShortcutManagerCompat.removeDynamicShortcuts(this, listOf(LEGACY_QUICK_ADD_SHORTCUT_ID)) }
-        notificationPermissionEnabled = hasNotificationPermission()
         BudgetSystemNotifications.initialize(applicationContext)
+        notificationPermissionEnabled = hasNotificationPermission()
         AutomaticBackupScheduler.ensureScheduled(applicationContext)
         PhoneWatch.start(applicationContext)
         val database = TandemProcess.database(applicationContext)
@@ -300,7 +299,7 @@ class MainActivity : FragmentActivity() {
         notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
     }
 
-    private fun appNotificationsEnabled(): Boolean = getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() != false
+    private fun appNotificationsEnabled(): Boolean = BudgetSystemNotifications.notificationsEnabled(this)
 
     private fun hasNotificationPermission(): Boolean = appNotificationsEnabled() && hasRuntimeNotificationPermission()
 

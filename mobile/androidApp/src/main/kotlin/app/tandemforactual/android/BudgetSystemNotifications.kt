@@ -27,6 +27,21 @@ internal object BudgetSystemNotifications {
         context.applicationContext.getSystemService(NotificationManager::class.java)?.let(::createChannel)
     }
 
+    fun notificationsEnabled(context: Context): Boolean {
+        val manager = context.applicationContext.getSystemService(NotificationManager::class.java) ?: return false
+        return notificationsEnabled(manager)
+    }
+
+    private fun notificationsEnabled(manager: NotificationManager): Boolean {
+        val channelImportance =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                manager.getNotificationChannel(CHANNEL_ID)?.importance
+            } else {
+                null
+            }
+        return deliveryAllowedBySystem(manager.areNotificationsEnabled(), channelImportance)
+    }
+
     fun syncFailed(context: Context) {
         show(
             context,
@@ -102,7 +117,7 @@ internal object BudgetSystemNotifications {
     ) {
         val applicationContext = context.applicationContext
         val manager = applicationContext.getSystemService(NotificationManager::class.java) ?: return
-        if (!manager.areNotificationsEnabled()) return
+        if (!notificationsEnabled(manager)) return
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             applicationContext.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
         ) {
@@ -153,3 +168,8 @@ internal object BudgetSystemNotifications {
         )
     }
 }
+
+internal fun deliveryAllowedBySystem(
+    appNotificationsEnabled: Boolean,
+    channelImportance: Int?,
+): Boolean = appNotificationsEnabled && channelImportance != NotificationManager.IMPORTANCE_NONE
