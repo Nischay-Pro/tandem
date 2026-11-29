@@ -348,6 +348,55 @@
   gap: 1.25rem;
 }
 
+.capabilityGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+}
+
+.capabilityCard {
+  background: var(--tandem-surface);
+  border: 1px solid var(--tandem-border);
+  border-radius: 18px;
+  padding: 1.75rem;
+}
+
+.capabilityCard h3 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 0 0 0.5rem;
+  text-align: center;
+  color: var(--tandem-text);
+}
+
+.capabilityDesc {
+  font-size: 0.94rem;
+  line-height: 1.55;
+  color: var(--tandem-text-muted);
+  text-align: center;
+  margin: 0 0 1.25rem;
+}
+
+.pillList {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.pill {
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  background: var(--tandem-surface-raised);
+  border: 1px solid var(--tandem-border);
+  color: var(--tandem-text);
+}
+
 .ctaBanner {
   background: var(--tandem-surface);
   border: 1px solid var(--tandem-accent-border);
@@ -377,7 +426,8 @@
   .showcaseRow,
   .showcaseRowReverse,
   .splitCompare,
-  .automationGrid {
+  .automationGrid,
+  .capabilityGrid {
     grid-template-columns: 1fr;
   }
 }

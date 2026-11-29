@@ -100,6 +100,89 @@ const AUTOMATION_ITEMS: FeatureItem[] = [
   },
 ];
 
+interface CapabilityGroup {
+  title: string;
+  description: string;
+  items: string[];
+}
+
+const CAPABILITY_GROUPS: CapabilityGroup[] = [
+  {
+    title: "Budgeting, Rules & Daily Control",
+    description:
+      "Everything you need to run your day-to-day budget with precision and zero friction.",
+    items: [
+      "Envelope & Tracking Budgets",
+      "Goal Templates & Auto-Assign",
+      "Budget Rules & Diagnostics",
+      "Schedules & Bill Discovery",
+      "Payee Management & Cleanup",
+      "Budget Checkup & Cleanup",
+      "One-Tap Transaction Templates",
+      "Splits, Transfers & Reconcile Guard",
+      "Change History (Undo Any Edit)",
+      "Home Personalization & Pinned Menu",
+      "Multi-Currency & Exchange Rates",
+      "On-Device Receipt OCR",
+    ],
+  },
+  {
+    title: "Reports, Forecasts & Insights",
+    description:
+      "Understand where your money goes and where it is headed — computed locally on your device.",
+    items: [
+      "Custom Reports Builder",
+      "Custom Dashboards",
+      "Monthly Review",
+      "Spending Trends",
+      "Spending Forecast",
+      "Cash Flow",
+      "Subscriptions Tracker",
+      "Bill Calendar",
+      "Category Pacing & Comparisons",
+      "Saved Activity Searches",
+      "Transaction Review Queue",
+    ],
+  },
+  {
+    title: "Financial Planning & Life Events",
+    description:
+      "Model long-term decisions alongside your real budget, with optional encrypted sync via Tandem Extension.",
+    items: [
+      "What If Scenarios",
+      "Extra Money Allocator",
+      "Goal Timeline",
+      "Debt Payoff (Snowball & Avalanche)",
+      "Loan & Term Deposit Tracking",
+      "Retirement & Savings (401k, IRA, HSA, RRSP)",
+      "Employer Match, Plan Limits & Pensions",
+      "Where You’ve Lived & Relocation",
+      "Reimbursements Tracker",
+      "Shared Bills & Split Payments",
+      "Household Management",
+    ],
+  },
+  {
+    title: "Connectivity, Privacy & Platforms",
+    description:
+      "Built for self-hosters with zero-knowledge security across every device you own.",
+    items: [
+      "SimpleFIN, GoCardless & Enable Banking",
+      "Pluggy.ai & Akahu Bank Sync",
+      "CSV, TSV, OFX, QFX & QIF Imports",
+      "Encrypted & WebDAV Automatic Backups",
+      "OpenID & Password Sign-In",
+      "Custom Proxy Headers & LAN Fallback",
+      "Self-Signed Certificate Trust",
+      "Biometric App Lock & Encrypted Vaults",
+      "Two-Finger Double Tap Privacy Mode",
+      "Hide Names Mode for Screen Sharing",
+      "Android, iOS, iPad, Foldables & Tablets",
+      "Wear OS, Apple Watch & Widgets",
+    ],
+  },
+];
+
 function ThemedScreenshot({
   lightSrc,
   darkSrc,
@@ -196,6 +279,46 @@ function HomeContent(): ReactNode {
               </Link>
             </article>
           ))}
+        </div>
+      </section>
+
+      <section className={styles.section}>
+        <div className={styles.sectionHeader}>
+          <span className={styles.sectionEyebrow}>Full Feature Suite</span>
+          <h2 className={styles.sectionTitle}>
+            Everything built into Tandem — all $0
+          </h2>
+          <p className={styles.sectionSubtitle}>
+            From rules, schedules, and payee cleanup to spending forecasts,
+            what-if modeling, retirement planning, shared bills, and home
+            personalization — every tool is included out of the box.
+          </p>
+        </div>
+        <div className={styles.capabilityGrid}>
+          {CAPABILITY_GROUPS.map((group) => (
+            <article key={group.title} className={styles.capabilityCard}>
+              <h3>{group.title}</h3>
+              <p className={styles.capabilityDesc}>{group.description}</p>
+              <ul className={styles.pillList}>
+                {group.items.map((item) => (
+                  <li key={item} className={styles.pill}>
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </article>
+          ))}
+        </div>
+        <div
+          className={styles.heroActions}
+          style={{ marginTop: "2rem", marginBottom: 0 }}
+        >
+          <Link
+            className={styles.btnSecondary}
+            to="/docs/using/features-overview"
+          >
+            Read the complete feature guide →
+          </Link>
         </div>
       </section>
 
