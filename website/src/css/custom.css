@@ -293,6 +293,8 @@
 
 .markdown img {
   border-radius: 12px;
+  max-width: 100%;
+  height: auto !important;
 }
 
 .docusaurus-mermaid-container {
