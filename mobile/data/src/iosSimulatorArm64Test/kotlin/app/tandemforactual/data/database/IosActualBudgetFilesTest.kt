@@ -5,6 +5,7 @@ import app.tandemforactual.data.actual.ActualDatabase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.uuid.Uuid
 import kotlinx.cinterop.ExperimentalForeignApi
@@ -12,7 +13,9 @@ import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
 import platform.Foundation.NSData
 import platform.Foundation.NSFileManager
+import platform.Foundation.NSString
 import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.dataWithContentsOfFile
 import platform.posix.memcpy
 
@@ -29,6 +32,21 @@ class IosActualBudgetFilesTest {
         bytes.usePinned { memcpy(it.addressOf(0), data.bytes, data.length) }
         NSFileManager.defaultManager.removeItemAtPath(path, error = null)
         return bytes
+    }
+
+    @Test
+    fun startupRemovesAbandonedPlaintextStagingFilesAndSidecars() {
+        val fileManager = NSFileManager.defaultManager
+        val root = encryptedTandemDatabasePath("actual")
+        check(fileManager.createDirectoryAtPath(root, true, null, null))
+        val staging = "$root/interrupted-${Uuid.random()}.sqlite.staging"
+        check(NSString.create(string = "decrypted").writeToFile(staging, true, NSUTF8StringEncoding, null))
+        check(NSString.create(string = "journal").writeToFile("$staging-journal", true, NSUTF8StringEncoding, null))
+
+        IosActualBudgetFiles()
+
+        assertFalse(fileManager.fileExistsAtPath(staging))
+        assertFalse(fileManager.fileExistsAtPath("$staging-journal"))
     }
 
     @Test

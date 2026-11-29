@@ -50,6 +50,10 @@ class IosActualBudgetFiles(
 
     private fun keyInfoPath(budgetId: String) = path(budgetId) + ".key"
 
+    init {
+        locked { removeStaleStaging() }
+    }
+
     override val canSeal: Boolean get() = true
 
     override fun open(budgetId: String): ActualDatabase? =
@@ -217,7 +221,7 @@ class IosActualBudgetFiles(
             .orEmpty()
             .filterIsInstance<String>()
             .filter { it.contains(STAGING) }
-            .forEach { delete("$root/$it") }
+            .forEach { deleteWithSidecars("$root/$it") }
     }
 
     private fun deleteRetired(copy: String) {
