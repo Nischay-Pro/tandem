@@ -9,6 +9,7 @@ import Fastify, {
   type FastifyServerOptions,
   LogController,
 } from "fastify";
+import { createHash } from "node:crypto";
 
 // Planning record ids carry their kind, such as "currency:USD", "fx:USD:EUR" or "device:<id>".
 const RECORD_ID = "^[A-Za-z0-9:._-]{1,100}$";
@@ -19,6 +20,8 @@ const MAX_INT = 2_147_483_647;
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
 
 const error = (code: string, message: string) => ({ error: { code, message } });
+type ErrorEnvelope = ReturnType<typeof error>;
+type ClientFailure = FastifyError & { error?: Partial<ErrorEnvelope["error"]> };
 const errorSchema = {
   type: "object",
   properties: {
@@ -122,7 +125,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       return typeof token === "string" &&
         token &&
         options.access.isKnown?.(token)
-        ? `t:${token}`
+        ? `t:${createHash("sha256").update(token).digest("hex")}`
         : `ip:${request.ip}`;
     },
     errorResponseBuilder: (_request, context) => ({
@@ -130,9 +133,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       ...error("rate_limited", "Too many requests. Try again in a minute."),
     }),
   });
-  app.setErrorHandler<FastifyError>((failure, request, reply) => {
-    if (typeof failure.statusCode === "number" && failure.statusCode < 500)
-      return reply.code(failure.statusCode).send(failure);
+  app.setErrorHandler<ClientFailure>((failure, request, reply) => {
+    if (typeof failure.statusCode === "number" && failure.statusCode < 500) {
+      const wrapped = failure.error;
+      const body =
+        typeof wrapped?.code === "string" && typeof wrapped.message === "string"
+          ? error(wrapped.code, wrapped.message)
+          : error(failure.code || "bad_request", failure.message);
+      return reply.code(failure.statusCode).send(body);
+    }
     request.log.error({ err: failure }, "Request failed");
     return reply
       .code(500)
