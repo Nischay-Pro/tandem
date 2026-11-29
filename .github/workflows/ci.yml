@@ -197,6 +197,7 @@ jobs:
           setup_android: "true"
 
       - name: Compile and test API client Android and JVM targets
+        id: api_client_checks
         working-directory: mobile
         run: >-
           ./gradlew
@@ -206,6 +207,21 @@ jobs:
           :api-client:testAndroidHostTest
           :api-client:koverVerify
           :api-client:ktlintCheck
+
+      - name: Generate API client coverage report after verification failure
+        if: steps.api_client_checks.outcome == 'failure'
+        working-directory: mobile
+        run: ./gradlew :api-client:koverHtmlReport
+        continue-on-error: true
+
+      - name: Upload API client coverage report
+        if: steps.api_client_checks.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: api-client-kover-report
+          path: mobile/api-client/build/reports/kover/html/
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Round-trip edits and encrypted budgets through the pinned Actual server
         run: ./scripts/test-actual-compatibility.sh
