@@ -13,8 +13,9 @@ internal data class ScheduleSeed(
     val name: String,
 )
 
-/** The selected transaction as a [ScheduleSeed], or null when it can't become a schedule. */
-internal fun AppState.selectedTransactionScheduleSeed(): ScheduleSeed? {
+/** The selected transaction as a [ScheduleSeed], or null when the schedule form can't preserve its details. */
+internal fun AppState.selectedTransactionScheduleSeed(isSplit: Boolean = false): ScheduleSeed? {
+    if (isSplit) return null
     val amount = selectedTransactionAmountMinor ?: return null
     if (selectedTransactionRecordId.isBlank() || selectedTransactionAccountId.isBlank()) return null
     parseIsoDate(selectedTransactionDate) ?: return null
