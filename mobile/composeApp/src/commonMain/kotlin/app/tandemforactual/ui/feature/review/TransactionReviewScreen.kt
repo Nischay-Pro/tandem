@@ -160,7 +160,7 @@ private fun AllCaughtUp(
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(
                 Modifier
-                    .size(128.dp)
+                    .size(96.dp)
                     .tandemBreathing(
                         minScale = 0.94f,
                         minAlpha = 0.80f,
@@ -170,7 +170,7 @@ private fun AllCaughtUp(
                     .background(palette.positive.copy(alpha = 0.10f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Lucide.CircleCheck, null, Modifier.size(80.dp), tint = palette.positive)
+                Icon(Lucide.CircleCheck, null, Modifier.size(64.dp), tint = palette.positive)
             }
         }
         Text(
