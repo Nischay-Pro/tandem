@@ -84,7 +84,7 @@ internal fun TransactionSplitCard(
     val remaining = split.remaining(totalMinor, parse)
     SectionCard(
         "Split",
-        splitStatus(state, remaining),
+        splitStatus(state, remaining, split.isReady(totalMinor, parse)),
         action = "Remove split",
         onClick = {
             state.transactionCategory =
@@ -120,9 +120,11 @@ internal fun TransactionSplitCard(
 private fun splitStatus(
     state: AppState,
     remaining: Long,
+    isReady: Boolean,
 ): String =
     when {
-        remaining == 0L -> "Every part is assigned"
+        remaining == 0L && isReady -> "Every part is assigned"
+        remaining == 0L -> "Complete each part before saving"
         remaining > 0 -> "${state.formatAmount(remaining)} left to assign"
         else -> "${state.formatAmount(-remaining)} more than the total"
     }
