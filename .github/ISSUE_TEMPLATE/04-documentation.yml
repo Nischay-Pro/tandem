@@ -1,0 +1,38 @@
+name: Documentation issue
+description: Report incorrect or unclear documentation, or request a missing guide.
+title: "docs: "
+labels:
+  - documentation
+body:
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What needs attention?
+      options:
+        - Incorrect or outdated information
+        - Unclear instructions
+        - Missing documentation
+        - Other improvement
+    validations:
+      required: true
+  - type: input
+    id: location
+    attributes:
+      label: Which page or app screen?
+      description: Share a link, file path, or the name of the screen.
+    validations:
+      required: true
+  - type: textarea
+    id: issue
+    attributes:
+      label: What is incorrect, unclear, or missing?
+      placeholder: Describe what you saw and what a reader needs to know.
+    validations:
+      required: true
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested wording or examples
+      description: Optional. A suggested edit is welcome, but not required.
+    validations:
+      required: false

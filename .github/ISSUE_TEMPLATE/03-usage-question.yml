@@ -1,0 +1,52 @@
+name: Usage question
+description: Ask how to install, configure, or use Tandem.
+title: "question: "
+labels:
+  - question
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Do not share budget files, account or transaction details, passwords, session tokens, or private server URLs. Redact screenshots and logs.
+  - type: dropdown
+    id: area
+    attributes:
+      label: What are you asking about?
+      options:
+        - Install, sign in, or connect to Actual
+        - Sync or offline use
+        - Budgets, accounts, or transactions
+        - Wear OS or Apple Watch
+        - Extension sync service
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: What are you trying to do?
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: What have you tried, and where are you stuck?
+      description: Include any error text, with private details removed.
+    validations:
+      required: true
+  - type: input
+    id: versions
+    attributes:
+      label: Tandem and Actual versions
+      description: Optional, but useful for questions about connecting, syncing, or compatibility.
+      placeholder: For example, Tandem 1.2.3; Actual server 26.11.0
+    validations:
+      required: false
+  - type: input
+    id: device-os
+    attributes:
+      label: Device and operating system
+      description: Optional. Include the device model and OS version if the question is device-specific.
+      placeholder: For example, Pixel 9 / Android 16
+    validations:
+      required: false
