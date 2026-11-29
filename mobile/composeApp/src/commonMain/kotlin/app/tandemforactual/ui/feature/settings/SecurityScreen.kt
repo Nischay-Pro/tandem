@@ -68,7 +68,7 @@ internal fun SecurityScreen(
                 "Encrypted budget",
                 when {
                     !state.selectedBudgetEncrypted -> "Not used by this budget"
-                    state.encryptedPassword.isNotBlank() -> "Password forgotten when Tandem closes"
+                    state.encryptedPassword.isNotBlank() -> "Unlocked for this session"
                     else -> "Enter the password to open it"
                 },
                 when {
