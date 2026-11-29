@@ -139,7 +139,7 @@ internal fun TransactionDetailScreen(
                 state.applyAddAgain(draft)
             }
         }
-        state.selectedTransactionScheduleSeed()?.let { seed ->
+        state.selectedTransactionScheduleSeed(isSplit = split != null)?.let { seed ->
             SecondaryButton("Make this a schedule", enabled = !state.readOnlyMode) {
                 state.pendingScheduleSeed = seed
                 navigation.open(AppRoute.SCHEDULES)
