@@ -7,7 +7,7 @@ on:
         description: Which screenshots to capture
         type: choice
         default: both
-        options: [both, ios, android]
+        options: [both, ios, android, features]
 
 permissions:
   contents: read
@@ -16,7 +16,7 @@ permissions:
 jobs:
   ios:
     name: iPhone and iPad screenshots
-    if: ${{ inputs.platforms != 'android' }}
+    if: ${{ inputs.platforms == 'both' || inputs.platforms == 'ios' }}
     runs-on: macos-26
     timeout-minutes: 90
     env:
@@ -128,7 +128,7 @@ jobs:
 
   apple_watch:
     name: Apple Watch screenshots
-    if: ${{ inputs.platforms != 'android' }}
+    if: ${{ inputs.platforms == 'both' || inputs.platforms == 'ios' }}
     runs-on: macos-26
     timeout-minutes: 75
     steps:
@@ -240,6 +240,7 @@ jobs:
 
   android:
     name: Android ${{ matrix.set }} screenshots
+    if: ${{ inputs.platforms == 'both' || inputs.platforms == 'android' }}
     needs: android_build
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -338,6 +339,7 @@ jobs:
 
   wear:
     name: Wear OS ${{ matrix.set }} screenshots
+    if: ${{ inputs.platforms == 'both' || inputs.platforms == 'android' }}
     needs: android_build
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -382,6 +384,70 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: wear-screenshots-${{ matrix.set }}
+          path: ${{ runner.temp }}/screenshots
+          if-no-files-found: warn
+          retention-days: 14
+
+  android_features:
+    name: Android feature gallery (${{ matrix.batch }})
+    if: ${{ inputs.platforms == 'features' }}
+    needs: android_build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [batch-1, batch-2]
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Enable KVM
+        run: |
+          test -e /dev/kvm
+          sudo chmod 0666 /dev/kvm
+
+      - name: Set up mobile build tools
+        uses: ./.github/actions/setup-mobile-build
+        with:
+          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          setup_android: "true"
+          setup_node: "true"
+
+      - name: Download the debug app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-debug-apk
+          path: ${{ runner.temp }}/apk
+
+      - name: Start Actual
+        run: |
+          docker run -d --name tandem-actual -p 127.0.0.1:5006:5006 ghcr.io/actualbudget/actual:26.11.0
+          for _ in $(seq 1 120); do curl -fs http://localhost:5006/account/needs-bootstrap >/dev/null && break; sleep 1; done
+
+      - name: Seed the demo budget
+        env:
+          DEMO_VARIANTS: envelope
+        run: node scripts/screenshots/seed-demo.mjs
+
+      - name: Capture feature screenshots
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          emulator-boot-timeout: 300
+          disable-linux-hw-accel: false
+          script: bash scripts/screenshots/capture-android-features.sh "${{ runner.temp }}/apk/androidApp-debug.apk" "${{ runner.temp }}/screenshots" ${{ matrix.batch }} http://10.0.2.2:5006
+
+      - name: Upload feature screenshots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-feature-screenshots-${{ matrix.batch }}
           path: ${{ runner.temp }}/screenshots
           if-no-files-found: warn
           retention-days: 14

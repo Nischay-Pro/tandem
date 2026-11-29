@@ -89,6 +89,126 @@ private suspend fun showScriptedScreen(
         "add" -> {
             navigation.newTransaction(null)
         }
+
+        "home" -> {
+            navigation.selectTab(AppRoute.HOME)
+        }
+
+        "home-layout" -> {
+            navigation.open(AppRoute.HOME_LAYOUT)
+        }
+
+        "rules" -> {
+            navigation.open(AppRoute.BUDGET_RULES)
+        }
+
+        "schedules" -> {
+            navigation.open(AppRoute.SCHEDULES)
+        }
+
+        "payees" -> {
+            navigation.open(AppRoute.MANAGE_PAYEES)
+        }
+
+        "spending-trends" -> {
+            navigation.open(AppRoute.SPENDING_TRENDS)
+        }
+
+        "spending-forecast" -> {
+            navigation.open(AppRoute.SPENDING_FORECAST)
+        }
+
+        "monthly-review" -> {
+            navigation.open(AppRoute.MONTHLY_REVIEW)
+        }
+
+        "custom-reports" -> {
+            navigation.open(AppRoute.CUSTOM_REPORTS)
+        }
+
+        "dashboards" -> {
+            navigation.open(AppRoute.DASHBOARDS)
+        }
+
+        "subscriptions" -> {
+            navigation.open(AppRoute.SUBSCRIPTIONS)
+        }
+
+        "bill-calendar" -> {
+            navigation.open(AppRoute.BILL_CALENDAR)
+        }
+
+        "cash-flow" -> {
+            navigation.open(AppRoute.CASH_FLOW)
+        }
+
+        "budget-checkup" -> {
+            navigation.open(AppRoute.DATA_HEALTH)
+        }
+
+        "what-if" -> {
+            navigation.open(AppRoute.WHAT_IF)
+        }
+
+        "extra-money" -> {
+            navigation.open(AppRoute.EXTRA_MONEY)
+        }
+
+        "goal-timeline" -> {
+            navigation.open(AppRoute.GOAL_TIMELINE)
+        }
+
+        "debt-payoff" -> {
+            navigation.open(AppRoute.DEBT_PAYOFF)
+        }
+
+        "retirement" -> {
+            navigation.open(AppRoute.RETIREMENT)
+        }
+
+        "reimbursements" -> {
+            navigation.open(AppRoute.REIMBURSEMENTS)
+        }
+
+        "shared-bills" -> {
+            navigation.open(AppRoute.SHARED_BILLS)
+        }
+
+        "residence" -> {
+            navigation.open(AppRoute.RESIDENCE)
+        }
+
+        "change-history" -> {
+            navigation.open(AppRoute.CHANGE_HISTORY)
+        }
+
+        "household" -> {
+            navigation.open(AppRoute.HOUSEHOLD)
+        }
+
+        "currencies" -> {
+            navigation.open(AppRoute.EXCHANGE_RATES)
+        }
+
+        "automation" -> {
+            navigation.open(AppRoute.AUTOMATION)
+        }
+
+        "bank-connections" -> {
+            navigation.open(AppRoute.BANK_CONNECTIONS)
+        }
+
+        "security" -> {
+            navigation.open(AppRoute.SECURITY_PRIVACY)
+        }
+
+        "export" -> {
+            navigation.open(AppRoute.EXPORT)
+        }
+
+        "appearance" -> {
+            navigation.open(AppRoute.APPEARANCE)
+        }
     }
 }
 
