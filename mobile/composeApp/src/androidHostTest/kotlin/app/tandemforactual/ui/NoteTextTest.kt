@@ -4,12 +4,15 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.platform.UriHandler
+import androidx.compose.ui.test.assertHeightIsAtLeast
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.LinkAnnotation
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.ui.noteWithPendingEdit
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.rows.NoteText
 import app.tandemforactual.ui.design.rows.linkedNote
 import app.tandemforactual.ui.design.rows.noteLinks
@@ -76,9 +79,14 @@ class NoteTextTest {
                 CompositionLocalProvider(LocalUriHandler provides handler) { NoteText(note) }
             }
         }
-        composeTestRule.onNodeWithText("Show more").performClick()
+        composeTestRule
+            .onNodeWithText(
+                "Show more",
+            ).assertHeightIsAtLeast(MIN_TOUCH_TARGET)
+            .assertWidthIsAtLeast(MIN_TOUCH_TARGET)
+            .performClick()
         composeTestRule.onNodeWithText("Show less").performClick()
-        composeTestRule.onNodeWithText("Show more").assertExists()
+        composeTestRule.onNodeWithText("Show more").assertExists().assertHeightIsAtLeast(MIN_TOUCH_TARGET)
     }
 
     @Test

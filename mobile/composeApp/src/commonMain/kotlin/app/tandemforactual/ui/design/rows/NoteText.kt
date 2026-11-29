@@ -29,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -108,7 +109,7 @@ internal fun NoteText(
                 fontWeight = FontWeight.SemiBold,
                 modifier =
                     Modifier
-                        .defaultMinSize(minHeight = 40.dp)
+                        .defaultMinSize(minHeight = MIN_TOUCH_TARGET)
                         .clickable(role = Role.Button) { expanded = !expanded }
                         .padding(top = TandemSpacing.small, bottom = TandemSpacing.extraSmall),
             )
