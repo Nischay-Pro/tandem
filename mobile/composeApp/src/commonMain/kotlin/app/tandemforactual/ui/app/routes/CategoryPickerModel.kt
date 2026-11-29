@@ -86,12 +86,12 @@ private fun pickerGroups(
     visible: List<SelectorItem>,
 ): List<SelectorGroup> =
     buildList {
-        if (recent.isNotEmpty()) add(SelectorGroup("Recent", recent))
+        if (recent.isNotEmpty()) add(SelectorGroup("Recent", recent, key = "section:recent"))
         monthGroups.forEach { group ->
             val items = group.categories.map { byId[it.id] ?: SelectorItem(it.id, it.name) }.sortedBy { it.label.lowercase() }
-            if (items.isNotEmpty()) add(SelectorGroup(group.name, items))
+            if (items.isNotEmpty()) add(SelectorGroup(group.name, items, key = "category-group:${group.id}"))
         }
         val grouped = flatMap { it.items }.mapTo(mutableSetOf()) { it.id }
         val ungrouped = visible.filterNot { it.id in grouped }.sortedBy { it.label.lowercase() }
-        if (ungrouped.isNotEmpty()) add(SelectorGroup("Other", ungrouped))
+        if (ungrouped.isNotEmpty()) add(SelectorGroup("Other", ungrouped, key = "section:other"))
     }

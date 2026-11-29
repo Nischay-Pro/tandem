@@ -107,7 +107,7 @@ internal fun SelectorScreen(
                 )
             }
             groupedItems.forEach { (group, groupItems) ->
-                stickyHeader(key = "selector-group-${group.title}") {
+                stickyHeader(key = "selector-group-${group.key}") {
                     SurfaceCard(Modifier.fillMaxWidth()) {
                         Text(
                             group.title,
@@ -118,7 +118,7 @@ internal fun SelectorScreen(
                         )
                     }
                 }
-                items(groupItems, key = { "${group.title}-${it.id}" }) { item ->
+                items(groupItems, key = { "${group.key}-${it.id}" }) { item ->
                     ChoiceRow(
                         item.label,
                         selected = selected == if (live) item.id else item.label,
