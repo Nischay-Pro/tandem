@@ -21,12 +21,15 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.movableContentWithReceiverOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
@@ -42,6 +45,7 @@ import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import kotlin.math.abs
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 /** One card on a dashboard page; [fullWidth] cards span every column. */
@@ -52,6 +56,101 @@ internal class DashboardCard(
 )
 
 private typealias PlacementOffsets = MutableMap<Any, Animatable<IntOffset, AnimationVector2D>>
+
+private data class DashboardPlacementPlan(
+    val targets: Map<Any, IntOffset>,
+    val jumpPx: Int,
+)
+
+/**
+ * Holds animated card offsets and receives target layout snapshots from placement without launching animations
+ * during the layout pass.
+ */
+private class DashboardPlacementState {
+    private val offsets: PlacementOffsets = mutableMapOf()
+    private val jobs: MutableMap<Any, Job> = mutableMapOf()
+    private val pendingTargets: MutableMap<Any, IntOffset> = mutableMapOf()
+    var latestPlan by mutableStateOf<DashboardPlacementPlan?>(null)
+        private set
+    private var lastRecordedPlan: DashboardPlacementPlan? = null
+
+    fun recordPlan(plan: DashboardPlacementPlan) {
+        if (plan === lastRecordedPlan || plan == lastRecordedPlan) return
+        lastRecordedPlan = plan
+        latestPlan = plan
+    }
+
+    /** Follows small moves such as a resize immediately and lets column jumps glide from the current offset. */
+    fun placedOffset(
+        key: Any,
+        target: IntOffset,
+        jumpPx: Int,
+        reduceMotion: Boolean,
+    ): IntOffset {
+        if (reduceMotion) return target
+        val offset = offsets[key] ?: return target
+        if (offset.targetValue == target) return offset.value
+        val distance = offset.targetValue - target
+        val animate = offset.isRunning || jobs[key]?.isActive == true || maxOf(abs(distance.x), abs(distance.y)) > jumpPx
+        return if (animate) offset.value else target
+    }
+
+    suspend fun applyPlan(
+        plan: DashboardPlacementPlan,
+        reduceMotion: Boolean,
+        scope: CoroutineScope,
+    ) {
+        val activeKeys = plan.targets.keys
+        offsets.keys.filter { it !in activeKeys }.forEach { staleKey ->
+            jobs.remove(staleKey)?.cancel()
+            pendingTargets.remove(staleKey)
+            offsets.remove(staleKey)
+        }
+        if (reduceMotion) {
+            jobs.values.forEach { it.cancel() }
+            jobs.clear()
+            plan.targets.forEach { (key, target) ->
+                pendingTargets[key] = target
+                val offset = offsets[key]
+                if (offset == null) {
+                    offsets[key] = Animatable(target, IntOffset.VectorConverter)
+                } else if (offset.isRunning || offset.targetValue != target || offset.value != target) {
+                    jobs[key] = scope.launch { offset.snapTo(target) }
+                }
+            }
+            return
+        }
+        plan.targets.forEach { (key, target) ->
+            val offset =
+                offsets.getOrPut(key) {
+                    pendingTargets[key] = target
+                    Animatable(target, IntOffset.VectorConverter)
+                }
+            val alreadyTargeting = jobs[key]?.isActive == true && pendingTargets[key] == target
+            val alreadySettled = jobs[key]?.isActive != true && offset.value == target && offset.targetValue == target
+            if (alreadyTargeting || alreadySettled) return@forEach
+            val previousTarget = pendingTargets[key] ?: offset.targetValue
+            val distance = previousTarget - target
+            val animate = offset.isRunning || jobs[key]?.isActive == true || maxOf(abs(distance.x), abs(distance.y)) > plan.jumpPx
+            jobs.remove(key)?.cancel()
+            pendingTargets[key] = target
+            if (animate) {
+                jobs[key] =
+                    scope.launch {
+                        offset.animateTo(
+                            target,
+                            spring(
+                                stiffness = Spring.StiffnessMediumLow,
+                                visibilityThreshold = IntOffset.VisibilityThreshold,
+                            ),
+                        )
+                    }
+            } else {
+                offset.snapTo(target)
+            }
+        }
+    }
+}
 
 /**
  * Cards in balanced columns. TalkBack reads them in list order whatever column they land in, and cards that
@@ -65,8 +164,12 @@ internal fun DashboardGrid(
     modifier: Modifier = Modifier,
 ) {
     val reduceMotion = tandemReduceMotion
-    val scope = rememberCoroutineScope()
-    val offsets: PlacementOffsets = remember { mutableMapOf() }
+    val placementState = remember { DashboardPlacementState() }
+    LaunchedEffect(placementState, reduceMotion) {
+        snapshotFlow { placementState.latestPlan }.collect { plan ->
+            if (plan != null) placementState.applyPlan(plan, reduceMotion, this)
+        }
+    }
     Layout(
         content = {
             cards.forEachIndexed { index, card ->
@@ -87,36 +190,23 @@ internal fun DashboardGrid(
             }
         val heights = placeables.map { it.height }
         val slots = dashboardSlots(heights, cards.map { it.fullWidth }, lanes, gapPx)
-        offsets.keys.retainAll(cards.map { it.key }.toSet())
+        val targets = List(cards.size) { index -> IntOffset(slots[index].lane * (laneWidth + gapPx), slots[index].top) }
+        val plan =
+            DashboardPlacementPlan(
+                buildMap(cards.size) {
+                    cards.forEachIndexed { index, card -> put(card.key, targets[index]) }
+                },
+                gapPx * 2,
+            )
         layout(width, dashboardHeight(slots, heights).coerceIn(constraints.minHeight, constraints.maxHeight)) {
+            placementState.recordPlan(plan)
             placeables.forEachIndexed { index, placeable ->
-                val target = IntOffset(slots[index].lane * (laneWidth + gapPx), slots[index].top)
-                val position = if (reduceMotion) target else offsets.glideTo(cards[index].key, target, gapPx * 2, scope)
-                placeable.placeRelative(position)
+                placeable.placeRelative(
+                    placementState.placedOffset(cards[index].key, targets[index], plan.jumpPx, reduceMotion),
+                )
             }
         }
     }
-}
-
-/** Follows small moves such as a resize exactly and animates jumps such as a card moving to another column. */
-private fun PlacementOffsets.glideTo(
-    key: Any,
-    target: IntOffset,
-    jump: Int,
-    scope: CoroutineScope,
-): IntOffset {
-    val offset = getOrPut(key) { Animatable(target, IntOffset.VectorConverter) }
-    if (offset.targetValue == target) return offset.value
-    val distance = offset.targetValue - target
-    val animate = offset.isRunning || maxOf(abs(distance.x), abs(distance.y)) > jump
-    scope.launch {
-        if (animate) {
-            offset.animateTo(target, spring(stiffness = Spring.StiffnessMediumLow, visibilityThreshold = IntOffset.VisibilityThreshold))
-        } else {
-            offset.snapTo(target)
-        }
-    }
-    return if (animate) offset.value else target
 }
 
 /** One lazy item per card in a single column, or one grid item once there is room for more columns. */
@@ -153,7 +243,7 @@ internal fun PageGrid(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(horizontal = dashboardPadding(maxWidth, horizontalPadding, columns), vertical = TandemSpacing.medium),
+                .padding(pageContentPadding(dashboardPadding(maxWidth, horizontalPadding, columns))),
         )
     }
 }
@@ -181,7 +271,7 @@ internal fun PageColumns(
             Modifier
                 .fillMaxSize()
                 .verticalScroll(scrollState)
-                .padding(horizontal = dashboardPadding(maxWidth, horizontalPadding, columns), vertical = TandemSpacing.medium)
+                .padding(pageContentPadding(dashboardPadding(maxWidth, horizontalPadding, columns)))
         val spacing = Arrangement.spacedBy(verticalSpacing)
         if (columns == 1) {
             Column(pageModifier, verticalArrangement = spacing) {
