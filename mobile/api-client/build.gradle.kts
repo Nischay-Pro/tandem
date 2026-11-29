@@ -52,6 +52,12 @@ kotlin {
         implementation(libs.okhttpMockWebServer)
       }
     }
+    getByName("iosSimulatorArm64Test") {
+      dependencies {
+        implementation(kotlin("test"))
+        implementation(libs.coroutinesTest)
+      }
+    }
   }
 }
 

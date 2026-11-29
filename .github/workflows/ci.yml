@@ -406,6 +406,7 @@ jobs:
         run: |
           tasks=(
             :api-client:compileCommonMainKotlinMetadata
+            :api-client:iosSimulatorArm64Test
             :data:compileCommonMainKotlinMetadata
             :api-client:compileKotlinIosSimulatorArm64
             :data:iosSimulatorArm64Test
