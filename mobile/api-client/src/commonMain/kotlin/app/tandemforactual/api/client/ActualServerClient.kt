@@ -95,9 +95,8 @@ class ActualServerClient(
         val methodsResponse =
             try {
                 json(http.get("$base/account/login-methods"))["methods"]?.jsonArray
-            } catch (error: CancellationException) {
-                throw error
-            } catch (_: Exception) {
+            } catch (error: ActualServerException) {
+                if (error.httpStatus != 404) throw error
                 null
             }
         val methods =

@@ -233,4 +233,35 @@ class ActualServerClientTest {
                 assertFailsWith<CancellationException> { client.status() }
             }
         }
+
+    @Test
+    fun doesNotHideLoginMethodDiscoveryServerFailuresAsLegacyFallback(): Unit =
+        runBlocking {
+            HttpClient(
+                MockEngine { request ->
+                    when (request.url.encodedPath) {
+                        "/account/needs-bootstrap" -> {
+                            respond("""{"data":{"bootstrapped":true}}""")
+                        }
+
+                        "/account/login-methods" -> {
+                            respond(
+                                """{"status":"error","reason":"server-unavailable"}""",
+                                HttpStatusCode.ServiceUnavailable,
+                            )
+                        }
+
+                        else -> {
+                            error("Unexpected request to ${request.url.encodedPath}")
+                        }
+                    }
+                },
+            ).use { http ->
+                val client = ActualServerClient(http, "https://budget.example")
+                val failure = assertFailsWith<ActualServerException> { client.status() }
+
+                assertEquals("server-unavailable", failure.reason)
+                assertEquals(HttpStatusCode.ServiceUnavailable.value, failure.httpStatus)
+            }
+        }
 }
