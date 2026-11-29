@@ -95,18 +95,29 @@ private fun BiometricUnlockToggle(state: AppState) {
     val authenticator = LocalDeviceAuthenticator.current
     val vault = LocalEncryptedBudgetVault.current
     val biometricAvailable = remember(authenticator) { authenticator?.isAvailable() == true }
+    val canStoreSecrets = remember(authenticator) { authenticator?.canStoreSecrets() == true }
+    val hasEncryptionPassword = state.encryptedPassword.isNotBlank()
+    val canEnable =
+        canEnableBiometricUnlock(
+            encryptedBudget = state.selectedBudgetEncrypted,
+            hasEncryptionPassword = hasEncryptionPassword,
+            canStoreSecrets = canStoreSecrets,
+            deviceAuthenticationAvailable = biometricAvailable,
+        )
     ToggleRow(
         title = "Biometric unlock",
         subtitle =
             when {
                 authenticator == null -> "Not available on this device"
                 state.biometricLockEnabled -> "Turning this off removes all saved budget passwords on this device"
+                state.selectedBudgetEncrypted && !hasEncryptionPassword -> "Unlock this budget before setting up biometric unlock"
+                state.selectedBudgetEncrypted && !canStoreSecrets -> "Set up fingerprint or secure face unlock on this device first"
                 !biometricAvailable -> "Set up a screen lock on this device first"
                 state.selectedBudgetEncrypted -> "Unlock your encrypted budget with biometrics"
                 else -> "Fingerprint, face, or screen lock"
             },
         checked = state.biometricLockEnabled,
-        enabled = biometricAvailable || state.biometricLockEnabled,
+        enabled = canEnable || state.biometricLockEnabled,
         onChange = { enable ->
             val secretId = budgetPasswordSecretId(state.selectedBudgetId)
             val password = state.encryptedPassword
@@ -124,7 +135,10 @@ private fun BiometricUnlockToggle(state: AppState) {
                     }
                 }
 
-                state.selectedBudgetEncrypted && password.isNotBlank() && authenticator.canStoreSecrets() -> {
+                !canEnable -> {
+                }
+
+                state.selectedBudgetEncrypted -> {
                     authenticator.storeSecret(
                         secretId,
                         unlockSecret(vault, state.selectedBudgetId, password),
