@@ -32,7 +32,10 @@ disposable database so the store's integration tests can run.
      :api-client:jvmTest :api-client:ktlintCheck \
      :data:jvmTest :data:ktlintCheck \
      :composeApp:testAndroidHostTest :composeApp:ktlintCheck \
-     :androidApp:testDebugUnitTest
+     :androidApp:testDebugUnitTest :androidApp:ktlintCheck \
+     :wearApp:testDebugUnitTest :wearApp:ktlintCheck \
+     :watch-protocol:jvmTest :watch-protocol:ktlintCheck \
+     :baselineprofile:ktlintCheck :wearable-play:ktlintCheck
    ```
 
    **Check:** every task succeeds. If Gradle cannot find Java or the Android
@@ -42,9 +45,11 @@ disposable database so the store's integration tests can run.
 2. **Use CI for the full platform gate.** Push a branch and review the
    Android, iOS, API-client, and documentation jobs in GitHub Actions.
 
-   **Check:** all required jobs pass. iOS simulator and Xcode host tests run
-   on macOS; they are not verified by a Linux build. If a job fails, use its
-   log and rerun the matching command from the workflow before changing code.
+   **Check:** all required jobs pass. The `ios` CI job runs conditionally on
+   macOS when `scripts/ci-ios-needed.sh` reports iOS-relevant changes; iOS
+   simulator and Xcode host tests are not verified by a Linux build. If a job
+   fails, use its log and rerun the matching command from the workflow before
+   changing code.
 
 For Markdown-only changes, CI runs the documentation and formatting checks
 and validates the pull request title and description (see

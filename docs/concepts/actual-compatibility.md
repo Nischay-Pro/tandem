@@ -18,8 +18,8 @@ the test fixtures.
   reconciled the way Actual's bank sync does. A budget with its own SimpleFIN or
   Pluggy.ai credentials uses them instead of the server's, and a SimpleFIN setup
   token can be saved for one budget or, by an admin, for the whole server.
-- **Statement import.** CSV, QIF, OFX and QFX files are previewed on the device
-  and matched against existing transactions, as Actual's import does.
+- **Statement import.** CSV, TSV, QIF, OFX and QFX files are previewed on the
+  device and matched against existing transactions, as Actual's import does.
 - **Sign-in.** Password and OpenID sign-in, using the Actual server's own
   login flow.
 - **Encryption.** End-to-end encrypted budgets use the same key derivation

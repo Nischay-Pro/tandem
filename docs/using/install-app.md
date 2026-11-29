@@ -1,13 +1,15 @@
 # Install the Tandem app
 
-For people installing Tandem on an Android phone. Android builds are nightly
-prereleases. An iOS build is available from source only.
+Tandem ships nightly prerelease builds for Android (phones, tablets, and
+foldables), Wear OS watches, and iOS/iPadOS (including an embedded Apple Watch
+app). Android testers can also receive builds through the
+[Google Play internal testing track](../develop/play-internal-testing.md).
 
 ## Install on Android
 
 1. **Download the APK and its checksum** from the
    [latest nightly release](https://github.com/Nischay-Pro/tandem/releases/tag/nightly).
-   Download the phone `.apk` (the one without `-wear`) and its matching
+   Download the phone/tablet `.apk` (the one without `-wear`) and its matching
    `.apk.sha256` file from the same release.
 
    **Check:** both file names contain the same nightly version and source
@@ -38,9 +40,19 @@ prereleases. An iOS build is available from source only.
    installation, use its settings prompt for that file source, then reopen the
    APK.
 
-4. **Connect to your budget.** Enter your Actual server's HTTPS address, sign
-   in with your Actual password and choose a budget. Encrypted budgets ask for
-   their budget password.
+4. **Connect to your budget.** Enter your Actual server's HTTPS address and
+   sign in:
+   - **Password sign-in:** enter your Actual server password.
+   - **OpenID sign-in:** if your Actual server uses OpenID, Tandem opens your
+     browser to complete sign-in and returns to the app.
+   - **Custom HTTP headers:** if your server sits behind an access proxy (such
+     as Cloudflare Access or Authelia), expand the custom headers option during
+     setup to send required request headers.
+   - **Self-signed certificates:** if your server uses a self-signed TLS
+     certificate, Tandem shows its SHA-256 fingerprint so you can verify and
+     trust it on this device.
+
+   Then choose a budget. Encrypted budgets ask for their budget password.
 
    **Check:** Tandem reports that the first sync is complete. If sign-in fails,
    open the same address in a browser and confirm Actual loads.
@@ -76,11 +88,15 @@ through the phone app, so install Tandem on the phone first.
    **Check:** Tandem appears in the watch's app list and shows the phone's
    budget. If it asks to open the phone app, open Tandem on the phone once.
 
-## Install on iPhone
+## Install on iPhone and iPad
 
 Tandem does not currently have an App Store or TestFlight build. The nightly
-release has an unsigned `.ipa` you can install with AltStore or Sideloadly,
-which sign it with your Apple ID. It includes the Apple Watch app: after
-installing, add Tandem from the Watch app's **Available apps** on the iPhone.
-Developers can also build the iOS app from the
+release provides an unsigned `.ipa` and a matching `.ipa.sha256` checksum file.
+Verify the checksum before installing (using `shasum -a 256 -c` on macOS or
+`sha256sum -c` on Linux/WSL), then install the `.ipa` with AltStore or
+Sideloadly, which sign it with your Apple ID.
+
+The same `.ipa` installs on both iPhone and iPad and includes the embedded Apple
+Watch app: after installing on an iPhone, add Tandem from the Watch app's
+**Available apps**. Developers can also build the iOS app from the
 [source instructions](../develop/build-from-source.md).

@@ -30,8 +30,9 @@ until the repository variable below is set.
    `PLAY_SERVICE_ACCOUNT_JSON`.
 3. Set the repository variable `PLAY_INTERNAL_TESTING` to `true`.
 
-The next nightly builds `androidApp-release.aab` with the same version code as
-the nightly APK and uploads it to the internal track.
+The next nightly runs `:androidApp:bundleRelease` to build
+`androidApp-release.aab` (the phone and tablet App Bundle, not Wear OS) with the
+same version code as the nightly APK and uploads it to the internal track.
 
 **Check:** the build appears under **Internal testing → Releases** and the
 Play Store offers the update on your phone.

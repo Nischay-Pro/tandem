@@ -27,7 +27,10 @@ Tandem only contacts:
 | Your WebDAV server           | Copies of automatic backups, encrypted if you set up Encrypt backups.                                 | Only if you set it up                    |
 | Pages in your browser        | Signing in with OpenID, linking a bank and links you tap open in your browser.                        | Only when you tap                        |
 
-The app lists the same services under **About → Services Tandem connects to**.
+**About → Services Tandem connects to** lists the five external and server
+categories above (Actual server, Frankfurter, bank logos, WebDAV backups, and
+browser links). The optional extension sync server is configured separately
+under **Settings → Server and device**.
 
 ## On your device
 
@@ -44,14 +47,27 @@ The app lists the same services under **About → Services Tandem connects to**.
 
 ## Permissions
 
-Tandem uses the network to reach your servers, notifications for alerts you
-turn on, and the camera only when you take a receipt photo. It doesn't ask for
-location, contacts, SMS, call logs or files outside those you pick.
+- **Network and local network access:** Tandem uses the network to reach your
+  servers, and requests local network access (Android `ACCESS_LOCAL_NETWORK`,
+  iOS `NSLocalNetworkUsageDescription`) when you connect to a server on your
+  home network or LAN.
+- **Notifications:** Requested only if you turn on alerts.
+- **Camera:** Used only when you take a receipt photo. On Android, Tandem
+  delegates receipt capture to the system camera intent without holding the
+  `CAMERA` permission; on iOS, Tandem requests camera permission when you take a
+  receipt photo.
+- **Biometrics / Face ID:** Used on Android and iOS (`NSFaceIDUsageDescription`)
+  only if you turn on biometric unlock for an encrypted budget password or app
+  lock.
+
+Tandem doesn't ask for location, contacts, SMS, call logs or files outside those
+you pick.
 
 ## Deleting your data
 
-Remove the app, or use **Settings → Your data** to erase what's on the device.
-Your budget stays on your Actual server, which you control.
+Remove the app, or use **Settings → Your data → Local data and storage** to
+erase what's on the device. Your budget stays on your Actual server, which you
+control.
 
 ## Children
 

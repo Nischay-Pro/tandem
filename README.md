@@ -5,7 +5,7 @@
 <h1 align="center">Tandem for Actual Budget</h1>
 
 <p align="center">
-  Your budget, everywhere. Access your Actual Budget finances on your phone, even when you are offline.
+  Your budget, everywhere. Access your Actual Budget finances across Android, iOS, iPad, foldables, Wear OS, and Apple Watch — even when you are offline.
 </p>
 
 <p align="center">
@@ -15,9 +15,37 @@
   </picture>
 </p>
 
-Tandem is a mobile app for your own Actual Budget server. It syncs with Actual
-directly, keeps a local copy on the phone, and sends saved changes when the
-connection returns. Actual remains the source of truth.
+Tandem is a local-first mobile app for your own Actual Budget server. It syncs
+with Actual directly, keeps a local copy on this device, runs budget
+calculations locally, and sends saved changes when the connection returns.
+Actual remains the source of truth.
+
+## Highlights
+
+- **Direct sync with Actual Budget**: Works out of the box with your Actual
+  server over HTTPS using password or OpenID sign-in, optional custom HTTP
+  headers for access proxies, local LAN fallback, and self-signed certificate
+  trust.
+- **Full budgeting & planning**: Envelope and Tracking budget modes, goal
+  templates, splits, one-tap transaction templates, schedules, rules, custom
+  reports and dashboards, Budget Checkup, and a financial planning suite.
+- **Bank sync & on-device imports**: Supports SimpleFIN, GoCardless, Enable
+  Banking, Pluggy.ai, and Akahu, plus 100% on-device CSV/TSV/OFX/QFX/QIF
+  statement imports and bundled local receipt OCR scanning.
+- **Automations**: Native Apple Shortcuts & Siri App Intents, native Android
+  Tasker plugin (actions, events, states), Android 16+ AppFunctions for Gemini,
+  Google Assistant App Actions, custom bank alert regex formats, and a sealed
+  inbox for locked encrypted budgets.
+- **Widgets & watches**: Android, Samsung Cover, and iOS Home & Lock Screen
+  widgets, iOS 18 Control Center controls, Android Quick Settings tile, plus
+  Wear OS and Apple Watch apps, tiles, and complications.
+- **Privacy & encryption**: End-to-end encrypted Actual budgets with biometric
+  unlock on both Android and iOS, two-finger double tap to hide amounts,
+  optional name masking, and encrypted/WebDAV automatic backups.
+- **Optional Tandem Extension Sync**: Run the lightweight
+  [extension sync service](docs/using/tandem-extension.md) alongside Actual to
+  sync end-to-end encrypted Tandem planning records (goals, debt payoff,
+  retirement, shared bills) across your devices.
 
 ## A closer look
 
@@ -48,21 +76,38 @@ connection returns. Actual remains the source of truth.
 ## Get started
 
 1. Run an Actual Budget server.
-2. [Install the app](docs/using/install-app.md), enter your Actual server's
-   HTTPS address, and sign in with your Actual password.
+2. [Install the app](docs/using/install-app.md) on Android, Wear OS, iPhone,
+   iPad, or Apple Watch, enter your Actual server's HTTPS address, and sign in
+   with your Actual password or OpenID (with optional custom proxy headers or
+   self-signed certificate trust).
 
-Encrypted budgets open with their budget password, as in Actual.
+Encrypted budgets open with their budget password (and optional biometric
+unlock on both Android and iOS), as in Actual.
 
-To sync planning details such as savings goals between devices, you can also
-run the optional [extension sync service](docs/deploy/install.md).
+To sync Tandem planning details such as savings goals, debt payoff, retirement,
+and shared bills between devices, see
+[Tandem Extension Sync](docs/using/tandem-extension.md) and the
+[deployment guide](docs/deploy/install.md).
 
 ## How it works
 
-The app downloads each budget from Actual and keeps it on the device. Changes
-travel as Actual sync messages, so Actual, its web app and every device stay in
+The app downloads each budget from Actual and keeps it on this device. Changes
+travel as Actual sync messages, so Actual, its web app, and every device stay in
 step. Budget calculations run on the device. See
 [architecture and trust](docs/concepts/architecture-and-trust.md) and the
 [compatibility notes](docs/concepts/actual-compatibility.md).
+
+## Documentation
+
+Browse the [documentation index](docs/README.md) or run the Docusaurus
+documentation site locally from `website/`:
+
+- [Features overview](docs/using/features-overview.md)
+- [Tandem Extension Sync](docs/using/tandem-extension.md)
+- [Automations (Shortcuts, Tasker & Gemini)](docs/using/automations.md)
+- [Bank sync, statement imports & backups](docs/using/bank-sync-and-imports.md)
+- [Widgets, Wear OS & Apple Watch](docs/using/widgets-and-watches.md)
+- [Privacy, security & server connectivity](docs/using/security-and-connectivity.md)
 
 ## Build from source
 
@@ -72,10 +117,6 @@ See [build instructions](docs/develop/build-from-source.md),
 [toolchain reference](docs/develop/toolchain.md), and the
 [extension sync API](docs/develop/api-reference.md). Its machine-readable
 contract is [`docs/api/openapi-v1.json`](docs/api/openapi-v1.json).
-
-## Documentation
-
-The [documentation index](docs/README.md) lists every guide by audience.
 
 ## License
 

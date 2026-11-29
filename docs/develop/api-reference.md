@@ -8,15 +8,15 @@ planning records between devices. The machine-readable contract is
 Every budget route needs an `x-actual-token` header holding the caller's Actual
 session token. The service asks Actual whether that session can open the budget.
 
-| Method and path                                              | Purpose                                                                                 |
-| ------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
-| `GET /extension/v1/health/live`                              | The process is running.                                                                 |
-| `GET /extension/v1/health/ready`                             | Storage is reachable.                                                                   |
-| `GET /extension/v1/capabilities`                             | API version and features.                                                               |
-| `GET /extension/v1/budgets/{budgetId}/key`                   | The budget's wrapped planning key, or 404.                                              |
-| `PUT /extension/v1/budgets/{budgetId}/key`                   | Store a wrapped key; `expectedKeyId` must match the current one (`null` for the first). |
-| `GET /extension/v1/budgets/{budgetId}/changes?after=&limit=` | Records changed after a sequence number, oldest first.                                  |
-| `PUT /extension/v1/budgets/{budgetId}/records/{recordId}`    | Store a sealed record as the next revision.                                             |
+| Method and path                                                      | Purpose                                                                                                                                         |
+| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /extension/v1/health/live`                                      | The process is running.                                                                                                                         |
+| `GET /extension/v1/health/ready`                                     | Storage is reachable.                                                                                                                           |
+| `GET /extension/v1/capabilities`                                     | API version and features.                                                                                                                       |
+| `GET /extension/v1/budgets/{budgetId}/key`                           | The budget's wrapped planning key, or 404.                                                                                                      |
+| `PUT /extension/v1/budgets/{budgetId}/key`                           | Store a wrapped key; `expectedKeyId` must match the current one (`null` for the first).                                                         |
+| `GET /extension/v1/budgets/{budgetId}/changes?after=&limit=&anchor=` | Records changed after a sequence number, oldest first. Optional `anchor` detects database restores; the response includes a `restored` boolean. |
+| `PUT /extension/v1/budgets/{budgetId}/records/{recordId}`            | Store a sealed record as the next revision.                                                                                                     |
 
 ## Records
 
@@ -28,6 +28,7 @@ current record so the device can merge.
 
 ## Errors
 
-Errors use `{ "error": { "code", "message" } }`. Codes: `sign_in_required` (401),
-`budget_forbidden` (403), `key_not_found` (404), `key_conflict` and
-`revision_conflict` (409), `actual_unavailable` and `storage_unavailable` (503).
+Errors use `{ "error": { "code", "message" } }`. Codes: `bad_request` (400),
+`sign_in_required` (401), `budget_forbidden` (403), `key_not_found` (404),
+`key_conflict` and `revision_conflict` (409), `rate_limited` (429),
+`internal_error` (500), `actual_unavailable` and `storage_unavailable` (503).

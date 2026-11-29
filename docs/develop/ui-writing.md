@@ -105,8 +105,9 @@ catalog, and iOS launch screen need a macOS/Xcode build for verification.
 
 App text is moving into Compose resources so Tandem can be translated. English lives in
 `mobile/composeApp/src/commonMain/composeResources/values/strings.xml`; read it with
-`stringResource(Res.string.<name>)`. The navigation tabs and the main Settings list use it so far, and
-other screens move over as they're touched.
+`stringResource(Res.string.<name>)`. It currently covers the navigation tabs, Settings,
+setup and onboarding flows, certificate trust prompts, and budget creation, and other
+screens move over as they're touched.
 
 - Name keys after where the text appears, such as `settings_sync_preferences` and
   `settings_sync_preferences_detail`.

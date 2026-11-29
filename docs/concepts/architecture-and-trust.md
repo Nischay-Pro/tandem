@@ -1,8 +1,23 @@
 # Architecture and trust
 
-Tandem is a phone and tablet app for Actual Budget. It talks to your Actual
-server directly, the same way Actual's own apps do. Nothing else has to run for
-budgeting to work.
+Tandem is a phone and tablet app for Actual Budget, with Wear OS and Apple Watch
+apps that receive budget summaries and quick-add choices from the connected
+phone. Tandem talks to your Actual server directly, the same way Actual's own
+apps do. Nothing else has to run for budgeting to work.
+
+```mermaid
+flowchart LR
+  subgraph deviceBoundary["Your devices (trusted)"]
+    watch["Wear OS / Apple Watch<br/>(summaries & quick-add)"]
+    phone["Phone / Tablet<br/>(local budget & keys)"]
+    watch <--> phone
+  end
+
+  phone <-->|"Direct sync<br/>(/sync/sync)"| actual["Actual Budget server"]
+  phone <-->|"Optional sealed planning<br/>(/extension/v1/)"| ext["Optional Tandem Extension Sync"]
+  ext -->|"Verify session"| actual
+  ext <-->|"Ciphertext planning<br/>records only"| db[("PostgreSQL")]
+```
 
 ## Budget data
 

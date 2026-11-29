@@ -4,6 +4,15 @@ Tandem needs only your Actual server. Install this service only if you want
 planning records, such as savings goals and debt details, to sync between
 devices. See [architecture and trust](../concepts/architecture-and-trust.md).
 
+```mermaid
+flowchart LR
+  app["Tandem app<br/>(Phone / Tablet)"] -->|HTTPS| proxy["Reverse proxy<br/>(e.g. Nginx / Caddy)"]
+  proxy -->|"/ (budget sync)"| actual["Actual Budget server"]
+  proxy -->|"/extension/v1/ (sealed planning)"| ext["Tandem Extension Sync"]
+  ext -->|"Verify session"| actual
+  ext -->|"Ciphertext only"| db[("PostgreSQL")]
+```
+
 ## Requirements
 
 - Docker with Compose
@@ -12,8 +21,9 @@ devices. See [architecture and trust](../concepts/architecture-and-trust.md).
 
 ## Set up
 
-1. Run the setup script. It writes `docker-compose.yml` and `.env` to the
-   current directory:
+1. Run the setup script. It prompts for an install folder (`./tandem` by
+   default, or set `TANDEM_INSTALL_DIRECTORY`) and writes `docker-compose.yml`
+   and `.env` into that folder:
 
    ```sh
    curl -fsSL https://raw.githubusercontent.com/Nischay-Pro/tandem/main/deploy/tandem-setup.sh | bash
@@ -22,9 +32,10 @@ devices. See [architecture and trust](../concepts/architecture-and-trust.md).
 2. When asked, enter the Actual address reachable from the container, for
    example `http://actual:5006`. The script saves it as `ACTUAL_SERVER_URL` in
    `.env`.
-3. Start the services:
+3. Move into the install folder (default `tandem`) and start the services:
 
    ```sh
+   cd tandem
    docker compose up -d
    ```
 
