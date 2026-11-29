@@ -102,6 +102,28 @@ internal fun SavedSearch.activityFilters(): List<ActivitySearchFilter> =
         ActivitySearchField.entries.firstOrNull { it.name == filter.field }?.let { ActivitySearchFilter(it, filter.value, filter.label) }
     }
 
+internal fun localizedActivitySearchFilterLabel(
+    filter: ActivitySearchFilter,
+    datePrefix: String,
+    dateIsPrefix: String,
+): String {
+    if (filter.field !in ACTIVITY_DATE_FILTER_FIELDS) return filter.label
+    return when {
+        filter.label.startsWith("Date is:") -> dateIsPrefix + filter.label.removePrefix("Date is:")
+        filter.label.startsWith("Date:") -> datePrefix + filter.label.removePrefix("Date:")
+        else -> filter.label
+    }
+}
+
+private val ACTIVITY_DATE_FILTER_FIELDS =
+    setOf(
+        ActivitySearchField.DATE_MONTH,
+        ActivitySearchField.DATE_ON,
+        ActivitySearchField.DATE_RANGE,
+        ActivitySearchField.DATE_MONTH_OF_YEAR,
+        ActivitySearchField.DATE_MONTH_DAY,
+    )
+
 internal fun SavedSearch.summary(): String =
     listOfNotNull(
         query.trim().takeIf { it.isNotEmpty() }?.let { "“$it”" },

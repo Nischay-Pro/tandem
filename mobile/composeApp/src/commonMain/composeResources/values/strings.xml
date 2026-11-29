@@ -150,6 +150,9 @@
     <string name="language_close">Close</string>
     <string name="language_device_detail">Follows the language set on this device</string>
     <string name="date_picker_today">Today</string>
+    <string name="activity_search_date_prefix">Date:</string>
+    <string name="activity_search_date_is_prefix">Date is:</string>
+    <string name="activity_search_remove_filter">Remove %1$s</string>
     <string name="personalize_title">Want Tandem tailored to you?</string>
     <string name="personalize_detail">Pick what you want help with. You can change everything later.</string>
     <string name="personalize_choose_goals">Choose my goals</string>

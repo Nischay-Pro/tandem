@@ -29,6 +29,10 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_search_date_is_prefix
+import app.tandemforactual.ui.generated.resources.activity_search_date_prefix
+import app.tandemforactual.ui.generated.resources.activity_search_remove_filter
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CircleDot
@@ -41,6 +45,7 @@ import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.X
 import com.composables.icons.lucide.Zap
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ActivitySearchFilterChip(
@@ -48,6 +53,12 @@ internal fun ActivitySearchFilterChip(
     onRemove: () -> Unit,
 ) {
     val palette = tandemPalette
+    val label =
+        localizedActivitySearchFilterLabel(
+            filter,
+            stringResource(Res.string.activity_search_date_prefix),
+            stringResource(Res.string.activity_search_date_is_prefix),
+        )
     Row(
         Modifier
             .clip(RoundedCornerShape(TandemShapes.pill))
@@ -55,7 +66,7 @@ internal fun ActivitySearchFilterChip(
             .heightIn(min = MIN_TOUCH_TARGET)
             .clickable(
                 role = Role.Button,
-                onClickLabel = "Remove ${filter.label}",
+                onClickLabel = stringResource(Res.string.activity_search_remove_filter, label),
                 onClick = onRemove,
             ).padding(
                 start = TandemSpacing.medium,
@@ -67,7 +78,7 @@ internal fun ActivitySearchFilterChip(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         Text(
-            filter.label,
+            label,
             color = palette.accent,
             fontSize = TandemTypography.caption,
             maxLines = 1,
@@ -87,6 +98,12 @@ internal fun ActivitySearchSuggestion(
     suggestion: ActivitySearchFilter,
     onClick: () -> Unit,
 ) {
+    val label =
+        localizedActivitySearchFilterLabel(
+            suggestion,
+            stringResource(Res.string.activity_search_date_prefix),
+            stringResource(Res.string.activity_search_date_is_prefix),
+        )
     SurfaceCard(onClick = onClick) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 42.dp).padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
@@ -131,7 +148,7 @@ internal fun ActivitySearchSuggestion(
                 tint = tandemPalette.accent,
             )
             Text(
-                suggestion.label,
+                label,
                 color = tandemPalette.text,
                 fontSize = TandemTypography.compactBody,
                 maxLines = 1,
@@ -148,6 +165,12 @@ internal fun ActivitySearchQuickFilter(
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
+    val label =
+        localizedActivitySearchFilterLabel(
+            filter,
+            stringResource(Res.string.activity_search_date_prefix),
+            stringResource(Res.string.activity_search_date_is_prefix),
+        )
     Row(
         Modifier
             .heightIn(min = MIN_TOUCH_TARGET)
@@ -164,6 +187,6 @@ internal fun ActivitySearchQuickFilter(
             modifier = Modifier.size(14.dp),
             tint = palette.accent,
         )
-        Text(filter.label, color = palette.text, fontSize = TandemTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, color = palette.text, fontSize = TandemTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
