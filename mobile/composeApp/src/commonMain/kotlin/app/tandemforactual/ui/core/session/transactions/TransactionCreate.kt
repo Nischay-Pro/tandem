@@ -62,15 +62,37 @@ internal suspend fun TransactionController.createTransaction(
         host.reportTransactionWriteMessage("Budget data isn’t available on this device. Reopen the budget and try again.")
         return false
     }
-    val account = validNewTransactionTarget(budgetId, accountId, payeeId, categoryId, isTransfer, splitLines) ?: return false
+    val account = newTransactionAccount(accountId) ?: return false
+    val offBudget = account.recordBody().isOffBudgetAccount()
+    val requestedCategoryId = categoryId.takeUnless { isTransfer || offBudget }
+    val requestedSplitLines = splitLines.takeUnless { isTransfer || offBudget }
+    if (
+        !validNewTransactionTarget(
+            budgetId,
+            account,
+            payeeId,
+            requestedCategoryId,
+            isTransfer,
+            requestedSplitLines,
+        )
+    ) {
+        return false
+    }
     val transactionId = "tandem:${Uuid.random()}"
     val operationId = Uuid.random().toString()
-    val requestedCategoryId = categoryId.takeUnless { isTransfer || account.recordBody().isOffBudgetAccount() }
-    val split = splitLines?.takeUnless { isTransfer || account.recordBody().isOffBudgetAccount() }?.let(::splitLinesJson)
+    val split = requestedSplitLines?.let(::splitLinesJson)
     val patch =
         newTransactionPatch(account, amount, date, payeeId, requestedCategoryId.takeIf { split == null }, notes).withSplit(split)
     val optimistic =
-        newTransactionOptimistic(transactionId, account, amount, date, payeeId, categoryId.takeIf { split == null }, notes).withSplit(split)
+        newTransactionOptimistic(
+            transactionId,
+            account,
+            amount,
+            date,
+            payeeId,
+            requestedCategoryId.takeIf { split == null },
+            notes,
+        ).withSplit(split)
     host.markSavingTransaction(true)
     try {
         localRepository.enqueueWrite(
@@ -113,20 +135,19 @@ internal suspend fun TransactionController.createTransaction(
     }
 }
 
-/** The account to add to, once the payee, category and any split categories check out; null after reporting why not. */
+/** Whether the account, payee, category and any split categories are valid; reports why not when they aren't. */
 private fun TransactionController.validNewTransactionTarget(
     budgetId: String,
-    accountId: String,
+    account: BudgetRecordEntity,
     payeeId: String?,
     categoryId: String?,
     isTransfer: Boolean,
     splitLines: List<Pair<Long, String>>?,
-): BudgetRecordEntity? {
-    val account = newTransactionAccount(accountId) ?: return null
-    if (!validateNewTransactionPayee(accountId, payeeId, isTransfer)) return null
-    if (!validateNewTransactionCategory(budgetId, categoryId)) return null
-    if (splitLines?.any { (_, lineCategory) -> !validateNewTransactionCategory(budgetId, lineCategory) } == true) return null
-    return account
+): Boolean {
+    if (!validateNewTransactionPayee(account.recordId, payeeId, isTransfer)) return false
+    if (!validateNewTransactionCategory(budgetId, categoryId)) return false
+    if (splitLines?.any { (_, lineCategory) -> !validateNewTransactionCategory(budgetId, lineCategory) } == true) return false
+    return true
 }
 
 private fun TransactionController.parseNewTransactionAmount(
