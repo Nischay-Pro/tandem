@@ -14,6 +14,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusable
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
@@ -23,10 +24,19 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -35,6 +45,7 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 /**
  * A single-series line with a soft fill resting on zero, drawn left to right when it appears. Touching or dragging
@@ -47,6 +58,8 @@ internal fun AreaChart(
     modifier: Modifier = Modifier,
     height: Dp = 180.dp,
     selected: Int? = null,
+    accessibilityInitialSelection: Int = values.lastIndex,
+    accessibilityPointDescription: (Int) -> String,
     onScrub: (Int?) -> Unit = {},
 ) {
     val palette = tandemPalette
@@ -54,11 +67,44 @@ internal fun AreaChart(
     val reduceMotion = tandemReduceMotion
     LaunchedEffect(values) { reveal.animateTo(1f, tandemMotionSpec(reduceMotion, TandemMotion.ROUTE_MILLIS * 3)) }
     val scrub = rememberUpdatedState(onScrub)
+    val lastIndex = values.lastIndex
+    val accessibleSelection =
+        (selected ?: accessibilityInitialSelection).coerceIn(0, lastIndex.coerceAtLeast(0))
     Canvas(
         modifier
             .fillMaxWidth()
             .height(height)
-            .semantics { contentDescription = description }
+            .semantics {
+                contentDescription = description
+                if (values.isNotEmpty()) {
+                    stateDescription = accessibilityPointDescription(accessibleSelection)
+                    if (values.size > 1) {
+                        progressBarRangeInfo =
+                            ProgressBarRangeInfo(
+                                current = accessibleSelection.toFloat(),
+                                range = 0f..lastIndex.toFloat(),
+                                steps = values.size - 2,
+                            )
+                        setProgress { value ->
+                            scrub.value(value.roundToInt().coerceIn(0, lastIndex))
+                            true
+                        }
+                    }
+                }
+            }.onKeyEvent { event ->
+                if (event.type != KeyEventType.KeyDown || values.size < 2) {
+                    false
+                } else {
+                    val next =
+                        when (event.key) {
+                            Key.DirectionLeft, Key.DirectionDown -> accessibleSelection - 1
+                            Key.DirectionRight, Key.DirectionUp -> accessibleSelection + 1
+                            else -> return@onKeyEvent false
+                        }
+                    scrub.value(next.coerceIn(0, lastIndex))
+                    true
+                }
+            }.then(if (values.isNotEmpty()) Modifier.focusable() else Modifier)
             .areaChartScrubbing(values.size, scrub),
     ) {
         if (values.isEmpty()) return@Canvas

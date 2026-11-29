@@ -36,7 +36,12 @@ class AreaChartTest {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 Column {
                     cases.forEachIndexed { index, (values, height) ->
-                        AreaChart(values, "Chart $index", height = height)
+                        AreaChart(
+                            values,
+                            "Chart $index",
+                            height = height,
+                            accessibilityPointDescription = { point -> "Point ${point + 1}, value ${values[point]}" },
+                        )
                     }
                 }
             }
