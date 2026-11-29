@@ -21,6 +21,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
@@ -48,6 +50,12 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_conflict_comparison_collapsed
+import app.tandemforactual.ui.generated.resources.sync_conflict_comparison_expanded
+import app.tandemforactual.ui.generated.resources.sync_conflict_comparison_hide
+import app.tandemforactual.ui.generated.resources.sync_conflict_comparison_show
+import app.tandemforactual.ui.generated.resources.sync_conflict_comparison_title
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
@@ -55,6 +63,7 @@ import com.composables.icons.lucide.TriangleAlert
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import org.jetbrains.compose.resources.stringResource
 
 /** Confirmation shown after a conflict is resolved, with a link to the next open conflict. */
 @Composable
@@ -213,16 +222,25 @@ internal fun ConflictComparisonToggle(
         tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTROL_MILLIS),
         label = "conflict-compare-chevron",
     )
+    val comparisonActionLabel =
+        stringResource(
+            if (showComparison) Res.string.sync_conflict_comparison_hide else Res.string.sync_conflict_comparison_show,
+        )
+    val comparisonStateDescription =
+        stringResource(
+            if (showComparison) Res.string.sync_conflict_comparison_expanded else Res.string.sync_conflict_comparison_collapsed,
+        )
     Row(
         Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(TandemShapes.medium))
-            .clickable(role = Role.Button) { showComparison = !showComparison }
+            .clickable(role = Role.Button, onClickLabel = comparisonActionLabel) { showComparison = !showComparison }
+            .semantics { stateDescription = comparisonStateDescription }
             .padding(vertical = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            "What changed?",
+            stringResource(Res.string.sync_conflict_comparison_title),
             Modifier.weight(1f),
             color = tandemPalette.accent,
             fontSize = TandemTypography.body,
