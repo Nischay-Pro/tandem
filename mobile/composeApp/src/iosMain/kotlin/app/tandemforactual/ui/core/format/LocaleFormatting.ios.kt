@@ -23,7 +23,6 @@ import platform.Foundation.NSNumberFormatterCurrencyStyle
 import platform.Foundation.NSNumberFormatterDecimalStyle
 import platform.Foundation.NSNumberFormatterPercentStyle
 import platform.Foundation.NSRecursiveLock
-import platform.Foundation.currentLocale
 
 private const val APPLE_REFERENCE_DATE_UNIX_SECONDS = 978_307_200.0
 
@@ -36,7 +35,7 @@ internal actual fun platformFormatCurrency(
     displaySettings: BudgetDisplaySettings?,
 ): String {
     if (displaySettings == null) {
-        val locale = NSLocale.currentLocale
+        val locale = appFormattingLocale()
         return withNumberFormatter("currency:$locale", {
             NSNumberFormatter().apply {
                 this.locale = locale
@@ -66,7 +65,7 @@ internal actual fun platformFormatReportCurrency(
     currencyCode: String?,
     fractionDigits: Int?,
 ): String {
-    val locale = NSLocale.currentLocale
+    val locale = appFormattingLocale()
     val defaultDigits =
         withNumberFormatter("currency:$locale:$currencyCode", {
             NSNumberFormatter().apply {
@@ -160,7 +159,7 @@ private fun numberLocale(displaySettings: BudgetDisplaySettings?): NSLocale =
         "space-comma" -> NSLocale(localeIdentifier = "fr_FR")
         "apostrophe-dot" -> NSLocale(localeIdentifier = "de_CH")
         "comma-dot-in" -> NSLocale(localeIdentifier = "en_IN")
-        else -> NSLocale.currentLocale
+        else -> appFormattingLocale()
     }
 
 internal actual fun platformFormatDate(
@@ -169,7 +168,7 @@ internal actual fun platformFormatDate(
     day: Int,
     includeYear: Boolean,
 ): String {
-    val locale = NSLocale.currentLocale
+    val locale = appFormattingLocale()
     return withDateFormatter("date:$locale:$includeYear", {
         NSDateFormatter().apply {
             this.locale = locale
@@ -179,7 +178,7 @@ internal actual fun platformFormatDate(
 }
 
 internal actual fun platformFormatDateAtEpochMilliseconds(epochMilliseconds: Long): String {
-    val locale = NSLocale.currentLocale
+    val locale = appFormattingLocale()
     val date = NSDate(timeIntervalSinceReferenceDate = epochMilliseconds.toDouble() / 1_000.0 - APPLE_REFERENCE_DATE_UNIX_SECONDS)
     return withDateFormatter("date:$locale:medium", {
         NSDateFormatter().apply {
@@ -190,7 +189,7 @@ internal actual fun platformFormatDateAtEpochMilliseconds(epochMilliseconds: Lon
 }
 
 internal actual fun platformFormatTimeAtEpochMilliseconds(epochMilliseconds: Long): String {
-    val locale = NSLocale.currentLocale
+    val locale = appFormattingLocale()
     val date = NSDate(timeIntervalSinceReferenceDate = epochMilliseconds.toDouble() / 1_000.0 - APPLE_REFERENCE_DATE_UNIX_SECONDS)
     return withDateFormatter("time:$locale:short", {
         NSDateFormatter().apply {
@@ -210,7 +209,7 @@ internal actual fun platformFormatTimeOfDay(minuteOfDay: Int): String {
             minute = (minuteOfDay % 60).toLong()
         }
     val date = IosFormatterCache.withGregorian { it.dateFromComponents(components) } ?: NSDate()
-    val locale = NSLocale.currentLocale
+    val locale = appFormattingLocale()
     return withDateFormatter("time:$locale:short", {
         NSDateFormatter().apply {
             this.locale = locale
@@ -247,7 +246,7 @@ internal actual fun platformFormatMonth(
     month: Int,
     abbreviated: Boolean,
 ): String {
-    val locale = NSLocale.currentLocale
+    val locale = appFormattingLocale()
     val template = if (abbreviated) "yMMM" else "yMMMM"
     return withDateFormatter("month:$locale:$template", {
         NSDateFormatter().apply {
@@ -262,7 +261,7 @@ internal actual fun platformFormatMonthName(
     month: Int,
     abbreviated: Boolean,
 ): String {
-    val locale = NSLocale.currentLocale
+    val locale = appFormattingLocale()
     val template = if (abbreviated) "LLL" else "LLLL"
     return withDateFormatter("month-name:$locale:$template", {
         NSDateFormatter().apply {
@@ -274,7 +273,7 @@ internal actual fun platformFormatMonthName(
 }
 
 internal actual fun platformFormatInteger(value: Int): String {
-    val locale = NSLocale.currentLocale
+    val locale = appFormattingLocale()
     return withNumberFormatter("integer:$locale", {
         NSNumberFormatter().apply {
             this.locale = locale
@@ -285,7 +284,7 @@ internal actual fun platformFormatInteger(value: Int): String {
 }
 
 internal actual fun platformFormatReportPercentage(ratio: Double): String {
-    val locale = NSLocale.currentLocale
+    val locale = appFormattingLocale()
     return withNumberFormatter("percent:$locale", {
         NSNumberFormatter().apply {
             this.locale = locale
@@ -297,7 +296,7 @@ internal actual fun platformFormatReportPercentage(ratio: Double): String {
 }
 
 internal actual fun platformFormatWholePercentage(value: Long): String {
-    val locale = NSLocale.currentLocale
+    val locale = appFormattingLocale()
     return withNumberFormatter("whole-percent:$locale", {
         NSNumberFormatter().apply {
             this.locale = locale
@@ -311,11 +310,11 @@ internal actual fun platformFormatWholePercentage(value: Long): String {
     }
 }
 
-internal actual fun platformCurrencyCode(): String = NSLocale.currentLocale.objectForKey(NSLocaleCurrencyCode) as String
+internal actual fun platformCurrencyCode(): String = appFormattingLocale().objectForKey(NSLocaleCurrencyCode) as String
 
 private fun BudgetDisplaySettings?.currencyFractionDigits(): Int {
     if (this != null) return this.currencyFractionDigits
-    val locale = NSLocale.currentLocale
+    val locale = appFormattingLocale()
     return withNumberFormatter("currency:$locale", {
         NSNumberFormatter().apply {
             this.locale = locale
@@ -337,7 +336,7 @@ internal actual fun platformWeekdayName(
     month: Int,
     day: Int,
 ): String {
-    val locale = NSLocale.currentLocale
+    val locale = appFormattingLocale()
     return withDateFormatter("weekday:$locale", {
         NSDateFormatter().apply {
             this.locale = locale
@@ -352,7 +351,7 @@ internal actual fun platformFullWeekdayName(
     month: Int,
     day: Int,
 ): String {
-    val locale = NSLocale.currentLocale
+    val locale = appFormattingLocale()
     return withDateFormatter("weekday-full:$locale", {
         NSDateFormatter().apply {
             this.locale = locale

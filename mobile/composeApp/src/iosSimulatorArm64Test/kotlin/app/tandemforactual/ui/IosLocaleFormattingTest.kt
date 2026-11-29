@@ -2,7 +2,9 @@ package app.tandemforactual.ui
 
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.APP_LANGUAGE_LOCALE_KEY
 import app.tandemforactual.ui.core.format.TransactionDateValidationStatus
+import app.tandemforactual.ui.core.format.appFormattingLocale
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.keepTogether
@@ -36,6 +38,11 @@ import platform.CoreFoundation.CFTimeZoneCopyDefault
 import platform.CoreFoundation.CFTimeZoneCreateWithName
 import platform.CoreFoundation.CFTimeZoneSetDefault
 import platform.CoreFoundation.kCFStringEncodingUTF8
+import platform.Foundation.NSLocale
+import platform.Foundation.NSLocaleCountryCode
+import platform.Foundation.NSUserDefaults
+import platform.Foundation.currentLocale
+import platform.Foundation.localeIdentifier
 
 @OptIn(ExperimentalForeignApi::class)
 class IosLocaleFormattingTest {
@@ -267,13 +274,37 @@ class IosLocaleFormattingTest {
     }
 
     @Test
-    fun transactionDetailsAndListsShareTheSystemDateFormatter() {
+    fun transactionDetailsAndListsShareTheAppDateFormatter() {
         val isoDate = "2026-11-07"
         val localizedDate = formatLiveDate(isoDate)
 
         assertEquals(localizedDate, displayTransactionDate(isoDate))
         assertEquals("Today", formatTransactionListDate(isoDate, isoDate))
         assertFalse(localizedDate.isBlank())
+    }
+
+    @Test
+    fun selectedAppLanguageFormatsDatesInTheDeviceRegion() {
+        val defaults = NSUserDefaults.standardUserDefaults
+        val previousLanguage = defaults.objectForKey(APP_LANGUAGE_LOCALE_KEY)
+        val deviceLocale = NSLocale.currentLocale
+        val deviceRegion = deviceLocale.objectForKey(NSLocaleCountryCode)
+        try {
+            defaults.setObject("te", APP_LANGUAGE_LOCALE_KEY)
+
+            val locale = appFormattingLocale()
+            assertTrue(locale.localeIdentifier.startsWith("te"), locale.localeIdentifier)
+            assertEquals(deviceRegion, locale.objectForKey(NSLocaleCountryCode))
+            assertFalse(platformFormatDate(2026, 11, 7, includeYear = true).isBlank())
+            val month = platformFormatMonth(2026, 11, abbreviated = false)
+            assertTrue(month.any { it in '\u0C00'..'\u0C7F' }, month)
+        } finally {
+            if (previousLanguage == null) {
+                defaults.removeObjectForKey(APP_LANGUAGE_LOCALE_KEY)
+            } else {
+                defaults.setObject(previousLanguage, APP_LANGUAGE_LOCALE_KEY)
+            }
+        }
     }
 
     @Test
