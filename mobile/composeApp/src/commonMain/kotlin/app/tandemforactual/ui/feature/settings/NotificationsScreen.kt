@@ -192,7 +192,11 @@ private fun MoneyAlertsSection(
             DividerLine()
             ToggleRow(
                 "Show details",
-                if (state.encryptedAlertDetails) "Names and amounts appear on the lock screen" else "Off: says only what happened",
+                if (state.encryptedAlertDetails) {
+                    "Alerts include names and amounts; your device controls lock-screen visibility"
+                } else {
+                    "Alerts hide names and amounts"
+                },
                 state.encryptedAlertDetails,
             ) { state.encryptedAlertDetails = it }
         }

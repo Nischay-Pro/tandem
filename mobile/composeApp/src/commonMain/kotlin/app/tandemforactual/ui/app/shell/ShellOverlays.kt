@@ -123,16 +123,27 @@ private fun DiscardTransactionDialog(ctx: ShellContext) {
     val isNewTransaction = formRoute == AppRoute.NEW_TRANSACTION
     val payee = state.transactionPayee.trim().takeIf { it.isNotBlank() }
     val amount =
-        state.parseAmountMinorUnits(state.transactionAmount)?.let { state.formatCurrency(kotlin.math.abs(it)) }
-            ?: "the current amount"
-    val transactionSummary = payee?.let { "$amount at $it" } ?: amount
+        if (state.privacyModeEnabled) {
+            null
+        } else {
+            state.parseAmountMinorUnits(state.transactionAmount)?.let { state.formatCurrency(kotlin.math.abs(it)) }
+                ?: "the current amount"
+        }
+    val transactionSummary =
+        when {
+            amount != null && payee != null -> "$amount at $payee"
+            amount != null -> amount
+            payee != null -> "the transaction at $payee"
+            else -> "this transaction"
+        }
     DestructiveConfirmationDialog(
         title = if (isNewTransaction) "Discard this transaction?" else "Discard changes?",
         message =
             if (isNewTransaction) {
                 "Discard $transactionSummary? The transaction and its notes will be lost."
             } else {
-                "Discard your changes to ${payee ?: "this transaction"} ($amount)? The current transaction will stay as it is."
+                "Discard your changes to ${payee ?: "this transaction"}${amount?.let { " ($it)" }.orEmpty()}? " +
+                    "The current transaction will stay as it is."
             },
         confirmLabel = "Discard",
         dismissLabel = "Keep editing",
