@@ -1,6 +1,7 @@
 package app.tandemforactual.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -152,6 +153,29 @@ class TandemThemeContrastTest {
         everyPalette.forEach { (name, palette) ->
             listOf(palette.background, palette.surface, palette.raised).forEach { background ->
                 assertTrue(wcagContrastRatio(palette.outline, background) >= 3f, "outline is below 3:1 in $name")
+            }
+        }
+    }
+
+    @Test
+    fun feedbackActionTextMeetsContrastOnTintedSurfaces() {
+        everyPalette.forEach { (name, palette) ->
+            val feedbackTones =
+                listOf(
+                    "info" to palette.accent,
+                    "success" to palette.positive,
+                    "warning" to palette.warning,
+                    "error" to palette.negative,
+                )
+            feedbackTones.forEach { (kind, tone) ->
+                listOf(palette.background, palette.surface, palette.raised).forEach { surface ->
+                    val bannerSurface = tone.copy(alpha = 0.08f).compositeOver(surface)
+                    val actionSurface = tone.copy(alpha = 0.16f).compositeOver(bannerSurface)
+                    assertTrue(
+                        wcagContrastRatio(palette.text, actionSurface) >= 4.5f,
+                        "$kind feedback action text is below 4.5:1 in $name on $surface",
+                    )
+                }
             }
         }
     }
