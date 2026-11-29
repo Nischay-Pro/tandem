@@ -231,7 +231,7 @@ internal suspend fun TandemMobileSession.retryFailedWork(
     val localRepository = repository ?: return
     pendingWrites
         .filter { it.budgetId == budgetId && it.status == "uncertain" && it.recordType == "transaction" }
-        .forEach { runCatching { localRepository.retryUncertainWrite(it.operationId) } }
+        .forEach { runCatchingExceptCancellation { localRepository.retryUncertainWrite(it.operationId) } }
     synchronize(budgetId, encryptionPassword)
     loadLocalRecords(budgetId)
     if (banking.linkedAccountsForBudget(budgetId).any { it.failure != null }) banking.runBankSync(budgetId, encryptionPassword)
