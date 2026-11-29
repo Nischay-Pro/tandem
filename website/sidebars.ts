@@ -58,8 +58,6 @@ const sidebars: SidebarsConfig = {
         "develop/sealed-inbox",
         "develop/actual-compatibility-tests",
         "develop/ui-writing",
-        "develop/store-screenshots",
-        "develop/play-internal-testing",
       ],
     },
   ],
