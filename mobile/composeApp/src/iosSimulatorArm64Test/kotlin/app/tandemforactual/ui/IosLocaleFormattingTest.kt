@@ -42,6 +42,7 @@ import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleCountryCode
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.currentLocale
+import platform.Foundation.localeIdentifier
 
 @OptIn(ExperimentalForeignApi::class)
 class IosLocaleFormattingTest {

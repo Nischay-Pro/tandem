@@ -7,6 +7,7 @@ import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleCountryCode
 import platform.Foundation.NSUserDefaults
 import platform.Foundation.currentLocale
+import platform.Foundation.localeIdentifier
 import platform.Foundation.preferredLanguages
 
 internal const val APP_LANGUAGE_LOCALE_KEY = "app.tandemforactual.selectedLanguage"
