@@ -103,6 +103,14 @@ private suspend fun showScriptedScreen(
             navigation.selectTab(AppRoute.REPORTS)
         }
 
+        "home" -> {
+            navigation.selectTab(AppRoute.HOME)
+        }
+
+        "add" -> {
+            navigation.newTransaction(null)
+        }
+
         "category" -> {
             ctx.mobileSession.categoryRecords.firstOrNull { it.recordName() == select }?.let {
                 state.selectedCategoryId = it.recordId
@@ -110,182 +118,99 @@ private suspend fun showScriptedScreen(
             }
         }
 
-        "add" -> {
-            navigation.newTransaction(null)
-        }
-
-        "home" -> {
-            navigation.selectTab(AppRoute.HOME)
-        }
-
-        "home-layout" -> {
-            navigation.open(AppRoute.HOME_LAYOUT)
-        }
-
-        "rules" -> {
-            navigation.open(AppRoute.BUDGET_RULES)
-        }
-
-        "schedules" -> {
-            navigation.open(AppRoute.SCHEDULES)
-        }
-
-        "payees" -> {
-            navigation.open(AppRoute.MANAGE_PAYEES)
-        }
-
-        "spending-trends" -> {
-            navigation.open(AppRoute.SPENDING_TRENDS)
-        }
-
-        "spending-forecast" -> {
-            navigation.open(AppRoute.SPENDING_FORECAST)
-        }
-
-        "monthly-review" -> {
-            navigation.open(AppRoute.MONTHLY_REVIEW)
-        }
-
-        "custom-reports" -> {
-            navigation.open(AppRoute.CUSTOM_REPORTS)
-        }
-
-        "dashboards" -> {
-            navigation.open(AppRoute.DASHBOARDS)
-        }
-
-        "subscriptions" -> {
-            navigation.open(AppRoute.SUBSCRIPTIONS)
-        }
-
-        "bill-calendar" -> {
-            navigation.open(AppRoute.BILL_CALENDAR)
-        }
-
-        "cash-flow" -> {
-            navigation.open(AppRoute.CASH_FLOW)
-        }
-
-        "budget-checkup" -> {
-            navigation.open(AppRoute.DATA_HEALTH)
-        }
-
-        "what-if" -> {
-            navigation.open(AppRoute.WHAT_IF)
-        }
-
-        "extra-money" -> {
-            navigation.open(AppRoute.EXTRA_MONEY)
-        }
-
-        "goal-timeline" -> {
-            navigation.open(AppRoute.GOAL_TIMELINE)
-        }
-
-        "debt-payoff" -> {
-            navigation.open(AppRoute.DEBT_PAYOFF)
-        }
-
-        "retirement" -> {
-            navigation.open(AppRoute.RETIREMENT)
-        }
-
-        "reimbursements" -> {
-            navigation.open(AppRoute.REIMBURSEMENTS)
-        }
-
-        "shared-bills" -> {
-            navigation.open(AppRoute.SHARED_BILLS)
-        }
-
-        "residence" -> {
-            navigation.open(AppRoute.RESIDENCE)
-        }
-
-        "change-history" -> {
-            navigation.open(AppRoute.CHANGE_HISTORY)
-        }
-
-        "household" -> {
-            navigation.open(AppRoute.HOUSEHOLD)
-        }
-
-        "currencies" -> {
-            navigation.open(AppRoute.EXCHANGE_RATES)
-        }
-
-        "automation" -> {
-            navigation.open(AppRoute.AUTOMATION)
-        }
-
-        "bank-connections" -> {
-            navigation.open(AppRoute.BANK_CONNECTIONS)
-        }
-
-        "security" -> {
-            navigation.open(AppRoute.SECURITY_PRIVACY)
-        }
-
-        "export" -> {
-            navigation.open(AppRoute.EXPORT)
-        }
-
-        "appearance" -> {
-            navigation.open(AppRoute.APPEARANCE)
+        else -> {
+            SCRIPTED_OPEN_ROUTES[screenshotScript.screen]?.let(navigation::open)
         }
     }
 }
+
+private val SCRIPTED_OPEN_ROUTES: Map<String, AppRoute> =
+    mapOf(
+        "home-layout" to AppRoute.HOME_LAYOUT,
+        "rules" to AppRoute.BUDGET_RULES,
+        "schedules" to AppRoute.SCHEDULES,
+        "payees" to AppRoute.MANAGE_PAYEES,
+        "spending-trends" to AppRoute.SPENDING_TRENDS,
+        "spending-forecast" to AppRoute.SPENDING_FORECAST,
+        "monthly-review" to AppRoute.MONTHLY_REVIEW,
+        "custom-reports" to AppRoute.CUSTOM_REPORTS,
+        "dashboards" to AppRoute.DASHBOARDS,
+        "subscriptions" to AppRoute.SUBSCRIPTIONS,
+        "bill-calendar" to AppRoute.BILL_CALENDAR,
+        "cash-flow" to AppRoute.CASH_FLOW,
+        "budget-checkup" to AppRoute.DATA_HEALTH,
+        "what-if" to AppRoute.WHAT_IF,
+        "extra-money" to AppRoute.EXTRA_MONEY,
+        "goal-timeline" to AppRoute.GOAL_TIMELINE,
+        "debt-payoff" to AppRoute.DEBT_PAYOFF,
+        "retirement" to AppRoute.RETIREMENT,
+        "reimbursements" to AppRoute.REIMBURSEMENTS,
+        "shared-bills" to AppRoute.SHARED_BILLS,
+        "residence" to AppRoute.RESIDENCE,
+        "change-history" to AppRoute.CHANGE_HISTORY,
+        "household" to AppRoute.HOUSEHOLD,
+        "currencies" to AppRoute.EXCHANGE_RATES,
+        "automation" to AppRoute.AUTOMATION,
+        "bank-connections" to AppRoute.BANK_CONNECTIONS,
+        "security" to AppRoute.SECURITY_PRIVACY,
+        "export" to AppRoute.EXPORT,
+        "appearance" to AppRoute.APPEARANCE,
+    )
 
 private suspend fun seedDemoPlanningForScreenshots(
     ctx: ShellContext,
     budgetId: String,
 ) {
+    seedDemoGoalsAndDebts(ctx, budgetId)
+    seedDemoRetirementAndBills(ctx, budgetId)
+    seedDemoReimbursementsAndResidence(ctx, budgetId)
+    seedDemoDevicesAndReports(ctx, budgetId)
+}
+
+private suspend fun seedDemoGoalsAndDebts(
+    ctx: ShellContext,
+    budgetId: String,
+) {
     val planning = ctx.mobileSession.planning
     val accounts = ctx.shell.liveAccounts
-    val categories = ctx.mobileSession.categoryRecords
     val savingsAccount = accounts.firstOrNull { it.name.contains("savings", ignoreCase = true) }
     val brokerageAccount = accounts.firstOrNull { it.name.contains("brokerage", ignoreCase = true) }
     val cardAccount = accounts.firstOrNull { it.name.contains("card", ignoreCase = true) && (it.balanceMinor ?: 0L) < 0L }
     val loanAccount = accounts.firstOrNull { it.name.contains("loan", ignoreCase = true) && (it.balanceMinor ?: 0L) < 0L }
-    val travelCategory = categories.firstOrNull { it.recordName()?.contains("travel", ignoreCase = true) == true }
+    val travelCategory = ctx.mobileSession.categoryRecords.firstOrNull { it.recordName()?.contains("travel", ignoreCase = true) == true }
 
     if (planning.savingsGoals.isEmpty()) {
-        planning.saveSavingsGoal(
-            budgetId,
-            SavingsGoal(
-                id = "demo-goal-emergency",
-                name = "Emergency fund",
-                targetMinor = 1_500_000L,
-                currency = "USD",
-                targetDate = "2027-06-01",
-                accountId = savingsAccount?.id,
-                shared = true,
-            ),
-        )
-        planning.saveSavingsGoal(
-            budgetId,
-            SavingsGoal(
-                id = "demo-goal-japan",
-                name = "Autumn trip to Japan",
-                targetMinor = 450_000L,
-                currency = "USD",
-                targetDate = "2027-10-15",
-                categoryId = travelCategory?.recordId,
-                shared = true,
-            ),
-        )
-        planning.saveSavingsGoal(
-            budgetId,
-            SavingsGoal(
-                id = "demo-goal-home",
-                name = "Home down payment",
-                targetMinor = 6_000_000L,
-                currency = "USD",
-                targetDate = "2029-05-01",
-                accountId = brokerageAccount?.id,
-                shared = false,
-            ),
-        )
+        val goals =
+            listOf(
+                SavingsGoal(
+                    "demo-goal-emergency",
+                    "Emergency fund",
+                    1_500_000L,
+                    "USD",
+                    "2027-06-01",
+                    accountId = savingsAccount?.id,
+                    shared = true,
+                ),
+                SavingsGoal(
+                    "demo-goal-japan",
+                    "Autumn trip to Japan",
+                    450_000L,
+                    "USD",
+                    "2027-10-15",
+                    categoryId = travelCategory?.recordId,
+                    shared = true,
+                ),
+                SavingsGoal(
+                    "demo-goal-home",
+                    "Home down payment",
+                    6_000_000L,
+                    "USD",
+                    "2029-05-01",
+                    accountId = brokerageAccount?.id,
+                    shared = false,
+                ),
+            )
+        goals.forEach { planning.saveSavingsGoal(budgetId, it) }
     }
 
     if (planning.debtTerms.isEmpty()) {
@@ -293,11 +218,11 @@ private suspend fun seedDemoPlanningForScreenshots(
             planning.saveDebtTerms(
                 budgetId,
                 DebtTerms(
-                    id = "demo-debt-card",
-                    accountId = it.id,
-                    aprBasisPoints = 2_199,
-                    minimumPaymentMinor = 4_500L,
-                    dueDay = 18,
+                    "demo-debt-card",
+                    it.id,
+                    2_199,
+                    4_500L,
+                    18,
                     kind = DebtKind.CARD,
                     paysInFull = false,
                     shared = true,
@@ -308,19 +233,20 @@ private suspend fun seedDemoPlanningForScreenshots(
         loanAccount?.let {
             planning.saveDebtTerms(
                 budgetId,
-                DebtTerms(
-                    id = "demo-debt-loan",
-                    accountId = it.id,
-                    aprBasisPoints = 590,
-                    minimumPaymentMinor = 34_000L,
-                    dueDay = 5,
-                    kind = DebtKind.LOAN,
-                    paysInFull = false,
-                    shared = true,
-                ),
+                DebtTerms("demo-debt-loan", it.id, 590, 34_000L, 5, kind = DebtKind.LOAN, paysInFull = false, shared = true),
             )
         }
     }
+}
+
+private suspend fun seedDemoRetirementAndBills(
+    ctx: ShellContext,
+    budgetId: String,
+) {
+    val planning = ctx.mobileSession.planning
+    val accounts = ctx.shell.liveAccounts
+    val savingsAccount = accounts.firstOrNull { it.name.contains("savings", ignoreCase = true) }
+    val brokerageAccount = accounts.firstOrNull { it.name.contains("brokerage", ignoreCase = true) }
 
     if (planning.retirementProfiles.isEmpty()) {
         planning.saveRetirementSetup(
@@ -336,111 +262,71 @@ private suspend fun seedDemoPlanningForScreenshots(
                         contributionBasisPoints = 1_000,
                         match = EmployerMatch.simple(rateBasisPoints = 5_000, upToBasisPoints = 600),
                     ),
-                    RetirementProfile(
-                        planId = "us-ira",
-                        accountId = brokerageAccount?.id,
-                        birthYear = 1991,
-                    ),
-                    RetirementProfile(
-                        planId = "us-hsa",
-                        accountId = savingsAccount?.id,
-                        birthYear = 1991,
-                        family = true,
-                    ),
+                    RetirementProfile(planId = "us-ira", accountId = brokerageAccount?.id, birthYear = 1991),
+                    RetirementProfile(planId = "us-hsa", accountId = savingsAccount?.id, birthYear = 1991, family = true),
                 ),
         )
     }
 
     if (planning.sharedBills.isEmpty()) {
-        planning.saveSharedBill(
-            budgetId,
-            SharedBill(
-                id = "demo-shared-phone",
-                name = "Family phone plan",
-                tag = SharedBill.tagFor("Family phone plan"),
-                dueDay = 24,
-                startMonth = "2026-01",
-                members =
-                    listOf(
-                        SharedBillMember(name = "Alex", tag = "alex", shareMinor = 4_500L),
-                        SharedBillMember(name = "Jordan", tag = "jordan", shareMinor = 4_500L),
-                    ),
-            ),
-        )
-        planning.saveSharedBill(
-            budgetId,
-            SharedBill(
-                id = "demo-shared-internet",
-                name = "Home fiber internet",
-                tag = SharedBill.tagFor("Home fiber internet"),
-                dueDay = 12,
-                startMonth = "2026-01",
-                members =
-                    listOf(
-                        SharedBillMember(name = "Alex", tag = "alex", shareMinor = 3_500L),
-                    ),
-            ),
-        )
+        val bills =
+            listOf(
+                SharedBill(
+                    id = "demo-shared-phone",
+                    name = "Family phone plan",
+                    tag = SharedBill.tagFor("Family phone plan"),
+                    dueDay = 24,
+                    startMonth = "2026-01",
+                    members =
+                        listOf(
+                            SharedBillMember(name = "Alex", tag = "alex", shareMinor = 4_500L),
+                            SharedBillMember(name = "Jordan", tag = "jordan", shareMinor = 4_500L),
+                        ),
+                ),
+                SharedBill(
+                    id = "demo-shared-internet",
+                    name = "Home fiber internet",
+                    tag = SharedBill.tagFor("Home fiber internet"),
+                    dueDay = 12,
+                    startMonth = "2026-01",
+                    members = listOf(SharedBillMember(name = "Alex", tag = "alex", shareMinor = 3_500L)),
+                ),
+            )
+        bills.forEach { planning.saveSharedBill(budgetId, it) }
     }
+}
 
+private suspend fun seedDemoReimbursementsAndResidence(
+    ctx: ShellContext,
+    budgetId: String,
+) {
+    val planning = ctx.mobileSession.planning
     if (planning.reimbursements.isEmpty()) {
-        planning.saveReimbursement(
-            budgetId,
-            Reimbursement(
-                transactionId = "demo-reimb-lunch",
-                amountMinor = 14_500L,
-                from = "Employer",
-                description = "Client team lunch",
-                date = "2026-11-18",
-                claimBy = "2026-12-10",
-            ),
-        )
-        planning.saveReimbursement(
-            budgetId,
-            Reimbursement(
-                transactionId = "demo-reimb-dental",
-                amountMinor = 22_000L,
-                from = "Health FSA",
-                description = "Dental checkup",
-                date = "2026-11-12",
-                claimBy = "2026-12-15",
-            ),
-        )
-        planning.saveReimbursement(
-            budgetId,
-            Reimbursement(
-                transactionId = "demo-reimb-tickets",
-                amountMinor = 9_600L,
-                from = "Jordan",
-                description = "Concert tickets",
-                date = "2026-11-04",
-                receivedOn = "2026-11-08",
-            ),
-        )
+        val items =
+            listOf(
+                Reimbursement("demo-reimb-lunch", 14_500L, "Employer", "Client team lunch", "2026-11-18", claimBy = "2026-12-10"),
+                Reimbursement("demo-reimb-dental", 22_000L, "Health FSA", "Dental checkup", "2026-11-12", claimBy = "2026-12-15"),
+                Reimbursement("demo-reimb-tickets", 9_600L, "Jordan", "Concert tickets", "2026-11-04", receivedOn = "2026-11-08"),
+            )
+        items.forEach { planning.saveReimbursement(budgetId, it) }
     }
 
     if (planning.jurisdictionPeriods.isEmpty()) {
         planning.saveJurisdictionPeriods(
             budgetId,
             listOf(
-                JurisdictionPeriod(
-                    id = "demo-period-ca",
-                    kind = PeriodKind.RESIDENCE,
-                    region = Region.CA,
-                    from = "2019-09",
-                    through = "2023-05",
-                ),
-                JurisdictionPeriod(
-                    id = "demo-period-us",
-                    kind = PeriodKind.RESIDENCE,
-                    region = Region.US,
-                    from = "2023-06",
-                    through = null,
-                ),
+                JurisdictionPeriod("demo-period-ca", PeriodKind.RESIDENCE, Region.CA, from = "2019-09", through = "2023-05"),
+                JurisdictionPeriod("demo-period-us", PeriodKind.RESIDENCE, Region.US, from = "2023-06", through = null),
             ),
         )
     }
+}
 
+private suspend fun seedDemoDevicesAndReports(
+    ctx: ShellContext,
+    budgetId: String,
+) {
+    val planning = ctx.mobileSession.planning
     if (planning.deviceNames.isEmpty()) {
         val currentNode =
             ctx.mobileSession.insights
@@ -451,36 +337,25 @@ private suspend fun seedDemoPlanningForScreenshots(
     }
 
     if (planning.customReports.isEmpty()) {
-        planning.saveCustomReport(
-            budgetId,
-            CustomReport(
-                id = "demo-report-food",
-                name = "Groceries & dining (3 months)",
-                range = ReportRange.LAST_3_MONTHS,
-                grouping = ReportGrouping.CATEGORY,
-                flow = ReportFlow.SPENDING,
-            ),
-        )
-        planning.saveCustomReport(
-            budgetId,
-            CustomReport(
-                id = "demo-report-cash",
-                name = "Net cash flow (YTD)",
-                range = ReportRange.YEAR_TO_DATE,
-                grouping = ReportGrouping.ACCOUNT,
-                flow = ReportFlow.NET,
-            ),
-        )
-        planning.saveCustomReport(
-            budgetId,
-            CustomReport(
-                id = "demo-report-payees",
-                name = "Top payees (12 months)",
-                range = ReportRange.LAST_12_MONTHS,
-                grouping = ReportGrouping.PAYEE,
-                flow = ReportFlow.SPENDING,
-            ),
-        )
+        val reports =
+            listOf(
+                CustomReport(
+                    "demo-report-food",
+                    "Groceries & dining (3 months)",
+                    ReportRange.LAST_3_MONTHS,
+                    ReportGrouping.CATEGORY,
+                    ReportFlow.SPENDING,
+                ),
+                CustomReport("demo-report-cash", "Net cash flow (YTD)", ReportRange.YEAR_TO_DATE, ReportGrouping.ACCOUNT, ReportFlow.NET),
+                CustomReport(
+                    "demo-report-payees",
+                    "Top payees (12 months)",
+                    ReportRange.LAST_12_MONTHS,
+                    ReportGrouping.PAYEE,
+                    ReportFlow.SPENDING,
+                ),
+            )
+        reports.forEach { planning.saveCustomReport(budgetId, it) }
     }
 }
 
