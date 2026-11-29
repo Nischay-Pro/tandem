@@ -6,6 +6,8 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
 import kotlinx.io.IOException
 
@@ -42,13 +44,74 @@ class TrustedCertificatesTest {
                     TrustedCertificates.refused(home)
                     throw error
                 }
-            assertEquals("certificate_untrusted", assertFailsWith<TandemApiException> { callActual(failing(IOException("tls"))) }.errorCode)
+            assertEquals(
+                "certificate_untrusted",
+                assertFailsWith<TandemApiException> { callActual(home.host, failing(IOException("tls"))) }.errorCode,
+            )
             assertEquals(home, TrustedCertificates.lastRefused)
             assertEquals(
                 "certificate_untrusted",
-                assertFailsWith<TandemApiException> { callActual(failing(IllegalStateException())) }.errorCode,
+                assertFailsWith<TandemApiException> { callActual(home.host, failing(IllegalStateException())) }.errorCode,
             )
-            assertEquals("address_unreachable", assertFailsWith<TandemApiException> { callActual { throw IOException("down") } }.errorCode)
-            assertEquals("unexpected_error", assertFailsWith<TandemApiException> { callActual { throw IllegalStateException() } }.errorCode)
+            assertEquals(
+                "address_unreachable",
+                assertFailsWith<TandemApiException> { callActual(home.host) { throw IOException("down") } }.errorCode,
+            )
+            assertEquals(
+                "unexpected_error",
+                assertFailsWith<TandemApiException> { callActual(home.host) { throw IllegalStateException() } }.errorCode,
+            )
+            assertEquals(
+                "address_unreachable",
+                assertFailsWith<TandemApiException> { callActual { throw IOException("down") } }.errorCode,
+            )
+            assertEquals(
+                "unexpected_error",
+                assertFailsWith<TandemApiException> { callActual { throw IllegalStateException() } }.errorCode,
+            )
+        }
+
+    @Test
+    fun aConcurrentCertificateRefusalForAnotherHostDoesNotChangeTheCallError(): Unit =
+        runBlocking {
+            val started = CompletableDeferred<Unit>()
+            val continueCall = CompletableDeferred<Unit>()
+            val call =
+                async {
+                    assertFailsWith<TandemApiException> {
+                        callActual(home.host) {
+                            started.complete(Unit)
+                            continueCall.await()
+                            throw IOException("unrelated network failure")
+                        }
+                    }
+                }
+
+            started.await()
+            TrustedCertificates.refused(PresentedCertificate("another.home", "CC:DD"))
+            continueCall.complete(Unit)
+
+            assertEquals("address_unreachable", call.await().errorCode)
+        }
+
+    @Test
+    fun aClientWithoutAServerUrlKeepsAnUnrelatedFailureAsUnreachable(): Unit =
+        runBlocking {
+            val client = TandemApiClient()
+            try {
+                val error =
+                    assertFailsWith<TandemApiException> {
+                        client.call { throw IOException("down") }
+                    }
+                assertEquals("address_unreachable", error.errorCode)
+
+                val invalidUrlError =
+                    assertFailsWith<TandemApiException> {
+                        client.call("http://budget.example") { throw IOException("down") }
+                    }
+                assertEquals("address_unreachable", invalidUrlError.errorCode)
+            } finally {
+                client.close()
+            }
         }
 }

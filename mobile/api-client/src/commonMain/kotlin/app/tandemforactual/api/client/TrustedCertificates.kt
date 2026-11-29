@@ -18,13 +18,10 @@ object TrustedCertificates {
     const val PREFERENCE_KEY = "trustedCertificates"
 
     private var byHost: Map<String, Set<String>> = emptyMap()
+    private var refusalsByHost: Map<String, Int> = emptyMap()
 
     /** The last certificate refused, so sign-in can offer to trust it. */
     var lastRefused: PresentedCertificate? = null
-        private set
-
-    /** How many certificates have been refused, so a failed call can tell whether its own handshake was the cause. */
-    var refusals: Int = 0
         private set
 
     fun trusts(
@@ -43,8 +40,12 @@ object TrustedCertificates {
 
     internal fun refused(certificate: PresentedCertificate) {
         lastRefused = certificate
-        refusals += 1
+        val host = certificate.host.lowercase()
+        refusalsByHost = refusalsByHost + (host to (refusalsByHost[host] ?: 0) + 1)
     }
+
+    /** How many certificate refusals have occurred for [host], used to classify that host's failed request. */
+    internal fun refusalsFor(host: String): Int = refusalsByHost[host.lowercase()] ?: 0
 
     /** One `host=fingerprint` line per trusted certificate, the form settings keep them in. */
     fun encode(): String =
