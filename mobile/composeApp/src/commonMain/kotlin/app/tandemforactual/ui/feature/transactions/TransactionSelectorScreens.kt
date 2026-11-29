@@ -45,6 +45,15 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import kotlinx.coroutines.flow.first
 
+/** Filters picker choices without treating accidental outer spaces as part of a name. */
+internal fun filterSelectorItems(
+    values: List<SelectorItem>,
+    query: String,
+): List<SelectorItem> {
+    val needle = query.trim()
+    return if (needle.isEmpty()) values else values.filter { it.label.contains(needle, ignoreCase = true) }
+}
+
 @Composable
 @OptIn(ExperimentalFoundationApi::class)
 internal fun SelectorScreen(
@@ -61,7 +70,7 @@ internal fun SelectorScreen(
     var query by remember { mutableStateOf("") }
     val filteredContent =
         remember(values, groups, query) {
-            val filtered = values.filter { it.label.contains(query, ignoreCase = true) }
+            val filtered = filterSelectorItems(values, query)
             val filteredIds = filtered.mapTo(mutableSetOf(), SelectorItem::id)
             val groupedItems =
                 groups.mapNotNull { group ->
@@ -171,7 +180,7 @@ internal fun TransactionAccountPickerDialog(
         } else {
             listOf("Checking", "Savings", "Credit card", "Cash").map { SelectorItem(it, it) }
         }
-    val filtered = values.filter { it.label.contains(query, ignoreCase = true) }
+    val filtered = filterSelectorItems(values, query)
     TandemChoiceDialog(visible, onDismiss) {
         SheetCard(
             scrollBody = false,
