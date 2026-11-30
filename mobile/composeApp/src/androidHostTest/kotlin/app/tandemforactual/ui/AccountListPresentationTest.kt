@@ -127,7 +127,9 @@ class AccountListPresentationTest {
         }
 
         composeTestRule.onNodeWithContentDescription("Edit Checking").assertExists().performClick()
-        composeTestRule.onNodeWithContentDescription("Drag to reorder Checking").assertExists()
+        composeTestRule
+            .onNodeWithContentDescription("Reorder Checking. Use the up or down arrow key, or drag to move it.")
+            .assertExists()
         composeTestRule.onNodeWithContentDescription("Balance, \$10.00").assertDoesNotExist()
         assertTrue(edited)
     }
