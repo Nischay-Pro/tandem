@@ -3,11 +3,7 @@
 package app.tandemforactual.ui.feature.rules
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
-import androidx.compose.material.DropdownMenu
-import androidx.compose.material.DropdownMenuItem
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.store.PayeeDuplicateGroup
 import app.tandemforactual.data.store.PayeeUsage
+import app.tandemforactual.ui.core.ui.ChoiceSearchDialog
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -27,8 +24,6 @@ import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Merge
@@ -119,19 +114,15 @@ private fun PayeeChoice(
 ) {
     if (candidates.isEmpty()) return
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        ListRow(label, trailing = selected, leading = RowLeading.Icon(icon), onClick = { expanded = true })
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            candidates.forEach { candidate ->
-                DropdownMenuItem(onClick = {
-                    onSelect(candidate.id)
-                    expanded = false
-                }) {
-                    Text(candidate.name, color = tandemPalette.text, fontSize = TandemTypography.compactBody)
-                }
-            }
-        }
-    }
+    ListRow(label, trailing = selected, leading = RowLeading.Icon(icon), onClick = { expanded = true })
+    ChoiceSearchDialog(
+        expanded,
+        label,
+        "Find a payee",
+        candidates.map { it.id to it.name },
+        selected.ifBlank { null },
+        onSelect,
+    ) { expanded = false }
 }
 
 private fun transactionCount(count: Int): String = if (count == 1) "1 transaction" else "$count transactions"
