@@ -188,8 +188,14 @@ class ActualServerClientTest {
                     assertFailsWith<ActualServerException> { client.startOpenId("https://app.example") }.reason,
                 )
                 client.token = "session"
-                reply = """{"status":"error","reason":"file-has-reset"}"""
+                reply = """{"status":"error","reason":"unauthorized"}"""
+                status = HttpStatusCode.Unauthorized
                 assertFalse(client.validate())
+                status = HttpStatusCode.OK
+                assertFalse(client.validate())
+                reply = """{"status":"error","reason":"file-has-reset"}"""
+                status = HttpStatusCode.Conflict
+                assertEquals("file-has-reset", assertFailsWith<ActualServerException> { client.validate() }.reason)
                 assertEquals("file-has-reset", assertFailsWith<ActualServerException> { client.listFiles() }.reason)
                 reply = """{"data":[{}]}"""
                 assertEquals("invalid-response", assertFailsWith<ActualServerException> { client.listFiles() }.reason)
@@ -203,6 +209,14 @@ class ActualServerClientTest {
                     assertFailsWith<ActualServerException> { client.sync(SyncRequest(emptyList(), "f", "g", "", "")) }.reason,
                 )
                 reply = "{}"
+                status = HttpStatusCode.ServiceUnavailable
+                reply = """{"status":"error","reason":"unauthorized"}"""
+                val validationError =
+                    assertFailsWith<TandemApiException> {
+                        callActual("budget.example") { client.validate() }
+                    }
+                assertEquals("server_unavailable", validationError.errorCode)
+                assertEquals(503, validationError.httpStatus)
                 for ((code, reason) in listOf(
                     HttpStatusCode.Forbidden to "unauthorized",
                     HttpStatusCode.NotFound to "not-found",
