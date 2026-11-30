@@ -10,6 +10,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.ui.core.automation.AutomationAccess
+import app.tandemforactual.ui.core.automation.AutomationBudgets
 import app.tandemforactual.ui.core.automation.WalletCards
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
@@ -200,6 +201,9 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
 
     /** Wallet cards linked to accounts for the tap-to-pay automation, as [WalletCards] stores them. */
     var walletCardAccounts by mutableStateOf("")
+
+    /** The budgets the app last listed, so Shortcuts can offer them; see [AutomationBudgets]. */
+    var automationBudgets by mutableStateOf("")
     var collapsedBudgetSections by mutableStateOf("")
     var pinnedCategoryIds by mutableStateOf("")
     var menuPins by mutableStateOf(MENU_PINS_UNSET)
@@ -342,6 +346,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
             AutomationAccess.READS to automationReadsEnabled.toString(),
             AutomationAccess.REVIEW to automationReviewFirst.toString(),
             WalletCards.PREFERENCE to walletCardAccounts,
+            AutomationBudgets.PREFERENCE to automationBudgets,
             "collapsedBudgetSections" to collapsedBudgetSections,
             "pinnedCategoryIds" to pinnedCategoryIds,
             "menuPins" to menuPins,
@@ -472,6 +477,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         automationReadsEnabled = saved[AutomationAccess.READS]?.toBooleanStrictOrNull() ?: automationReadsEnabled
         automationReviewFirst = saved[AutomationAccess.REVIEW]?.toBooleanStrictOrNull() ?: automationReviewFirst
         walletCardAccounts = saved[WalletCards.PREFERENCE] ?: walletCardAccounts
+        automationBudgets = saved[AutomationBudgets.PREFERENCE] ?: automationBudgets
     }
 
     /** The phone notification choices as background sync reads them. */

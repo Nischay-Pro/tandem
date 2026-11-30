@@ -50,10 +50,14 @@ data class AutomationTarget(
     val encrypted: Boolean,
 )
 
-/** The selected budget, once the user's Automation settings allow [kind]; otherwise the reason it can't run. */
+/**
+ * The selected budget, or [budgetId] when the caller chose one of the budgets this device knows, once the user's
+ * Automation settings allow [kind]; otherwise the reason it can't run.
+ */
 fun automationTarget(
     preferences: Map<String, String>,
     kind: AutomationKind,
+    budgetId: String? = null,
 ): AutomationTarget {
     when (kind) {
         AutomationKind.WRITE -> {
@@ -74,9 +78,10 @@ fun automationTarget(
             }
         }
     }
-    val budgetId =
+    val selected =
         preferences["selectedBudgetId"]?.takeIf(String::isNotBlank)
             ?: throw AutomationException(AutomationErrorCode.NO_BUDGET, "No budget is open. Open a budget in Tandem first.")
+    val chosen = automationInput(budgetId)?.takeIf { it != selected }?.let { AutomationBudgets.find(preferences, it) }
     if (kind == AutomationKind.WRITE && preferences["readOnlyMode"] == "true") {
         throw AutomationException(
             AutomationErrorCode.READ_ONLY,
@@ -84,21 +89,30 @@ fun automationTarget(
         )
     }
     if (kind == AutomationKind.READ) requireAmountsVisible(preferences)
-    return AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true")
+    return chosen?.let { AutomationTarget(it.id, it.encrypted) }
+        ?: AutomationTarget(selected, preferences["selectedBudgetEncrypted"] == "true")
 }
 
 /**
- * The budget whose account and category names may be offered: only once either opt-in is on, and for an encrypted
- * budget only when [encryptedReadable], because the person let automation read it while it's locked.
+ * The budget whose account and category names may be offered, the open one unless [budgetId] names another known
+ * budget: only once either opt-in is on, and for an encrypted budget only when [encryptedReadable], because the person
+ * let automation read it while it's locked.
  */
 fun automationNamesTarget(
     preferences: Map<String, String>,
     encryptedReadable: Boolean = false,
+    budgetId: String? = null,
 ): AutomationTarget? {
     if (!AutomationAccess.writesAllowed(preferences) && !AutomationAccess.readsAllowed(preferences)) return null
-    val budgetId = preferences["selectedBudgetId"]?.takeIf(String::isNotBlank) ?: return null
-    val encrypted = preferences["selectedBudgetEncrypted"] == "true"
-    return AutomationTarget(budgetId, encrypted).takeUnless { encrypted && !encryptedReadable }
+    val selected = preferences["selectedBudgetId"]?.takeIf(String::isNotBlank)
+    val chosen =
+        budgetId
+            ?.takeIf { it.isNotBlank() && it != selected }
+            ?.let { id -> AutomationBudgets.decode(preferences).firstOrNull { it.id == id } }
+    val target =
+        chosen?.let { AutomationTarget(it.id, it.encrypted) }
+            ?: AutomationTarget(selected ?: return null, preferences["selectedBudgetEncrypted"] == "true")
+    return target.takeUnless { it.encrypted && !encryptedReadable }
 }
 
 /** Reads stay closed whenever the home-screen widget would hide amounts too. */

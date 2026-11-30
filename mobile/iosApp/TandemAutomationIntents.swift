@@ -39,6 +39,9 @@ struct LogTransactionIntent: AppIntent {
     @Parameter(title: "External ID", description: "Repeats with the same ID within 30 days add nothing.")
     var externalId: String?
 
+    @Parameter(title: "Budget", description: "Leave empty for the budget open in Tandem.")
+    var budget: BudgetEntity?
+
     static var parameterSummary: some ParameterSummary {
         Summary("Log \(\.$direction) of \(\.$amount) in \(\.$account)") {
             \.$payee
@@ -47,6 +50,7 @@ struct LogTransactionIntent: AppIntent {
             \.$notes
             \.$cleared
             \.$externalId
+            \.$budget
         }
     }
 
@@ -62,7 +66,8 @@ struct LogTransactionIntent: AppIntent {
             date: date.map(AutomationDateText.make),
             notes: notes,
             cleared: cleared,
-            externalId: externalId
+            externalId: externalId,
+            budget: budget?.id
         )
         if added.repeated {
             return .result(value: added.transactionId, dialog: "Already added, so nothing new was added.")
@@ -157,11 +162,15 @@ struct TransferMoneyIntent: AppIntent {
     @Parameter(title: "External ID", description: "Repeats with the same ID within 30 days add nothing.")
     var externalId: String?
 
+    @Parameter(title: "Budget", description: "Leave empty for the budget open in Tandem.")
+    var budget: BudgetEntity?
+
     static var parameterSummary: some ParameterSummary {
         Summary("Transfer \(\.$amount) from \(\.$fromAccount) to \(\.$toAccount)") {
             \.$date
             \.$notes
             \.$externalId
+            \.$budget
         }
     }
 
@@ -175,7 +184,8 @@ struct TransferMoneyIntent: AppIntent {
             toAccount: toAccount.id,
             date: date.map(AutomationDateText.make),
             notes: notes,
-            externalId: externalId
+            externalId: externalId,
+            budget: budget?.id
         )
         if added.repeated {
             return .result(value: added.transactionId, dialog: "Already added, so nothing new was added.")
@@ -199,14 +209,19 @@ struct MarkClearedIntent: AppIntent {
     @Parameter(title: "Transaction ID")
     var transactionId: String
 
+    @Parameter(title: "Budget", description: "Leave empty for the budget open in Tandem.")
+    var budget: BudgetEntity?
+
     static var parameterSummary: some ParameterSummary {
-        Summary("Mark \(\.$transactionId) cleared")
+        Summary("Mark \(\.$transactionId) cleared") {
+            \.$budget
+        }
     }
 
     func perform() async throws -> some IntentResult & ProvidesDialog {
         let id = transactionId.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !id.isEmpty else { throw TandemIntentError(message: "Give it the ID of a transaction.") }
-        let message = try await TandemAutomation.markCleared(transactionId: id)
+        let message = try await TandemAutomation.markCleared(transactionId: id, budget: budget?.id)
         IosBackgroundSyncScheduler.shared.requestAfterAutomation()
         return .result(dialog: "\(message)")
     }
@@ -222,12 +237,17 @@ struct LeftToSpendIntent: AppIntent {
     @Parameter(title: "Category")
     var category: CategoryEntity
 
+    @Parameter(title: "Budget", description: "Leave empty for the budget open in Tandem.")
+    var budget: BudgetEntity?
+
     static var parameterSummary: some ParameterSummary {
-        Summary("Left to spend in \(\.$category)")
+        Summary("Left to spend in \(\.$category)") {
+            \.$budget
+        }
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<Double> & ProvidesDialog & ShowsSnippetView {
-        let left = try await TandemAutomation.leftToSpend(categoryId: category.id, categoryName: category.name)
+        let left = try await TandemAutomation.leftToSpend(categoryId: category.id, categoryName: category.name, budget: budget?.id)
         return .result(
             value: Double(left.value) ?? 0,
             dialog: "\(left.sentence)",
@@ -247,12 +267,17 @@ struct AccountBalanceIntent: AppIntent {
     @Parameter(title: "Account")
     var account: AccountEntity
 
+    @Parameter(title: "Budget", description: "Leave empty for the budget open in Tandem.")
+    var budget: BudgetEntity?
+
     static var parameterSummary: some ParameterSummary {
-        Summary("Balance of \(\.$account)")
+        Summary("Balance of \(\.$account)") {
+            \.$budget
+        }
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<Double> & ProvidesDialog {
-        let balance = try await TandemAutomation.accountBalance(accountId: account.id, accountName: account.name)
+        let balance = try await TandemAutomation.accountBalance(accountId: account.id, accountName: account.name, budget: budget?.id)
         return .result(value: Double(balance.value) ?? 0, dialog: "\(balance.sentence)")
     }
 }
@@ -314,6 +339,32 @@ struct AccountEntity: AppEntity {
     var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
 }
 
+struct BudgetEntity: AppEntity {
+    static let typeDisplayRepresentation: TypeDisplayRepresentation = "Budget"
+    static let defaultQuery = BudgetQuery()
+
+    let id: String
+    let name: String
+
+    var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
+}
+
+/// The budgets Tandem last listed on this device; a typed name is matched when the action runs.
+struct BudgetQuery: EntityStringQuery {
+    func entities(for identifiers: [String]) async throws -> [BudgetEntity] {
+        let known = try await suggestedEntities()
+        return identifiers.map { id in known.first { $0.id == id } ?? BudgetEntity(id: id, name: id) }
+    }
+
+    func entities(matching string: String) async throws -> [BudgetEntity] {
+        NameMatches.make(string, known: try await suggestedEntities(), name: \.name) { BudgetEntity(id: $0, name: $0) }
+    }
+
+    func suggestedEntities() async throws -> [BudgetEntity] {
+        await TandemAutomation.budgets().map { BudgetEntity(id: $0.id, name: $0.name) }
+    }
+}
+
 struct PayeeEntity: AppEntity {
     static let typeDisplayRepresentation: TypeDisplayRepresentation = "Payee"
     static let defaultQuery = PayeeQuery()
@@ -342,9 +393,7 @@ struct AccountQuery: EntityStringQuery {
     }
 
     func entities(matching string: String) async throws -> [AccountEntity] {
-        let known = try await suggestedEntities()
-        if known.isEmpty { return [AccountEntity(id: string, name: string)] }
-        return known.filter { $0.name.localizedCaseInsensitiveContains(string) }
+        NameMatches.make(string, known: try await suggestedEntities(), name: \.name) { AccountEntity(id: $0, name: $0) }
     }
 
     func suggestedEntities() async throws -> [AccountEntity] {
@@ -368,6 +417,17 @@ struct PayeeQuery: EntityStringQuery {
     }
 }
 
+/// The open budget's matches for a typed name, plus the name itself when none is exact, so a name from another budget
+/// chosen with Budget, or from a locked encrypted budget, can still be typed and is matched when the action runs.
+enum NameMatches {
+    static func make<Entity>(_ typed: String, known: [Entity], name: (Entity) -> String, typedEntity: (String) -> Entity) -> [Entity] {
+        let text = typed.trimmingCharacters(in: .whitespacesAndNewlines)
+        let matches = known.filter { name($0).localizedCaseInsensitiveContains(text) }
+        if text.isEmpty || matches.contains(where: { name($0).caseInsensitiveCompare(text) == .orderedSame }) { return matches }
+        return matches + [typedEntity(text)]
+    }
+}
+
 enum PayeeMatches {
     static func make(_ typed: String, known: [PayeeEntity]) -> [PayeeEntity] {
         let name = typed.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -384,9 +444,7 @@ struct CategoryQuery: EntityStringQuery {
     }
 
     func entities(matching string: String) async throws -> [CategoryEntity] {
-        let known = try await suggestedEntities()
-        if known.isEmpty { return [CategoryEntity(id: string, name: string)] }
-        return known.filter { $0.name.localizedCaseInsensitiveContains(string) }
+        NameMatches.make(string, known: try await suggestedEntities(), name: \.name) { CategoryEntity(id: $0, name: $0) }
     }
 
     func suggestedEntities() async throws -> [CategoryEntity] {
@@ -459,7 +517,8 @@ enum TandemAutomation {
         date: String?,
         notes: String?,
         cleared: Bool,
-        externalId: String?
+        externalId: String?,
+        budget: String?
     ) async throws -> IosAutomationAdded {
         try await withCheckedThrowingContinuation { continuation in
             IosAutomation.shared.add(
@@ -470,7 +529,8 @@ enum TandemAutomation {
                 date: date,
                 notes: notes,
                 cleared: cleared,
-                externalId: externalId
+                externalId: externalId,
+                budget: budget
             ) { added, failure in
                 TandemAutomation.resume(continuation, with: added, failure)
             }
@@ -491,7 +551,8 @@ enum TandemAutomation {
         toAccount: String,
         date: String?,
         notes: String?,
-        externalId: String?
+        externalId: String?,
+        budget: String?
     ) async throws -> IosAutomationAdded {
         try await withCheckedThrowingContinuation { continuation in
             IosAutomation.shared.transfer(
@@ -500,32 +561,33 @@ enum TandemAutomation {
                 toAccount: toAccount,
                 date: date,
                 notes: notes,
-                externalId: externalId
+                externalId: externalId,
+                budget: budget
             ) { added, failure in
                 TandemAutomation.resume(continuation, with: added, failure)
             }
         }
     }
 
-    static func markCleared(transactionId: String) async throws -> String {
+    static func markCleared(transactionId: String, budget: String?) async throws -> String {
         try await withCheckedThrowingContinuation { continuation in
-            IosAutomation.shared.markCleared(transactionId: transactionId) { message, failure in
+            IosAutomation.shared.markCleared(transactionId: transactionId, budget: budget) { message, failure in
                 TandemAutomation.resume(continuation, with: message, failure)
             }
         }
     }
 
-    static func accountBalance(accountId: String, accountName: String) async throws -> AutomationAccountBalance {
+    static func accountBalance(accountId: String, accountName: String, budget: String?) async throws -> AutomationAccountBalance {
         try await withCheckedThrowingContinuation { continuation in
-            IosAutomation.shared.accountBalance(accountId: accountId, accountName: accountName) { balance, failure in
+            IosAutomation.shared.accountBalance(accountId: accountId, accountName: accountName, budget: budget) { balance, failure in
                 TandemAutomation.resume(continuation, with: balance, failure)
             }
         }
     }
 
-    static func leftToSpend(categoryId: String, categoryName: String) async throws -> AutomationLeftToSpend {
+    static func leftToSpend(categoryId: String, categoryName: String, budget: String?) async throws -> AutomationLeftToSpend {
         try await withCheckedThrowingContinuation { continuation in
-            IosAutomation.shared.leftToSpend(categoryId: categoryId, categoryName: categoryName) { left, failure in
+            IosAutomation.shared.leftToSpend(categoryId: categoryId, categoryName: categoryName, budget: budget) { left, failure in
                 TandemAutomation.resume(continuation, with: left, failure)
             }
         }
@@ -539,7 +601,13 @@ enum TandemAutomation {
 
     static func records() async -> AutomationRecords {
         await withCheckedContinuation { continuation in
-            IosAutomation.shared.records { continuation.resume(returning: $0) }
+            IosAutomation.shared.records(budget: nil) { continuation.resume(returning: $0) }
+        }
+    }
+
+    static func budgets() async -> [AutomationBudget] {
+        await withCheckedContinuation { continuation in
+            IosAutomation.shared.budgets { continuation.resume(returning: $0) }
         }
     }
 
