@@ -28,7 +28,10 @@ import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.hostWithPortIfSpecified
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.ClosedByteChannelException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -424,7 +427,9 @@ class ActualServerClient(
             try {
                 response.bodyAsText()
             } catch (error: CancellationException) {
-                throw error
+                currentCoroutineContext().ensureActive()
+                if (error !is ClosedByteChannelException || error.cause is CancellationException) throw error
+                ""
             } catch (_: Exception) {
                 ""
             }
