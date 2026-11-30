@@ -298,16 +298,35 @@ private struct UpcomingBillsView: View {
                 Text("Nothing due in the next two weeks.").font(.footnote).foregroundStyle(.secondary)
             } else {
                 ForEach(bills) { bill in
-                    HStack {
-                        Text("\(BillDate.label(bill.date)) · \(bill.name)").font(.subheadline).lineLimit(1)
-                        Spacer(minLength: 8)
-                        Text(bill.amount.map(WidgetAmounts.shown) ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
+                    Link(destination: BillLink.url(bill.id)) {
+                        BillRow(bill: bill)
                     }
                 }
             }
             Spacer(minLength: 0)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct BillRow: View {
+    let bill: WidgetSnapshot.Bill
+
+    var body: some View {
+        HStack {
+            Text("\(BillDate.label(bill.date)) · \(bill.name)").font(.subheadline).lineLimit(1)
+            Spacer(minLength: 8)
+            Text(bill.amount.map(WidgetAmounts.shown) ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
+        }
+        .foregroundStyle(Color.primary)
+    }
+}
+
+/// Opens Upcoming bills in Tandem with this bill ready to post or skip.
+enum BillLink {
+    static func url(_ id: String) -> URL {
+        let encoded = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed.subtracting(CharacterSet(charactersIn: "&=+"))) ?? id
+        return URL(string: "app.tandemforactual://open/bill?id=\(encoded)") ?? WidgetSnapshotStore.addTransactionLink
     }
 }
 

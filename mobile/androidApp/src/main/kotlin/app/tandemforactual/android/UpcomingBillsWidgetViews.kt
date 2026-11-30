@@ -1,6 +1,9 @@
 package app.tandemforactual.android
 
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
 import app.tandemforactual.data.store.DueSchedule
@@ -22,8 +25,9 @@ internal fun upcomingBillsWidgetViews(
     message?.let { views.setTextViewText(R.id.widget_locked, it) }
     if (message == null && summary != null) {
         views.removeAllViews(R.id.widget_rows)
-        summary.bills.take(MAX_BILL_ROWS).forEach { bill ->
+        summary.bills.take(MAX_BILL_ROWS).forEachIndexed { index, bill ->
             val row = RemoteViews(context.packageName, R.layout.widget_category_row)
+            row.setOnClickPendingIntent(R.id.widget_row, openBill(context, bill, BILL_ROW_REQUEST_BASE + index))
             row.setTextViewText(R.id.widget_row_name, billLabel(bill))
             row.setTextViewText(
                 R.id.widget_row_amount,
@@ -51,5 +55,22 @@ internal fun billLabel(bill: DueSchedule): String {
     return "$date · ${bill.name}"
 }
 
+/** Opens Upcoming bills with [bill] ready to post or skip. */
+internal fun openBill(
+    context: Context,
+    bill: DueSchedule,
+    requestCode: Int,
+): PendingIntent =
+    PendingIntent.getActivity(
+        context,
+        requestCode,
+        Intent(Intent.ACTION_VIEW, billLink(bill), context, MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
+    )
+
+internal fun billLink(bill: DueSchedule): Uri = Uri.parse("app.tandemforactual://open/bill?id=${Uri.encode(bill.key)}")
+
 private const val BILLS_REQUEST = 8
+private const val BILL_ROW_REQUEST_BASE = 8_000
 private const val MAX_BILL_ROWS = 5

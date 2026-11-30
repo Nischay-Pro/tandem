@@ -10,15 +10,15 @@ Tandem includes **7 Home Screen widgets** on Android, plus cover-screen variants
 
 ### Android widget catalog
 
-| Widget                       | Sizes & surfaces                                                         | What it shows                                                                                |
-| ---------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| **Budget**                   | Small, Medium, Large + **Samsung Cover** (`Budget for the cover screen`) | Ready to assign (or Saved in Tracking mode), spent this month, and a quick-add button.       |
-| **Left to spend** (Category) | Resizable + **Samsung Cover** (`Left to spend for the cover screen`)     | Remaining balance this month for the categories you pick, highlighting overspent categories. |
-| **Net worth**                | Resizable                                                                | Total net worth across your open accounts, along with Assets and Debts totals.               |
-| **Upcoming bills**           | Resizable                                                                | Scheduled bills due in the next two weeks, ordered soonest first.                            |
-| **Monthly spending**         | Resizable                                                                | This month’s total spending compared against last month, plus your top spending categories.  |
-| **Account balances**         | Resizable                                                                | Current balances of the specific accounts you choose during widget setup.                    |
-| **Quick add**                | Compact button                                                           | One-tap shortcut to start a new transaction directly in a chosen account.                    |
+| Widget                       | Sizes & surfaces                                                         | What it shows                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| **Budget**                   | Small, Medium, Large + **Samsung Cover** (`Budget for the cover screen`) | Ready to assign (or Saved in Tracking mode), spent this month, and a quick-add button.                                    |
+| **Left to spend** (Category) | Resizable + **Samsung Cover** (`Left to spend for the cover screen`)     | Remaining balance this month for the categories you pick, highlighting overspent categories.                              |
+| **Net worth**                | Resizable                                                                | Total net worth across your open accounts, along with Assets and Debts totals.                                            |
+| **Upcoming bills**           | Resizable                                                                | Scheduled bills due in the next two weeks, ordered soonest first. Tap a bill to open it in Tandem, ready to post or skip. |
+| **Monthly spending**         | Resizable                                                                | This month’s total spending compared against last month, plus your top spending categories.                               |
+| **Account balances**         | Resizable                                                                | Current balances of the specific accounts you choose during widget setup.                                                 |
+| **Quick add**                | Compact button                                                           | One-tap shortcut to start a new transaction directly in a chosen account.                                                 |
 
 ### Android Quick Settings Tile and app shortcuts
 
@@ -39,7 +39,7 @@ Tandem includes **7 WidgetKit widgets** across the iPhone and iPad Home Screen a
 | **Ready to assign**  | Home Screen (Small, Medium) · Lock Screen (Rectangular, Inline)        | Ready to assign (or Saved in Tracking mode). Medium adds **Spent this month** and a `+` quick-add button.                                                                    |
 | **Quick add**        | Home Screen (Small) · Lock Screen (Circular)                           | Starts a new transaction in one tap.                                                                                                                                         |
 | **Net worth**        | Home Screen (Small, Medium) · Lock Screen (Rectangular, Inline)        | Open-account net worth total, with Assets and Debts breakdown on the Home Screen.                                                                                            |
-| **Upcoming bills**   | Home Screen (Medium, Large)                                            | Scheduled payments due in the next two weeks (up to 4 in Medium, up to 9 in Large).                                                                                          |
+| **Upcoming bills**   | Home Screen (Medium, Large)                                            | Scheduled payments due in the next two weeks (up to 4 in Medium, up to 9 in Large). Tap a bill to open it in Tandem, ready to post or skip.                                  |
 | **Monthly spending** | Home Screen (Small, Medium, Large)                                     | This month’s spending compared against last month, plus your top spending categories.                                                                                        |
 | **Account balances** | Home Screen (Small, Medium, Large)                                     | Configurable list of balances for the accounts you pick in **Edit Widget** (up to 3 in Small, 4 in Medium, 9 in Large).                                                      |
 
