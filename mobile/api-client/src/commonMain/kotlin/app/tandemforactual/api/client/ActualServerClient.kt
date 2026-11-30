@@ -420,7 +420,14 @@ class ActualServerClient(
     }
 
     private suspend fun failure(response: HttpResponse): ActualServerException {
-        val text = runCatching { response.bodyAsText() }.getOrDefault("")
+        val text =
+            try {
+                response.bodyAsText()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                ""
+            }
         val reason =
             runCatching { (Json.parseToJsonElement(text) as JsonObject).text("reason") }.getOrNull()
                 ?: reasonFor(response.status.value, text)

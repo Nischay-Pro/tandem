@@ -11,6 +11,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
+import io.ktor.utils.io.ByteChannel
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -281,6 +282,19 @@ class ActualServerClientTest {
             ).use { http ->
                 val client = ActualServerClient(http, "https://budget.example")
                 assertFailsWith<CancellationException> { client.status() }
+            }
+        }
+
+    @Test
+    fun cancellationWhileReadingAnErrorResponseBodyPropagates(): Unit =
+        runBlocking {
+            val body = ByteChannel()
+            body.close(CancellationException("cancelled"))
+            HttpClient(MockEngine { respond(body, HttpStatusCode.ServiceUnavailable) }).use { http ->
+                val client = ActualServerClient(http, "https://budget.example")
+                client.token = "session"
+
+                assertFailsWith<CancellationException> { client.download("file") }
             }
         }
 
