@@ -5,6 +5,7 @@ struct QuickAddFlow: View {
     let summary: WatchSummary
     let onAdd: (WatchAddition) -> Void
 
+    @ScaledMetric(relativeTo: .largeTitle) private var confirmAmountFontSize: CGFloat = 30
     @State private var path: [Step] = []
     @State private var amount: WatchAmountInput
     @State private var category: WatchSummary.Choice? = nil
@@ -106,7 +107,7 @@ struct QuickAddFlow: View {
         return List {
             Section {
                 Text("−" + amount.display)
-                    .font(.system(size: 30, weight: .semibold, design: .rounded))
+                    .font(.system(size: confirmAmountFontSize, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                     .frame(maxWidth: .infinity, alignment: .leading)
                 if let category {

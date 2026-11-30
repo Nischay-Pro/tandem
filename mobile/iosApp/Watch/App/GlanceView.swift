@@ -62,6 +62,7 @@ private struct NextBillRow: View {
 }
 
 private struct LeftToSpendHeader: View {
+    @ScaledMetric(relativeTo: .largeTitle) private var headlineAmountFontSize: CGFloat = 34
     let summary: WatchSummary
 
     var body: some View {
@@ -70,7 +71,7 @@ private struct LeftToSpendHeader: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             Text(summary.headlineAmount)
-                .font(.system(size: 34, weight: .semibold, design: .rounded))
+                .font(.system(size: headlineAmountFontSize, weight: .semibold, design: .rounded))
                 .monospacedDigit()
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
