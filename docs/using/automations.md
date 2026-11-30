@@ -310,6 +310,8 @@ When you share a bank SMS, email snippet, or payment alert into Tandem (via the 
 
 If your bank uses an unusual message layout, you can add your own regular expression patterns in **Settings → Automation → Payment message formats**. Custom formats are **evaluated before Tandem's built-in bank parsers**, and the editor includes a live **Sample message** preview so you can verify what Tandem reads before saving.
 
+On iPhone and iPad with Apple Intelligence (iOS 26), a message no format recognises is read by Apple's on-device model before Tandem's general rules. The message never leaves the device, and Tandem only accepts the model's amount when those digits appear in the message itself.
+
 > Custom payment message formats are stored as Tandem planning records, so if you run [Tandem Extension Sync](tandem-extension.md), they sync across your devices automatically.
 
 ### Supported Named Capture Groups
