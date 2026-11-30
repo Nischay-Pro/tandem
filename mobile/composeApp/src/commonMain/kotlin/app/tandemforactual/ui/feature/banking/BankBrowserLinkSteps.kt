@@ -225,7 +225,7 @@ internal fun WaitingStep(
                     if (status.reason == "timeout") {
                         "The bank sign-in took too long. Try again."
                     } else {
-                        "${step.institution.name} didn’t finish linking. Try again."
+                        bankLinkFailureMessage(provider, status.reason)
                     },
                 )
             }
@@ -320,7 +320,19 @@ private fun bankLinkFailureMessage(
     code: String,
 ): String =
     when {
-        code.contains("not_configured") -> "${provider.displayName} isn’t set up on your Actual server yet. Add it in Actual’s settings."
-        code == "address_unreachable" -> "Couldn’t reach your Actual server. Check your connection and try again."
-        else -> "Couldn’t reach ${provider.displayName} through your Actual server. Try again."
+        code.contains("not_configured") -> {
+            "${provider.displayName} isn’t set up on your Actual server yet. Add it in Actual’s settings."
+        }
+
+        code in setOf("sign_in_required", "sign_in_expired", "unauthorized") -> {
+            "Sign in to your Actual server again, then try the bank connection."
+        }
+
+        code in setOf("address_unreachable", "server_timeout", "server_unavailable") -> {
+            "Couldn’t reach your Actual server. Check your connection and try again."
+        }
+
+        else -> {
+            "Couldn’t reach ${provider.displayName} through your Actual server. Try again."
+        }
     }
