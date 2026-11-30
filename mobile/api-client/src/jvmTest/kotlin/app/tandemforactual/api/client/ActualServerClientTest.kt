@@ -303,7 +303,7 @@ class ActualServerClientTest {
     fun unreadableErrorResponseBodyFallsBackToTheStatusReason(): Unit =
         runBlocking {
             val body = ByteChannel()
-            body.close(IOException("response body could not be read"))
+            body.cancel(IOException("response body could not be read"))
             HttpClient(MockEngine { respond(body, HttpStatusCode.ServiceUnavailable) }).use { http ->
                 val client = ActualServerClient(http, "https://budget.example")
                 client.token = "session"
