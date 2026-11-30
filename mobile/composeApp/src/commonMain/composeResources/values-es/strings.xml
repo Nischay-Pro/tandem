@@ -121,7 +121,7 @@
     <string name="home_card_budget">Presupuesto</string>
     <string name="home_card_reports">Informes</string>
     <string name="home_category_left">Quedan %1$s</string>
-    <string name="home_category_over_by">Excedido por %1$s</string>
+    <string name="home_category_over_by">Te has pasado del presupuesto por %1$s</string>
     <string name="home_customize">Personalizar Inicio</string>
     <string name="home_layout_advanced_only">Solo en Avanzado</string>
     <string name="home_layout_detail">Arrastra las secciones para ordenarlas a tu gusto y oculta las que no necesites.</string>
