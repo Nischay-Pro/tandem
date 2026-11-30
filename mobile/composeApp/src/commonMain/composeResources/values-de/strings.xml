@@ -185,6 +185,11 @@
     <string name="personalize_just_connect">Einfach mit Actual verbinden</string>
     <string name="personalize_progress">Schritt %1$d von %2$d</string>
     <string name="personalize_title">Soll Tandem auf dich zugeschnitten sein?</string>
+    <string name="privacy_action_hide_amount">Betrag ausblenden</string>
+    <string name="privacy_action_reveal_amount">Betrag anzeigen</string>
+    <string name="privacy_amount_hidden">Betrag ausgeblendet</string>
+    <string name="privacy_amount_hidden_state">Ausgeblendet. Tippen, um den Betrag kurz anzuzeigen.</string>
+    <string name="privacy_amount_visible_state">Vorübergehend sichtbar.</string>
     <string name="schedule_discovery_approx_amount">Etwa %1$s</string>
     <string name="settings_about">Über, Hilfe &amp; Lizenzen</string>
     <string name="settings_about_detail">Version und Open-Source-Lizenzen</string>

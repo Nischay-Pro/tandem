@@ -180,6 +180,11 @@
     <string name="personalize_just_connect">Po prostu połącz z Actual</string>
     <string name="personalize_progress">Krok %1$d z %2$d</string>
     <string name="personalize_title">Dopasować Tandem do Ciebie?</string>
+    <string name="privacy_action_hide_amount">Ukryj kwotę</string>
+    <string name="privacy_action_reveal_amount">Pokaż kwotę</string>
+    <string name="privacy_amount_hidden">Kwota ukryta</string>
+    <string name="privacy_amount_hidden_state">Ukryta. Dotknij, aby na chwilę pokazać kwotę.</string>
+    <string name="privacy_amount_visible_state">Widoczna tymczasowo.</string>
     <string name="schedule_discovery_approx_amount">Około %1$s</string>
     <string name="settings_about">O aplikacji, pomoc i licencje</string>
     <string name="settings_about_detail">Wersja i licencje open source</string>
