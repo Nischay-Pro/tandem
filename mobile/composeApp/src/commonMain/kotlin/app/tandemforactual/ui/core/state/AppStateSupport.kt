@@ -86,7 +86,8 @@ internal fun transactionFormHasUnsavedChanges(
                 state.transactionDate != state.selectedTransactionDate ||
                 state.transactionAccount != state.selectedTransactionAccountName ||
                 state.transactionPayee != state.selectedTransactionPayeeName ||
-                state.transactionCategory != state.selectedTransactionCategoryName
+                state.transactionCategory != state.selectedTransactionCategoryName ||
+                state.transactionSplit != state.selectedTransactionSplit
         }
 
         else -> {
@@ -125,6 +126,7 @@ internal fun restoreTransactionFormBaseline(
             state.newTransactionCategoryId = state.selectedTransactionCategoryId
             state.transactionDate = state.selectedTransactionDate
             state.transactionNotes = state.selectedTransactionNotes
+            state.transactionSplit = state.selectedTransactionSplit
         }
 
         else -> {
