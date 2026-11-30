@@ -247,8 +247,13 @@
 
 .navbar__items--right .navbar__link {
   font-weight: 600;
-  display: inline-flex;
-  align-items: center;
+}
+
+@media (min-width: 997px) {
+  .navbar__items--right .navbar__link {
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 .navbar__search-input {
