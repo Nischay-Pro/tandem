@@ -5,9 +5,11 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertHeightIsEqualTo
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -38,13 +40,13 @@ class ShortWindowTransactionFormTest {
     private val enterAmount =
         SemanticsMatcher("opens the amount keypad") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Enter amount" }
 
-    private fun showNewTransaction() {
+    private fun showNewTransaction(state: AppState = AppState()) {
         val navigation =
             AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 NewTransactionForm(
-                    AppState(),
+                    state,
                     navigation,
                     TandemMobileSession(TandemApiClient(), null, { 0L }),
                     emptyList(),
@@ -53,6 +55,24 @@ class ShortWindowTransactionFormTest {
                 )
             }
         }
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun aTransactionWithoutAPayeeCanStillBeSaved() {
+        val state =
+            AppState().apply {
+                newTransactionAccountId = "checking"
+                transactionAccount = "Checking"
+                transactionPayee = ""
+                newTransactionPayeeId = ""
+                transactionCategory = "Groceries"
+                newTransactionCategoryId = "groceries"
+                transactionAmount = "12.34"
+            }
+        showNewTransaction(state)
+
+        composeTestRule.onNodeWithContentDescription("Save transaction").assertIsEnabled()
     }
 
     @Test
