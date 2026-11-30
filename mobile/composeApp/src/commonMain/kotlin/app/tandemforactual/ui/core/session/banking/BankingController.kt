@@ -31,6 +31,7 @@ import app.tandemforactual.data.regions.global.bank.BrowserLink
 import app.tandemforactual.data.regions.global.bank.BrowserLinkStatus
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.session.banking.BankingController
+import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
@@ -191,7 +192,7 @@ internal class BankingController(
             try {
                 apiClient.runBudgetBankSync(budgetId, encryptionPassword)
             } finally {
-                runCatching { loadLinkedAccounts(budgetId, encryptionPassword) }
+                runCatchingExceptCancellation { loadLinkedAccounts(budgetId, encryptionPassword) }
             }
         }
 

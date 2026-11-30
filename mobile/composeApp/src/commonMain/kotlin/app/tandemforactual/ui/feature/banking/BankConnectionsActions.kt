@@ -14,6 +14,7 @@ import app.tandemforactual.data.regions.global.bank.BankProviders
 import app.tandemforactual.data.regions.global.bank.BrowserBankProvider
 import app.tandemforactual.data.regions.us.bank.simplefin.SimpleFin
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import kotlinx.coroutines.CancellationException
@@ -81,14 +82,21 @@ internal class BankConnectionsActions(
         }
         ui.providerStates[provider.source] = BankProviderState.Loading
         scope.launch {
-            ui.providerStates[provider.source] =
-                runCatching { mobileSession.banking.loadBankProviderAccounts(provider, state.selectedBudgetId) }.fold(
-                    { access ->
-                        access.accounts?.let { BankProviderState.Ready(it, access.source ?: BankCredentialSource.SERVER) }
-                            ?: BankProviderState.NotSetUp(access.source)
-                    },
-                    { BankProviderState.Failed(providerFailure(provider, it)) },
-                )
+            try {
+                ui.providerStates[provider.source] =
+                    runCatchingExceptCancellation { mobileSession.banking.loadBankProviderAccounts(provider, state.selectedBudgetId) }.fold(
+                        { access ->
+                            access.accounts?.let { BankProviderState.Ready(it, access.source ?: BankCredentialSource.SERVER) }
+                                ?: BankProviderState.NotSetUp(access.source)
+                        },
+                        { BankProviderState.Failed(providerFailure(provider, it)) },
+                    )
+            } catch (error: CancellationException) {
+                if (ui.providerStates[provider.source] is BankProviderState.Loading) {
+                    ui.providerStates[provider.source] = BankProviderState.Idle
+                }
+                throw error
+            }
         }
     }
 
@@ -122,13 +130,18 @@ internal class BankConnectionsActions(
     private fun updateSimpleFin(change: suspend () -> Unit) {
         ui.simpleFinSetup = ui.simpleFinSetup?.copy(saving = true, error = null) ?: return
         scope.launch {
-            runCatching { change() }.fold(
-                {
-                    ui.simpleFinSetup = null
-                    loadAccounts(SimpleFin)
-                },
-                { ui.simpleFinSetup = ui.simpleFinSetup?.copy(saving = false, error = credentialFailure(it)) },
-            )
+            try {
+                runCatchingExceptCancellation { change() }.fold(
+                    {
+                        ui.simpleFinSetup = null
+                        loadAccounts(SimpleFin)
+                    },
+                    { ui.simpleFinSetup = ui.simpleFinSetup?.copy(saving = false, error = credentialFailure(it)) },
+                )
+            } catch (error: CancellationException) {
+                ui.simpleFinSetup = ui.simpleFinSetup?.copy(saving = false)
+                throw error
+            }
         }
     }
 
