@@ -8,6 +8,13 @@
     <string name="accent_saffron">Saffron</string>
     <string name="accent_tandem_violet">Tandem violet</string>
     <string name="accent_warm_terracotta">Warm terracotta</string>
+    <string name="account_icon_choose_photo">Choose a photo</string>
+    <string name="account_icon_chosen">Chosen</string>
+    <string name="account_icon_photo">Photo</string>
+    <string name="account_icon_photo_details">The photo appears instead of a symbol. It stays on this device.</string>
+    <string name="account_icon_photo_error">Couldn’t open that photo. Choose another one.</string>
+    <string name="account_icon_remove_photo">Remove photo</string>
+    <string name="account_icon_title">Icon</string>
     <string name="account_kind_bank">Bank account</string>
     <string name="account_kind_cash">Cash</string>
     <string name="account_kind_credit_card">Credit card</string>

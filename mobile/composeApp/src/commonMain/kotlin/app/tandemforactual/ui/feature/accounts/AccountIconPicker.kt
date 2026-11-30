@@ -32,9 +32,19 @@ import app.tandemforactual.ui.design.rows.accountPhotoKey
 import app.tandemforactual.ui.design.rows.encodeAccountPhoto
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.account_icon_choose_photo
+import app.tandemforactual.ui.generated.resources.account_icon_chosen
+import app.tandemforactual.ui.generated.resources.account_icon_photo
+import app.tandemforactual.ui.generated.resources.account_icon_photo_details
+import app.tandemforactual.ui.generated.resources.account_icon_photo_error
+import app.tandemforactual.ui.generated.resources.account_icon_remove_photo
+import app.tandemforactual.ui.generated.resources.account_icon_title
+import app.tandemforactual.ui.generated.resources.icon_picker_automatic
 import com.composables.icons.lucide.Image
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** The account's icon in its options, and a sheet to pick another symbol or go back to the usual one. */
 @Composable
@@ -65,11 +75,11 @@ internal fun AccountIconPicker(
     }
     SurfaceCard {
         ListRow(
-            "Icon",
+            stringResource(Res.string.account_icon_title),
             when {
-                hasPhoto -> "Photo"
-                picked == null -> "Automatic"
-                else -> "Chosen"
+                hasPhoto -> stringResource(Res.string.account_icon_photo)
+                picked == null -> stringResource(Res.string.icon_picker_automatic)
+                else -> stringResource(Res.string.account_icon_chosen)
             },
             leading =
                 pickedArtwork?.let { RowLeading.Merchant(it, accountTypeIcon(account.name, account.kind)) }
@@ -87,18 +97,24 @@ internal fun AccountIconPicker(
         onPick = ::choose,
         onDismiss = { choosing = false },
     ) {
-        if (photoFailed) InlineMessage("Couldn’t open that photo. Choose another one.", InlineMessageKind.ERROR)
-        if (hasPhoto) Text("The photo shows instead of a symbol. It stays on this device.", color = tandemPalette.muted)
+        if (photoFailed) InlineMessage(stringResource(Res.string.account_icon_photo_error), InlineMessageKind.ERROR)
+        if (hasPhoto) Text(stringResource(Res.string.account_icon_photo_details), color = tandemPalette.muted)
         Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             TandemActionButton(
-                "Choose a photo",
+                stringResource(Res.string.account_icon_choose_photo),
                 TandemActionButtonTone.NEUTRAL,
                 Modifier.weight(1f),
                 icon = Lucide.Image,
                 onClick = choosePhoto,
             )
             if (hasPhoto) {
-                TandemActionButton("Remove photo", TandemActionButtonTone.NEUTRAL, Modifier.weight(1f)) { state.accountPhotos -= photoKey }
+                TandemActionButton(
+                    stringResource(Res.string.account_icon_remove_photo),
+                    TandemActionButtonTone.NEUTRAL,
+                    Modifier.weight(1f),
+                ) {
+                    state.accountPhotos -= photoKey
+                }
             }
         }
     }

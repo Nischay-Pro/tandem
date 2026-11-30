@@ -8,6 +8,13 @@
     <string name="accent_saffron">Safran</string>
     <string name="accent_tandem_violet">Tandem-Violett</string>
     <string name="accent_warm_terracotta">Warmes Terrakotta</string>
+    <string name="account_icon_choose_photo">Foto auswählen</string>
+    <string name="account_icon_chosen">Ausgewählt</string>
+    <string name="account_icon_photo">Foto</string>
+    <string name="account_icon_photo_details">Das Foto wird anstelle eines Symbols angezeigt. Es bleibt auf diesem Gerät.</string>
+    <string name="account_icon_photo_error">Dieses Foto konnte nicht geöffnet werden. Wähle ein anderes.</string>
+    <string name="account_icon_remove_photo">Foto entfernen</string>
+    <string name="account_icon_title">Symbol</string>
     <string name="account_kind_bank">Bankkonto</string>
     <string name="account_kind_cash">Bargeld</string>
     <string name="account_kind_credit_card">Kreditkarte</string>
