@@ -12,6 +12,7 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
 import io.ktor.utils.io.ByteChannel
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -295,6 +296,22 @@ class ActualServerClientTest {
                 client.token = "session"
 
                 assertFailsWith<CancellationException> { client.download("file") }
+            }
+        }
+
+    @Test
+    fun unreadableErrorResponseBodyFallsBackToTheStatusReason(): Unit =
+        runBlocking {
+            val body = ByteChannel()
+            body.close(IOException("response body could not be read"))
+            HttpClient(MockEngine { respond(body, HttpStatusCode.ServiceUnavailable) }).use { http ->
+                val client = ActualServerClient(http, "https://budget.example")
+                client.token = "session"
+
+                val failure = assertFailsWith<ActualServerException> { client.download("file") }
+
+                assertEquals("server-unavailable", failure.reason)
+                assertEquals(503, failure.httpStatus)
             }
         }
 
