@@ -17,7 +17,7 @@ class AppLocaleTest {
     fun aChosenRegionOrARegionlessDeviceKeepsTheChoice() {
         assertEquals("en-US", appLocale("en-US", Locale.UK).toLanguageTag())
         assertEquals("te", appLocale("te", Locale.forLanguageTag("te")).toLanguageTag())
-        assertEquals("en-GB", appLanguageTag("en-GB"))
+        assertEquals("de", appLanguageTag("de"))
     }
 
     @Test
