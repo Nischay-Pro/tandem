@@ -104,7 +104,9 @@ internal class BudgetActions(
         val amount = state.parseAmountMinorUnits(state.transactionAmount)
         if (state.readOnlyMode || originalAmount == null || amount == null || mobileSession.isSavingTransaction) return onComplete(false)
         if (state.transactionType == "Transfer") {
-            mobileSession.reportTransactionWriteMessage("A split can’t be a transfer. Remove the split first.")
+            mobileSession.reportTransactionWriteMessage(
+                "A split can’t become a transfer in one save. Switch back to Spending or Income, remove the split, and save; then edit it as a transfer.",
+            )
             return onComplete(false)
         }
         if (state.newTransactionAccountId != state.selectedTransactionAccountId || state.transactionDate != state.selectedTransactionDate) {
