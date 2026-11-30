@@ -42,6 +42,7 @@ class ImportApprovalTest {
                 transaction("t5", "checking", """{"importedId":"bank-5"}"""),
             )
         assertEquals(setOf("t1", "t5"), importedTransactionIds(records, "checking"))
+        assertEquals(setOf("t1", "t2", "t5"), accountTransactionIds(records, "checking"))
     }
 
     @Test

@@ -16,6 +16,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.IMPORT_REVIEW_OFF
+import app.tandemforactual.data.store.automationReviewKey
+import app.tandemforactual.data.store.decodeHeldTransactions
+import app.tandemforactual.data.store.encodeHeldTransactions
 import app.tandemforactual.data.store.importReviewKey
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -56,7 +59,16 @@ internal fun importedTransactionIds(
         .filter { record -> record.recordBody()?.stringValue("importedId")?.isNotBlank() == true }
         .mapTo(HashSet()) { it.recordId }
 
-/** Whether an account holds imports for review, which ones wait, and how to change either. */
+/** Live transactions in [accountId], whatever added them. */
+internal fun accountTransactionIds(
+    records: List<BudgetRecordEntity>,
+    accountId: String,
+): Set<String> =
+    records
+        .filter { it.accountId == accountId && !it.localDeleted && !it.remoteDeleted }
+        .mapTo(HashSet()) { it.recordId }
+
+/** Whether an account holds imports for review, which ones wait (imports and held automation adds), and how to change either. */
 internal class ImportReview(
     val enabled: Boolean,
     val waiting: Set<String>,
@@ -76,6 +88,10 @@ internal fun rememberImportReview(
     LaunchedEffect(key) { settled = key?.let { decodeSettledImports(mobileSession.preferencesStore?.read()?.get(it)) } }
     val records = mobileSession.transactionRecords
     val imported = remember(records, accountId) { accountId?.let { importedTransactionIds(records, it) }.orEmpty() }
+    val inAccount = remember(records, accountId) { accountId?.let { accountTransactionIds(records, it) }.orEmpty() }
+    val heldKey = automationReviewKey(budgetId)
+    var held by remember(heldKey) { mutableStateOf(emptySet<String>()) }
+    LaunchedEffect(heldKey, records) { held = decodeHeldTransactions(mobileSession.preferencesStore?.read()?.get(heldKey)) }
     val scope = rememberCoroutineScope()
 
     fun save(next: Set<String>?) {
@@ -83,12 +99,23 @@ internal fun rememberImportReview(
         if (key == null) return
         scope.launch { mobileSession.preferencesStore?.putValue(key, next?.let(::encodeSettledImports) ?: IMPORT_REVIEW_OFF) }
     }
+
+    fun release(ids: Set<String>) {
+        held = held - ids
+        scope.launch {
+            val store = mobileSession.preferencesStore ?: return@launch
+            store.putValue(heldKey, encodeHeldTransactions(decodeHeldTransactions(store.read()[heldKey]) - ids))
+        }
+    }
     val current = settled?.takeIf { key != null }
     return ImportReview(
         enabled = current != null,
-        waiting = current?.let { imported - it }.orEmpty(),
+        waiting = current?.let { imported - it }.orEmpty() + (held intersect inAccount),
         setEnabled = { on -> save(if (on) imported else null) },
-        approve = { ids -> current?.let { save(it + ids) } },
+        approve = { ids ->
+            current?.let { save(it + ids) }
+            if (ids.any(held::contains)) release(ids)
+        },
     )
 }
 
@@ -121,7 +148,7 @@ internal fun ImportApprovalCard(
     if (review.waiting.isEmpty()) return
     val scope = rememberCoroutineScope()
     val enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
-    SectionCard("To approve", detail = "${review.waiting.size} imported, not in the register yet") {
+    SectionCard("To approve", detail = "${review.waiting.size} waiting, not in the register yet") {
         SectionCardBody {
             TandemActionButton(
                 "Approve all",

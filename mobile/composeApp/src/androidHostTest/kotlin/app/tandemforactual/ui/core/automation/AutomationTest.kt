@@ -3,9 +3,12 @@ package app.tandemforactual.ui.core.automation
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
+import app.tandemforactual.data.store.automationReviewKey
+import app.tandemforactual.data.store.decodeHeldTransactions
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
@@ -139,6 +142,22 @@ class AutomationTest {
             assertEquals("Corner Café", added.payeeName)
             assertTrue(added.summary.startsWith("Added ") && added.summary.endsWith("12.40 · Corner Café · Groceries"), added.summary)
             assertEquals(mapOf(added.transactionId to "Tasker"), automatedTransactionSources(database, BUDGET))
+        }
+
+    @Test
+    fun reviewFirstHoldsTheTransactionForApproval() =
+        withBudget { database ->
+            val input = AutomationTransactionInput("-12.40", "corner café", "groceries", "Checking")
+            val held = addAutomatedTransaction(database, BUDGET, input, "Tasker", TODAY, NOW, reviewFirst = true)
+            val straight = add(database, input.copy(amount = "-3.00"))
+            val stored = AppPreferencesStore(database).read()[automationReviewKey(BUDGET)]
+            assertEquals(setOf(held.transactionId), decodeHeldTransactions(stored))
+            assertTrue(held.held)
+            assertFalse(straight.held)
+            assertTrue(held.summary.startsWith("To approve ") && held.summary.endsWith("12.40 · Corner Café · Groceries"), held.summary)
+            assertEquals("Waiting for approval · Corner Café · Groceries", held.notificationSummary(hideAmounts = true))
+            assertFalse(AutomationAccess.reviewFirst(emptyMap()))
+            assertTrue(AutomationAccess.reviewFirst(mapOf(AutomationAccess.REVIEW to "true")))
         }
 
     @Test

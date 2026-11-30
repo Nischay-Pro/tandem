@@ -7,8 +7,12 @@ import app.tandemforactual.ui.core.session.BackgroundBudgetKey
 object AutomationAccess {
     const val WRITES = "automationWritesEnabled"
     const val READS = "automationReadsEnabled"
+    const val REVIEW = "automationReviewFirst"
 
     fun writesAllowed(preferences: Map<String, String>): Boolean = preferences[WRITES] == "true"
+
+    /** Whether added transactions wait under To approve on their account instead of going straight into the register. */
+    fun reviewFirst(preferences: Map<String, String>): Boolean = preferences[REVIEW] == "true"
 
     fun readsAllowed(preferences: Map<String, String>): Boolean = preferences[READS] == "true"
 }
