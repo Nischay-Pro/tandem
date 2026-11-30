@@ -5,6 +5,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.ui.core.format.signedAmount
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -48,12 +49,14 @@ internal fun buildTransactionEditPatch(
     fallbackCurrentAmount: Long?,
     notes: String,
     details: TransactionEditDetails?,
+    removeSplit: Boolean = false,
 ): JsonObject =
     buildJsonObject {
         val currentAmount = base.longValue("amount") ?: fallbackCurrentAmount
         val currentNotes = base.stringValue("notes") ?: ""
         if (signedAmount != currentAmount) put("amount", JsonPrimitive(signedAmount))
         if (notes != currentNotes) put("notes", JsonPrimitive(notes))
+        if (removeSplit) put("subtransactions", JsonArray(emptyList()))
         details?.let { requested ->
             if (requested.accountId != base.stringValue("account")) put("account", JsonPrimitive(requested.accountId))
             if (requested.payeeId != base.stringValue("payee")) {
