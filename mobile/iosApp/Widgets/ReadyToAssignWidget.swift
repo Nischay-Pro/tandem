@@ -42,7 +42,7 @@ private struct ReadyToAssignView: View {
     let entry: SnapshotEntry
 
     private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
-    private var ready: String { entry.snapshot?.readyToAssign ?? "—" }
+    private var ready: String { WidgetAmounts.shown(entry.snapshot?.readyToAssign ?? "—") }
     private var negative: Bool { entry.snapshot?.readyToAssignNegative == true }
     private var label: String { entry.snapshot?.readyLabel ?? "Ready to assign" }
     private var inline: String { entry.snapshot?.readyLabel == nil ? "\(ready) to assign" : "\(ready) saved" }
@@ -87,7 +87,7 @@ private struct ReadyToAssignView: View {
             if family == .systemMedium {
                 Spacer()
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(entry.snapshot?.spent ?? "—")
+                    Text(WidgetAmounts.shown(entry.snapshot?.spent ?? "—"))
                         .font(.headline)
                         .lineLimit(1)
                     Text("Spent this month").font(.caption).foregroundStyle(.secondary)

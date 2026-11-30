@@ -79,6 +79,32 @@ struct WidgetStatusMessage: View {
     }
 }
 
+/// Whether amounts are hidden on Tandem's widgets, from the eye button on a widget. It's kept apart from the app's Hide
+/// budget amounts, which already hides them everywhere.
+enum WidgetAmounts {
+    private static let key = "widgetAmountsHidden"
+
+    static var hidden: Bool {
+        get { UserDefaults(suiteName: WidgetSnapshotStore.appGroup)?.bool(forKey: key) ?? false }
+        set { UserDefaults(suiteName: WidgetSnapshotStore.appGroup)?.set(newValue, forKey: key) }
+    }
+
+    static func shown(_ amount: String) -> String {
+        hidden ? "••••" : amount
+    }
+}
+
+@available(iOS 17.0, *)
+struct ToggleWidgetAmountsIntent: AppIntent {
+    static let title: LocalizedStringResource = "Hide or show amounts on widgets"
+    static let isDiscoverable = false
+
+    func perform() async throws -> some IntentResult {
+        WidgetAmounts.hidden.toggle()
+        return .result()
+    }
+}
+
 struct WidgetHeader: View {
     let title: String
     let showsAdd: Bool
@@ -90,6 +116,16 @@ struct WidgetHeader: View {
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
             Spacer(minLength: 4)
+            if #available(iOS 17.0, *) {
+                Button(intent: ToggleWidgetAmountsIntent()) {
+                    Image(systemName: WidgetAmounts.hidden ? "eye.slash" : "eye")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .frame(width: 28, height: 28)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(WidgetAmounts.hidden ? "Show amounts" : "Hide amounts")
+            }
             if showsAdd {
                 Link(destination: WidgetSnapshotStore.addTransactionLink) {
                     Image(systemName: "plus")
@@ -178,12 +214,12 @@ private struct NetWorthView: View {
     var body: some View {
         switch family {
         case .accessoryInline:
-            Text(status == .ready ? "Net worth \(worth?.total ?? "—")" : WidgetStatusMessage.text(for: status))
+            Text(status == .ready ? "Net worth \(WidgetAmounts.shown(worth?.total ?? "—"))" : WidgetStatusMessage.text(for: status))
         case .accessoryRectangular:
             VStack(alignment: .leading) {
                 Text("Net worth").font(.caption)
                 if status == .ready {
-                    Text(worth?.total ?? "—").font(.headline)
+                    Text(WidgetAmounts.shown(worth?.total ?? "—")).font(.headline)
                 } else {
                     WidgetStatusMessage(status: status)
                 }
@@ -193,7 +229,7 @@ private struct NetWorthView: View {
                 WidgetHeader(title: "Net worth", showsAdd: false)
                 Spacer(minLength: 0)
                 if status == .ready, let worth {
-                    Text(worth.total)
+                    Text(WidgetAmounts.shown(worth.total))
                         .font(.title2.weight(.bold))
                         .foregroundStyle(worth.negative ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                         .minimumScaleFactor(0.6)
@@ -204,7 +240,7 @@ private struct NetWorthView: View {
                             NetWorthPart(label: "Debts", amount: worth.debts)
                         }
                     } else {
-                        Text("Assets \(worth.assets) · Debts \(worth.debts)")
+                        Text("Assets \(WidgetAmounts.shown(worth.assets)) · Debts \(WidgetAmounts.shown(worth.debts))")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
@@ -225,7 +261,7 @@ private struct NetWorthPart: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.caption).foregroundStyle(.secondary)
-            Text(amount).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(WidgetAmounts.shown(amount)).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
         }
         .accessibilityElement(children: .combine)
     }
@@ -265,7 +301,7 @@ private struct UpcomingBillsView: View {
                     HStack {
                         Text("\(BillDate.label(bill.date)) · \(bill.name)").font(.subheadline).lineLimit(1)
                         Spacer(minLength: 8)
-                        Text(bill.amount ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
+                        Text(bill.amount.map(WidgetAmounts.shown) ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
                     }
                 }
             }
@@ -314,13 +350,13 @@ private struct MonthlySpendingView: View {
         VStack(alignment: .leading, spacing: 6) {
             WidgetHeader(title: "Monthly spending", showsAdd: false)
             if status == .ready, let spending {
-                Text(spending.spent ?? "—").font(.title2.weight(.bold)).lineLimit(1)
-                Text(spending.compared).font(.caption).foregroundStyle(.secondary).lineLimit(family == .systemSmall ? 2 : 1)
+                Text(WidgetAmounts.shown(spending.spent ?? "—")).font(.title2.weight(.bold)).lineLimit(1)
+                Text(WidgetAmounts.hidden ? "Amounts hidden" : spending.compared).font(.caption).foregroundStyle(.secondary).lineLimit(family == .systemSmall ? 2 : 1)
                 ForEach(family == .systemSmall ? [] : spending.top, id: \.name) { category in
                     HStack {
                         Text(category.name).font(.subheadline).lineLimit(1)
                         Spacer(minLength: 8)
-                        Text(category.amount).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        Text(WidgetAmounts.shown(category.amount)).font(.subheadline.weight(.semibold)).lineLimit(1)
                     }
                 }
             } else {
@@ -444,7 +480,7 @@ private struct AccountBalancesView: View {
                     HStack {
                         Text(account.name).font(.subheadline).lineLimit(1)
                         Spacer(minLength: 8)
-                        Text(account.balance)
+                        Text(WidgetAmounts.shown(account.balance))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(account.negative ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                             .lineLimit(1)

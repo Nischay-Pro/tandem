@@ -124,7 +124,7 @@ private struct LeftToSpendView: View {
 
     private var inlineText: String {
         guard status == .ready, let first = categories.first else { return WidgetStatusMessage.text(for: status) }
-        return "\(first.name) \(first.text)"
+        return "\(first.name) \(WidgetAmounts.shown(first.text))"
     }
 
     private func content<Inner: View>(@ViewBuilder _ inner: () -> Inner) -> some View {
@@ -140,7 +140,7 @@ private struct LeftToSpendView: View {
 
     private func single(_ category: WidgetSnapshot.Category) -> some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(category.amount)
+            Text(WidgetAmounts.shown(category.amount))
                 .font(.title2.weight(.bold))
                 .foregroundStyle(category.overspent ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                 .minimumScaleFactor(0.6)
@@ -157,7 +157,7 @@ private struct LeftToSpendView: View {
             Text(category.name)
                 .lineLimit(1)
             Spacer(minLength: 8)
-            Text(category.text)
+            Text(WidgetAmounts.shown(category.text))
                 .fontWeight(.semibold)
                 .foregroundStyle(category.overspent ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                 .lineLimit(1)
