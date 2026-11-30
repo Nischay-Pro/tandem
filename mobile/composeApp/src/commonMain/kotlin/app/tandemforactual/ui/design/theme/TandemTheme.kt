@@ -120,7 +120,9 @@ internal data class TandemPalette(
     val background: Color,
     val surface: Color,
     val raised: Color,
+    /** Low contrast separators and decorative card edges. */
     val border: Color,
+    /** Higher contrast boundaries for controls where the edge carries meaning. */
     val outline: Color,
     val text: Color,
     val muted: Color,

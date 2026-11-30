@@ -427,7 +427,7 @@ private fun CheckCard(
             .heightIn(min = TandemLayout.listRowMinHeight)
             .clip(shape)
             .background(if (checked) palette.accentSurface else palette.surface)
-            .border(1.dp, if (checked) palette.accent else palette.border, shape)
+            .border(1.dp, if (checked) palette.accent else palette.outline, shape)
             .toggleable(value = checked, role = Role.Checkbox) { onToggle() }
             .padding(TandemSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,

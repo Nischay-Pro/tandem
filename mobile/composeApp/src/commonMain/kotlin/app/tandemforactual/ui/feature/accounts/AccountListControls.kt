@@ -199,7 +199,7 @@ private fun AccountFilterChip(
             Modifier
                 .clip(shape)
                 .background(if (selected) palette.accent else palette.surface)
-                .border(1.dp, if (selected) palette.accent else palette.border, shape)
+                .border(1.dp, if (selected) palette.accent else palette.outline, shape)
                 .indication(interactions, LocalIndication.current)
                 .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
             color = if (selected) palette.accentContent else palette.text,

@@ -63,7 +63,7 @@ internal fun TandemActionButton(
     val outlineColor =
         when (tone) {
             TandemActionButtonTone.PRIMARY -> containerColor
-            TandemActionButtonTone.NEUTRAL -> palette.border
+            TandemActionButtonTone.NEUTRAL -> palette.outline
             TandemActionButtonTone.DESTRUCTIVE -> palette.negative.copy(alpha = 0.32f)
         }
     Row(

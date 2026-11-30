@@ -88,7 +88,7 @@ internal fun FloatingAction(
                 .defaultMinSize(minWidth = FloatingActionHeight)
                 .clip(shape)
                 .background(backgroundColor)
-                .then(if (outlined) Modifier.border(1.dp, palette.border, shape) else Modifier)
+                .then(if (outlined) Modifier.border(1.dp, palette.outline, shape) else Modifier)
                 .semantics(mergeDescendants = true) { this.contentDescription = contentDescription }
                 .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
                 .padding(horizontal = horizontalPadding),
