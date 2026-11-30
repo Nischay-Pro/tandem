@@ -38,13 +38,13 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
-import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.theme.TandemLogoLoader
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -240,7 +240,7 @@ internal fun WaitingStep(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.large, Alignment.CenterVertically),
     ) {
-        TandemLoadingIndicator(Modifier.size(40.dp), tandemPalette.accent, 3.dp)
+        TandemLogoLoader(Modifier.size(64.dp))
         Text(
             if (step.link == null) "Opening ${step.institution.name}…" else "Finish signing in at ${step.institution.name}",
             color = tandemPalette.text,
@@ -307,7 +307,7 @@ internal fun AccountsStep(
 private fun CenteredProgress(label: String) {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-            TandemLoadingIndicator(Modifier.size(32.dp), tandemPalette.accent, 3.dp)
+            TandemLogoLoader(Modifier.size(48.dp))
             Text(label, color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
         }
     }
