@@ -280,7 +280,7 @@ internal actual fun platformFormatInteger(value: Long): String {
             numberStyle = NSNumberFormatterDecimalStyle
             maximumFractionDigits = 0uL
         }
-    }) { it.stringFromNumber(NSNumber(value)) ?: value.toString() }
+    }) { it.stringFromNumber(NSNumber(longLong = value)) ?: value.toString() }
 }
 
 internal actual fun platformFormatReportPercentage(ratio: Double): String {
