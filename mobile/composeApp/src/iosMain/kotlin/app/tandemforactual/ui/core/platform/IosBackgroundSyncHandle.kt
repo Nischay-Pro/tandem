@@ -19,6 +19,7 @@ import app.tandemforactual.data.store.largeTransactionAlert
 import app.tandemforactual.data.store.overspendingAlert
 import app.tandemforactual.data.store.overspendingForBudget
 import app.tandemforactual.data.store.readBudgetDisplaySettings
+import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.uncategorizedAlert
 import app.tandemforactual.data.store.upcomingBillsAlert
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -104,7 +105,7 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
         rejectedAlertsEnabled = AlertKind.REJECTED_EDIT in policy.enabled
         overspendingAlertsEnabled = AlertKind.OVERSPENDING in policy.enabled
         val budgetId =
-            preferences["selectedBudgetId"]?.takeIf(String::isNotBlank)
+            sharedBudgetId(preferences)
                 ?: return IosBackgroundSyncAlerts(taskSucceeded = true)
         val storedSession = credentialStore.read() ?: return IosBackgroundSyncAlerts(taskSucceeded = true)
         val sessionClient =

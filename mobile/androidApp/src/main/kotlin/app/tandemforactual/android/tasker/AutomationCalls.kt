@@ -11,6 +11,7 @@ import app.tandemforactual.android.BackgroundBudgetSyncScheduler
 import app.tandemforactual.android.TandemProcess
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.ui.core.automation.AutomatedTransaction
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationBudgetNumbers
@@ -124,7 +125,7 @@ internal object AutomationCalls {
     suspend fun choices(context: Context): AutomationChoices? =
         runCatching {
             val preferences = preferences(context)
-            val budgetId = preferences["selectedBudgetId"]?.takeIf(String::isNotBlank) ?: return null
+            val budgetId = sharedBudgetId(preferences) ?: return null
             val target = AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true")
             withBudget(context, target) { automationChoices(it, budgetId) }
         }.getOrNull()

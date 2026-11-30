@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.platform
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.widgetSnapshotJson
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -41,6 +42,6 @@ fun readIosWidgetSnapshot(completion: (String?) -> Unit) {
 /** An encrypted budget's vault, opened only when the person let widgets read it while it's locked; otherwise widgets say Locked. */
 private suspend fun readableVault(preferences: Map<String, String>): TandemDatabase? {
     if (preferences["selectedBudgetEncrypted"] != "true") return null
-    val budgetId = preferences["selectedBudgetId"]?.takeIf(String::isNotBlank) ?: return null
+    val budgetId = sharedBudgetId(preferences) ?: return null
     return iosReadablePassword(budgetId)?.let { IosEncryptedBudgetVault().open(budgetId, it) }
 }

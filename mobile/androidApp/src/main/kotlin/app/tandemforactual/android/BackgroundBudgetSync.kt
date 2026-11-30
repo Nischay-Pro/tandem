@@ -38,6 +38,7 @@ import app.tandemforactual.data.store.largeTransactionAlert
 import app.tandemforactual.data.store.overspendingAlert
 import app.tandemforactual.data.store.overspendingForBudget
 import app.tandemforactual.data.store.readBudgetDisplaySettings
+import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.uncategorizedAlert
 import app.tandemforactual.data.store.upcomingBillsAlert
 import app.tandemforactual.ui.core.automation.announceAfterSync
@@ -124,7 +125,7 @@ class BackgroundBudgetSyncWorker(
             notificationPreferences = preferences
             val requested = inputData.getBoolean(BackgroundBudgetSyncScheduler.AFTER_AUTOMATION, false)
             if (preferences["backgroundSyncEnabled"] != "true" && !requested) return Result.success()
-            val budgetId = preferences["selectedBudgetId"]?.takeIf { it.isNotBlank() } ?: return Result.success()
+            val budgetId = sharedBudgetId(preferences) ?: return Result.success()
             val storedSession = credentialStore.read() ?: return Result.success()
             val sessionClient =
                 TandemApiClient(
