@@ -123,7 +123,7 @@
     <string name="home_card_budget">Rozpočet</string>
     <string name="home_card_reports">Přehledy</string>
     <string name="home_category_left">Zbývá %1$s</string>
-    <string name="home_category_over_by">Překročeno o %1$s</string>
+    <string name="home_category_over_by">Rozpočet překročen o %1$s</string>
     <string name="home_customize">Přizpůsobit Domů</string>
     <string name="home_layout_advanced_only">Jen v režimu Pokročilý</string>
     <string name="home_layout_detail">Přetáhněte sekce do požadovaného pořadí a vypněte ty, které nepotřebujete.</string>
