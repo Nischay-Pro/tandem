@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformMinuteOfDay
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.CardDueReminders
+import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -64,6 +65,7 @@ fun startIosBackgroundBudgetSync(
     val job =
         scope.launch {
             val alerts = runSelectedBudgetBackgroundSync(afterAutomation)
+            runCatchingExceptCancellation { runDueAutomaticBackup() }
             runCatching {
                 completion(
                     alerts.taskSucceeded,
