@@ -283,14 +283,15 @@ On any Android version with Google Assistant, you can open Tandem directly to fo
 
 Any launcher, NFC tag, widget, or automation tool on Android or iOS can open Tandem directly via URI:
 
-| Deep Link                                        | Aliases                          | Destination                                                           |
-| ------------------------------------------------ | -------------------------------- | --------------------------------------------------------------------- |
-| `app.tandemforactual://open/add-transaction`     | `transaction`, `new-transaction` | New Transaction screen (supports query parameters below)              |
-| `app.tandemforactual://open/scan-receipt`        | `receipt`                        | New Transaction screen with receipt camera open                       |
-| `app.tandemforactual://open/budget-checkup`      | `checkup`                        | Budget Checkup screen                                                 |
-| `app.tandemforactual://open/accounts`            | `account`                        | Accounts screen                                                       |
-| `app.tandemforactual://open/review-transactions` | _(none)_                         | Review Transactions screen                                            |
-| `app.tandemforactual://open/move-money`          | _(none)_                         | Move money sheet; `from`, `to` (category IDs) and `amount` prefill it |
+| Deep Link                                        | Aliases                          | Destination                                                                   |
+| ------------------------------------------------ | -------------------------------- | ----------------------------------------------------------------------------- |
+| `app.tandemforactual://open/add-transaction`     | `transaction`, `new-transaction` | New Transaction screen (supports query parameters below)                      |
+| `app.tandemforactual://open/scan-receipt`        | `receipt`                        | New Transaction screen with receipt camera open                               |
+| `app.tandemforactual://open/budget-checkup`      | `checkup`                        | Budget Checkup screen                                                         |
+| `app.tandemforactual://open/accounts`            | `account`                        | Accounts screen                                                               |
+| `app.tandemforactual://open/review-transactions` | _(none)_                         | Review Transactions screen                                                    |
+| `app.tandemforactual://open/bill`                | _(none)_                         | Upcoming bills with the bill `id` (a schedule ID) open, ready to post or skip |
+| `app.tandemforactual://open/move-money`          | _(none)_                         | Move money sheet; `from`, `to` (category IDs) and `amount` prefill it         |
 
 **Prefilling `add-transaction` via query parameters:**
 

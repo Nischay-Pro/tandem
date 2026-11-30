@@ -20,6 +20,17 @@ class QuickActionEventsTest {
         QuickActionEvents.consumeSharedStatement()
         QuickActionEvents.consumeRequestedAccount()
         QuickActionEvents.consumeMoveMoneyDraft()
+        QuickActionEvents.consumeBillScheduleId()
+    }
+
+    @Test
+    fun aBillLinkNamesTheScheduleBehindTheWidgetRow() {
+        assertTrue(QuickActionEvents.openLink("app.tandemforactual://open/bill?id=rent%402026-12-01"))
+        assertEquals(QuickAction.BILL, QuickActionEvents.consumeDestination())
+        assertEquals("rent", QuickActionEvents.consumeBillScheduleId())
+        assertNull(QuickActionEvents.consumeBillScheduleId())
+        assertTrue(QuickActionEvents.openLink("app.tandemforactual://open/bill"))
+        assertNull(QuickActionEvents.consumeBillScheduleId())
     }
 
     @Test

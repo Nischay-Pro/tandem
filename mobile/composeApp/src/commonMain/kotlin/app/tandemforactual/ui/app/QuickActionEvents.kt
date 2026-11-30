@@ -14,6 +14,7 @@ enum class QuickAction(
     ACCOUNTS("accounts"),
     REVIEW_TRANSACTIONS("review-transactions"),
     MOVE_MONEY("move-money"),
+    BILL("bill"),
     ;
 
     val link: String get() = "$QUICK_ACTION_SCHEME://$QUICK_ACTION_HOST/$slug"
@@ -84,6 +85,7 @@ object QuickActionEvents {
     private var quickAddDraft: QuickAddDraft? = null
     private var requestedAccountId: String? = null
     private var moveMoneyDraft: MoveMoneyDraft? = null
+    private var billScheduleId: String? = null
 
     /** Opens a new transaction, in [accountId] when that account is open in the budget. */
     fun requestAddTransaction(accountId: String? = null) {
@@ -106,7 +108,7 @@ object QuickActionEvents {
                 mutableAddTransaction.value = true
             }
 
-            QuickAction.BUDGET_CHECKUP, QuickAction.ACCOUNTS, QuickAction.REVIEW_TRANSACTIONS, QuickAction.MOVE_MONEY -> {
+            QuickAction.BUDGET_CHECKUP, QuickAction.ACCOUNTS, QuickAction.REVIEW_TRANSACTIONS, QuickAction.MOVE_MONEY, QuickAction.BILL -> {
                 mutableDestination.value = action
             }
         }
@@ -123,6 +125,11 @@ object QuickActionEvents {
 
             QuickAction.MOVE_MONEY -> {
                 moveMoneyDraft = MoveMoneyDraft.fromLink(link)
+                open(action)
+            }
+
+            QuickAction.BILL -> {
+                billScheduleId = quickAddParameter(link, "id")?.substringBefore('@')?.takeIf(String::isNotBlank)
                 open(action)
             }
 
@@ -166,6 +173,8 @@ object QuickActionEvents {
     internal fun consumeQuickAddDraft(): QuickAddDraft? = quickAddDraft.also { quickAddDraft = null }
 
     internal fun consumeMoveMoneyDraft(): MoveMoneyDraft? = moveMoneyDraft.also { moveMoneyDraft = null }
+
+    internal fun consumeBillScheduleId(): String? = billScheduleId.also { billScheduleId = null }
 
     internal fun consumeReceiptScan(): Boolean = receiptScan.also { receiptScan = false }
 

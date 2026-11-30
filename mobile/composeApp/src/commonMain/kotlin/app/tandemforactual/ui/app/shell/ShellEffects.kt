@@ -155,12 +155,19 @@ private fun QuickDestinationEffect(ctx: ShellContext) {
                 QuickAction.ACCOUNTS -> AppRoute.ACCOUNTS
                 QuickAction.REVIEW_TRANSACTIONS -> AppRoute.REVIEW_TRANSACTIONS
                 QuickAction.MOVE_MONEY -> moveMoneyTarget(state)
+                QuickAction.BILL -> billTarget(state)
                 else -> null
             } ?: return@LaunchedEffect
         state.menuOpen = false
         if (target == AppRoute.ACCOUNTS) QuickActionEvents.consumeSharedStatement()?.let { state.pendingStatementFile = it }
         if (target in navigationRoutes(state.interfaceMode)) ctx.navigation.selectTab(target) else ctx.navigation.open(target)
     }
+}
+
+/** Opens Upcoming bills with the bill a widget row named, ready to post or skip. */
+internal fun billTarget(state: AppState): AppRoute {
+    QuickActionEvents.consumeBillScheduleId()?.let { state.pendingScheduleToOpenId = it }
+    return AppRoute.SCHEDULES
 }
 
 /** Opens the category a move-money link names with the move sheet ready, or the budget when it names none. */
