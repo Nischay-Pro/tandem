@@ -44,6 +44,8 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bank_connections_linked_account_count
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
@@ -52,6 +54,7 @@ import com.composables.icons.lucide.Unlink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 
 /** Links budget accounts to the bank providers set up on the Actual server, grouped by where each provider works. */
 @Composable
@@ -198,7 +201,14 @@ private fun LinkedAccountsSection(
     onSync: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    SectionCard("Linked accounts", linkedAccountsSectionDescription(linked.size, loadState)) {
+    SectionCard(
+        "Linked accounts",
+        linkedAccountsSectionDescription(
+            linked.size,
+            loadState,
+            pluralStringResource(Res.plurals.bank_connections_linked_account_count, linked.size, linked.size),
+        ),
+    ) {
         if (loadState == BankDataLoadState.FAILED) {
             InlineMessage(
                 if (linked.isEmpty()) {
@@ -253,6 +263,7 @@ private fun LinkedAccountsSection(
 internal fun linkedAccountsSectionDescription(
     accountCount: Int,
     loadState: BankDataLoadState,
+    linkedAccountStatus: String,
 ): String =
     when {
         loadState == BankDataLoadState.LOADING && accountCount == 0 -> "Loading linked accounts…"
@@ -260,7 +271,7 @@ internal fun linkedAccountsSectionDescription(
         loadState == BankDataLoadState.FAILED && accountCount == 0 -> "Couldn’t load linked accounts"
         loadState == BankDataLoadState.FAILED -> "Couldn’t refresh linked accounts"
         accountCount == 0 -> "No accounts are linked yet"
-        else -> "$accountCount syncing with a bank"
+        else -> linkedAccountStatus
     }
 
 /** Options for one linked account: relink it to another bank account or unlink it. */

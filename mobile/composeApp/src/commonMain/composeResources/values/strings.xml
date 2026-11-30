@@ -61,6 +61,10 @@
     <string name="automation_writes_short">Adding</string>
     <string name="automation_writes_subtitle">Log new transactions from other apps</string>
     <string name="automation_writes_undo">A notification offers Undo</string>
+    <plurals name="bank_connections_linked_account_count">
+        <item quantity="one">%1$d account linked to a bank</item>
+        <item quantity="other">%1$d accounts linked to banks</item>
+    </plurals>
     <string name="card_network_label">Card network</string>
     <string name="card_network_none">None</string>
     <string name="connections_all_services">Every service Tandem contacts</string>

@@ -16,6 +16,11 @@
     <string name="activity_search_date_prefix">తేదీ:</string>
     <string name="activity_search_placeholder">చెల్లింపు గ్రహీత, ఖాతా, వర్గం లేదా మొత్తం కోసం వెతకండి</string>
     <string name="activity_search_remove_filter">%1$s ను తీసివేయండి</string>
+    <!-- Needs native review -->
+    <plurals name="bank_connections_linked_account_count">
+        <item quantity="one">%1$d ఖాతా బ్యాంకుకు అనుసంధానమైంది</item>
+        <item quantity="other">%1$d ఖాతాలు బ్యాంకులకు అనుసంధానమయ్యాయి</item>
+    </plurals>
     <string name="card_network_label">కార్డ్ నెట్‌వర్క్</string>
     <string name="card_network_none">ఏదీ లేదు</string>
     <string name="date_picker_today">ఈ రోజు</string>
