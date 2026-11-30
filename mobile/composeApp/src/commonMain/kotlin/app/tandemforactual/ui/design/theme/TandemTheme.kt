@@ -18,6 +18,8 @@ internal enum class ThemeMode {
     PURE_BLACK,
 }
 
+internal const val TANDEM_STATUS_CHIP_TINT_ALPHA = 0.08f
+
 internal enum class AccentChoice(
     val lightColor: Color,
     val darkColor: Color,

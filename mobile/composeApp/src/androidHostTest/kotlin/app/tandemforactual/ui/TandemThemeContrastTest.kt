@@ -6,6 +6,7 @@ import app.tandemforactual.data.planning.ShareState
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.templates.tandemSwitchThumbColor
 import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TANDEM_STATUS_CHIP_TINT_ALPHA
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPaletteFor
 import app.tandemforactual.ui.design.theme.wcagContrastRatio
@@ -94,6 +95,29 @@ class TandemThemeContrastTest {
                             "$label action contrast is below 3:1 in $mode with $accent on $background",
                         )
                     }
+                }
+            }
+        }
+    }
+
+    @Test
+    fun statusChipLabelsMeetTextContrastOnTintedSurfaces() {
+        everyPalette.forEach { (name, palette) ->
+            val statusTones =
+                listOf(
+                    "accent" to palette.accent,
+                    "syncing" to palette.syncing,
+                    "positive" to palette.positive,
+                    "warning" to palette.warning,
+                    "negative" to palette.negative,
+                )
+            statusTones.forEach { (label, tone) ->
+                listOf(palette.background, palette.surface, palette.raised).forEach { surface ->
+                    val tintedSurface = tone.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA).compositeOver(surface)
+                    assertTrue(
+                        wcagContrastRatio(tone, tintedSurface) >= 4.5f,
+                        "$label chip text is below 4.5:1 in $name on $surface",
+                    )
                 }
             }
         }

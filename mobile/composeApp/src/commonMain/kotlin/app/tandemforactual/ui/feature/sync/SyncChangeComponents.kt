@@ -26,6 +26,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.templates.DisplayHeadline
+import app.tandemforactual.ui.design.theme.TANDEM_STATUS_CHIP_TINT_ALPHA
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -43,7 +44,7 @@ internal fun SyncCountChip(
         label.uppercase(),
         Modifier
             .clip(RoundedCornerShape(TandemShapes.pill))
-            .background(color.copy(alpha = 0.14f))
+            .background(color.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA))
             .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.extraSmall),
         color = color,
         fontSize = TandemTypography.caption,
