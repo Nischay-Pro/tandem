@@ -192,6 +192,7 @@ class ActualServerClientTest {
                 status = HttpStatusCode.Conflict
                 assertEquals("file-has-reset", assertFailsWith<ActualServerException> { client.listFiles() }.reason)
                 reply = """{"data":[{}]}"""
+                status = HttpStatusCode.OK
                 assertEquals("invalid-response", assertFailsWith<ActualServerException> { client.listFiles() }.reason)
                 reply = "not a JSON response"
                 status = HttpStatusCode.OK
