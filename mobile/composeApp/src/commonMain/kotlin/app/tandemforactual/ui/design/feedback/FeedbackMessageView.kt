@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.theme.TANDEM_STATUS_CHIP_TINT_ALPHA
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -123,7 +124,7 @@ private fun BannerFeedback(
             modifier
                 .fillMaxWidth()
                 .clip(shape)
-                .background(tone.copy(alpha = 0.12f))
+                .background(tone.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA))
                 .padding(
                     start = TandemSpacing.medium,
                     end = if (message.onDismiss != null) TandemSpacing.extraSmall else TandemSpacing.medium,

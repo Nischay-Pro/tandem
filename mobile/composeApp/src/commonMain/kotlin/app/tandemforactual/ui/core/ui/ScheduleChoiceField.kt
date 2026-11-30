@@ -50,22 +50,36 @@ internal fun ScheduleChoiceField(
         )
         Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(18.dp), tint = tandemPalette.muted)
     }
-    var query by rememberSaveable(label) { mutableStateOf("") }
+    ChoiceSearchDialog(expanded, "Choose $label", "Find ${label.lowercase()}", options, selectedLabel, onSelect) { expanded = false }
+}
+
+/** A dialog of choices to pick one from, lazily listed and searchable once there are more than eight. */
+@Composable
+internal fun ChoiceSearchDialog(
+    visible: Boolean,
+    title: String,
+    searchPlaceholder: String,
+    options: List<Pair<String, String>>,
+    selectedLabel: String?,
+    onSelect: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var query by rememberSaveable(title) { mutableStateOf("") }
     val close = {
-        expanded = false
         query = ""
+        onDismiss()
     }
-    TandemChoiceDialog(visible = expanded, onDismissRequest = close) {
+    TandemChoiceDialog(visible = visible, onDismissRequest = close) {
         SheetCard(
             scrollBody = false,
             maxWidth = 420.dp,
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader(title = "Choose $label", titleSize = TandemTypography.cardTitle, onClose = close)
+                TandemModalHeader(title = title, titleSize = TandemTypography.cardTitle, onClose = close)
             },
         ) {
             if (options.size > SEARCH_THRESHOLD) {
-                ActivitySearchInput(query, onValueChange = { query = it }, placeholder = "Find ${label.lowercase()}")
+                ActivitySearchInput(query, onValueChange = { query = it }, placeholder = searchPlaceholder)
             }
             val shown = remember(options, query) { filterChoices(options, query) }
             LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 420.dp)) {

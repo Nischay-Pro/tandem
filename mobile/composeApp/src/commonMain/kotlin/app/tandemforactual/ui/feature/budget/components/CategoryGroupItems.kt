@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.ui.categoryLeading
+import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.usage.WhereUsedRow
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -151,6 +152,7 @@ private fun LazyItemScope.CategoryGroupCategoryCard(
     val reorder = context.reorder
     val isLiveBudget = context.isLiveBudget
     val isReordering = screen.selectedCategoryOrderId == category.id
+    val visibleName = maskedName(category.name)
     val categoryCardModifier =
         dragReorderItemModifier(
             itemId = category.id,
@@ -166,7 +168,7 @@ private fun LazyItemScope.CategoryGroupCategoryCard(
             categoryCardModifier
                 .combinedClickable(
                     role = Role.Button,
-                    onClickLabel = category.name,
+                    onClickLabel = visibleName,
                     onClick = {
                         if (reorderModeConsumesItemTap(screen.selectedCategoryOrderId)) {
                             screen.selectedCategoryOrderId = null
@@ -179,7 +181,7 @@ private fun LazyItemScope.CategoryGroupCategoryCard(
                     },
                 ).then(
                     if (isLiveBudget && !state.readOnlyMode && orderedCategories.size > 1) {
-                        Modifier.reorderAccessibilityAction(category.name) {
+                        Modifier.reorderAccessibilityAction(visibleName) {
                             screen.selectedCategoryOrderId = category.id
                         }
                     } else {
@@ -205,7 +207,7 @@ private fun RowScope.CategoryGroupCategoryRow(
 ) {
     val palette = tandemPalette
     ListRow(
-        category.name,
+        maskedName(category.name),
         if (isReordering) null else categoryRowSummary(category, words) { state.formatCurrency(it) },
         if (isReordering || words.plan == null) null else state.formatCurrency(category.assignedMinor),
         leading = state.categoryLeading(category.id, category.name),
@@ -233,7 +235,7 @@ private fun CategoryGroupCategoryReorderActions(
         reorder.enqueueCategoryMove(category.id, direction)
     }
     BudgetItemReorderActions(
-        itemName = category.name,
+        itemName = maskedName(category.name),
         isHidden = false,
         canMoveUp = canMoveUp,
         canMoveDown = canMoveDown,

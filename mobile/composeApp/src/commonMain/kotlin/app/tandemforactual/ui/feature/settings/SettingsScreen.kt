@@ -236,7 +236,7 @@ private fun BudgetSyncSection(
             stringResource(Res.string.settings_manage_payees),
             stringResource(Res.string.settings_manage_payees_detail),
             leading = RowLeading.Icon(Lucide.Tags),
-            options = ListRowOptions(subtitleMaxLines = 1),
+            options = ListRowOptions(subtitleMaxLines = 2),
             onClick = { navigation.open(AppRoute.MANAGE_PAYEES) },
         )
         DividerLine()
