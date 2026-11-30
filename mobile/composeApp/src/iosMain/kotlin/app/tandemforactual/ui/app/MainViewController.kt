@@ -81,7 +81,7 @@ private fun createTandemViewController(
                     privacyCover?.close()
                 }
             }
-            val notificationPermission = rememberIosNotificationPermission(syncEvents)
+            val notificationSettings = rememberNotificationSettings(syncEvents, onRequestNotificationPermission, onOpenNotificationSettings)
             val bankIcons =
                 remember {
                     NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
@@ -125,16 +125,8 @@ private fun createTandemViewController(
                     onSystemAppearanceChanged = onSystemAppearanceChanged,
                     onRequestNotificationPermission = onRequestNotificationPermission,
                     onOpenNotificationSettings = onOpenNotificationSettings,
-                    notificationPermissionEnabled =
-                        notificationPermission?.enabled.takeIf {
-                            onRequestNotificationPermission != null && onOpenNotificationSettings != null
-                        },
-                    onToggleNotificationPermission =
-                        notificationPermissionToggle(
-                            notificationPermission,
-                            onRequestNotificationPermission,
-                            onOpenNotificationSettings,
-                        ),
+                    notificationPermissionEnabled = notificationSettings.enabled,
+                    onToggleNotificationPermission = notificationSettings.onToggle,
                     appInForeground = syncEvents.appInForeground,
                     appResumeEvents = syncEvents.appResumeEvents,
                     networkRestoredEvents = syncEvents.networkRestoredEvents,
@@ -146,6 +138,24 @@ private fun createTandemViewController(
         }
     privacyCover = IosPrivacyCover(controller)
     return controller
+}
+
+private data class NotificationPermissionSettings(
+    val enabled: Boolean?,
+    val onToggle: ((Boolean) -> Unit)?,
+)
+
+@Composable
+private fun rememberNotificationSettings(
+    syncEvents: IosSyncEventSource,
+    onRequest: (() -> Unit)?,
+    onOpenSettings: (() -> Unit)?,
+): NotificationPermissionSettings {
+    val permission = rememberIosNotificationPermission(syncEvents)
+    return NotificationPermissionSettings(
+        enabled = permission?.enabled.takeIf { onRequest != null && onOpenSettings != null },
+        onToggle = notificationPermissionToggle(permission, onRequest, onOpenSettings),
+    )
 }
 
 @Composable
