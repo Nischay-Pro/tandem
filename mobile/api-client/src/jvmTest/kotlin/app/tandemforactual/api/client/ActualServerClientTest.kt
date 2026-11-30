@@ -188,14 +188,8 @@ class ActualServerClientTest {
                     assertFailsWith<ActualServerException> { client.startOpenId("https://app.example") }.reason,
                 )
                 client.token = "session"
-                reply = """{"status":"error","reason":"unauthorized"}"""
-                status = HttpStatusCode.Unauthorized
-                assertFalse(client.validate())
-                status = HttpStatusCode.OK
-                assertFalse(client.validate())
                 reply = """{"status":"error","reason":"file-has-reset"}"""
                 status = HttpStatusCode.Conflict
-                assertEquals("file-has-reset", assertFailsWith<ActualServerException> { client.validate() }.reason)
                 assertEquals("file-has-reset", assertFailsWith<ActualServerException> { client.listFiles() }.reason)
                 reply = """{"data":[{}]}"""
                 assertEquals("invalid-response", assertFailsWith<ActualServerException> { client.listFiles() }.reason)
@@ -209,13 +203,6 @@ class ActualServerClientTest {
                     assertFailsWith<ActualServerException> { client.sync(SyncRequest(emptyList(), "f", "g", "", "")) }.reason,
                 )
                 reply = "{}"
-                status = HttpStatusCode.ServiceUnavailable
-                val validationError =
-                    assertFailsWith<TandemApiException> {
-                        callActual("budget.example") { client.validate() }
-                    }
-                assertEquals("server_unavailable", validationError.errorCode)
-                assertEquals(503, validationError.httpStatus)
                 for ((code, reason) in listOf(
                     HttpStatusCode.Forbidden to "unauthorized",
                     HttpStatusCode.NotFound to "not-found",
@@ -229,6 +216,55 @@ class ActualServerClientTest {
                 }
             }
         }
+
+    @Test
+    fun validateReturnsFalseForUnauthorizedHttpStatus() =
+        runBlocking {
+            withValidationClient("""{"status":"error","reason":"unauthorized"}""", HttpStatusCode.Unauthorized) {
+                assertFalse(it.validate())
+            }
+        }
+
+    @Test
+    fun validateReturnsFalseForUnauthorizedSuccessBody() =
+        runBlocking {
+            withValidationClient("""{"status":"error","reason":"unauthorized"}""", HttpStatusCode.OK) {
+                assertFalse(it.validate())
+            }
+        }
+
+    @Test
+    fun validatePreservesActualFailures() =
+        runBlocking {
+            withValidationClient("""{"status":"error","reason":"file-has-reset"}""", HttpStatusCode.Conflict) {
+                assertEquals("file-has-reset", assertFailsWith<ActualServerException> { it.validate() }.reason)
+            }
+        }
+
+    @Test
+    fun validateReportsUnavailableServerErrors() =
+        runBlocking {
+            withValidationClient("{}", HttpStatusCode.ServiceUnavailable) { client ->
+                val validationError =
+                    assertFailsWith<TandemApiException> {
+                        callActual("budget.example") { client.validate() }
+                    }
+                assertEquals("server_unavailable", validationError.errorCode)
+                assertEquals(503, validationError.httpStatus)
+            }
+        }
+
+    private suspend fun withValidationClient(
+        reply: String,
+        status: HttpStatusCode,
+        block: suspend (ActualServerClient) -> Unit,
+    ) {
+        HttpClient(MockEngine { respond(reply, status) }).use { http ->
+            val client = ActualServerClient(http, "https://budget.example")
+            client.token = "session"
+            block(client)
+        }
+    }
 
     @Test
     fun cancellationOfOptionalLoginMethodsRequestPropagates(): Unit =
