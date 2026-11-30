@@ -199,7 +199,7 @@
     <string name="settings_local_data">Datos locales y almacenamiento</string>
     <string name="settings_local_data_detail">Registros en caché y cambios pendientes</string>
     <string name="settings_manage_payees">Gestionar beneficiarios</string>
-    <string name="settings_manage_payees_detail">Renombrar, fusionar y asignar categorías</string>
+    <string name="settings_manage_payees_detail">Renombrar, fusionar y definir categorías predeterminadas</string>
     <string name="settings_notifications">Notificaciones</string>
     <string name="settings_notifications_detail">Fallos de sincronización y cambios por revisar</string>
     <string name="settings_personalize_detail">Secciones, orden y objetivos</string>
