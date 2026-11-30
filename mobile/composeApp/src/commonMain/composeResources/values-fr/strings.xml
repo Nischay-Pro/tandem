@@ -151,7 +151,7 @@
     <string name="module_debt_overview">Suivi des dettes</string>
     <string name="module_debt_overview_detail">Montants restant à rembourser</string>
     <string name="module_month_summary">Ce mois-ci</string>
-    <string name="module_month_summary_detail">Revenus, budgété et dépensé</string>
+    <string name="module_month_summary_detail">Revenus, montants alloués et dépenses</string>
     <string name="module_net_worth">Patrimoine net</string>
     <string name="module_net_worth_detail">Ce que vous possédez moins ce que vous devez</string>
     <string name="module_recent_activity">Activité récente</string>
