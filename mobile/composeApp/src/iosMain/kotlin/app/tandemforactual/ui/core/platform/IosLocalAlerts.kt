@@ -1,15 +1,28 @@
 package app.tandemforactual.ui.core.platform
 
+import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.LocalAlert
+import platform.Foundation.setValue
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationRequest
 import platform.UserNotifications.UNUserNotificationCenter
 
-/** Posts a policy-checked alert right away; each kind replaces its own earlier notification. */
+/** The notification category Swift registers with a Categorize action. */
+internal const val UNCATEGORIZED_ALERT_CATEGORY = "tandem-uncategorized"
+
+/** `UNNotificationInterruptionLevel.timeSensitive`. */
+private const val TIME_SENSITIVE_LEVEL = 2L
+
+/**
+ * Posts a policy-checked alert right away; each kind replaces its own earlier notification. A bill due today breaks
+ * through Focus when the person asked for that, and uncategorized alerts offer Categorize.
+ */
 internal fun postIosLocalAlert(alert: LocalAlert) {
     val content = UNMutableNotificationContent()
     content.setTitle(alert.title)
     content.setBody(alert.message)
+    if (alert.urgent) content.setValue(TIME_SENSITIVE_LEVEL, forKey = "interruptionLevel")
+    if (alert.kind == AlertKind.UNCATEGORIZED) content.setCategoryIdentifier(UNCATEGORIZED_ALERT_CATEGORY)
     val request =
         UNNotificationRequest.requestWithIdentifier(
             "tandem-${alert.kind.name.lowercase()}",

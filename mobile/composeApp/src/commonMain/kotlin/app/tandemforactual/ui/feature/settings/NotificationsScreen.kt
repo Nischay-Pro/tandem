@@ -21,6 +21,7 @@ import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.store.QuietHours
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.platform.appIconBadgeSupported
+import app.tandemforactual.ui.core.platform.timeSensitiveAlertsSupported
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -145,6 +146,13 @@ private fun MoneyAlertsSection(
         }
         RevealedOption(state.upcomingBillAlerts) {
             FilterPills(listOf(1, 3, 7).map { it to billLeadLabel(it) }, state.billLeadDays, { state.billLeadDays = it })
+        }
+        RevealedOption(state.upcomingBillAlerts && timeSensitiveAlertsSupported) {
+            ToggleRow(
+                "Break through Focus",
+                "Bills due today arrive as time-sensitive notifications",
+                state.timeSensitiveBillAlerts,
+            ) { state.timeSensitiveBillAlerts = it }
         }
         DividerLine()
         ToggleRow(

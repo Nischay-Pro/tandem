@@ -497,19 +497,24 @@ enum TandemAutomation {
     }
 }
 
-/// Every transaction Shortcuts or Siri adds gets a notification with Undo.
+/// Every transaction Shortcuts or Siri adds gets a notification with Undo; uncategorized alerts offer Categorize.
 final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDelegate {
     static let shared = TandemAutomationNotifications()
 
     static let category = "tandem-automation-added"
     static let undoAction = "undo"
+    static let uncategorizedCategory = "tandem-uncategorized"
+    static let categorizeAction = "categorize"
+    static let reviewLink = "app.tandemforactual://open/review-transactions"
 
     private let center = UNUserNotificationCenter.current()
 
     func install() {
         let undo = UNNotificationAction(identifier: Self.undoAction, title: "Undo", options: [.authenticationRequired, .destructive])
+        let categorize = UNNotificationAction(identifier: Self.categorizeAction, title: "Categorize", options: [.foreground])
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.category, actions: [undo], intentIdentifiers: [], options: []),
+            UNNotificationCategory(identifier: Self.uncategorizedCategory, actions: [categorize], intentIdentifiers: [], options: []),
         ])
         center.delegate = self
     }
@@ -540,6 +545,14 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
         didReceive response: UNNotificationResponse,
         withCompletionHandler completionHandler: @escaping () -> Void
     ) {
+        if response.notification.request.content.categoryIdentifier == Self.uncategorizedCategory,
+           response.actionIdentifier != UNNotificationDismissActionIdentifier {
+            DispatchQueue.main.async {
+                _ = QuickActionEvents.shared.openLink(link: Self.reviewLink)
+                completionHandler()
+            }
+            return
+        }
         guard response.actionIdentifier == Self.undoAction,
               let info = AutomationUndoInfo.read(response.notification.request.content.userInfo)
         else {
