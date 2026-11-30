@@ -18,6 +18,7 @@ else
 fi
 
 python3 scripts/check-mobile-ui-apostrophes.py
+python3 scripts/check-strings-xml-order.py
 python3 scripts/check-mobile-design-tokens.py
 python3 scripts/check-mobile-ui-vocabulary.py
 node scripts/check-docs.mjs
