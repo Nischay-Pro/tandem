@@ -55,6 +55,7 @@ internal suspend fun TransactionController.updateTransaction(
     date: String? = null,
     updateDetails: Boolean = false,
     confirmedFutureDate: String? = null,
+    removeSplit: Boolean = false,
 ): Boolean {
     host.reportTransactionWriteMessage(null)
     if (host.refuseWriteInReadOnlyMode()) return false
@@ -113,11 +114,11 @@ internal suspend fun TransactionController.updateTransaction(
     val wasTransfer = (base["transferId"] as? JsonPrimitive)?.contentOrNull != null
     val signedAmount = signedEditAmount(transactionType, enteredAmount, originalAmountMinor, wasTransfer)
     val details = editDetails(updateDetails, requestedAccountId, payeeId, requestedCategoryId, requestedDate)
-    val patch = buildTransactionEditPatch(base, signedAmount, current.amountMinor, notes, details)
+    val patch = buildTransactionEditPatch(base, signedAmount, current.amountMinor, notes, details, removeSplit)
     if (patch.isEmpty()) {
         return resolveNoOpTransactionEdit(localRepository, budgetId, pendingForRecord, editingLocalCreate)
     }
-    return saveTransactionEdit(localRepository, budgetId, transactionId, base, patch, editingLocalCreate, revision, baseJson)
+    return saveTransactionEdit(localRepository, budgetId, transactionId, base, patch, editingLocalCreate, revision, baseJson, removeSplit)
 }
 
 private fun TransactionController.parseEditedTransactionAmount(
@@ -245,11 +246,16 @@ private suspend fun TransactionController.saveTransactionEdit(
     editingLocalCreate: Boolean,
     revision: String?,
     baseJson: String,
+    removeSplit: Boolean,
 ): Boolean {
     host.markSavingTransaction(true)
     try {
         val patchJson = JsonObject(patch)
-        val optimistic = JsonObject(base + patch)
+        val optimistic =
+            JsonObject(
+                base + patch +
+                    if (removeSplit) mapOf("isParent" to JsonPrimitive(false)) else emptyMap(),
+            )
         val operationId = Uuid.random().toString()
         localRepository.enqueueWrite(
             LocalWriteRequest(

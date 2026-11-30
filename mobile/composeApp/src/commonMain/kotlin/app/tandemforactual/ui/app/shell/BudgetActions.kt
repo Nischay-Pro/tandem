@@ -61,7 +61,16 @@ internal class BudgetActions(
     ) {
         val transactionId = state.selectedTransactionRecordId
         val originalAmount = state.selectedTransactionAmountMinor
-        if (state.transactionSplit != null || state.selectedTransactionSplit != null) return saveSplit(onComplete)
+        val convertingSplitToTransfer = state.transactionType == "Transfer" && state.selectedTransactionSplit != null
+        if (convertingSplitToTransfer &&
+            (state.newTransactionAccountId != state.selectedTransactionAccountId || state.transactionDate != state.selectedTransactionDate)
+        ) {
+            mobileSession.reportTransactionWriteMessage("Change a split transaction’s account or date in Actual.")
+            return onComplete(false)
+        }
+        if (state.transactionType != "Transfer" && (state.transactionSplit != null || state.selectedTransactionSplit != null)) {
+            return saveSplit(onComplete)
+        }
         if (!state.readOnlyMode && transactionId.isNotBlank() && originalAmount != null && !mobileSession.isSavingTransaction) {
             val before = state.savedCategoryEntries(mobileSession)
             val after = state.formCategoryEntries(mobileSession)
@@ -82,9 +91,14 @@ internal class BudgetActions(
                         displaySettings = state.budgetDisplaySettings,
                         updateDetails = true,
                         confirmedFutureDate = confirmedFutureDate,
+                        removeSplit = convertingSplitToTransfer,
                     )
                 if (saved) {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    if (convertingSplitToTransfer) {
+                        state.transactionSplit = null
+                        state.selectedTransactionSplit = null
+                    }
                     rememberSavedTransaction(originalAmount)
                     notice?.show(state, mobileSession)
                 }
@@ -103,12 +117,6 @@ internal class BudgetActions(
         val originalAmount = state.selectedTransactionAmountMinor
         val amount = state.parseAmountMinorUnits(state.transactionAmount)
         if (state.readOnlyMode || originalAmount == null || amount == null || mobileSession.isSavingTransaction) return onComplete(false)
-        if (state.transactionType == "Transfer") {
-            mobileSession.reportTransactionWriteMessage(
-                "A split can’t become a transfer in one save. Switch back to Spending or Income, remove the split, and save; then edit it as a transfer.",
-            )
-            return onComplete(false)
-        }
         if (state.newTransactionAccountId != state.selectedTransactionAccountId || state.transactionDate != state.selectedTransactionDate) {
             mobileSession.reportTransactionWriteMessage("Change a split transaction’s account or date in Actual.")
             return onComplete(false)
