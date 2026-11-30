@@ -94,11 +94,11 @@ internal fun AccountSummaryCard(
                         .pointerHighlight(tandemPalette.text, reduceMotion = tandemReduceMotion)
                         .combinedClickable(
                             role = Role.Button,
-                            onClickLabel = if (isReordering) "Finish reordering" else "Open ${account.name}",
+                            onClickLabel = if (isReordering) "Finish reordering" else "Open ${maskedName(account.name)}",
                             onClick = onClick,
                         ).then(
                             if (onLongClick != null) {
-                                Modifier.reorderAccessibilityAction(account.name, onLongClick)
+                                Modifier.reorderAccessibilityAction(maskedName(account.name), onLongClick)
                             } else {
                                 Modifier
                             },
@@ -271,10 +271,11 @@ private fun AccountReorderControls(
     onDragBy: ((Float) -> Unit)?,
     onDragStopped: (() -> Unit)?,
 ) {
+    val visibleName = maskedName(account.name)
     onEdit?.let { edit ->
         TandemIconButton(
             Lucide.Pencil,
-            "Edit ${account.name}",
+            "Edit $visibleName",
             sizeDp = 40,
             iconSizeDp = 18,
             enabled = reorderEnabled,
@@ -282,7 +283,7 @@ private fun AccountReorderControls(
         )
     }
     ReorderDragHandle(
-        itemName = account.name,
+        itemName = visibleName,
         enabled = reorderEnabled && (canMoveUp || canMoveDown),
         canMoveUp = canMoveUp,
         canMoveDown = canMoveDown,
