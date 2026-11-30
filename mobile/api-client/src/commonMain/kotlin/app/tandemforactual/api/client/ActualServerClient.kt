@@ -422,10 +422,15 @@ class ActualServerClient(
         return body
     }
 
-    private suspend fun failure(response: HttpResponse): ActualServerException {
+    private suspend fun failure(response: HttpResponse): ActualServerException = failure(response.status.value) { response.bodyAsText() }
+
+    internal suspend fun failure(
+        status: Int,
+        readBody: suspend () -> String,
+    ): ActualServerException {
         val text =
             try {
-                response.bodyAsText()
+                readBody()
             } catch (error: ClosedByteChannelException) {
                 currentCoroutineContext().ensureActive()
                 val cause = error.cause
@@ -438,8 +443,8 @@ class ActualServerClient(
             }
         val reason =
             runCatching { (Json.parseToJsonElement(text) as JsonObject).text("reason") }.getOrNull()
-                ?: reasonFor(response.status.value, text)
-        return ActualServerException(reason, response.status.value)
+                ?: reasonFor(status, text)
+        return ActualServerException(reason, status)
     }
 
     private fun reasonFor(
