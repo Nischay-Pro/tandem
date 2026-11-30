@@ -210,7 +210,6 @@ class ActualServerClientTest {
                 )
                 reply = "{}"
                 status = HttpStatusCode.ServiceUnavailable
-                reply = """{"status":"error","reason":"unauthorized"}"""
                 val validationError =
                     assertFailsWith<TandemApiException> {
                         callActual("budget.example") { client.validate() }
