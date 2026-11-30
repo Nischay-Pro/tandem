@@ -88,6 +88,9 @@
     <string name="connections_rate_server_saved">Server gespeichert</string>
     <string name="connections_title">Verbindungen zu anderen Diensten</string>
     <string name="connections_what_is_shared">Was geteilt wird</string>
+    <string name="date_picker_choose_date">Datum auswählen</string>
+    <string name="date_picker_next_month">Nächster Monat</string>
+    <string name="date_picker_previous_month">Vorheriger Monat</string>
     <string name="date_picker_today">Heute</string>
     <string name="decide_connect_detail">Starte mit einer schlichten Startseite. Du kannst sie jederzeit in den Einstellungen anpassen.</string>
     <string name="decide_personalize">Tandem personalisieren</string>
