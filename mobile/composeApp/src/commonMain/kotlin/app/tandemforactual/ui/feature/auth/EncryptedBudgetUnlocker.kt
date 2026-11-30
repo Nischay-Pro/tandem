@@ -190,7 +190,12 @@ internal class EncryptedBudgetUnlocker(
 
             else -> {
                 authenticator.deleteSecret(secretId)
-                state.biometricLockEnabled = biometricUnlockAfterUnlock(state.biometricLockEnabled, false, kept = false)
+                state.biometricLockEnabled =
+                    biometricUnlockAfterPasswordChoice(
+                        current = state.biometricLockEnabled,
+                        canStorePassword = canUseBiometrics,
+                        rememberPassword = form.rememberWithBiometrics,
+                    )
                 unlockWith(candidate)
             }
         }
@@ -218,3 +223,15 @@ internal fun biometricUnlockAfterUnlock(
     fromBiometrics: Boolean,
     kept: Boolean?,
 ): Boolean = fromBiometrics || (kept ?: current)
+
+/** A hidden remember-password option must leave the separate app-lock preference alone. */
+internal fun biometricUnlockAfterPasswordChoice(
+    current: Boolean,
+    canStorePassword: Boolean,
+    rememberPassword: Boolean,
+): Boolean =
+    biometricUnlockAfterUnlock(
+        current = current,
+        fromBiometrics = false,
+        kept = rememberPassword.takeIf { canStorePassword },
+    )
