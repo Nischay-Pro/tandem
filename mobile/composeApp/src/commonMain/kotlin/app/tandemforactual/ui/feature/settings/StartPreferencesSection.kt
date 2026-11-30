@@ -95,7 +95,7 @@ internal fun monthStartLabel(day: Int): String {
 }
 
 @Composable
-private fun ChoiceRow(
+internal fun ChoiceRow(
     title: String,
     icon: ImageVector,
     choices: List<Pair<String, String>>,

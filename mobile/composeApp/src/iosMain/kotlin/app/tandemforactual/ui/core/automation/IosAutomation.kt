@@ -93,12 +93,29 @@ object IosAutomation {
         completion,
     )
 
+    /**
+     * Logs a Wallet tap-to-pay purchase in the account linked to [card] under Settings → Automation → Tap to pay;
+     * [amount] is the text Wallet gave, such as "$4.50".
+     */
+    fun logCardPayment(
+        amount: String,
+        merchant: String?,
+        card: String?,
+        completion: (IosAutomationAdded?, IosAutomationFailure?) -> Unit,
+    ) = save(completion) { preferences, target -> cardPaymentInput(preferences, target.budgetId, amount, merchant, card) }
+
     private fun save(
         input: AutomationTransactionInput,
         completion: (IosAutomationAdded?, IosAutomationFailure?) -> Unit,
+    ) = save(completion) { _, _ -> input }
+
+    private fun save(
+        completion: (IosAutomationAdded?, IosAutomationFailure?) -> Unit,
+        prepare: (Map<String, String>, AutomationTarget) -> AutomationTransactionInput,
     ) = answer(completion) {
         val preferences = AppPreferencesStore(iosTandemDatabase).read()
         val target = automationTarget(preferences, AutomationKind.WRITE)
+        val input = prepare(preferences, target)
         val now = Clock.System.now().toEpochMilliseconds()
         val added =
             if (target.encrypted) {

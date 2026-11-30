@@ -135,6 +135,16 @@ Automatically record every Apple Pay purchase the moment you tap your device.
 
 ---
 
+### Tap to pay (Wallet automation)
+
+Log every Apple Pay purchase without opening Tandem, worldwide and without any special entitlement:
+
+1. In Tandem, go to **Settings → Automation → Tap to pay** and **Link a card**: type the card's name as Wallet shows it and pick the budget account its payments go to.
+2. In Shortcuts, open **Automation → New Automation → Wallet**, pick your cards and choose **Run Immediately**.
+3. Add Tandem's **Log card payment** action and pass it the **Amount**, **Merchant** and **Card** from the shortcut input.
+
+Wallet amounts such as `$4.50`, `1.234,56 €` or `₹1,234` are read as money out. Merchant text is cleaned up and Actual's rules run as for any automation. With **Review before adding** on, each payment waits under **To approve**. If a payment can't be logged (an unlinked card, an unreadable amount, a locked budget), Tandem posts a notification that opens it as a new transaction, so nothing is lost.
+
 ## 3. Android Tasker Plugin (Native Integration)
 
 Tandem includes a native Tasker plugin with **2 Actions**, **3 Events**, and **1 State**. In Tasker, choose **Plugin → Tandem** and pick the action, event, or state you need.

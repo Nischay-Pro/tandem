@@ -107,6 +107,7 @@ internal fun AutomationScreen(
             DividerLine()
             ListRow(setupTitle, leading = RowLeading.Icon(Lucide.Workflow), onClick = { setupOpen = true })
         }
+        if (automationViaShortcuts) TapToPaySection(state, mobileSession)
         PaymentFormatsSection(state, mobileSession)
     }
     SettingsInfoSheet(exposedOpen, stringResource(Res.string.automation_exposed), automationExposure()) { exposedOpen = false }
