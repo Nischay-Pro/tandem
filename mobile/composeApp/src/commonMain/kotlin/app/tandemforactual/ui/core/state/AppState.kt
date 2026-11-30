@@ -8,14 +8,12 @@ import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.NotificationPolicy
-import app.tandemforactual.data.store.QuietHours
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
-import app.tandemforactual.ui.core.platform.APP_ICON_BADGE_PREFERENCE
 import app.tandemforactual.ui.core.platform.PickedStatementFile
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySortOrder
@@ -41,7 +39,7 @@ internal const val MENU_PINS_UNSET = "default"
 
 private const val ACCOUNT_PHOTO_PREFIX = "accountPhoto:"
 
-internal class AppState {
+internal class AppState : NotificationSettings by NotificationSettingsState() {
     var theme by mutableStateOf(ThemeMode.SYSTEM)
     var accent by mutableStateOf(AccentChoice.ACTUAL_PURPLE)
     var selectedBudget by mutableStateOf("")
@@ -247,25 +245,6 @@ internal class AppState {
     var unlockFailureCount by mutableStateOf(0)
     var localServerUrl by mutableStateOf("")
     var unlockRetryAtEpochMillis by mutableStateOf(0L)
-    var syncReminders by mutableStateOf(false)
-    var conflictReviewAlerts by mutableStateOf(false)
-    var rejectedEditAlerts by mutableStateOf(false)
-    var overspendingAlerts by mutableStateOf(false)
-    var uncategorizedAlerts by mutableStateOf(false)
-
-    /** Whether the app icon counts transactions that need a category or approval, where the platform can. */
-    var appIconBadge by mutableStateOf(false)
-    var bankSyncAlerts by mutableStateOf(false)
-    var upcomingBillAlerts by mutableStateOf(false)
-
-    /** Whether a bill due today breaks through Focus, where the platform allows it. */
-    var timeSensitiveBillAlerts by mutableStateOf(false)
-    var cardDueAlerts by mutableStateOf(false)
-    var largeTransactionAlerts by mutableStateOf(false)
-    var quietHours by mutableStateOf("")
-    var largeTransactionMinor by mutableStateOf(NotificationPolicy.DEFAULT_LARGE_TRANSACTION_MINOR)
-    var billLeadDays by mutableStateOf(NotificationPolicy.DEFAULT_BILL_LEAD_DAYS)
-    var encryptedAlertDetails by mutableStateOf(false)
     var settingsStorageError by mutableStateOf<String?>(null)
     var settingsStorageRetry by mutableStateOf(0)
     var settingsStorageReady by mutableStateOf(false)
@@ -397,22 +376,7 @@ internal class AppState {
                 "lastTransactionAccountId" to lastTransactionAccountId,
                 "recentServerUrls" to recentServerUrls,
                 "unlockRetryAtEpochMillis" to unlockRetryAtEpochMillis.toString(),
-                "syncReminders" to syncReminders.toString(),
-                "conflictReviewAlerts" to conflictReviewAlerts.toString(),
-                "rejectedEditAlerts" to rejectedEditAlerts.toString(),
-                "overspendingAlerts" to overspendingAlerts.toString(),
-                "uncategorizedAlerts" to uncategorizedAlerts.toString(),
-                APP_ICON_BADGE_PREFERENCE to appIconBadge.toString(),
-                "bankSyncAlerts" to bankSyncAlerts.toString(),
-                "upcomingBillAlerts" to upcomingBillAlerts.toString(),
-                "cardDueAlerts" to cardDueAlerts.toString(),
-                "largeTransactionAlerts" to largeTransactionAlerts.toString(),
-                NotificationPolicy.QUIET_HOURS to quietHours,
-                NotificationPolicy.LARGE_TRANSACTION_MINOR to largeTransactionMinor.toString(),
-                NotificationPolicy.BILL_LEAD_DAYS to billLeadDays.toString(),
-                NotificationPolicy.ENCRYPTED_DETAILS to encryptedAlertDetails.toString(),
-                NotificationPolicy.TIME_SENSITIVE_BILLS to timeSensitiveBillAlerts.toString(),
-            )
+            ) + notificationPreferences()
 
     fun restoreAutomaticBackupStatus(saved: Map<String, String>) {
         automaticBackupLastRun = saved[AutomaticBackupSettings.LAST_RUN]?.toLongOrNull()
@@ -498,28 +462,6 @@ internal class AppState {
                 .filterKeys { it.startsWith(ACCOUNT_PHOTO_PREFIX) }
                 .mapKeys { it.key.removePrefix(ACCOUNT_PHOTO_PREFIX) }
                 .takeIf { it.isNotEmpty() } ?: accountPhotos
-    }
-
-    private fun restoreNotificationSettings(saved: Map<String, String>) {
-        val legacyNotifications = saved["notifications"]?.toBooleanStrictOrNull()
-        syncReminders = saved["syncReminders"]?.toBooleanStrictOrNull() ?: legacyNotifications ?: syncReminders
-        conflictReviewAlerts =
-            saved["conflictReviewAlerts"]?.toBooleanStrictOrNull() ?: legacyNotifications ?: conflictReviewAlerts
-        rejectedEditAlerts =
-            saved["rejectedEditAlerts"]?.toBooleanStrictOrNull() ?: legacyNotifications ?: rejectedEditAlerts
-        overspendingAlerts = saved["overspendingAlerts"]?.toBooleanStrictOrNull() ?: overspendingAlerts
-        uncategorizedAlerts = saved["uncategorizedAlerts"]?.toBooleanStrictOrNull() ?: uncategorizedAlerts
-        appIconBadge = saved[APP_ICON_BADGE_PREFERENCE]?.toBooleanStrictOrNull() ?: appIconBadge
-        bankSyncAlerts = saved["bankSyncAlerts"]?.toBooleanStrictOrNull() ?: bankSyncAlerts
-        upcomingBillAlerts = saved["upcomingBillAlerts"]?.toBooleanStrictOrNull() ?: upcomingBillAlerts
-        cardDueAlerts = saved["cardDueAlerts"]?.toBooleanStrictOrNull() ?: cardDueAlerts
-        largeTransactionAlerts = saved["largeTransactionAlerts"]?.toBooleanStrictOrNull() ?: largeTransactionAlerts
-        quietHours = saved[NotificationPolicy.QUIET_HOURS]?.takeIf { QuietHours.parse(it) != null } ?: quietHours
-        largeTransactionMinor =
-            saved[NotificationPolicy.LARGE_TRANSACTION_MINOR]?.toLongOrNull()?.takeIf { it > 0 } ?: largeTransactionMinor
-        billLeadDays = saved[NotificationPolicy.BILL_LEAD_DAYS]?.toIntOrNull()?.coerceIn(0, 14) ?: billLeadDays
-        encryptedAlertDetails = saved[NotificationPolicy.ENCRYPTED_DETAILS]?.toBooleanStrictOrNull() ?: encryptedAlertDetails
-        timeSensitiveBillAlerts = saved[NotificationPolicy.TIME_SENSITIVE_BILLS]?.toBooleanStrictOrNull() ?: timeSensitiveBillAlerts
     }
 
     /** The phone notification choices as background sync reads them. */
