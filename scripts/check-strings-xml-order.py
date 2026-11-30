@@ -78,6 +78,14 @@ def resource_name(tag: str) -> str:
     return match.group(2)
 
 
+def resource_sort_key(name: str) -> tuple[tuple[int, str | int], ...]:
+    """Sort digit runs numerically, so resource2 comes before resource10."""
+    return tuple(
+        (0, int(part)) if part.isdigit() else (1, part.casefold())
+        for part in re.split(r"(\d+)", name)
+    )
+
+
 def sort_resource_blocks(content: str) -> str:
     """Sort direct resources while keeping comments and formatting with each resource."""
     root_start = content.find("<resources")
@@ -113,7 +121,7 @@ def sort_resource_blocks(content: str) -> str:
 
     if not blocks:
         raise ValueError("no named resources found")
-    sorted_blocks = sorted(blocks, key=lambda block: block[0])
+    sorted_blocks = sorted(blocks, key=lambda block: resource_sort_key(block[0]))
     sorted_inner = "".join(block for _, block in sorted_blocks) + inner[pending_start:]
     return content[:root_open_end] + sorted_inner + content[root_close_start:]
 
@@ -138,7 +146,7 @@ def check_file(path: Path, fix: bool) -> str | None:
                 path.write_text(sorted_content, encoding="utf-8")
             names = [child.get("name") for child in ET.parse(path).getroot() if child.get("name") is not None]
 
-        expected = sorted(names)
+        expected = sorted(names, key=resource_sort_key)
         if names != expected:
             mismatch = next(index for index, (actual, wanted) in enumerate(zip(names, expected), start=1) if actual != wanted)
             return (
@@ -165,7 +173,7 @@ def main() -> int:
         print("\n".join(failures), file=sys.stderr)
         return 1
 
-    action = "sorted" if arguments.fix else "alphabetically sorted"
+    action = "sorted" if arguments.fix else "naturally sorted"
     print(f"strings-xml-order: passed ({len(paths)} files {action})")
     return 0
 
