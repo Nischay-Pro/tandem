@@ -21,18 +21,18 @@ class IosLockedReadsTest {
                 ),
             )
             val failure = CompletableDeferred<IosAutomationFailure?>()
-            IosAutomation.leftToSpend("groceries", "Groceries") { _, error -> failure.complete(error) }
+            IosAutomation.leftToSpend("groceries", "Groceries", null) { _, error -> failure.complete(error) }
             val error = failure.await()
             assertEquals(AutomationErrorCode.BUDGET_LOCKED, error?.code)
             assertEquals("Open Tandem to unlock this budget.", error?.message)
 
             val records = CompletableDeferred<AutomationRecords>()
-            IosAutomation.records { records.complete(it) }
+            IosAutomation.records(null) { records.complete(it) }
             assertTrue(records.await().accounts.isEmpty())
             assertTrue(records.await().categories.isEmpty())
 
             val cleared = CompletableDeferred<IosAutomationFailure?>()
-            IosAutomation.markCleared("synced") { _, error -> cleared.complete(error) }
+            IosAutomation.markCleared("synced", null) { _, error -> cleared.complete(error) }
             assertEquals(AutomationErrorCode.BUDGET_LOCKED, cleared.await()?.code)
             AppPreferencesStore(iosTandemDatabase).save(emptyMap())
         }
