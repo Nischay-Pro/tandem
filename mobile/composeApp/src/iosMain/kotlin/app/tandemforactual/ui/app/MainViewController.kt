@@ -81,18 +81,7 @@ private fun createTandemViewController(
                     privacyCover?.close()
                 }
             }
-            val notificationPermission by produceState<IosNotificationPermissionState?>(null, syncEvents) {
-                val notificationCenter = UNUserNotificationCenter.currentNotificationCenter()
-
-                fun refresh() {
-                    notificationCenter.getNotificationSettingsWithCompletionHandler { settings ->
-                        value = iosNotificationPermissionState(settings.authorizationStatus)
-                    }
-                }
-
-                refresh()
-                syncEvents.appResumeEvents.collect { refresh() }
-            }
+            val notificationPermission = rememberIosNotificationPermission(syncEvents)
             val bankIcons =
                 remember {
                     NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
@@ -141,16 +130,11 @@ private fun createTandemViewController(
                             onRequestNotificationPermission != null && onOpenNotificationSettings != null
                         },
                     onToggleNotificationPermission =
-                        if (onRequestNotificationPermission != null && onOpenNotificationSettings != null) {
-                            { enabled ->
-                                when {
-                                    !enabled || notificationPermission?.denied == true -> onOpenNotificationSettings.invoke()
-                                    else -> onRequestNotificationPermission.invoke()
-                                }
-                            }
-                        } else {
-                            null
-                        },
+                        notificationPermissionToggle(
+                            notificationPermission,
+                            onRequestNotificationPermission,
+                            onOpenNotificationSettings,
+                        ),
                     appInForeground = syncEvents.appInForeground,
                     appResumeEvents = syncEvents.appResumeEvents,
                     networkRestoredEvents = syncEvents.networkRestoredEvents,
@@ -163,6 +147,39 @@ private fun createTandemViewController(
     privacyCover = IosPrivacyCover(controller)
     return controller
 }
+
+@Composable
+private fun rememberIosNotificationPermission(syncEvents: IosSyncEventSource): IosNotificationPermissionState? {
+    val permission by produceState<IosNotificationPermissionState?>(null, syncEvents) {
+        val notificationCenter = UNUserNotificationCenter.currentNotificationCenter()
+
+        fun refresh() {
+            notificationCenter.getNotificationSettingsWithCompletionHandler { settings ->
+                value = settings?.let { iosNotificationPermissionState(it.authorizationStatus) }
+            }
+        }
+
+        refresh()
+        syncEvents.appResumeEvents.collect { refresh() }
+    }
+    return permission
+}
+
+private fun notificationPermissionToggle(
+    permission: IosNotificationPermissionState?,
+    onRequest: (() -> Unit)?,
+    onOpenSettings: (() -> Unit)?,
+): ((Boolean) -> Unit)? =
+    if (onRequest != null && onOpenSettings != null) {
+        { enabled ->
+            when {
+                !enabled || permission?.denied == true -> onOpenSettings.invoke()
+                else -> onRequest.invoke()
+            }
+        }
+    } else {
+        null
+    }
 
 /** Re-reads how far the window controls reach whenever the window resizes, once now and again after UIKit lays out. */
 @Composable
