@@ -1,5 +1,8 @@
 import ComposeApp
 import SwiftUI
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 import UIKit
 import WidgetKit
 
@@ -160,6 +163,7 @@ private final class TandemAppDelegate: NSObject, UIApplicationDelegate {
     ) -> Bool {
         IosBackgroundSyncScheduler.shared.register()
         TandemAutomationNotifications.shared.install()
+        OnDeviceText.shared.reader = OnDevicePaymentReader()
         TandemAppShortcuts.updateAppShortcutParameters()
         PhoneWatchSession.shared.activate()
         return true
@@ -221,3 +225,55 @@ enum WidgetRefresh {
         }
     }
 }
+
+/// Reads payment messages shared into Tandem with Apple's on-device model on iOS 26, so nothing leaves the device.
+/// Without Apple Intelligence it answers nil and Tandem's own rules read the message.
+final class OnDevicePaymentReader: NSObject, OnDeviceTransactionReader {
+    func read(text: String, completion: @escaping (OnDeviceReading?) -> Void) {
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *), SystemLanguageModel.default.availability == .available {
+            Task {
+                completion(await Self.ask(text))
+            }
+            return
+        }
+        #endif
+        completion(nil)
+    }
+
+    #if canImport(FoundationModels)
+    @available(iOS 26.0, *)
+    private static func ask(_ text: String) async -> OnDeviceReading? {
+        let session = LanguageModelSession(
+            instructions: "You read one bank alert, payment notification or receipt and report the single payment it describes. Copy the amount exactly as written. Never invent a value; leave a field empty when the message doesn’t say it."
+        )
+        guard let payment = try? await session.respond(to: text, generating: SharedPayment.self).content,
+              !payment.amount.isEmpty
+        else { return nil }
+        return OnDeviceReading(
+            amount: payment.amount,
+            isIncome: payment.moneyIn,
+            payee: payment.payee.isEmpty ? nil : payment.payee,
+            date: payment.date.isEmpty ? nil : payment.date
+        )
+    }
+    #endif
+}
+
+#if canImport(FoundationModels)
+@available(iOS 26.0, *)
+@Generable
+struct SharedPayment {
+    @Guide(description: "The amount paid or received, digits and decimal mark exactly as written in the message, without the currency")
+    var amount: String
+
+    @Guide(description: "True when money came in, such as a refund, salary or credit; false when it was spent")
+    var moneyIn: Bool
+
+    @Guide(description: "The shop, company or person paid or paying, or empty")
+    var payee: String
+
+    @Guide(description: "The payment date as YYYY-MM-DD, or empty when the message has none")
+    var date: String
+}
+#endif

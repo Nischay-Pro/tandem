@@ -18,9 +18,9 @@ import app.tandemforactual.ui.app.isBackPreviewStale
 import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.core.format.BUILT_IN_PAYMENT_FORMATS
 import app.tandemforactual.ui.core.format.customPaymentFormats
-import app.tandemforactual.ui.core.format.parseSharedTransactionText
 import app.tandemforactual.ui.core.format.platformMinuteOfDay
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.readSharedTransactionText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.scheduleOpenIdProofExpiry
@@ -126,7 +126,7 @@ internal fun NavigationEffects(ctx: ShellContext) {
             QuickActionEvents.consumeSharedReceiptPhoto()?.let { state.pendingReceiptPhoto = it }
             ctx.navigator.newTransaction(QuickActionEvents.consumeRequestedAccount())
             val formats = customPaymentFormats(mobileSession.planning.paymentFormats) + BUILT_IN_PAYMENT_FORMATS
-            QuickActionEvents.consumeSharedText()?.let { parseSharedTransactionText(it, formats) }?.let { shared ->
+            QuickActionEvents.consumeSharedText()?.let { readSharedTransactionText(it, formats) }?.let { shared ->
                 val accounts = shell.liveAccounts.filterNot { it.closed }.map { it.id to it.name }
                 fillFromSharedText(state, mobileSession, shared, accounts)
             }
