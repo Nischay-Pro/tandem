@@ -72,7 +72,7 @@ class TouchTargetTest {
         composeTestRule.onNodeWithText("Month").assertHeightIsAtLeast(48.dp)
         composeTestRule.onNodeWithText("All").assertIsSelected()
         composeTestRule
-            .onNodeWithContentDescription("Drag to reorder Rent")
+            .onNodeWithContentDescription("Reorder Rent. Use the up or down arrow key, or drag to move it.")
             .assertHeightIsAtLeast(48.dp)
             .assertWidthIsAtLeast(48.dp)
         composeTestRule

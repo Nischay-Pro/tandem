@@ -18,6 +18,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusable
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
@@ -75,7 +79,7 @@ internal fun ReorderDragHandle(
         reorderAccessibilityActions(itemName, enabled, canMoveUp, canMoveDown, { latestMoveUp() }, { latestMoveDown() })
     val reorderSemantics =
         Modifier.semantics(mergeDescendants = true) {
-            contentDescription = "Drag to reorder $itemName"
+            contentDescription = "Reorder $itemName. Use the up or down arrow key, or drag to move it."
             customActions = actionList
         }
     val handleModifier =
@@ -83,7 +87,36 @@ internal fun ReorderDragHandle(
             .size(MIN_TOUCH_TARGET)
             .clip(RoundedCornerShape(TandemShapes.medium))
             .then(reorderSemantics)
-            .draggable(
+            .focusable(enabled = enabled && (canMoveUp || canMoveDown))
+            .onKeyEvent { event ->
+                if (!enabled || event.type != KeyEventType.KeyDown) {
+                    false
+                } else {
+                    when (event.key) {
+                        Key.DirectionUp -> {
+                            if (canMoveUp) {
+                                latestMoveUp()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+
+                        Key.DirectionDown -> {
+                            if (canMoveDown) {
+                                latestMoveDown()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+
+                        else -> {
+                            false
+                        }
+                    }
+                }
+            }.draggable(
                 orientation = Orientation.Vertical,
                 state = dragState,
                 enabled = enabled && (canMoveUp || canMoveDown),
