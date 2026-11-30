@@ -11,6 +11,9 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
+import io.ktor.utils.io.ByteChannel
+import io.ktor.utils.io.ClosedByteChannelException
+import java.io.IOException
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -281,6 +284,44 @@ class ActualServerClientTest {
             ).use { http ->
                 val client = ActualServerClient(http, "https://budget.example")
                 assertFailsWith<CancellationException> { client.status() }
+            }
+        }
+
+    @Test
+    fun cancellationWhileReadingAnErrorResponseBodyPropagates(): Unit =
+        runBlocking {
+            val body = ByteChannel()
+            body.cancel(CancellationException("cancelled"))
+            HttpClient(MockEngine { respond(body, HttpStatusCode.ServiceUnavailable) }).use { http ->
+                val client = ActualServerClient(http, "https://budget.example")
+                client.token = "session"
+
+                assertFailsWith<CancellationException> { client.download("file") }
+                assertFailsWith<CancellationException> {
+                    client.failure(503) { throw CancellationException("cancelled while reading") }
+                }
+                assertFailsWith<CancellationException> {
+                    client.failure(503) { throw ClosedByteChannelException(CancellationException("cancelled while reading")) }
+                }
+            }
+        }
+
+    @Test
+    fun unreadableErrorResponseBodyFallsBackToTheStatusReason(): Unit =
+        runBlocking {
+            HttpClient(MockEngine { respond("unused") }).use { http ->
+                val client = ActualServerClient(http, "https://budget.example")
+
+                val failure = client.failure(503) { throw IOException("response body could not be read") }
+                val closedChannelFailure =
+                    client.failure(503) {
+                        throw ClosedByteChannelException(IOException("response body could not be read"))
+                    }
+
+                assertEquals("server-unavailable", failure.reason)
+                assertEquals(503, failure.httpStatus)
+                assertEquals("server-unavailable", closedChannelFailure.reason)
+                assertEquals(503, closedChannelFailure.httpStatus)
             }
         }
 

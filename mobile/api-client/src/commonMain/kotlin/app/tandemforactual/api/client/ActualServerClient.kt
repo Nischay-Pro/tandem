@@ -28,7 +28,10 @@ import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
 import io.ktor.http.hostWithPortIfSpecified
 import io.ktor.http.isSuccess
+import io.ktor.utils.io.ClosedByteChannelException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -419,12 +422,29 @@ class ActualServerClient(
         return body
     }
 
-    private suspend fun failure(response: HttpResponse): ActualServerException {
-        val text = runCatching { response.bodyAsText() }.getOrDefault("")
+    private suspend fun failure(response: HttpResponse): ActualServerException = failure(response.status.value) { response.bodyAsText() }
+
+    internal suspend fun failure(
+        status: Int,
+        readBody: suspend () -> String,
+    ): ActualServerException {
+        val text =
+            try {
+                readBody()
+            } catch (error: ClosedByteChannelException) {
+                currentCoroutineContext().ensureActive()
+                val cause = error.cause
+                if (cause is CancellationException) throw cause
+                ""
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                ""
+            }
         val reason =
             runCatching { (Json.parseToJsonElement(text) as JsonObject).text("reason") }.getOrNull()
-                ?: reasonFor(response.status.value, text)
-        return ActualServerException(reason, response.status.value)
+                ?: reasonFor(status, text)
+        return ActualServerException(reason, status)
     }
 
     private fun reasonFor(
