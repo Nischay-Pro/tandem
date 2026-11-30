@@ -85,7 +85,6 @@ internal fun AccountSummaryCard(
 ) {
     val stackBalance = LocalDensity.current.fontScale >= 1.5f
     val balanceColor = accountBalanceColor(account)
-    val visibleName = maskedName(account.name)
     SurfaceCard(modifier = modifier, highlighted = highlighted) {
         RowContextMenu(if (isReordering) emptyList() else accountRowMenuActions(onClick, onEdit, onLongClick)) {
             Row(
@@ -95,11 +94,11 @@ internal fun AccountSummaryCard(
                         .pointerHighlight(tandemPalette.text, reduceMotion = tandemReduceMotion)
                         .combinedClickable(
                             role = Role.Button,
-                            onClickLabel = if (isReordering) "Finish reordering" else "Open $visibleName",
+                            onClickLabel = if (isReordering) "Finish reordering" else "Open ${maskedName(account.name)}",
                             onClick = onClick,
                         ).then(
                             if (onLongClick != null) {
-                                Modifier.reorderAccessibilityAction(visibleName, onLongClick)
+                                Modifier.reorderAccessibilityAction(maskedName(account.name), onLongClick)
                             } else {
                                 Modifier
                             },
