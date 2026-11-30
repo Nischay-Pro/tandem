@@ -90,7 +90,8 @@ const config: Config = {
           path: "../docs",
           routeBasePath: "docs",
           sidebarPath: "./sidebars.ts",
-          editUrl: "https://github.com/Nischay-Pro/tandem/tree/main/",
+          editUrl: ({ docPath }) =>
+            `https://github.com/Nischay-Pro/tandem/edit/main/docs/${docPath}`,
           exclude: ["api/**"],
         },
         blog: false,

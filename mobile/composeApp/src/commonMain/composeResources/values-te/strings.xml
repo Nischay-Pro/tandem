@@ -1,5 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="account_icon_choose_photo">ఫోటోను ఎంచుకోండి</string>
+    <string name="account_icon_chosen">ఎంచుకున్నది</string>
+    <string name="account_icon_photo">ఫోటో</string>
+    <string name="account_icon_photo_details">చిహ్నం బదులుగా ఫోటో కనిపిస్తుంది. అది ఈ పరికరంలోనే ఉంటుంది.</string>
+    <string name="account_icon_photo_error">ఆ ఫోటోను తెరవలేకపోయాం. మరో ఫోటోను ఎంచుకోండి.</string>
+    <string name="account_icon_remove_photo">ఫోటోను తీసివేయండి</string>
+    <string name="account_icon_title">చిహ్నం</string>
     <string name="account_kind_bank">బ్యాంకు ఖాతా</string>
     <string name="account_kind_cash">నగదు</string>
     <string name="account_kind_credit_card">క్రెడిట్ కార్డు</string>
