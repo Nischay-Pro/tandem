@@ -206,10 +206,13 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    /** Android 13 and later never snapshot Tandem for Recents; earlier versions need the secure flag, which also blocks screenshots. */
+    /** Keep balances out of Recents without blocking ordinary screenshots on Android 13 and later. */
     private fun updateAppSwitcherPrivacy(hidden: Boolean) {
         if (appSwitcherHidden == hidden) return
         appSwitcherHidden = hidden
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            setRecentsScreenshotEnabled(!shouldDisableRecentsScreenshotApi(Build.VERSION.SDK_INT, hidden))
+        }
         if (usesSecureWindowFlag(Build.VERSION.SDK_INT, hidden)) {
             window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
         } else {
@@ -370,6 +373,11 @@ internal fun usesSecureWindowFlag(
     sdkInt: Int,
     hidden: Boolean,
 ): Boolean = hidden && sdkInt < Build.VERSION_CODES.TIRAMISU
+
+internal fun shouldDisableRecentsScreenshotApi(
+    sdkInt: Int,
+    hidden: Boolean,
+): Boolean = hidden && sdkInt >= Build.VERSION_CODES.TIRAMISU
 
 /** Schemes of a statement opened with Tandem from a file manager or mail app, rather than a link into the app. */
 private val FILE_SCHEMES = setOf("content", "file")
