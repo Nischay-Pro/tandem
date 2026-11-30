@@ -219,6 +219,7 @@
     <string name="module_shared_bills">Shared bills</string>
     <string name="module_shared_bills_detail">Who has paid their share this month</string>
     <string name="module_upcoming_bills_detail">Scheduled payments from Actual</string>
+    <string name="schedule_discovery_approx_amount">About %1$s</string>
     <string name="module_debt_overview">Debt overview</string>
     <string name="module_debt_overview_detail">Balances owed across your accounts</string>
     <string name="module_savings_goals">Savings goals</string>

@@ -35,6 +35,8 @@ import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.schedule_discovery_approx_amount
 import com.composables.icons.lucide.Circle
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
@@ -44,6 +46,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.jetbrains.compose.resources.stringResource
 
 /** The recurring payments found in the budget's history and which of them to add as schedules. */
 internal class ScheduleDiscoveryState {
@@ -137,10 +140,12 @@ private fun DiscoveredScheduleList(
         val selected = index in discovery.selected
         val (payee, account) = names(found)
         val next = upcomingScheduleDates(found.dateJson, today, 1).firstOrNull()
+        val amount = state.formatCurrency(found.amountMinor)
+        val amountLabel = if (found.exactAmount) amount else stringResource(Res.string.schedule_discovery_approx_amount, amount)
         ListRow(
             payee,
             listOfNotNull(scheduleRepeatLabel(found.dateJson), account, next?.let { "Next ${formatLiveDate(it)}" }).joinToString(" · "),
-            (if (found.exactAmount) "" else "About ") + state.formatCurrency(found.amountMinor),
+            amountLabel,
             leading = RowLeading.Icon(if (selected) Lucide.CircleCheck else Lucide.Circle),
             options = ListRowOptions(selected = selected, showChevron = false),
             onClick = { discovery.selected = if (selected) discovery.selected - index else discovery.selected + index },
