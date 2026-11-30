@@ -48,6 +48,8 @@
     <string name="automation_reads_limit">No transactions, payees or notes</string>
     <string name="automation_reads_short">Reading</string>
     <string name="automation_reads_subtitle">Share left to spend and balances</string>
+    <string name="automation_review_first">Review before adding</string>
+    <string name="automation_review_first_subtitle">Added transactions wait under To approve on their account until you approve them</string>
     <string name="automation_setup_offers">What Tandem offers</string>
     <string name="automation_setup_shortcuts_open">Open the Shortcuts app and make a new shortcut</string>
     <string name="automation_setup_shortcuts_search">Search for Tandem and add its actions</string>

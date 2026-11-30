@@ -12,6 +12,7 @@ import app.tandemforactual.android.TandemProcess
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.automation.AutomatedTransaction
+import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationBudgetNumbers
 import app.tandemforactual.ui.core.automation.AutomationChoices
 import app.tandemforactual.ui.core.automation.AutomationErrorCode
@@ -55,7 +56,17 @@ internal object AutomationCalls {
         val now = System.currentTimeMillis()
         val added =
             try {
-                withBudget(context, target) { database -> addAutomatedTransaction(database, target.budgetId, input, source, today, now) }
+                withBudget(context, target) { database ->
+                    addAutomatedTransaction(
+                        database,
+                        target.budgetId,
+                        input,
+                        source,
+                        today,
+                        now,
+                        reviewFirst = AutomationAccess.reviewFirst(preferences),
+                    )
+                }
             } catch (error: AutomationException) {
                 if (error.code != AutomationErrorCode.BUDGET_LOCKED) throw error
                 val inbox = AndroidInboxFile.forBudget(context, target.budgetId)

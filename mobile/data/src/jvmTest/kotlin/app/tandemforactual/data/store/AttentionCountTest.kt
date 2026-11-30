@@ -76,6 +76,10 @@ class AttentionCountTest {
                         importReviewKey("budget", "brokerage") to IMPORT_REVIEW_OFF,
                     )
                 assertEquals(3, attentionCount(repository, reviewing, "budget"))
+                val held = reviewing + (automationReviewKey("budget") to encodeHeldTransactions(setOf("sorted", "loose", "gone")))
+                assertEquals(4, attentionCount(repository, held, "budget"))
+                assertEquals(setOf("gone", "loose", "sorted"), decodeHeldTransactions("gone,loose,,sorted"))
+                assertEquals(emptySet(), decodeHeldTransactions(null))
             } finally {
                 database.close()
             }

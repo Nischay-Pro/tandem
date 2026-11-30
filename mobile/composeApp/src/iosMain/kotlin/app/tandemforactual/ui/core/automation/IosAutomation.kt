@@ -105,7 +105,15 @@ object IosAutomation {
                 val inbox = IosInboxFile.forBudget(target.budgetId)
                 sealAutomatedTransaction(iosTandemDatabase, inbox, target.budgetId, input, SOURCE, platformTodayIsoDate(), now)
             } else {
-                addAutomatedTransaction(iosTandemDatabase, target.budgetId, input, SOURCE, platformTodayIsoDate(), now)
+                addAutomatedTransaction(
+                    iosTandemDatabase,
+                    target.budgetId,
+                    input,
+                    SOURCE,
+                    platformTodayIsoDate(),
+                    now,
+                    reviewFirst = AutomationAccess.reviewFirst(preferences),
+                )
             }
         IosAutomationAdded(
             target.budgetId,

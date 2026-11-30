@@ -39,6 +39,8 @@ import app.tandemforactual.ui.generated.resources.automation_reads_hidden
 import app.tandemforactual.ui.generated.resources.automation_reads_limit
 import app.tandemforactual.ui.generated.resources.automation_reads_short
 import app.tandemforactual.ui.generated.resources.automation_reads_subtitle
+import app.tandemforactual.ui.generated.resources.automation_review_first
+import app.tandemforactual.ui.generated.resources.automation_review_first_subtitle
 import app.tandemforactual.ui.generated.resources.automation_setup_offers
 import app.tandemforactual.ui.generated.resources.automation_setup_shortcuts_open
 import app.tandemforactual.ui.generated.resources.automation_setup_shortcuts_search
@@ -82,6 +84,13 @@ internal fun AutomationScreen(
                 blocked ?: stringResource(Res.string.automation_writes_subtitle),
                 state.automationWritesEnabled,
             ) { state.automationWritesEnabled = it }
+            DividerLine()
+            ToggleRow(
+                stringResource(Res.string.automation_review_first),
+                stringResource(Res.string.automation_review_first_subtitle),
+                state.automationReviewFirst,
+                enabled = state.automationWritesEnabled,
+            ) { state.automationReviewFirst = it }
             DividerLine()
             ToggleRow(
                 stringResource(Res.string.automation_reads),

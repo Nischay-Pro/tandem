@@ -192,6 +192,9 @@ internal class AppState {
     /** Whether automation apps such as Tasker may add transactions, and separately read budget numbers. */
     var automationWritesEnabled by mutableStateOf(false)
     var automationReadsEnabled by mutableStateOf(false)
+
+    /** Whether transactions automation apps add wait under To approve on their account until the user approves them. */
+    var automationReviewFirst by mutableStateOf(false)
     var collapsedBudgetSections by mutableStateOf("")
     var pinnedCategoryIds by mutableStateOf("")
     var menuPins by mutableStateOf(MENU_PINS_UNSET)
@@ -347,6 +350,7 @@ internal class AppState {
             "balanceAfterSaveEnabled" to balanceAfterSaveEnabled.toString(),
             AutomationAccess.WRITES to automationWritesEnabled.toString(),
             AutomationAccess.READS to automationReadsEnabled.toString(),
+            AutomationAccess.REVIEW to automationReviewFirst.toString(),
             "collapsedBudgetSections" to collapsedBudgetSections,
             "pinnedCategoryIds" to pinnedCategoryIds,
             "menuPins" to menuPins,
@@ -429,6 +433,7 @@ internal class AppState {
         balanceAfterSaveEnabled = saved["balanceAfterSaveEnabled"]?.toBooleanStrictOrNull() ?: balanceAfterSaveEnabled
         automationWritesEnabled = saved[AutomationAccess.WRITES]?.toBooleanStrictOrNull() ?: automationWritesEnabled
         automationReadsEnabled = saved[AutomationAccess.READS]?.toBooleanStrictOrNull() ?: automationReadsEnabled
+        automationReviewFirst = saved[AutomationAccess.REVIEW]?.toBooleanStrictOrNull() ?: automationReviewFirst
         exchangeRateFetching = ExchangeRateFetching.from(saved)
         watchSettings = WatchSettings.from(saved)
         collapsedBudgetSections = saved["collapsedBudgetSections"] ?: collapsedBudgetSections

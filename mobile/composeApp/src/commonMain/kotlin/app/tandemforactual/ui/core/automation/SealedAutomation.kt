@@ -6,6 +6,7 @@ import app.tandemforactual.data.inbox.InboxKeyring
 import app.tandemforactual.data.inbox.InboxPublicKeys
 import app.tandemforactual.data.inbox.OpenedEntry
 import app.tandemforactual.data.inbox.SealedInbox
+import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
@@ -101,12 +102,13 @@ suspend fun openSealedInbox(
     todayIso: String,
 ): SealedInboxResult {
     val keyring = InboxKeyring(vaultDatabase, budgetId)
+    val reviewFirst = AutomationAccess.reviewFirst(AppPreferencesStore(mainDatabase).read())
     val failures = mutableListOf<String>()
     var added = 0
     val drain =
         SealedInbox(inbox, budgetId).drain(keyring) { entry ->
             try {
-                if (applySealedEntry(vaultDatabase, budgetId, entry, todayIso)) added++
+                if (applySealedEntry(vaultDatabase, budgetId, entry, todayIso, reviewFirst)) added++
             } catch (error: AutomationException) {
                 failures += error.message.orEmpty()
             }
@@ -120,6 +122,7 @@ private suspend fun applySealedEntry(
     budgetId: String,
     entry: OpenedEntry,
     todayIso: String,
+    reviewFirst: Boolean,
 ): Boolean {
     val transactionId = sealedTransactionId(entry.entryId)
     val repository = LocalBudgetRepository(database) { 0L }
@@ -145,7 +148,7 @@ private suspend fun applySealedEntry(
         )
     val at = (payload["at"] as? JsonPrimitive)?.longOrNull ?: 0L
     val source = text("source") ?: "Automation"
-    return !addAutomatedTransaction(database, budgetId, input, source, todayIso, at, transactionId).repeated
+    return !addAutomatedTransaction(database, budgetId, input, source, todayIso, at, transactionId, reviewFirst).repeated
 }
 
 /** What can be checked without the budget: an amount with its sign, an account, the date and cleared. */

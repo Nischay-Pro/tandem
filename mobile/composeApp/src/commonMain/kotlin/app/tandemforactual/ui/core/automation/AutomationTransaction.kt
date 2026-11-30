@@ -2,12 +2,16 @@ package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalRecordProjection
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.data.store.automationReviewKey
 import app.tandemforactual.data.store.cleanMerchantText
+import app.tandemforactual.data.store.decodeHeldTransactions
+import app.tandemforactual.data.store.encodeHeldTransactions
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.learnPayeeBoilerplate
@@ -64,6 +68,7 @@ data class AutomatedTransaction(
     val repeated: Boolean,
     val displaySettings: BudgetDisplaySettings?,
     val sealed: Boolean = false,
+    val held: Boolean = false,
 ) {
     /** The notification line, such as "Added −€12.40 · Corner Café · Coffee"; a sealed entry says only when it's added. */
     val summary: String get() = notificationSummary(hideAmounts = false)
@@ -73,7 +78,14 @@ data class AutomatedTransaction(
         if (sealed) {
             SEALED_SUMMARY
         } else {
-            val leading = if (hideAmounts) "Transaction added" else "Added ${formatCurrency(amountMinor, displaySettings)}"
+            val amount = formatCurrency(amountMinor, displaySettings)
+            val leading =
+                when {
+                    held && hideAmounts -> "Waiting for approval"
+                    held -> "To approve $amount"
+                    hideAmounts -> "Transaction added"
+                    else -> "Added $amount"
+                }
             listOfNotNull(leading, payeeName, categoryName).joinToString(" · ")
         }
 
@@ -99,7 +111,8 @@ private class ResolvedTransaction(
  * Adds a transaction to [budgetId] through the outbox, exactly as manual entry does, so the next sync sends it and
  * Actual's rules run on it. A repeat of an [AutomationTransactionInput.externalId] within 30 days adds nothing and
  * returns the first transaction. Names resolve to the budget's own accounts, categories and payees: an unknown
- * category leaves it uncategorized, an unknown account fails, and an unknown payee is created when it syncs.
+ * category leaves it uncategorized, an unknown account fails, and an unknown payee is created when it syncs. With
+ * [reviewFirst] it is also held under To approve on its account until the user approves it.
  */
 suspend fun addAutomatedTransaction(
     database: TandemDatabase,
@@ -109,6 +122,7 @@ suspend fun addAutomatedTransaction(
     todayIso: String,
     nowEpochMs: Long,
     transactionId: String = "tandem:${Uuid.random()}",
+    reviewFirst: Boolean = false,
 ): AutomatedTransaction {
     val repository = LocalBudgetRepository(database) { nowEpochMs }
     val log = AutomationLog(database, budgetId)
@@ -130,6 +144,7 @@ suspend fun addAutomatedTransaction(
         )
     }
     log.add(AutomatedWrite(transactionId, operationId, externalId, source, nowEpochMs))
+    if (reviewFirst) holdForReview(database, budgetId, transactionId)
     return AutomatedTransaction(
         transactionId,
         operationId,
@@ -138,7 +153,18 @@ suspend fun addAutomatedTransaction(
         resolved.category?.recordName(),
         repeated = false,
         displaySettings = settings,
+        held = reviewFirst,
     )
+}
+
+private suspend fun holdForReview(
+    database: TandemDatabase,
+    budgetId: String,
+    transactionId: String,
+) {
+    val store = AppPreferencesStore(database)
+    val key = automationReviewKey(budgetId)
+    store.putValue(key, encodeHeldTransactions(decodeHeldTransactions(store.read()[key]) + transactionId))
 }
 
 private suspend fun resolveTransaction(
