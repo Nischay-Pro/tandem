@@ -149,7 +149,7 @@
     <string name="module_budget_summary">Rozpočet</string>
     <string name="module_budget_summary_detail">Kolik tento měsíc zbývá rozdělit</string>
     <string name="module_category_progress">Přehled výdajů</string>
-    <string name="module_category_progress_detail">Jak si tento měsíc vedou kategorie</string>
+    <string name="module_category_progress_detail">Přehled čerpání rozpočtu podle kategorií</string>
     <string name="module_debt_overview">Přehled dluhů</string>
     <string name="module_debt_overview_detail">Dlužné částky na účtech</string>
     <string name="module_month_summary">Tento měsíc</string>
