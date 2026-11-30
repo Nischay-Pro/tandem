@@ -49,10 +49,13 @@ import kotlin.math.cos
 
 private const val SPIN_MILLIS = 1_000
 private const val FINISH_MILLIS = 580
+private const val CANCEL_MILLIS = 230
 
-/** Pull distance of a page's pull-to-refresh gesture, plus the mark's spin and its return to the logo after a refresh. */
+/** Pull distance of a page's pull-to-refresh gesture, plus the mark's spin and its return to the logo after a refresh or a short pull. */
 private class PullRefreshState {
     var pullDistancePx by mutableStateOf(0f)
+    var cancelledPullPx by mutableStateOf(0f)
+    val cancel = Animatable(0f)
     val spin = Animatable(0f)
     val finish = Animatable(1f)
 }
@@ -74,7 +77,7 @@ internal fun PullToRefreshLazyColumn(
     val state = remember(routeListState) { PullRefreshState() }
     val refreshConnection = rememberPullRefreshConnection(routeListState, refreshThresholdPx, state, isRefreshing, onRefresh)
     val pullDistancePx = state.pullDistancePx
-    val pullProgress = (pullDistancePx / refreshThresholdPx).coerceIn(0f, 1f)
+    val cancelling = state.cancelledPullPx > 0f
     val finishing = !isRefreshing && state.finish.value < 1f
     val indicatorTarget = if (isRefreshing || finishing) 44.dp else with(density) { pullDistancePx.toDp().coerceAtMost(64.dp) }
     val indicatorOffset by
@@ -84,6 +87,14 @@ internal fun PullToRefreshLazyColumn(
             label = "pull-to-refresh-offset",
         )
     LaunchedEffect(state, isRefreshing, reduceMotion) { animateRefreshMark(state, isRefreshing, reduceMotion) }
+    LaunchedEffect(state, cancelling) {
+        if (cancelling) {
+            if (!reduceMotion) state.cancel.animateTo(1f, tween(CANCEL_MILLIS, easing = LinearEasing))
+            state.cancelledPullPx = 0f
+        } else {
+            state.cancel.snapTo(0f)
+        }
+    }
     Box(modifier.fillMaxSize()) {
         LazyColumn(
             state = routeListState,
@@ -92,8 +103,8 @@ internal fun PullToRefreshLazyColumn(
             verticalArrangement = Arrangement.spacedBy(verticalSpacing),
             content = content,
         )
-        if (isRefreshing || finishing || pullDistancePx > 0f) {
-            PullRefreshIndicator(isRefreshing, state, pullProgress, indicatorOffset, reduceMotion, density)
+        if (isRefreshing || finishing || cancelling || pullDistancePx > 0f) {
+            PullRefreshIndicator(isRefreshing, state, refreshThresholdPx, indicatorOffset, reduceMotion, density)
         }
     }
 }
@@ -121,6 +132,7 @@ private fun rememberPullRefreshConnection(
                 val remainingPull = (refreshThresholdPx * 1.5f - state.pullDistancePx).coerceAtLeast(0f)
                 val acceptedPull = available.y.coerceAtMost(remainingPull)
                 state.pullDistancePx += acceptedPull
+                if (acceptedPull > 0f) state.cancelledPullPx = 0f
                 return Offset(x = 0f, y = acceptedPull)
             }
 
@@ -149,9 +161,12 @@ private fun rememberPullRefreshConnection(
             }
 
             private fun releasePull() {
-                val shouldRefresh = state.pullDistancePx >= refreshThresholdPx && !latestIsRefreshing
+                val pulledPx = state.pullDistancePx
                 state.pullDistancePx = 0f
-                if (shouldRefresh) latestOnRefresh()
+                when {
+                    pulledPx >= refreshThresholdPx && !latestIsRefreshing -> latestOnRefresh()
+                    pulledPx > 0f -> state.cancelledPullPx = pulledPx
+                }
             }
         }
     }
@@ -181,19 +196,23 @@ private fun sweepEase(progress: Float): Float = 0.5f - 0.5f * cos(PI.toFloat() *
 private fun BoxScope.PullRefreshIndicator(
     isRefreshing: Boolean,
     state: PullRefreshState,
-    pullProgress: Float,
+    refreshThresholdPx: Float,
     indicatorOffset: Dp,
     reduceMotion: Boolean,
     density: Density,
 ) {
     val finish = if (isRefreshing) 0f else state.finish.value
+    val cancelling = state.cancelledPullPx > 0f && state.pullDistancePx == 0f
+    val shownPullPx = if (cancelling) state.cancelledPullPx else state.pullDistancePx
+    val pullProgress = (shownPullPx / refreshThresholdPx).coerceIn(0f, 1f)
+    val cancelFade = if (cancelling) state.cancel.value else 0f
     val fade = ((finish - 0.65f) / 0.35f).coerceIn(0f, 1f)
     val morph =
         when {
             reduceMotion -> 0f
             isRefreshing -> 1f
             finish < 1f -> maxOf(1f - sweepEase(finish / 0.65f), sweepEase(pullProgress))
-            else -> sweepEase(pullProgress)
+            else -> sweepEase(pullProgress) * (1f - cancelFade)
         }
     Box(
         Modifier
@@ -201,7 +220,7 @@ private fun BoxScope.PullRefreshIndicator(
             .offset(y = (indicatorOffset - 20.dp).coerceAtLeast(0.dp))
             .size(40.dp)
             .graphicsLayer {
-                val pullVisibility = (state.pullDistancePx / with(density) { 20.dp.toPx() }).coerceIn(0.2f, 1f)
+                val pullVisibility = (shownPullPx / with(density) { 20.dp.toPx() }).coerceIn(0.2f, 1f) * (1f - cancelFade)
                 val visibleProgress = if (isRefreshing || finish < 1f) 1f - fade else pullVisibility
                 alpha = visibleProgress
                 scaleX = 0.72f + 0.28f * visibleProgress
