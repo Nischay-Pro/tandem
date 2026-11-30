@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.compositeOver
 import app.tandemforactual.data.planning.ShareState
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
+import app.tandemforactual.ui.design.templates.tandemSwitchThumbColor
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPaletteFor
@@ -156,6 +157,27 @@ class TandemThemeContrastTest {
             listOf(palette.background, palette.surface, palette.raised).forEach { background ->
                 assertTrue(wcagContrastRatio(palette.outline, background) >= 3f, "outline is below 3:1 in $name")
             }
+        }
+    }
+
+    @Test
+    fun switchThumbsMeetNonTextContrastInEveryTheme() {
+        everyPalette.forEach { (name, palette) ->
+            val uncheckedThumb = tandemSwitchThumbColor(checked = false, enabled = true, palette = palette)
+            assertEquals(palette.surface, uncheckedThumb, "Unchecked switch thumb should use the surface color in $name")
+            assertTrue(
+                wcagContrastRatio(uncheckedThumb, palette.outline) >= 3f,
+                "Unchecked switch thumb is below 3:1 on its track in $name",
+            )
+
+            val checkedThumb = tandemSwitchThumbColor(checked = true, enabled = true, palette = palette)
+            assertEquals(palette.accentContent, checkedThumb, "Checked switch thumb should use accent content in $name")
+            assertTrue(
+                wcagContrastRatio(checkedThumb, palette.accent) >= 3f,
+                "Checked switch thumb is below 3:1 on its track in $name",
+            )
+            assertEquals(palette.muted, tandemSwitchThumbColor(checked = false, enabled = false, palette = palette))
+            assertEquals(palette.muted, tandemSwitchThumbColor(checked = true, enabled = false, palette = palette))
         }
     }
 
