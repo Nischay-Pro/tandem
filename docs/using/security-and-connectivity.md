@@ -12,6 +12,7 @@ Open **Settings → Security and privacy** to control what appears on screen whe
 
 - **Hide budget amounts**: Masks dollar and currency figures across the app, widgets, watches, and notifications. Tap any masked amount to reveal it briefly without turning privacy mode off.
 - **Two-finger double tap**: Toggle this gesture on to turn **Hide budget amounts** on or off instantly from any screen with a quick two-finger double tap.
+- **Shake to hide amounts**: Shake the phone to turn **Hide budget amounts** on or off. Tandem only listens to the motion sensor while the app is open and this setting is on.
 - **Hide names too**: When turned on alongside **Hide budget amounts**, Tandem also masks account names, category names, and payee names — ideal for screen sharing, screenshots, or showing someone how you organize your budget without exposing personal details.
 
 ### App-switcher and screenshot protection

@@ -165,6 +165,9 @@ internal class AppState {
     /** Whether a two-finger double tap anywhere turns Hide budget amounts on or off. */
     var hideAmountsGesture by mutableStateOf(false)
 
+    /** Whether shaking the phone turns Hide budget amounts on or off. */
+    var hideAmountsShake by mutableStateOf(false)
+
     private var trustedCertificatesState by mutableStateOf("")
 
     /** Certificates trusted for their own servers, as `host=fingerprint` lines; every API client uses them. */
@@ -340,6 +343,7 @@ internal class AppState {
             "privacyModeEnabled" to privacyModeEnabled.toString(),
             "bankIconsEnabled" to bankIconsEnabled.toString(),
             "hideAmountsGesture" to hideAmountsGesture.toString(),
+            "hideAmountsShake" to hideAmountsShake.toString(),
             TrustedCertificates.PREFERENCE_KEY to trustedCertificates,
             "privacyMaskNames" to privacyMaskNames.toString(),
             "startPage" to startPageName,
@@ -422,6 +426,7 @@ internal class AppState {
         privacyModeEnabled = saved["privacyModeEnabled"]?.toBooleanStrictOrNull() ?: privacyModeEnabled
         bankIconsEnabled = saved["bankIconsEnabled"]?.toBooleanStrictOrNull() ?: bankIconsEnabled
         hideAmountsGesture = saved["hideAmountsGesture"]?.toBooleanStrictOrNull() ?: hideAmountsGesture
+        hideAmountsShake = saved["hideAmountsShake"]?.toBooleanStrictOrNull() ?: hideAmountsShake
         trustedCertificates = saved[TrustedCertificates.PREFERENCE_KEY] ?: trustedCertificates
         privacyMaskNames = saved["privacyMaskNames"]?.toBooleanStrictOrNull() ?: privacyMaskNames
         startPageName = saved["startPage"] ?: startPageName
