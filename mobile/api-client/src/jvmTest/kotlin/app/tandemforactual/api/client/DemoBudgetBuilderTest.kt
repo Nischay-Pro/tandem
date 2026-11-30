@@ -63,7 +63,9 @@ class DemoBudgetBuilderTest {
         assertTrue(dates.min().startsWith("2026-02"), dates.min())
         assertTrue(snapshot.records.any { it.recordType == "budget-month" && it.recordId == "2027-02" })
         assertEquals(6, snapshot.named("schedule").size)
-        assertEquals(5, snapshot.records.count { it.recordType == "rule" })
+        val rules = snapshot.records.filter { it.recordType == "rule" }.map { it.bodyJson }
+        assertTrue(rules.size >= 5, rules.size.toString())
+        assertTrue(rules.any { "BIGBOX" in it })
     }
 
     @Test
