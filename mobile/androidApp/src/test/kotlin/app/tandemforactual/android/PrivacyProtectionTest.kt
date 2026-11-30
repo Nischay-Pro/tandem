@@ -14,6 +14,13 @@ class PrivacyProtectionTest {
     }
 
     @Test
+    fun recentsScreenshotApiTracksWhetherContentShouldBeHidden() {
+        assertTrue(shouldDisableRecentsScreenshotApi(Build.VERSION_CODES.TIRAMISU, hidden = true))
+        assertFalse(shouldDisableRecentsScreenshotApi(Build.VERSION_CODES.TIRAMISU, hidden = false))
+        assertFalse(shouldDisableRecentsScreenshotApi(Build.VERSION_CODES.S_V2, hidden = true))
+    }
+
+    @Test
     fun secretsStayInStrongBoxWhereThePhoneHasOne() {
         assertTrue(prefersStrongBox(Build.VERSION_CODES.P, hasStrongBox = true))
         assertFalse(prefersStrongBox(Build.VERSION_CODES.P, hasStrongBox = false))
