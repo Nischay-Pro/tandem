@@ -49,7 +49,6 @@ function ThemedMdxImg(props: ImgHTMLAttributes<HTMLImageElement>): ReactNode {
   return (
     <img
       {...rest}
-      key={resolvedSrc}
       src={resolvedSrc}
       style={{
         ...rest.style,

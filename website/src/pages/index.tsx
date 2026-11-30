@@ -567,7 +567,7 @@ function ThemedScreenshot({
   const mode = forcedMode ?? colorMode;
   const resolved = mode === "dark" && darkSrc ? darkSrc : lightSrc;
   const src = useBaseUrl(resolved);
-  return <img key={src} src={src} alt={alt} className={className} />;
+  return <img src={src} alt={alt} className={className} />;
 }
 
 function HomeContent(): ReactNode {
