@@ -18,12 +18,14 @@ import app.tandemforactual.ui.core.platform.IosCrashReports
 import app.tandemforactual.ui.core.platform.IosDeviceAuthenticator
 import app.tandemforactual.ui.core.platform.IosDeviceCredentialStore
 import app.tandemforactual.ui.core.platform.IosEncryptedBudgetVault
+import app.tandemforactual.ui.core.platform.IosNotificationPermissionState
 import app.tandemforactual.ui.core.platform.IosPrivacyCover
 import app.tandemforactual.ui.core.platform.IosSyncEventSource
 import app.tandemforactual.ui.core.platform.IosWatch
 import app.tandemforactual.ui.core.platform.LocalWatchLink
 import app.tandemforactual.ui.core.platform.SecurityIosKeychainClient
 import app.tandemforactual.ui.core.platform.iosBackgroundBudgetKeyStore
+import app.tandemforactual.ui.core.platform.iosNotificationPermissionState
 import app.tandemforactual.ui.core.platform.iosTandemDatabase
 import app.tandemforactual.ui.core.platform.postIosLocalAlert
 import app.tandemforactual.ui.core.platform.shareTextOnIos
@@ -34,6 +36,7 @@ import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.bankIcons
 import kotlin.native.Platform
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.collect
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
@@ -41,6 +44,7 @@ import platform.Foundation.NSUserDomainMask
 import platform.UIKit.UIDevice
 import platform.UIKit.UIView
 import platform.UIKit.UIViewController
+import platform.UserNotifications.UNUserNotificationCenter
 
 @Suppress("ktlint:standard:function-naming")
 fun MainViewController(
@@ -76,6 +80,18 @@ private fun createTandemViewController(
                     syncEvents.close()
                     privacyCover?.close()
                 }
+            }
+            val notificationPermission by produceState<IosNotificationPermissionState?>(null, syncEvents) {
+                val notificationCenter = UNUserNotificationCenter.currentNotificationCenter()
+
+                fun refresh() {
+                    notificationCenter.getNotificationSettingsWithCompletionHandler { settings ->
+                        value = iosNotificationPermissionState(settings.authorizationStatus)
+                    }
+                }
+
+                refresh()
+                syncEvents.appResumeEvents.collect { refresh() }
             }
             val bankIcons =
                 remember {
@@ -120,6 +136,21 @@ private fun createTandemViewController(
                     onSystemAppearanceChanged = onSystemAppearanceChanged,
                     onRequestNotificationPermission = onRequestNotificationPermission,
                     onOpenNotificationSettings = onOpenNotificationSettings,
+                    notificationPermissionEnabled =
+                        notificationPermission?.enabled.takeIf {
+                            onRequestNotificationPermission != null && onOpenNotificationSettings != null
+                        },
+                    onToggleNotificationPermission =
+                        if (onRequestNotificationPermission != null && onOpenNotificationSettings != null) {
+                            { enabled ->
+                                when {
+                                    !enabled || notificationPermission?.denied == true -> onOpenNotificationSettings.invoke()
+                                    else -> onRequestNotificationPermission.invoke()
+                                }
+                            }
+                        } else {
+                            null
+                        },
                     appInForeground = syncEvents.appInForeground,
                     appResumeEvents = syncEvents.appResumeEvents,
                     networkRestoredEvents = syncEvents.networkRestoredEvents,
