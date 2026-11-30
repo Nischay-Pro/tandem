@@ -98,7 +98,6 @@ private fun NewTransactionFormContent(
             saveEnabled =
                 !mobileSession.isSavingTransaction &&
                     state.newTransactionAccountId.isNotBlank() &&
-                    state.transactionPayee.isNotBlank() &&
                     transactionTargetIsValid &&
                     parsedAmountMinorUnits != null &&
                     parsedAmountMinorUnits > 0 &&
