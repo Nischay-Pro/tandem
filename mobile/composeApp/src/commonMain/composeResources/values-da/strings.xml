@@ -145,7 +145,7 @@
     <string name="module_accounts">Konti</string>
     <string name="module_accounts_detail">Saldi på tværs af dine konti</string>
     <string name="module_budget_summary">Budget</string>
-    <string name="module_budget_summary_detail">Tilbage at budgettere i denne måned</string>
+    <string name="module_budget_summary_detail">Beløb, du endnu ikke har fordelt denne måned</string>
     <string name="module_category_progress">Forbrugsoverblik</string>
     <string name="module_category_progress_detail">Sådan ligger månedens kategorier</string>
     <string name="module_debt_overview">Gældsoverblik</string>
