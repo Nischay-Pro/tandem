@@ -75,6 +75,63 @@ struct LogTransactionIntent: AppIntent {
     }
 }
 
+/// For a Wallet tap-to-pay automation: logs the purchase in the account linked to the card in Tandem's settings. When it
+/// can't, a notification offers the payment as a new transaction so nothing is lost.
+struct LogCardPaymentIntent: AppIntent {
+    static let title: LocalizedStringResource = "Log card payment"
+    static let description: IntentDescription? = IntentDescription(
+        "For a Wallet automation: logs a tap-to-pay purchase in the account linked to the card under Settings › Automation › Tap to pay. If it can’t, a notification opens it as a new transaction."
+    )
+
+    @Parameter(title: "Amount", description: "The Amount from the Wallet automation, such as $4.50.")
+    var amount: String
+
+    @Parameter(title: "Merchant")
+    var merchant: String?
+
+    @Parameter(title: "Card", description: "The Card or Pass name from the Wallet automation.")
+    var card: String?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Log \(\.$amount) at \(\.$merchant) with \(\.$card)")
+    }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        do {
+            let added = try await TandemAutomation.logCardPayment(amount: amount, merchant: merchant, card: card)
+            if added.repeated {
+                return .result(value: added.transactionId, dialog: "Already added, so nothing new was added.")
+            }
+            TandemAutomationNotifications.shared.added(added)
+            if !added.sealed {
+                IosBackgroundSyncScheduler.shared.requestAfterAutomation()
+            }
+            return .result(value: added.transactionId, dialog: "\(added.summary)")
+        } catch {
+            TandemAutomationNotifications.shared.cardPaymentFailed(
+                reason: (error as? TandemIntentError)?.message ?? "Tandem couldn’t log it.",
+                link: CardPaymentLink.make(amount: amount, merchant: merchant)
+            )
+            throw error
+        }
+    }
+}
+
+/// The new-transaction link a failed card payment opens, with the amount Wallet gave read as plain money out.
+enum CardPaymentLink {
+    static func make(amount: String, merchant: String?) -> String {
+        var query: [String] = []
+        if let plain = WalletCardsKt.walletAmountText(text: amount) {
+            query.append("amount=\(QuickAddLink.encode(String(plain.drop { $0 == "-" })))")
+        }
+        if let merchant = merchant?.trimmingCharacters(in: .whitespacesAndNewlines), !merchant.isEmpty {
+            query.append("payee=\(QuickAddLink.encode(merchant))")
+        }
+        let base = "app.tandemforactual://open/add-transaction"
+        return query.isEmpty ? base : "\(base)?\(query.joined(separator: "&"))"
+    }
+}
+
 /// Moves money between two accounts in the open budget; Actual adds the matching transaction in the other account.
 struct TransferMoneyIntent: AppIntent {
     static let title: LocalizedStringResource = "Transfer money"
@@ -420,6 +477,14 @@ enum TandemAutomation {
         }
     }
 
+    static func logCardPayment(amount: String, merchant: String?, card: String?) async throws -> IosAutomationAdded {
+        try await withCheckedThrowingContinuation { continuation in
+            IosAutomation.shared.logCardPayment(amount: amount, merchant: merchant, card: card) { added, failure in
+                TandemAutomation.resume(continuation, with: added, failure)
+            }
+        }
+    }
+
     static func transfer(
         amount: String,
         fromAccount: String,
@@ -532,6 +597,14 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
         }
     }
 
+    func cardPaymentFailed(reason: String, link: String) {
+        let content = UNMutableNotificationContent()
+        content.title = "Card payment not logged"
+        content.body = "\(reason) Tap to add it."
+        content.userInfo = ["link": link]
+        center.add(UNNotificationRequest(identifier: "tandem-card-payment-\(UUID().uuidString)", content: content, trigger: nil))
+    }
+
     func userNotificationCenter(
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification,
@@ -549,6 +622,14 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
            response.actionIdentifier != UNNotificationDismissActionIdentifier {
             DispatchQueue.main.async {
                 _ = QuickActionEvents.shared.openLink(link: Self.reviewLink)
+                completionHandler()
+            }
+            return
+        }
+        if response.actionIdentifier == UNNotificationDefaultActionIdentifier,
+           let link = response.notification.request.content.userInfo["link"] as? String {
+            DispatchQueue.main.async {
+                _ = QuickActionEvents.shared.openLink(link: link)
                 completionHandler()
             }
             return

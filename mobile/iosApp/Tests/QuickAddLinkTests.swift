@@ -9,6 +9,14 @@ final class QuickAddLinkTests: XCTestCase {
         )
     }
 
+    func testAFailedCardPaymentOpensAsANewTransaction() {
+        XCTAssertEqual(
+            CardPaymentLink.make(amount: "$4.50", merchant: " Café "),
+            "app.tandemforactual://open/add-transaction?amount=4.50&payee=Caf%C3%A9"
+        )
+        XCTAssertEqual(CardPaymentLink.make(amount: "n/a", merchant: nil), "app.tandemforactual://open/add-transaction")
+    }
+
     func testMissingOrUnusableValuesAreLeftOut() {
         XCTAssertEqual(QuickAddLink.make(amount: nil, payee: "  "), "app.tandemforactual://open/add-transaction")
         XCTAssertEqual(QuickAddLink.make(amount: .infinity, payee: nil), "app.tandemforactual://open/add-transaction")

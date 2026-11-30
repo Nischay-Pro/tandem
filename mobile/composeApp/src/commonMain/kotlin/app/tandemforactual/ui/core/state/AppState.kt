@@ -10,6 +10,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.ui.core.automation.AutomationAccess
+import app.tandemforactual.ui.core.automation.WalletCards
 import app.tandemforactual.ui.core.format.currentMonthId
 import app.tandemforactual.ui.core.format.currentMonthLabel
 import app.tandemforactual.ui.core.format.formatAmount
@@ -196,6 +197,9 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
 
     /** Whether transactions automation apps add wait under To approve on their account until the user approves them. */
     var automationReviewFirst by mutableStateOf(false)
+
+    /** Wallet cards linked to accounts for the tap-to-pay automation, as [WalletCards] stores them. */
+    var walletCardAccounts by mutableStateOf("")
     var collapsedBudgetSections by mutableStateOf("")
     var pinnedCategoryIds by mutableStateOf("")
     var menuPins by mutableStateOf(MENU_PINS_UNSET)
@@ -337,6 +341,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
             AutomationAccess.WRITES to automationWritesEnabled.toString(),
             AutomationAccess.READS to automationReadsEnabled.toString(),
             AutomationAccess.REVIEW to automationReviewFirst.toString(),
+            WalletCards.PREFERENCE to walletCardAccounts,
             "collapsedBudgetSections" to collapsedBudgetSections,
             "pinnedCategoryIds" to pinnedCategoryIds,
             "menuPins" to menuPins,
@@ -407,6 +412,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         automationWritesEnabled = saved[AutomationAccess.WRITES]?.toBooleanStrictOrNull() ?: automationWritesEnabled
         automationReadsEnabled = saved[AutomationAccess.READS]?.toBooleanStrictOrNull() ?: automationReadsEnabled
         automationReviewFirst = saved[AutomationAccess.REVIEW]?.toBooleanStrictOrNull() ?: automationReviewFirst
+        walletCardAccounts = saved[WalletCards.PREFERENCE] ?: walletCardAccounts
         exchangeRateFetching = ExchangeRateFetching.from(saved)
         watchSettings = WatchSettings.from(saved)
         collapsedBudgetSections = saved["collapsedBudgetSections"] ?: collapsedBudgetSections
