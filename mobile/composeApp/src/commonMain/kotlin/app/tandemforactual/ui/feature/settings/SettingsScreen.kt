@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.format.APP_LANGUAGES
 import app.tandemforactual.ui.core.format.LanguagePickerSheet
 import app.tandemforactual.ui.core.format.LocalAppLanguage
@@ -109,6 +110,7 @@ internal fun SettingsScreen(
     navigation: AppNavigation,
     mobileSession: TandemMobileSession,
 ) {
+    val sample = isDemoBudgetId(state.selectedBudgetId)
     PageGrid(
         listOfNotNull(
             DashboardCard("settings-storage-error", fullWidth = true) {
@@ -119,10 +121,12 @@ internal fun SettingsScreen(
                     }
                 }
             },
+            DashboardCard("settings-sample", fullWidth = true) { SampleBudgetCard(state, navigation, mobileSession) }
+                .takeIf { sample },
             DashboardCard("settings-general") { GeneralSection(state, navigation) },
             DashboardCard("settings-start") { StartPreferencesSection(state, mobileSession) },
             DashboardCard("settings-month-start") { MonthStartSection(state) },
-            DashboardCard("settings-budget") { BudgetSyncSection(state, navigation) },
+            DashboardCard("settings-budget") { BudgetSyncSection(state, navigation) }.takeUnless { sample },
             DashboardCard("settings-privacy") { PrivacySection(state, navigation, mobileSession) },
             DashboardCard("settings-data") { YourDataSection(navigation) },
             DashboardCard("settings-automation") { AutomationConnectionsSection(state, navigation) },
