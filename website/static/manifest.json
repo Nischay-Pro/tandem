@@ -4,8 +4,8 @@
   "theme_color": "#7047e8",
   "background_color": "#100f19",
   "display": "standalone",
-  "scope": "/tandem/",
-  "start_url": "/tandem/",
+  "scope": "/",
+  "start_url": "/",
   "icons": [
     {
       "src": "img/tandem-mark.svg",

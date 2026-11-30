@@ -2,14 +2,16 @@ import type * as Preset from "@docusaurus/preset-classic";
 import type { Config } from "@docusaurus/types";
 import { themes as prismThemes } from "prism-react-renderer";
 
+const baseUrl = "/";
+
 const config: Config = {
   title: "Tandem for Actual Budget",
   tagline:
     "Your Actual Budget, everywhere. Local-first, offline-ready, and open source.",
   favicon: "img/tandem-mark.svg",
 
-  url: "https://nischay-pro.github.io",
-  baseUrl: "/tandem/",
+  url: "https://tandem.nischay.pro",
+  baseUrl,
 
   organizationName: "Nischay-Pro",
   projectName: "tandem",
@@ -49,12 +51,12 @@ const config: Config = {
           {
             tagName: "link",
             rel: "icon",
-            href: "/tandem/img/tandem-mark.svg",
+            href: `${baseUrl}img/tandem-mark.svg`,
           },
           {
             tagName: "link",
             rel: "manifest",
-            href: "/tandem/manifest.json",
+            href: `${baseUrl}manifest.json`,
           },
           {
             tagName: "meta",
