@@ -48,6 +48,12 @@ internal suspend fun <T> TandemApiClient.call(
 internal suspend fun <T> callActual(
     requestHost: String? = null,
     block: suspend () -> T,
+): T = callActual(requestHost, ::isPlatformTimeoutFailure, block)
+
+internal suspend fun <T> callActual(
+    requestHost: String?,
+    platformTimeoutDetector: (Throwable) -> Boolean,
+    block: suspend () -> T,
 ): T {
     val refusalsBefore = requestHost?.let(TrustedCertificates::refusalsFor)
     return try {
@@ -73,7 +79,7 @@ internal suspend fun <T> callActual(
     } catch (error: SocketTimeoutException) {
         throw TandemApiException("server_timeout", null, error)
     } catch (error: IOException) {
-        if (isPlatformTimeoutFailure(error)) {
+        if (platformTimeoutDetector(error)) {
             throw TandemApiException("server_timeout", null, error)
         }
         if (requestHost != null && TrustedCertificates.refusalsFor(requestHost) != refusalsBefore) {
