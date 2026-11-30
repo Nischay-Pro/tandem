@@ -315,6 +315,14 @@
     <string name="setup_password_saved_with_biometrics">This is not your Actual sign-in password. Tandem saves it on this device, protected by your biometrics.</string>
     <string name="setup_preparing_your_offline_copy">Preparing your offline copy.</string>
     <string name="setup_progress_step">Setup progress. Step %1$d of 4: %2$s.</string>
+    <string name="setup_sample_detail">A made-up household with a year of history. It stays on this device, never syncs, and you can remove it at any time.</string>
+    <string name="setup_sample_envelope">Envelope budget</string>
+    <string name="setup_sample_envelope_detail">Give every dollar a job each month</string>
+    <string name="setup_sample_failed">Tandem couldn’t set up the sample budget. Try again.</string>
+    <string name="setup_sample_opening">Setting up the sample…</string>
+    <string name="setup_sample_title">Explore with sample data</string>
+    <string name="setup_sample_tracking">Tracking budget</string>
+    <string name="setup_sample_tracking_detail">Plan spending and see it against what came in</string>
     <string name="setup_saved_on_this_device">Saved on this device</string>
     <string name="setup_saving_your_budget_for_offline">Saving your budget for offline use.</string>
     <string name="setup_secure_connection">Secure connection</string>
@@ -342,6 +350,7 @@
         <item quantity="other">%1$d transactions saved. Your budget is now available on this device.</item>
     </plurals>
     <string name="setup_try_again">Try again</string>
+    <string name="setup_try_sample_data">Try with sample data</string>
     <string name="setup_unlock_budget">Unlock budget</string>
     <string name="setup_unlock_your_budget">Unlock your budget.</string>
     <string name="setup_use_https_to_protect_budget">Use HTTPS to protect budget data on public networks.</string>

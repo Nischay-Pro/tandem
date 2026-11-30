@@ -286,7 +286,7 @@ internal suspend fun TandemMobileSession.loadCachedBudgets(): List<BudgetCatalog
             val currencyCode = localRepository.readBudgetDisplaySettings(budgetId)?.currencyCode
             BudgetCatalogItem(
                 budgetId = budgetId,
-                name = currencyCode?.let { "Saved budget · $it" } ?: "Saved budget",
+                name = sampleBudgetName(budgetId) ?: currencyCode?.let { "Saved budget · $it" } ?: "Saved budget",
                 isEncrypted = false,
             )
         }

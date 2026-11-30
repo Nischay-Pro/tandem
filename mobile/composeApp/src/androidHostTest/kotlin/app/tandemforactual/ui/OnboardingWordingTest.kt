@@ -11,6 +11,8 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -49,7 +51,12 @@ class OnboardingWordingTest {
         val navigation = noOpNavigation().copy(open = { openedRoute = it })
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                WelcomeScreen(navigation, onOpenSetupGuide = { openedSetupGuide = true })
+                WelcomeScreen(
+                    AppState(),
+                    TandemMobileSession(TandemApiClient(), null, { 0L }),
+                    navigation,
+                    onOpenSetupGuide = { openedSetupGuide = true },
+                )
             }
         }
 

@@ -27,7 +27,7 @@ internal val onboardingScreens: Map<AppRoute, @Composable (ScreenContext) -> Uni
         AppRoute.WELCOME to
             @Composable { ctx ->
                 with(ctx) {
-                    WelcomeScreen(navigation, mobileSession.signOutNotice) {
+                    WelcomeScreen(state, mobileSession, navigation, mobileSession.signOutNotice) {
                         uriHandler.openUri("https://github.com/Nischay-Pro/tandem#getting-started")
                     }
                 }
