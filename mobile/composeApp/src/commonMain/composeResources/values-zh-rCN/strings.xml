@@ -162,7 +162,7 @@
     <string name="module_shared_bills">共同账单</string>
     <string name="module_shared_bills_detail">本月各自的分摊支付情况</string>
     <string name="module_upcoming_bills">待付账单</string>
-    <string name="module_upcoming_bills_detail">来自 Actual 的定期付款</string>
+    <string name="module_upcoming_bills_detail">在 Actual 中安排的付款</string>
     <string name="nav_accounts">账户</string>
     <string name="nav_activity">明细</string>
     <string name="nav_budget">预算</string>
