@@ -272,7 +272,7 @@ internal actual fun platformFormatMonthName(
     }) { it.stringFromDate(calendarDate(2000, month, 1)) }
 }
 
-internal actual fun platformFormatInteger(value: Int): String {
+internal actual fun platformFormatInteger(value: Long): String {
     val locale = appFormattingLocale()
     return withNumberFormatter("integer:$locale", {
         NSNumberFormatter().apply {
@@ -280,7 +280,7 @@ internal actual fun platformFormatInteger(value: Int): String {
             numberStyle = NSNumberFormatterDecimalStyle
             maximumFractionDigits = 0uL
         }
-    }) { it.stringFromNumber(NSNumber(value)) ?: value.toString() }
+    }) { it.stringFromNumber(NSNumber(longLong = value)) ?: value.toString() }
 }
 
 internal actual fun platformFormatReportPercentage(ratio: Double): String {

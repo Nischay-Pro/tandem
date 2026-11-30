@@ -356,6 +356,7 @@ class PlanningStoreTest {
         assertEquals(0, PlanningMath.monthlyToTarget(100, 150, 3))
         assertEquals(34, PlanningMath.monthlyToTarget(100, 0, 3))
         assertEquals(100, PlanningMath.monthlyToTarget(100, 0, 0))
+        assertEquals(4_611_686_018_427_387_904L, PlanningMath.monthlyToTarget(Long.MAX_VALUE, 0, 2))
         assertEquals(7, PlanningMath.monthsBetween("2026-11-21", "2027-06-01"))
         assertEquals(7, PlanningMath.monthsBetween("2026-11-21", "2027-06-21"))
         assertEquals(8, PlanningMath.monthsBetween("2026-11-21", "2027-06-22"))

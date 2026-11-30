@@ -345,7 +345,7 @@ private fun parseDatePattern(pattern: String): List<DatePatternPart> {
     return parts
 }
 
-internal actual fun platformFormatInteger(value: Int): String = NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)
+internal actual fun platformFormatInteger(value: Long): String = NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)
 
 internal actual fun platformFormatReportPercentage(ratio: Double): String =
     NumberFormat

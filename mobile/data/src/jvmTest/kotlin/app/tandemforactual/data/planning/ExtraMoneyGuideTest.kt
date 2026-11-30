@@ -18,7 +18,7 @@ class ExtraMoneyGuideTest {
         assertTrue(result.debt!!.monthsSooner!! > 0)
         assertEquals(22, result.buffer!!.tenthsNow)
         assertEquals(31, result.buffer!!.tenthsAfterYear)
-        assertEquals(GoalEffect(trip, 12), result.goal)
+        assertEquals(GoalEffect(trip, 12L), result.goal)
         assertFalse(result.thinBuffer)
     }
 
@@ -44,5 +44,19 @@ class ExtraMoneyGuideTest {
         assertTrue(result.debt!!.monthsWithExtra > 0)
         val hopeless = ExtraMoneyGuide.compare(100, null, listOf(DebtInput("loan", 1_000_000, 3_000, 100)), 0, 1, emptyList())
         assertNull(hopeless.debt)
+    }
+
+    @Test
+    fun goalDurationsDoNotOverflowForLargeAmounts() {
+        val goal = GoalGap("large", "Large goal", Long.MAX_VALUE)
+
+        assertEquals(
+            GoalEffect(goal, Long.MAX_VALUE),
+            ExtraMoneyGuide.compare(1, null, emptyList(), 0, 0, listOf(goal)).goal,
+        )
+        assertEquals(
+            GoalEffect(goal, 1L),
+            ExtraMoneyGuide.compare(Long.MAX_VALUE, null, emptyList(), 0, 0, listOf(goal)).goal,
+        )
     }
 }

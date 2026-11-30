@@ -35,7 +35,7 @@ data class BufferEffect(
 data class GoalEffect(
     val goal: GoalGap,
     /** Months for the extra alone to close the gap. */
-    val months: Int,
+    val months: Long,
 )
 
 object ExtraMoneyGuide {
@@ -82,6 +82,7 @@ object ExtraMoneyGuide {
     ): GoalEffect? {
         val goal = goals.filter { it.remainingMinor > 0 }.minByOrNull { it.remainingMinor } ?: return null
         if (extra <= 0) return null
-        return GoalEffect(goal, ((goal.remainingMinor + extra - 1) / extra).toInt())
+        val months = goal.remainingMinor / extra + if (goal.remainingMinor % extra == 0L) 0L else 1L
+        return GoalEffect(goal, months)
     }
 }
