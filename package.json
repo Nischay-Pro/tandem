@@ -13,6 +13,7 @@
     "dev:down": "docker compose -f docker-compose.dev.yml down",
     "demo:up": "docker compose -f docker-compose.dev.yml run --build --rm demo-seed",
     "demo:manifest": "node scripts/demo-budget/generate.mjs",
+    "demo:export": "node scripts/demo-budget/export.mjs",
     "api:openapi:generate": "pnpm --filter @tandem-for-actual/api openapi:generate",
     "api:openapi:check": "pnpm --filter @tandem-for-actual/api openapi:check",
     "lint": "eslint .",
