@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.app.AppHeader
 import app.tandemforactual.ui.app.windowControlsPadding
 import app.tandemforactual.ui.core.format.MomentFormatTemplates
@@ -57,13 +58,17 @@ internal class ShellChromeState(
     val useRail get() = window.usesRail
 
     fun syncCaption(templates: MomentFormatTemplates = MomentFormatTemplates.ENGLISH): String? =
-        headerSyncCaption(
-            mainCloudStatus,
-            ctx.mobileSession.pendingWrites.map { it.status },
-            ctx.mobileSession.localSyncState?.lastSyncedAtEpochMs,
-            headerClockMs.value,
-            formatMoment = { moment, now -> formatMomentAtEpochMilliseconds(moment, now, templates) },
-        )
+        if (isDemoBudgetId(ctx.state.selectedBudgetId)) {
+            SAMPLE_CAPTION
+        } else {
+            headerSyncCaption(
+                mainCloudStatus,
+                ctx.mobileSession.pendingWrites.map { it.status },
+                ctx.mobileSession.localSyncState?.lastSyncedAtEpochMs,
+                headerClockMs.value,
+                formatMoment = { moment, now -> formatMomentAtEpochMilliseconds(moment, now, templates) },
+            )
+        }
 }
 
 /** Everything inside the theme: system bars, back handling, the scaffold and the overlays above it. */
@@ -145,6 +150,7 @@ internal fun mainCloudStatus(ctx: ShellContext): MainCloudStatus {
     return resolveMainCloudStatus(
         syncEnabled =
             state.selectedBudgetId.isNotBlank() &&
+                !isDemoBudgetId(state.selectedBudgetId) &&
                 (mobileSession.isAuthenticated || mobileSession.isRestoringStoredSession),
         isSyncing = mobileSession.isSyncing,
         hasSyncError = mobileSession.syncError != null,
@@ -211,3 +217,6 @@ internal fun ShellHeader(
         )
     }
 }
+
+/** Under the sample budget's name instead of a sync status: it never syncs. */
+internal const val SAMPLE_CAPTION = "Sample data · stays on this device"
