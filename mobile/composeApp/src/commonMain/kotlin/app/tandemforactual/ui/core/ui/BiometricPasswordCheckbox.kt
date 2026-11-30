@@ -50,7 +50,7 @@ internal fun BiometricPasswordCheckbox(
                 .size(24.dp)
                 .clip(RoundedCornerShape(TandemShapes.small))
                 .background(if (checked) palette.accent else palette.raised)
-                .border(1.5.dp, if (checked) palette.accent else palette.border, RoundedCornerShape(TandemShapes.small)),
+                .border(1.5.dp, if (checked) palette.accent else palette.outline, RoundedCornerShape(TandemShapes.small)),
             contentAlignment = Alignment.Center,
         ) {
             if (checked) Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = palette.accentContent)

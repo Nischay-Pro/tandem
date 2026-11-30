@@ -41,7 +41,7 @@ internal fun MoneyAmountInput(
         FieldLabel(label)
         AmountFieldShell(
             fill = if (entered) palette.accent.copy(alpha = 0.08f) else palette.surface,
-            outline = if (entered) palette.accent else palette.border,
+            outline = if (entered) palette.accent else palette.outline,
         ) {
             BasicTextField(
                 value = value,
