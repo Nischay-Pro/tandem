@@ -90,6 +90,8 @@ internal fun ExtraMoneyOptions(
     }
 }
 
-private fun months(count: Int) = if (count == 1) "1 month" else "${formatInteger(count)} months"
+private fun months(count: Int): String = months(count.toLong())
+
+private fun months(count: Long): String = if (count == 1L) "1 month" else "${formatInteger(count)} months"
 
 private fun tenths(value: Long) = if (value % 10 == 0L) "${value / 10}" else "${value / 10}.${value % 10}"

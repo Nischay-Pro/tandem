@@ -93,7 +93,7 @@ internal expect fun platformFormatMonthName(
     abbreviated: Boolean,
 ): String
 
-internal expect fun platformFormatInteger(value: Int): String
+internal expect fun platformFormatInteger(value: Long): String
 
 internal expect fun platformFormatReportPercentage(ratio: Double): String
 
@@ -209,7 +209,9 @@ internal fun formatMonthName(month: Int): String = platformFormatMonthName(month
 
 internal fun formatShortMonthName(month: Int): String = platformFormatMonthName(month, abbreviated = true)
 
-internal fun formatInteger(value: Int): String = platformFormatInteger(value)
+internal fun formatInteger(value: Int): String = platformFormatInteger(value.toLong())
+
+internal fun formatInteger(value: Long): String = platformFormatInteger(value)
 
 internal fun formatReportPercentage(ratio: Double): String = platformFormatReportPercentage(ratio)
 

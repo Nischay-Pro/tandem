@@ -146,8 +146,8 @@ object PlanningMath {
     ): Long {
         val remaining = (targetMinor - savedMinor).coerceAtLeast(0)
         if (remaining == 0L) return 0
-        val months = monthsLeft.coerceAtLeast(1)
-        return (remaining + months - 1) / months
+        val months = monthsLeft.coerceAtLeast(1).toLong()
+        return remaining / months + if (remaining % months == 0L) 0L else 1L
     }
 
     /** Whole months from [fromIsoDate] to [toIsoDate] (yyyy-MM-dd), counting a partial month as one. */
