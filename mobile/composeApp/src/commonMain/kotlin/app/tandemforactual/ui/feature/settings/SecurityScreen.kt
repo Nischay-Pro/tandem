@@ -58,6 +58,13 @@ internal fun SecurityScreen(
             )
             DividerLine()
             ToggleRow(
+                title = "Shake to hide amounts",
+                subtitle = "Shake the phone to turn Hide budget amounts on or off",
+                checked = state.hideAmountsShake,
+                onChange = { state.hideAmountsShake = it },
+            )
+            DividerLine()
+            ToggleRow(
                 title = "Hide names too",
                 subtitle = "Hide budget amounts also masks account, category and payee names, for sharing your screen",
                 checked = state.privacyMaskNames,

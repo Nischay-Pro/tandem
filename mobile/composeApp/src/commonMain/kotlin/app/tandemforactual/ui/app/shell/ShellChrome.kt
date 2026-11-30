@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.format.MomentFormatTemplates
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.keyboard.TypingState
+import app.tandemforactual.ui.core.platform.ShakeListener
 import app.tandemforactual.ui.core.security.hidesContentInAppSwitcher
 import app.tandemforactual.ui.core.session.budget.budgetMutationsWaitingForConnection
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationCount
@@ -97,6 +98,7 @@ internal fun ShellFrame(
     ) {
         typing.TrackTyping {
             val toggleAmounts = { state.privacyModeEnabled = !state.privacyModeEnabled }
+            ShakeListener(state.hideAmountsShake && isAppInForeground, toggleAmounts)
             Box(Modifier.fillMaxSize().twoFingerDoubleTap(state.hideAmountsGesture, toggleAmounts)) {
                 ShellScaffold(chrome, typing)
             }
