@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.platform.rememberBackupFolderPicker
+import app.tandemforactual.ui.core.platform.webDavBackupsSupported
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
@@ -62,14 +63,6 @@ internal fun AutomaticBackupsSection(
         preferences?.let { store -> runCatching { store.read() }.onSuccess(state::restoreAutomaticBackupStatus) }
     }
     SectionCard("Automatic backups") {
-        if (pickFolder == null) {
-            ListRow(
-                "Automatic backups run on Android for now",
-                leading = RowLeading.Icon(Lucide.Info),
-                options = ListRowOptions(showChevron = false),
-            )
-            return@SectionCard
-        }
         ListRow(
             "Back up",
             backupIntervalLabel(settings),
@@ -86,20 +79,17 @@ internal fun AutomaticBackupsSection(
                     onClick = pickFolder,
                 )
                 DividerLine()
-                ListRow(
-                    "Upload to WebDAV",
-                    settings.webDavUrl ?: "Not set up",
-                    leading = RowLeading.Icon(Lucide.Cloud),
-                    options = ListRowOptions(subtitleMaxLines = 1),
-                    onClick = if (secrets != null) ({ settingWebDav = true }) else null,
-                )
-                DividerLine()
-                ListRow(
-                    "Back up using",
-                    "${backupNetworkLabel(settings.network)} for WebDAV uploads",
-                    leading = RowLeading.Icon(Lucide.Wifi),
-                    onClick = { choosing = BackupChoice.NETWORK },
-                )
+                if (webDavBackupsSupported) {
+                    WebDavRows(settings, onWebDav = if (secrets != null) ({ settingWebDav = true }) else null) {
+                        choosing = BackupChoice.NETWORK
+                    }
+                } else {
+                    ListRow(
+                        "Backups are made when Tandem opens or refreshes in the background",
+                        leading = RowLeading.Icon(Lucide.Info),
+                        options = ListRowOptions(showChevron = false),
+                    )
+                }
             }
         }
     }
@@ -196,5 +186,27 @@ private fun WebDavSetup(
                     update { it.copy(webDavUrl = null, webDavUser = null) }
                 }
             },
+    )
+}
+
+@Composable
+private fun WebDavRows(
+    settings: AutomaticBackupSettings,
+    onWebDav: (() -> Unit)?,
+    onNetwork: () -> Unit,
+) {
+    ListRow(
+        "Upload to WebDAV",
+        settings.webDavUrl ?: "Not set up",
+        leading = RowLeading.Icon(Lucide.Cloud),
+        options = ListRowOptions(subtitleMaxLines = 1),
+        onClick = onWebDav,
+    )
+    DividerLine()
+    ListRow(
+        "Back up using",
+        "${backupNetworkLabel(settings.network)} for WebDAV uploads",
+        leading = RowLeading.Icon(Lucide.Wifi),
+        onClick = onNetwork,
     )
 }

@@ -104,11 +104,12 @@ A Tandem backup captures your complete local budget copy **and** your Tandem ext
 
 - **Manual backups**: Create a backup file at any time and save it to your device or cloud storage folder.
 - **Scheduled automatic backups**: Turn on automatic backups to run on a recurring schedule in the background and keep a rolling backup log on this device.
+  - On iPhone and iPad, choose any folder in Files under **Save to**, iCloud Drive included, and restore from it on a new device. iOS makes the backup when Tandem opens or refreshes in the background.
 - **Optional passphrase encryption**: Turn on **Encrypt backups** and set a passphrase so every backup archive is encrypted before it is written to storage or uploaded. Keep your passphrase safe — Tandem cannot recover an encrypted backup without it.
 
 ### WebDAV automatic backup upload
 
-If you run Nextcloud, OwnCloud, Synology Drive, or any standard WebDAV server, you can configure **WebDAV upload** under **Settings → Export & backup**:
+If you run Nextcloud, OwnCloud, Synology Drive, or any standard WebDAV server, you can configure **WebDAV upload** under **Settings → Export & backup** (Android):
 
 1. Enter your WebDAV folder URL and credentials.
 2. Test the connection to verify write access.

@@ -30,3 +30,7 @@ internal actual fun rememberBackupFolderPicker(onPicked: (folder: String, label:
         }
     return remember(launcher) { { launcher.launch(null) } }
 }
+
+internal actual val webDavBackupsSupported: Boolean = true
+
+internal actual suspend fun runDueAutomaticBackup() = Unit

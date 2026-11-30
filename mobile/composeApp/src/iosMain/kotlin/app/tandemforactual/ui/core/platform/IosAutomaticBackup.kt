@@ -1,0 +1,152 @@
+@file:OptIn(kotlinx.cinterop.BetaInteropApi::class, kotlinx.cinterop.ExperimentalForeignApi::class)
+
+package app.tandemforactual.ui.core.platform
+
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.database.IosActualBudgetFiles
+import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.session.AutomaticBackupPlatform
+import app.tandemforactual.ui.core.session.AutomaticBackups
+import app.tandemforactual.ui.core.session.BackupFolderAccess
+import app.tandemforactual.ui.core.session.DeviceCredentialStore
+import kotlin.io.encoding.Base64
+import kotlinx.cinterop.addressOf
+import kotlinx.cinterop.usePinned
+import platform.Foundation.NSData
+import platform.Foundation.NSDate
+import platform.Foundation.NSDateFormatter
+import platform.Foundation.NSFileManager
+import platform.Foundation.NSLocale
+import platform.Foundation.NSURL
+import platform.Foundation.create
+import platform.Foundation.writeToFile
+import platform.posix.memcpy
+
+/** What an automatic backup needs on iOS: the keychain, the device's copy and a bookmarked folder in Files. */
+internal class IosAutomaticBackupPlatform : AutomaticBackupPlatform {
+    override fun storedSession(): String? = IosDeviceCredentialStore().read()
+
+    override fun backgroundPassword(budgetId: String): String? = iosReadablePassword(budgetId)
+
+    override fun passphrase(): String? = IosDeviceCredentialStore(SecurityIosKeychainClient("backup-passphrase")).read()
+
+    override fun planningKeys(): DeviceCredentialStore = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
+
+    override fun apiClient(): TandemApiClient = TandemApiClient(budgetFiles = IosActualBudgetFiles(), today = ::platformTodayIsoDate)
+
+    override suspend fun openVault(
+        budgetId: String,
+        password: String,
+    ): TandemDatabase? = IosEncryptedBudgetVault().open(budgetId, password)
+
+    override fun folder(location: String): BackupFolderAccess = IosBackupFolder(location)
+
+    override val queueWebDav: (suspend (String, String, String, ByteArray) -> Unit)? = null
+
+    override fun stamp(): String =
+        NSDateFormatter()
+            .apply {
+                locale = NSLocale(localeIdentifier = "en_US_POSIX")
+                dateFormat = "yyyy-MM-dd-HHmm"
+            }.stringFromDate(NSDate())
+}
+
+/**
+ * A folder the person picked in Files, reached through a security-scoped bookmark so backups land there, iCloud Drive
+ * included, long after the picker closed.
+ */
+internal class IosBackupFolder(
+    location: String,
+) : BackupFolderAccess {
+    private val url: NSURL =
+        checkNotNull(
+            location
+                .removePrefix(PREFIX)
+                .takeIf { location.startsWith(PREFIX) }
+                ?.let { runCatching { Base64.decode(it) }.getOrNull() }
+                ?.let { bytes -> bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) } }
+                ?.let {
+                    NSURL.URLByResolvingBookmarkData(
+                        it,
+                        options = 0u,
+                        relativeToURL = null,
+                        bookmarkDataIsStale = null,
+                        error = null,
+                    )
+                },
+        ) { "The backup folder can no longer be opened" }
+
+    override suspend fun save(
+        name: String,
+        bytes: ByteArray,
+    ) = inFolder {
+        AutomaticBackups.saveCompletely(
+            name,
+            write = { partial ->
+                val data = bytes.usePinned { NSData.create(bytes = it.addressOf(0), length = bytes.size.toULong()) }
+                check(data.writeToFile(checkNotNull(child(partial).path), atomically = true)) { "The backup couldn’t be written" }
+            },
+            rename = { from, to ->
+                check(NSFileManager.defaultManager.moveItemAtURL(child(from), toURL = child(to), error = null)) {
+                    "The backup couldn’t be finished"
+                }
+            },
+            delete = { partial -> NSFileManager.defaultManager.removeItemAtURL(child(partial), error = null) },
+        )
+    }
+
+    override fun names(): List<String> =
+        inFolderNow {
+            val path = url.path ?: return@inFolderNow emptyList()
+            NSFileManager.defaultManager
+                .contentsOfDirectoryAtPath(path, error = null)
+                .orEmpty()
+                .filterIsInstance<String>()
+        }
+
+    override fun delete(name: String) {
+        inFolderNow { NSFileManager.defaultManager.removeItemAtURL(child(name), error = null) }
+    }
+
+    private fun child(name: String): NSURL = checkNotNull(url.URLByAppendingPathComponent(name))
+
+    private suspend fun <T> inFolder(block: suspend () -> T): T {
+        val accessing = url.startAccessingSecurityScopedResource()
+        try {
+            return block()
+        } finally {
+            if (accessing) url.stopAccessingSecurityScopedResource()
+        }
+    }
+
+    private fun <T> inFolderNow(block: () -> T): T {
+        val accessing = url.startAccessingSecurityScopedResource()
+        try {
+            return block()
+        } finally {
+            if (accessing) url.stopAccessingSecurityScopedResource()
+        }
+    }
+
+    companion object {
+        private const val PREFIX = "ios-bookmark:"
+
+        /** The location to store for a folder the picker returned, or null when iOS won't bookmark it. */
+        fun locationFor(folder: NSURL): String? {
+            val accessing = folder.startAccessingSecurityScopedResource()
+            try {
+                val bookmark = folder.bookmarkDataWithOptions(0u, includingResourceValuesForKeys = null, relativeToURL = null, error = null)
+                return bookmark?.let { PREFIX + Base64.encode(it.copyBytes()) }
+            } finally {
+                if (accessing) folder.stopAccessingSecurityScopedResource()
+            }
+        }
+    }
+}
+
+private fun NSData.copyBytes(): ByteArray {
+    val out = ByteArray(length.toInt())
+    if (out.isNotEmpty()) out.usePinned { memcpy(it.addressOf(0), bytes, length) }
+    return out
+}
