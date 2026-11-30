@@ -236,6 +236,7 @@ class PlanningBackupRestoreTest {
                     flow.onPicked(file)
                     flow.restoreTarget = RestoreTarget.EXTRAS_ONLY
                     flow.confirmRestore()
+                    home.selectedBudgetId = "b2"
                 }
 
                 assertEquals(InlineMessageKind.SUCCESS, reports.single().second)
@@ -251,6 +252,7 @@ class PlanningBackupRestoreTest {
                         ?.last()
                         ?.third,
                 )
+                assertTrue(second.planning.backupRecords("b2").isNullOrEmpty())
             } finally {
                 source.close()
                 target.close()

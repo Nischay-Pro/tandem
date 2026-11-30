@@ -182,8 +182,9 @@ internal class BackupFlow(
         val backup = pendingRestore ?: return
         if (restoring) return
         if (restoreTarget == RestoreTarget.EXTRAS_ONLY || backup.database == null) {
+            val targetBudgetId = state.selectedBudgetId
             pendingRestore = null
-            restoreExtras(backup)
+            restoreExtras(targetBudgetId, backup)
             return
         }
         restoring = true
@@ -209,9 +210,12 @@ internal class BackupFlow(
         }
     }
 
-    private fun restoreExtras(backup: OpenedBackup.Contents) {
+    private fun restoreExtras(
+        budgetId: String,
+        backup: OpenedBackup.Contents,
+    ) {
         scope.launch {
-            val count = session.planning.restore(state.selectedBudgetId, backup.extras)
+            val count = session.planning.restore(budgetId, backup.extras)
             report(
                 if (count == 0) {
                     "Nothing was restored. Open the budget and try again." to InlineMessageKind.ERROR
