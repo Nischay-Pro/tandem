@@ -1,0 +1,212 @@
+package app.tandemforactual.ui.core.session
+
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.planning.BudgetBackupFile
+import app.tandemforactual.data.store.AppPreferencesStore
+import kotlinx.coroutines.CancellationException
+
+/** A folder automatic backups are saved in, as the platform reaches it. */
+interface BackupFolderAccess {
+    /** Saves [bytes] as [name], replacing nothing until the whole file is written. */
+    suspend fun save(
+        name: String,
+        bytes: ByteArray,
+    )
+
+    fun names(): List<String>
+
+    fun delete(name: String)
+}
+
+/** What one automatic backup needs from the platform it runs on. */
+interface AutomaticBackupPlatform {
+    /** The signed-in session to reach the device's copy, or null when signed out. */
+    fun storedSession(): String?
+
+    /** The encrypted budget's password kept for background work, or null when there is none for [budgetId]. */
+    fun backgroundPassword(budgetId: String): String?
+
+    /** The passphrase that seals backups, or null when backups stay plain. */
+    fun passphrase(): String?
+
+    fun planningKeys(): DeviceCredentialStore
+
+    fun apiClient(): TandemApiClient
+
+    /** Opens an encrypted budget's vault for its planning records, or null when it can't be opened. */
+    suspend fun openVault(
+        budgetId: String,
+        password: String,
+    ): TandemDatabase?
+
+    /** The folder [location] names, as stored in [AutomaticBackupSettings.folder]. */
+    fun folder(location: String): BackupFolderAccess
+
+    /** Queues the WebDAV copy of [bytes], saved as [name]; null when this platform has no WebDAV uploads. */
+    val queueWebDav: (suspend (name: String, budgetId: String, budgetName: String, bytes: ByteArray) -> Unit)?
+
+    /** Forgets a queued WebDAV copy once WebDAV is turned off. */
+    fun clearWebDav() {}
+
+    /** The local time as `yyyy-MM-dd-HHmm`, for the backup's file name. */
+    fun stamp(): String
+
+    fun progress(percent: Int) {}
+}
+
+private data class BackupBudget(
+    val id: String,
+    val name: String,
+    val encrypted: Boolean,
+)
+
+/**
+ * Makes the automatic backup when one is due, from the device's copy without reaching Actual, and records how it went.
+ * Returns null when no backup was due.
+ */
+suspend fun runAutomaticBackup(
+    database: TandemDatabase,
+    platform: AutomaticBackupPlatform,
+    now: Long,
+): AutomaticBackupResult? {
+    val store = AppPreferencesStore(database)
+    return try {
+        val preferences = store.read()
+        val settings = AutomaticBackupSettings.from(preferences)
+        val lastMade =
+            listOf(AutomaticBackupSettings.LAST_RUN, AutomaticBackupSettings.LAST_MADE)
+                .mapNotNull { preferences[it]?.toLongOrNull() }
+                .maxOrNull()
+        if (!AutomaticBackups.due(settings, lastMade, now)) return null
+        attempt(settings, preferences, database, platform, now).also { record(store, it, now) }
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        AutomaticBackupResult.failed(BackupProblem.BACKUP).also { result -> runCatching { record(store, result, now) } }
+    }
+}
+
+private suspend fun record(
+    store: AppPreferencesStore,
+    result: AutomaticBackupResult,
+    now: Long,
+) = result.preferences(now).forEach { (name, value) -> store.putValue(name, value) }
+
+private suspend fun attempt(
+    settings: AutomaticBackupSettings,
+    preferences: Map<String, String>,
+    database: TandemDatabase,
+    platform: AutomaticBackupPlatform,
+    now: Long,
+): AutomaticBackupResult {
+    val budgetId =
+        preferences["selectedBudgetId"]?.takeIf { it.isNotBlank() } ?: return AutomaticBackupResult.skipped(BackupProblem.NO_BUDGET)
+    val storedSession = platform.storedSession() ?: return AutomaticBackupResult.skipped(BackupProblem.SIGNED_OUT)
+    val name = preferences["selectedBudget"]?.takeIf { it.isNotBlank() } ?: "Budget"
+    val budget = BackupBudget(budgetId, name, preferences["selectedBudgetEncrypted"] == "true")
+    val client = platform.apiClient()
+    return try {
+        attemptWith(client, settings, budget, storedSession, database, platform, now)
+    } finally {
+        client.close()
+    }
+}
+
+private suspend fun attemptWith(
+    client: TandemApiClient,
+    settings: AutomaticBackupSettings,
+    selected: BackupBudget,
+    storedSession: String,
+    database: TandemDatabase,
+    platform: AutomaticBackupPlatform,
+    now: Long,
+): AutomaticBackupResult {
+    platform.progress(0)
+    client.restoreStoredSession(storedSession)
+    val copyEncrypted = client.storedCopyEncrypted(selected.id) ?: return AutomaticBackupResult.skipped(BackupProblem.NO_DEVICE_COPY)
+    val budget = selected.copy(encrypted = selected.encrypted || copyEncrypted)
+    val password =
+        if (budget.encrypted) {
+            platform.backgroundPassword(budget.id) ?: return AutomaticBackupResult.skipped(BackupProblem.NO_BACKGROUND_KEY)
+        } else {
+            null
+        }
+    val passphrase = platform.passphrase()
+    if (AutomaticBackups.needsPassphrase(budget.encrypted, passphrase != null)) {
+        return AutomaticBackupResult.skipped(BackupProblem.NEEDS_PASSPHRASE)
+    }
+    platform.progress(PROGRESS_BUILDING)
+    val (bytes, syncedAt) =
+        try {
+            backup(database, client, platform, budget, password, passphrase)
+        } catch (error: TandemApiException) {
+            if (error.errorCode == "no_device_copy") return AutomaticBackupResult.skipped(BackupProblem.NO_DEVICE_COPY)
+            throw error
+        }
+    if (!AutomaticBackups.mayWrite(budget.encrypted, BudgetBackupFile.isSealed(bytes))) {
+        return AutomaticBackupResult.skipped(BackupProblem.NEEDS_PASSPHRASE)
+    }
+    platform.progress(PROGRESS_SAVING)
+    return deliver(settings, budget, bytes, AutomaticBackups.staleSince(syncedAt, now), platform).also { platform.progress(100) }
+}
+
+/**
+ * The backup bytes from the device's copy, with planning records from the encrypted budget's vault when the budget
+ * has one, and when the copy last synced.
+ */
+private suspend fun backup(
+    database: TandemDatabase,
+    client: TandemApiClient,
+    platform: AutomaticBackupPlatform,
+    budget: BackupBudget,
+    password: String?,
+    passphrase: String?,
+): Pair<ByteArray, Long?> {
+    val vault = password?.let { platform.openVault(budget.id, it) }
+    try {
+        val source = vault ?: database
+        val bytes =
+            AutomaticBackups.build(client, source, platform.planningKeys(), budget.id, password, budget.name, passphrase) {
+                kotlin.time.Clock.System
+                    .now()
+                    .toEpochMilliseconds()
+            }
+        val syncedAt = runCatching { source.budgetSyncStateDao().find(budget.id)?.lastSyncedAtEpochMs }.getOrNull()
+        return bytes to syncedAt
+    } finally {
+        vault?.close()
+    }
+}
+
+/** Saves the backup to the folder, trimming old copies, and queues the WebDAV copy. */
+private suspend fun deliver(
+    settings: AutomaticBackupSettings,
+    budget: BackupBudget,
+    bytes: ByteArray,
+    staleSince: Long?,
+    platform: AutomaticBackupPlatform,
+): AutomaticBackupResult {
+    val name = AutomaticBackups.fileName(budget.name, budget.id, platform.stamp(), BudgetBackupFile.isSealed(bytes))
+    if (settings.webDavUrl == null) platform.clearWebDav()
+    val queue = platform.queueWebDav
+    return AutomaticBackupResult.deliver(
+        toFolder =
+            settings.folder?.let { location ->
+                {
+                    platform.folder(location).apply {
+                        save(name, bytes)
+                        AutomaticBackups.toDelete(names(), budget.name, budget.id, settings.keep).forEach(::delete)
+                    }
+                    platform.progress(PROGRESS_SAVED)
+                }
+            },
+        queueWebDav = if (settings.webDavUrl != null && queue != null) ({ queue(name, budget.id, budget.name, bytes) }) else null,
+        budgetSyncedAt = staleSince,
+    )
+}
+
+private const val PROGRESS_BUILDING = 25
+private const val PROGRESS_SAVING = 70
+private const val PROGRESS_SAVED = 85
