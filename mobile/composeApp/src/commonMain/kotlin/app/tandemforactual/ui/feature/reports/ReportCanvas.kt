@@ -68,7 +68,6 @@ internal fun ReportCanvas(
     calloutViewportStart: () -> Float = { 0f },
     calloutViewportWidthPx: Float? = null,
 ) {
-    val palette = tandemPalette
     val monthly = monthlyPoints(kind, data)
     val chartCategories = remember(data.categories) { categoryChartPoints(data.categories) }
     var selection by remember(kind, monthly, chartCategories, data.netWorth) {
@@ -85,12 +84,8 @@ internal fun ReportCanvas(
     val accessibilityPosition =
         (selection?.let { reportAccessibilityPosition(kind, it) } ?: lastAccessibilityPosition)
             .coerceIn(0, lastAccessibilityPosition.coerceAtLeast(0))
-    val selectedAccessibilityPoint =
-        reportAccessibilitySelection(kind, accessibilityPosition, chartCategories, monthly, data.netWorth)
     val selectedAccessibilityDescription =
-        selectedAccessibilityPoint?.let { point ->
-            reportAccessibilityPointDescription(kind, point, chartCategories, monthly, data.netWorth, data.displaySettings, netWorthScope)
-        }
+        reportSelectedAccessibilityDescription(kind, accessibilityPosition, chartCategories, monthly, data, netWorthScope)
     val selectAccessibilityPoint: (Int) -> Unit = { position ->
         reportAccessibilitySelection(kind, position, chartCategories, monthly, data.netWorth)?.let { nextSelection ->
             selection = nextSelection
@@ -108,56 +103,84 @@ internal fun ReportCanvas(
             ?.takeIf { selectedCategory == null }
             ?.let { reportSelectionAnchor(kind, it, monthly, data.netWorth, axisValues, chartWidth, chartHeight, gap) }
             ?.let { anchor -> { reportCalloutOffset(anchor, chartSize, calloutSize, gap, viewportStart(), calloutViewportWidthPx) } }
-    Box(modifier.onSizeChanged { chartSize = it }) {
+    ReportCanvasContent(
+        modifier = modifier,
+        kind = kind,
+        data = data,
+        monthly = monthly,
+        chartCategories = chartCategories,
+        selection = selection,
+        axisValues = axisValues,
+        showMonthlyGuides = showMonthlyGuides,
+        selectedCategory = selectedCategory,
+        callout = callout,
+        calloutOffset = calloutOffset,
+        chartSizeChanged = { chartSize = it },
+        calloutSizeChanged = { calloutSize = it },
+        accessibilityDescription = description,
+        selectedAccessibilityDescription = selectedAccessibilityDescription,
+        accessibilityPointCount = accessibilityPointCount,
+        accessibilityPosition = accessibilityPosition,
+        lastAccessibilityPosition = lastAccessibilityPosition,
+        selectAccessibilityPoint = selectAccessibilityPoint,
+        density = density.density,
+        onSelection = { nextSelection ->
+            selection = nextSelection
+            if (kind == ReportKind.NET_WORTH) selectionCallback(nextSelection?.index)
+        },
+    )
+}
+
+@Composable
+private fun ReportCanvasContent(
+    modifier: Modifier,
+    kind: ReportKind,
+    data: ReportDataBundle,
+    monthly: List<MonthlyMoneyPoint>,
+    chartCategories: List<CategorySpendingPoint>,
+    selection: ReportChartSelection?,
+    axisValues: List<Long>?,
+    showMonthlyGuides: Boolean,
+    selectedCategory: CategorySpendingPoint?,
+    callout: String?,
+    calloutOffset: (() -> IntOffset)?,
+    chartSizeChanged: (IntSize) -> Unit,
+    calloutSizeChanged: (IntSize) -> Unit,
+    accessibilityDescription: String,
+    selectedAccessibilityDescription: String?,
+    accessibilityPointCount: Int,
+    accessibilityPosition: Int,
+    lastAccessibilityPosition: Int,
+    selectAccessibilityPoint: (Int) -> Unit,
+    density: Float,
+    onSelection: (ReportChartSelection?) -> Unit,
+) {
+    val palette = tandemPalette
+    Box(modifier.onSizeChanged(chartSizeChanged)) {
         Canvas(
             Modifier
                 .fillMaxSize()
-                .semantics {
-                    contentDescription = description
-                    selectedAccessibilityDescription?.let { stateDescription = it }
-                    if (accessibilityPointCount > 1) {
-                        progressBarRangeInfo =
-                            ProgressBarRangeInfo(
-                                current = accessibilityPosition.toFloat(),
-                                range = 0f..lastAccessibilityPosition.toFloat(),
-                                steps = accessibilityPointCount - 2,
-                            )
-                        setProgress { value ->
-                            selectAccessibilityPoint(value.roundToInt().coerceIn(0, lastAccessibilityPosition))
-                            true
-                        }
-                    }
-                }.pointerInput(kind, monthly, chartCategories, data.netWorth, axisValues) {
-                    detectTapGestures { offset ->
-                        val nextSelection =
-                            reportSelectionAt(
-                                kind,
-                                chartCategories,
-                                monthly,
-                                data.netWorth,
-                                axisValues,
-                                offset,
-                                size.width.toFloat(),
-                                size.height.toFloat(),
-                                density.density,
-                            )
-                        selection = nextSelection
-                        if (kind == ReportKind.NET_WORTH) selectionCallback(nextSelection?.index)
-                    }
-                }.onKeyEvent { event ->
-                    if (event.type != KeyEventType.KeyDown || accessibilityPointCount < 2) {
-                        false
-                    } else {
-                        val next =
-                            when (event.key) {
-                                Key.DirectionLeft, Key.DirectionDown -> accessibilityPosition - 1
-                                Key.DirectionRight, Key.DirectionUp -> accessibilityPosition + 1
-                                else -> return@onKeyEvent false
-                            }
-                        selectAccessibilityPoint(next.coerceIn(0, lastAccessibilityPosition))
-                        true
-                    }
-                }.then(if (accessibilityPointCount > 0) Modifier.focusable() else Modifier),
+                .reportAccessibilitySemantics(
+                    accessibilityDescription,
+                    selectedAccessibilityDescription,
+                    accessibilityPointCount,
+                    accessibilityPosition,
+                    lastAccessibilityPosition,
+                    selectAccessibilityPoint,
+                ).reportSelectionGestures(
+                    kind,
+                    monthly,
+                    chartCategories,
+                    data.netWorth,
+                    axisValues,
+                    density,
+                    onSelection,
+                ).reportAccessibilityKeyboard(
+                    accessibilityPointCount,
+                    accessibilityPosition,
+                    lastAccessibilityPosition,
+                    selectAccessibilityPoint,
+                ),
         ) {
             drawReport(kind, data, monthly, chartCategories, selection, axisValues, showMonthlyGuides, palette)
         }
@@ -166,12 +189,85 @@ internal fun ReportCanvas(
                 callout = callout,
                 fractionDigits = data.displaySettings?.currencyFractionDigits ?: 2,
                 offset = calloutOffset,
-                onSizeChange = { calloutSize = it },
+                onSizeChange = calloutSizeChanged,
                 modifier = Modifier.align(if (selectedCategory != null) Alignment.Center else Alignment.TopStart),
             )
         }
     }
 }
+
+private fun Modifier.reportSelectionGestures(
+    kind: ReportKind,
+    monthly: List<MonthlyMoneyPoint>,
+    categories: List<CategorySpendingPoint>,
+    netWorth: List<NetWorthPoint>,
+    axisValues: List<Long>?,
+    density: Float,
+    onSelection: (ReportChartSelection?) -> Unit,
+): Modifier =
+    pointerInput(kind, monthly, categories, netWorth, axisValues) {
+        detectTapGestures { offset ->
+            onSelection(
+                reportSelectionAt(
+                    kind,
+                    categories,
+                    monthly,
+                    netWorth,
+                    axisValues,
+                    offset,
+                    size.width.toFloat(),
+                    size.height.toFloat(),
+                    density,
+                ),
+            )
+        }
+    }
+
+private fun Modifier.reportAccessibilitySemantics(
+    description: String,
+    selectedDescription: String?,
+    pointCount: Int,
+    position: Int,
+    lastPosition: Int,
+    selectPoint: (Int) -> Unit,
+): Modifier =
+    semantics {
+        contentDescription = description
+        selectedDescription?.let { stateDescription = it }
+        if (pointCount > 1) {
+            progressBarRangeInfo =
+                ProgressBarRangeInfo(
+                    current = position.toFloat(),
+                    range = 0f..lastPosition.toFloat(),
+                    steps = pointCount - 2,
+                )
+            setProgress { value ->
+                selectPoint(value.roundToInt().coerceIn(0, lastPosition))
+                true
+            }
+        }
+    }
+
+private fun Modifier.reportAccessibilityKeyboard(
+    pointCount: Int,
+    position: Int,
+    lastPosition: Int,
+    selectPoint: (Int) -> Unit,
+): Modifier =
+    onKeyEvent { event ->
+        if (event.type != KeyEventType.KeyDown || pointCount < 2) {
+            false
+        } else {
+            val next =
+                when (event.key) {
+                    Key.DirectionLeft, Key.DirectionDown -> position - 1
+                    Key.DirectionRight, Key.DirectionUp -> position + 1
+                    else -> return@onKeyEvent false
+                }
+            selectPoint(next.coerceIn(0, lastPosition))
+            true
+        }
+    }.then(if (pointCount > 0) Modifier.focusable() else Modifier)
 
 private fun reportAccessibilityPointCount(
     kind: ReportKind,
@@ -186,6 +282,20 @@ private fun reportAccessibilityPointCount(
         ReportKind.NET_WORTH -> netWorth.size
         ReportKind.BUDGETED_AND_SPENT -> 0
     }
+
+private fun reportSelectedAccessibilityDescription(
+    kind: ReportKind,
+    position: Int,
+    categories: List<CategorySpendingPoint>,
+    monthly: List<MonthlyMoneyPoint>,
+    data: ReportDataBundle,
+    netWorthScope: String,
+): String? {
+    val selection = reportAccessibilitySelection(kind, position, categories, monthly, data.netWorth)
+    return selection?.let {
+        reportAccessibilityPointDescription(kind, it, categories, monthly, data.netWorth, data.displaySettings, netWorthScope)
+    }
+}
 
 private fun reportAccessibilitySelection(
     kind: ReportKind,
