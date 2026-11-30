@@ -56,6 +56,7 @@ data class NotificationPolicy(
     val billLeadDays: Int = DEFAULT_BILL_LEAD_DAYS,
     val hideAmounts: Boolean = false,
     val encryptedDetails: Boolean = false,
+    val timeSensitiveBills: Boolean = false,
 ) {
     fun allows(
         kind: AlertKind,
@@ -72,6 +73,7 @@ data class NotificationPolicy(
         const val LARGE_TRANSACTION_MINOR = "largeTransactionMinor"
         const val BILL_LEAD_DAYS = "billLeadDays"
         const val ENCRYPTED_DETAILS = "encryptedAlertDetails"
+        const val TIME_SENSITIVE_BILLS = "timeSensitiveBillAlerts"
         const val DEFAULT_LARGE_TRANSACTION_MINOR = 50_000L
         const val DEFAULT_BILL_LEAD_DAYS = 3
 
@@ -86,6 +88,7 @@ data class NotificationPolicy(
                 billLeadDays = preferences[BILL_LEAD_DAYS]?.toIntOrNull()?.coerceIn(0, 14) ?: DEFAULT_BILL_LEAD_DAYS,
                 hideAmounts = preferences["privacyModeEnabled"] == "true",
                 encryptedDetails = preferences[ENCRYPTED_DETAILS] == "true",
+                timeSensitiveBills = preferences[TIME_SENSITIVE_BILLS] == "true",
             )
     }
 }
@@ -120,6 +123,8 @@ data class LocalAlert(
     val kind: AlertKind,
     val title: String,
     val message: String,
+    /** A bill due today the person asked to break through Focus. */
+    val urgent: Boolean = false,
 )
 
 /** A schedule's next payment: [key] is the schedule id and date, so a moved or skipped one counts as new. */
@@ -193,7 +198,13 @@ suspend fun upcomingBillsAlert(
         } else {
             "${fresh[0].name} and ${fresh.size - 1} more are due in the next ${policy.billLeadDays} days."
         }
-    return LocalAlert(AlertKind.UPCOMING_BILLS, "Upcoming bills", message)
+    return LocalAlert(
+        AlertKind.UPCOMING_BILLS,
+        "Upcoming bills",
+        message,
+        urgent =
+            policy.timeSensitiveBills && fresh.any { it.date == today },
+    )
 }
 
 /**

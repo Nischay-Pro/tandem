@@ -151,6 +151,7 @@ class NotificationPolicyTest {
             val first = upcomingBillsAlert(repository, preferences, "budget", "2026-11-21", policy, format)
             assertEquals("Rent and 1 more are due in the next 3 days.", first?.message)
             assertEquals(AlertKind.UPCOMING_BILLS, first?.kind)
+            assertFalse(first?.urgent ?: true)
             assertNull(upcomingBillsAlert(repository, preferences, "budget", "2026-11-21", policy, format))
 
             preferences.putValue("internal:announced-bills:budget", "gym@2026-11-23")
@@ -168,6 +169,11 @@ class NotificationPolicyTest {
                 "Rent is due soon.",
                 upcomingBillsAlert(repository, preferences, "budget", "2026-11-21", policy.copy(hideAmounts = true), format)?.message,
             )
+            preferences.putValue("internal:announced-bills:budget", "gym@2026-11-23")
+            assertFalse(upcomingBillsAlert(repository, preferences, "budget", "2026-11-22", policy, format)?.urgent ?: true)
+            preferences.putValue("internal:announced-bills:budget", "gym@2026-11-23")
+            val urgentPolicy = NotificationPolicy.read(allAlertsOn + (NotificationPolicy.TIME_SENSITIVE_BILLS to "true"))
+            assertTrue(upcomingBillsAlert(repository, preferences, "budget", "2026-11-22", urgentPolicy, format)?.urgent ?: false)
         }
 
     @Test

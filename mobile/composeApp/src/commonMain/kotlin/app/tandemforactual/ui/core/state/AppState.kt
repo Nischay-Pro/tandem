@@ -257,6 +257,9 @@ internal class AppState {
     var appIconBadge by mutableStateOf(false)
     var bankSyncAlerts by mutableStateOf(false)
     var upcomingBillAlerts by mutableStateOf(false)
+
+    /** Whether a bill due today breaks through Focus, where the platform allows it. */
+    var timeSensitiveBillAlerts by mutableStateOf(false)
     var cardDueAlerts by mutableStateOf(false)
     var largeTransactionAlerts by mutableStateOf(false)
     var quietHours by mutableStateOf("")
@@ -408,6 +411,7 @@ internal class AppState {
                 NotificationPolicy.LARGE_TRANSACTION_MINOR to largeTransactionMinor.toString(),
                 NotificationPolicy.BILL_LEAD_DAYS to billLeadDays.toString(),
                 NotificationPolicy.ENCRYPTED_DETAILS to encryptedAlertDetails.toString(),
+                NotificationPolicy.TIME_SENSITIVE_BILLS to timeSensitiveBillAlerts.toString(),
             )
 
     fun restoreAutomaticBackupStatus(saved: Map<String, String>) {
@@ -515,6 +519,7 @@ internal class AppState {
             saved[NotificationPolicy.LARGE_TRANSACTION_MINOR]?.toLongOrNull()?.takeIf { it > 0 } ?: largeTransactionMinor
         billLeadDays = saved[NotificationPolicy.BILL_LEAD_DAYS]?.toIntOrNull()?.coerceIn(0, 14) ?: billLeadDays
         encryptedAlertDetails = saved[NotificationPolicy.ENCRYPTED_DETAILS]?.toBooleanStrictOrNull() ?: encryptedAlertDetails
+        timeSensitiveBillAlerts = saved[NotificationPolicy.TIME_SENSITIVE_BILLS]?.toBooleanStrictOrNull() ?: timeSensitiveBillAlerts
     }
 
     /** The phone notification choices as background sync reads them. */
