@@ -268,9 +268,15 @@ internal class TandemMobileSession(
     override suspend fun budgetCacheOwnerForLocalEdit(): String? = cacheOwnerForLocalEdit()
 
     internal var readOnlyMode = false
+    private var sampleOpen = false
 
-    fun setReadOnlyMode(enabled: Boolean) {
-        readOnlyMode = enabled
+    /** Lock editing, which the sample budget always has on: it never syncs, so its changes would have nowhere to go. */
+    fun setReadOnlyMode(
+        enabled: Boolean,
+        sample: Boolean = false,
+    ) {
+        readOnlyMode = enabled || sample
+        sampleOpen = sample
     }
 
     override fun clearTransactionWriteMessage() {
@@ -280,7 +286,12 @@ internal class TandemMobileSession(
 
     override fun refuseWriteInReadOnlyMode(): Boolean {
         if (!readOnlyMode) return false
-        transactionWriteMessage = "Read-only mode is on. Turn it off before changing this data."
+        transactionWriteMessage =
+            if (sampleOpen) {
+                "The sample budget can’t be changed. Sign in to your own budget to make changes."
+            } else {
+                "Read-only mode is on. Turn it off before changing this data."
+            }
         return true
     }
 

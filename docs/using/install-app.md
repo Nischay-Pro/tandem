@@ -62,6 +62,14 @@ app), ahead of upcoming Google Play and App Store releases.
    treats hotspots and metered Wi-Fi as mobile data. **Sync now** is available
    on any connection. You can change these choices in Settings.
 
+## Try Tandem with sample data
+
+No Actual server yet? On the welcome screen, tap **Try with sample data** and pick an **Envelope budget** or a **Tracking budget**. Tandem builds a made-up household with a year of history on your device, dated up to today, and opens it.
+
+- The sample never syncs and never reaches a server, widget, watch or automation app.
+- It's read-only: changes are refused with a short explanation.
+- Signing in to your own server removes the sample first. You can also remove it under **Settings → Local data and storage**.
+
 ## Use a local server address
 
 If your operator provides a separate address for your home network or VPN,

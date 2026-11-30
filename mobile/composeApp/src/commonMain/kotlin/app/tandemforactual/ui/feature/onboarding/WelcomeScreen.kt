@@ -20,6 +20,8 @@ import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,10 +31,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.LanguageButton
+import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.SetupHeadline
@@ -50,15 +56,20 @@ import app.tandemforactual.ui.generated.resources.setup_get_started
 import app.tandemforactual.ui.generated.resources.setup_need_help_setting_up_the
 import app.tandemforactual.ui.generated.resources.setup_open_api_gateway_setup_guide
 import app.tandemforactual.ui.generated.resources.setup_tandem
+import app.tandemforactual.ui.generated.resources.setup_try_sample_data
 import app.tandemforactual.ui.generated.resources.setup_your_budget_everywhere
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun WelcomeScreen(
+    state: AppState,
+    mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     signOutNotice: String? = null,
     onOpenSetupGuide: () -> Unit,
 ) {
+    var sampleOpen by rememberSaveable { mutableStateOf(false) }
+    SampleBudgetSheet(sampleOpen, state, mobileSession, navigation) { sampleOpen = false }
     OnboardingLayout(
         verticalSpacing = TandemSpacing.medium,
         horizontalPadding = TandemSpacing.extraLarge,
@@ -83,6 +94,11 @@ internal fun WelcomeScreen(
             SetupPrimaryButton(stringResource(Res.string.setup_get_started), modifier = Modifier.fillMaxWidth()) {
                 navigation.open(AppRoute.SERVER_ADDRESS)
             }
+            TandemActionButton(
+                stringResource(Res.string.setup_try_sample_data),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth(),
+            ) { sampleOpen = true }
             Text(
                 stringResource(Res.string.setup_need_help_setting_up_the),
                 modifier =

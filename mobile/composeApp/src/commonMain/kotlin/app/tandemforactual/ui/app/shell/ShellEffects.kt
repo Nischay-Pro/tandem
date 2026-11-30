@@ -11,6 +11,7 @@ import androidx.compose.runtime.withFrameNanos
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.bankSyncFailureAlert
 import app.tandemforactual.data.store.forBudget
+import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.data.store.uncategorizedAlert
 import app.tandemforactual.ui.app.QuickAction
 import app.tandemforactual.ui.app.QuickActionEvents
@@ -59,7 +60,7 @@ internal fun SessionQueueEffects(
     LaunchedEffect(mobileSession) {
         mobileSession.scheduleOpenIdProofExpiry()
     }
-    SideEffect { mobileSession.setReadOnlyMode(state.readOnlyMode) }
+    SideEffect { mobileSession.setReadOnlyMode(state.readOnlyMode, sample = isDemoBudgetId(state.selectedBudgetId)) }
     val bankLinks = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId)
     LaunchedEffect(state.selectedBudgetId, bankLinks) {
         val links = bankLinks.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect

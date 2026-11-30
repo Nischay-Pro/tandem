@@ -77,5 +77,18 @@ class NotificationLayoutRenderTest {
         }
 
     @Test
-    fun welcome() = render("welcome") { WelcomeScreen(navigation, onOpenSetupGuide = {}) }
+    fun welcome() =
+        render("welcome") {
+            WelcomeScreen(
+                AppState(),
+                TandemMobileSession(
+                    app.tandemforactual.api.client
+                        .TandemApiClient(),
+                    null,
+                    { 0L },
+                ),
+                navigation,
+                onOpenSetupGuide = {},
+            )
+        }
 }

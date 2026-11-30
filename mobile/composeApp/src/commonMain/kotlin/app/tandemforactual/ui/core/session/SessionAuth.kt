@@ -283,6 +283,7 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
         return false
     }
 
+    removeSampleBudgets()
     val owner = budgetCacheOwner(serverUrl, device.principalId)
     val savedPreferences = store.read()
     val savedOwner = savedPreferences[BUDGET_CACHE_OWNER_KEY]?.takeIf(String::isNotBlank)
