@@ -163,7 +163,7 @@ struct NetWorthWidget: Widget {
         }
         .configurationDisplayName("Net worth")
         .description("See what your open accounts hold, less what they owe.")
-        .supportedFamilies([.systemSmall, .accessoryRectangular, .accessoryInline])
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular, .accessoryInline])
     }
 }
 
@@ -198,16 +198,36 @@ private struct NetWorthView: View {
                         .foregroundStyle(worth.negative ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
-                    Text("Assets \(worth.assets) · Debts \(worth.debts)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(2)
+                    if family == .systemMedium {
+                        HStack(spacing: 16) {
+                            NetWorthPart(label: "Assets", amount: worth.assets)
+                            NetWorthPart(label: "Debts", amount: worth.debts)
+                        }
+                    } else {
+                        Text("Assets \(worth.assets) · Debts \(worth.debts)")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .lineLimit(2)
+                    }
                 } else {
                     WidgetStatusMessage(status: status == .ready ? .outdated : status)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+    }
+}
+
+private struct NetWorthPart: View {
+    let label: String
+    let amount: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(label).font(.caption).foregroundStyle(.secondary)
+            Text(amount).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -279,11 +299,12 @@ struct MonthlySpendingWidget: Widget {
         }
         .configurationDisplayName("Monthly spending")
         .description("See this month’s spending against last month and where it went.")
-        .supportedFamilies([.systemMedium, .systemLarge])
+        .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
 
 private struct MonthlySpendingView: View {
+    @Environment(\.widgetFamily) private var family
     let entry: SnapshotEntry
 
     private var status: WidgetSnapshot.Status { entry.snapshot?.status(on: entry.date) ?? .noBudget }
@@ -294,8 +315,8 @@ private struct MonthlySpendingView: View {
             WidgetHeader(title: "Monthly spending", showsAdd: false)
             if status == .ready, let spending {
                 Text(spending.spent ?? "—").font(.title2.weight(.bold)).lineLimit(1)
-                Text(spending.compared).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                ForEach(spending.top, id: \.name) { category in
+                Text(spending.compared).font(.caption).foregroundStyle(.secondary).lineLimit(family == .systemSmall ? 2 : 1)
+                ForEach(family == .systemSmall ? [] : spending.top, id: \.name) { category in
                     HStack {
                         Text(category.name).font(.subheadline).lineLimit(1)
                         Spacer(minLength: 8)
