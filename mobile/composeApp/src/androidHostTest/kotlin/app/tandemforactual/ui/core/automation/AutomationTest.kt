@@ -156,6 +156,10 @@ class AutomationTest {
             assertFalse(straight.held)
             assertTrue(held.summary.startsWith("To approve ") && held.summary.endsWith("12.40 · Corner Café · Groceries"), held.summary)
             assertEquals("Waiting for approval · Corner Café · Groceries", held.notificationSummary(hideAmounts = true))
+            assertTrue(approveHeldTransaction(database, BUDGET, held.transactionId))
+            assertFalse(approveHeldTransaction(database, BUDGET, held.transactionId))
+            assertFalse(approveHeldTransaction(database, BUDGET, straight.transactionId))
+            assertEquals(emptySet(), decodeHeldTransactions(AppPreferencesStore(database).read()[automationReviewKey(BUDGET)]))
             assertFalse(AutomationAccess.reviewFirst(emptyMap()))
             assertTrue(AutomationAccess.reviewFirst(mapOf(AutomationAccess.REVIEW to "true")))
         }
