@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.BankCredentialSource
 import app.tandemforactual.api.client.BankProviderAccess
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.bankInstitutions
 import app.tandemforactual.api.client.bankLinkStatus
 import app.tandemforactual.api.client.bankProviderAccounts
@@ -40,6 +41,9 @@ internal data class BudgetScopedValue<T>(
 ) {
     fun forBudget(selectedBudgetId: String): T? = value.takeIf { budgetId == selectedBudgetId }
 }
+
+internal fun isRetryableBankLinkStatusFailure(error: TandemApiException): Boolean =
+    error.errorCode in setOf("address_unreachable", "server_timeout") || error.httpStatus?.let { it in 500..599 } == true
 
 /** Bank links for the open budget: providers, browser sign-in, linking and bank sync through the Actual server. */
 internal class BankingController(
@@ -86,8 +90,14 @@ internal class BankingController(
                     apiClient.bankLinkStatus(provider, handle)
                 } catch (error: CancellationException) {
                     throw error
+                } catch (error: TandemApiException) {
+                    if (isRetryableBankLinkStatusFailure(error)) {
+                        BrowserLinkStatus.Pending
+                    } else {
+                        return BrowserLinkStatus.Failed(error.errorCode)
+                    }
                 } catch (_: Exception) {
-                    BrowserLinkStatus.Pending
+                    return BrowserLinkStatus.Failed("unexpected_error")
                 }
             if (status != BrowserLinkStatus.Pending) return status
             delay(BANK_LINK_POLL_MILLIS)
