@@ -22,6 +22,7 @@ import io.ktor.client.statement.HttpResponse
 import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
+import io.ktor.http.HttpStatusCode
 import io.ktor.http.Url
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
@@ -154,14 +155,12 @@ class ActualServerClient(
 
     suspend fun validate(): Boolean {
         val response = http.get("$base/account/validate") { auth() }
-        if (!response.status.isSuccess()) return false
+        if (response.status == HttpStatusCode.Unauthorized || response.status == HttpStatusCode.Forbidden) return false
         return try {
             json(response)
             true
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            false
+        } catch (error: ActualServerException) {
+            if (response.status.isSuccess() && error.reason in setOf("unauthorized", "token-expired")) false else throw error
         }
     }
 
