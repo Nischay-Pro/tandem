@@ -23,6 +23,9 @@
     </plurals>
     <string name="card_network_label">కార్డ్ నెట్‌వర్క్</string>
     <string name="card_network_none">ఏదీ లేదు</string>
+    <string name="date_picker_choose_date">తేదీని ఎంచుకోండి</string>
+    <string name="date_picker_next_month">తదుపరి నెల</string>
+    <string name="date_picker_previous_month">మునుపటి నెల</string>
     <string name="date_picker_today">ఈ రోజు</string>
     <string name="icon_picker_automatic">స్వయంచాలకం</string>
     <string name="icon_picker_change_group">%1$s కోసం చిహ్నాన్ని మార్చండి</string>

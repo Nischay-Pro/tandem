@@ -88,6 +88,9 @@
     <string name="connections_rate_server_saved">Server saved</string>
     <string name="connections_title">Connections to other services</string>
     <string name="connections_what_is_shared">What’s shared</string>
+    <string name="date_picker_choose_date">Choose date</string>
+    <string name="date_picker_next_month">Next month</string>
+    <string name="date_picker_previous_month">Previous month</string>
     <string name="date_picker_today">Today</string>
     <string name="decide_connect_detail">Start with a simple Home. Personalize any time in Settings.</string>
     <string name="decide_personalize">Personalize Tandem</string>

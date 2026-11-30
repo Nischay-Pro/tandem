@@ -54,6 +54,9 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.date_picker_choose_date
+import app.tandemforactual.ui.generated.resources.date_picker_next_month
+import app.tandemforactual.ui.generated.resources.date_picker_previous_month
 import app.tandemforactual.ui.generated.resources.date_picker_today
 import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.Lucide
@@ -131,15 +134,19 @@ private class DatePickerMonth(
 
 @Composable
 private fun DatePickerHeader(onDismiss: () -> Unit) {
-    TandemModalHeader(title = "Choose date", titleSize = TandemTypography.cardTitle, onClose = onDismiss)
+    TandemModalHeader(
+        title = stringResource(Res.string.date_picker_choose_date),
+        titleSize = TandemTypography.cardTitle,
+        onClose = onDismiss,
+    )
 }
 
 @Composable
 private fun DatePickerStepper(month: DatePickerMonth) {
     PeriodStepper(
         title = formatMonth(month.year, month.month),
-        previousLabel = "Previous month",
-        nextLabel = "Next month",
+        previousLabel = stringResource(Res.string.date_picker_previous_month),
+        nextLabel = stringResource(Res.string.date_picker_next_month),
         onPrevious = { month.step(-1) },
         onNext = { month.step(1) },
     )
