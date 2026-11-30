@@ -177,7 +177,7 @@
     <string name="personalize_finish">Öppna Hem</string>
     <string name="personalize_just_connect">Anslut direkt till Actual</string>
     <string name="personalize_progress">Steg %1$d av %2$d</string>
-    <string name="personalize_title">Vill du anpassa Tandem för dig?</string>
+    <string name="personalize_title">Vill du anpassa Tandem efter dina behov?</string>
     <string name="schedule_discovery_approx_amount">Cirka %1$s</string>
     <string name="settings_about">Om, hjälp och licenser</string>
     <string name="settings_about_detail">Version och licenser för öppen källkod</string>
