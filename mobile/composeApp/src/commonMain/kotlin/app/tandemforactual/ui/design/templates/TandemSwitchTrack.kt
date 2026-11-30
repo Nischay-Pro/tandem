@@ -17,8 +17,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemMotion
+import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -27,6 +29,17 @@ private val TRACK_WIDTH = 42.dp
 private val TRACK_HEIGHT = 24.dp
 private val THUMB_SIZE = 18.dp
 private val THUMB_INSET = (TRACK_HEIGHT - THUMB_SIZE) / 2
+
+internal fun tandemSwitchThumbColor(
+    checked: Boolean,
+    enabled: Boolean,
+    palette: TandemPalette,
+): Color =
+    when {
+        !enabled -> palette.muted
+        checked -> palette.accentContent
+        else -> palette.surface
+    }
 
 /** The switch drawing; the row around it owns the toggle semantics. */
 @Composable
@@ -54,7 +67,7 @@ internal fun TandemSwitchTrack(
         )
     val thumbColor by
         animateColorAsState(
-            targetValue = if (checked && enabled) palette.accentContent else palette.muted,
+            targetValue = tandemSwitchThumbColor(checked, enabled, palette),
             animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
             label = "toggle-thumb-color",
         )
@@ -71,7 +84,7 @@ internal fun TandemSwitchTrack(
                 .offset(x = thumbOffset)
                 .size(THUMB_SIZE)
                 .clip(CircleShape)
-                .background(if (enabled) thumbColor else palette.muted),
+                .background(thumbColor),
         )
     }
 }
