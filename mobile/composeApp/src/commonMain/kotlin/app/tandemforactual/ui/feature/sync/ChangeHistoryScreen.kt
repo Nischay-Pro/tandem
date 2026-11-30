@@ -41,6 +41,7 @@ import app.tandemforactual.ui.core.automation.automatedTransactionSources
 import app.tandemforactual.ui.core.format.platformFormatTimeAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
@@ -287,9 +288,10 @@ private val SETUP_DATASETS = setOf("payees", "rules", "schedules", "payee_mappin
 @Composable
 private fun DayHeader(isoDay: String) {
     val today = platformTodayIsoDate()
+    val dateLabels = transactionDateLabels()
     Text(
         when (isoDay) {
-            today -> "Today"
+            today -> dateLabels.today
             else -> formatLiveDate(isoDay)
         },
         Modifier.padding(top = TandemSpacing.medium, bottom = TandemSpacing.xxSmall),

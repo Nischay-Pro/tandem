@@ -23,6 +23,7 @@ import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.monthLabel
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -170,12 +171,13 @@ private fun DebtPayoffSummary(
     monthLabel: (Int) -> String,
 ) {
     val palette = tandemPalette
+    val dateLabels = transactionDateLabels()
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         val point = plan?.let { debtBalanceAtChartIndex(scrub, currentBalance, it.balances) }
         Text(
             when {
                 point == null -> "Debt-free by"
-                scrub == 0 -> "Today"
+                scrub == 0 -> dateLabels.today
                 else -> "Owed after ${monthLabel(scrub!!)}"
             },
             color = palette.muted,
