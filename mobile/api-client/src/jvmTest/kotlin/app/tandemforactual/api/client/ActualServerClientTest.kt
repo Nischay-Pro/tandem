@@ -313,9 +313,15 @@ class ActualServerClientTest {
                 val client = ActualServerClient(http, "https://budget.example")
 
                 val failure = client.failure(503) { throw IOException("response body could not be read") }
+                val closedChannelFailure =
+                    client.failure(503) {
+                        throw ClosedByteChannelException(IOException("response body could not be read"))
+                    }
 
                 assertEquals("server-unavailable", failure.reason)
                 assertEquals(503, failure.httpStatus)
+                assertEquals("server-unavailable", closedChannelFailure.reason)
+                assertEquals(503, closedChannelFailure.httpStatus)
             }
         }
 
