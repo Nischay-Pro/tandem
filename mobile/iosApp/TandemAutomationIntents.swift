@@ -543,6 +543,10 @@ enum TandemAutomation {
         }
     }
 
+    static func approve(budgetId: String, transactionId: String, completion: @escaping (String) -> Void) {
+        IosAutomation.shared.approve(budgetId: budgetId, transactionId: transactionId, completion: completion)
+    }
+
     static func undo(budgetId: String, transactionId: String) async -> IosAutomationUndone {
         await withCheckedContinuation { continuation in
             IosAutomation.shared.undo(budgetId: budgetId, transactionId: transactionId) { continuation.resume(returning: $0) }
@@ -568,6 +572,8 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
 
     static let category = "tandem-automation-added"
     static let undoAction = "undo"
+    static let heldCategory = "tandem-automation-held"
+    static let approveAction = "approve"
     static let uncategorizedCategory = "tandem-uncategorized"
     static let categorizeAction = "categorize"
     static let reviewLink = "app.tandemforactual://open/review-transactions"
@@ -579,6 +585,15 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
         let categorize = UNNotificationAction(identifier: Self.categorizeAction, title: "Categorize", options: [.foreground])
         center.setNotificationCategories([
             UNNotificationCategory(identifier: Self.category, actions: [undo], intentIdentifiers: [], options: []),
+            UNNotificationCategory(
+                identifier: Self.heldCategory,
+                actions: [
+                    UNNotificationAction(identifier: Self.approveAction, title: "Approve", options: [.authenticationRequired]),
+                    undo,
+                ],
+                intentIdentifiers: [],
+                options: []
+            ),
             UNNotificationCategory(identifier: Self.uncategorizedCategory, actions: [categorize], intentIdentifiers: [], options: []),
         ])
         center.delegate = self
@@ -587,8 +602,8 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
     func added(_ added: IosAutomationAdded) {
         let content = UNMutableNotificationContent()
         content.title = added.sealed ? "Transaction saved" : added.summary
-        content.body = added.sealed ? "From Shortcuts. Added when you open Tandem." : "Added by Shortcuts. Undo removes it."
-        content.categoryIdentifier = Self.category
+        content.body = AutomationNotificationText.body(sealed: added.sealed, held: added.held)
+        content.categoryIdentifier = added.held ? Self.heldCategory : Self.category
         content.userInfo = AutomationUndoInfo.make(budgetId: added.budgetId, transactionId: added.transactionId)
         center.add(UNNotificationRequest(identifier: added.transactionId, content: content, trigger: nil)) { error in
             if let error {
@@ -610,7 +625,8 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
         willPresent notification: UNNotification,
         withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
     ) {
-        completionHandler(notification.request.content.categoryIdentifier == Self.category ? [.banner, .list] : [])
+        let category = notification.request.content.categoryIdentifier
+        completionHandler(category == Self.category || category == Self.heldCategory ? [.banner, .list] : [])
     }
 
     func userNotificationCenter(
@@ -634,6 +650,16 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
             }
             return
         }
+        if response.actionIdentifier == Self.approveAction,
+           let info = AutomationUndoInfo.read(response.notification.request.content.userInfo) {
+            TandemAutomation.approve(budgetId: info.budgetId, transactionId: info.transactionId) { message in
+                let content = UNMutableNotificationContent()
+                content.title = message
+                center.add(UNNotificationRequest(identifier: info.transactionId, content: content, trigger: nil))
+                completionHandler()
+            }
+            return
+        }
         guard response.actionIdentifier == Self.undoAction,
               let info = AutomationUndoInfo.read(response.notification.request.content.userInfo)
         else {
@@ -650,6 +676,15 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
             try? await center.add(UNNotificationRequest(identifier: info.transactionId, content: content, trigger: nil))
             completionHandler()
         }
+    }
+}
+
+/// The line under an automation notification's summary: when it's added, and what the buttons do.
+enum AutomationNotificationText {
+    static func body(sealed: Bool, held: Bool) -> String {
+        if sealed { return "From Shortcuts. Added when you open Tandem." }
+        if held { return "Added by Shortcuts and waiting under To approve. Approve lets it in; Undo removes it." }
+        return "Added by Shortcuts. Undo removes it."
     }
 }
 

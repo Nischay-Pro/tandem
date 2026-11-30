@@ -20,6 +20,7 @@ data class IosAutomationAdded(
     val summary: String,
     val repeated: Boolean,
     val sealed: Boolean,
+    val held: Boolean,
 )
 
 data class IosAutomationFailure(
@@ -138,6 +139,7 @@ object IosAutomation {
             added.notificationSummary(hideAmounts = preferences["privacyModeEnabled"] == "true"),
             added.repeated,
             added.sealed,
+            added.held,
         )
     }
 
@@ -229,6 +231,18 @@ object IosAutomation {
             block(database)
         } finally {
             database.close()
+        }
+    }
+
+    /** Approves a transaction held for review from its notification, answering with what to say. */
+    fun approve(
+        budgetId: String,
+        transactionId: String,
+        completion: (String) -> Unit,
+    ) {
+        scope.launch {
+            val approved = runCatching { approveHeldTransaction(iosTandemDatabase, budgetId, transactionId) }.getOrDefault(false)
+            completion(if (approved) "Approved. It’s in the register now." else "Open Tandem to review this transaction.")
         }
     }
 

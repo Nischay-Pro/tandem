@@ -157,6 +157,20 @@ suspend fun addAutomatedTransaction(
     )
 }
 
+/** Lets a held automation add into the register, as Approve under To approve does; false when it wasn't held. */
+suspend fun approveHeldTransaction(
+    database: TandemDatabase,
+    budgetId: String,
+    transactionId: String,
+): Boolean {
+    val store = AppPreferencesStore(database)
+    val key = automationReviewKey(budgetId)
+    val held = decodeHeldTransactions(store.read()[key])
+    if (transactionId !in held) return false
+    store.putValue(key, encodeHeldTransactions(held - transactionId))
+    return true
+}
+
 private suspend fun holdForReview(
     database: TandemDatabase,
     budgetId: String,

@@ -29,6 +29,12 @@ final class AutomationIntentTests: XCTestCase {
         XCTAssertEqual(Set(TandemFeature.caseDisplayRepresentations.keys), Set(TandemFeature.allCases))
     }
 
+    func testHeldAddsSayTheyWaitForApproval() {
+        XCTAssertEqual(AutomationNotificationText.body(sealed: false, held: false), "Added by Shortcuts. Undo removes it.")
+        XCTAssertTrue(AutomationNotificationText.body(sealed: false, held: true).contains("To approve"))
+        XCTAssertEqual(AutomationNotificationText.body(sealed: true, held: true), "From Shortcuts. Added when you open Tandem.")
+    }
+
     func testUndoNeedsBothTheBudgetAndTheTransaction() {
         let info = AutomationUndoInfo.make(budgetId: "budget-1", transactionId: "tandem:1")
         XCTAssertEqual(AutomationUndoInfo.read(info), AutomationUndoInfo(budgetId: "budget-1", transactionId: "tandem:1"))
