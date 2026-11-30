@@ -95,8 +95,31 @@ class AccountKindFilterTest {
 
     @Test
     fun pickerMarksGuessesAndAsksWhenThereIsNone() {
-        assertNull(accountKindPickerHint(AccountKind.CREDIT_CARD, suggested = false))
-        assertEquals("Suggested from the name", accountKindPickerHint(AccountKind.CREDIT_CARD, suggested = true))
-        assertEquals("Choose what this account is", accountKindPickerHint(AccountKind.OTHER, suggested = true))
+        assertNull(
+            accountKindPickerHint(
+                AccountKind.CREDIT_CARD,
+                suggested = false,
+                chooseWhatThisAccountIs = "Choose account type",
+                suggestedFromName = "Suggested from the name",
+            ),
+        )
+        assertEquals(
+            "Suggested from the name",
+            accountKindPickerHint(
+                AccountKind.CREDIT_CARD,
+                suggested = true,
+                chooseWhatThisAccountIs = "Choose account type",
+                suggestedFromName = "Suggested from the name",
+            ),
+        )
+        assertEquals(
+            "Choose account type",
+            accountKindPickerHint(
+                AccountKind.OTHER,
+                suggested = true,
+                chooseWhatThisAccountIs = "Choose account type",
+                suggestedFromName = "Suggested from the name",
+            ),
+        )
     }
 }
