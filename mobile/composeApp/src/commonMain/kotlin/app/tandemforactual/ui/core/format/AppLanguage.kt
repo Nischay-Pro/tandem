@@ -50,6 +50,7 @@ internal val APP_LANGUAGES =
     listOf(
         AppLanguage("en", "English", "English"),
         AppLanguage("te", "తెలుగు", "Telugu"),
+        AppLanguage("en-GB", "English (UK)", "English (UK)"),
     )
 
 /** A saved choice that's no longer offered falls back to the device language. */
