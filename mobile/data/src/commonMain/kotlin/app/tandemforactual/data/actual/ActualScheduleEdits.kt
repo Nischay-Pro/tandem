@@ -441,7 +441,7 @@ class ActualScheduleEdits(
             val values = if (range != null) listOf(range["num1"], range["num2"]) else listOf(single)
             val numbers = values.map { (it as? JsonPrimitive)?.takeIf { p -> !p.isString }?.longOrNull }
             if (numbers.any {
-                    it == null || kotlin.math.abs(it) > MAX_SCHEDULE_AMOUNT
+                    it == null || it == Long.MIN_VALUE || kotlin.math.abs(it) > MAX_SCHEDULE_AMOUNT
                 }
             ) {
                 fail("Schedule amounts must be whole cents within the supported limit")

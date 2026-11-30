@@ -17,6 +17,9 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
 
+// Keep in sync with ActualScheduleEdits.MAX_SCHEDULE_AMOUNT.
+private const val MAX_SCHEDULE_AMOUNT_MINOR_UNITS = 1_000_000_000L
+
 private val RECUR_KEYS =
     setOf("frequency", "interval", "start", "patterns", "skipWeekend", "weekendSolveMode", "endMode", "endOccurrences", "endDate")
 
@@ -105,8 +108,18 @@ internal fun ScheduleEditDraft.validationError(
             ScheduleDraftError("amount", "Enter a valid amount.")
         }
 
+        amountMinor !in 0..MAX_SCHEDULE_AMOUNT_MINOR_UNITS -> {
+            ScheduleDraftError("amount", "Schedule amounts must be within the supported limit.")
+        }
+
         amountRuleDraft == "isbetween" && amountMaxMinor == null -> {
             ScheduleDraftError("maximum", "Enter a valid maximum amount.")
+        }
+
+        amountRuleDraft == "isbetween" &&
+            amountMaxMinor != null &&
+            amountMaxMinor !in 0..MAX_SCHEDULE_AMOUNT_MINOR_UNITS -> {
+            ScheduleDraftError("maximum", "Schedule amounts must be within the supported limit.")
         }
 
         amountRuleDraft == "isbetween" && amountMinor > amountMaxMinor!! -> {

@@ -187,6 +187,15 @@ class ActualScheduleEditsTest {
                 },
             )
         }
+        schedules.rejects("Schedule amounts must be whole cents within the supported limit") {
+            edit(
+                id,
+                buildJsonObject {
+                    put("amountMinor", Long.MIN_VALUE)
+                    put("amountOp", "is")
+                },
+            )
+        }
         schedules.rejects("The minimum amount must not exceed the maximum") {
             edit(
                 id,

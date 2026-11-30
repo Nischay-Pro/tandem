@@ -82,4 +82,14 @@ class ScheduleDraftMappingTest {
             values.copy(accountId = "checking", payeeId = "gym", date = "2026-12-01", endMode = "on_date", endDate = "2026-11-01")
         assertEquals("endDate", ScheduleEditDraft(endsTooEarly).validationError(100, null, nameRequired = false)?.field)
     }
+
+    @Test
+    fun scheduleAmountsStayWithinTheWriterLimit() {
+        val draft = ScheduleEditDraft(ScheduleDraftValues(amountRule = "isbetween"))
+        val limit = 1_000_000_000L
+
+        assertEquals("amount", draft.validationError(limit + 1, null, nameRequired = false)?.field)
+        assertEquals("maximum", draft.validationError(100, limit + 1, nameRequired = false)?.field)
+        assertEquals("amount", draft.validationError(Long.MIN_VALUE, null, nameRequired = false)?.field)
+    }
 }
