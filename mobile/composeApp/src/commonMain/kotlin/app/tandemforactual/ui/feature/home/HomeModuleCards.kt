@@ -19,6 +19,17 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.home_card_accounts
+import app.tandemforactual.ui.generated.resources.home_card_budget
+import app.tandemforactual.ui.generated.resources.home_card_reports
+import app.tandemforactual.ui.generated.resources.home_category_left
+import app.tandemforactual.ui.generated.resources.home_category_over_by
+import app.tandemforactual.ui.generated.resources.home_month_budgeted
+import app.tandemforactual.ui.generated.resources.home_month_income
+import app.tandemforactual.ui.generated.resources.home_month_spent
+import app.tandemforactual.ui.generated.resources.home_total
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The categories with the most spending this month. */
@@ -41,9 +52,12 @@ internal fun CategoryProgressCard(
             .take(
                 4,
             )
-    SectionCard(stringResource(module.title()), stringResource(module.detail()), "Budget", onClick = {
-        navigation.selectTab(AppRoute.BUDGET)
-    }) {
+    SectionCard(
+        stringResource(module.title()),
+        stringResource(module.detail()),
+        stringResource(Res.string.home_card_budget),
+        onClick = { navigation.selectTab(AppRoute.BUDGET) },
+    ) {
         categories.forEachIndexed { index, category ->
             if (index > 0) DividerLine()
             ListRow(
@@ -51,12 +65,12 @@ internal fun CategoryProgressCard(
                 if (category.balanceMinor <
                     0
                 ) {
-                    "Over by ${formatCurrency(-category.balanceMinor, settings)}"
+                    stringResource(Res.string.home_category_over_by, formatCurrency(-category.balanceMinor, settings))
                 } else {
-                    "Left ${formatCurrency(
-                        category.balanceMinor,
-                        settings,
-                    )}".takeUnless { state.privacyModeEnabled }
+                    stringResource(
+                        Res.string.home_category_left,
+                        formatCurrency(category.balanceMinor, settings),
+                    ).takeUnless { state.privacyModeEnabled }
                 },
                 trailingContent = {
                     money(-category.activityMinor)
@@ -69,11 +83,11 @@ internal fun CategoryProgressCard(
 }
 
 /** The month's income, budgeted and net spending; refunds beyond spending show as nothing spent. */
-internal fun monthSummaryRows(month: LiveBudgetMonthSummary?): List<Pair<String, Long>> =
+internal fun monthSummaryRows(month: LiveBudgetMonthSummary?): List<Pair<StringResource, Long>> =
     listOfNotNull(
-        month?.totalIncomeMinor?.let { "Income" to it },
-        month?.totalBudgetedMinor?.let { "Budgeted" to kotlin.math.abs(it) },
-        month?.totalSpentMinor?.let { "Spent" to (-it).coerceAtLeast(0) },
+        month?.totalIncomeMinor?.let { Res.string.home_month_income to it },
+        month?.totalBudgetedMinor?.let { Res.string.home_month_budgeted to kotlin.math.abs(it) },
+        month?.totalSpentMinor?.let { Res.string.home_month_spent to (-it).coerceAtLeast(0) },
     )
 
 /** Income, budgeted and spent for the month. */
@@ -84,13 +98,16 @@ internal fun MonthSummaryCard(
     month: LiveBudgetMonthSummary?,
     money: @Composable (Long) -> Unit,
 ) {
-    SectionCard(stringResource(module.title()), stringResource(module.detail()), "Reports", onClick = {
-        navigation.selectTab(AppRoute.REPORTS)
-    }) {
+    SectionCard(
+        stringResource(module.title()),
+        stringResource(module.detail()),
+        stringResource(Res.string.home_card_reports),
+        onClick = { navigation.selectTab(AppRoute.REPORTS) },
+    ) {
         monthSummaryRows(month).forEachIndexed { index, (label, amount) ->
             if (index > 0) DividerLine()
             ListRow(
-                label,
+                stringResource(label),
                 trailingContent = { money(amount) },
                 leading = RowLeading.None,
                 options = ListRowOptions(showChevron = false),
@@ -121,9 +138,12 @@ internal fun AccountsSummaryCard(
     money: @Composable (Long) -> Unit,
 ) {
     val (shown, total) = homeAccountRows(module, open, converter)
-    SectionCard(stringResource(module.title()), stringResource(module.detail()), "Accounts", onClick = {
-        navigation.selectTab(AppRoute.ACCOUNTS)
-    }) {
+    SectionCard(
+        stringResource(module.title()),
+        stringResource(module.detail()),
+        stringResource(Res.string.home_card_accounts),
+        onClick = { navigation.selectTab(AppRoute.ACCOUNTS) },
+    ) {
         shown.forEach { account ->
             ListRow(
                 maskedName(account.name),
@@ -137,7 +157,7 @@ internal fun AccountsSummaryCard(
             DividerLine()
         }
         ListRow(
-            "Total",
+            stringResource(Res.string.home_total),
             trailingContent = { money(total) },
             leading = RowLeading.None,
             options = ListRowOptions(showChevron = false),
