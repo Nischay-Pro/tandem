@@ -33,4 +33,13 @@ class MoveMoneyPresetTest {
     fun aPlainMoveStartsFromTheCategoryWithNoAmount() {
         assertEquals(MoveMoneyPreset("car", "food", null), moveMoneyPreset(MoveMoneyRequest(0), car, categories))
     }
+
+    @Test
+    fun aShortcutNamesTheCategoriesAndAmount() {
+        val leisure = categories[2]
+        assertEquals(MoveMoneyPreset("fun", "car", 500), moveMoneyPreset(MoveMoneyRequest(0, "fun", "car", 500), leisure, categories))
+        assertEquals(MoveMoneyPreset("food", "car", null), moveMoneyPreset(MoveMoneyRequest(0, toId = "car"), car, categories))
+        assertEquals(MoveMoneyPreset("car", "food", null), moveMoneyPreset(MoveMoneyRequest(0, "zzz", amountMinor = 0), car, categories))
+        assertEquals(MoveMoneyPreset("food", "car", null), moveMoneyPreset(MoveMoneyRequest(0, "car", "car"), car, categories))
+    }
 }

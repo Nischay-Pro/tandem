@@ -24,6 +24,36 @@ struct AddTransactionIntent: AppIntent {
     }
 }
 
+/// Opens the move-money sheet from Shortcuts or Siri with the categories and amount given, ready to confirm.
+struct MoveMoneyIntent: AppIntent {
+    static let title: LocalizedStringResource = "Move money"
+    static let description: IntentDescription? = IntentDescription(
+        "Opens Tandem to move budgeted money from one category to another this month, filled in and ready to confirm."
+    )
+    static let openAppWhenRun = true
+
+    @Parameter(title: "Amount")
+    var amount: Double?
+
+    @Parameter(title: "From category")
+    var fromCategory: CategoryEntity?
+
+    @Parameter(title: "To category")
+    var toCategory: CategoryEntity?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Move \(\.$amount) from \(\.$fromCategory) to \(\.$toCategory)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        _ = QuickActionEvents.shared.openLink(
+            link: MoveMoneyLink.make(amount: amount, fromCategory: fromCategory?.id, toCategory: toCategory?.id)
+        )
+        return .result()
+    }
+}
+
 struct TandemAppShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -46,6 +76,13 @@ struct TandemAppShortcuts: AppShortcutsProvider {
             phrases: [
                 "Transfer money in \(.applicationName)",
                 "Move money between accounts in \(.applicationName)",
+            ]
+        )
+        AppShortcut(
+            intent: MoveMoneyIntent(),
+            phrases: [
+                "Move money between categories in \(.applicationName)",
+                "Cover overspending in \(.applicationName)",
             ]
         )
         AppShortcut(
@@ -72,11 +109,25 @@ struct TandemAppShortcuts: AppShortcutsProvider {
     }
 }
 
+/// The link Tandem opens for moving money between categories; missing parts are left for the person to choose.
+enum MoveMoneyLink {
+    static func make(amount: Double?, fromCategory: String?, toCategory: String?) -> String {
+        var query: [String] = []
+        if let amount, amount.isFinite, amount != 0, let text = QuickAddLink.plainAmount(abs(amount)) {
+            query.append("amount=\(QuickAddLink.encode(text))")
+        }
+        if let fromCategory, !fromCategory.isEmpty { query.append("from=\(QuickAddLink.encode(fromCategory))") }
+        if let toCategory, !toCategory.isEmpty { query.append("to=\(QuickAddLink.encode(toCategory))") }
+        let base = "app.tandemforactual://open/move-money"
+        return query.isEmpty ? base : "\(base)?\(query.joined(separator: "&"))"
+    }
+}
+
 /// The link Tandem opens for a new transaction; the amount is written with a dot and no grouping.
 enum QuickAddLink {
     static func make(amount: Double?, payee: String?) -> String {
         var query: [String] = []
-        if let amount, amount.isFinite, let text = format(abs(amount)) {
+        if let amount, amount.isFinite, let text = plainAmount(abs(amount)) {
             query.append("amount=\(encode(text))")
         }
         if let payee = payee?.trimmingCharacters(in: .whitespacesAndNewlines), !payee.isEmpty {
@@ -86,7 +137,7 @@ enum QuickAddLink {
         return query.isEmpty ? base : "\(base)?\(query.joined(separator: "&"))"
     }
 
-    private static func format(_ amount: Double) -> String? {
+    static func plainAmount(_ amount: Double) -> String? {
         let formatter = NumberFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.numberStyle = .decimal
@@ -100,7 +151,7 @@ enum QuickAddLink {
         charactersIn: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._~"
     )
 
-    private static func encode(_ value: String) -> String {
+    static func encode(_ value: String) -> String {
         value.addingPercentEncoding(withAllowedCharacters: unreserved) ?? ""
     }
 }
