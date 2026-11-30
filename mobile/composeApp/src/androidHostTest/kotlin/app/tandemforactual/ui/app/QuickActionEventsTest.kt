@@ -19,6 +19,19 @@ class QuickActionEventsTest {
         QuickActionEvents.consumeSharedReceiptPhoto()
         QuickActionEvents.consumeSharedStatement()
         QuickActionEvents.consumeRequestedAccount()
+        QuickActionEvents.consumeMoveMoneyDraft()
+    }
+
+    @Test
+    fun aMoveMoneyLinkCarriesItsCategoriesAndAmount() {
+        assertTrue(QuickActionEvents.openLink("app.tandemforactual://open/move-money?from=fun&to=car%20fund&amount=12.5"))
+        assertEquals(QuickAction.MOVE_MONEY, QuickActionEvents.consumeDestination())
+        val draft = QuickActionEvents.consumeMoveMoneyDraft()
+        assertEquals(MoveMoneyDraft("fun", "car fund", "12.5"), draft)
+        assertEquals(1_250L, draft?.amountMinor(2))
+        assertNull(QuickActionEvents.consumeMoveMoneyDraft())
+        assertTrue(QuickActionEvents.openLink("app.tandemforactual://open/move-money"))
+        assertNull(QuickActionEvents.consumeMoveMoneyDraft())
     }
 
     @Test

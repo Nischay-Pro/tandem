@@ -16,6 +16,14 @@ internal fun moveMoneyPreset(
     candidates: List<LiveCategorySummary>,
 ): MoveMoneyPreset {
     val others = candidates.filter { it.id != category.id }
+    if (request.fromId != null || request.toId != null) {
+        val known = (candidates.map { it.id } + category.id).toSet()
+        val named = request.toId?.takeIf { it in known }
+        val fallbackFrom = if (named == category.id) others.firstOrNull()?.id.orEmpty() else category.id
+        val from = request.fromId?.takeIf { it in known && it != named } ?: fallbackFrom
+        val to = named?.takeIf { it != from } ?: (listOf(category) + others).firstOrNull { it.id != from }?.id.orEmpty()
+        return MoveMoneyPreset(from, to, request.amountMinor?.takeIf { it > 0L })
+    }
     if (request.coverMinor <= 0L) return MoveMoneyPreset(category.id, others.firstOrNull()?.id.orEmpty(), null)
     val source = others.filter { it.balanceMinor > 0L }.maxByOrNull { it.balanceMinor }
     val amount = source?.balanceMinor?.let { minOf(request.coverMinor, it) } ?: request.coverMinor

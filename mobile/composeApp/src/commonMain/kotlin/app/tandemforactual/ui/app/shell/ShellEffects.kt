@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.scheduleOpenIdProofExpiry
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.MoveMoneyRequest
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.loadMerchantIconCatalog
@@ -153,12 +154,23 @@ private fun QuickDestinationEffect(ctx: ShellContext) {
                 QuickAction.BUDGET_CHECKUP -> AppRoute.DATA_HEALTH
                 QuickAction.ACCOUNTS -> AppRoute.ACCOUNTS
                 QuickAction.REVIEW_TRANSACTIONS -> AppRoute.REVIEW_TRANSACTIONS
+                QuickAction.MOVE_MONEY -> moveMoneyTarget(state)
                 else -> null
             } ?: return@LaunchedEffect
         state.menuOpen = false
         if (target == AppRoute.ACCOUNTS) QuickActionEvents.consumeSharedStatement()?.let { state.pendingStatementFile = it }
         if (target in navigationRoutes(state.interfaceMode)) ctx.navigation.selectTab(target) else ctx.navigation.open(target)
     }
+}
+
+/** Opens the category a move-money link names with the move sheet ready, or the budget when it names none. */
+internal fun moveMoneyTarget(state: AppState): AppRoute {
+    val draft = QuickActionEvents.consumeMoveMoneyDraft()
+    val categoryId = draft?.fromId ?: draft?.toId ?: return AppRoute.BUDGET
+    val fractionDigits = state.budgetDisplaySettings?.currencyFractionDigits ?: 2
+    state.selectedCategoryId = categoryId
+    state.categoryMoveMoneyRequest = MoveMoneyRequest(0L, draft.fromId, draft.toId, draft.amountMinor(fractionDigits))
+    return AppRoute.CATEGORY_DETAIL
 }
 
 /** Loads merchant icons on demand and settles the back preview once a route change lands. */

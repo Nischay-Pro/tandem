@@ -15,6 +15,15 @@ final class QuickAddLinkTests: XCTestCase {
         XCTAssertEqual(QuickAddLink.make(amount: 12, payee: nil), "app.tandemforactual://open/add-transaction?amount=12")
     }
 
+    func testMoveMoneyLinkCarriesCategoriesAndAmount() {
+        XCTAssertEqual(
+            MoveMoneyLink.make(amount: 12.5, fromCategory: "fun", toCategory: "car fund"),
+            "app.tandemforactual://open/move-money?amount=12.5&from=fun&to=car%20fund"
+        )
+        XCTAssertEqual(MoveMoneyLink.make(amount: 0, fromCategory: nil, toCategory: ""), "app.tandemforactual://open/move-money")
+        XCTAssertEqual(MoveMoneyLink.make(amount: nil, fromCategory: nil, toCategory: "car"), "app.tandemforactual://open/move-money?to=car")
+    }
+
     func testOnlyStatementFilesAreTakenFromADrop() {
         XCTAssertTrue(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/March.OFX")))
         XCTAssertTrue(StatementDrop.accepts(URL(fileURLWithPath: "/tmp/bank.csv")))

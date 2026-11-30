@@ -13,6 +13,7 @@ enum class QuickAction(
     BUDGET_CHECKUP("budget-checkup"),
     ACCOUNTS("accounts"),
     REVIEW_TRANSACTIONS("review-transactions"),
+    MOVE_MONEY("move-money"),
     ;
 
     val link: String get() = "$QUICK_ACTION_SCHEME://$QUICK_ACTION_HOST/$slug"
@@ -82,6 +83,7 @@ object QuickActionEvents {
     private var receiptScan = false
     private var quickAddDraft: QuickAddDraft? = null
     private var requestedAccountId: String? = null
+    private var moveMoneyDraft: MoveMoneyDraft? = null
 
     /** Opens a new transaction, in [accountId] when that account is open in the budget. */
     fun requestAddTransaction(accountId: String? = null) {
@@ -104,7 +106,7 @@ object QuickActionEvents {
                 mutableAddTransaction.value = true
             }
 
-            QuickAction.BUDGET_CHECKUP, QuickAction.ACCOUNTS, QuickAction.REVIEW_TRANSACTIONS -> {
+            QuickAction.BUDGET_CHECKUP, QuickAction.ACCOUNTS, QuickAction.REVIEW_TRANSACTIONS, QuickAction.MOVE_MONEY -> {
                 mutableDestination.value = action
             }
         }
@@ -113,11 +115,20 @@ object QuickActionEvents {
     /** Opens the feature a deep link names, returning false for links that aren’t feature links. */
     fun openLink(link: String): Boolean {
         val action = QuickAction.fromLink(link) ?: return false
-        if (action == QuickAction.ADD_TRANSACTION) {
-            requestAddTransaction(linkParameter(link, "account"))
-            quickAddDraft = QuickAddDraft.fromLink(link)
-        } else {
-            open(action)
+        when (action) {
+            QuickAction.ADD_TRANSACTION -> {
+                requestAddTransaction(linkParameter(link, "account"))
+                quickAddDraft = QuickAddDraft.fromLink(link)
+            }
+
+            QuickAction.MOVE_MONEY -> {
+                moveMoneyDraft = MoveMoneyDraft.fromLink(link)
+                open(action)
+            }
+
+            else -> {
+                open(action)
+            }
         }
         return true
     }
@@ -153,6 +164,8 @@ object QuickActionEvents {
     internal fun consumeSharedStatement(): PickedStatementFile? = sharedStatement.also { sharedStatement = null }
 
     internal fun consumeQuickAddDraft(): QuickAddDraft? = quickAddDraft.also { quickAddDraft = null }
+
+    internal fun consumeMoveMoneyDraft(): MoveMoneyDraft? = moveMoneyDraft.also { moveMoneyDraft = null }
 
     internal fun consumeReceiptScan(): Boolean = receiptScan.also { receiptScan = false }
 
