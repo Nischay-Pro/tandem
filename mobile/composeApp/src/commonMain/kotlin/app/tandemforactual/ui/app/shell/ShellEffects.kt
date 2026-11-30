@@ -165,8 +165,8 @@ private fun QuickDestinationEffect(ctx: ShellContext) {
 
 /** Opens the category a move-money link names with the move sheet ready, or the budget when it names none. */
 internal fun moveMoneyTarget(state: AppState): AppRoute {
-    val draft = QuickActionEvents.consumeMoveMoneyDraft()
-    val categoryId = draft?.fromId ?: draft?.toId ?: return AppRoute.BUDGET
+    val draft = QuickActionEvents.consumeMoveMoneyDraft() ?: return AppRoute.BUDGET
+    val categoryId = draft.fromId ?: draft.toId ?: return AppRoute.BUDGET
     val fractionDigits = state.budgetDisplaySettings?.currencyFractionDigits ?: 2
     state.selectedCategoryId = categoryId
     state.categoryMoveMoneyRequest = MoveMoneyRequest(0L, draft.fromId, draft.toId, draft.amountMinor(fractionDigits))
