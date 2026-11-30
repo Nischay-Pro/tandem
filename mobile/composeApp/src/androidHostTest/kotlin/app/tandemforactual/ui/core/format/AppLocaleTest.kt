@@ -16,8 +16,19 @@ class AppLocaleTest {
     @Test
     fun aChosenRegionOrARegionlessDeviceKeepsTheChoice() {
         assertEquals("en-US", appLocale("en-US", Locale.UK).toLanguageTag())
+        assertEquals("en-GB", appLocale("en-GB", Locale.US).toLanguageTag())
+        assertEquals("fr-CA", appLocale("fr-CA", Locale.US).toLanguageTag())
+        assertEquals("pt-BR", appLocale("pt-BR", Locale.UK).toLanguageTag())
+        assertEquals("zh-CN", appLocale("zh-CN", Locale.UK).toLanguageTag())
         assertEquals("te", appLocale("te", Locale.forLanguageTag("te")).toLanguageTag())
-        assertEquals("de", appLanguageTag("de"))
+    }
+
+    @Test
+    fun allConfiguredAppLanguagesResolve() {
+        val expected = listOf("en", "en-GB", "cs", "da", "de", "es", "fr", "fr-CA", "it", "nb", "nl", "pl", "pt-BR", "sv", "te", "zh-CN")
+        expected.forEach { tag ->
+            assertEquals(tag, appLanguageTag(tag))
+        }
     }
 
     @Test

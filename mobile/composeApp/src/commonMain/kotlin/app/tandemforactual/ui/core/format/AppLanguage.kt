@@ -49,8 +49,21 @@ internal data class AppLanguage(
 internal val APP_LANGUAGES =
     listOf(
         AppLanguage("en", "English", "English"),
-        AppLanguage("te", "తెలుగు", "Telugu"),
+        AppLanguage("en-GB", "English (UK)", "English (UK)"),
+        AppLanguage("cs", "Čeština", "Czech"),
+        AppLanguage("da", "Dansk", "Danish"),
         AppLanguage("de", "Deutsch", "German"),
+        AppLanguage("es", "Español", "Spanish"),
+        AppLanguage("fr", "Français", "French"),
+        AppLanguage("fr-CA", "Français (Canada)", "French (Canada)"),
+        AppLanguage("it", "Italiano", "Italian"),
+        AppLanguage("nb", "Norsk bokmål", "Norwegian Bokmål"),
+        AppLanguage("nl", "Nederlands", "Dutch"),
+        AppLanguage("pl", "Polski", "Polish"),
+        AppLanguage("pt-BR", "Português (Brasil)", "Portuguese (Brazil)"),
+        AppLanguage("sv", "Svenska", "Swedish"),
+        AppLanguage("te", "తెలుగు", "Telugu"),
+        AppLanguage("zh-CN", "简体中文", "Chinese (Simplified)"),
     )
 
 /** A saved choice that's no longer offered falls back to the device language. */
