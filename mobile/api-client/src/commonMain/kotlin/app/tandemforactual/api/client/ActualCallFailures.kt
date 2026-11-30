@@ -5,6 +5,7 @@ import app.tandemforactual.data.actual.ActualSyncException
 import app.tandemforactual.data.actual.InvalidTransactionRequestException
 import app.tandemforactual.data.actual.UnsupportedRuleException
 import io.ktor.client.HttpClient
+import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.plugins.HttpTimeout
@@ -47,6 +48,12 @@ internal suspend fun <T> TandemApiClient.call(
 internal suspend fun <T> callActual(
     requestHost: String? = null,
     block: suspend () -> T,
+): T = callActual(requestHost, ::isPlatformTimeoutFailure, block)
+
+internal suspend fun <T> callActual(
+    requestHost: String?,
+    platformTimeoutDetector: (Throwable) -> Boolean,
+    block: suspend () -> T,
 ): T {
     val refusalsBefore = requestHost?.let(TrustedCertificates::refusalsFor)
     return try {
@@ -65,11 +72,16 @@ internal suspend fun <T> callActual(
         throw TandemApiException(error.reason.replace('-', '_'), null, error)
     } catch (error: InvalidTransactionRequestException) {
         throw TandemApiException("invalid_request", 422, error, error.message)
+    } catch (error: ConnectTimeoutException) {
+        throw TandemApiException("server_timeout", null, error)
     } catch (error: HttpRequestTimeoutException) {
         throw TandemApiException("server_timeout", null, error)
     } catch (error: SocketTimeoutException) {
         throw TandemApiException("server_timeout", null, error)
     } catch (error: IOException) {
+        if (platformTimeoutDetector(error)) {
+            throw TandemApiException("server_timeout", null, error)
+        }
         if (requestHost != null && TrustedCertificates.refusalsFor(requestHost) != refusalsBefore) {
             throw TandemApiException("certificate_untrusted", null, error)
         }
