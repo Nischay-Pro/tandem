@@ -63,6 +63,7 @@ internal fun LazyItemScope.BudgetGroupCard(
     val actions = context.actions
     val isLiveBudget = context.isLiveBudget
     val groupDrag = reorder.groupDrag
+    val visibleName = maskedName(group.name)
     SurfaceCard(
         dragReorderItemModifier(
             itemId = group.id,
@@ -74,7 +75,7 @@ internal fun LazyItemScope.BudgetGroupCard(
             onDragStopped = { actions.dropGroupDrag(group.id) },
         ).combinedClickable(
             role = Role.Button,
-            onClickLabel = "Open ${group.name}",
+            onClickLabel = "Open $visibleName",
             onClick = {
                 if (reorder.selectedGroupOrderId != null) {
                     reorder.selectedGroupOrderId = null
@@ -85,7 +86,7 @@ internal fun LazyItemScope.BudgetGroupCard(
             },
         ).then(
             if (isLiveBudget && !state.readOnlyMode && displayGroups.size > 1) {
-                Modifier.reorderAccessibilityAction(group.name) { actions.selectGroup(group.id) }
+                Modifier.reorderAccessibilityAction(visibleName) { actions.selectGroup(group.id) }
             } else {
                 Modifier
             },
@@ -101,7 +102,7 @@ internal fun LazyItemScope.BudgetGroupCard(
                         canMoveUp = groupIndex > 0,
                         canMoveDown = groupIndex >= 0 && groupIndex < displayGroups.lastIndex,
                         enabled = !state.readOnlyMode,
-                        itemName = group.name,
+                        itemName = visibleName,
                         onDragStarted = { actions.startGroupDrag(group.id) },
                         onDragBy = { groupDrag.dragBy(it) },
                         onDragStopped = { actions.dropGroupDrag(group.id) },
@@ -215,12 +216,13 @@ private fun BudgetGroupBalance(
     groupExpanded: Boolean,
     groupSectionKey: String,
 ) {
+    val visibleName = maskedName(group.name)
     if (state.budgetGroupTotals) {
         BudgetGroupTotal(state, group, isTrackingBudget)
     }
     TandemIconButton(
         if (groupExpanded) Lucide.ChevronDown else Lucide.ChevronRight,
-        if (groupExpanded) "Collapse ${group.name}" else "Expand ${group.name}",
+        if (groupExpanded) "Collapse $visibleName" else "Expand $visibleName",
         onClick = { state.toggleBudgetSection(groupSectionKey) },
     )
 }

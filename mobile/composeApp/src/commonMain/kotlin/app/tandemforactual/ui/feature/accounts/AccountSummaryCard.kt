@@ -85,6 +85,7 @@ internal fun AccountSummaryCard(
 ) {
     val stackBalance = LocalDensity.current.fontScale >= 1.5f
     val balanceColor = accountBalanceColor(account)
+    val visibleName = maskedName(account.name)
     SurfaceCard(modifier = modifier, highlighted = highlighted) {
         RowContextMenu(if (isReordering) emptyList() else accountRowMenuActions(onClick, onEdit, onLongClick)) {
             Row(
@@ -94,11 +95,11 @@ internal fun AccountSummaryCard(
                         .pointerHighlight(tandemPalette.text, reduceMotion = tandemReduceMotion)
                         .combinedClickable(
                             role = Role.Button,
-                            onClickLabel = if (isReordering) "Finish reordering" else "Open ${account.name}",
+                            onClickLabel = if (isReordering) "Finish reordering" else "Open $visibleName",
                             onClick = onClick,
                         ).then(
                             if (onLongClick != null) {
-                                Modifier.reorderAccessibilityAction(account.name, onLongClick)
+                                Modifier.reorderAccessibilityAction(visibleName, onLongClick)
                             } else {
                                 Modifier
                             },
@@ -271,10 +272,11 @@ private fun AccountReorderControls(
     onDragBy: ((Float) -> Unit)?,
     onDragStopped: (() -> Unit)?,
 ) {
+    val visibleName = maskedName(account.name)
     onEdit?.let { edit ->
         TandemIconButton(
             Lucide.Pencil,
-            "Edit ${account.name}",
+            "Edit $visibleName",
             sizeDp = 40,
             iconSizeDp = 18,
             enabled = reorderEnabled,
@@ -282,7 +284,7 @@ private fun AccountReorderControls(
         )
     }
     ReorderDragHandle(
-        itemName = account.name,
+        itemName = visibleName,
         enabled = reorderEnabled && (canMoveUp || canMoveDown),
         canMoveUp = canMoveUp,
         canMoveDown = canMoveDown,

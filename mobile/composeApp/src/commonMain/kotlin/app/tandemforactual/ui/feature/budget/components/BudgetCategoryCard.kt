@@ -106,7 +106,7 @@ private fun CategoryReorderActions(
     reorder: BudgetCategoryReorder,
 ) {
     BudgetItemReorderActions(
-        itemName = category.name,
+        itemName = maskedName(category.name),
         canMoveUp = reorder.canMoveUp,
         canMoveDown = reorder.canMoveDown,
         enabled = !state.readOnlyMode,
