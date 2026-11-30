@@ -4,6 +4,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.attentionCount
+import app.tandemforactual.data.store.sharedBudgetId
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -18,7 +19,7 @@ internal suspend fun appIconBadgeCount(database: TandemDatabase): Int {
     val on = preferences[APP_ICON_BADGE_PREFERENCE] == "true"
     val closed = preferences["biometricLockEnabled"] == "true" || preferences["selectedBudgetEncrypted"] == "true"
     if (!on || closed) return 0
-    val budgetId = preferences["selectedBudgetId"]?.takeIf(String::isNotBlank) ?: return 0
+    val budgetId = sharedBudgetId(preferences) ?: return 0
     return attentionCount(LocalBudgetRepository(database) { 0L }, preferences, budgetId)
 }
 

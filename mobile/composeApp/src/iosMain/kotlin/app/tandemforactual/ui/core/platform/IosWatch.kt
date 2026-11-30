@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.platform
 
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.watchSummaryJson
 import app.tandemforactual.ui.core.automation.WatchQuickAddEntry
 import app.tandemforactual.ui.core.automation.WatchQuickAddReply
@@ -83,7 +84,7 @@ object IosWatch : WatchLink {
                             entry,
                             platformTodayIsoDate(),
                             Clock.System.now().toEpochMilliseconds(),
-                            IosInboxFile.forBudget(preferences["selectedBudgetId"].orEmpty()),
+                            IosInboxFile.forBudget(sharedBudgetId(preferences).orEmpty()),
                         )
                     }
                 }.getOrElse { WatchQuickAddReply(entryId, added = false, message = "Tandem couldn’t save it. Open Tandem and try again.") }

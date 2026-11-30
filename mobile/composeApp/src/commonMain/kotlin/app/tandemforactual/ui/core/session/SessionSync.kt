@@ -11,6 +11,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.countVisibleRecords
 import app.tandemforactual.data.store.findCachedBudgetIds
 import app.tandemforactual.data.store.hasCachedSnapshot
+import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readSyncState
@@ -30,7 +31,7 @@ internal suspend fun TandemMobileSession.synchronizeSerialized(
     retryQueuedBudgetMutations: Boolean,
     background: Boolean,
 ): BudgetSyncSummary? {
-    if (isSigningOut) return null
+    if (isSigningOut || isDemoBudgetId(budgetId)) return null
     if (encryptedStorageMissing(budgetId)) return null
     val boundStorage = storage
     if (boundStorage == null) {

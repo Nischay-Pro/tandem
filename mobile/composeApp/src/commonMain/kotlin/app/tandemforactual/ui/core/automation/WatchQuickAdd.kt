@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
+import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.watchQuickAddRefusal
 
 /** A transaction typed on the watch; [id] is made on the watch, so a resend of the same entry adds nothing new. */
@@ -40,7 +41,7 @@ suspend fun addWatchQuickAdd(
     if (!ENTRY_ID.matches(entry.id)) return WatchQuickAddReply(entry.id, added = false, message = "Try adding it again.")
     val refusal = watchQuickAddRefusal(preferences)
     if (refusal != null) return WatchQuickAddReply(entry.id, added = false, message = refusal)
-    val budgetId = preferences["selectedBudgetId"].orEmpty()
+    val budgetId = sharedBudgetId(preferences).orEmpty()
     val input =
         AutomationTransactionInput(
             amount = entry.amount,

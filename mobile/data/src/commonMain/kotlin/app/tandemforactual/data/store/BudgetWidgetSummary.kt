@@ -33,7 +33,7 @@ internal class WidgetBudget(
 
 /** The open budget as widgets see it: closed while app lock or encryption protects it, and amounts hidden then or in privacy mode. */
 internal fun widgetBudget(preferences: Map<String, String>): WidgetBudget? {
-    val id = preferences["selectedBudgetId"]?.takeIf(String::isNotBlank) ?: return null
+    val id = sharedBudgetId(preferences) ?: return null
     val name = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: "Budget"
     val closed = WIDGET_CLOSING_PREFERENCES.any { preferences[it] == "true" }
     val locked = preferences["selectedBudgetEncrypted"] == "true"

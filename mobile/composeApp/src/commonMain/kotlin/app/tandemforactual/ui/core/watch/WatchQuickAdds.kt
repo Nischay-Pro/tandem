@@ -4,6 +4,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.WatchSettings
+import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.ui.core.automation.AutomatedTransaction
 import app.tandemforactual.ui.core.automation.AutomationAmountFormat
 import app.tandemforactual.ui.core.automation.AutomationException
@@ -46,7 +47,7 @@ suspend fun addFromWatch(
     fun refused(message: String) = WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.REFUSED, message))
     if (!WatchSettings.from(preferences).quickAddEnabled) return refused("Quick add is off. Turn it on in Tandem under Settings › Watch.")
     val budgetId =
-        preferences["selectedBudgetId"]?.takeIf(String::isNotBlank)
+        sharedBudgetId(preferences)
             ?: return refused("No budget is open. Open a budget in Tandem first.")
     if (preferences["readOnlyMode"] == "true") return refused("Lock editing is on in Tandem. Turn it off to add from your watch.")
     val target = AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true")

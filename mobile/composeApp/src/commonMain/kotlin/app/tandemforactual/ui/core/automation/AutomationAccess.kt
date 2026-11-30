@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.isDemoBudgetId
+import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
 
 /** What Settings → Automation lets other apps do; both stay off until the user turns them on. */
@@ -81,6 +83,12 @@ fun automationTarget(
     val selected =
         preferences["selectedBudgetId"]?.takeIf(String::isNotBlank)
             ?: throw AutomationException(AutomationErrorCode.NO_BUDGET, "No budget is open. Open a budget in Tandem first.")
+    if (isDemoBudgetId(selected)) {
+        throw AutomationException(
+            AutomationErrorCode.NO_BUDGET,
+            "The sample budget stays inside Tandem. Open one of your own budgets to use it from other apps.",
+        )
+    }
     val chosen = automationInput(budgetId)?.takeIf { it != selected }?.let { AutomationBudgets.find(preferences, it) }
     if (kind == AutomationKind.WRITE && preferences["readOnlyMode"] == "true") {
         throw AutomationException(
@@ -104,7 +112,7 @@ fun automationNamesTarget(
     budgetId: String? = null,
 ): AutomationTarget? {
     if (!AutomationAccess.writesAllowed(preferences) && !AutomationAccess.readsAllowed(preferences)) return null
-    val selected = preferences["selectedBudgetId"]?.takeIf(String::isNotBlank)
+    val selected = sharedBudgetId(preferences)
     val chosen =
         budgetId
             ?.takeIf { it.isNotBlank() && it != selected }

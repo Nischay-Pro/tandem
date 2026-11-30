@@ -27,7 +27,7 @@ fun watchState(
     preferences: Map<String, String>,
     opened: Boolean,
 ): WatchState {
-    if (preferences["selectedBudgetId"].isNullOrBlank()) return WatchState.NONE
+    if ((sharedBudgetId(preferences) == null)) return WatchState.NONE
     val encrypted = preferences["selectedBudgetEncrypted"] == "true"
     val appLock = preferences["biometricLockEnabled"] == "true"
     val afterUnlock = WatchSettings.from(preferences).summaryAfterUnlock
@@ -48,7 +48,7 @@ fun watchQuickAddOpen(
 fun watchQuickAddRefusal(preferences: Map<String, String>): String? =
     when {
         !WatchSettings.from(preferences).quickAddEnabled -> "Quick add is off. Turn it on in Tandem under Settings › Watch."
-        preferences["selectedBudgetId"].isNullOrBlank() -> "No budget is open. Open a budget in Tandem first."
+        (sharedBudgetId(preferences) == null) -> "No budget is open. Open a budget in Tandem first."
         preferences["readOnlyMode"] == "true" -> "Lock editing is on in Tandem. Turn it off to add from your watch."
         else -> null
     }

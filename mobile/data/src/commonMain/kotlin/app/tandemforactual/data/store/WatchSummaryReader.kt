@@ -49,7 +49,7 @@ suspend fun watchSummary(
 ): WatchSummary {
     val state = watchState(preferences, opened)
     val quickAddOpen = watchQuickAddOpen(preferences, state)
-    val budgetId = preferences["selectedBudgetId"].orEmpty()
+    val budgetId = sharedBudgetId(preferences).orEmpty()
     val name = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: "Budget"
     if (state == WatchState.NONE) return WatchSummary(state, nowEpochMs)
     if (state == WatchState.LOCKED) return WatchSummary(state, nowEpochMs, budgetId, name, quickAdd = WatchQuickAdd(quickAddOpen))

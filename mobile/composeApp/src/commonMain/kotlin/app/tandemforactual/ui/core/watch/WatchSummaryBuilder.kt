@@ -13,6 +13,7 @@ import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.findRecordsByIds
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.readSyncState
+import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationException
 import app.tandemforactual.ui.core.automation.AutomationTarget
@@ -54,7 +55,7 @@ suspend fun watchSummary(
     nowEpochMs: Long,
     openBudget: suspend (AutomationTarget) -> TandemDatabase,
 ): WatchSummary? {
-    val budgetId = preferences["selectedBudgetId"]?.takeIf(String::isNotBlank) ?: return null
+    val budgetId = sharedBudgetId(preferences) ?: return null
     val settings = WatchSettings.from(preferences)
     val target = AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true")
     val locked =
@@ -87,7 +88,7 @@ suspend fun watchSummaryFromOpenSession(
     todayIso: String,
     nowEpochMs: Long,
 ): WatchSummary? {
-    val budgetId = preferences["selectedBudgetId"]?.takeIf(String::isNotBlank) ?: return null
+    val budgetId = sharedBudgetId(preferences) ?: return null
     val settings = WatchSettings.from(preferences)
     val base =
         WatchSummary(
