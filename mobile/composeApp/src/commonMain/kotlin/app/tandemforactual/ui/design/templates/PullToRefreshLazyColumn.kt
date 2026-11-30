@@ -2,12 +2,9 @@
 
 package app.tandemforactual.ui.design.templates
 
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,8 +18,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -42,15 +39,22 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemMotion
+import app.tandemforactual.ui.design.theme.TandemRefreshMark
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.RefreshCw
+import kotlin.math.PI
+import kotlin.math.ceil
+import kotlin.math.cos
 
-/** Pull distance of a page's pull-to-refresh gesture. */
+private const val SPIN_MILLIS = 1_000
+private const val FINISH_MILLIS = 580
+
+/** Pull distance of a page's pull-to-refresh gesture, plus the mark's spin and its return to the logo after a refresh. */
 private class PullRefreshState {
     var pullDistancePx by mutableStateOf(0f)
+    val spin = Animatable(0f)
+    val finish = Animatable(1f)
 }
 
 /** Page lazy column wrapped with a pull-to-refresh gesture and spinner. */
@@ -71,13 +75,15 @@ internal fun PullToRefreshLazyColumn(
     val refreshConnection = rememberPullRefreshConnection(routeListState, refreshThresholdPx, state, isRefreshing, onRefresh)
     val pullDistancePx = state.pullDistancePx
     val pullProgress = (pullDistancePx / refreshThresholdPx).coerceIn(0f, 1f)
-    val indicatorTarget = if (isRefreshing) 44.dp else with(density) { pullDistancePx.toDp().coerceAtMost(64.dp) }
+    val finishing = !isRefreshing && state.finish.value < 1f
+    val indicatorTarget = if (isRefreshing || finishing) 44.dp else with(density) { pullDistancePx.toDp().coerceAtMost(64.dp) }
     val indicatorOffset by
         animateDpAsState(
             targetValue = indicatorTarget,
             animationSpec = tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS),
             label = "pull-to-refresh-offset",
         )
+    LaunchedEffect(state, isRefreshing, reduceMotion) { animateRefreshMark(state, isRefreshing, reduceMotion) }
     Box(modifier.fillMaxSize()) {
         LazyColumn(
             state = routeListState,
@@ -86,8 +92,8 @@ internal fun PullToRefreshLazyColumn(
             verticalArrangement = Arrangement.spacedBy(verticalSpacing),
             content = content,
         )
-        if (isRefreshing || pullDistancePx > 0f) {
-            PullRefreshIndicator(isRefreshing, pullDistancePx, pullProgress, indicatorOffset, reduceMotion, density)
+        if (isRefreshing || finishing || pullDistancePx > 0f) {
+            PullRefreshIndicator(isRefreshing, state, pullProgress, indicatorOffset, reduceMotion, density)
         }
     }
 }
@@ -151,52 +157,67 @@ private fun rememberPullRefreshConnection(
     }
 }
 
-/** Spinning refresh badge that follows the pull distance. */
+private suspend fun animateRefreshMark(
+    state: PullRefreshState,
+    isRefreshing: Boolean,
+    reduceMotion: Boolean,
+) {
+    if (isRefreshing) {
+        state.finish.snapTo(0f)
+        while (!reduceMotion) state.spin.animateTo(state.spin.value + 360f, tween(SPIN_MILLIS, easing = LinearEasing))
+    } else if (state.finish.value < 1f) {
+        val turn = ceil(state.spin.value / 360f) * 360f
+        val remainingMillis = ((turn - state.spin.value) / 360f * SPIN_MILLIS).toInt()
+        state.spin.animateTo(turn, tween(remainingMillis, easing = LinearEasing))
+        state.spin.snapTo(0f)
+        state.finish.animateTo(1f, tandemMotionSpec(reduceMotion, FINISH_MILLIS))
+    }
+}
+
+private fun sweepEase(progress: Float): Float = 0.5f - 0.5f * cos(PI.toFloat() * progress.coerceIn(0f, 1f))
+
+/** Refresh badge whose Tandem mark bends into a double sweep as the page is pulled, spins while refreshing, then settles back. */
 @Composable
 private fun BoxScope.PullRefreshIndicator(
     isRefreshing: Boolean,
-    pullDistancePx: Float,
+    state: PullRefreshState,
     pullProgress: Float,
     indicatorOffset: Dp,
     reduceMotion: Boolean,
     density: Density,
 ) {
-    val rotation =
-        if (isRefreshing && !reduceMotion) {
-            val transition = rememberInfiniteTransition(label = "pull-to-refresh-spin")
-            val spin by
-                transition.animateFloat(
-                    initialValue = 0f,
-                    targetValue = 360f,
-                    animationSpec = infiniteRepeatable(tween(800, easing = LinearEasing), RepeatMode.Restart),
-                    label = "pull-to-refresh-rotation",
-                )
-            spin
-        } else if (reduceMotion) {
-            0f
-        } else {
-            pullProgress * 360f
+    val finish = if (isRefreshing) 0f else state.finish.value
+    val fade = ((finish - 0.65f) / 0.35f).coerceIn(0f, 1f)
+    val morph =
+        when {
+            reduceMotion -> 0f
+            isRefreshing -> 1f
+            finish < 1f -> maxOf(1f - sweepEase(finish / 0.65f), sweepEase(pullProgress))
+            else -> sweepEase(pullProgress)
         }
     Box(
         Modifier
             .align(Alignment.TopCenter)
-            .offset(y = (indicatorOffset - 18.dp).coerceAtLeast(0.dp))
-            .size(36.dp)
+            .offset(y = (indicatorOffset - 20.dp).coerceAtLeast(0.dp))
+            .size(40.dp)
             .graphicsLayer {
-                val visibleProgress = if (isRefreshing) 1f else (pullDistancePx / with(density) { 20.dp.toPx() }).coerceIn(0.2f, 1f)
+                val pullVisibility = (state.pullDistancePx / with(density) { 20.dp.toPx() }).coerceIn(0.2f, 1f)
+                val visibleProgress = if (isRefreshing || finish < 1f) 1f - fade else pullVisibility
                 alpha = visibleProgress
                 scaleX = 0.72f + 0.28f * visibleProgress
                 scaleY = 0.72f + 0.28f * visibleProgress
+                translationY = -fade * with(density) { 44.dp.toPx() }
             }.clip(CircleShape)
             .background(tandemPalette.raised)
             .border(1.dp, tandemPalette.border, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(
-            Lucide.RefreshCw,
+        TandemRefreshMark(
+            morph = morph,
+            rotation = state.spin.value,
+            color = tandemPalette.accent,
             contentDescription = if (isRefreshing) "Refreshing" else "Pull to refresh",
-            modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = rotation },
-            tint = tandemPalette.accent,
+            modifier = Modifier.size(24.dp),
         )
     }
 }
