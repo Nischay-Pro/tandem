@@ -178,6 +178,11 @@
     <string name="personalize_just_connect">Bare koble til Actual</string>
     <string name="personalize_progress">Trinn %1$d av %2$d</string>
     <string name="personalize_title">Vil du tilpasse Tandem?</string>
+    <string name="privacy_action_hide_amount">Skjul beløp</string>
+    <string name="privacy_action_reveal_amount">Vis beløp</string>
+    <string name="privacy_amount_hidden">Beløpet er skjult</string>
+    <string name="privacy_amount_hidden_state">Skjult. Trykk for å vise beløpet en kort stund.</string>
+    <string name="privacy_amount_visible_state">Midlertidig synlig.</string>
     <string name="schedule_discovery_approx_amount">Omtrent %1$s</string>
     <string name="settings_about">Om, hjelp og lisenser</string>
     <string name="settings_about_detail">Versjon og lisenser for åpen kildekode</string>

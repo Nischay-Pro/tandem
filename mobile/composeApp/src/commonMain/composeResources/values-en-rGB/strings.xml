@@ -178,6 +178,11 @@
     <string name="personalize_just_connect">Just connect to Actual</string>
     <string name="personalize_progress">Step %1$d of %2$d</string>
     <string name="personalize_title">Want Tandem tailored to you?</string>
+    <string name="privacy_action_hide_amount">Hide amount</string>
+    <string name="privacy_action_reveal_amount">Reveal amount</string>
+    <string name="privacy_amount_hidden">Amount hidden</string>
+    <string name="privacy_amount_hidden_state">Hidden. Tap to reveal briefly.</string>
+    <string name="privacy_amount_visible_state">Visible temporarily.</string>
     <string name="schedule_discovery_approx_amount">About %1$s</string>
     <string name="settings_about">About, help and licences</string>
     <string name="settings_about_detail">Version and open-source licences</string>

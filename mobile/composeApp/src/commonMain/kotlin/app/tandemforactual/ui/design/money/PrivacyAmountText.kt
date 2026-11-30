@@ -34,7 +34,14 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.privacy_action_hide_amount
+import app.tandemforactual.ui.generated.resources.privacy_action_reveal_amount
+import app.tandemforactual.ui.generated.resources.privacy_amount_hidden
+import app.tandemforactual.ui.generated.resources.privacy_amount_hidden_state
+import app.tandemforactual.ui.generated.resources.privacy_amount_visible_state
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun PrivacyAmountText(
@@ -135,7 +142,13 @@ private fun MaskedAmountText(
     val isHovered by interactionSource.collectIsHoveredAsState()
     val reveal = rememberPrivacyRevealState(isHovered)
     val hidden = !isHovered && !reveal.tapReveal
-    val actionLabel = if (hidden) "Reveal amount" else "Hide amount"
+    val actionLabel =
+        stringResource(
+            if (hidden) Res.string.privacy_action_reveal_amount else Res.string.privacy_action_hide_amount,
+        )
+    val hiddenDescription = stringResource(Res.string.privacy_amount_hidden)
+    val hiddenStateDescription = stringResource(Res.string.privacy_amount_hidden_state)
+    val visibleStateDescription = stringResource(Res.string.privacy_amount_visible_state)
     Text(
         text = if (hidden) AnnotatedString(PRIVACY_AMOUNT_MASK) else amountAnnotatedString(text, fractionDigits),
         modifier =
@@ -155,8 +168,8 @@ private fun MaskedAmountText(
                     },
                 ).clearAndSetSemantics {
                     role = Role.Button
-                    contentDescription = if (hidden) "Amount hidden" else text
-                    stateDescription = if (hidden) "Hidden. Tap to reveal briefly." else "Visible temporarily."
+                    contentDescription = if (hidden) hiddenDescription else text
+                    stateDescription = if (hidden) hiddenStateDescription else visibleStateDescription
                     onClick(actionLabel) {
                         if (hidden) {
                             reveal.revealBriefly()

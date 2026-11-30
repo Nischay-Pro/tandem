@@ -178,6 +178,11 @@
     <string name="personalize_just_connect">Só conectar ao Actual</string>
     <string name="personalize_progress">Etapa %1$d de %2$d</string>
     <string name="personalize_title">Quer deixar o Tandem do seu jeito?</string>
+    <string name="privacy_action_hide_amount">Ocultar valor</string>
+    <string name="privacy_action_reveal_amount">Mostrar valor</string>
+    <string name="privacy_amount_hidden">Valor oculto</string>
+    <string name="privacy_amount_hidden_state">Oculto. Toque para mostrar o valor por alguns instantes.</string>
+    <string name="privacy_amount_visible_state">Visível temporariamente.</string>
     <string name="schedule_discovery_approx_amount">Cerca de %1$s</string>
     <string name="settings_about">Sobre, ajuda e licenças</string>
     <string name="settings_about_detail">Versão e licenças de código aberto</string>
