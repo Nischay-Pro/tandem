@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.ui.app.BUDGET_PERIODIC_SYNC_INTERVAL_MS
+import app.tandemforactual.ui.core.automation.AutomationBudgets
 import app.tandemforactual.ui.core.platform.runDueAutomaticBackup
 import app.tandemforactual.ui.core.session.hasLoadedBudget
 import app.tandemforactual.ui.core.session.refreshServerCapabilities
@@ -30,6 +31,9 @@ internal fun ForegroundEffects(
         if (!isAppInForeground || !state.settingsStorageReady) return@LaunchedEffect
         runCatchingExceptCancellation { runDueAutomaticBackup() }
         mobileSession.preferencesStore?.let { store -> runCatching { store.read() }.onSuccess(state::restoreAutomaticBackupStatus) }
+    }
+    LaunchedEffect(mobileSession.budgets) {
+        if (mobileSession.budgets.isNotEmpty()) state.automationBudgets = AutomationBudgets.encode(mobileSession.budgets)
     }
     LaunchedEffect(mobileSession.budgets, state.selectedBudgetId) {
         mobileSession.budgets.firstOrNull { it.budgetId == state.selectedBudgetId }?.let {

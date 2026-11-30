@@ -56,6 +56,7 @@ object IosAutomation {
         notes: String?,
         cleared: Boolean,
         externalId: String?,
+        budget: String?,
         completion: (IosAutomationAdded?, IosAutomationFailure?) -> Unit,
     ) = save(
         AutomationTransactionInput(
@@ -69,6 +70,7 @@ object IosAutomation {
             externalId = externalId,
             amountFormat = AutomationAmountFormat.PLAIN,
         ),
+        budget,
         completion,
     )
 
@@ -80,6 +82,7 @@ object IosAutomation {
         date: String?,
         notes: String?,
         externalId: String?,
+        budget: String?,
         completion: (IosAutomationAdded?, IosAutomationFailure?) -> Unit,
     ) = save(
         AutomationTransactionInput(
@@ -91,6 +94,7 @@ object IosAutomation {
             amountFormat = AutomationAmountFormat.PLAIN,
             transferTo = toAccount,
         ),
+        budget,
         completion,
     )
 
@@ -103,19 +107,21 @@ object IosAutomation {
         merchant: String?,
         card: String?,
         completion: (IosAutomationAdded?, IosAutomationFailure?) -> Unit,
-    ) = save(completion) { preferences, target -> cardPaymentInput(preferences, target.budgetId, amount, merchant, card) }
+    ) = save(completion, budget = null) { preferences, target -> cardPaymentInput(preferences, target.budgetId, amount, merchant, card) }
 
     private fun save(
         input: AutomationTransactionInput,
+        budget: String?,
         completion: (IosAutomationAdded?, IosAutomationFailure?) -> Unit,
-    ) = save(completion) { _, _ -> input }
+    ) = save(completion, budget) { _, _ -> input }
 
     private fun save(
         completion: (IosAutomationAdded?, IosAutomationFailure?) -> Unit,
+        budget: String?,
         prepare: (Map<String, String>, AutomationTarget) -> AutomationTransactionInput,
     ) = answer(completion) {
         val preferences = AppPreferencesStore(iosTandemDatabase).read()
-        val target = automationTarget(preferences, AutomationKind.WRITE)
+        val target = automationTarget(preferences, AutomationKind.WRITE, budget)
         val input = prepare(preferences, target)
         val now = Clock.System.now().toEpochMilliseconds()
         val added =
@@ -146,9 +152,10 @@ object IosAutomation {
     /** Marks [transactionId] cleared, answering with what to say; an encrypted budget's are left for Tandem. */
     fun markCleared(
         transactionId: String,
+        budget: String?,
         completion: (String?, IosAutomationFailure?) -> Unit,
     ) = answer(completion) {
-        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.WRITE)
+        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.WRITE, budget)
         if (target.encrypted) throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, LOCKED)
         val now = Clock.System.now().toEpochMilliseconds()
         if (markAutomatedTransactionCleared(iosTandemDatabase, target.budgetId, transactionId, now)) {
@@ -162,9 +169,10 @@ object IosAutomation {
     fun leftToSpend(
         categoryId: String?,
         categoryName: String?,
+        budget: String?,
         completion: (AutomationLeftToSpend?, IosAutomationFailure?) -> Unit,
     ) = answer(completion) {
-        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.READ)
+        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.READ, budget)
         withReadableBudget(target) { database ->
             readAutomationBudget(database, target.budgetId, AutomationReadInput(category = categoryId), platformTodayIsoDate())
                 .leftToSpend(categoryName?.takeIf { categoryId != null })
@@ -175,9 +183,10 @@ object IosAutomation {
     fun accountBalance(
         accountId: String,
         accountName: String,
+        budget: String?,
         completion: (AutomationAccountBalance?, IosAutomationFailure?) -> Unit,
     ) = answer(completion) {
-        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.READ)
+        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.READ, budget)
         withReadableBudget(target) { database ->
             readAutomationBudget(database, target.budgetId, AutomationReadInput(account = accountId), platformTodayIsoDate())
                 .accountBalance(accountName)
@@ -202,16 +211,33 @@ object IosAutomation {
     }
 
     /** Accounts and categories to offer; empty while both opt-ins are off or an encrypted budget may not be read locked. */
-    fun records(completion: (AutomationRecords) -> Unit) {
+    fun records(
+        budget: String?,
+        completion: (AutomationRecords) -> Unit,
+    ) {
         scope.launch {
             val records =
                 runCatching {
                     val preferences = AppPreferencesStore(iosTandemDatabase).read()
-                    val readable = preferences["selectedBudgetId"]?.let { iosReadablePassword(it) } != null
-                    val target = automationNamesTarget(preferences, encryptedReadable = readable)
+                    val budgetId = budget?.let { AutomationBudgets.find(preferences, it).id } ?: preferences["selectedBudgetId"]
+                    val readable = budgetId?.let { iosReadablePassword(it) } != null
+                    val target = automationNamesTarget(preferences, encryptedReadable = readable, budgetId = budgetId)
                     target?.let { withReadableBudget(it) { database -> automationRecords(database, it.budgetId) } }
                 }.getOrNull()
             completion(records ?: AutomationRecords(emptyList(), emptyList(), emptyList()))
+        }
+    }
+
+    /** The budgets Shortcuts may offer: none while both automation opt-ins are off. */
+    fun budgets(completion: (List<AutomationBudget>) -> Unit) {
+        scope.launch {
+            val budgets =
+                runCatching {
+                    val preferences = AppPreferencesStore(iosTandemDatabase).read()
+                    val allowed = AutomationAccess.writesAllowed(preferences) || AutomationAccess.readsAllowed(preferences)
+                    if (allowed) AutomationBudgets.decode(preferences) else emptyList()
+                }.getOrNull()
+            completion(budgets.orEmpty())
         }
     }
 

@@ -35,6 +35,16 @@ final class AutomationIntentTests: XCTestCase {
         XCTAssertEqual(AutomationNotificationText.body(sealed: true, held: true), "From Shortcuts. Added when you open Tandem.")
     }
 
+    func testTypedNamesStayAvailableForOtherBudgets() {
+        let known = [AccountEntity(id: "a1", name: "Checking"), AccountEntity(id: "a2", name: "Savings")]
+        let make = { (typed: String) in
+            NameMatches.make(typed, known: known, name: \.name) { AccountEntity(id: $0, name: $0) }.map(\.id)
+        }
+        XCTAssertEqual(make("check"), ["a1", "check"])
+        XCTAssertEqual(make("Checking"), ["a1"])
+        XCTAssertEqual(make(" Joint card "), ["Joint card"])
+    }
+
     func testUndoNeedsBothTheBudgetAndTheTransaction() {
         let info = AutomationUndoInfo.make(budgetId: "budget-1", transactionId: "tandem:1")
         XCTAssertEqual(AutomationUndoInfo.read(info), AutomationUndoInfo(budgetId: "budget-1", transactionId: "tandem:1"))
