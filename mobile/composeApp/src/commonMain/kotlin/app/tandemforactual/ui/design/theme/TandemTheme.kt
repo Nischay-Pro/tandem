@@ -80,6 +80,8 @@ internal object TandemShapes {
     val pill = 999.dp
 }
 
+internal val TandemBrandPurple = Color(0xFF805AD5)
+
 internal object TandemSpacing {
     val xxSmall = 2.dp
     val extraSmall = 4.dp

@@ -41,11 +41,9 @@ import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
-import app.tandemforactual.ui.design.theme.TandemBrandMark
+import app.tandemforactual.ui.design.theme.TandemLogoLoader
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemBreathing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.settings_section_budget
@@ -76,25 +74,10 @@ internal fun StartupScreen() {
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        TandemBrandMark(
-            Modifier
-                .size(96.dp)
-                .tandemBreathing(
-                    minScale = 0.95f,
-                    minAlpha = 0.88f,
-                    durationMillis = 1_400,
-                    label = "startup-brand-breath",
-                ),
-        )
+        TandemLogoLoader(Modifier.size(96.dp))
         AnimatedReveal(showLoadingIndicator) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Spacer(Modifier.height(24.dp))
-                TandemLoadingIndicator(
-                    modifier = Modifier.size(24.dp),
-                    color = palette.accent,
-                    strokeWidth = 2.dp,
-                )
-                Spacer(Modifier.height(16.dp))
                 Text(stringResource(Res.string.setup_opening_your_budget), color = palette.muted, fontSize = TandemTypography.body)
             }
         }

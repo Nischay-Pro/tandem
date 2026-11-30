@@ -4,12 +4,7 @@ package app.tandemforactual.ui.app
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -40,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -56,7 +50,7 @@ import androidx.compose.ui.unit.sp
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
-import app.tandemforactual.ui.design.theme.TandemBrandMark
+import app.tandemforactual.ui.design.theme.TandemLogoLoader
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
@@ -85,14 +79,6 @@ internal fun BudgetSwitchSplash(
         exit = fadeOut(tween(TandemMotion.ROUTE_MILLIS)),
     ) {
         val palette = tandemPalette
-        val breath = rememberInfiniteTransition(label = "budget-switch-breath")
-        val breathPhase by breath.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(1_200, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-            label = "budget-switch-phase",
-        )
-        val phase = if (tandemReduceMotion) 1f else breathPhase
         Box(
             Modifier
                 .fillMaxSize()
@@ -101,13 +87,8 @@ internal fun BudgetSwitchSplash(
             contentAlignment = Alignment.Center,
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
-                TandemBrandMark(
-                    Modifier.size(88.dp).graphicsLayer {
-                        val scale = 0.92f + 0.08f * phase
-                        scaleX = scale
-                        scaleY = scale
-                        alpha = 0.7f + 0.3f * phase
-                    },
+                TandemLogoLoader(
+                    Modifier.size(88.dp),
                     contentDescription = if (shownMode != null) "Tandem" else "Opening budget",
                 )
                 val target = shownMode

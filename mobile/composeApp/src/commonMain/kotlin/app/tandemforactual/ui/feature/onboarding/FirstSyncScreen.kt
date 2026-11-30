@@ -33,9 +33,9 @@ import app.tandemforactual.ui.design.feedback.AnimatedStatusText
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.SetupHeadline
+import app.tandemforactual.ui.design.theme.TandemLogoLoader
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -116,7 +116,7 @@ private fun ColumnScope.FirstSyncStatusBadge(mobileSession: TandemMobileSession)
             }
 
             else -> {
-                TandemLoadingIndicator(Modifier.size(42.dp), palette.accent, 3.dp)
+                TandemLogoLoader(Modifier.size(64.dp))
             }
         }
     }
