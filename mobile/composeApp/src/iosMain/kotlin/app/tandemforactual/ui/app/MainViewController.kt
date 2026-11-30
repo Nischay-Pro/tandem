@@ -18,12 +18,14 @@ import app.tandemforactual.ui.core.platform.IosCrashReports
 import app.tandemforactual.ui.core.platform.IosDeviceAuthenticator
 import app.tandemforactual.ui.core.platform.IosDeviceCredentialStore
 import app.tandemforactual.ui.core.platform.IosEncryptedBudgetVault
+import app.tandemforactual.ui.core.platform.IosNotificationPermissionState
 import app.tandemforactual.ui.core.platform.IosPrivacyCover
 import app.tandemforactual.ui.core.platform.IosSyncEventSource
 import app.tandemforactual.ui.core.platform.IosWatch
 import app.tandemforactual.ui.core.platform.LocalWatchLink
 import app.tandemforactual.ui.core.platform.SecurityIosKeychainClient
 import app.tandemforactual.ui.core.platform.iosBackgroundBudgetKeyStore
+import app.tandemforactual.ui.core.platform.iosNotificationPermissionState
 import app.tandemforactual.ui.core.platform.iosTandemDatabase
 import app.tandemforactual.ui.core.platform.postIosLocalAlert
 import app.tandemforactual.ui.core.platform.shareTextOnIos
@@ -34,6 +36,7 @@ import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.bankIcons
 import kotlin.native.Platform
 import kotlin.time.Clock
+import kotlinx.coroutines.flow.collect
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSProcessInfo
 import platform.Foundation.NSSearchPathForDirectoriesInDomains
@@ -41,6 +44,7 @@ import platform.Foundation.NSUserDomainMask
 import platform.UIKit.UIDevice
 import platform.UIKit.UIView
 import platform.UIKit.UIViewController
+import platform.UserNotifications.UNUserNotificationCenter
 
 @Suppress("ktlint:standard:function-naming")
 fun MainViewController(
@@ -77,6 +81,7 @@ private fun createTandemViewController(
                     privacyCover?.close()
                 }
             }
+            val notificationSettings = rememberNotificationSettings(syncEvents, onRequestNotificationPermission, onOpenNotificationSettings)
             val bankIcons =
                 remember {
                     NSSearchPathForDirectoriesInDomains(NSApplicationSupportDirectory, NSUserDomainMask, true)
@@ -120,6 +125,8 @@ private fun createTandemViewController(
                     onSystemAppearanceChanged = onSystemAppearanceChanged,
                     onRequestNotificationPermission = onRequestNotificationPermission,
                     onOpenNotificationSettings = onOpenNotificationSettings,
+                    notificationPermissionEnabled = notificationSettings.enabled,
+                    onToggleNotificationPermission = notificationSettings.onToggle,
                     appInForeground = syncEvents.appInForeground,
                     appResumeEvents = syncEvents.appResumeEvents,
                     networkRestoredEvents = syncEvents.networkRestoredEvents,
@@ -132,6 +139,57 @@ private fun createTandemViewController(
     privacyCover = IosPrivacyCover(controller)
     return controller
 }
+
+private data class NotificationPermissionSettings(
+    val enabled: Boolean?,
+    val onToggle: ((Boolean) -> Unit)?,
+)
+
+@Composable
+private fun rememberNotificationSettings(
+    syncEvents: IosSyncEventSource,
+    onRequest: (() -> Unit)?,
+    onOpenSettings: (() -> Unit)?,
+): NotificationPermissionSettings {
+    val permission = rememberIosNotificationPermission(syncEvents)
+    return NotificationPermissionSettings(
+        enabled = permission?.enabled.takeIf { onRequest != null && onOpenSettings != null },
+        onToggle = notificationPermissionToggle(permission, onRequest, onOpenSettings),
+    )
+}
+
+@Composable
+private fun rememberIosNotificationPermission(syncEvents: IosSyncEventSource): IosNotificationPermissionState? {
+    val permission by produceState<IosNotificationPermissionState?>(null, syncEvents) {
+        val notificationCenter = UNUserNotificationCenter.currentNotificationCenter()
+
+        fun refresh() {
+            notificationCenter.getNotificationSettingsWithCompletionHandler { settings ->
+                value = settings?.let { iosNotificationPermissionState(it.authorizationStatus) }
+            }
+        }
+
+        refresh()
+        syncEvents.appResumeEvents.collect { refresh() }
+    }
+    return permission
+}
+
+private fun notificationPermissionToggle(
+    permission: IosNotificationPermissionState?,
+    onRequest: (() -> Unit)?,
+    onOpenSettings: (() -> Unit)?,
+): ((Boolean) -> Unit)? =
+    if (onRequest != null && onOpenSettings != null) {
+        { enabled ->
+            when {
+                !enabled || permission?.denied == true -> onOpenSettings.invoke()
+                else -> onRequest.invoke()
+            }
+        }
+    } else {
+        null
+    }
 
 /** Re-reads how far the window controls reach whenever the window resizes, once now and again after UIKit lays out. */
 @Composable
