@@ -145,6 +145,13 @@ class AppStateTest {
 
     @Test
     fun editTransactionDetectsChangesToEditableValuesAndRestoresItsBaseline() {
+        val originalSplit =
+            TransactionSplitDraft(
+                listOf(
+                    SplitLine(1, "20.00", "food-id", "Groceries"),
+                    SplitLine(2, "22.18", "home-id", "Home"),
+                ),
+            )
         val state =
             AppState().apply {
                 selectedTransactionAmountMinor = -4_218L
@@ -165,9 +172,13 @@ class AppStateTest {
                 transactionAccount = "Checking"
                 transactionPayee = "Corner Market"
                 transactionCategory = "Groceries"
+                selectedTransactionSplit = originalSplit
+                transactionSplit = originalSplit
             }
 
         assertFalse(transactionFormHasUnsavedChanges(state, AppRoute.EDIT_TRANSACTION))
+        state.transactionSplit = state.transactionSplit?.setAmount(1, "30.00")
+        assertTrue(transactionFormHasUnsavedChanges(state, AppRoute.EDIT_TRANSACTION))
         state.transactionDate = "2026-11-02"
         state.transactionNotes = "Dinner"
         assertTrue(transactionFormHasUnsavedChanges(state, AppRoute.EDIT_TRANSACTION))
@@ -177,6 +188,7 @@ class AppStateTest {
         assertFalse(transactionFormHasUnsavedChanges(state, AppRoute.EDIT_TRANSACTION))
         assertEquals("2026-11-01", state.transactionDate)
         assertEquals("Lunch", state.transactionNotes)
+        assertEquals(originalSplit, state.transactionSplit)
     }
 
     @Test
