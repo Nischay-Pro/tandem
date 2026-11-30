@@ -61,7 +61,7 @@
     <string name="automation_setup_tasker_title">Konfiguracja w aplikacji Tasker</string>
     <string name="automation_title">Automatyzacja</string>
     <string name="automation_writes">Dodawaj transakcje</string>
-    <string name="automation_writes_fields">Kwota, odbiorca, kategoria, konto, data, notatki i status księgowania</string>
+    <string name="automation_writes_fields">Kwota, kontrahent, kategoria, konto, data, notatki i status księgowania</string>
     <string name="automation_writes_history">Historia zmian zapisuje nazwę aplikacji</string>
     <string name="automation_writes_limit">Nie można niczego edytować ani usuwać</string>
     <string name="automation_writes_rules">Na każdej transakcji uruchamiają się reguły Actual</string>
@@ -123,7 +123,7 @@
     <string name="home_card_budget">Budżet</string>
     <string name="home_card_reports">Raporty</string>
     <string name="home_category_left">Pozostało %1$s</string>
-    <string name="home_category_over_by">Przekroczono o %1$s</string>
+    <string name="home_category_over_by">Budżet przekroczony o %1$s</string>
     <string name="home_customize">Dostosuj ekran Start</string>
     <string name="home_layout_advanced_only">Widoczne w trybie „Zaawansowany”</string>
     <string name="home_layout_detail">Ułóż sekcje w dowolnej kolejności i wyłącz te, których nie potrzebujesz.</string>
@@ -216,8 +216,8 @@
     <string name="settings_language_device">Język urządzenia</string>
     <string name="settings_local_data">Dane lokalne i pamięć</string>
     <string name="settings_local_data_detail">Dane zapisane lokalnie i oczekujące zmiany</string>
-    <string name="settings_manage_payees">Zarządzaj odbiorcami</string>
-    <string name="settings_manage_payees_detail">Zmieniaj nazwy odbiorców, łącz ich lub usuwaj i ustawiaj domyślne kategorie</string>
+    <string name="settings_manage_payees">Zarządzaj kontrahentami</string>
+    <string name="settings_manage_payees_detail">Zmieniaj nazwy i łącz kontrahentów, usuwaj ich oraz ustawiaj domyślne kategorie</string>
     <string name="settings_notifications">Powiadomienia</string>
     <string name="settings_notifications_detail">Problemy z synchronizacją i zmiany do przejrzenia</string>
     <string name="settings_personalize_detail">Sekcje, kolejność i cele</string>

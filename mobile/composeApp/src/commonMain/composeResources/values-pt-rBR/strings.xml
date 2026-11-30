@@ -61,7 +61,7 @@
     <string name="automation_setup_tasker_title">Configurar no Tasker</string>
     <string name="automation_title">Automação</string>
     <string name="automation_writes">Adicionar transações</string>
-    <string name="automation_writes_fields">Valor, favorecido, categoria, conta, data, anotações e status de confirmação</string>
+    <string name="automation_writes_fields">Valor, beneficiário, categoria, conta, data, anotações e status de confirmação</string>
     <string name="automation_writes_history">O Histórico de alterações mostra qual app adicionou</string>
     <string name="automation_writes_limit">Nada pode ser alterado ou excluído</string>
     <string name="automation_writes_rules">As regras do Actual são aplicadas a cada transação</string>
@@ -121,7 +121,7 @@
     <string name="home_card_budget">Orçamento</string>
     <string name="home_card_reports">Relatórios</string>
     <string name="home_category_left">Restam %1$s</string>
-    <string name="home_category_over_by">Excedido em %1$s</string>
+    <string name="home_category_over_by">Acima do orçamento em %1$s</string>
     <string name="home_customize">Personalizar o Início</string>
     <string name="home_layout_advanced_only">Aparece no modo Avançado</string>
     <string name="home_layout_detail">Arraste as seções para escolher a ordem e desative as que não precisar.</string>
@@ -214,8 +214,8 @@
     <string name="settings_language_device">Idioma do aparelho</string>
     <string name="settings_local_data">Dados locais e armazenamento</string>
     <string name="settings_local_data_detail">Registros em cache e edições pendentes</string>
-    <string name="settings_manage_payees">Gerenciar favorecidos</string>
-    <string name="settings_manage_payees_detail">Renomear, mesclar ou excluir favorecidos e definir categorias padrão</string>
+    <string name="settings_manage_payees">Gerenciar beneficiários</string>
+    <string name="settings_manage_payees_detail">Renomeie, mescle ou exclua beneficiários e defina as categorias padrão.</string>
     <string name="settings_notifications">Notificações</string>
     <string name="settings_notifications_detail">Falhas de sincronização e alterações para revisar</string>
     <string name="settings_personalize_detail">Seções, ordem e objetivos</string>

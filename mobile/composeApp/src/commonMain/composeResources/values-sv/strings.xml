@@ -61,7 +61,7 @@
     <string name="automation_setup_tasker_title">Ställ in i Tasker</string>
     <string name="automation_title">Automatisering</string>
     <string name="automation_writes">Lägg till transaktioner</string>
-    <string name="automation_writes_fields">Belopp, mottagare, kategori, konto, datum, anteckningar och bokföringsstatus</string>
+    <string name="automation_writes_fields">Belopp, betalningsmottagare, kategori, konto, datum, anteckningar och bokföringsstatus</string>
     <string name="automation_writes_history">Ändringshistorik visar vilken app som lade till den</string>
     <string name="automation_writes_limit">Inget kan ändras eller tas bort</string>
     <string name="automation_writes_rules">Actuals regler tillämpas på varje transaktion</string>
@@ -214,8 +214,8 @@
     <string name="settings_language_device">Enhetens språk</string>
     <string name="settings_local_data">Lokal data och lagring</string>
     <string name="settings_local_data_detail">Cachade poster och väntande ändringar</string>
-    <string name="settings_manage_payees">Hantera mottagare</string>
-    <string name="settings_manage_payees_detail">Byt namn på, slå ihop eller ta bort mottagare och ange deras standardkategorier</string>
+    <string name="settings_manage_payees">Hantera betalningsmottagare</string>
+    <string name="settings_manage_payees_detail">Byt namn på, slå ihop eller ta bort betalningsmottagare och ange standardkategorier</string>
     <string name="settings_notifications">Notiser</string>
     <string name="settings_notifications_detail">Synkproblem och ändringar att granska</string>
     <string name="settings_personalize_detail">Avsnitt, ordning och mål</string>

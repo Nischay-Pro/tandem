@@ -38,7 +38,7 @@
     <string name="home_card_budget">బడ్జెట్</string>
     <string name="home_card_reports">నివేదికలు</string>
     <string name="home_category_left">మిగిలిన మొత్తం: %1$s</string>
-    <string name="home_category_over_by">బడ్జెట్ మించిన మొత్తం: %1$s</string>
+    <string name="home_category_over_by">బడ్జెట్‌కు మించి: %1$s</string>
     <string name="home_month_budgeted">కేటాయించిన మొత్తం</string>
     <string name="home_month_income">ఆదాయం</string>
     <string name="home_month_spent">ఖర్చు</string>
@@ -78,7 +78,7 @@
     <string name="settings_language_device">పరికర భాష</string>
     <string name="settings_local_data">లోకల్ డేటా మరియు నిల్వ</string>
     <string name="settings_local_data_detail">తాత్కాలికంగా నిల్వ చేసిన రికార్డులు, పెండింగ్‌లో ఉన్న మార్పులు</string>
-    <string name="settings_manage_payees">చెల్లింపులు పొందేవారిని నిర్వహించండి</string>
+    <string name="settings_manage_payees">లావాదేవీ భాగస్వాములను నిర్వహించండి</string>
     <string name="settings_manage_payees_detail">పేరు మార్చండి, విలీనం చేయండి లేదా తొలగించండి; డిఫాల్ట్ వర్గాలను సెట్ చేయండి</string>
     <string name="settings_notifications">నోటిఫికేషన్‌లు</string>
     <string name="settings_notifications_detail">సింక్ సమస్యలు, సమీక్షించాల్సిన మార్పులు</string>
