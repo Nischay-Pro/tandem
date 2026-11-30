@@ -426,10 +426,13 @@ class ActualServerClient(
         val text =
             try {
                 response.bodyAsText()
-            } catch (error: CancellationException) {
+            } catch (error: ClosedByteChannelException) {
                 currentCoroutineContext().ensureActive()
-                if (error !is ClosedByteChannelException || error.cause is CancellationException) throw error
+                val cause = error.cause
+                if (cause is CancellationException) throw cause
                 ""
+            } catch (error: CancellationException) {
+                throw error
             } catch (_: Exception) {
                 ""
             }
