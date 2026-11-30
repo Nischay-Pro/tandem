@@ -409,10 +409,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         startPageName = saved["startPage"] ?: startPageName
         defaultTransactionAccountId = saved["defaultTransactionAccountId"] ?: defaultTransactionAccountId
         balanceAfterSaveEnabled = saved["balanceAfterSaveEnabled"]?.toBooleanStrictOrNull() ?: balanceAfterSaveEnabled
-        automationWritesEnabled = saved[AutomationAccess.WRITES]?.toBooleanStrictOrNull() ?: automationWritesEnabled
-        automationReadsEnabled = saved[AutomationAccess.READS]?.toBooleanStrictOrNull() ?: automationReadsEnabled
-        automationReviewFirst = saved[AutomationAccess.REVIEW]?.toBooleanStrictOrNull() ?: automationReviewFirst
-        walletCardAccounts = saved[WalletCards.PREFERENCE] ?: walletCardAccounts
+        restoreAutomationSettings(saved)
         exchangeRateFetching = ExchangeRateFetching.from(saved)
         watchSettings = WatchSettings.from(saved)
         collapsedBudgetSections = saved["collapsedBudgetSections"] ?: collapsedBudgetSections
@@ -468,6 +465,13 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                 .filterKeys { it.startsWith(ACCOUNT_PHOTO_PREFIX) }
                 .mapKeys { it.key.removePrefix(ACCOUNT_PHOTO_PREFIX) }
                 .takeIf { it.isNotEmpty() } ?: accountPhotos
+    }
+
+    private fun restoreAutomationSettings(saved: Map<String, String>) {
+        automationWritesEnabled = saved[AutomationAccess.WRITES]?.toBooleanStrictOrNull() ?: automationWritesEnabled
+        automationReadsEnabled = saved[AutomationAccess.READS]?.toBooleanStrictOrNull() ?: automationReadsEnabled
+        automationReviewFirst = saved[AutomationAccess.REVIEW]?.toBooleanStrictOrNull() ?: automationReviewFirst
+        walletCardAccounts = saved[WalletCards.PREFERENCE] ?: walletCardAccounts
     }
 
     /** The phone notification choices as background sync reads them. */
