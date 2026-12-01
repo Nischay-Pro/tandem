@@ -2,7 +2,8 @@
 
 Tandem ships nightly prerelease builds for Android (phones, tablets, and
 foldables), Wear OS watches, and iOS/iPadOS (including an embedded Apple Watch
-app), ahead of upcoming Google Play and App Store releases.
+app), ahead of upcoming Google Play and App Store releases. The Android nightly
+installs as its own app, separate from store releases, so you can keep both.
 
 ## Install on Android
 

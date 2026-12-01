@@ -325,16 +325,17 @@ jobs:
       - name: Assemble and verify signed nightly Android and Wear OS APKs
         working-directory: mobile
         env:
-          TANDEM_ANDROID_NIGHTLY_KEYSTORE: ${{ runner.temp }}/tandem-nightly.p12
-          TANDEM_ANDROID_NIGHTLY_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_NIGHTLY_KEYSTORE_PASSWORD }}
-          TANDEM_ANDROID_NIGHTLY_KEY_ALIAS: ${{ secrets.ANDROID_NIGHTLY_KEY_ALIAS }}
-          TANDEM_ANDROID_NIGHTLY_KEY_PASSWORD: ${{ secrets.ANDROID_NIGHTLY_KEY_PASSWORD }}
+          TANDEM_ANDROID_KEYSTORE: ${{ runner.temp }}/tandem-nightly.p12
+          TANDEM_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_NIGHTLY_KEYSTORE_PASSWORD }}
+          TANDEM_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_NIGHTLY_KEY_ALIAS }}
+          TANDEM_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_NIGHTLY_KEY_PASSWORD }}
           NIGHTLY_VERSION_CODE: ${{ steps.version.outputs.code }}
           NIGHTLY_VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           ./gradlew \
             :androidApp:assembleRelease \
             :wearApp:assembleRelease \
+            -PtandemSigningChannel=nightly \
             -PtandemVersionCode="$NIGHTLY_VERSION_CODE" \
             -PtandemVersionName="$NIGHTLY_VERSION_NAME"
 
@@ -351,7 +352,7 @@ jobs:
             module="${build%%:*}"
             apk="mobile/$module/build/outputs/apk/release/$module-release.apk"
             apksigner verify --verbose --print-certs "$apk"
-            test "$(apkanalyzer manifest application-id "$apk")" = "app.tandemforactual.android"
+            test "$(apkanalyzer manifest application-id "$apk")" = "app.tandemforactual.android.nightly"
             test "$(apkanalyzer manifest version-code "$apk")" = "$NIGHTLY_VERSION_CODE"
             test "$(apkanalyzer manifest version-name "$apk")" = "$NIGHTLY_VERSION_NAME"
             apk_name="Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA${build#*:}.apk"
@@ -441,40 +442,6 @@ jobs:
           path: ${{ runner.temp }}/nightly-release/*
           if-no-files-found: error
           retention-days: 14
-
-      - name: Build the App Bundle for Google Play
-        working-directory: mobile
-        env:
-          TANDEM_ANDROID_NIGHTLY_KEYSTORE: ${{ runner.temp }}/tandem-nightly.p12
-          TANDEM_ANDROID_NIGHTLY_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_NIGHTLY_KEYSTORE_PASSWORD }}
-          TANDEM_ANDROID_NIGHTLY_KEY_ALIAS: ${{ secrets.ANDROID_NIGHTLY_KEY_ALIAS }}
-          TANDEM_ANDROID_NIGHTLY_KEY_PASSWORD: ${{ secrets.ANDROID_NIGHTLY_KEY_PASSWORD }}
-          NIGHTLY_VERSION_CODE: ${{ steps.version.outputs.code }}
-          NIGHTLY_VERSION_NAME: ${{ steps.version.outputs.name }}
-        run: |
-          ./gradlew \
-            :androidApp:bundleRelease \
-            -PtandemVersionCode="$NIGHTLY_VERSION_CODE" \
-            -PtandemVersionName="$NIGHTLY_VERSION_NAME"
-
-      - name: Keep the App Bundle for a manual Play upload
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: tandem-android-bundle-${{ needs.publish_api_image.outputs.source_sha }}
-          path: mobile/androidApp/build/outputs/bundle/release/androidApp-release.aab
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Upload to the Google Play internal testing track
-        if: vars.PLAY_INTERNAL_TESTING == 'true'
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: app.tandemforactual.android
-          releaseFiles: mobile/androidApp/build/outputs/bundle/release/androidApp-release.aab
-          releaseName: ${{ steps.version.outputs.name }}
-          track: internal
-          status: ${{ vars.PLAY_RELEASE_STATUS || 'completed' }}
 
   nightly_ios:
     name: Unsigned nightly iOS app

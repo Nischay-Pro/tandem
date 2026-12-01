@@ -25,3 +25,20 @@ Rules for changes:
 
 Release versions (0.1.0, 0.2.0, …) and `apiVersion` are independent. Keep
 `apiVersion` at `1` until the first public release.
+
+## Android releases
+
+Pushing a `vX.Y.Z` tag on a `main` commit whose CI passed runs the release
+workflow. It signs the phone and Wear OS apps with the release key, publishes
+the APKs, App Bundles and `SHA256SUMS` as a GitHub release, and attests each
+file's build provenance.
+
+- **Signing:** the key lives only in the `release` environment as
+  `ANDROID_RELEASE_KEYSTORE_BASE64`, `ANDROID_RELEASE_KEYSTORE_PASSWORD`,
+  `ANDROID_RELEASE_KEY_ALIAS` and `ANDROID_RELEASE_KEY_PASSWORD`. Nightly
+  builds use their own key and the `app.tandemforactual.android.nightly` id.
+- **Version codes:** `((major * 1000 + minor) * 1000 + patch) * 10` for the
+  phone, plus one for the watch, so every release installs over the last.
+- **Google Play:** set the `PLAY_INTERNAL_TESTING` variable and the
+  `PLAY_SERVICE_ACCOUNT_JSON` secret to also upload the phone bundle to the
+  internal testing track.
