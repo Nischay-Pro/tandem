@@ -7,7 +7,6 @@
     <string name="accent_rose">Roos</string>
     <string name="accent_saffron">Saffraan</string>
     <string name="accent_tandem_violet">Tandem-violet</string>
-    <string name="accent_warm_terracotta">Warm terracotta</string>
     <string name="account_icon_choose_photo">Foto kiezen</string>
     <string name="account_icon_chosen">Geselecteerd</string>
     <string name="account_icon_photo">Foto</string>
@@ -25,7 +24,6 @@
     <string name="account_kind_mortgage">Hypotheek</string>
     <string name="account_kind_other">Overig</string>
     <string name="account_kind_savings">Spaarrekening</string>
-    <string name="account_kind_type">Type</string>
     <string name="activity_search_clear">Zoekopdracht wissen</string>
     <string name="activity_search_date_is_prefix">Datum is:</string>
     <string name="activity_search_date_prefix">Datum:</string>
@@ -118,7 +116,6 @@
     <string name="goals_detail">Kies er zo veel als je wilt.</string>
     <string name="goals_title">Wat wil je met je geld bereiken?</string>
     <string name="home_card_accounts">Rekeningen</string>
-    <string name="home_card_budget">Budget</string>
     <string name="home_card_reports">Rapporten</string>
     <string name="home_category_left">Nog %1$s</string>
     <string name="home_category_over_by">%1$s boven budget</string>
@@ -160,7 +157,6 @@
     <string name="mode_title">Hoeveel details wil je zien?</string>
     <string name="module_accounts">Rekeningen</string>
     <string name="module_accounts_detail">Saldo’s van al je rekeningen</string>
-    <string name="module_budget_summary">Budget</string>
     <string name="module_budget_summary_detail">Wat je deze maand nog kunt budgetteren</string>
     <string name="module_category_progress">Uitgaven in één oogopslag</string>
     <string name="module_category_progress_detail">Categorieën waaraan je deze maand het meest hebt uitgegeven</string>
@@ -182,7 +178,6 @@
     <string name="module_upcoming_bills_detail">Geplande betalingen uit Actual</string>
     <string name="nav_accounts">Rekeningen</string>
     <string name="nav_activity">Activiteit</string>
-    <string name="nav_budget">Budget</string>
     <string name="nav_home">Overzicht</string>
     <string name="nav_layout">Indeling</string>
     <string name="nav_reports">Rapporten</string>
@@ -222,7 +217,6 @@
     <string name="settings_reset_personalization">Personalisatie resetten</string>
     <string name="settings_reset_personalization_detail">Terug naar het standaard Overzicht. Je budgetgegevens blijven staan.</string>
     <string name="settings_section_automation_connections">Automatisering &amp; koppelingen</string>
-    <string name="settings_section_budget">Budget</string>
     <string name="settings_section_budget_sync">Budget &amp; synchronisatie</string>
     <string name="settings_section_general">Algemeen</string>
     <string name="settings_section_privacy">Privacy &amp; beveiliging</string>
@@ -313,8 +307,6 @@
     <string name="setup_secure_connection">Beveiligde verbinding</string>
     <string name="setup_select_the_actual_budget_to">Kies het Actual-budget dat je op dit apparaat wilt gebruiken.</string>
     <string name="setup_select_the_budget_saved_on">Kies het budget dat op dit apparaat is opgeslagen.</string>
-    <string name="setup_server">Server</string>
-    <string name="setup_server_2">SERVER</string>
     <string name="setup_server_is_reachable">Server is bereikbaar</string>
     <string name="setup_server_url">Server-URL</string>
     <string name="setup_set_server_address">Serveradres instellen</string>
@@ -326,7 +318,6 @@
     <string name="setup_sync_again_whenever_you_need">Synchroniseer opnieuw wanneer je wilt.</string>
     <string name="setup_sync_in_the_background">Synchroniseren op de achtergrond</string>
     <string name="setup_sync_over">SYNCHRONISEREN VIA</string>
-    <string name="setup_tandem">Tandem</string>
     <string name="setup_tandem_can_t_use_this">Tandem kan deze inlogmethode niet gebruiken. Stel Actual in op wachtwoord of OpenID.</string>
     <string name="setup_tandem_checks_for_the_actual">Tandem maakt rechtstreeks verbinding met je Actual-server. Je hoeft verder niets te installeren.</string>
     <string name="setup_this_is_not_your_actual">Dit is niet je inlogwachtwoord voor Actual. Tandem bewaart het alleen zolang de app ontgrendeld is.</string>

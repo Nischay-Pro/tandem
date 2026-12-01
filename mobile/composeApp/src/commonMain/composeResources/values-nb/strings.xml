@@ -25,7 +25,6 @@
     <string name="account_kind_mortgage">Boliglån</string>
     <string name="account_kind_other">Annet</string>
     <string name="account_kind_savings">Sparekonto</string>
-    <string name="account_kind_type">Type</string>
     <string name="activity_search_clear">Tøm søk</string>
     <string name="activity_search_date_is_prefix">Dato er:</string>
     <string name="activity_search_date_prefix">Dato:</string>
@@ -286,7 +285,6 @@
     <string name="setup_first_sync">Første synkronisering</string>
     <string name="setup_first_sync_complete">Første synkronisering fullført</string>
     <string name="setup_first_sync_needs_attention">Første synkronisering trenger oppfølging</string>
-    <string name="setup_for_actual_budget">FOR ACTUAL BUDGET</string>
     <string name="setup_get_started">Koble til Actual</string>
     <string name="setup_keep_it_up_to_date">Hold budsjettet oppdatert.</string>
     <string name="setup_keep_tandem_open_for_the">Hold Tandem åpen under den første nedlastingen.</string>
@@ -318,8 +316,6 @@
     <string name="setup_secure_connection">Sikker tilkobling</string>
     <string name="setup_select_the_actual_budget_to">Velg hvilket Actual-budsjett du vil bruke på denne enheten.</string>
     <string name="setup_select_the_budget_saved_on">Velg budsjettet som er lagret på denne enheten.</string>
-    <string name="setup_server">Server</string>
-    <string name="setup_server_2">SERVER</string>
     <string name="setup_server_is_reachable">Fikk kontakt med serveren</string>
     <string name="setup_server_url">Server-URL</string>
     <string name="setup_set_server_address">Angi serveradresse</string>
@@ -331,7 +327,6 @@
     <string name="setup_sync_again_whenever_you_need">Synkroniser på nytt når du trenger det.</string>
     <string name="setup_sync_in_the_background">Synkroniser i bakgrunnen</string>
     <string name="setup_sync_over">SYNKRONISER OVER</string>
-    <string name="setup_tandem">Tandem</string>
     <string name="setup_tandem_can_t_use_this">Tandem kan ikke bruke denne innloggingsmetoden. Endre Actual til passord eller OpenID.</string>
     <string name="setup_tandem_checks_for_the_actual">Tandem kobler direkte til Actual-serveren din – du trenger ikke installere noe ekstra.</string>
     <string name="setup_this_is_not_your_actual">Dette er ikke innloggingspassordet ditt for Actual. Tandem beholder det bare mens appen er låst opp.</string>
@@ -361,7 +356,6 @@
     <string name="theme_mode_dark">Mørkt</string>
     <string name="theme_mode_light">Lyst</string>
     <string name="theme_mode_pure_black">Helt svart</string>
-    <string name="theme_mode_system">System</string>
     <string name="tools_add">Legg til på Hjem</string>
     <string name="tools_add_short">Legg til</string>
     <string name="tools_added">På Hjem</string>

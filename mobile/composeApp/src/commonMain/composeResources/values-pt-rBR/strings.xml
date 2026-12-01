@@ -139,7 +139,6 @@
     <string name="home_month_spent">Gastos</string>
     <string name="home_more">Mais para você</string>
     <string name="home_set_up">Configurar</string>
-    <string name="home_total">Total</string>
     <string name="icon_picker_automatic">Automático</string>
     <string name="icon_picker_change_group">Trocar o ícone de %1$s</string>
     <string name="icon_picker_no_matches">Nenhum ícone encontrado</string>
@@ -184,7 +183,6 @@
     <string name="nav_activity">Atividade</string>
     <string name="nav_budget">Orçamento</string>
     <string name="nav_home">Início</string>
-    <string name="nav_layout">Layout</string>
     <string name="nav_reports">Relatórios</string>
     <string name="nav_settings">Configurações</string>
     <string name="personalize_choose_goals">Escolher meus objetivos</string>
@@ -331,7 +329,6 @@
     <string name="setup_sync_again_whenever_you_need">Sincronize de novo quando precisar.</string>
     <string name="setup_sync_in_the_background">Sincronizar em segundo plano</string>
     <string name="setup_sync_over">SINCRONIZAR VIA</string>
-    <string name="setup_tandem">Tandem</string>
     <string name="setup_tandem_can_t_use_this">O Tandem não aceita este método de login. Mude o Actual para senha ou OpenID.</string>
     <string name="setup_tandem_checks_for_the_actual">O Tandem se conecta direto ao seu servidor Actual. Não precisa instalar mais nada.</string>
     <string name="setup_this_is_not_your_actual">Esta não é a senha de login do Actual. O Tandem só mantém essa senha enquanto o app estiver desbloqueado.</string>

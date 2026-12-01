@@ -23,7 +23,6 @@
     <string name="activity_search_date_prefix">తేదీ:</string>
     <string name="activity_search_placeholder">చెల్లింపు గ్రహీత, ఖాతా, వర్గం లేదా మొత్తం కోసం వెతకండి</string>
     <string name="activity_search_remove_filter">%1$s ను తీసివేయండి</string>
-    <!-- Needs native review -->
     <plurals name="bank_connections_linked_account_count">
         <item quantity="one">%1$d ఖాతా బ్యాంకుకు అనుసంధానమైంది</item>
         <item quantity="other">%1$d ఖాతాలు బ్యాంకులకు అనుసంధానమయ్యాయి</item>
@@ -70,7 +69,6 @@
     <string name="settings_about_detail">వెర్షన్, ఓపెన్ సోర్స్ లైసెన్స్‌లు</string>
     <string name="settings_appearance">కనిపించే తీరు</string>
     <string name="settings_appearance_detail">థీమ్, హైలైట్ రంగు, యానిమేషన్‌లు</string>
-    <!-- Needs native review -->
     <string name="settings_balance_after_save">సేవ్ చేసిన తర్వాత బ్యాలెన్స్</string>
     <string name="settings_balance_after_save_detail">లావాదేవీ జోడించినప్పుడు వర్గంలో మిగిలిన మొత్తం మరియు ఖాతా బ్యాలెన్స్ చూపించు</string>
     <string name="settings_budget_preferences">బడ్జెట్ సెట్టింగ్‌లు</string>
@@ -104,7 +102,6 @@
     <string name="sync_conflict_comparison_show">వివరాల పోలికను చూపు</string>
     <string name="sync_conflict_comparison_title">ఏం మారింది?</string>
     <string name="sync_moment_date_at">%1$s, %2$s సమయంలో</string>
-    <!-- Needs native review -->
     <string name="sync_moment_today_at">ఈ రోజు %1$s సమయంలో</string>
     <string name="sync_moment_yesterday_at">నిన్న %1$s సమయంలో</string>
     <string name="transaction_date_today">ఈ రోజు</string>

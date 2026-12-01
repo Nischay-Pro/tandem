@@ -118,7 +118,6 @@
     <string name="goals_detail">Scegli tutti quelli che vuoi.</string>
     <string name="goals_title">Come vuoi gestire i tuoi soldi?</string>
     <string name="home_card_accounts">Conti</string>
-    <string name="home_card_budget">Budget</string>
     <string name="home_card_reports">Report</string>
     <string name="home_category_left">Restano %1$s</string>
     <string name="home_category_over_by">Budget superato di %1$s</string>
@@ -160,7 +159,6 @@
     <string name="mode_title">Quanti dettagli vuoi vedere?</string>
     <string name="module_accounts">Conti</string>
     <string name="module_accounts_detail">I saldi di tutti i conti</string>
-    <string name="module_budget_summary">Budget</string>
     <string name="module_budget_summary_detail">Quanto resta da assegnare questo mese</string>
     <string name="module_category_progress">Spese a colpo d’occhio</string>
     <string name="module_category_progress_detail">Le categorie in cui hai speso di più questo mese</string>
@@ -182,9 +180,6 @@
     <string name="module_upcoming_bills_detail">Pagamenti pianificati in Actual</string>
     <string name="nav_accounts">Conti</string>
     <string name="nav_activity">Attività</string>
-    <string name="nav_budget">Budget</string>
-    <string name="nav_home">Home</string>
-    <string name="nav_layout">Layout</string>
     <string name="nav_reports">Report</string>
     <string name="nav_settings">Impostazioni</string>
     <string name="personalize_choose_goals">Scegli gli obiettivi</string>
@@ -222,7 +217,6 @@
     <string name="settings_reset_personalization">Ripristina personalizzazione</string>
     <string name="settings_reset_personalization_detail">Torna alla Home predefinita. I dati del budget non cambiano.</string>
     <string name="settings_section_automation_connections">Automazione e connessioni</string>
-    <string name="settings_section_budget">Budget</string>
     <string name="settings_section_budget_sync">Budget e sincronizzazione</string>
     <string name="settings_section_general">Generali</string>
     <string name="settings_section_privacy">Privacy e sicurezza</string>
@@ -304,7 +298,6 @@
     <string name="setup_opening_sign_in">Apertura accesso</string>
     <string name="setup_opening_your_budget">Apertura del budget</string>
     <string name="setup_optional">FACOLTATIVO</string>
-    <string name="setup_password">Password</string>
     <string name="setup_password_saved_with_biometrics">Non è la password di accesso ad Actual. Tandem la salva su questo dispositivo, protetta con biometria.</string>
     <string name="setup_preparing_your_offline_copy">Preparazione della copia offline.</string>
     <string name="setup_progress_step">Configurazione. Passaggio %1$d di 4: %2$s.</string>
@@ -313,8 +306,6 @@
     <string name="setup_secure_connection">Connessione sicura</string>
     <string name="setup_select_the_actual_budget_to">Scegli il budget Actual da usare su questo dispositivo.</string>
     <string name="setup_select_the_budget_saved_on">Scegli il budget salvato su questo dispositivo.</string>
-    <string name="setup_server">Server</string>
-    <string name="setup_server_2">SERVER</string>
     <string name="setup_server_is_reachable">Server raggiungibile</string>
     <string name="setup_server_url">URL del server</string>
     <string name="setup_set_server_address">Imposta indirizzo del server</string>
@@ -326,7 +317,6 @@
     <string name="setup_sync_again_whenever_you_need">Sincronizza di nuovo quando vuoi.</string>
     <string name="setup_sync_in_the_background">Sincronizza in background</string>
     <string name="setup_sync_over">SINCRONIZZA SU</string>
-    <string name="setup_tandem">Tandem</string>
     <string name="setup_tandem_can_t_use_this">Tandem non supporta questo metodo di accesso. Imposta Actual su password o OpenID.</string>
     <string name="setup_tandem_checks_for_the_actual">Tandem si collega direttamente al server Actual. Non serve installare altro.</string>
     <string name="setup_this_is_not_your_actual">Non è la password di accesso ad Actual. Tandem la tiene in memoria solo mentre l’app è sbloccata.</string>

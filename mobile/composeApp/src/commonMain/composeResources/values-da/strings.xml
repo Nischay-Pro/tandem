@@ -25,7 +25,6 @@
     <string name="account_kind_mortgage">Boliglån</string>
     <string name="account_kind_other">Andet</string>
     <string name="account_kind_savings">Opsparing</string>
-    <string name="account_kind_type">Type</string>
     <string name="activity_search_clear">Ryd søgning</string>
     <string name="activity_search_date_is_prefix">Dato er:</string>
     <string name="activity_search_date_prefix">Dato:</string>
@@ -118,7 +117,6 @@
     <string name="goals_detail">Vælg så mange, du vil.</string>
     <string name="goals_title">Hvad vil du gerne med din økonomi?</string>
     <string name="home_card_accounts">Konti</string>
-    <string name="home_card_budget">Budget</string>
     <string name="home_card_reports">Rapporter</string>
     <string name="home_category_left">%1$s tilbage</string>
     <string name="home_category_over_by">Over budgettet med %1$s</string>
@@ -160,7 +158,6 @@
     <string name="mode_title">Hvor mange detaljer vil du have?</string>
     <string name="module_accounts">Konti</string>
     <string name="module_accounts_detail">Saldi på tværs af dine konti</string>
-    <string name="module_budget_summary">Budget</string>
     <string name="module_budget_summary_detail">Beløb, du endnu ikke har fordelt denne måned</string>
     <string name="module_category_progress">Forbrugsoverblik</string>
     <string name="module_category_progress_detail">De kategorier, du har brugt flest penge på denne måned</string>
@@ -182,9 +179,7 @@
     <string name="module_upcoming_bills_detail">Planlagte betalinger fra Actual</string>
     <string name="nav_accounts">Konti</string>
     <string name="nav_activity">Aktivitet</string>
-    <string name="nav_budget">Budget</string>
     <string name="nav_home">Hjem</string>
-    <string name="nav_layout">Layout</string>
     <string name="nav_reports">Rapporter</string>
     <string name="nav_settings">Indstillinger</string>
     <string name="personalize_choose_goals">Vælg mine mål</string>
@@ -222,11 +217,9 @@
     <string name="settings_reset_personalization">Nulstil tilpasning</string>
     <string name="settings_reset_personalization_detail">Tilbage til standardvisning på Hjem. Dine budgetdata bliver ikke rørt.</string>
     <string name="settings_section_automation_connections">Automatisering &amp; forbindelser</string>
-    <string name="settings_section_budget">Budget</string>
     <string name="settings_section_budget_sync">Budget &amp; synkronisering</string>
     <string name="settings_section_general">Generelt</string>
     <string name="settings_section_privacy">Privatliv &amp; sikkerhed</string>
-    <string name="settings_section_support">Support</string>
     <string name="settings_section_your_data">Dine data</string>
     <string name="settings_security">Sikkerhed og privatliv</string>
     <string name="settings_security_detail">Applås, kryptering og skjulte beløb</string>
@@ -313,8 +306,6 @@
     <string name="setup_secure_connection">Sikker forbindelse</string>
     <string name="setup_select_the_actual_budget_to">Vælg det Actual-budget, du vil bruge på denne enhed.</string>
     <string name="setup_select_the_budget_saved_on">Vælg det budget, der er gemt på denne enhed.</string>
-    <string name="setup_server">Server</string>
-    <string name="setup_server_2">SERVER</string>
     <string name="setup_server_is_reachable">Der er forbindelse til serveren</string>
     <string name="setup_server_url">Server-URL</string>
     <string name="setup_set_server_address">Angiv serveradresse</string>
@@ -326,7 +317,6 @@
     <string name="setup_sync_again_whenever_you_need">Synkroniser igen, når du har brug for det.</string>
     <string name="setup_sync_in_the_background">Synkroniser i baggrunden</string>
     <string name="setup_sync_over">SYNKRONISER VIA</string>
-    <string name="setup_tandem">Tandem</string>
     <string name="setup_tandem_can_t_use_this">Tandem understøtter ikke denne loginmetode. Skift Actual til adgangskode eller OpenID.</string>
     <string name="setup_tandem_checks_for_the_actual">Tandem forbinder direkte til din Actual-server. Der skal ikke installeres andet.</string>
     <string name="setup_this_is_not_your_actual">Det er ikke din login-adgangskode til Actual. Tandem husker den kun, mens appen er låst op.</string>
@@ -356,7 +346,6 @@
     <string name="theme_mode_dark">Mørkt</string>
     <string name="theme_mode_light">Lyst</string>
     <string name="theme_mode_pure_black">Helt sort</string>
-    <string name="theme_mode_system">System</string>
     <string name="tools_add">Føj til Hjem</string>
     <string name="tools_add_short">Tilføj</string>
     <string name="tools_added">På Hjem</string>

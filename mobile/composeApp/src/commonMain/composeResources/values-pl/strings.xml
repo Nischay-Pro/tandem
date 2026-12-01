@@ -333,7 +333,6 @@
     <string name="setup_sync_again_whenever_you_need">Zsynchronizuj ponownie, kiedy tylko zechcesz.</string>
     <string name="setup_sync_in_the_background">Synchronizuj w tle</string>
     <string name="setup_sync_over">SYNCHRONIZACJA PRZEZ</string>
-    <string name="setup_tandem">Tandem</string>
     <string name="setup_tandem_can_t_use_this">Tandem nie obsługuje tej metody logowania. Zmień logowanie w Actual na hasło lub OpenID.</string>
     <string name="setup_tandem_checks_for_the_actual">Tandem łączy się bezpośrednio z Twoim serwerem Actual. Nie musisz instalować nic więcej.</string>
     <string name="setup_this_is_not_your_actual">To nie jest hasło logowania do Actual. Tandem pamięta je tylko wtedy, gdy aplikacja jest odblokowana.</string>

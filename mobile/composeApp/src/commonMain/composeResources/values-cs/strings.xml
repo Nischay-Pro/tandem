@@ -315,8 +315,6 @@
     <string name="setup_secure_connection">Zabezpečené připojení</string>
     <string name="setup_select_the_actual_budget_to">Vyberte rozpočet Actual pro toto zařízení.</string>
     <string name="setup_select_the_budget_saved_on">Vyberte rozpočet uložený v tomto zařízení.</string>
-    <string name="setup_server">Server</string>
-    <string name="setup_server_2">SERVER</string>
     <string name="setup_server_is_reachable">Server je dostupný</string>
     <string name="setup_server_url">URL serveru</string>
     <string name="setup_set_server_address">Nastavit adresu serveru</string>
@@ -328,7 +326,6 @@
     <string name="setup_sync_again_whenever_you_need">Synchronizujte znovu, kdykoli budete chtít.</string>
     <string name="setup_sync_in_the_background">Synchronizovat na pozadí</string>
     <string name="setup_sync_over">SYNCHRONIZOVAT PŘES</string>
-    <string name="setup_tandem">Tandem</string>
     <string name="setup_tandem_can_t_use_this">Tandem tuto metodu přihlášení nepodporuje. Přepněte Actual na heslo nebo OpenID.</string>
     <string name="setup_tandem_checks_for_the_actual">Tandem se připojuje přímo k serveru Actual. Nic dalšího nemusíte instalovat.</string>
     <string name="setup_this_is_not_your_actual">Nejde o přihlašovací heslo do Actual. Tandem ho uchovává jen po dobu, kdy je aplikace odemčená.</string>

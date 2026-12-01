@@ -118,7 +118,6 @@
     <string name="goals_detail">Välj så många du vill.</string>
     <string name="goals_title">Vad vill du göra med dina pengar?</string>
     <string name="home_card_accounts">Konton</string>
-    <string name="home_card_budget">Budget</string>
     <string name="home_card_reports">Rapporter</string>
     <string name="home_category_left">%1$s kvar</string>
     <string name="home_category_over_by">Över budget med %1$s</string>
@@ -160,7 +159,6 @@
     <string name="mode_title">Hur mycket vill du se åt gången?</string>
     <string name="module_accounts">Konton</string>
     <string name="module_accounts_detail">Saldon för alla dina konton</string>
-    <string name="module_budget_summary">Budget</string>
     <string name="module_budget_summary_detail">Det som finns kvar att budgetera den här månaden</string>
     <string name="module_category_progress">Utgiftsöversikt</string>
     <string name="module_category_progress_detail">Kategorierna du har lagt mest pengar på den här månaden</string>
@@ -182,9 +180,7 @@
     <string name="module_upcoming_bills_detail">Schemalagda betalningar från Actual</string>
     <string name="nav_accounts">Konton</string>
     <string name="nav_activity">Aktivitet</string>
-    <string name="nav_budget">Budget</string>
     <string name="nav_home">Hem</string>
-    <string name="nav_layout">Layout</string>
     <string name="nav_reports">Rapporter</string>
     <string name="nav_settings">Inställningar</string>
     <string name="personalize_choose_goals">Välj mina mål</string>
@@ -222,11 +218,9 @@
     <string name="settings_reset_personalization">Återställ anpassning</string>
     <string name="settings_reset_personalization_detail">Återgå till standardvyn för Hem. Din budgetdata påverkas inte.</string>
     <string name="settings_section_automation_connections">Automatisering &amp; anslutningar</string>
-    <string name="settings_section_budget">Budget</string>
     <string name="settings_section_budget_sync">Budget &amp; synkning</string>
     <string name="settings_section_general">Allmänt</string>
     <string name="settings_section_privacy">Integritet &amp; säkerhet</string>
-    <string name="settings_section_support">Support</string>
     <string name="settings_section_your_data">Din data</string>
     <string name="settings_security">Säkerhet och integritet</string>
     <string name="settings_security_detail">Applås, kryptering och dolda belopp</string>
@@ -313,8 +307,6 @@
     <string name="setup_secure_connection">Säker anslutning</string>
     <string name="setup_select_the_actual_budget_to">Välj vilken Actual-budget du vill använda på den här enheten.</string>
     <string name="setup_select_the_budget_saved_on">Välj budgeten som är sparad på den här enheten.</string>
-    <string name="setup_server">Server</string>
-    <string name="setup_server_2">SERVER</string>
     <string name="setup_server_is_reachable">Servern svarar</string>
     <string name="setup_server_url">Serveradress</string>
     <string name="setup_set_server_address">Ange serveradress</string>
@@ -326,7 +318,6 @@
     <string name="setup_sync_again_whenever_you_need">Synka igen när du vill.</string>
     <string name="setup_sync_in_the_background">Synka i bakgrunden</string>
     <string name="setup_sync_over">SYNKA ÖVER</string>
-    <string name="setup_tandem">Tandem</string>
     <string name="setup_tandem_can_t_use_this">Tandem stöder inte den här inloggningsmetoden. Byt till lösenord eller OpenID i Actual.</string>
     <string name="setup_tandem_checks_for_the_actual">Tandem ansluter direkt till din Actual-server. Inget extra behöver installeras.</string>
     <string name="setup_this_is_not_your_actual">Det här är inte ditt inloggningslösenord till Actual. Tandem behåller det bara medan appen är upplåst.</string>
@@ -356,7 +347,6 @@
     <string name="theme_mode_dark">Mörkt</string>
     <string name="theme_mode_light">Ljust</string>
     <string name="theme_mode_pure_black">Helt svart</string>
-    <string name="theme_mode_system">System</string>
     <string name="tools_add">Lägg till på Hem</string>
     <string name="tools_add_short">Lägg till</string>
     <string name="tools_added">På Hem</string>

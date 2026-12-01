@@ -325,7 +325,6 @@
     <string name="setup_sync_again_whenever_you_need">随时可以手动同步。</string>
     <string name="setup_sync_in_the_background">后台同步</string>
     <string name="setup_sync_over">同步网络</string>
-    <string name="setup_tandem">Tandem</string>
     <string name="setup_tandem_can_t_use_this">Tandem 暂不支持此登录方式，请将 Actual 切换为密码或 OpenID 登录。</string>
     <string name="setup_tandem_checks_for_the_actual">Tandem 直连你的 Actual 服务器，无需安装任何额外组件。</string>
     <string name="setup_this_is_not_your_actual">这不是 Actual 登录密码。Tandem 仅在应用解锁期间暂存此密码。</string>

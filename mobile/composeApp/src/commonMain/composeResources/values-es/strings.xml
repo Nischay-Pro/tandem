@@ -139,7 +139,6 @@
     <string name="home_month_spent">Gastos</string>
     <string name="home_more">Más opciones</string>
     <string name="home_set_up">Configurar</string>
-    <string name="home_total">Total</string>
     <string name="icon_picker_automatic">Automático</string>
     <string name="icon_picker_change_group">Cambiar el icono de %1$s</string>
     <string name="icon_picker_no_matches">No se han encontrado iconos</string>
@@ -224,7 +223,6 @@
     <string name="settings_section_automation_connections">Automatización y conexiones</string>
     <string name="settings_section_budget">Presupuesto</string>
     <string name="settings_section_budget_sync">Presupuesto y sincronización</string>
-    <string name="settings_section_general">General</string>
     <string name="settings_section_privacy">Privacidad y seguridad</string>
     <string name="settings_section_support">Ayuda</string>
     <string name="settings_section_your_data">Tus datos</string>
@@ -326,7 +324,6 @@
     <string name="setup_sync_again_whenever_you_need">Vuelve a sincronizar cuando quieras.</string>
     <string name="setup_sync_in_the_background">Sincronizar en segundo plano</string>
     <string name="setup_sync_over">SINCRONIZAR CON</string>
-    <string name="setup_tandem">Tandem</string>
     <string name="setup_tandem_can_t_use_this">Tandem no es compatible con este método de inicio de sesión. Cambia Actual a contraseña u OpenID.</string>
     <string name="setup_tandem_checks_for_the_actual">Tandem conecta directamente con tu servidor de Actual. No hace falta instalar nada más.</string>
     <string name="setup_this_is_not_your_actual">No es tu contraseña de inicio de sesión de Actual. Tandem la recuerda solo mientras la app esté desbloqueada.</string>

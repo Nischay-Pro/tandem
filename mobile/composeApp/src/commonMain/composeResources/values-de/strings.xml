@@ -118,7 +118,6 @@
     <string name="goals_detail">Wähle so viele aus, wie du möchtest.</string>
     <string name="goals_title">Was ist dir bei deinen Finanzen wichtig?</string>
     <string name="home_card_accounts">Konten</string>
-    <string name="home_card_budget">Budget</string>
     <string name="home_card_reports">Berichte</string>
     <string name="home_category_left">Noch %1$s übrig</string>
     <string name="home_category_over_by">Um %1$s über dem Budget</string>
@@ -154,13 +153,11 @@
     <string name="mode_advanced_detail">Kompakte Ansichten mit Konten, Berichten und allen Werkzeugen nur einen Tipp entfernt.</string>
     <string name="mode_advanced_short">Kompakt und detailliert</string>
     <string name="mode_detail">Beide nutzen dasselbe Budget und dieselben Daten. Du kannst jederzeit in den Einstellungen wechseln.</string>
-    <string name="mode_minimal">Minimal</string>
     <string name="mode_minimal_detail">Eine aufgeräumte Startseite, die wichtigsten Aktionen und klare Hinweise. Alle Budget-Funktionen bleiben dabei.</string>
     <string name="mode_minimal_short">Klar und aufgeräumt</string>
     <string name="mode_title">Wie detailliert soll deine Ansicht sein?</string>
     <string name="module_accounts">Konten</string>
     <string name="module_accounts_detail">Kontostände all deiner Konten</string>
-    <string name="module_budget_summary">Budget</string>
     <string name="module_budget_summary_detail">Was diesen Monat noch unverplant ist</string>
     <string name="module_category_progress">Ausgaben im Blick</string>
     <string name="module_category_progress_detail">Kategorien, in denen du diesen Monat am meisten ausgegeben hast</string>
@@ -182,9 +179,7 @@
     <string name="module_upcoming_bills_detail">Geplante Zahlungen aus Actual</string>
     <string name="nav_accounts">Konten</string>
     <string name="nav_activity">Umsätze</string>
-    <string name="nav_budget">Budget</string>
     <string name="nav_home">Start</string>
-    <string name="nav_layout">Layout</string>
     <string name="nav_reports">Berichte</string>
     <string name="nav_settings">Einstellungen</string>
     <string name="personalize_choose_goals">Meine Ziele wählen</string>
@@ -227,11 +222,9 @@
     <string name="settings_reset_personalization">Personalisierung zurücksetzen</string>
     <string name="settings_reset_personalization_detail">Zurück zur neutralen Startseite. Deine Budgetdaten bleiben erhalten.</string>
     <string name="settings_section_automation_connections">Automatisierung &amp; Verbindungen</string>
-    <string name="settings_section_budget">Budget</string>
     <string name="settings_section_budget_sync">Budget &amp; Sync</string>
     <string name="settings_section_general">Allgemein</string>
     <string name="settings_section_privacy">Datenschutz &amp; Sicherheit</string>
-    <string name="settings_section_support">Support</string>
     <string name="settings_section_your_data">Deine Daten</string>
     <string name="settings_security">Sicherheit &amp; Datenschutz</string>
     <string name="settings_security_detail">App-Sperre, Verschlüsselung und ausgeblendete Beträge</string>
@@ -254,7 +247,6 @@
     <string name="setup_budget_encryption_password">Passwort für Budgetverschlüsselung</string>
     <string name="setup_budget_is_encrypted">%1$s ist verschlüsselt. Gib das separate Passwort ein, mit dem du es in Actual öffnest.</string>
     <string name="setup_budget_is_ready">%1$s ist bereit. Deine erste Offline-Kopie liegt jetzt auf diesem Gerät.</string>
-    <string name="setup_budgets">Budgets</string>
     <string name="setup_cancel">Abbrechen</string>
     <string name="setup_certificate_check">%1$s verwendet ein Zertifikat, dem dieses Gerät nicht vertraut – etwa ein selbstsigniertes. Wenn es dein eigener Server ist, prüfe, ob dieser Fingerabdruck mit dem deines Servers übereinstimmt.</string>
     <string name="setup_certificate_fingerprint">SHA-256-Fingerabdruck</string>
@@ -308,7 +300,6 @@
     <string name="setup_open_saved_copy">Gespeicherte Kopie öffnen</string>
     <string name="setup_opening_sign_in">Anmeldung wird geöffnet</string>
     <string name="setup_opening_your_budget">Dein Budget wird geöffnet</string>
-    <string name="setup_optional">OPTIONAL</string>
     <string name="setup_password">Passwort</string>
     <string name="setup_password_saved_with_biometrics">Dies ist nicht dein Actual-Anmeldepasswort. Tandem speichert es auf diesem Gerät, geschützt durch biometrische Authentifizierung.</string>
     <string name="setup_preparing_your_offline_copy">Deine Offline-Kopie wird vorbereitet.</string>
@@ -318,8 +309,6 @@
     <string name="setup_secure_connection">Sichere Verbindung</string>
     <string name="setup_select_the_actual_budget_to">Wähle das Actual-Budget für dieses Gerät aus.</string>
     <string name="setup_select_the_budget_saved_on">Wähle das auf diesem Gerät gespeicherte Budget aus.</string>
-    <string name="setup_server">Server</string>
-    <string name="setup_server_2">SERVER</string>
     <string name="setup_server_is_reachable">Server erreichbar</string>
     <string name="setup_server_url">Server-URL</string>
     <string name="setup_set_server_address">Serveradresse festlegen</string>
@@ -331,7 +320,6 @@
     <string name="setup_sync_again_whenever_you_need">Bei Bedarf erneut synchronisieren</string>
     <string name="setup_sync_in_the_background">Im Hintergrund synchronisieren</string>
     <string name="setup_sync_over">SYNCHRONISIEREN ÜBER</string>
-    <string name="setup_tandem">Tandem</string>
     <string name="setup_tandem_can_t_use_this">Tandem unterstützt diese Anmeldemethode nicht. Stelle Actual auf Passwort oder OpenID um.</string>
     <string name="setup_tandem_checks_for_the_actual">Tandem verbindet sich direkt mit deinem Actual-Server – ohne zusätzliche Installation.</string>
     <string name="setup_this_is_not_your_actual">Das ist nicht dein Actual-Anmeldepasswort. Tandem behält es nur, solange die App entsperrt ist.</string>
@@ -361,7 +349,6 @@
     <string name="theme_mode_dark">Dunkel</string>
     <string name="theme_mode_light">Hell</string>
     <string name="theme_mode_pure_black">Reines Schwarz</string>
-    <string name="theme_mode_system">System</string>
     <string name="tools_add">Zur Startseite hinzufügen</string>
     <string name="tools_add_short">Hinzufügen</string>
     <string name="tools_added">Auf der Startseite</string>
@@ -388,5 +375,4 @@
     <string name="watch_quick_add_detail">Betrag, Kategorie und optional ein kürzlicher Empfänger für das zuletzt genutzte Konto. Jede Buchung landet wie gewohnt im offenen Budget und der Änderungsverlauf nennt die Watch. Ein verschlüsseltes Budget übernimmt sie erst, wenn du es in Tandem entsperrst.</string>
     <string name="watch_quick_add_short">Schnelleingabe</string>
     <string name="watch_status_pinned">%1$d angepinnt</string>
-    <string name="watch_title">Watch</string>
 </resources>

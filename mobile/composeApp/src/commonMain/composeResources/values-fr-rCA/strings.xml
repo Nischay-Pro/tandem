@@ -1,16 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="accent_clarity_green">Vert lumineux</string>
-    <string name="accent_cobalt">Cobalt</string>
     <string name="accent_lagoon">Lagon</string>
     <string name="accent_orchid">Orchidée</string>
-    <string name="accent_rose">Rose</string>
     <string name="accent_saffron">Safran</string>
     <string name="accent_tandem_violet">Violet Tandem</string>
     <string name="accent_warm_terracotta">Terre cuite</string>
     <string name="account_icon_choose_photo">Choisir une photo</string>
     <string name="account_icon_chosen">Sélectionnée</string>
-    <string name="account_icon_photo">Photo</string>
     <string name="account_icon_photo_details">La photo remplace l’icône et reste sur cet appareil.</string>
     <string name="account_icon_photo_error">Impossible d’ouvrir cette photo. Choisissez-en une autre.</string>
     <string name="account_icon_remove_photo">Supprimer la photo</string>
@@ -25,7 +22,6 @@
     <string name="account_kind_mortgage">Hypothèque</string>
     <string name="account_kind_other">Autre</string>
     <string name="account_kind_savings">Épargne</string>
-    <string name="account_kind_type">Type</string>
     <string name="activity_search_clear">Effacer la recherche</string>
     <string name="activity_search_date_is_prefix">Date exacte :</string>
     <string name="activity_search_date_prefix">Date :</string>
@@ -118,7 +114,6 @@
     <string name="goals_detail">Choisissez-en autant que vous le voulez.</string>
     <string name="goals_title">Que souhaitez-vous accomplir avec votre argent?</string>
     <string name="home_card_accounts">Comptes</string>
-    <string name="home_card_budget">Budget</string>
     <string name="home_card_reports">Rapports</string>
     <string name="home_category_left">Il reste %1$s</string>
     <string name="home_category_over_by">Budget dépassé de %1$s</string>
@@ -128,10 +123,8 @@
     <string name="home_layout_goals">Objectifs et priorité</string>
     <string name="home_layout_goals_detail">Modifier ce que l’Accueil vous suggère</string>
     <string name="home_layout_minimal_note">En mode Épuré, les trois premières sections apparaissent en premier et les autres se trouvent sous Plus pour vous.</string>
-    <string name="home_layout_more_title">Suggestions</string>
     <string name="home_layout_reset">Rétablir l’ordre suggéré</string>
     <string name="home_layout_reset_detail">Revenir à l’ordre proposé selon vos objectifs</string>
-    <string name="home_layout_sections">Sections</string>
     <string name="home_layout_toggle">Afficher %1$s sur l’Accueil</string>
     <string name="home_layout_when_ready">Une section s’affiche uniquement lorsqu’elle a du contenu à montrer.</string>
     <string name="home_month_budgeted">Budgété</string>
@@ -139,7 +132,6 @@
     <string name="home_month_spent">Dépenses</string>
     <string name="home_more">Plus pour vous</string>
     <string name="home_set_up">Configurer</string>
-    <string name="home_total">Total</string>
     <string name="icon_picker_automatic">Automatique</string>
     <string name="icon_picker_change_group">Changer l’icône de %1$s</string>
     <string name="icon_picker_no_matches">Aucune icône trouvée</string>
@@ -160,7 +152,6 @@
     <string name="mode_title">Quel niveau de détail préférez-vous?</string>
     <string name="module_accounts">Comptes</string>
     <string name="module_accounts_detail">Soldes de l’ensemble de vos comptes</string>
-    <string name="module_budget_summary">Budget</string>
     <string name="module_budget_summary_detail">Ce qu’il reste à budgéter ce mois-ci</string>
     <string name="module_category_progress">Aperçu des dépenses</string>
     <string name="module_category_progress_detail">Les catégories où vous avez le plus dépensé ce mois-ci</string>
@@ -182,7 +173,6 @@
     <string name="module_upcoming_bills_detail">Paiements planifiés dans Actual</string>
     <string name="nav_accounts">Comptes</string>
     <string name="nav_activity">Activité</string>
-    <string name="nav_budget">Budget</string>
     <string name="nav_home">Accueil</string>
     <string name="nav_layout">Disposition</string>
     <string name="nav_reports">Rapports</string>
@@ -216,13 +206,11 @@
     <string name="settings_local_data_detail">Données en cache et modifications en attente</string>
     <string name="settings_manage_payees">Gérer les bénéficiaires</string>
     <string name="settings_manage_payees_detail">Renommer, fusionner ou supprimer des bénéficiaires et définir leurs catégories par défaut</string>
-    <string name="settings_notifications">Notifications</string>
     <string name="settings_notifications_detail">Problèmes de synchronisation et modifications à vérifier</string>
     <string name="settings_personalize_detail">Sections, ordre et objectifs</string>
     <string name="settings_reset_personalization">Réinitialiser la personnalisation</string>
     <string name="settings_reset_personalization_detail">Revenir à l’Accueil neutre. Les données du budget restent intactes.</string>
     <string name="settings_section_automation_connections">Automatisation &amp; connexions</string>
-    <string name="settings_section_budget">Budget</string>
     <string name="settings_section_budget_sync">Budget &amp; synchronisation</string>
     <string name="settings_section_general">Général</string>
     <string name="settings_section_privacy">Confidentialité &amp; sécurité</string>
@@ -249,7 +237,6 @@
     <string name="setup_budget_encryption_password">Mot de passe de chiffrement du budget</string>
     <string name="setup_budget_is_encrypted">%1$s est chiffré. Saisissez le mot de passe distinct utilisé pour l’ouvrir dans Actual.</string>
     <string name="setup_budget_is_ready">%1$s est prêt. Votre première copie hors ligne est enregistrée sur cet appareil.</string>
-    <string name="setup_budgets">Budgets</string>
     <string name="setup_cancel">Annuler</string>
     <string name="setup_certificate_check">%1$s utilise un certificat qui n’est pas reconnu par cet appareil, comme un certificat autosigné. S’il s’agit de votre propre serveur, vérifiez que cette empreinte correspond à celle affichée par votre serveur.</string>
     <string name="setup_certificate_fingerprint">Empreinte SHA-256</string>
@@ -326,7 +313,6 @@
     <string name="setup_sync_again_whenever_you_need">Synchronisez de nouveau dès que vous en avez besoin.</string>
     <string name="setup_sync_in_the_background">Synchroniser en arrière-plan</string>
     <string name="setup_sync_over">SYNCHRONISER SUR</string>
-    <string name="setup_tandem">Tandem</string>
     <string name="setup_tandem_can_t_use_this">Tandem ne peut pas utiliser cette méthode de connexion. Configurez Actual avec un mot de passe ou OpenID.</string>
     <string name="setup_tandem_checks_for_the_actual">Tandem se connecte directement à votre serveur Actual. Rien d’autre à installer.</string>
     <string name="setup_this_is_not_your_actual">Il ne s’agit pas de votre mot de passe de connexion Actual. Tandem le conserve seulement tant que l’application est déverrouillée.</string>
