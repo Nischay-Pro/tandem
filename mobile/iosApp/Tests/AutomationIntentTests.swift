@@ -45,6 +45,17 @@ final class AutomationIntentTests: XCTestCase {
         XCTAssertEqual(make(" Joint card "), ["Joint card"])
     }
 
+    func testShapedQuestionsTrimAndDropEmptyFields() {
+        let shaped = ShapedQuestion(ask: " Spent ", category: " Dining out ", account: "", month: "  ")
+        XCTAssertEqual(shaped.ask, "spent")
+        XCTAssertEqual(shaped.category, "Dining out")
+        XCTAssertNil(shaped.account)
+        XCTAssertNil(shaped.month)
+        let instructions = BudgetQuestionReader.instructions(categories: ["Groceries", "Rent"], accounts: ["Checking"])
+        XCTAssertTrue(instructions.contains("Groceries, Rent"))
+        XCTAssertTrue(instructions.contains("Checking"))
+    }
+
     func testUndoNeedsBothTheBudgetAndTheTransaction() {
         let info = AutomationUndoInfo.make(budgetId: "budget-1", transactionId: "tandem:1")
         XCTAssertEqual(AutomationUndoInfo.read(info), AutomationUndoInfo(budgetId: "budget-1", transactionId: "tandem:1"))

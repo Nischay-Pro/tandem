@@ -2,6 +2,9 @@ import AppIntents
 import ComposeApp
 import CoreSpotlight
 import Foundation
+#if canImport(FoundationModels)
+import FoundationModels
+#endif
 import SwiftUI
 import UserNotifications
 
@@ -255,6 +258,103 @@ struct LeftToSpendIntent: AppIntent {
         )
     }
 }
+
+/// Answers a budget question in someone's own words. Apple's on-device model only works out what's being asked; the
+/// answer comes from this device's copy of the budget, under the same rules as the other read actions.
+struct AskTandemIntent: AppIntent {
+    static let title: LocalizedStringResource = "Ask Tandem"
+    static let description: IntentDescription? = IntentDescription(
+        "Answers a question about your budget, such as how much you spent on dining last month. Needs Apple Intelligence and Allow automation apps to read balances in Tandem’s settings."
+    )
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
+
+    @Parameter(title: "Question", requestValueDialog: "What would you like to know?")
+    var question: String
+
+    @Parameter(title: "Budget", description: "Leave empty for the budget open in Tandem.")
+    var budget: BudgetEntity?
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Ask Tandem \(\.$question)") {
+            \.$budget
+        }
+    }
+
+    func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
+        let shaped = try await BudgetQuestionReader.read(question)
+        let answer = try await TandemAutomation.ask(shaped, budget: budget?.id)
+        return .result(value: answer, dialog: "\(answer)")
+    }
+}
+
+/// A question as the model shaped it, in the fields Tandem answers from.
+struct ShapedQuestion: Equatable {
+    let ask: String
+    let category: String?
+    let account: String?
+    let month: String?
+
+    init(ask: String, category: String, account: String, month: String) {
+        self.ask = ask.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        self.category = Self.optional(category)
+        self.account = Self.optional(account)
+        self.month = Self.optional(month)
+    }
+
+    private static func optional(_ text: String) -> String? {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? nil : trimmed
+    }
+}
+
+enum BudgetQuestionReader {
+    static let unavailable = "Ask Tandem needs Apple Intelligence. Use Left to spend or Account balance instead."
+    static let unclear = "Tandem couldn’t tell what you asked. Try “How much is left for groceries?”"
+
+    static func read(_ text: String) async throws -> ShapedQuestion {
+        #if canImport(FoundationModels)
+        if #available(iOS 26.0, *), SystemLanguageModel.default.availability == .available {
+            let records = await TandemAutomation.records()
+            let session = LanguageModelSession(
+                instructions: instructions(categories: records.categories.map(\.name), accounts: records.accounts.map(\.name))
+            )
+            guard let shaped = try? await session.respond(to: text, generating: BudgetQuestion.self).content else {
+                throw TandemIntentError(message: unclear)
+            }
+            return ShapedQuestion(ask: shaped.ask, category: shaped.category, account: shaped.account, month: shaped.month)
+        }
+        #endif
+        throw TandemIntentError(message: unavailable)
+    }
+
+    static func instructions(categories: [String], accounts: [String]) -> String {
+        """
+        Turn one question about a personal budget into fields. Never answer it and never invent numbers.
+        ask is one of: left (money left to spend), spent, budgeted, balance (the balance of an account), ready (money ready to assign), overspent (which categories are over budget), bills (bills due soon).
+        category is one of these names, or empty: \(categories.joined(separator: ", ")).
+        account is one of these names, or empty: \(accounts.joined(separator: ", ")).
+        month is "this", "last" or a month as YYYY-MM, or empty for this month.
+        """
+    }
+}
+
+#if canImport(FoundationModels)
+@available(iOS 26.0, *)
+@Generable
+struct BudgetQuestion {
+    @Guide(description: "One of: left, spent, budgeted, balance, ready, overspent, bills")
+    var ask: String
+
+    @Guide(description: "A category name from the list, or empty")
+    var category: String
+
+    @Guide(description: "An account name from the list, or empty")
+    var account: String
+
+    @Guide(description: "this, last, a month as YYYY-MM, or empty")
+    var month: String
+}
+#endif
 
 /// Reads an account's balance from this device's copy of the budget.
 struct AccountBalanceIntent: AppIntent {
@@ -589,6 +689,20 @@ enum TandemAutomation {
         try await withCheckedThrowingContinuation { continuation in
             IosAutomation.shared.leftToSpend(categoryId: categoryId, categoryName: categoryName, budget: budget) { left, failure in
                 TandemAutomation.resume(continuation, with: left, failure)
+            }
+        }
+    }
+
+    static func ask(_ question: ShapedQuestion, budget: String?) async throws -> String {
+        try await withCheckedThrowingContinuation { continuation in
+            IosAutomation.shared.ask(
+                ask: question.ask,
+                category: question.category,
+                account: question.account,
+                month: question.month,
+                budget: budget
+            ) { answer, failure in
+                TandemAutomation.resume(continuation, with: answer, failure)
             }
         }
     }

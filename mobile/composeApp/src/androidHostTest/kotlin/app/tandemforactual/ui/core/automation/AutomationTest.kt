@@ -428,6 +428,41 @@ class AutomationTest {
             }
         }
 
+    @Test
+    fun questionsAreAnsweredFromTheDevicesCopy() =
+        withBudget { database ->
+            suspend fun ask(question: AutomationQuestion) = answerAutomationQuestion(database, BUDGET, question, TODAY)
+
+            assertTrue(ask(AutomationQuestion("left", "Groceries")).startsWith("Groceries is "))
+            val spent = ask(AutomationQuestion("Spent", "Groceries"))
+            assertTrue(spent.startsWith("You spent ") && spent.endsWith("120.00 on Groceries this month."), spent)
+            assertTrue(ask(AutomationQuestion("spent")).endsWith("180.00 this month."))
+            assertTrue(ask(AutomationQuestion("budgeted", "Groceries")).endsWith("100.00 is budgeted for Groceries this month."))
+            assertTrue(ask(AutomationQuestion("budgeted")).endsWith("500.00 is budgeted this month."))
+            assertTrue(ask(AutomationQuestion("balance")).startsWith("Which account?"))
+            assertTrue(ask(AutomationQuestion("balance", account = "Checking")).startsWith("Checking owes "))
+            assertTrue(ask(AutomationQuestion("ready")).endsWith("75.25 is ready to assign this month."))
+            assertEquals("Groceries is over budget this month.", ask(AutomationQuestion("overspent")))
+            assertEquals("Nothing is due in the next week.", ask(AutomationQuestion("bills")))
+            assertEquals(UNKNOWN_QUESTION, ask(AutomationQuestion("weather")))
+            assertEquals(
+                "This device has no budget for October 2026 yet. Open Tandem to sync it.",
+                ask(AutomationQuestion("overspent", month = "last")),
+            )
+            assertEquals(AutomationErrorCode.NOT_ON_DEVICE, suspendCode { ask(AutomationQuestion("spent", month = "last")) })
+        }
+
+    @Test
+    fun questionMonthsStayWithinTheBudgetsHistory() {
+        assertEquals("2026-11", questionMonth(null, TODAY))
+        assertEquals("2026-11", questionMonth(" This ", TODAY))
+        assertEquals("2026-10", questionMonth("last", TODAY))
+        assertEquals("2025-12", questionMonth("last", "2026-01-05"))
+        assertEquals("2025-03", questionMonth("2025-03", TODAY))
+        assertEquals("2026-11", questionMonth("2027-01", TODAY))
+        assertEquals("2026-11", questionMonth("someday", TODAY))
+    }
+
     private fun withBudget(block: suspend (TandemDatabase) -> Unit) =
         withDatabase { database ->
             repository(database).applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, budgetRecords())
