@@ -1,0 +1,268 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.feature.settings
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.planning.CustomPaymentFormat
+import app.tandemforactual.ui.core.format.MarkedPart
+import app.tandemforactual.ui.core.format.PaymentPart
+import app.tandemforactual.ui.core.format.PaymentTextFormat
+import app.tandemforactual.ui.core.format.describeReadPayment
+import app.tandemforactual.ui.core.format.markWord
+import app.tandemforactual.ui.core.format.markedParts
+import app.tandemforactual.ui.core.format.messageWords
+import app.tandemforactual.ui.core.format.paymentFormatProblem
+import app.tandemforactual.ui.core.format.paymentPattern
+import app.tandemforactual.ui.core.format.readPaymentText
+import app.tandemforactual.ui.core.format.suggestedParts
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.templates.TextFieldCard
+import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.design.theme.TandemShapes
+import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemPalette
+import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Trash2
+import kotlinx.coroutines.launch
+
+/**
+ * Teaches Tandem a payment message by example: paste one, tap a label and then the words it covers, and Tandem writes
+ * the pattern. A pattern that didn't come from marked words opens in the pattern field instead.
+ */
+@Composable
+internal fun PaymentFormatSheet(
+    initial: CustomPaymentFormat,
+    existing: Boolean,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    onClose: () -> Unit,
+) {
+    val recovered = remember(initial.id) { markedParts(initial.pattern, initial.sample) }
+    var name by remember(initial.id) { mutableStateOf(initial.name) }
+    var sample by remember(initial.id) { mutableStateOf(initial.sample) }
+    var marks by remember(initial.id) { mutableStateOf(recovered) }
+    var selected by remember(initial.id) { mutableStateOf(PaymentPart.PAYEE) }
+    var writing by remember(initial.id) {
+        mutableStateOf(initial.pattern.isNotBlank() && paymentPattern(initial.sample, recovered) != initial.pattern)
+    }
+    var written by remember(initial.id) { mutableStateOf(initial.pattern) }
+    val pattern = if (writing) written else paymentPattern(sample, marks)
+    val problem = remember(pattern, sample, writing, marks) { formatProblem(pattern, sample, writing, marks) }
+    val reads =
+        remember(pattern, sample, problem) {
+            if (problem != null) return@remember null
+            val format = PaymentTextFormat(name, Regex(pattern, RegexOption.IGNORE_CASE), emptyList())
+            readPaymentText(sample, listOf(format))?.let { read -> describeReadPayment(read) { state.formatCurrency(it) } }
+        }
+    val scope = rememberCoroutineScope()
+    val budgetId = state.selectedBudgetId
+    TandemTaskSheet(visible = true, onDismissRequest = onClose, onDismissed = {}) {
+        SheetCard(
+            maxWidth = 560.dp,
+            header = { TandemModalHeader(title = "Payment message format", onClose = onClose) },
+            actions = {
+                FormatActions(existing, enabled = problem == null && !state.readOnlyMode, onDelete = {
+                    scope.launch { mobileSession.planning.deletePaymentFormat(budgetId, initial.id) }
+                    onClose()
+                }) {
+                    val saved = CustomPaymentFormat(initial.id, name.trim(), pattern, sample)
+                    scope.launch { if (mobileSession.planning.savePaymentFormat(budgetId, saved)) onClose() }
+                }
+            },
+        ) {
+            TextFieldCard("Name", name, { name = it }, TextFieldOptions(placeholder = "Bank texts"))
+            TextFieldCard(
+                "A message from your bank",
+                sample,
+                {
+                    sample = it
+                    marks = suggestedParts(it)
+                },
+                TextFieldOptions(placeholder = "Paste one payment message", singleLine = false),
+            )
+            if (!writing && sample.isNotBlank()) {
+                MessageMarker(sample, marks, selected, onSelect = { selected = it }) { marks = it }
+            }
+            InlineMessage(
+                problem ?: "Reads: ${reads.orEmpty()}",
+                if (problem == null) InlineMessageKind.SUCCESS else InlineMessageKind.INFO,
+            )
+            ToggleRow("Write the pattern yourself", "A regular expression with named groups such as (?<amount>…)", writing) { on ->
+                if (on) written = pattern else marks = markedParts(written, sample).ifEmpty { suggestedParts(sample) }
+                writing = on
+            }
+            if (writing) PatternField(written) { written = it }
+        }
+    }
+}
+
+private fun formatProblem(
+    pattern: String,
+    sample: String,
+    writing: Boolean,
+    marks: List<MarkedPart>,
+): String? =
+    when {
+        sample.isBlank() -> "Paste a message from your bank to start."
+        !writing && marks.none { it.part == PaymentPart.AMOUNT } -> "Tap Amount, then the amount in the message."
+        else -> paymentFormatProblem(pattern, sample)
+    }
+
+/** The labels to pick from, then the message's words to tap; each marked word takes its label's colour. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun MessageMarker(
+    sample: String,
+    marks: List<MarkedPart>,
+    selected: PaymentPart,
+    onSelect: (PaymentPart) -> Unit,
+    onMark: (List<MarkedPart>) -> Unit,
+) {
+    val palette = tandemPalette
+    val words = remember(sample) { messageWords(sample) }
+    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Text("Tap a label, then the words it covers", color = palette.muted, fontSize = TandemTypography.label)
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        ) {
+            PaymentPart.entries.forEach { part ->
+                val marked = marks.firstOrNull { it.part == part }?.let { sample.substring(it.start, it.end) }
+                MarkChip(if (marked == null) part.label else "${part.label}: $marked", partColor(part), part == selected) { onSelect(part) }
+            }
+        }
+        FlowRow(
+            Modifier
+                .border(1.dp, palette.border, RoundedCornerShape(TandemShapes.control))
+                .padding(TandemSpacing.medium),
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+        ) {
+            words.forEach { word ->
+                val part = marks.firstOrNull { word.start >= it.start && word.end <= it.end }?.part
+                WordChip(sample.substring(word.start, word.end), part?.let { partColor(it) }) {
+                    onMark(markWord(marks, words, selected, word))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun partColor(part: PaymentPart): Color = tandemPalette.categories.let { it[part.ordinal % it.size] }
+
+@Composable
+private fun MarkChip(
+    text: String,
+    color: Color,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(TandemShapes.pill)
+    Text(
+        text,
+        Modifier
+            .background(if (selected) color.copy(alpha = 0.22f) else Color.Transparent, shape)
+            .border(1.dp, color.copy(alpha = if (selected) 0.9f else 0.4f), shape)
+            .clickable(role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.extraSmall),
+        color = tandemPalette.text,
+        fontSize = TandemTypography.label,
+        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+    )
+}
+
+@Composable
+private fun WordChip(
+    text: String,
+    color: Color?,
+    onClick: () -> Unit,
+) {
+    val shape = RoundedCornerShape(TandemShapes.small)
+    Text(
+        text,
+        Modifier
+            .background(color?.copy(alpha = 0.24f) ?: Color.Transparent, shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = TandemSpacing.extraSmall, vertical = TandemSpacing.extraSmall),
+        color = tandemPalette.text,
+        fontSize = TandemTypography.body,
+        fontWeight = if (color != null) FontWeight.SemiBold else FontWeight.Normal,
+    )
+}
+
+@Composable
+private fun PatternField(
+    value: String,
+    onChange: (String) -> Unit,
+) {
+    TextFieldCard(
+        "Pattern",
+        value,
+        onChange,
+        TextFieldOptions(
+            singleLine = false,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
+        ),
+    )
+}
+
+@Composable
+private fun FormatActions(
+    existing: Boolean,
+    enabled: Boolean,
+    onDelete: () -> Unit,
+    onSave: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        if (existing) {
+            TandemActionButton("Delete", TandemActionButtonTone.DESTRUCTIVE, Modifier.weight(1f), icon = Lucide.Trash2, onClick = onDelete)
+        }
+        TandemActionButton(
+            "Save",
+            TandemActionButtonTone.PRIMARY,
+            Modifier.weight(1f),
+            icon = Lucide.Check,
+            enabled = enabled,
+            onClick = onSave,
+        )
+    }
+}
