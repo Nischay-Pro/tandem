@@ -57,7 +57,7 @@ android {
     getByName("release") {
       isMinifyEnabled = true
       isShrinkResources = true
-      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       if (signingChannel != null) {
         signingConfig = signingConfigs.getByName(signingChannel)
       }
@@ -127,6 +127,10 @@ dependencies {
   androidTestImplementation(libs.androidxTestRunner)
   androidTestImplementation(libs.androidxTestExtJunit)
   add("baselineProfile", project(":baselineprofile"))
+}
+
+configurations.configureEach {
+  exclude(group = "com.google.android.play", module = "ai-delivery")
 }
 
 val robolectricSdk by configurations.creating { isTransitive = false }
