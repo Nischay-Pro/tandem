@@ -1,0 +1,38 @@
+Tandem is a fast, offline-first mobile app for your own Actual Budget server. It keeps a full copy of your budget on your phone, runs every calculation on the device, and syncs straight to your server whenever you're online. Actual stays the source of truth, and there's no account with us and no cloud in between.
+
+Budget the way you already do
+• Envelope and tracking budgets, goal templates, splits and transfers
+• Schedules, rules, payees and one-tap transaction templates
+• A monthly Budget Checkup that points out what needs attention
+• Custom reports, spending trends, cash flow and net worth
+
+Plan ahead
+• Bill calendar and upcoming bills on your home screen
+• Subscription tracking that tells you when a price goes up
+• Debt payoff, savings goals, retirement and what-if planning
+• Shared bills and reimbursements for households
+
+Add transactions your way
+• Bank sync through your Actual server: SimpleFIN, GoCardless, Enable Banking, Pluggy.ai and Akahu
+• On-device CSV, OFX, QFX and QIF imports
+• Receipt scanning that reads the receipt on your phone
+• Turn bank notifications and payment messages into transactions
+• Tasker plugin, app shortcuts and Google Assistant actions
+
+Widgets and watches
+• Home screen widgets for your budget, accounts, categories and bills
+• Quick Settings tile and Samsung cover screen widgets
+• A Wear OS app with tiles and complications
+
+Private by design
+• End-to-end encrypted budgets with biometric unlock
+• Hide amounts with a tap, a shake or a two-finger double tap
+• Automatic encrypted backups to your device or a WebDAV server
+• No ads, no tracking and no analytics
+
+Made for every screen
+Phones, tablets and foldables, with two-pane layouts, hinge awareness and full keyboard shortcuts.
+
+You'll need your own Actual Budget server (actualbudget.org), or you can try Tandem first with the built-in sample budget.
+
+Tandem is free and open source under the AGPL-3.0. It's an independent project and isn't affiliated with Actual Budget.

@@ -1,0 +1,1 @@
+Offline-first mobile app for your Actual Budget server, with widgets and watches
