@@ -1,7 +1,7 @@
 # Privacy policy
 
 For anyone using the Tandem for Actual app on Android, Wear OS, iOS or Apple
-Watch. Effective 28 November 2026.
+Watch. Effective 1 December 2026.
 
 Tandem is a client for your own [Actual Budget](https://actualbudget.org)
 server. The developer runs no server for the app, keeps no account for you,
@@ -62,6 +62,13 @@ under **Settings → Server and device**.
 
 Tandem doesn't ask for location, contacts, SMS, call logs or files outside those
 you pick.
+
+## This website
+
+This documentation site, tandem.nischay.pro, uses Cloudflare Web Analytics to
+count visits. It sets no cookies, doesn't track you across sites and records
+only totals such as page views, referrers, countries and browsers. The app
+never uses it.
 
 ## Deleting your data
 
