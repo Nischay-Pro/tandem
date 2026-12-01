@@ -89,6 +89,12 @@ description is edited. The description check fails when:
 - it contains attribution, such as a "Generated with" footer, a
   `Co-Authored-By` trailer or an assistant's name.
 
+Dependabot can't write these sections, so the `Dependabot PR description`
+workflow replaces its description with a Summary (the "Bumps …" line) and a
+Testing section whenever Dependabot opens or rewrites a pull request. The
+description check reads the live description for Dependabot pull requests, so
+it sees that change.
+
 Run it on a saved description with `python3 scripts/check-pr-body.py body.md`,
 or on an existing PR:
 
