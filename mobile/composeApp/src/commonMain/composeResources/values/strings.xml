@@ -248,6 +248,14 @@
     <string name="setup_access_your_actual_budget_anywhere">Connect to Actual. Keep your finances organized, wherever you are.</string>
     <string name="setup_actual_password">Actual password</string>
     <string name="setup_add_your_actual_budget_server">Add your Actual Budget server address to continue.</string>
+    <string name="setup_alerts_bills">Upcoming bills</string>
+    <string name="setup_alerts_bills_detail">Before a scheduled bill is due</string>
+    <string name="setup_alerts_detail">Each one stays off until you turn it on. Tandem asks for permission the first time.</string>
+    <string name="setup_alerts_overspending">Overspending</string>
+    <string name="setup_alerts_overspending_detail">When a category goes over budget this month</string>
+    <string name="setup_alerts_title">Notifications</string>
+    <string name="setup_alerts_uncategorized">New transactions to categorize</string>
+    <string name="setup_alerts_uncategorized_detail">When new transactions come in without a category</string>
     <string name="setup_ask_the_budget_owner_to">Ask the budget owner to grant access.</string>
     <string name="setup_available_budgets">AVAILABLE BUDGETS</string>
     <string name="setup_available_on_this_server">Available on this server</string>

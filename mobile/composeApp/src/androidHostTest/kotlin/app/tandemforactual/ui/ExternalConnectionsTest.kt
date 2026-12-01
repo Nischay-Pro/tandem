@@ -68,7 +68,7 @@ class ExternalConnectionsTest {
         val mobileSession = session()
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                FirstSyncScreen(state, mobileSession, navigation, onRetrySync = {})
+                FirstSyncScreen(state, mobileSession, navigation, onRetrySync = {}, notifications = null)
             }
         }
 
@@ -117,7 +117,7 @@ class ExternalConnectionsTest {
         val mobileSession = session()
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                FirstSyncScreen(state, mobileSession, navigation, onRetrySync = {})
+                FirstSyncScreen(state, mobileSession, navigation, onRetrySync = {}, notifications = null)
             }
         }
 
