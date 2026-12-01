@@ -26,12 +26,7 @@ android {
     applicationId = "app.tandemforactual.android"
     minSdk = 30
     targetSdk = 37
-    versionCode =
-      providers
-        .gradleProperty("tandemWearVersionCode")
-        .orElse(providers.gradleProperty("tandemVersionCode"))
-        .orNull
-        ?.toIntOrNull() ?: 1
+    versionCode = providers.gradleProperty("tandemVersionCode").orNull?.toIntOrNull() ?: 1
     versionName = providers.gradleProperty("tandemVersionName").orNull ?: "0.1.0"
   }
 
