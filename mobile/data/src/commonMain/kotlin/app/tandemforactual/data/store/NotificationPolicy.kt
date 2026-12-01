@@ -21,6 +21,7 @@ enum class AlertKind(
     CARD_DUE("cardDueAlerts"),
     LARGE_TRANSACTION("largeTransactionAlerts"),
     UNCATEGORIZED("uncategorizedAlerts"),
+    PRICE_RISE("priceRiseAlerts"),
 }
 
 /** A daily window, in minutes after midnight, when notifications stay silent. It may wrap past midnight. */
@@ -115,6 +116,7 @@ private fun privateAlertMessage(kind: AlertKind): String =
         AlertKind.CARD_DUE -> "A card payment is due soon."
         AlertKind.LARGE_TRANSACTION, AlertKind.UNCATEGORIZED -> "New transaction to review."
         AlertKind.BANK_SYNC_FAILURE -> "A bank connection needs attention."
+        AlertKind.PRICE_RISE -> "A subscription costs more now."
         else -> "Open Tandem to see what changed."
     }
 

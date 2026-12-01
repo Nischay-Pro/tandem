@@ -104,7 +104,12 @@ internal object BudgetSystemNotifications {
         context: Context,
         alert: LocalAlert,
     ) {
-        val link = if (alert.kind == AlertKind.UNCATEGORIZED) QuickAction.REVIEW_TRANSACTIONS.link else null
+        val link =
+            when (alert.kind) {
+                AlertKind.UNCATEGORIZED -> QuickAction.REVIEW_TRANSACTIONS.link
+                AlertKind.PRICE_RISE -> QuickAction.SUBSCRIPTIONS.link
+                else -> null
+            }
         show(context, LOCAL_ALERT_BASE_ID + alert.kind.ordinal, alert.title, alert.message, link)
     }
 

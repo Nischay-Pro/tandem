@@ -18,6 +18,7 @@ import app.tandemforactual.data.store.forBudget
 import app.tandemforactual.data.store.largeTransactionAlert
 import app.tandemforactual.data.store.overspendingAlert
 import app.tandemforactual.data.store.overspendingForBudget
+import app.tandemforactual.data.store.priceRiseAlert
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.uncategorizedAlert
@@ -219,6 +220,9 @@ private suspend fun postSyncAlerts(
     }
     if (policy.allows(AlertKind.LARGE_TRANSACTION, minute)) {
         largeTransactionAlert(repository, store, budgetId, today, policy, format)?.let(post)
+    }
+    if (policy.allows(AlertKind.PRICE_RISE, minute)) {
+        priceRiseAlert(repository, store, budgetId, today, policy, format)?.let(post)
     }
     uncategorizedAlert(repository, store, budgetId, today, policy, minute, format)?.let(post)
     return if (policy.quietHours?.contains(minute) == true) {
