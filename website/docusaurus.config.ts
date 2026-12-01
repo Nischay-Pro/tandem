@@ -19,6 +19,14 @@ const config: Config = {
   onBrokenLinks: "warn",
   staticDirectories: ["static", "../docs/images"],
 
+  scripts: [
+    {
+      src: "https://static.cloudflareinsights.com/beacon.min.js",
+      type: "module",
+      "data-cf-beacon": '{"token": "beecdc2cb93f47a082bdc5b268639ef3"}',
+    },
+  ],
+
   i18n: {
     defaultLocale: "en",
     locales: ["en"],
