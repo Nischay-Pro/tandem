@@ -130,7 +130,9 @@ dependencies {
 }
 
 configurations.configureEach {
-  exclude(group = "com.google.android.play", module = "ai-delivery")
+  listOf("ai-delivery", "asset-delivery", "core-common").forEach {
+    exclude(group = "com.google.android.play", module = it)
+  }
 }
 
 val robolectricSdk by configurations.creating { isTransitive = false }
