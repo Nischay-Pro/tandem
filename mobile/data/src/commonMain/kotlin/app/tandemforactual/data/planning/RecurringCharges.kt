@@ -2,6 +2,7 @@ package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.database.SearchableBudgetTransaction
+import kotlin.math.abs
 
 /** How often a recurring charge comes, with the gap between charges it allows and how many fit in a year. */
 enum class Cadence(
@@ -23,8 +24,8 @@ data class RecurringCharge(
     val lastDate: String,
     val nextDate: String,
     val charges: Int,
-    /** The latest charge is more than the one before it. */
-    val priceRose: Boolean,
+    /** The price went up within the last two charges, or null. */
+    val priceRise: PriceRise?,
     /** No charge has come for well over one cycle, so it may have been cancelled. */
     val stopped: Boolean,
 ) {
@@ -32,10 +33,25 @@ data class RecurringCharge(
     val monthlyMinor: Long get() = amountMinor * cadence.perYear / 12
 }
 
+/** A recurring charge that now costs [toMinor] where it cost [fromMinor], from the charge on [date]. */
+data class PriceRise(
+    val fromMinor: Long,
+    val toMinor: Long,
+    val date: String,
+) {
+    val percent: Long get() = (toMinor - fromMinor) * 100 / fromMinor
+}
+
 /** Finds subscriptions and other recurring charges in a budget's spending. */
 object RecurringCharges {
     private const val MIN_CHARGES = 3
-    private const val AMOUNT_SPREAD_PERCENT = 25
+
+    /** A charge may fall to this share of the one before it, or rise to twice it, and still be the same subscription. */
+    private const val MIN_STEP_PERCENT = 75
+    private const val MAX_STEP_PERCENT = 200
+
+    /** Smaller changes are exchange rates or rounding, not a new price. */
+    private const val PRICE_CHANGE_PERCENT = 2
 
     fun find(
         records: List<SearchableBudgetTransaction>,
@@ -59,8 +75,7 @@ object RecurringCharges {
         val cadence = Cadence.entries.firstOrNull { typical in it.days } ?: return null
         if (gaps.count { it in cadence.days } * 3 < gaps.size * 2) return null
         val amounts = charges.map { -(it.amountMinor ?: 0) }
-        val middle = amounts.sorted()[amounts.size / 2]
-        if (amounts.any { kotlin.math.abs(it - middle) * 100 > middle * AMOUNT_SPREAD_PERCENT }) return null
+        if (amounts.zipWithNext().any { (a, b) -> b * 100 < a * MIN_STEP_PERCENT || b * 100 > a * MAX_STEP_PERCENT }) return null
         val last = days.last()
         val next =
             when (cadence) {
@@ -76,9 +91,20 @@ object RecurringCharges {
             lastDate = last.toString(),
             nextDate = next,
             charges = charges.size,
-            priceRose = amounts.last() > amounts[amounts.size - 2],
+            priceRise = priceRise(amounts, days),
             stopped = Day.parse(today).epoch - last.epoch > typical * 3 / 2,
         )
+    }
+
+    /** The latest price change, when it was a rise and came with one of the last two charges. */
+    private fun priceRise(
+        amounts: List<Long>,
+        days: List<Day>,
+    ): PriceRise? {
+        val change =
+            amounts.indices.drop(1).lastOrNull { abs(amounts[it] - amounts[it - 1]) * 100 >= amounts[it - 1] * PRICE_CHANGE_PERCENT }
+        if (change == null || change < amounts.size - 2 || amounts[change] < amounts[change - 1]) return null
+        return PriceRise(amounts[change - 1], amounts[change], days[change].toString())
     }
 
     /** The same day of the month [months] later, or that month's last day when it's shorter. */
