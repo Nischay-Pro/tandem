@@ -23,7 +23,7 @@ class DemoBudgetBuilderTest {
         val files = TempBudgetFiles()
         val snapshot =
             DemoBudgetBuilder(files, { 1_800_000_000_000L }, { UUID.randomUUID().toString() })
-                .build("demo:$variant", variant, emptyBudget, demoJson, today)
+                .build("demo-$variant", variant, emptyBudget, demoJson, today)
         return snapshot to files
     }
 
@@ -41,7 +41,7 @@ class DemoBudgetBuilderTest {
     @Test
     fun theEnvelopeSampleIsBuiltWithoutAServerAndEndsToday() {
         val (snapshot, files) = build("envelope", "2027-02-10")
-        assertEquals("demo:envelope", snapshot.budgetId)
+        assertEquals("demo-envelope", snapshot.budgetId)
         assertTrue(
             files.directory
                 .listFiles()
@@ -71,7 +71,7 @@ class DemoBudgetBuilderTest {
     @Test
     fun theTrackingSampleIsATrackingBudget() {
         val (snapshot, _) = build("tracking", "2026-11-20")
-        assertEquals("demo:tracking", snapshot.budgetId)
+        assertEquals("demo-tracking", snapshot.budgetId)
         assertEquals("tracking", snapshot.displaySettings?.budgetType)
         assertTrue(
             snapshot.records

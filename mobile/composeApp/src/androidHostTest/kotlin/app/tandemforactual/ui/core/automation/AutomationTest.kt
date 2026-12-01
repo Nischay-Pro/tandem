@@ -43,7 +43,7 @@ class AutomationTest {
         val both = writes + (AutomationAccess.READS to "true")
         assertFalse(automationTarget(both, AutomationKind.READ).encrypted)
         assertEquals(AutomationErrorCode.NO_BUDGET, code { automationTarget(both - "selectedBudgetId", AutomationKind.READ) })
-        val sample = both + ("selectedBudgetId" to "demo:envelope")
+        val sample = both + ("selectedBudgetId" to "demo-envelope")
         assertEquals(AutomationErrorCode.NO_BUDGET, code { automationTarget(sample, AutomationKind.READ) })
         assertNull(automationNamesTarget(sample))
         val locked = both + ("readOnlyMode" to "true")
