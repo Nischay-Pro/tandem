@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.app
 
+import app.tandemforactual.ui.core.platform.APP_LINK_PREFIX
 import app.tandemforactual.ui.core.platform.PickedStatementFile
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -18,7 +19,7 @@ enum class QuickAction(
     SUBSCRIPTIONS("subscriptions"),
     ;
 
-    val link: String get() = "$QUICK_ACTION_SCHEME://$QUICK_ACTION_HOST/$slug"
+    val link: String get() = "$APP_LINK_PREFIX$slug"
 
     companion object {
         fun fromSlug(slug: String?): QuickAction? {
@@ -33,11 +34,10 @@ enum class QuickAction(
 
         /** Reads links shaped like `app.tandemforactual://open/scan-receipt`. */
         fun fromLink(link: String?): QuickAction? {
-            val prefix = "$QUICK_ACTION_SCHEME://$QUICK_ACTION_HOST/"
-            if (link == null || !link.startsWith(prefix, ignoreCase = true)) return null
+            if (link == null || !link.startsWith(APP_LINK_PREFIX, ignoreCase = true)) return null
             val slug =
                 link
-                    .substring(prefix.length)
+                    .substring(APP_LINK_PREFIX.length)
                     .substringBefore('?')
                     .substringBefore('#')
                     .trimEnd('/')
@@ -45,9 +45,6 @@ enum class QuickAction(
         }
     }
 }
-
-private const val QUICK_ACTION_SCHEME = "app.tandemforactual"
-private const val QUICK_ACTION_HOST = "open"
 
 private val FEATURE_ALIASES =
     mapOf(

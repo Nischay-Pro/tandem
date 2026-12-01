@@ -136,33 +136,7 @@ private fun MoneyAlertsSection(
     askOnEnable: (Boolean) -> Unit,
 ) {
     SectionCard("Money") {
-        ToggleRow(
-            "Upcoming bills",
-            "From your schedules, ${billLeadLabel(state.billLeadDays)}",
-            state.upcomingBillAlerts,
-        ) {
-            state.upcomingBillAlerts = it
-            askOnEnable(it)
-        }
-        RevealedOption(state.upcomingBillAlerts) {
-            FilterPills(listOf(1, 3, 7).map { it to billLeadLabel(it) }, state.billLeadDays, { state.billLeadDays = it })
-        }
-        RevealedOption(state.upcomingBillAlerts && timeSensitiveAlertsSupported) {
-            ToggleRow(
-                "Break through Focus",
-                "Bills due today arrive as time-sensitive notifications",
-                state.timeSensitiveBillAlerts,
-            ) { state.timeSensitiveBillAlerts = it }
-        }
-        DividerLine()
-        ToggleRow(
-            "Card payments due",
-            "Credit cards with a due day and a balance owed, ${billLeadLabel(state.billLeadDays)}",
-            state.cardDueAlerts,
-        ) {
-            state.cardDueAlerts = it
-            askOnEnable(it)
-        }
+        BillAlertOptions(state, askOnEnable)
         DividerLine()
         ToggleRow("Overspending alerts", "When a category goes over budget this month", state.overspendingAlerts) {
             state.overspendingAlerts = it
@@ -213,6 +187,41 @@ private fun MoneyAlertsSection(
                 state.encryptedAlertDetails,
             ) { state.encryptedAlertDetails = it }
         }
+    }
+}
+
+/** Bill and card-payment reminders, with how early they arrive. */
+@Composable
+private fun BillAlertOptions(
+    state: AppState,
+    askOnEnable: (Boolean) -> Unit,
+) {
+    ToggleRow(
+        "Upcoming bills",
+        "From your schedules, ${billLeadLabel(state.billLeadDays)}",
+        state.upcomingBillAlerts,
+    ) {
+        state.upcomingBillAlerts = it
+        askOnEnable(it)
+    }
+    RevealedOption(state.upcomingBillAlerts) {
+        FilterPills(listOf(1, 3, 7).map { it to billLeadLabel(it) }, state.billLeadDays, { state.billLeadDays = it })
+    }
+    RevealedOption(state.upcomingBillAlerts && timeSensitiveAlertsSupported) {
+        ToggleRow(
+            "Break through Focus",
+            "Bills due today arrive as time-sensitive notifications",
+            state.timeSensitiveBillAlerts,
+        ) { state.timeSensitiveBillAlerts = it }
+    }
+    DividerLine()
+    ToggleRow(
+        "Card payments due",
+        "Credit cards with a due day and a balance owed, ${billLeadLabel(state.billLeadDays)}",
+        state.cardDueAlerts,
+    ) {
+        state.cardDueAlerts = it
+        askOnEnable(it)
     }
 }
 
