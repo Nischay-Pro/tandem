@@ -164,12 +164,19 @@ class ExternalConnectionsTest {
     fun turningBankLogosOffDeletesTheDownloadedLogos() {
         val store = FileBankIconStore(Files.createTempDirectory("bank-icons").toString())
         val icons = BankIcons(store, BankIconFetcher.connect()) { 0L }
-        runBlocking { store.saveIcon("bank.com", BankIcon(byteArrayOf(1), BankIconFormat.PNG)) }
-        val enabled = mutableStateOf(true)
+        runBlocking { store.saveIcon("bank.com", BankIcon(byteArrayOf(1), BankIconFormat.PNG), 0) }
+        val enabled = mutableStateOf(false)
+        val loaded = mutableStateOf(false)
         composeTestRule.setContent {
-            CompositionLocalProvider(LocalBankIcons provides icons) { ForgetBankIconsWhenOff(enabled.value) }
+            CompositionLocalProvider(LocalBankIcons provides icons) { ForgetBankIconsWhenOff(enabled.value, loaded.value) }
         }
 
+        composeTestRule.waitForIdle()
+        assertNotNull(runBlocking { icons.cached("bank.com") }, "kept while saved settings are still loading")
+        composeTestRule.runOnIdle {
+            enabled.value = true
+            loaded.value = true
+        }
         composeTestRule.waitForIdle()
         assertNotNull(runBlocking { icons.cached("bank.com") })
         composeTestRule.runOnIdle { enabled.value = false }

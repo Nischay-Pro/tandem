@@ -38,7 +38,7 @@ internal fun ShellOverlays(
     val ctx = chrome.ctx
     val state = ctx.state
     val shell = ctx.shell
-    ForgetBankIconsWhenOff(state.bankIconsEnabled)
+    ForgetBankIconsWhenOff(state.bankIconsEnabled, state.settingsStorageReady)
     FetchExchangeRatesWhenOn(state, ctx.mobileSession)
     PublishWatchSummary(ctx, isAppInForeground)
     UndoNotice(ctx)

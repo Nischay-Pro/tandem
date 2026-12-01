@@ -20,24 +20,22 @@ class FileBankIconStore(
                 ?.let { BankIcon(SystemFileSystem.source(it).buffered().use { source -> source.readByteArray() }, format) }
         }
 
+    override suspend fun savedAt(host: String): Long? = readTime(file(host, SAVED))
+
     override suspend fun saveIcon(
         host: String,
         icon: BankIcon,
+        at: Long,
     ) {
+        BankIconFormat.entries
+            .filter { it != icon.format }
+            .forEach { SystemFileSystem.delete(file(host, it.name.lowercase()), mustExist = false) }
         write(file(host, icon.format.name.lowercase())) { write(icon.bytes) }
+        write(file(host, SAVED)) { writeString(at.toString()) }
         SystemFileSystem.delete(file(host, MISSING), mustExist = false)
     }
 
-    override suspend fun missingSince(host: String): Long? =
-        file(host, MISSING)
-            .takeIf { SystemFileSystem.exists(it) }
-            ?.let {
-                SystemFileSystem
-                    .source(it)
-                    .buffered()
-                    .use { source -> source.readString() }
-                    .toLongOrNull()
-            }
+    override suspend fun missingSince(host: String): Long? = readTime(file(host, MISSING))
 
     override suspend fun saveMissing(
         host: String,
@@ -48,6 +46,17 @@ class FileBankIconStore(
         if (!SystemFileSystem.exists(root)) return
         SystemFileSystem.list(root).forEach { SystemFileSystem.delete(it, mustExist = false) }
     }
+
+    private fun readTime(path: Path): Long? =
+        path
+            .takeIf { SystemFileSystem.exists(it) }
+            ?.let {
+                SystemFileSystem
+                    .source(it)
+                    .buffered()
+                    .use { source -> source.readString() }
+                    .toLongOrNull()
+            }
 
     private fun file(
         host: String,
@@ -66,5 +75,6 @@ class FileBankIconStore(
 
     private companion object {
         const val MISSING = "missing"
+        const val SAVED = "saved"
     }
 }

@@ -29,8 +29,9 @@ fun bankIcons(
 ): BankIcons = BankIcons(FileBankIconStore(directory), BankIconFetcher.connect(BankIconFormat.entries.toSet() - BankIconFormat.SVG), now)
 
 /**
- * The icon for a linked bank's domain while [download] is on: the cached copy straight away, and a download in the
- * background when there isn't one yet. Null when there is no icon, so callers fall back to the icon pack.
+ * The icon for a linked bank's domain while [download] is on: the saved copy straight away, then a quiet check that
+ * downloads it when it's missing or a week old, swapping the picture only when the icon changed. Null when there is no
+ * icon, so callers fall back to the icon pack.
  */
 @Composable
 internal fun rememberBankIcon(
@@ -43,20 +44,28 @@ internal fun rememberBankIcon(
             value = null
             return@produceState
         }
-        value = withContext(Dispatchers.Default) { runCatching { icons.cached(bankId)?.painter() }.getOrNull() }
-        if (value == null) {
-            value = withContext(Dispatchers.Default) { runCatching { icons.icon(bankId)?.painter() }.getOrNull() }
+        val saved = withContext(Dispatchers.Default) { runCatching { icons.cached(bankId) }.getOrNull() }
+        value = withContext(Dispatchers.Default) { runCatching { saved?.painter() }.getOrNull() }
+        val latest = withContext(Dispatchers.Default) { runCatching { icons.icon(bankId) }.getOrNull() }
+        if (latest != null && !latest.bytes.contentEquals(saved?.bytes)) {
+            withContext(Dispatchers.Default) { runCatching { latest.painter() }.getOrNull() }?.let { value = it }
         }
     }
     return painter
 }
 
-/** Deletes the downloaded bank icons whenever downloading them is off. */
+/**
+ * Deletes the downloaded bank icons whenever downloading them is off. It waits for the saved settings, because until
+ * they load [enabled] is only the default, and clearing then would throw away the icons on every launch.
+ */
 @Composable
-internal fun ForgetBankIconsWhenOff(enabled: Boolean) {
+internal fun ForgetBankIconsWhenOff(
+    enabled: Boolean,
+    settingsLoaded: Boolean,
+) {
     val icons = LocalBankIcons.current
-    LaunchedEffect(icons, enabled) {
-        if (!enabled) withContext(Dispatchers.Default) { runCatching { icons?.clear() } }
+    LaunchedEffect(icons, enabled, settingsLoaded) {
+        if (settingsLoaded && !enabled) withContext(Dispatchers.Default) { runCatching { icons?.clear() } }
     }
 }
 
