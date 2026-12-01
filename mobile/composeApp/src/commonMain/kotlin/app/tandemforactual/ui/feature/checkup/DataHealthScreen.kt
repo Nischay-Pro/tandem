@@ -65,6 +65,7 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
 import app.tandemforactual.ui.design.theme.TandemLayout
+import app.tandemforactual.ui.design.theme.TandemLogoLoader
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -80,7 +81,6 @@ import com.composables.icons.lucide.CircleDashed
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Scale
-import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.UserX
@@ -180,7 +180,15 @@ internal fun DataHealthScreen(
         }
         if (ruleFindings.isNotEmpty()) {
             item(key = "rules") {
-                Box(tandemListItemModifier(tandemReduceMotion)) { RuleFindingsSection(ruleFindings, ruleTexts) { openFinding = it } }
+                val open = RULES_KEY in expanded
+                Box(tandemListItemModifier(tandemReduceMotion)) {
+                    RuleFindingsSection(
+                        ruleFindings,
+                        ruleTexts,
+                        open = open,
+                        onToggle = { expanded = if (open) expanded - RULES_KEY else expanded + RULES_KEY },
+                    ) { openFinding = it }
+                }
             }
         }
     }
@@ -220,21 +228,7 @@ internal fun DataHealthCheckingState() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
-        Box(
-            Modifier
-                .size(72.dp)
-                .tandemBreathing(
-                    active = true,
-                    minScale = 0.92f,
-                    minAlpha = 0.65f,
-                    durationMillis = 1_200,
-                    label = "checkup-loading-breath",
-                ).clip(CircleShape)
-                .background(palette.accent.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Lucide.ShieldCheck, contentDescription = null, modifier = Modifier.size(32.dp), tint = palette.accent)
-        }
+        TandemLogoLoader(Modifier.size(72.dp), contentDescription = "Checking your budget")
         Text("Checking your budget…", color = palette.muted, fontSize = TandemTypography.compactBody)
     }
 }
@@ -469,36 +463,11 @@ internal fun HealthIssueCard(
     onAct: (HealthRow) -> Unit,
     onOpen: (TransactionItem) -> Unit,
 ) {
-    val palette = tandemPalette
-    val chevronRotation by animateFloatAsState(
-        targetValue = if (open) 180f else 0f,
-        animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTROL_MILLIS),
-        label = "checkup-chevron-${issue.kind.name}",
-    )
     SectionCard(
         issue.kind.title(issue.rows.size),
         issue.kind.detail(),
         onClick = onToggle,
-        actionContent = {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
-            ) {
-                Text(
-                    if (open) "Hide" else "Show",
-                    color = palette.accent,
-                    fontSize = TandemTypography.label,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
-                )
-                Icon(
-                    Lucide.ChevronDown,
-                    contentDescription = null,
-                    modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = chevronRotation },
-                    tint = palette.accent,
-                )
-            }
-        },
+        actionContent = { CheckupRevealToggle(open, issue.kind.name) },
     ) {
         AnimatedReveal(visible = open) {
             Column {
@@ -528,6 +497,39 @@ internal fun HealthIssueCard(
 }
 
 private const val PAGE = 25
+private const val RULES_KEY = "RULES"
+
+/** The Show or Hide label and turning chevron on a Budget Checkup card that opens to list its rows. */
+@Composable
+internal fun CheckupRevealToggle(
+    open: Boolean,
+    key: String,
+) {
+    val palette = tandemPalette
+    val chevronRotation by animateFloatAsState(
+        targetValue = if (open) 180f else 0f,
+        animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTROL_MILLIS),
+        label = "checkup-chevron-$key",
+    )
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+    ) {
+        Text(
+            if (open) "Hide" else "Show",
+            color = palette.accent,
+            fontSize = TandemTypography.label,
+            fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+        )
+        Icon(
+            Lucide.ChevronDown,
+            contentDescription = null,
+            modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = chevronRotation },
+            tint = palette.accent,
+        )
+    }
+}
 
 @Composable
 private fun HealthRowItem(
