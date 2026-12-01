@@ -6,6 +6,7 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.http.HttpStatusCode
 import java.io.IOException
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
@@ -14,15 +15,20 @@ import kotlinx.coroutines.runBlocking
 class BankIconsTest {
     private class MemoryStore : BankIconStore {
         val icons = mutableMapOf<String, BankIcon>()
+        val saved = mutableMapOf<String, Long>()
         val missing = mutableMapOf<String, Long>()
 
         override suspend fun icon(host: String) = icons[host]
 
+        override suspend fun savedAt(host: String) = saved[host]
+
         override suspend fun saveIcon(
             host: String,
             icon: BankIcon,
+            at: Long,
         ) {
             icons[host] = icon
+            saved[host] = at
         }
 
         override suspend fun missingSince(host: String) = missing[host]
@@ -36,6 +42,7 @@ class BankIconsTest {
 
         override suspend fun clear() {
             icons.clear()
+            saved.clear()
             missing.clear()
         }
     }
@@ -43,6 +50,7 @@ class BankIconsTest {
     private var requests = 0
     private var offline = false
     private var hasIcon = true
+    private var logo = byteArrayOf(0, 0, 1, 0)
     private var clock = 1_000_000_000L
     private val store = MemoryStore()
     private val icons =
@@ -54,7 +62,7 @@ class BankIconsTest {
                         requests++
                         if (offline) throw IOException("offline")
                         if (hasIcon && request.url.encodedPath == "/favicon.ico") {
-                            respond(byteArrayOf(0, 0, 1, 0))
+                            respond(logo)
                         } else {
                             respond("", HttpStatusCode.NotFound)
                         }
@@ -102,6 +110,48 @@ class BankIconsTest {
             offline = false
             clock += 1
             assertNotNull(icons.icon("bank.com"))
+        }
+
+    @Test
+    fun refreshesAWeekOldIconAndServesTheSavedOneUntilThen(): Unit =
+        runBlocking {
+            assertContentEquals(logo, icons.icon("bank.com")!!.bytes)
+            val asked = requests
+            logo = byteArrayOf(0, 0, 1, 0, 9)
+            clock += BankIcons.REFRESH_AFTER_MILLIS - 1
+            assertContentEquals(byteArrayOf(0, 0, 1, 0), icons.icon("bank.com")!!.bytes)
+            assertEquals(asked, requests)
+            clock += 1
+            assertContentEquals(logo, icons.icon("bank.com")!!.bytes)
+            assertContentEquals(logo, icons.cached("bank.com")!!.bytes)
+        }
+
+    @Test
+    fun keepsTheSavedIconWhenARefreshFails(): Unit =
+        runBlocking {
+            val first = icons.icon("bank.com")!!.bytes
+            clock += BankIcons.REFRESH_AFTER_MILLIS
+            offline = true
+            assertContentEquals(first, icons.icon("bank.com")!!.bytes)
+            val asked = requests
+            clock += BankIcons.UNREACHABLE_RETRY_MILLIS - 1
+            assertContentEquals(first, icons.icon("bank.com")!!.bytes)
+            assertEquals(asked, requests)
+
+            offline = false
+            hasIcon = false
+            clock += 1
+            assertContentEquals(first, icons.icon("bank.com")!!.bytes)
+            assertEquals(clock, store.saved["bank.com"])
+            assertEquals(emptyMap(), store.missing)
+        }
+
+    @Test
+    fun refreshesAnIconSavedWithoutATime(): Unit =
+        runBlocking {
+            store.icons["bank.com"] = BankIcon(byteArrayOf(7), BankIconFormat.PNG)
+            assertContentEquals(logo, icons.icon("bank.com")!!.bytes)
+            assertEquals(1, requests)
         }
 
     @Test

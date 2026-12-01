@@ -19,11 +19,14 @@ class FileBankIconStoreTest {
             store.saveMissing("bank.com", 42)
             assertEquals(42, FileBankIconStore(directory).missingSince("bank.com"))
 
-            store.saveIcon("bank.com", BankIcon(byteArrayOf(1, 2, 3), BankIconFormat.PNG))
+            store.saveIcon("bank.com", BankIcon(byteArrayOf(9), BankIconFormat.ICO), 7)
+            store.saveIcon("bank.com", BankIcon(byteArrayOf(1, 2, 3), BankIconFormat.PNG), 43)
             val reopened = FileBankIconStore(directory)
             val icon = reopened.icon("bank.com")!!
             assertEquals(BankIconFormat.PNG, icon.format)
             assertContentEquals(byteArrayOf(1, 2, 3), icon.bytes)
+            assertEquals(43, reopened.savedAt("bank.com"))
+            assertNull(reopened.savedAt("other.com"))
             assertNull(reopened.missingSince("bank.com"))
             assertNull(reopened.icon("other.com"))
 
@@ -37,7 +40,7 @@ class FileBankIconStoreTest {
             val directory = Files.createTempDirectory("bank-icons").toString()
             val store = FileBankIconStore(directory)
             store.clear()
-            store.saveIcon("bank.com", BankIcon(byteArrayOf(1), BankIconFormat.PNG))
+            store.saveIcon("bank.com", BankIcon(byteArrayOf(1), BankIconFormat.PNG), 1)
             store.saveMissing("other.com", 42)
 
             store.clear()

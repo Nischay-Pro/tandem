@@ -120,7 +120,7 @@ If your Actual budget uses **Tracking** mode, Tandem switches its totals and wid
 ### Account register and organization
 
 - **On-budget, off-budget, and closed accounts**: View all three account groups, open new accounts, close accounts with a zero balance, or reopen closed accounts.
-- **Custom account symbols and icons**: Assign custom symbols or icons to accounts (or optionally display linked bank logos under **Settings → Connected services → Show bank logos**).
+- **Custom account symbols and icons**: Assign custom symbols or icons to accounts (or optionally display linked bank logos under **Settings → Connected services → Show bank logos**). Logos are saved on the device and checked for a new version once a week in the background; turning the setting off deletes them and brings back the built-in icons.
 - **Running balance**: Each account register shows the running balance alongside every transaction, plus cleared, uncleared, and working totals.
 - **Reconciliation**: Reconcile an account against your bank statement balance with a built-in adjustment option when needed.
 
