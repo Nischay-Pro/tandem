@@ -10,6 +10,7 @@ import app.tandemforactual.ui.feature.onboarding.BudgetUnlockScreen
 import app.tandemforactual.ui.feature.onboarding.FirstSyncScreen
 import app.tandemforactual.ui.feature.onboarding.ServerAddressScreen
 import app.tandemforactual.ui.feature.onboarding.SetupCompleteScreen
+import app.tandemforactual.ui.feature.onboarding.SetupNotificationPermission
 import app.tandemforactual.ui.feature.onboarding.SignInScreen
 import app.tandemforactual.ui.feature.onboarding.StartupScreen
 import app.tandemforactual.ui.feature.onboarding.SwitchBudgetScreen
@@ -70,6 +71,13 @@ internal val onboardingScreens: Map<AppRoute, @Composable (ScreenContext) -> Uni
                         mobileSession = mobileSession,
                         navigation = navigation,
                         onRetrySync = onRetrySync,
+                        notifications =
+                            onRequestNotificationPermission?.let {
+                                SetupNotificationPermission(
+                                    notificationPermissionEnabled,
+                                    it,
+                                )
+                            },
                     )
                 }
             },

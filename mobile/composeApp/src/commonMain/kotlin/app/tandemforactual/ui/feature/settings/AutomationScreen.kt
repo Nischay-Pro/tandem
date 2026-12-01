@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.automation.automationIntro
 import app.tandemforactual.ui.core.automation.automationViaAssistants
 import app.tandemforactual.ui.core.automation.automationViaShortcuts
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
@@ -26,9 +27,6 @@ import app.tandemforactual.ui.generated.resources.automation_encrypted
 import app.tandemforactual.ui.generated.resources.automation_encrypted_shortcuts
 import app.tandemforactual.ui.generated.resources.automation_encrypted_tasker
 import app.tandemforactual.ui.generated.resources.automation_exposed
-import app.tandemforactual.ui.generated.resources.automation_intro
-import app.tandemforactual.ui.generated.resources.automation_intro_assistants
-import app.tandemforactual.ui.generated.resources.automation_intro_shortcuts
 import app.tandemforactual.ui.generated.resources.automation_needs_background_key
 import app.tandemforactual.ui.generated.resources.automation_no_encrypted
 import app.tandemforactual.ui.generated.resources.automation_reads
@@ -131,14 +129,6 @@ internal fun automationStatus(state: AppState): String =
             Res.string.automation_reads_short to state.automationReadsEnabled,
         ),
     )
-
-/** Names the callers this device has: Shortcuts and Siri on iOS, Tasker on Android, and assistants from Android 16. */
-internal fun automationIntro(): StringResource =
-    when {
-        automationViaShortcuts -> Res.string.automation_intro_shortcuts
-        automationViaAssistants -> Res.string.automation_intro_assistants
-        else -> Res.string.automation_intro
-    }
 
 internal fun automationSetupTitle(): StringResource =
     if (automationViaShortcuts) Res.string.automation_setup_shortcuts_title else Res.string.automation_setup_tasker_title

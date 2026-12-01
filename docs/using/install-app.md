@@ -56,9 +56,16 @@ app), ahead of upcoming Google Play and App Store releases.
    **Check:** Tandem reports that the first sync is complete. If sign-in fails,
    open the same address in a browser and confirm Actual loads.
 
-5. **Choose how Tandem syncs.** After the first sync and any notification
-   prompt, choose whether Tandem should sync in the background. Under **Sync
-   over**, choose **Wi-Fi**, **Mobile**, or **Both** for automatic sync. Tandem
+   While the first sync runs, you can turn on a few optional extras. All of
+   them start off: connections to other services (bank logos, exchange rates),
+   notifications for upcoming bills, overspending and new transactions to
+   categorize (Tandem asks for notification permission when you turn one on),
+   and automation from Shortcuts, Siri, Tasker or assistants. Automation isn't
+   offered here for encrypted budgets; set it up later in Settings.
+
+5. **Choose how Tandem syncs.** After the first sync, choose whether Tandem
+   should sync in the background. Under **Sync over**, choose **Wi-Fi**,
+   **Mobile**, or **Both** for automatic sync. Tandem
    treats hotspots and metered Wi-Fi as mobile data. **Sync now** is available
    on any connection. You can change these choices in Settings.
 
