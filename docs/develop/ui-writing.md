@@ -115,3 +115,6 @@ screens move over as they're touched.
   `check-mobile-ui-vocabulary.py` check `strings.xml` the same way they check Kotlin and Swift literals.
 - A translation is a sibling folder with the same keys, such as `values-fr/strings.xml`. Compose picks it
   from the device language, and any key it lacks falls back to English.
+- Translations come from Crowdin as pull requests from `l10n_main`. CI fails a pull request that drops a
+  translation or turns it back into the English text while the English is unchanged. When that is intended,
+  such as a translator choosing the English word, add the `translations-reviewed` label and re-run CI.
