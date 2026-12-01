@@ -193,6 +193,30 @@ object IosAutomation {
         }
     }
 
+    /** Answers a question asked in someone's own words, once the on-device model shaped it, from this device's copy. */
+    fun ask(
+        ask: String,
+        category: String?,
+        account: String?,
+        month: String?,
+        budget: String?,
+        completion: (String?, IosAutomationFailure?) -> Unit,
+    ) = answer(completion) {
+        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.READ, budget)
+        withReadableBudget(target) { database ->
+            answerAutomationQuestion(database, target.budgetId, AutomationQuestion(ask, category, account, month), platformTodayIsoDate())
+        }
+    }
+
+    /** The names Ask Tandem may show the on-device model: only once reading budget numbers is allowed right now. */
+    fun questionNames(
+        budget: String?,
+        completion: (AutomationRecords?, IosAutomationFailure?) -> Unit,
+    ) = answer(completion) {
+        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.READ, budget)
+        withReadableBudget(target) { database -> automationRecords(database, target.budgetId) }
+    }
+
     /**
      * The names Spotlight may index: only while reads are allowed and neither app lock nor Hide budget amounts is on, and
      * never an encrypted budget's.

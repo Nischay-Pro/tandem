@@ -45,6 +45,42 @@ final class AutomationIntentTests: XCTestCase {
         XCTAssertEqual(make(" Joint card "), ["Joint card"])
     }
 
+    func testShapedQuestionsTrimAndDropEmptyFields() {
+        let shaped = ShapedQuestion(ask: " Spent ", category: " Dining out ", account: "", month: "  ")
+        XCTAssertEqual(shaped.ask, "spent")
+        XCTAssertEqual(shaped.category, "Dining out")
+        XCTAssertNil(shaped.account)
+        XCTAssertNil(shaped.month)
+    }
+
+    func testTheQuestionsWordsAreMatchedToBudgetNamesInCode() {
+        let names = ["Dining out", "Eating out", "Café", "Groceries"]
+        XCTAssertEqual(BudgetQuestionReader.known("groceries", in: names), "Groceries")
+        XCTAssertEqual(BudgetQuestionReader.known("cafe", in: names), "Café")
+        XCTAssertEqual(BudgetQuestionReader.known("dining", in: names), "Dining out")
+        XCTAssertNil(BudgetQuestionReader.known("out", in: names))
+        XCTAssertNil(BudgetQuestionReader.known("rent", in: names))
+    }
+
+    func testModelAnswersMustUseKnownNamesAndValues() {
+        let categories = ["Dining out", "Rent"]
+        let accounts = ["Checking"]
+        func check(_ ask: String, _ category: String = "", _ account: String = "", _ month: String = "") -> ShapedQuestion? {
+            BudgetQuestionReader.checked(
+                ShapedQuestion(ask: ask, category: category, account: account, month: month),
+                categories: categories,
+                accounts: accounts
+            )
+        }
+        XCTAssertEqual(check("spent", "dining OUT", "", "last")?.category, "Dining out")
+        XCTAssertEqual(check("balance", "", "checking", "2026-10")?.account, "Checking")
+        XCTAssertNotNil(check("ready"))
+        XCTAssertNil(check("delete"))
+        XCTAssertNil(check("left", "Holidays"))
+        XCTAssertNil(check("balance", "", "Savings"))
+        XCTAssertNil(check("spent", "Rent", "", "next year"))
+    }
+
     func testUndoNeedsBothTheBudgetAndTheTransaction() {
         let info = AutomationUndoInfo.make(budgetId: "budget-1", transactionId: "tandem:1")
         XCTAssertEqual(AutomationUndoInfo.read(info), AutomationUndoInfo(budgetId: "budget-1", transactionId: "tandem:1"))

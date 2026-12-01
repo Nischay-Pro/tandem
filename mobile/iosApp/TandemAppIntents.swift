@@ -100,6 +100,13 @@ struct TandemAppShortcuts: AppShortcutsProvider {
             ]
         )
         AppShortcut(
+            intent: AskTandemIntent(),
+            phrases: [
+                "Ask \(.applicationName) a question",
+                "Ask \(.applicationName) about my budget",
+            ]
+        )
+        AppShortcut(
             intent: OpenFeatureIntent(),
             phrases: [
                 "Open \(\.$feature) in \(.applicationName)",
