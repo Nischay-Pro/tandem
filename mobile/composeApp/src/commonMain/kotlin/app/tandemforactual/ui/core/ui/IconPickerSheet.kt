@@ -22,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -134,9 +135,10 @@ private fun rememberMerchantIconChoices(
     selectedKey: String?,
 ): List<IconChoice>? {
     var choices by remember(itemName) { mutableStateOf<List<IconChoice>?>(null) }
+    val currentQuery by rememberUpdatedState(query)
     LaunchedEffect(visible, itemName, selectedKey) {
         if (!visible || choices != null) return@LaunchedEffect
-        snapshotFlow { query.isNotBlank() || isTheSvgIconChoice(selectedKey) }.first { it }
+        snapshotFlow { currentQuery.isNotBlank() || isTheSvgIconChoice(selectedKey) }.first { it }
         choices =
             withContext(Dispatchers.Default) {
                 runCatching {
