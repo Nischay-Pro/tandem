@@ -208,6 +208,15 @@ object IosAutomation {
         }
     }
 
+    /** The names Ask Tandem may show the on-device model: only once reading budget numbers is allowed right now. */
+    fun questionNames(
+        budget: String?,
+        completion: (AutomationRecords?, IosAutomationFailure?) -> Unit,
+    ) = answer(completion) {
+        val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.READ, budget)
+        withReadableBudget(target) { database -> automationRecords(database, target.budgetId) }
+    }
+
     /**
      * The names Spotlight may index: only while reads are allowed and neither app lock nor Hide budget amounts is on, and
      * never an encrypted budget's.

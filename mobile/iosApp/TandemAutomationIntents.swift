@@ -281,7 +281,7 @@ struct AskTandemIntent: AppIntent {
     }
 
     func perform() async throws -> some IntentResult & ReturnsValue<String> & ProvidesDialog {
-        let shaped = try await BudgetQuestionReader.read(question)
+        let shaped = try await BudgetQuestionReader.read(question, budget: budget?.id)
         let answer = try await TandemAutomation.ask(shaped, budget: budget?.id)
         return .result(value: answer, dialog: "\(answer)")
     }
@@ -311,10 +311,10 @@ enum BudgetQuestionReader {
     static let unavailable = "Ask Tandem needs Apple Intelligence. Use Left to spend or Account balance instead."
     static let unclear = "Tandem couldn’t tell what you asked. Try “How much is left for groceries?”"
 
-    static func read(_ text: String) async throws -> ShapedQuestion {
+    static func read(_ text: String, budget: String?) async throws -> ShapedQuestion {
         #if canImport(FoundationModels)
         if #available(iOS 26.0, *), SystemLanguageModel.default.availability == .available {
-            let records = await TandemAutomation.records()
+            let records = try await TandemAutomation.questionNames(budget: budget)
             let session = LanguageModelSession(
                 instructions: instructions(categories: records.categories.map(\.name), accounts: records.accounts.map(\.name))
             )
@@ -735,6 +735,14 @@ enum TandemAutomation {
                 budget: budget
             ) { answer, failure in
                 TandemAutomation.resume(continuation, with: answer, failure)
+            }
+        }
+    }
+
+    static func questionNames(budget: String?) async throws -> AutomationRecords {
+        try await withCheckedThrowingContinuation { continuation in
+            IosAutomation.shared.questionNames(budget: budget) { records, failure in
+                TandemAutomation.resume(continuation, with: records, failure)
             }
         }
     }

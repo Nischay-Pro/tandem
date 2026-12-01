@@ -36,4 +36,22 @@ class IosLockedReadsTest {
             assertEquals(AutomationErrorCode.BUDGET_LOCKED, cleared.await()?.code)
             AppPreferencesStore(iosTandemDatabase).save(emptyMap())
         }
+
+    @Test
+    fun askTandemGetsNoNamesUntilReadingNumbersIsAllowed() =
+        runBlocking {
+            val store = AppPreferencesStore(iosTandemDatabase)
+            store.save(mapOf("selectedBudgetId" to "budget-1", AutomationAccess.WRITES to "true"))
+            assertEquals(AutomationErrorCode.READS_OFF, questionNamesFailure()?.code)
+
+            store.save(mapOf("selectedBudgetId" to "budget-1", AutomationAccess.READS to "true", "privacyModeEnabled" to "true"))
+            assertEquals(AutomationErrorCode.AMOUNTS_HIDDEN, questionNamesFailure()?.code)
+            store.save(emptyMap())
+        }
+
+    private suspend fun questionNamesFailure(): IosAutomationFailure? {
+        val failure = CompletableDeferred<IosAutomationFailure?>()
+        IosAutomation.questionNames(null) { _, error -> failure.complete(error) }
+        return failure.await()
+    }
 }
