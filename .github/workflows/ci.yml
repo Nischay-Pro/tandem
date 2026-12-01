@@ -84,6 +84,9 @@ jobs:
     name: Conventional PR title
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      pull-requests: read
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -98,7 +101,20 @@ jobs:
       - name: Check pull request description
         env:
           PR_BODY: ${{ github.event.pull_request.body }}
-        run: python3 scripts/check-pr-body.py
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The Dependabot PR description workflow adds the sections after this run starts, so read the live body.
+          if [ "$PR_AUTHOR" = "dependabot[bot]" ]; then
+            for _ in $(seq 1 18); do
+              PR_BODY=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR_NUMBER" --jq .body)
+              grep -q '^## Summary' <<<"$PR_BODY" && break
+              sleep 10
+            done
+            export PR_BODY
+          fi
+          python3 scripts/check-pr-body.py
 
   merchant_icon_pack:
     name: Generate merchant icon resources on Linux

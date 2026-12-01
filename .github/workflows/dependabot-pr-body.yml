@@ -1,0 +1,38 @@
+name: Dependabot PR description
+
+# Dependabot writes its own description, so add the Summary and Testing sections the PR body check needs.
+# This never checks out or runs the pull request's code.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  describe:
+    name: Add Summary and Testing
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Rewrite the description
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          if grep -q '^## Summary' <<<"$PR_BODY"; then
+            echo "Already has a Summary section."
+            exit 0
+          fi
+          bump=$(grep -m1 -E '^(Bumps|Updates) ' <<<"$PR_BODY" || true)
+          {
+            printf '## Summary\n\n%s\n\n' "${bump:-Dependency update from Dependabot.}"
+            printf 'Release notes and commits are linked from the package above.\n\n'
+            printf '## Testing\n\n- CI on this pull request.\n'
+          } > body.md
+          gh api -X PATCH "repos/$REPO/pulls/$PR_NUMBER" -F body=@body.md --silent
