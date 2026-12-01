@@ -402,6 +402,17 @@ jobs:
             :androidApp:assembleRelease \
             :wearApp:assembleRelease
 
+      - name: Keep foreground services to the ones declared on Google Play
+        run: |
+          set -euo pipefail
+          apk="$(ls mobile/androidApp/build/outputs/apk/release/*.apk)"
+          permissions="$(apkanalyzer manifest permissions "$apk")"
+          manifest="$(apkanalyzer manifest print "$apk")"
+          if [[ "$permissions" == *FOREGROUND_SERVICE_DATA_SYNC* || "$manifest" == *'foregroundServiceType="dataSync'* || "$manifest" == *'|dataSync'* ]]; then
+            echo "A dependency added a data sync foreground service; remove it or declare it on Google Play." >&2
+            exit 1
+          fi
+
   ios:
     name: iOS · Kotlin and Xcode simulator tests
     needs: [changes, merchant_icon_pack]
