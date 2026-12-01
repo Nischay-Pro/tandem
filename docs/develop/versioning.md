@@ -25,3 +25,24 @@ Rules for changes:
 
 Release versions (0.1.0, 0.2.0, …) and `apiVersion` are independent. Keep
 `apiVersion` at `1` until the first public release.
+
+## Android releases
+
+Android versions follow the calendar: `YYYY.M.N`, where `N` counts the
+releases in that month from `0`. Every Sunday the prerelease workflow takes
+the newest `main` commit that passed CI and, if it isn't released yet, signs
+the phone and Wear OS apps with the release key and publishes the APKs, App
+Bundles and `SHA256SUMS` as a GitHub prerelease with build provenance
+attestations. Run the workflow by hand for an extra release. To ship a
+prerelease, publish it as a full release on GitHub.
+
+- **Signing:** the key lives only in the `release` environment, which only
+  `main` can use, as `ANDROID_RELEASE_KEYSTORE_BASE64`,
+  `ANDROID_RELEASE_KEYSTORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS` and
+  `ANDROID_RELEASE_KEY_PASSWORD`. Nightly builds use their own key and the
+  `app.tandemforactual.android.nightly` id.
+- **Version codes:** the commit count of the released commit, shared by the
+  phone and watch apps, so every release installs over the last.
+- **Google Play:** set the `PLAY_UPLOAD` variable and the
+  `PLAY_SERVICE_ACCOUNT_JSON` secret to also upload both bundles to the beta
+  tracks.

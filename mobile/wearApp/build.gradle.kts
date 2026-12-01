@@ -4,20 +4,19 @@ plugins {
   alias(libs.plugins.ktlint)
 }
 
-val nightlyKeystorePath =
-  providers.gradleProperty("tandemNightlyKeystorePath").orNull
-    ?: System.getenv("TANDEM_ANDROID_NIGHTLY_KEYSTORE")
-val nightlyKeystorePassword =
-  providers.gradleProperty("tandemNightlyKeystorePassword").orNull
-    ?: System.getenv("TANDEM_ANDROID_NIGHTLY_KEYSTORE_PASSWORD")
-val nightlyKeyAlias =
-  providers.gradleProperty("tandemNightlyKeyAlias").orNull
-    ?: System.getenv("TANDEM_ANDROID_NIGHTLY_KEY_ALIAS")
-val nightlyKeyPassword =
-  providers.gradleProperty("tandemNightlyKeyPassword").orNull
-    ?: System.getenv("TANDEM_ANDROID_NIGHTLY_KEY_PASSWORD")
-val nightlySigningConfigured =
-  listOf(nightlyKeystorePath, nightlyKeystorePassword, nightlyKeyAlias, nightlyKeyPassword).all { !it.isNullOrBlank() }
+val signingChannel = providers.gradleProperty("tandemSigningChannel").orNull
+val signingKey =
+  listOf("KEYSTORE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
+    .associateWith { providers.environmentVariable("TANDEM_ANDROID_$it").orNull.orEmpty() }
+if (signingChannel != null) {
+  require(signingChannel == "nightly" || signingChannel == "release") {
+    "tandemSigningChannel must be nightly or release."
+  }
+  require(signingKey.values.all { it.isNotBlank() }) {
+    "Signing the $signingChannel build needs TANDEM_ANDROID_KEYSTORE, TANDEM_ANDROID_KEYSTORE_PASSWORD, " +
+      "TANDEM_ANDROID_KEY_ALIAS, and TANDEM_ANDROID_KEY_PASSWORD."
+  }
+}
 
 android {
   namespace = "app.tandemforactual.wear"
@@ -31,13 +30,13 @@ android {
     versionName = providers.gradleProperty("tandemVersionName").orNull ?: "0.1.0"
   }
 
-  if (nightlySigningConfigured) {
+  if (signingChannel != null) {
     signingConfigs {
-      create("nightly") {
-        storeFile = file(nightlyKeystorePath!!)
-        storePassword = nightlyKeystorePassword
-        keyAlias = nightlyKeyAlias
-        keyPassword = nightlyKeyPassword
+      create(signingChannel) {
+        storeFile = file(signingKey.getValue("KEYSTORE"))
+        storePassword = signingKey.getValue("KEYSTORE_PASSWORD")
+        keyAlias = signingKey.getValue("KEY_ALIAS")
+        keyPassword = signingKey.getValue("KEY_PASSWORD")
       }
     }
   }
@@ -51,8 +50,11 @@ android {
       isMinifyEnabled = true
       isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
-      if (nightlySigningConfigured) {
-        signingConfig = signingConfigs.getByName("nightly")
+      if (signingChannel != null) {
+        signingConfig = signingConfigs.getByName(signingChannel)
+      }
+      if (signingChannel == "nightly") {
+        applicationIdSuffix = ".nightly"
       }
     }
   }
@@ -63,6 +65,11 @@ android {
 
   testOptions {
     unitTests.isIncludeAndroidResources = true
+  }
+
+  dependenciesInfo {
+    includeInApk = false
+    includeInBundle = false
   }
 }
 
