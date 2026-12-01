@@ -169,6 +169,17 @@ jobs:
       - name: Test mobile strings.xml ordering guard
         run: python3 -m unittest discover -s scripts/tests -p 'test_strings_xml_order.py'
 
+      - name: Test the lost translations guard
+        run: python3 -m unittest discover -s scripts/tests -p 'test_translation_regressions.py'
+
+      - name: Check no translation was lost
+        if: github.event_name == 'pull_request' && !contains(github.event.pull_request.labels.*.name, 'translations-reviewed')
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          python3 scripts/check-translation-regressions.py --base FETCH_HEAD
+
       - name: Check mobile design tokens
         run: python3 scripts/check-mobile-design-tokens.py
 
