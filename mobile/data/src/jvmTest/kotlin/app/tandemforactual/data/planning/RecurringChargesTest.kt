@@ -4,6 +4,7 @@ import app.tandemforactual.data.database.SearchableBudgetTransaction
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RecurringChargesTest {
@@ -68,7 +69,9 @@ class RecurringChargesTest {
         assertEquals(1_799, netflix.amountMinor)
         assertEquals(1_799, netflix.monthlyMinor)
         assertEquals("2026-12-03", netflix.nextDate)
-        assertTrue(netflix.priceRose)
+        assertEquals(PriceRise(1_549, 1_799, "2026-11-03"), netflix.priceRise)
+        assertEquals(16, netflix.priceRise?.percent)
+        assertNull(found[2].priceRise)
         assertFalse(netflix.stopped)
         assertEquals(4, netflix.charges)
         assertEquals("2026-11-29", found[0].nextDate)
@@ -80,6 +83,30 @@ class RecurringChargesTest {
         assertTrue(domain.stopped)
         assertTrue(found[2].stopped)
         assertEquals("2026-06-01", found[2].lastDate)
+    }
+
+    private fun monthly(vararg amounts: Long) =
+        amounts.mapIndexed { index, amount -> spend("s", "2026-${(index + 1).toString().padStart(2, '0')}-05", amount) }
+
+    private fun rise(vararg amounts: Long): PriceRise? {
+        val today = "2026-${amounts.size.toString().padStart(2, '0')}-20"
+        return RecurringCharges.find(monthly(*amounts), today).single().priceRise
+    }
+
+    @Test
+    fun findsPriceRisesBigAndSmall() {
+        assertEquals(PriceRise(1_000, 1_300, "2026-04-05"), rise(1_000, 1_000, 1_000, 1_300))
+        assertEquals(PriceRise(1_000, 1_300, "2026-04-05"), rise(1_000, 1_000, 1_000, 1_300, 1_300))
+        assertNull(rise(1_000, 1_000, 1_000, 1_300, 1_300, 1_300))
+        assertNull(rise(1_000, 1_005, 998, 1_010))
+        assertNull(rise(1_300, 1_300, 1_000))
+        assertEquals(PriceRise(1_000, 1_100, "2026-05-05"), rise(1_000, 1_000, 900, 1_000, 1_100))
+    }
+
+    @Test
+    fun aChargeFarFromTheOneBeforeIsNotTheSameSubscription() {
+        assertEquals(emptyList(), RecurringCharges.find(monthly(1_000, 1_000, 2_100), "2026-03-20"))
+        assertEquals(emptyList(), RecurringCharges.find(monthly(1_000, 1_000, 700), "2026-03-20"))
     }
 
     @Test

@@ -60,15 +60,20 @@ internal fun SubscriptionsScreen(
         return
     }
     val (active, stopped) = found.partition { !it.stopped }
+    val risen = active.filter { it.priceRise != null }
     val scheduled = schedules.mapNotNullTo(mutableSetOf()) { it.payeeId }
     PageColumns(
         primary = {
             SubscriptionsHeadline(state, active)
+            if (risen.isNotEmpty()) {
+                SectionCard("Price increases", "Charged more than before") {
+                    ChargeRows(state, risen, names) { priceRiseDetail(state, it) }
+                }
+            }
             if (active.isNotEmpty()) {
                 SectionCard("Active", "Charged on a steady rhythm") {
                     ChargeRows(state, active, names) { charge ->
                         listOfNotNull(
-                            "Price went up".takeIf { charge.priceRose },
                             cadenceLabel(charge.cadence),
                             "next around ${formatLiveDate(charge.nextDate)}",
                             "scheduled".takeIf { charge.payeeId in scheduled },
@@ -135,6 +140,17 @@ private fun ChargeRows(
             options = ListRowOptions(showChevron = false),
         )
     }
+}
+
+/** How much more a subscription costs now, such as "Up from $15.49 · +16% · +$30.00 a year". */
+internal fun priceRiseDetail(
+    state: AppState,
+    charge: RecurringCharge,
+): String {
+    val rise = charge.priceRise ?: return ""
+    if (state.privacyModeEnabled) return "Up ${rise.percent}%"
+    val yearly = (rise.toMinor - rise.fromMinor) * charge.cadence.perYear
+    return "Up from ${state.formatCurrency(rise.fromMinor)} · +${rise.percent}% · +${state.formatCurrency(yearly)} a year"
 }
 
 private fun cadenceLabel(cadence: Cadence) =

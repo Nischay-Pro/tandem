@@ -188,7 +188,7 @@ Tandem includes a full suite of local analytics built directly on your synced bu
 - **Monthly review**: A guided end-of-month recap comparing income, spending, savings rate, and top category changes.
 - **Spending trends & Spending forecast**: Track category trends over time and project where this month’s spending is headed based on your current pace.
 - **Bill calendar**: A calendar view of every scheduled bill and credit card due date across the month.
-- **Subscriptions**: Automatically surfaces recurring subscriptions and their monthly and annual cost.
+- **Subscriptions**: Automatically surfaces recurring subscriptions and their monthly and annual cost, and lists price increases first with the old price and what the rise costs a year. Changes under 2% (such as exchange rates) are ignored.
 - **Budget Checkup ("Find things to fix")**: A data-health audit that highlights uncategorized transactions, overspent categories, broken bank links, unused payees, and reconciliation gaps in one checklist.
 
 ---
