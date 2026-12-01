@@ -13,10 +13,10 @@ import org.robolectric.RobolectricTestRunner
 class SampleBudgetTest {
     @Test
     fun sampleBudgetsHaveTheirOwnNames() {
-        assertEquals("demo:envelope", SampleBudget.ENVELOPE.budgetId)
-        assertEquals("Sample budget", sampleBudgetName("demo:envelope"))
-        assertEquals("Sample budget (tracking)", sampleBudgetName("demo:tracking"))
-        assertEquals("Sample budget", sampleBudgetName("demo:older"))
+        assertEquals("demo-envelope", SampleBudget.ENVELOPE.budgetId)
+        assertEquals("Sample budget", sampleBudgetName("demo-envelope"))
+        assertEquals("Sample budget (tracking)", sampleBudgetName("demo-tracking"))
+        assertEquals("Sample budget", sampleBudgetName("demo-older"))
         assertNull(sampleBudgetName("budget-1"))
     }
 

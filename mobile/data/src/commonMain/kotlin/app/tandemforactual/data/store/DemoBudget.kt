@@ -1,7 +1,7 @@
 package app.tandemforactual.data.store
 
 /** IDs of the built-in sample budget start with this; it lives only on this device and never syncs. */
-const val DEMO_BUDGET_PREFIX = "demo:"
+const val DEMO_BUDGET_PREFIX = "demo-"
 
 fun isDemoBudgetId(budgetId: String?): Boolean = budgetId?.startsWith(DEMO_BUDGET_PREFIX) == true
 
