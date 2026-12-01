@@ -1,6 +1,18 @@
 project_id_env: CROWDIN_PROJECT_ID
 api_token_env: CROWDIN_PERSONAL_TOKEN
 preserve_hierarchy: false
+commit_message: "chore(l10n): update %language% translations"
+append_commit_message: false
+pull_request_title: "chore(l10n): sync translations from crowdin"
+pull_request_body: |
+  ## Summary
+
+  Translations synced from Crowdin.
+
+  ## Testing
+
+  - Check that no existing translation turned into English text.
+  - CI on this pull request.
 files:
   - source: /mobile/composeApp/src/commonMain/composeResources/values/strings.xml
     translation: /mobile/composeApp/src/commonMain/composeResources/values-%android_code%/strings.xml
