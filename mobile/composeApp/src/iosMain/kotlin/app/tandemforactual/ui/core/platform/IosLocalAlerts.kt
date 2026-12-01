@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.platform
 
 import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.LocalAlert
+import app.tandemforactual.ui.app.QuickAction
 import platform.Foundation.setValue
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationRequest
@@ -23,6 +24,7 @@ internal fun postIosLocalAlert(alert: LocalAlert) {
     content.setBody(alert.message)
     if (alert.urgent) content.setValue(TIME_SENSITIVE_LEVEL, forKey = "interruptionLevel")
     if (alert.kind == AlertKind.UNCATEGORIZED) content.setCategoryIdentifier(UNCATEGORIZED_ALERT_CATEGORY)
+    if (alert.kind == AlertKind.PRICE_RISE) content.setUserInfo(mapOf<Any?, Any?>("link" to QuickAction.SUBSCRIPTIONS.link))
     val request =
         UNNotificationRequest.requestWithIdentifier(
             "tandem-${alert.kind.name.lowercase()}",

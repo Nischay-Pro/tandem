@@ -177,6 +177,76 @@ class NotificationPolicyTest {
         }
 
     @Test
+    fun announcesSubscriptionPriceRisesOnce() =
+        withRepository { repository, preferences ->
+            fun charges(
+                payee: String,
+                vararg amounts: Long,
+            ) = amounts.mapIndexed { index, amount ->
+                record(
+                    "transaction",
+                    "$payee$index",
+                    """{"date":"2026-${(index + 7).toString().padStart(2, '0')}-03","amount":-$amount,"payee":"$payee"}""",
+                )
+            }
+            repository.load(
+                listOf(record("payee", "netflix", """{"name":"Netflix"}""")) +
+                    charges("netflix", 1_549, 1_549, 1_549, 1_799) +
+                    charges("gym", 4_000, 4_000, 4_000, 4_400) +
+                    charges("radio", 900, 900, 900, 900),
+            )
+            val policy = NotificationPolicy.read(allAlertsOn)
+            val format = { minor: Long -> "$$minor" }
+            val key = "internal:announced-price-rises:budget"
+
+            suspend fun alert(policy: NotificationPolicy = NotificationPolicy.read(allAlertsOn)) =
+                priceRiseAlert(repository, preferences, "budget", "2026-10-10", policy, format)
+            assertNull(alert(), "the first look only notes the rises already showing")
+            assertEquals("gym@2026-10-03,netflix@2026-10-03", preferences.read()[key])
+            assertNull(alert(), "announced once")
+
+            preferences.putValue(key, "gym@2026-10-03")
+            val single = alert()!!
+            assertEquals(AlertKind.PRICE_RISE, single.kind)
+            assertEquals("Subscription price went up", single.title)
+            assertEquals("Netflix now costs $1799 a month, up $250.", single.message)
+
+            preferences.putValue(key, "netflix@2026-10-03")
+            assertEquals("A subscription costs 10% more now.", alert(policy.copy(hideAmounts = true))?.message)
+
+            preferences.putValue(key, "")
+            assertEquals("2 subscriptions cost more now.", alert()?.message)
+            assertEquals("A subscription costs more now.", policy.forBudget(single, encrypted = true).message)
+        }
+
+    @Test
+    fun priceRiseMessagesNameTheCadence() {
+        val policy = NotificationPolicy.read(allAlertsOn)
+        val rise =
+            app.tandemforactual.data.planning
+                .PriceRise(1_000, 1_200, "2026-10-03")
+        val messages =
+            app.tandemforactual.data.planning.Cadence.entries.map { cadence ->
+                val charge =
+                    app.tandemforactual.data.planning.RecurringCharge(
+                        "p",
+                        cadence,
+                        1_200,
+                        "2026-10-03",
+                        "2026-11-03",
+                        3,
+                        rise,
+                        false,
+                    )
+                priceRiseMessage("Gym", charge, 1, policy) { "$$it" }
+            }
+        assertEquals(
+            listOf("a week", "a month", "a quarter", "a year").map { "Gym now costs $1200 $it, up $200." },
+            messages,
+        )
+    }
+
+    @Test
     fun announcesLargeSpendingOnce() =
         withRepository { repository, preferences ->
             repository.load(

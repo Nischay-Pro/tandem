@@ -169,6 +169,11 @@ private fun MoneyAlertsSection(
             askOnEnable(it)
         }
         DividerLine()
+        ToggleRow("Subscription price went up", "When a subscription charges more than before", state.priceRiseAlerts) {
+            state.priceRiseAlerts = it
+            askOnEnable(it)
+        }
+        DividerLine()
         ToggleRow("New transactions to categorize", "When new transactions come in without a category", state.uncategorizedAlerts) {
             state.uncategorizedAlerts = it
             askOnEnable(it)

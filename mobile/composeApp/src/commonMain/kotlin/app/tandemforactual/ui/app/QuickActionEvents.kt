@@ -15,6 +15,7 @@ enum class QuickAction(
     REVIEW_TRANSACTIONS("review-transactions"),
     MOVE_MONEY("move-money"),
     BILL("bill"),
+    SUBSCRIPTIONS("subscriptions"),
     ;
 
     val link: String get() = "$QUICK_ACTION_SCHEME://$QUICK_ACTION_HOST/$slug"
@@ -108,7 +109,9 @@ object QuickActionEvents {
                 mutableAddTransaction.value = true
             }
 
-            QuickAction.BUDGET_CHECKUP, QuickAction.ACCOUNTS, QuickAction.REVIEW_TRANSACTIONS, QuickAction.MOVE_MONEY, QuickAction.BILL -> {
+            QuickAction.BUDGET_CHECKUP, QuickAction.ACCOUNTS, QuickAction.REVIEW_TRANSACTIONS, QuickAction.MOVE_MONEY, QuickAction.BILL,
+            QuickAction.SUBSCRIPTIONS,
+            -> {
                 mutableDestination.value = action
             }
         }

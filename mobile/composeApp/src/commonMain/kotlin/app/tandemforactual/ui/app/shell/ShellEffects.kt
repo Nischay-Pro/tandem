@@ -157,6 +157,7 @@ private fun QuickDestinationEffect(ctx: ShellContext) {
                 QuickAction.REVIEW_TRANSACTIONS -> AppRoute.REVIEW_TRANSACTIONS
                 QuickAction.MOVE_MONEY -> moveMoneyTarget(state)
                 QuickAction.BILL -> billTarget(state)
+                QuickAction.SUBSCRIPTIONS -> AppRoute.SUBSCRIPTIONS
                 else -> null
             } ?: return@LaunchedEffect
         state.menuOpen = false

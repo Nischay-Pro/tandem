@@ -24,6 +24,7 @@ internal interface NotificationSettings {
     var timeSensitiveBillAlerts: Boolean
     var cardDueAlerts: Boolean
     var largeTransactionAlerts: Boolean
+    var priceRiseAlerts: Boolean
     var quietHours: String
     var largeTransactionMinor: Long
     var billLeadDays: Int
@@ -42,6 +43,7 @@ internal class NotificationSettingsState : NotificationSettings {
     override var timeSensitiveBillAlerts by mutableStateOf(false)
     override var cardDueAlerts by mutableStateOf(false)
     override var largeTransactionAlerts by mutableStateOf(false)
+    override var priceRiseAlerts by mutableStateOf(false)
     override var quietHours by mutableStateOf("")
     override var largeTransactionMinor by mutableStateOf(NotificationPolicy.DEFAULT_LARGE_TRANSACTION_MINOR)
     override var billLeadDays by mutableStateOf(NotificationPolicy.DEFAULT_BILL_LEAD_DAYS)
@@ -60,6 +62,7 @@ internal fun NotificationSettings.notificationPreferences(): Map<String, String>
         "upcomingBillAlerts" to upcomingBillAlerts.toString(),
         "cardDueAlerts" to cardDueAlerts.toString(),
         "largeTransactionAlerts" to largeTransactionAlerts.toString(),
+        "priceRiseAlerts" to priceRiseAlerts.toString(),
         NotificationPolicy.QUIET_HOURS to quietHours,
         NotificationPolicy.LARGE_TRANSACTION_MINOR to largeTransactionMinor.toString(),
         NotificationPolicy.BILL_LEAD_DAYS to billLeadDays.toString(),
@@ -79,6 +82,7 @@ internal fun NotificationSettings.restoreNotificationSettings(saved: Map<String,
     upcomingBillAlerts = saved["upcomingBillAlerts"]?.toBooleanStrictOrNull() ?: upcomingBillAlerts
     cardDueAlerts = saved["cardDueAlerts"]?.toBooleanStrictOrNull() ?: cardDueAlerts
     largeTransactionAlerts = saved["largeTransactionAlerts"]?.toBooleanStrictOrNull() ?: largeTransactionAlerts
+    priceRiseAlerts = saved["priceRiseAlerts"]?.toBooleanStrictOrNull() ?: priceRiseAlerts
     quietHours = saved[NotificationPolicy.QUIET_HOURS]?.takeIf { QuietHours.parse(it) != null } ?: quietHours
     largeTransactionMinor =
         saved[NotificationPolicy.LARGE_TRANSACTION_MINOR]?.toLongOrNull()?.takeIf { it > 0 } ?: largeTransactionMinor
