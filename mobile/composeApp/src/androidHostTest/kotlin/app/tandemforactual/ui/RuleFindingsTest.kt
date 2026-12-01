@@ -1,6 +1,9 @@
 package app.tandemforactual.ui
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -39,13 +42,17 @@ class RuleFindingsTest {
         val opened = mutableListOf<RuleFinding>()
         val never = RuleFinding(RuleFindingKind.CONTRADICTORY, RuleSeverity.PROBLEM, "never", fields = listOf("amount"))
         val near = RuleFinding(RuleFindingKind.NEAR_DUPLICATE, RuleSeverity.SUGGESTION, "coffee", listOf("tea"), listOf("imported_payee"))
+        var open by mutableStateOf(false)
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                Column { RuleFindingsSection(listOf(never, near), rules) { opened += it } }
+                Column { RuleFindingsSection(listOf(never, near), rules, open, { open = !open }) { opened += it } }
             }
         }
-        composeTestRule.onNodeWithText("2 rules to check").assertExists()
         composeTestRule.onNodeWithText("1 won’t work as written").assertExists()
+        composeTestRule.onNodeWithText("Needs fixing").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Show").assertExists()
+        composeTestRule.onNodeWithText("2 rules to check").performClick()
+        composeTestRule.onNodeWithText("Hide").assertExists()
         composeTestRule.onNodeWithText("Needs fixing").assertExists()
         composeTestRule.onNodeWithText("Amount is more than 5 · Amount is less than 1 → Add “x” to end of notes").assertExists()
         composeTestRule.onNodeWithText("Could be one rule").performClick()

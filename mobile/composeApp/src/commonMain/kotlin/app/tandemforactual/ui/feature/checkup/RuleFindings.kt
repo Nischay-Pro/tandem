@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.checkup
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.Icon
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.core.format.RuleText
 import app.tandemforactual.ui.core.format.ruleFieldLabel
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -141,28 +143,36 @@ internal fun RuleFinding.mergeLabel(): Pair<String, String>? =
         }
     }
 
-/** The rule checks, worst first, each opening its explanation and the rules involved. */
+/** The rule checks, worst first, opening like the other checks to list them; each opens its explanation. */
 @Composable
 internal fun RuleFindingsSection(
     findings: List<RuleFinding>,
     rules: Map<String, RuleText>,
+    open: Boolean,
+    onToggle: () -> Unit,
     onOpen: (RuleFinding) -> Unit,
 ) {
     val problems = findings.count { it.severity == RuleSeverity.PROBLEM }
     SectionCard(
         if (findings.size == 1) "1 rule to check" else "${findings.size} rules to check",
         if (problems > 0) "$problems won’t work as written" else "They run, but may not do what you meant",
+        onClick = onToggle,
+        actionContent = { CheckupRevealToggle(open, "rules") },
     ) {
-        findings.forEachIndexed { index, finding ->
-            if (index > 0) DividerLine()
-            ListRow(
-                finding.title(),
-                rules[finding.ruleId]?.let { "${it.conditions} → ${it.actions}" } ?: "Rule no longer on this device",
-                finding.severity.label(),
-                leading = RowLeading.Icon(finding.severity.icon()),
-                options = ListRowOptions(trailingColor = finding.severity.color(), subtitleMaxLines = 2),
-                onClick = { onOpen(finding) },
-            )
+        AnimatedReveal(visible = open) {
+            Column {
+                findings.forEachIndexed { index, finding ->
+                    if (index > 0) DividerLine()
+                    ListRow(
+                        finding.title(),
+                        rules[finding.ruleId]?.let { "${it.conditions} → ${it.actions}" } ?: "Rule no longer on this device",
+                        finding.severity.label(),
+                        leading = RowLeading.Icon(finding.severity.icon()),
+                        options = ListRowOptions(trailingColor = finding.severity.color(), subtitleMaxLines = 2),
+                        onClick = { onOpen(finding) },
+                    )
+                }
+            }
         }
     }
 }
