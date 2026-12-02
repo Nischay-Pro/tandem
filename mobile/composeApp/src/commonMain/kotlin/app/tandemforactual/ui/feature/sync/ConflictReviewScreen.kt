@@ -95,7 +95,8 @@ private fun ConflictReviewContent(
     val reviewRevisionChanged = conflictReviewRevisionChanged(review.reviewedRevision, latestRevision)
     val canResolveReviewedVersion = canResolveReviewedConflict(review.reviewedRevision, latestRevision)
     val deviceVersion = operation.optimisticJson?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
-    val userEditedFields = operation.patchJson?.let { runCatching { Json.parseToJsonElement(it).jsonObject.keys }.getOrNull() }
+    val patch = operation.patchJson?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
+    val userEditedFields = patch?.keys
     val actualDeleted = record?.remoteDeleted == true
     val actualVersion =
         if (!actualDeleted) {
@@ -103,7 +104,10 @@ private fun ConflictReviewContent(
         } else {
             null
         }
-    val comparisons = conflictReviewComparisons(state, mobileSession, deviceVersion, actualVersion, userEditedFields)
+    val names = conflictNameLookup(mobileSession)
+    val comparisons = conflictReviewComparisons(state, names, deviceVersion, actualVersion, userEditedFields)
+    val keptVersion = conflictKeptVersion(deviceVersion, actualVersion, patch)
+    val actualCategoryName = actualVersion?.let { conflictCategoryValue(it, names.categories) }
     ConflictReviewSummary(operation, deviceVersion, userEditedFields, actualDeleted, openConflicts, state, mobileSession)
     ConflictReviewStatus(
         serverConfirmed = serverConfirmed,
@@ -126,12 +130,16 @@ private fun ConflictReviewContent(
         operation = operation,
         record = record,
         review = review,
-        deviceVersion = deviceVersion,
+        keptVersion = keptVersion,
         actualVersion = actualVersion,
         actualDeleted = actualDeleted,
         userEditedFields = userEditedFields,
-        comparisons = comparisons,
-        categoryName = conflictCategoryName(operation, deviceVersion, liveTransactions, mobileSession),
+        keptCategoryName =
+            when {
+                keptVersion != null && keptVersion !== deviceVersion -> conflictCategoryValue(keptVersion, names.categories)
+                else -> conflictCategoryName(operation, deviceVersion, liveTransactions, mobileSession)
+            },
+        actualCategoryName = actualCategoryName ?: "Unavailable",
         actualLabel = actualLabel,
         keepThisDeviceEnabled = keepThisDeviceEnabled,
         keepActualEnabled = keepActualEnabled,
@@ -175,9 +183,16 @@ private fun conflictCategoryName(
         ?: if (deviceVersion != null && categoryId == null) "Uncategorized" else "Unavailable"
 }
 
+private fun conflictNameLookup(mobileSession: TandemMobileSession): ConflictFieldNameLookup =
+    ConflictFieldNameLookup(
+        payees = mobileSession.payeeRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap(),
+        accounts = mobileSession.accountRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap(),
+        categories = mobileSession.categoryRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap(),
+    )
+
 private fun conflictReviewComparisons(
     state: AppState,
-    mobileSession: TandemMobileSession,
+    names: ConflictFieldNameLookup,
     deviceVersion: JsonObject?,
     actualVersion: JsonObject?,
     userEditedFields: Set<String>?,
@@ -186,24 +201,7 @@ private fun conflictReviewComparisons(
         conflictFieldComparisons(
             edited = deviceVersion,
             actual = actualVersion,
-            names =
-                ConflictFieldNameLookup(
-                    payees =
-                        mobileSession.payeeRecords
-                            .mapNotNull { record ->
-                                record.recordName()?.let { record.recordId to it }
-                            }.toMap(),
-                    accounts =
-                        mobileSession.accountRecords
-                            .mapNotNull { record ->
-                                record.recordName()?.let { record.recordId to it }
-                            }.toMap(),
-                    categories =
-                        mobileSession.categoryRecords
-                            .mapNotNull { record ->
-                                record.recordName()?.let { record.recordId to it }
-                            }.toMap(),
-                ),
+            names = names,
             formatAmount = { amount -> state.formatSignedCurrency(amount) },
             formatDate = ::formatLiveDate,
             userEditedFields = userEditedFields,

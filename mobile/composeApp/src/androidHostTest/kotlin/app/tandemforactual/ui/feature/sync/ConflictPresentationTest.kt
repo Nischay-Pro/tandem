@@ -148,6 +148,23 @@ class ConflictPresentationTest {
     }
 
     @Test
+    fun keepingThisDeviceShowsTheEditOverActualsLatestVersion() {
+        val device = Json.parseToJsonElement("""{"amount":1200,"category":"food"}""").jsonObject
+        val actual = Json.parseToJsonElement("""{"amount":900,"category":"dining"}""").jsonObject
+        val patch = Json.parseToJsonElement("""{"amount":1200}""").jsonObject
+        val categories = mapOf("food" to "Groceries", "dining" to "Dining")
+
+        val kept = checkNotNull(conflictKeptVersion(device, actual, patch))
+
+        assertEquals(Json.parseToJsonElement("""{"amount":1200,"category":"dining"}""").jsonObject, kept)
+        assertEquals("Dining", conflictCategoryValue(kept, categories))
+        assertEquals(device, conflictKeptVersion(device, null, patch))
+        assertEquals(device, conflictKeptVersion(device, actual, null))
+        assertEquals("Uncategorized", conflictCategoryValue(patch, categories))
+        assertEquals("Unavailable", conflictCategoryValue(device, emptyMap()))
+    }
+
+    @Test
     fun actualIsNeverShownAsDeletedBeforeTheServerConfirmsIt() {
         val formatAmount: (Long) -> String = { "minor:$it" }
 
