@@ -103,6 +103,10 @@ class TrackingBudgetTest {
             "Spent 65000 · -15000 remaining",
             categoryRowSummary(food, budgetCategoryWords(isIncome = false, isTrackingBudget = true), format),
         )
+        assertEquals(
+            "Spent 0 · 52000 remaining",
+            categoryRowSummary(food.copy(activityMinor = 2_000, balanceMinor = 52_000), budgetCategoryWords(false, true), format),
+        )
         assertEquals(Triple("Received this month", 450_000L, "500000 expected"), categoryGroupHero(income, true, format))
         assertEquals(Triple("Budgeted this month", 250_000L, "-15000 remaining"), categoryGroupHero(living, true, format))
         assertEquals(Triple("Remaining", -15_000L, "50000 budgeted"), categoryHero(food, false, true, format))

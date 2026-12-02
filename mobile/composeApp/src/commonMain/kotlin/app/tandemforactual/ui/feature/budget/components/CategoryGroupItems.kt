@@ -44,6 +44,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.budget.BudgetItemReorderActions
+import app.tandemforactual.ui.feature.budget.categorySpentMinor
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 
@@ -285,5 +286,5 @@ internal fun categoryRowSummary(
     when {
         words.isIncome && words.plan != null -> "Received ${format(category.activityMinor)} of ${format(category.assignedMinor)} expected"
         words.isIncome -> "Received ${format(category.activityMinor)}"
-        else -> "Spent ${format(kotlin.math.abs(category.activityMinor))} · ${format(category.balanceMinor)} ${words.left}"
+        else -> "Spent ${format(categorySpentMinor(category.activityMinor))} · ${format(category.balanceMinor)} ${words.left}"
     }

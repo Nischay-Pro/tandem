@@ -48,6 +48,16 @@ class GridBulkTest {
     }
 
     @Test
+    fun aClearedFieldLeavesTheCellUnchanged() {
+        val parse = { text: String -> text.toLongOrNull() }
+        assertEquals(45_000, bulkTarget(null, parse) { 45_000 })
+        assertEquals(12_000, bulkTarget("12000", parse) { 45_000 })
+        assertNull(bulkTarget("", parse) { 45_000 })
+        assertNull(bulkTarget("  ", parse) { 45_000 })
+        assertNull(bulkTarget("abc", parse) { 45_000 })
+    }
+
+    @Test
     fun theYearBeforeEveryTargetMonthIsLoaded() {
         val months = bulkHistoryMonths(setOf("2026-03"))
         assertEquals(12, months.size)

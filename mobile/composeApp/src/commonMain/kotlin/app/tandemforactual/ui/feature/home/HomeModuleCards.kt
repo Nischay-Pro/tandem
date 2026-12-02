@@ -62,15 +62,8 @@ internal fun CategoryProgressCard(
             if (index > 0) DividerLine()
             ListRow(
                 maskedName(category.name),
-                if (category.balanceMinor <
-                    0
-                ) {
-                    stringResource(Res.string.home_category_over_by, formatCurrency(-category.balanceMinor, settings))
-                } else {
-                    stringResource(
-                        Res.string.home_category_left,
-                        formatCurrency(category.balanceMinor, settings),
-                    ).takeUnless { state.privacyModeEnabled }
+                categoryBalanceLine(category.balanceMinor, state.privacyModeEnabled)?.let { (line, amount) ->
+                    stringResource(line, formatCurrency(amount, settings))
                 },
                 trailingContent = {
                     money(-category.activityMinor)
@@ -81,6 +74,17 @@ internal fun CategoryProgressCard(
         }
     }
 }
+
+/** What is left in a category, or how far over it is; nothing while budget amounts are hidden. */
+internal fun categoryBalanceLine(
+    balanceMinor: Long,
+    hidden: Boolean,
+): Pair<StringResource, Long>? =
+    when {
+        hidden -> null
+        balanceMinor < 0 -> Res.string.home_category_over_by to -balanceMinor
+        else -> Res.string.home_category_left to balanceMinor
+    }
 
 /** The month's income, budgeted and net spending; refunds beyond spending show as nothing spent. */
 internal fun monthSummaryRows(month: LiveBudgetMonthSummary?): List<Pair<StringResource, Long>> =
