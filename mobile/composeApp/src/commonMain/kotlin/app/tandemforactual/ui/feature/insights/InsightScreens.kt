@@ -55,12 +55,6 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Lucide
 
-private data class FlowEvent(
-    val date: String,
-    val name: String,
-    val amountMinor: Long,
-)
-
 /** Projects the on-budget balance forward from today using the budget's schedules, and warns before it dips below zero. */
 @Composable
 internal fun CashFlowScreen(
@@ -74,15 +68,7 @@ internal fun CashFlowScreen(
     val accounts = liveAccounts.filter { !it.offBudget && !it.closed }
     val start = accounts.sumOf { it.balanceMinor ?: 0 }
     val end = ActualDates.addDays(today, horizon)
-    val events =
-        remember(schedules, today, horizon) {
-            schedules
-                .filter { schedule -> schedule.accountId == null || accounts.any { it.id == schedule.accountId } }
-                .flatMap { schedule ->
-                    val amount = schedule.amountMinor ?: schedule.amountRangeMinor?.let { (low, high) -> (low + high) / 2 } ?: 0
-                    CashFlow.scheduleDates(schedule.dateValueJson, today, end).map { FlowEvent(it, schedule.name, amount) }
-                }.sortedBy { it.date }
-        }
+    val events = remember(schedules, accounts, today, end) { cashFlowEvents(schedules, accounts, today, end) }
     val projection = remember(start, events, horizon) { CashFlow.project(start, today, horizon, events.map { it.date to it.amountMinor }) }
     val palette = tandemPalette
     PageColumns(

@@ -266,7 +266,7 @@ internal fun budgetedSpentPoints(
     val resolvedNames = categoryNames.toMutableMap()
     budgetMonthRecords
         .asSequence()
-        .filter { (window.allDates || it.recordId in selectedMonthIds) && !it.localDeleted && !it.remoteDeleted }
+        .filter { window.covers(it.recordId, selectedMonthIds) && !it.localDeleted && !it.remoteDeleted }
         .mapNotNull { record -> record.recordBody()?.get("categoryGroups") as? JsonArray }
         .flatMap { it.asSequence() }
         .mapNotNull { it as? JsonObject }
@@ -286,7 +286,7 @@ internal fun budgetedSpentPoints(
     excluded.removeAll(budgeted.keys)
     val spent =
         spendingByCategoryMonth
-            .filter { (window.allDates || it.monthId in selectedMonthIds) && it.categoryId !in excluded }
+            .filter { window.covers(it.monthId, selectedMonthIds) && it.categoryId !in excluded }
             .groupBy(CategoryMonthAggregate::categoryId)
             .mapValues { (_, values) -> values.sumOf(CategoryMonthAggregate::spendingMinor).coerceAtLeast(0L) }
     return (budgeted.keys + spent.keys)
@@ -299,6 +299,11 @@ internal fun budgetedSpentPoints(
             )
         }.sortedWith(compareByDescending<BudgetedSpentPoint> { it.spentMinor }.thenBy { it.category.lowercase() })
 }
+
+private fun ReportWindow.covers(
+    monthId: String,
+    selectedMonthIds: Set<String>,
+): Boolean = if (allDates) monthId <= endMonthId else monthId in selectedMonthIds
 
 private fun JsonObject.isIncomeGroup(): Boolean = booleanValue("is_income") ?: booleanValue("isIncome") ?: false
 
