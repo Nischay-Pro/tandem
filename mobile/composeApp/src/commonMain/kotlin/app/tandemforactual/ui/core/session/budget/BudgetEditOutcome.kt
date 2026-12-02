@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.session.completeCategoryCreate
 import app.tandemforactual.ui.core.session.completeCategoryGroupCreate
 import app.tandemforactual.ui.core.session.failHead
 import app.tandemforactual.ui.core.session.holdForReview
+import app.tandemforactual.ui.core.session.isSignInFailureStatus
 import app.tandemforactual.ui.core.session.shouldCompleteBudgetMutationAfterOutcome
 import app.tandemforactual.ui.core.session.waitForConnection
 import app.tandemforactual.ui.core.state.recordBody
@@ -143,6 +144,8 @@ private suspend fun BudgetEditQueue.recordStoredOutcome(
         )
     } else if (isRefreshOnlyRequest) {
         host.repository?.returnBudgetMutationToQueue(request.operationId, "refresh-unavailable")
+    } else if (isSignInFailureStatus(host.feedback.lastBudgetActionHttpStatus)) {
+        host.repository?.returnBudgetMutationToQueue(request.operationId, "sign-in-required")
     } else if (host.feedback.lastBudgetActionErrorCode == "operation_rejected") {
         host.repository?.markBudgetMutationRejected(request.operationId, host.feedback.lastBudgetActionErrorCode!!)
     } else if (host.feedback.lastBudgetActionHttpStatus == 409) {
@@ -292,6 +295,8 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
             )
     } else if (moved) {
         budgetReorderQueue = budgetReorderQueue.complete(request, refreshFailed, null)
+    } else if (isSignInFailureStatus(host.feedback.lastBudgetActionHttpStatus)) {
+        budgetReorderQueue = budgetReorderQueue.waitForConnection(request, "Saved on this device. Sign in again to send it.")
     } else if (host.feedback.budgetActionShouldRetry || !host.isServerReachable || !host.apiClient.isAuthenticated) {
         budgetReorderQueue =
             budgetReorderQueue.waitForConnection(

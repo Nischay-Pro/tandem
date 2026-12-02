@@ -18,9 +18,9 @@ data class RowChange(
     val alongside: Set<String> = emptySet(),
 ) {
     /**
-     * A snapshot download has no earlier log, so a row counts as created only when the edit wrote every column Actual
-     * writes on insert, and the mapping row an insert adds. A rename or move of an older row writes fewer, so undo
-     * reverts it instead of deleting the row.
+     * A snapshot download has no earlier log, so a row counts as created only when the edit wrote every column an
+     * insert writes and no update does, and the mapping row an insert adds. An edit of an older row writes fewer, so
+     * undo reverts it instead of deleting the row.
      */
     val created get() =
         fields.all { it.before == null } &&
@@ -91,6 +91,9 @@ class ActualChangeHistory(
 
     /** Writes back each changed cell's earlier value; a created row is deleted instead. */
     fun undo(set: ChangeSet): UndoResult {
+        if (set.rows.any { losesTransferLink(it) }) {
+            throw ActualEditException("This change linked or unlinked a transfer that undo can’t restore. Edit the transaction instead.")
+        }
         var reverted = 0
         var skipped = 0
         writer.batch {
@@ -121,6 +124,15 @@ class ActualChangeHistory(
         }
         return UndoResult(reverted, skipped)
     }
+
+    private fun losesTransferLink(row: RowChange): Boolean =
+        row.dataset == "transactions" &&
+            !row.created &&
+            row.fields.any {
+                it.column == "transferred_id" &&
+                    earlierValue(row.dataset, it) == null &&
+                    latest(row.dataset, row.row, it.column)?.first == it.timestamp
+            }
 
     /**
      * The value to restore [field] to, or null when it can't be told. A cell with no earlier log entry goes back to
@@ -197,12 +209,12 @@ class ActualChangeHistory(
 
 private val INSERT_COLUMNS =
     mapOf(
-        "transactions" to listOf("acct", "date", "amount"),
+        "transactions" to listOf("acct", "date", "amount", "sort_order", "cleared", "reconciled"),
         "payees" to listOf("name"),
         "categories" to listOf("name", "cat_group"),
         "category_groups" to listOf("name", "is_income"),
         "accounts" to listOf("name", "offbudget"),
-        "rules" to listOf("conditions", "actions"),
+        "rules" to listOf("conditions", "actions", "tombstone"),
         "schedules" to listOf("rule"),
     )
 

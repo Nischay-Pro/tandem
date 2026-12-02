@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.session.failAll
 import app.tandemforactual.ui.core.session.failHead
 import app.tandemforactual.ui.core.session.holdForReview
 import app.tandemforactual.ui.core.session.isRetryableBudgetMutationStatus
+import app.tandemforactual.ui.core.session.isSignInFailureStatus
 import app.tandemforactual.ui.core.session.movesFor
 import app.tandemforactual.ui.core.session.optimisticBudgetOrder
 import app.tandemforactual.ui.core.session.orderBudgetMutationQueueItems
@@ -55,6 +56,10 @@ class CategoryReorderingTest {
         assertTrue(shouldKeepBudgetMutationQueued(null))
         assertTrue(shouldKeepBudgetMutationQueued(503))
         assertFalse(shouldKeepBudgetMutationQueued(401))
+        assertTrue(isSignInFailureStatus(401))
+        assertTrue(isSignInFailureStatus(403))
+        assertFalse(isSignInFailureStatus(404))
+        assertFalse(isSignInFailureStatus(null))
     }
 
     @Test

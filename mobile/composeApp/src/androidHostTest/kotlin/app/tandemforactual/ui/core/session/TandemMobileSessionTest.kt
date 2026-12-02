@@ -21,6 +21,7 @@ import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.budgetWrites
+import app.tandemforactual.data.store.clearAllLocalData
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findCachedBudgetIds
@@ -54,6 +55,7 @@ import app.tandemforactual.ui.core.session.budget.moveBudgetMoney
 import app.tandemforactual.ui.core.session.budget.noteOverridesFor
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryBudgetOverrides
+import app.tandemforactual.ui.core.session.budget.persistCurrentBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.renameBudgetAccount
 import app.tandemforactual.ui.core.session.budget.reopenBudgetAccount
 import app.tandemforactual.ui.core.session.budget.resetBudgetHold
@@ -1573,6 +1575,35 @@ class TandemMobileSessionTest {
         }
 
     @Test
+    fun aQueueThatIsNotLoadedNeverOverwritesTheSavedEdits() =
+        runBlocking {
+            val move =
+                QueuedBudgetReorder(
+                    budgetId = "budget-1",
+                    scopeId = "group-1",
+                    kind = BudgetReorderKind.CATEGORY,
+                    itemId = "category-1",
+                    targetId = null,
+                    desiredOrder = listOf("category-1"),
+                    encryptionPassword = null,
+                    operationId = "saved-operation",
+                )
+            val persistence = InMemoryBudgetMutationQueuePersistence(items = listOf(budgetMutationItem(move)))
+            val session =
+                TandemMobileSession(
+                    apiClient = TandemApiClient(),
+                    database = null,
+                    nowEpochMillis = { 10L },
+                    budgetMutationQueuePersistenceOverride = persistence,
+                )
+
+            session.budgetQueue.persistCurrentBudgetReorderQueue()
+
+            assertEquals(0, persistence.replaceCount)
+            assertEquals(listOf("saved-operation"), persistence.items.map { it.operationId })
+        }
+
+    @Test
     fun budgetMutationIsPersistedBeforeEnqueueReturnsAndRestoresInANewSession() =
         runBlocking {
             val persistence = InMemoryBudgetMutationQueuePersistence()
@@ -2199,6 +2230,35 @@ class TandemMobileSessionTest {
                 assertTrue(session.signInError.orEmpty().contains("before switching"))
             } finally {
                 database.close()
+            }
+        }
+
+    @Test
+    fun changingIdentityChecksTheMainStorageWhileAnEncryptedBudgetIsOpen() =
+        runBlocking {
+            val database = newDatabase()
+            val vault = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, preferences, withPendingWrite = true)
+                val oldSession = storedSession("https://old.example.test", "principal-old")
+                val apiClient = TandemApiClient()
+                val session = TandemMobileSession(apiClient, database, { 1_000L })
+                session.restoreStoredSession()
+                session.bindEncryptedBudgetDatabase("budget-2", vault)
+                val newDevice = apiClient.restoreStoredSession(storedSession("https://old.example.test", "principal-new"))
+
+                assertFalse(session.acceptAuthenticatedIdentity(newDevice, oldSession))
+                assertTrue(repository.hasUnresolvedWrites())
+
+                repository.clearAllLocalData()
+                seedCachedBudget(repository, preferences, withPendingWrite = false)
+                assertTrue(session.acceptAuthenticatedIdentity(newDevice, oldSession))
+                assertTrue(repository.findCachedBudgetIds().isEmpty())
+            } finally {
+                database.close()
+                vault.close()
             }
         }
 

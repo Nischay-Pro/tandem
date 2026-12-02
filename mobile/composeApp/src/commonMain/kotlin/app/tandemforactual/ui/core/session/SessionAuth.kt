@@ -287,9 +287,10 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
     val owner = budgetCacheOwner(serverUrl, device.principalId)
     val savedPreferences = store.read()
     val savedOwner = savedPreferences[BUDGET_CACHE_OWNER_KEY]?.takeIf(String::isNotBlank)
-    val hasAnyLocalBudgetData = repository?.hasAnyLocalBudgetData() == true
+    val repositories = listOfNotNull(mainStorage?.repository, repository).distinct()
+    val hasAnyLocalBudgetData = repositories.any { it.hasAnyLocalBudgetData() }
     val hasPendingBudgetChanges = budgetQueue.budgetReorderQueue.moves.isNotEmpty()
-    val hasUnresolvedWrites = repository?.hasUnresolvedWrites() == true
+    val hasUnresolvedWrites = repositories.any { it.hasUnresolvedWrites() }
     val changingOwner = savedOwner != null && savedOwner != owner
     val ownerUnknownWithLocalData =
         !restoringSavedSession &&
@@ -307,7 +308,7 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
         budgetQueue.budgetQueuePersistenceMutex.withLock {
             budgetQueue.budgetReorderQueueState = BudgetReorderQueueState()
             budgetQueue.budgetQueueLoaded = true
-            repository?.clearAllLocalData()
+            repositories.forEach { it.clearAllLocalData() }
             store.putValue(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "")
         }
         clearCachedBudgetPresentation()
