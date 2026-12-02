@@ -32,6 +32,8 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -39,7 +41,10 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.loan_payment_partly_recorded
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** This month's loan payment: the part that reduces the loan, the interest, and any escrow paid with it. */
 internal data class LoanPayment(
@@ -80,6 +85,41 @@ internal fun paymentSources(
         record.recordName()?.takeIf { usable && onBudget }?.let { record.recordId to it }
     }
 
+/** One write of a loan payment: the transfer into the loan, then the interest and escrow charged there. */
+internal enum class LoanPaymentStep {
+    TRANSFER,
+    INTEREST,
+    ESCROW,
+}
+
+/** The writes [this] payment needs, in order; charges of nothing are left out. */
+internal fun LoanPayment.steps(): List<LoanPaymentStep> =
+    listOfNotNull(
+        LoanPaymentStep.TRANSFER,
+        LoanPaymentStep.INTEREST.takeIf { interestMinor > 0 },
+        LoanPaymentStep.ESCROW.takeIf { escrowMinor > 0 },
+    )
+
+/** A payment being recorded: what was chosen when it started, and the writes already made. */
+internal data class LoanPaymentAttempt(
+    val sourceId: String,
+    val payment: LoanPayment,
+    val done: Set<LoanPaymentStep> = emptySet(),
+) {
+    val complete: Boolean get() = done.containsAll(payment.steps())
+}
+
+/** Makes the writes [attempt] still needs, stopping at the first that fails, so a retry never repeats one. */
+internal suspend fun LoanPaymentAttempt.continueWith(write: suspend (LoanPaymentStep) -> Boolean): LoanPaymentAttempt {
+    var written = done
+    for (step in payment.steps()) {
+        if (step in written) continue
+        if (!write(step)) break
+        written = written + step
+    }
+    return copy(done = written)
+}
+
 /**
  * Records a loan payment: the whole amount moves from the chosen account into the loan, then the interest and escrow are
  * charged inside the loan, so its balance falls by the principal only.
@@ -96,7 +136,10 @@ internal fun LoanPaymentSheet(
     val sources = remember(mobileSession.accountRecords, loan.id) { paymentSources(mobileSession.accountRecords, loan.id) }
     var sourceId by remember(loan.id, visible) { mutableStateOf(sources.firstOrNull()?.first.orEmpty()) }
     var escrowText by remember(loan.id, visible) { mutableStateOf("") }
-    val payment = split.copy(escrowMinor = state.parseAmountMinorUnits(escrowText)?.coerceAtLeast(0) ?: 0L)
+    var attempt by remember(loan.id, visible) { mutableStateOf<LoanPaymentAttempt?>(null) }
+    var submitting by remember(loan.id, visible) { mutableStateOf(false) }
+    val started = attempt?.takeIf { it.done.isNotEmpty() }
+    val payment = started?.payment ?: split.copy(escrowMinor = state.parseAmountMinorUnits(escrowText)?.coerceAtLeast(0) ?: 0L)
     val scope = rememberCoroutineScope()
     val transferPayee = transferPayeeFor(mobileSession.payeeRecords, loan.id)
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
@@ -108,53 +151,104 @@ internal fun LoanPaymentSheet(
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
                     enabled = sourceId.isNotBlank() && transferPayee != null && !state.readOnlyMode && !mobileSession.isSavingTransaction,
+                    loading = submitting,
                 ) {
+                    if (submitting) return@TandemActionButton
+                    submitting = true
+                    val current = started ?: LoanPaymentAttempt(sourceId, payment)
                     scope.launch {
-                        if (recordLoanPayment(state, mobileSession, sourceId, loan.id, transferPayee.orEmpty(), payment)) onDismiss()
+                        try {
+                            val next =
+                                current.continueWith { step ->
+                                    writeLoanPaymentStep(state, mobileSession, loan.id, transferPayee.orEmpty(), current, step)
+                                }
+                            attempt = next
+                            if (next.complete) onDismiss()
+                        } finally {
+                            submitting = false
+                        }
                     }
                 }
             },
         ) {
-            SourcePicker(sources, sourceId) { sourceId = it }
+            if (started == null) {
+                SourcePicker(sources, sourceId) { sourceId = it }
+            } else {
+                PaymentRow("Paid from", sources.firstOrNull { it.first == started.sourceId }?.second.orEmpty())
+            }
             PaymentRow("Principal", state.formatCurrency(payment.principalMinor))
             PaymentRow("Interest", state.formatCurrency(payment.interestMinor))
-            MoneyAmountInput("Escrow (optional)", escrowText, state.formatCurrency(0), { escrowText = it })
+            if (started == null) {
+                MoneyAmountInput("Escrow (optional)", escrowText, state.formatCurrency(0), { escrowText = it })
+            } else {
+                PaymentRow("Escrow", state.formatCurrency(payment.escrowMinor))
+            }
             BodyText("The whole amount moves into ${loan.name}; the interest and escrow are then charged there.")
+            if (started != null) {
+                InlineMessage(stringResource(Res.string.loan_payment_partly_recorded, loan.name), InlineMessageKind.WARNING)
+            }
             mobileSession.transactionWriteMessage?.let { BodyText(it) }
         }
     }
 }
 
-private suspend fun recordLoanPayment(
+private suspend fun writeLoanPaymentStep(
     state: AppState,
     mobileSession: TandemMobileSession,
-    sourceId: String,
     loanId: String,
     transferPayee: String,
-    payment: LoanPayment,
+    attempt: LoanPaymentAttempt,
+    step: LoanPaymentStep,
 ): Boolean {
     val budgetId = state.selectedBudgetId
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     val today = platformTodayIsoDate()
     val settings = state.budgetDisplaySettings
     val transactions = mobileSession.transactions
-    val moved =
-        transactions.createTransaction(
-            budgetId,
-            sourceId,
-            transferPayee,
-            null,
-            state.formatAmount(-payment.totalMinor),
-            today,
-            "Loan payment",
-            password,
-            settings,
-            isTransfer = true,
-        )
-    if (!moved) return false
-    val charges = listOf("Loan interest" to payment.interestMinor, "Loan escrow" to payment.escrowMinor).filter { it.second > 0 }
-    return charges.all { (note, amount) ->
-        transactions.createTransaction(budgetId, loanId, null, null, state.formatAmount(-amount), today, note, password, settings)
+    val payment = attempt.payment
+    return when (step) {
+        LoanPaymentStep.TRANSFER -> {
+            transactions.createTransaction(
+                budgetId,
+                attempt.sourceId,
+                transferPayee,
+                null,
+                state.formatAmount(-payment.totalMinor),
+                today,
+                "Loan payment",
+                password,
+                settings,
+                isTransfer = true,
+            )
+        }
+
+        LoanPaymentStep.INTEREST -> {
+            transactions.createTransaction(
+                budgetId,
+                loanId,
+                null,
+                null,
+                state.formatAmount(-payment.interestMinor),
+                today,
+                "Loan interest",
+                password,
+                settings,
+            )
+        }
+
+        LoanPaymentStep.ESCROW -> {
+            transactions.createTransaction(
+                budgetId,
+                loanId,
+                null,
+                null,
+                state.formatAmount(-payment.escrowMinor),
+                today,
+                "Loan escrow",
+                password,
+                settings,
+            )
+        }
     }
 }
 
