@@ -261,7 +261,7 @@ private fun ScheduleActionMenu(
         enabled = !mobileSession.isPerformingBudgetAction,
     ) {
         mobileSession.feedback.clearBudgetActionMessage()
-        dialog.dialogMode = "edit"
+        selection.startEditing(dialog)
     }
     TandemActionButton(
         "Delete",

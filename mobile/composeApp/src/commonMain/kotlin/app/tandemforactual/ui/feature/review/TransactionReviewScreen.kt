@@ -38,15 +38,20 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.uncategorized
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemBreathing
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.review_categorize_failed
+import app.tandemforactual.ui.generated.resources.review_categorize_failed_detail
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * New uncategorized transactions as a stack of cards: swipe right or tap the main button to categorize (or take the
@@ -73,19 +78,35 @@ internal fun TransactionReviewScreen(
     val suggestion = rememberSuggestion(state, mobileSession, current)
     val categories = month?.groups.orEmpty().flatMap { group -> group.categories.map { it.id to it.name } }
     val categoryName = { id: String -> categories.firstOrNull { it.first == id }?.second }
+    val failedTitle = stringResource(Res.string.review_categorize_failed)
+    val failedDetail = stringResource(Res.string.review_categorize_failed_detail)
 
     fun categorize(categoryId: String) {
+        if (state.readOnlyMode) return
         val item = current ?: return
         val id = item.recordId ?: return
+        val budgetId = state.selectedBudgetId
         queue = queue.categorize(categoryId)
-        scope.launch { mobileSession.setReviewCategory(state, item, categoryId) }
-        val name = categoryName(categoryId)
-        mobileSession.transactions.showUndoNotice(
-            listOfNotNull(item.payee, name).joinToString(" → ").let { "Categorized $it" },
-            state.selectedBudgetId,
-        ) {
-            queue = queue.restore(id)
-            mobileSession.setReviewCategory(state, item, null)
+        scope.launch {
+            if (!mobileSession.setReviewCategory(state, item, categoryId)) {
+                queue = queue.restore(id)
+                mobileSession.transactions.showSaveNotice(
+                    budgetId,
+                    failedTitle,
+                    mobileSession.transactionWriteMessage ?: failedDetail,
+                    InlineMessageKind.ERROR,
+                    null,
+                )
+                return@launch
+            }
+            val name = categoryName(categoryId)
+            mobileSession.transactions.showUndoNotice(
+                listOfNotNull(item.payee, name).joinToString(" → ").let { "Categorized $it" },
+                budgetId,
+            ) {
+                queue = queue.restore(id)
+                mobileSession.setReviewCategory(state, item, null)
+            }
         }
     }
 
@@ -102,7 +123,7 @@ internal fun TransactionReviewScreen(
             accept,
             footer = { ReviewCardFooter(suggestion?.let(categoryName)) { picking = true } },
             onSkip = { queue = queue.skip() },
-            onAccept = { suggestion?.let(::categorize) ?: run { picking = true } },
+            onAccept = { if (!state.readOnlyMode) suggestion?.let(::categorize) ?: run { picking = true } },
             modifier = Modifier.weight(1f).fillMaxWidth(),
         )
         Column(
@@ -111,7 +132,9 @@ internal fun TransactionReviewScreen(
         ) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 SecondaryButton("Skip for now", Modifier.weight(1f)) { queue = queue.skip() }
-                PrimaryButton(accept, modifier = Modifier.weight(1f)) { suggestion?.let(::categorize) ?: run { picking = true } }
+                PrimaryButton(accept, enabled = !state.readOnlyMode, modifier = Modifier.weight(1f)) {
+                    suggestion?.let(::categorize) ?: run { picking = true }
+                }
             }
             SecondaryButton("Open transaction", Modifier.fillMaxWidth()) { openTransaction(state, navigation, current, isLive = true) }
         }

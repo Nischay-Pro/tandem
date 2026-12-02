@@ -63,6 +63,8 @@ internal fun PeriodEditScreen(
             through != null && through < from -> "It can’t end before it starts."
             else -> null
         }
+    val newId = remember(existing) { "period-${Random.nextLong().toULong().toString(36)}" }
+    var saving by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     PageColumn(verticalSpacing = TandemSpacing.large) {
         SectionCard("Period") {
@@ -83,16 +85,23 @@ internal fun PeriodEditScreen(
             "Save",
             TandemActionButtonTone.PRIMARY,
             Modifier.fillMaxWidth(),
-            enabled = problem == null && from != null && !state.readOnlyMode,
+            enabled = problem == null && from != null && !state.readOnlyMode && !saving,
+            loading = saving,
         ) {
-            val id = existing?.id ?: "period-${Random.nextLong().toULong().toString(36)}"
+            if (saving) return@TandemActionButton
+            saving = true
+            val id = existing?.id ?: newId
             scope.launch {
-                mobileSession.planning.saveJurisdictionPeriods(
-                    state.selectedBudgetId,
-                    listOf(JurisdictionPeriod(id, kind, region, from!!, through)),
-                )
-                mobileSession.planning.addRegion(state.selectedBudgetId, region.name)
-                navigation.back()
+                try {
+                    mobileSession.planning.saveJurisdictionPeriods(
+                        state.selectedBudgetId,
+                        listOf(JurisdictionPeriod(id, kind, region, from!!, through)),
+                    )
+                    mobileSession.planning.addRegion(state.selectedBudgetId, region.name)
+                    navigation.back()
+                } finally {
+                    saving = false
+                }
             }
         }
         if (existing != null) {

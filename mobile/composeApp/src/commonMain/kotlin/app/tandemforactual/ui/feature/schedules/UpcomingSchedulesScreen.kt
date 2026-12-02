@@ -156,7 +156,7 @@ private fun rememberScheduleEditDraft(
     selectedSchedule: LiveScheduleSummary?,
     dateValue: JsonElement?,
 ): ScheduleEditDraft =
-    rememberSaveable(state.selectedBudgetId, selection.selectedScheduleId, saver = ScheduleEditDraft.Saver) {
+    rememberSaveable(state.selectedBudgetId, selection.selectedScheduleId, selection.editKey, saver = ScheduleEditDraft.Saver) {
         val categoryId = selectedSchedule?.let { scheduleCategoryId(mobileSession.ruleRecords, it.ruleId) }
         val values = selectedSchedule?.let { scheduleDraftValues(it, dateValue, categoryId, state::formatAmount) }
         ScheduleEditDraft(values ?: ScheduleDraftValues())
