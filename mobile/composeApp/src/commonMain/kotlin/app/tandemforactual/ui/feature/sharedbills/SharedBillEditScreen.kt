@@ -71,26 +71,7 @@ internal fun SharedBillEditScreen(
     val settings = state.budgetDisplaySettings
     var name by remember(existing) { mutableStateOf(existing?.name.orEmpty()) }
     var dueDay by remember(existing) { mutableStateOf(existing?.dueDay?.toString().orEmpty()) }
-    val members =
-        remember(existing) {
-            mutableStateListOf<MemberDraft>().apply {
-                existing?.members?.forEach {
-                    add(
-                        MemberDraft(
-                            it.name,
-                            formatAmount(it.shareMinor, settings),
-                            it.matchText,
-                            it.tag,
-                            it.matchText.takeIf { _ ->
-                                it.ruleCreated
-                            },
-                            it.everyMonths,
-                        ),
-                    )
-                }
-                if (isEmpty()) add(MemberDraft())
-            }
-        }
+    val members = remember(existing) { memberDrafts(existing, settings) }
     val scope = rememberCoroutineScope()
     var confirmingDelete by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -222,6 +203,27 @@ private fun BillDetailsCard(
             )
         }
     }
+}
+
+private fun memberDrafts(
+    existing: SharedBill?,
+    settings: BudgetDisplaySettings?,
+) = mutableStateListOf<MemberDraft>().apply {
+    existing?.members?.forEach {
+        add(
+            MemberDraft(
+                it.name,
+                formatAmount(it.shareMinor, settings),
+                it.matchText,
+                it.tag,
+                it.matchText.takeIf { _ ->
+                    it.ruleCreated
+                },
+                it.everyMonths,
+            ),
+        )
+    }
+    if (isEmpty()) add(MemberDraft())
 }
 
 private fun buildSharedBill(
