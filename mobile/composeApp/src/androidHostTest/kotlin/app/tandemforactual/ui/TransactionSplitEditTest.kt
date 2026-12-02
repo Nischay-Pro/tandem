@@ -1,5 +1,6 @@
 package app.tandemforactual.ui
 
+import androidx.compose.runtime.saveable.SaverScope
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.splitEditPatch
@@ -120,6 +121,42 @@ class TransactionSplitEditTest {
         assertEquals("", state.newTransactionCategoryId)
         assertEquals(TransactionSplitDraft(split.lines), state.transactionSplit)
         assertEquals(state.transactionSplit, state.selectedTransactionSplit)
+        assertEquals("Spending", state.transactionType)
+    }
+
+    @Test
+    fun editingAnIncomeSplitFromASpendingLineKeepsItIncome() {
+        val paycheck =
+            """{"id":"pay","amount":300000,"subtransactions":[{"id":"salary","amount":350000,"category":"food"},""" +
+                """{"id":"tax","amount":-50000,"category":"home"}]}"""
+        val split = findSplit(listOf(record("pay", paycheck, parent = true).copy(amountMinor = 300000)), "tax", names::get, format)!!
+        val state = AppState().apply { transactionType = "Spending" }
+        loadSplitForEdit(state, split, "Employer", format)
+        assertEquals("Income", state.transactionType)
+        assertEquals(
+            listOf(SplitEditLine("salary", 350000, "food"), SplitEditLine("tax", -50000, "home")),
+            state.transactionSplit!!.editedLines(parse, income = state.transactionType == "Income"),
+        )
+    }
+
+    @Test
+    fun splitDraftsSurviveSavedInstanceState() {
+        val state = AppState()
+        loadSplitForEdit(state, findSplit(records, "c1", names::get, format)!!, "Store", format)
+        state.transactionSplit = state.transactionSplit!!.setAmount(2, "25.00").choosingCategoryFor(2)
+        val restored = AppState.Saver.restore(with(AppState.Saver) { SaverScope { true }.save(state) }!!)!!
+        assertEquals(state.transactionSplit, restored.transactionSplit)
+        assertEquals(state.selectedTransactionSplit, restored.selectedTransactionSplit)
+
+        val unsplit = AppState.Saver.restore(with(AppState.Saver) { SaverScope { true }.save(AppState()) }!!)!!
+        assertNull(unsplit.transactionSplit)
+        assertNull(unsplit.selectedTransactionSplit)
+        assertNull(TransactionSplitDraft.decode("not json"))
+        assertNull(TransactionSplitDraft.decode("{}"))
+        assertEquals(
+            TransactionSplitDraft(listOf(SplitLine(3))),
+            TransactionSplitDraft.decode("""{"lines":[{"key":3},{"amount":"1"},4]}"""),
+        )
     }
 
     @Test

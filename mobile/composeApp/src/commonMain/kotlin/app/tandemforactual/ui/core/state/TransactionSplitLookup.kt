@@ -62,6 +62,7 @@ internal fun loadSplitForEdit(
     state.selectedTransactionRecordId = parent.recordId
     state.selectedTransactionAmountMinor = amount
     state.transactionAmount = formatAmount(kotlin.math.abs(amount))
+    state.transactionType = if (amount < 0) "Spending" else "Income"
     state.transactionNotes = notes
     state.selectedTransactionNotes = notes
     state.newTransactionPayeeId = parent.payeeId.orEmpty()
