@@ -18,4 +18,19 @@ class CashFlowTest {
         assertEquals("2026-11-25", projection.lowestDate)
         assertEquals(250_000, projection.daily.last())
     }
+
+    @Test
+    fun upcomingDatesStartFromTheNextUnpostedOccurrence() {
+        val monthly =
+            """{"start":"2026-11-01","frequency":"monthly","interval":1,"patterns":[],""" +
+                """"skipWeekend":false,"weekendSolveMode":"after","endMode":"never"}"""
+        assertEquals(listOf("2027-01-01", "2027-02-01"), CashFlow.upcomingDates(monthly, "2027-01-01", "2026-12-01", "2027-02-19"))
+        assertEquals(
+            listOf("2026-12-15", "2026-12-15", "2027-01-01"),
+            CashFlow.upcomingDates(monthly, "2026-11-01", "2026-12-15", "2027-01-10"),
+        )
+        assertEquals(listOf("2026-12-15"), CashFlow.upcomingDates("\"2026-12-05\"", "2026-12-05", "2026-12-15", "2027-01-10"))
+        assertEquals(listOf("2026-12-15"), CashFlow.upcomingDates("not json", "2026-12-05", "2026-12-15", "2027-01-10"))
+        assertEquals(emptyList(), CashFlow.scheduleDates("\"2026-12-05\"", "2026-12-06", "2027-01-10"))
+    }
 }

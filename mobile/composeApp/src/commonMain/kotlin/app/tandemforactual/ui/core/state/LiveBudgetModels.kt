@@ -485,6 +485,10 @@ internal fun liveScheduleSummaries(
 ): List<LiveScheduleSummary> {
     val payees = payeeRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap()
     val accounts = accountRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap()
+    val transferAccounts =
+        payeeRecords
+            .mapNotNull { payee -> payee.recordBody()?.stringValue("transfer_acct")?.let { payee.recordId to it } }
+            .toMap()
     val baseSchedules =
         scheduleRecords
             .mapNotNull { record -> baseScheduleSummary(record, payees, accounts) }
@@ -542,6 +546,7 @@ internal fun liveScheduleSummaries(
             .mapTo(mutableSetOf(), OutboxOperationEntity::recordId)
     return projectedSchedules.values
         .filterNot { it.id in locallyDeletedScheduleIds }
+        .map { it.copy(transferAccountId = it.payeeId?.let(transferAccounts::get)) }
         .sortedBy(LiveScheduleSummary::nextDate)
 }
 

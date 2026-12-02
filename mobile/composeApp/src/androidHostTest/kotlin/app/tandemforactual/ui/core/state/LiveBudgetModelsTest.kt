@@ -653,6 +653,28 @@ class LiveBudgetModelsTest {
     }
 
     @Test
+    fun aScheduleToATransferPayeeKnowsTheAccountItMovesMoneyTo() {
+        val schedules =
+            listOf(
+                record(
+                    type = "schedule",
+                    id = "save",
+                    json = """{"id":"save","payee":"to-savings","account":"checking","amount":-5000,"next_date":"2026-12-05"}""",
+                ),
+                record(type = "schedule", id = "rent", json = """{"id":"rent","payee":"landlord","next_date":"2026-12-01"}"""),
+            )
+        val payees =
+            listOf(
+                record(type = "payee", id = "to-savings", name = "Savings", json = """{"id":"to-savings","transfer_acct":"savings"}"""),
+                record(type = "payee", id = "landlord", name = "North Apartments"),
+            )
+
+        val upcoming = liveScheduleSummaries(schedules, payees, emptyList())
+
+        assertEquals(listOf(null, "savings"), upcoming.map { it.transferAccountId })
+    }
+
+    @Test
     fun showsAScheduleCreatedOnThisDeviceUntilActualHasIt() {
         val queued =
             listOf(
