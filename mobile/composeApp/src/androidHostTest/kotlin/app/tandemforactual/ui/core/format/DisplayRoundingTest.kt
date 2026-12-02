@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.state.AppState
 import java.time.Instant
 import java.util.Locale
 import java.util.TimeZone
@@ -86,6 +87,18 @@ class DisplayRoundingTest {
         assertEquals("2023-02-28", previousIsoDate("2023-03-01"))
         assertEquals("2025-12-31", previousIsoDate("2026-01-01"))
         assertNull(previousIsoDate("not a date"))
+    }
+
+    @Test
+    fun foreignAccountAmountsUseTheirOwnCurrencysDecimals() {
+        withLocale(Locale.US) {
+            val yenBudget = AppState().apply { budgetDisplaySettings = yen }
+            val dollarBudget = AppState().apply { budgetDisplaySettings = usd }
+
+            assertEquals("$1,234.56", yenBudget.formatAccountMoney(123_456, "USD"))
+            assertEquals("¥1,235", dollarBudget.formatAccountMoney(123_456, "JPY"))
+            assertEquals("$1,234.56", dollarBudget.formatAccountMoney(123_456, "USD"))
+        }
     }
 
     @Test

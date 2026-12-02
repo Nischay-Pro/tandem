@@ -104,6 +104,19 @@ class QuickActionEventsTest {
     }
 
     @Test
+    fun aPlusInALinkIsASpaceAndAnEncodedPlusStaysAPlus() {
+        assertEquals(
+            QuickAddDraft("12.50", "Corner Cafe"),
+            QuickAddDraft.fromLink("app.tandemforactual://open/add-transaction?amount=12.50&payee=Corner+Cafe"),
+        )
+        assertEquals("A+B Deli", QuickAddDraft.fromLink("app.tandemforactual://open/add-transaction?payee=A%2BB+Deli")?.payee)
+        assertEquals(
+            MoveMoneyDraft("fun", "car fund", "5"),
+            MoveMoneyDraft.fromLink("app.tandemforactual://open/move-money?from=fun&to=car+fund&amount=5"),
+        )
+    }
+
+    @Test
     fun addCanStartInAChosenAccount() {
         QuickActionEvents.requestAddTransaction("checking")
         assertEquals("checking", QuickActionEvents.consumeRequestedAccount())

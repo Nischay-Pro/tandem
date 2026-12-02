@@ -333,6 +333,35 @@ class ActivitySearchTest {
     }
 
     @Test
+    fun aMonthNameAlsoFindsPayeesAndNotesWithThatName() {
+        val mayPayee = record(payee = "May Bakery", date = "2026-11-06")
+        val decemberNote = record(notes = "Dec rent", date = "2026-03-01")
+        val mayDate = record(date = "2026-05-02")
+        val other = record(date = "2026-11-06")
+
+        assertTrue(matchesActivitySearch(mayPayee, "May", emptyList()))
+        assertTrue(matchesActivitySearch(mayDate, "May", emptyList()))
+        assertFalse(matchesActivitySearch(other, "May", emptyList()))
+        assertTrue(matchesActivitySearch(decemberNote, "dec", emptyList()))
+        assertFalse(matchesActivitySearch(mayPayee, "Date: May", emptyList()))
+        assertTrue(matchesActivitySearch(mayDate, "Date: May", emptyList()))
+    }
+
+    @Test
+    fun rangesWithOneYearCanCrossNewYear() {
+        val december = record(date = "2026-12-20")
+        val january = record(date = "2027-01-10")
+        val november = record(date = "2026-11-30")
+
+        listOf("Dec 15 - Jan 15 2027", "Dec 15 2026 - Jan 15").forEach { query ->
+            assertTrue(matchesActivitySearch(december, query, emptyList()), query)
+            assertTrue(matchesActivitySearch(january, query, emptyList()), query)
+            assertFalse(matchesActivitySearch(november, query, emptyList()), query)
+        }
+        assertFalse(matchesActivitySearch(january, "Jan 20 - Jan 15 2027", emptyList()))
+    }
+
+    @Test
     fun dateQuickFilterShowsMinusWhenItsMonthIsCoveredByAnActiveDateRange() {
         val november = recentActivitySearchMonthFilters(listOf(record(date = "2026-11-06"))).single()
         val dateRange =

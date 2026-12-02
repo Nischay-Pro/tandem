@@ -125,11 +125,7 @@ internal fun prepareActivitySearch(
 ): PreparedActivitySearch =
     PreparedActivitySearch(
         normalizedQuery =
-            if (
-                parseActivitySearchDateQuery(query) != null ||
-                hasExplicitActivitySearchDatePrefix(query) ||
-                parseExplicitActivitySearchTag(query) != null
-            ) {
+            if (hasExplicitActivitySearchDatePrefix(query) || parseExplicitActivitySearchTag(query) != null) {
                 ""
             } else {
                 query.trim().lowercase()
@@ -171,14 +167,18 @@ internal fun matchesActivitySearch(
     prepared: PreparedActivitySearch,
 ): Boolean {
     if (prepared.hasExplicitDatePrefix && prepared.queryDate == null) return false
-    if (prepared.queryDate != null && !prepared.queryDate.matches(record.dateIso)) return false
     if (prepared.queryTag != null && record.tagNames.none { it.equals(prepared.queryTag, ignoreCase = true) }) return false
-    if (
-        prepared.normalizedQuery.isNotEmpty() &&
-        !matchesAnyText(record, prepared.normalizedQuery, prepared.queryAmount, prepared.queryDatePrefixes)
-    ) {
-        return false
-    }
+    val textMatches =
+        prepared.normalizedQuery.isEmpty() ||
+            matchesAnyText(record, prepared.normalizedQuery, prepared.queryAmount, prepared.queryDatePrefixes)
+    val dateMatches = prepared.queryDate?.matches(record.dateIso)
+    val matchesQuery =
+        when {
+            dateMatches == null -> textMatches
+            prepared.hasExplicitDatePrefix -> dateMatches
+            else -> dateMatches || textMatches
+        }
+    if (!matchesQuery) return false
     return prepared.filters.all { filter -> matchesFilter(record, filter) }
 }
 

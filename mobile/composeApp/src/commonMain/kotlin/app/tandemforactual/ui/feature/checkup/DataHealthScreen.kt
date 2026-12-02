@@ -36,6 +36,7 @@ import app.tandemforactual.data.actual.HealthIssue
 import app.tandemforactual.data.actual.HealthIssueKind
 import app.tandemforactual.data.actual.HealthRow
 import app.tandemforactual.data.actual.RuleFinding
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.RuleText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.ruleNamesByField
@@ -145,7 +146,7 @@ internal fun DataHealthScreen(
             .toSet()
     val issues = cached?.let { visibleIssues(it, ignored) }
     val ruleFindings = visibleRuleFindings(mobileSession, state.selectedBudgetId, ignored)
-    val ruleTexts = rememberRuleTexts(mobileSession)
+    val ruleTexts = rememberRuleTexts(mobileSession, state.budgetDisplaySettings)
     var acting by remember { mutableStateOf<Pair<HealthIssue, HealthRow>?>(null) }
     var openFinding by remember { mutableStateOf<RuleFinding?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
@@ -301,14 +302,19 @@ private fun visibleRuleFindings(
         .filterNot { it.key in ignored }
 
 @Composable
-private fun rememberRuleTexts(mobileSession: TandemMobileSession): Map<String, RuleText> {
+private fun rememberRuleTexts(
+    mobileSession: TandemMobileSession,
+    displaySettings: BudgetDisplaySettings?,
+): Map<String, RuleText> {
     val rules = mobileSession.ruleRecords
     val accounts = mobileSession.accountRecords
     val categories = mobileSession.categoryRecords
     val groups = mobileSession.categoryGroupRecords
     val payees = mobileSession.payeeRecords
     val names = remember(accounts, categories, groups, payees) { ruleNamesByField(accounts, categories, groups, payees) }
-    return remember(rules, names) { rules.associate { it.recordId to ruleText(it.recordBody(), names) } }
+    return remember(rules, names, displaySettings) {
+        rules.associate { it.recordId to ruleText(it.recordBody(), names, displaySettings) }
+    }
 }
 
 @Composable
