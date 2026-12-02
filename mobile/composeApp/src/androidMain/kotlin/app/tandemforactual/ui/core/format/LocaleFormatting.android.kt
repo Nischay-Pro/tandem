@@ -16,6 +16,7 @@ import java.util.Currency
 import java.util.Date
 import java.util.GregorianCalendar
 import java.util.Locale
+import java.util.TimeZone
 
 private data class BudgetNumberFormatKey(
     val locale: Locale,
@@ -199,6 +200,24 @@ internal actual fun platformFormatTimeOfDay(minuteOfDay: Int): String =
     )
 
 internal actual fun platformMinuteOfDay(): Int = Calendar.getInstance().let { it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE) }
+
+internal actual fun platformMillisUntilNextDay(): Long = millisUntilNextLocalMidnight(System.currentTimeMillis(), TimeZone.getDefault())
+
+internal fun millisUntilNextLocalMidnight(
+    nowMillis: Long,
+    zone: TimeZone,
+): Long {
+    val next =
+        Calendar.getInstance(zone).apply {
+            timeInMillis = nowMillis
+            add(Calendar.DAY_OF_MONTH, 1)
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+    return (next.timeInMillis - nowMillis).coerceAtLeast(1_000L)
+}
 
 internal actual fun platformIsoDateAtEpochMilliseconds(epochMilliseconds: Long): String =
     SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(epochMilliseconds))

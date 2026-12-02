@@ -146,7 +146,9 @@ private class SqlCipherStatement(
         value: String,
     ) {
         checkOpen()
-        check(tandem_bind_text(stmt, index, value, -1))
+        val utf8 = value.encodeToByteArray()
+        val bytes = if (utf8.isEmpty()) ByteArray(1) else utf8
+        check(bytes.usePinned { tandem_bind_text(stmt, index, it.addressOf(0), utf8.size) })
     }
 
     override fun bindNull(index: Int) {

@@ -7,6 +7,7 @@ import kotlin.math.pow
 import platform.Foundation.NSBundle
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarIdentifierGregorian
+import platform.Foundation.NSCalendarUnitDay
 import platform.Foundation.NSCalendarUnitHour
 import platform.Foundation.NSCalendarUnitMinute
 import platform.Foundation.NSCalendarUnitWeekday
@@ -222,6 +223,16 @@ internal actual fun platformMinuteOfDay(): Int {
     val components = NSCalendar.currentCalendar.components(NSCalendarUnitHour or NSCalendarUnitMinute, fromDate = NSDate())
     return (components.hour * 60 + components.minute).toInt()
 }
+
+internal actual fun platformMillisUntilNextDay(): Long {
+    val calendar = NSCalendar.currentCalendar
+    val now = NSDate()
+    val tomorrow = calendar.dateByAddingUnit(NSCalendarUnitDay, value = 1, toDate = now, options = 0u) ?: return MILLIS_PER_HOUR
+    val millis = (calendar.startOfDayForDate(tomorrow).timeIntervalSinceDate(now) * 1_000.0).toLong()
+    return millis.coerceAtLeast(1_000L)
+}
+
+private const val MILLIS_PER_HOUR = 3_600_000L
 
 internal actual fun platformIsoDateAtEpochMilliseconds(epochMilliseconds: Long): String {
     val date = NSDate(timeIntervalSinceReferenceDate = epochMilliseconds.toDouble() / 1_000.0 - APPLE_REFERENCE_DATE_UNIX_SECONDS)

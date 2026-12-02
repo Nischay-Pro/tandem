@@ -184,6 +184,9 @@ class DirectBudgetSyncRemoteTest {
             val all = remote.readSnapshotPage("group", null, null, null, null, 100_000, null)
             assertFalse(all.hasMore)
             assertNull(all.nextAfterId)
+            val head = all.records.first()
+            val finished = remote.readSnapshotPage("group", all.generation, all.cursor, head.recordType, head.recordId, 5, null)
+            assertTrue(finished.resetRequired)
 
             val checking = all.records.first { it.recordType == "account" && it.bodyJson.contains("\"Checking\"") }.recordId
             val id = "tandem:${UUID.randomUUID()}"

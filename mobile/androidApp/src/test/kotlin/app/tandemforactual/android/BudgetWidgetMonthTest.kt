@@ -34,4 +34,12 @@ class BudgetWidgetMonthTest {
         assertFalse(TandemWidgets.refreshesOnAction(Intent.ACTION_DATE_CHANGED))
         assertFalse(TandemWidgets.refreshesOnAction("android.appwidget.action.APPWIDGET_UPDATE"))
     }
+
+    @Test
+    fun spendingAndBillsWidgetsKeepTheMonthAlarm() {
+        assertTrue(MonthlySpendingWidget::class.java in TandemWidgets.monthlyProviders)
+        assertTrue(UpcomingBillsWidget::class.java in TandemWidgets.monthlyProviders)
+        assertTrue(BudgetWidget::class.java in TandemWidgets.monthlyProviders)
+        assertFalse(NetWorthWidget::class.java in TandemWidgets.monthlyProviders)
+    }
 }

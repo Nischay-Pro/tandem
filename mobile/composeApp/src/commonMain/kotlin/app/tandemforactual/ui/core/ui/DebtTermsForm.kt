@@ -55,11 +55,12 @@ internal fun DebtTermsForm.toTerms(
     )
 }
 
-/** What's left to spend on a card with [limitMinor] while [owedMinor] is owed, and the share of the limit in use. */
+/** What's left to spend on a card with [limitMinor] while [owedMinor] is owed, and the share of the limit in use; null without a limit. */
 internal fun creditUse(
     owedMinor: Long,
     limitMinor: Long,
-): Pair<Long, Int> {
+): Pair<Long, Int>? {
+    if (limitMinor <= 0) return null
     val owed = owedMinor.coerceAtLeast(0)
     return (limitMinor - owed).coerceAtLeast(0) to (owed * 100 / limitMinor).toInt()
 }

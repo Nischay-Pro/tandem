@@ -168,9 +168,17 @@ struct WatchAmountInput: Equatable {
         }
     }
 
-    /// Reads a spoken or typed amount such as "12.40" or "12,40"; false when it isn't one.
+    /// Reads a spoken or typed amount such as "12.40", "12,40" or "1,250.50"; false when it isn't one.
     mutating func set(spoken: String) -> Bool {
-        let cleaned = spoken.filter { $0.isNumber || $0 == "." || $0 == "," }.replacingOccurrences(of: ",", with: ".")
+        let separators: Set<Character> = [".", ","]
+        let kept = spoken.filter { $0.isNumber || separators.contains($0) }
+        var cleaned = kept.filter { !separators.contains($0) }
+        if fractionDigits > 0, let mark = kept.lastIndex(where: { separators.contains($0) }) {
+            let fraction = String(kept[kept.index(after: mark)...])
+            if fraction.count <= fractionDigits {
+                cleaned = String(kept[..<mark].filter { !separators.contains($0) }) + "." + fraction
+            }
+        }
         var next = WatchAmountInput(fractionDigits: fractionDigits)
         cleaned.forEach { next.press(String($0)) }
         guard next.isValid else { return false }

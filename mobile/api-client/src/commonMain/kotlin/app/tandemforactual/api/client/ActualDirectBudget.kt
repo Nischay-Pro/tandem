@@ -188,10 +188,10 @@ class ActualDirectBudget private constructor(
         for (account in accounts) {
             val download =
                 try {
-                    server.bankTransactions(account, fileId).also { bankFailures.remove(account.id) }
+                    server.bankTransactions(account, fileId).also { locked { bankFailures.remove(account.id) } }
                 } catch (error: ActualServerException) {
                     if (!error.reason.startsWith("bank-sync-")) throw error
-                    bankFailures[account.id] = account.providerAccountId to error.reason.removePrefix("bank-sync-")
+                    locked { bankFailures[account.id] = account.providerAccountId to error.reason.removePrefix("bank-sync-") }
                     firstFailure = firstFailure ?: error
                     continue
                 }

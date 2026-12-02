@@ -35,8 +35,8 @@
     <string name="automation_encrypted_shortcuts">Can’t be used from Shortcuts</string>
     <string name="automation_encrypted_tasker">Work only while Schedule background sync keeps the password on this device</string>
     <string name="automation_exposed">What apps can add and see</string>
-    <string name="automation_intro">Let apps like Tasker add transactions or read your budget. Both start off.</string>
-    <string name="automation_intro_assistants">Let Tasker and assistants add transactions or read your budget. Both start off.</string>
+    <string name="automation_intro">Let apps like Tasker add transactions or read your budget. Once one is on, any automation app on this device can use it, not only Tasker. Both start off.</string>
+    <string name="automation_intro_assistants">Let Tasker and assistants add transactions or read your budget. Once one is on, any automation app on this device can use it, not only Tasker. Both start off.</string>
     <string name="automation_intro_shortcuts">Let Shortcuts and Siri add transactions or read your budget. Both start off.</string>
     <string name="automation_needs_background_key">Encrypted budget: needs Schedule background sync</string>
     <string name="automation_no_encrypted">Not available for encrypted budgets</string>
