@@ -134,16 +134,23 @@ object AutomaticBackups {
         sealed: Boolean,
     ): String = "$FILE_PREFIX${stem(budgetName, budgetId)}-$stamp.${if (sealed) "tandembackup" else "zip"}"
 
-    /** This budget's ID-scoped backups beyond the newest [keep], plus its partial copies left by failed writes. */
+    /** This budget's ID-scoped backups, under any name it has had, beyond the newest [keep], plus its partial copies. */
     fun toDelete(
         names: List<String>,
-        budgetName: String,
         budgetId: String,
         keep: Int,
     ): List<String> {
         // Older short-name backups had no budget ID, so leave those ambiguous files untouched.
-        val backup = Regex("${Regex.escape(FILE_PREFIX + stem(budgetName, budgetId))}-\\d{4}-\\d{2}-\\d{2}-\\d{4}\\.(zip|tandembackup)")
-        val finished = names.filter(backup::matches).sortedDescending().drop(keep)
+        val backup =
+            Regex(
+                "${Regex.escape(FILE_PREFIX)}[a-z0-9-]+-${shortHash(budgetId)}-(\\d{4}-\\d{2}-\\d{2}-\\d{4})\\.(zip|tandembackup)",
+            )
+        val finished =
+            names
+                .mapNotNull { name -> backup.matchEntire(name)?.let { name to it.groupValues[1] } }
+                .sortedByDescending { it.second }
+                .drop(keep)
+                .map { it.first }
         val partial = names.filter { it.endsWith(PARTIAL_SUFFIX) && backup.matches(it.removeSuffix(PARTIAL_SUFFIX)) }
         return finished + partial
     }

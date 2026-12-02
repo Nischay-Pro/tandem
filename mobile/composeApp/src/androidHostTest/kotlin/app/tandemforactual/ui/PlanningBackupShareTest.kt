@@ -50,6 +50,7 @@ class PlanningBackupShareTest {
     private fun backUp(
         encrypted: Boolean,
         stored: String?,
+        passphraseStore: DeviceCredentialStore = MemoryCredentialStore(stored),
         build: (String?) -> ByteArray = { BudgetBackupFile.build(TEST_DATABASE, "{}", null, it) },
         afterAsking: (BackupEncryption) -> Unit = {},
     ): Triple<List<Shared>, List<InlineMessageKind>, AppState> =
@@ -60,7 +61,7 @@ class PlanningBackupShareTest {
                     selectedBudget = "Home"
                     selectedBudgetEncrypted = encrypted
                 }
-            val encryption = BackupEncryption(BackupSecrets(MemoryCredentialStore(stored), MemoryCredentialStore()), encrypted)
+            val encryption = BackupEncryption(BackupSecrets(passphraseStore, MemoryCredentialStore()), encrypted)
             val shared = mutableListOf<Shared>()
             val reports = mutableListOf<InlineMessageKind>()
             coroutineScope {
@@ -108,6 +109,22 @@ class PlanningBackupShareTest {
     fun anEncryptedBudgetIsNeverSharedUnencrypted() {
         val unsealed = { _: String? -> BudgetBackupFile.build(TEST_DATABASE, "{}", null, null) }
         val (shared, reports, state) = backUp(encrypted = true, stored = "correct horse", build = unsealed)
+        assertTrue(shared.isEmpty())
+        assertEquals(listOf(InlineMessageKind.ERROR), reports)
+        assertNull(state.backupLog.sharedOn)
+    }
+
+    @Test
+    fun anUnreadablePassphraseFailsTheBackupInsteadOfSharingItPlain() {
+        val unreadable =
+            object : DeviceCredentialStore {
+                override fun read(): String? = throw IllegalStateException("locked")
+
+                override fun write(value: String) = Unit
+
+                override fun clear() = Unit
+            }
+        val (shared, reports, state) = backUp(encrypted = false, stored = null, passphraseStore = unreadable)
         assertTrue(shared.isEmpty())
         assertEquals(listOf(InlineMessageKind.ERROR), reports)
         assertNull(state.backupLog.sharedOn)

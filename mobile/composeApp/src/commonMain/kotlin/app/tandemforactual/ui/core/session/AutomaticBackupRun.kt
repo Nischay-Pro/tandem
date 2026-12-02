@@ -198,7 +198,7 @@ private suspend fun deliver(
                 {
                     platform.folder(location).apply {
                         save(name, bytes)
-                        AutomaticBackups.toDelete(names(), budget.name, budget.id, settings.keep).forEach(::delete)
+                        AutomaticBackups.toDelete(names(), budget.id, settings.keep).forEach(::delete)
                     }
                     platform.progress(PROGRESS_SAVED)
                 }
