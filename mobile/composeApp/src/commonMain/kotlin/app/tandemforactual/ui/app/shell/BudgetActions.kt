@@ -74,7 +74,7 @@ internal class BudgetActions(
         if (!state.readOnlyMode && transactionId.isNotBlank() && originalAmount != null && !mobileSession.isSavingTransaction) {
             val before = state.savedCategoryEntries(mobileSession)
             val after = state.formCategoryEntries(mobileSession)
-            coroutineScope.launch {
+            launchSave {
                 val notice = CategorySaveNotice.prepare(state.selectedBudgetId, mobileSession, before, after)
                 val saved =
                     mobileSession.transactions.updateTransaction(
@@ -133,7 +133,7 @@ internal class BudgetActions(
             )
         val before = state.savedCategoryEntries(mobileSession)
         val after = state.formCategoryEntries(mobileSession)
-        coroutineScope.launch {
+        launchSave {
             val notice = CategorySaveNotice.prepare(state.selectedBudgetId, mobileSession, before, after)
             val saved = mobileSession.transactions.updateSplit(state.selectedBudgetId, edit)
             if (saved) {
@@ -144,6 +144,14 @@ internal class BudgetActions(
             }
             onComplete(saved)
         }
+    }
+
+    /** Blocks another save from the moment this one is asked for, not only once its write starts. */
+    private fun launchSave(save: suspend () -> Unit) {
+        mobileSession.markSavingTransaction(true)
+        coroutineScope
+            .launch { save() }
+            .invokeOnCompletion { mobileSession.markSavingTransaction(false) }
     }
 
     private fun rememberSavedTransaction(originalAmount: Long) {
@@ -186,7 +194,7 @@ internal class BudgetActions(
                     state.formatAmount(if (state.transactionType == "Income") unsignedAmount else -unsignedAmount)
                 } ?: state.transactionAmount
             val after = state.formCategoryEntries(mobileSession)
-            coroutineScope.launch {
+            launchSave {
                 val accountChange =
                     enteredAmount?.let { amount ->
                         val unsigned = kotlin.math.abs(amount)

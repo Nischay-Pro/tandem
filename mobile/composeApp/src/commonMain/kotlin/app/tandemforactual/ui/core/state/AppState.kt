@@ -535,6 +535,8 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                         "newTransactionInitialDate" to state.newTransactionInitialDate,
                         "transactionType" to state.transactionType,
                         "transactionNotes" to state.transactionNotes,
+                        "transactionSplit" to state.transactionSplit?.encode(),
+                        "selectedTransactionSplit" to state.selectedTransactionSplit?.encode(),
                         "selectedTransactionAmountMinor" to state.selectedTransactionAmountMinor,
                         "selectedTransactionIsLive" to state.selectedTransactionIsLive,
                         "conflictChoice" to state.conflictChoice,
@@ -618,6 +620,8 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                         newTransactionInitialDate = saved["newTransactionInitialDate"] as? String ?: newTransactionInitialDate
                         transactionType = saved["transactionType"] as? String ?: transactionType
                         transactionNotes = saved["transactionNotes"] as? String ?: transactionNotes
+                        transactionSplit = TransactionSplitDraft.decode(saved["transactionSplit"] as? String)
+                        selectedTransactionSplit = TransactionSplitDraft.decode(saved["selectedTransactionSplit"] as? String)
                         selectedTransactionAmountMinor = saved["selectedTransactionAmountMinor"] as? Long
                         selectedTransactionIsLive = saved["selectedTransactionIsLive"] as? Boolean ?: selectedTransactionIsLive
                         conflictChoice = saved["conflictChoice"] as? String ?: conflictChoice

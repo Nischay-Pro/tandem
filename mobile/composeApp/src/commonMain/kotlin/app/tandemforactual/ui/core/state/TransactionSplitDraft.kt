@@ -1,5 +1,15 @@
 package app.tandemforactual.ui.core.state
 
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.intOrNull
+import kotlinx.serialization.json.put
+
 /** One line of a split: part of the amount as typed, in its own category. */
 internal data class SplitLine(
     val key: Int,
@@ -77,7 +87,48 @@ internal data class TransactionSplitDraft(
             (if (income) unsigned else -unsigned) to line.categoryId
         }
 
+    /** The draft as text for saved instance state, read back by [decode]. */
+    fun encode(): String =
+        buildJsonObject {
+            pickingLineKey?.let { put("picking", it) }
+            put(
+                "lines",
+                buildJsonArray {
+                    lines.forEach { line ->
+                        add(
+                            buildJsonObject {
+                                put("key", line.key)
+                                put("amount", line.amountText)
+                                put("category", line.categoryId)
+                                put("categoryName", line.categoryName)
+                                line.id?.let { put("id", it) }
+                            },
+                        )
+                    }
+                },
+            )
+        }.toString()
+
     companion object {
+        fun decode(text: String?): TransactionSplitDraft? {
+            val saved = text?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return null
+
+            fun JsonObject.text(name: String) = (this[name] as? JsonPrimitive)?.contentOrNull
+            val lines =
+                (saved["lines"] as? JsonArray)?.mapNotNull { element ->
+                    val line = element as? JsonObject ?: return@mapNotNull null
+                    val key = (line["key"] as? JsonPrimitive)?.intOrNull ?: return@mapNotNull null
+                    SplitLine(
+                        key = key,
+                        amountText = line.text("amount").orEmpty(),
+                        categoryId = line.text("category").orEmpty(),
+                        categoryName = line.text("categoryName").orEmpty(),
+                        id = line.text("id"),
+                    )
+                } ?: return null
+            return TransactionSplitDraft(lines, (saved["picking"] as? JsonPrimitive)?.intOrNull)
+        }
+
         /** Starts a split with the form's category and whole amount on the first line, and an empty second line. */
         fun start(
             totalText: String,
