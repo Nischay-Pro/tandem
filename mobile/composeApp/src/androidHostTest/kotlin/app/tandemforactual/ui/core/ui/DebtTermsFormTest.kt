@@ -42,6 +42,8 @@ class DebtTermsFormTest {
         assertEquals(350_000L to 30, creditUse(150_000, 500_000))
         assertEquals(0L to 120, creditUse(600_000, 500_000))
         assertEquals(500_000L to 0, creditUse(-2_000, 500_000))
+        assertNull(creditUse(150_000, 0))
+        assertNull(creditUse(150_000, -500_000))
     }
 
     @Test

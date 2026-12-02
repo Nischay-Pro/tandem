@@ -97,4 +97,20 @@ final class WatchAdditionsTests: XCTestCase {
         XCTAssertFalse(input.set(spoken: "lunch"))
         XCTAssertEqual(input.plainAmount, "-12.40")
     }
+
+    func testSpokenThousandsSeparatorsAreNotReadAsDecimals() {
+        var input = WatchAmountInput()
+        XCTAssertTrue(input.set(spoken: "1,250"))
+        XCTAssertEqual(input.plainAmount, "-1250")
+        XCTAssertTrue(input.set(spoken: "$1,250.50"))
+        XCTAssertEqual(input.plainAmount, "-1250.50")
+        XCTAssertTrue(input.set(spoken: "1.250,5"))
+        XCTAssertEqual(input.plainAmount, "-1250.5")
+        XCTAssertTrue(input.set(spoken: "12."))
+        XCTAssertEqual(input.plainAmount, "-12")
+
+        var yen = WatchAmountInput(fractionDigits: 0)
+        XCTAssertTrue(yen.set(spoken: "¥1,250"))
+        XCTAssertEqual(yen.plainAmount, "-1250")
+    }
 }

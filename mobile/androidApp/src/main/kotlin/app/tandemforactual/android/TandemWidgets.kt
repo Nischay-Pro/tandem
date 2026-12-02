@@ -40,6 +40,7 @@ internal object TandemWidgets {
     private val billsProviders = listOf(UpcomingBillsWidget::class.java)
     private val spendingProviders = listOf(MonthlySpendingWidget::class.java)
     private val accountsProviders = listOf(AccountBalancesWidget::class.java)
+    internal val monthlyProviders = budgetProviders + categoryProviders + billsProviders + spendingProviders
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun refreshesOnAction(action: String?): Boolean = action in dateActions
@@ -73,11 +74,11 @@ internal object TandemWidgets {
         }
     }
 
-    /** Stops the month-change alarm once the last widget that shows amounts is removed. */
+    /** Stops the month-change alarm once the last widget that changes with the month is removed. */
     fun cancelMonthChangeIfUnused(context: Context) {
         val appContext = context.applicationContext
         val manager = AppWidgetManager.getInstance(appContext)
-        if (ids(appContext, manager, budgetProviders + categoryProviders, null).isEmpty()) {
+        if (ids(appContext, manager, monthlyProviders, null).isEmpty()) {
             appContext.getSystemService(AlarmManager::class.java)?.cancel(monthChangeIntent(appContext))
         }
     }

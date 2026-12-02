@@ -25,13 +25,8 @@ internal fun ProvideTodayIsoDate(
         if (!appInForeground) return@produceState
         while (true) {
             value = platformTodayIsoDate()
-            delay(millisUntilNextDay(platformMinuteOfDay()))
+            delay(platformMillisUntilNextDay())
         }
     }
     CompositionLocalProvider(LocalTodayIsoDate provides today, content = content)
 }
-
-internal fun millisUntilNextDay(minuteOfDay: Int): Long = (MINUTES_PER_DAY - minuteOfDay).coerceAtLeast(1) * MILLIS_PER_MINUTE
-
-private const val MINUTES_PER_DAY = 24 * 60
-private const val MILLIS_PER_MINUTE = 60_000L
