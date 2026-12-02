@@ -36,6 +36,12 @@ internal fun categoryFundsMinor(
 /** Net spending in a category; refunds offset it and never count as spending. */
 internal fun categorySpentMinor(activityMinor: Long): Long = (-activityMinor).coerceAtLeast(0)
 
+/** The month's activity as shown beside a category: what income received, or the net spent. */
+internal fun categoryActivityShownMinor(
+    activityMinor: Long,
+    isIncome: Boolean,
+): Long = if (isIncome) kotlin.math.abs(activityMinor) else categorySpentMinor(activityMinor)
+
 /** Share of a category's money already spent, for its progress bar. */
 internal fun categoryProgress(
     balanceMinor: Long,

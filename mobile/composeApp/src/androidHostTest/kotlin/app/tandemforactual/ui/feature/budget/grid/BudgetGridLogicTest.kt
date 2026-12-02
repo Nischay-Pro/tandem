@@ -86,4 +86,12 @@ class BudgetGridLogicTest {
         assertEquals(1f, spendingFraction(GridAmounts(budgeted = 0, spent = 100, balance = -100)))
         assertEquals(0f, spendingFraction(GridAmounts(budgeted = 10_000, spent = 0, balance = 10_000)))
     }
+
+    @Test
+    fun carryoverCountsAsMoneyToSpend() {
+        val funded = GridAmounts(budgeted = 0, spent = 5_000, balance = 15_000)
+        assertEquals(SpendingStatus.UNDER, spendingStatus(funded))
+        assertEquals(0.25f, spendingFraction(funded))
+        assertEquals(SpendingStatus.APPROACHING, spendingStatus(GridAmounts(budgeted = 1_000, spent = 9_500, balance = 500)))
+    }
 }
