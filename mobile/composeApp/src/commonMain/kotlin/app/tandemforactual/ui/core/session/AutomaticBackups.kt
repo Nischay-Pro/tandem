@@ -203,7 +203,7 @@ object AutomaticBackups {
         val planning =
             key?.let {
                 planningBackupJson(
-                    PlanningStore(planningDatabase.planningRecordDao(), budgetId, { PlanningCipher(it) }, now).backupRecords(),
+                    PlanningStore(planningDatabase.planningRecordDao(), budgetId, PlanningCipher(it), now).backupRecords(),
                     PlanningBackupSource(budgetId, budgetName, platformTodayIsoDate()),
                 )
             }

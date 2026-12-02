@@ -71,7 +71,7 @@ object CardDueReminders {
         formatAmount: (Long) -> String,
     ): LocalAlert? {
         val key = PlanningKeyring(planningKeys).existingKey(budgetId) ?: return null
-        val terms = PlanningStore(database.planningRecordDao(), budgetId, { PlanningCipher(key) }, { 0L }).debtTerms().first()
+        val terms = PlanningStore(database.planningRecordDao(), budgetId, PlanningCipher(key)) { 0L }.debtTerms().first()
         val accounts =
             repository
                 .findRecords(budgetId, "account")
