@@ -165,6 +165,10 @@ CREATE TABLE IF NOT EXISTS planning_keys (
   wrap_salt TEXT NOT NULL,
   key_check TEXT NOT NULL,
   updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+CREATE TABLE IF NOT EXISTS extension_server (
+  singleton BOOLEAN PRIMARY KEY DEFAULT TRUE CHECK (singleton),
+  actual_server_url TEXT NOT NULL
 );`;
 
 interface RecordRow {
@@ -200,6 +204,17 @@ export class PostgresExtensionStore implements ExtensionStore {
 
   async ping() {
     await this.pool.query("SELECT 1");
+  }
+
+  /** Records the Actual server on first start and returns the one this database belongs to. */
+  async bindServer(actualServerUrl: string) {
+    const result = await this.pool.query<{ actual_server_url: string }>(
+      `INSERT INTO extension_server (actual_server_url) VALUES ($1)
+       ON CONFLICT (singleton) DO UPDATE SET singleton = TRUE
+       RETURNING actual_server_url`,
+      [actualServerUrl],
+    );
+    return result.rows[0]!.actual_server_url;
   }
 
   async changes(scope: string, after: number, limit: number, anchor?: string) {

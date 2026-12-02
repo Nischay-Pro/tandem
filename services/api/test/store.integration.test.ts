@@ -120,6 +120,11 @@ describe.skipIf(!url)("Postgres extension store", () => {
     expect(keys.filter(Boolean)).toHaveLength(1);
   });
 
+  it("remembers the first Actual server it was bound to", async () => {
+    const bound = await store.bindServer(`https://${scope}.example`);
+    expect(await store.bindServer("https://other.example")).toBe(bound);
+  });
+
   it("rolls back a failed write", async () => {
     await expect(
       store.write(scope, "r9", { ...record, schemaVersion: Number.NaN }),

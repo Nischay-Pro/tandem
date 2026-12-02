@@ -26,6 +26,8 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -36,10 +38,14 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reimbursement_amount_invalid
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.HandCoins
 import com.composables.icons.lucide.Lucide
+import kotlin.math.abs
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** The reimbursement row on a purchase's detail screen, with a dialog to say who owes what. */
 @Composable
@@ -69,6 +75,9 @@ internal fun ReimbursementCard(
     if (editing) ReimbursementDialog(state, mobileSession, amount) { editing = false }
 }
 
+/** The amount owed as typed, or null when it isn't a usable amount. */
+internal fun reimbursementOwed(parsed: Long?): Long? = parsed?.let(::abs)?.takeIf { it > 0 }
+
 /** Asks who pays back and how much; when an FSA or HSA is set up, offers it as the payer with its claim deadline. */
 @Composable
 private fun ReimbursementDialog(
@@ -81,6 +90,7 @@ private fun ReimbursementDialog(
     var from by remember { mutableStateOf("") }
     var owed by remember { mutableStateOf(formatAmount(-amount, state.budgetDisplaySettings)) }
     var claimBy by remember { mutableStateOf<String?>(null) }
+    val minor = reimbursementOwed(state.parseAmountMinorUnits(owed))
     val date = state.transactionDate.takeIf { it.length == 10 && it[4] == '-' }
     val claimPlans =
         mobileSession.planning.retirementProfiles
@@ -94,8 +104,13 @@ private fun ReimbursementDialog(
                 TandemModalHeader("Expect a reimbursement", onClose = onClose, leadingIcon = Lucide.HandCoins)
             },
             actions = {
-                TandemActionButton("Track it", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
-                    val minor = state.parseAmountMinorUnits(owed)?.let { kotlin.math.abs(it) } ?: -amount
+                TandemActionButton(
+                    "Track it",
+                    TandemActionButtonTone.PRIMARY,
+                    Modifier.fillMaxWidth(),
+                    enabled = minor != null && !state.readOnlyMode,
+                ) {
+                    if (minor == null) return@TandemActionButton
                     onClose()
                     scope.launch {
                         mobileSession.planning.saveReimbursement(
@@ -122,6 +137,7 @@ private fun ReimbursementDialog(
             }
             TextFieldCard("Who pays you back", from, { from = it }, TextFieldOptions(placeholder = "e.g. Sam, work"))
             TextFieldCard("Amount owed", owed, { owed = it }, state.budgetDisplaySettings.amountOptions())
+            if (minor == null) InlineMessage(stringResource(Res.string.reimbursement_amount_invalid), InlineMessageKind.ERROR)
             DateField("Claim by", claimBy, "No deadline", { claimBy = it })
             Text(
                 "It stays on this budget’s encrypted planning data, not in Actual.",

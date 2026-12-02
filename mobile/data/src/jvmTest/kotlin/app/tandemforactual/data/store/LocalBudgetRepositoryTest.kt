@@ -245,6 +245,25 @@ class LocalBudgetRepositoryTest {
         }
 
     @Test
+    fun removingABudgetCanKeepItsReplayInTheSameStep() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 300L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                repository.enqueueWrite(updateRequest(operationId = "keep-1", idempotencyKey = "keep-key-1"))
+                val replay = repository.unsentWrites(BUDGET)
+
+                repository.removeBudget(BUDGET, keeping = replay)
+
+                assertFalse(repository.hasCachedSnapshot(BUDGET))
+                assertEquals(replay, repository.budgetWrites(BUDGET))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun aBudgetMovesItsWritesAndLeavesNoCopyBehind() =
         runBlocking {
             val source = newDatabase()

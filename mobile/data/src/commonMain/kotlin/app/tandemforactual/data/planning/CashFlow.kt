@@ -19,15 +19,36 @@ object CashFlow {
         to: String,
     ): List<String> {
         val value = runCatching { Json.parseToJsonElement(dateValueJson) }.getOrNull()
+        val start = Day.parse(from)
         val end = Day.parse(to)
         val dates = mutableListOf<Day>()
-        var next = ActualRecurrence.nextDateFrom(value, Day.parse(from))
-        while (next != null && next <= end && dates.size < MAX_OCCURRENCES) {
+        var next = ActualRecurrence.nextDateFrom(value, start)
+        while (next != null && next >= start && next <= end && dates.size < MAX_OCCURRENCES) {
             if (dates.lastOrNull() == next) break
             dates += next
             next = ActualRecurrence.nextDateAfter(value, next)
         }
         return dates.map { it.toString() }
+    }
+
+    /**
+     * The dates a schedule still has to post from [today] to [to]: its occurrences from [nextDate] on, with any that
+     * were due before [today] but haven't posted counted today.
+     */
+    fun upcomingDates(
+        dateValueJson: String,
+        nextDate: String,
+        today: String,
+        to: String,
+    ): List<String> {
+        val missed =
+            if (nextDate < today) {
+                val due = scheduleDates(dateValueJson, nextDate, Day.parse(today).plus(-1).toString())
+                List(due.size.coerceAtLeast(1)) { today }
+            } else {
+                emptyList()
+            }
+        return missed + scheduleDates(dateValueJson, maxOf(nextDate, today), to)
     }
 
     /** Starts at [startMinor] today and applies each dated amount in [events] on its day, for [days] days. */

@@ -33,6 +33,22 @@ internal fun conflictActualAmountText(
         else -> "Unavailable"
     }
 
+/** What keeping this device leaves in Actual: the edited fields laid over Actual's latest version. */
+internal fun conflictKeptVersion(
+    deviceVersion: JsonObject?,
+    actualVersion: JsonObject?,
+    patch: JsonObject?,
+): JsonObject? =
+    when {
+        actualVersion != null && patch != null -> JsonObject(actualVersion + patch)
+        else -> deviceVersion
+    }
+
+internal fun conflictCategoryValue(
+    version: JsonObject,
+    categories: Map<String, String>,
+): String = conflictNamedValue(version.stringValue("category"), categories, "Uncategorized")
+
 internal fun conflictFieldComparisons(
     edited: JsonObject,
     actual: JsonObject,

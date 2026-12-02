@@ -27,6 +27,12 @@ internal object PendingBillTags {
     val added = mutableStateListOf<TaggedPayment>()
     val removed = mutableStateListOf<String>()
 
+    /** Records tags just written to [payment], replacing any earlier pending tags for the same payment. */
+    fun tagged(payment: TaggedPayment) {
+        added.removeAll { it.id == payment.id }
+        added += payment
+    }
+
     fun reconcile(loaded: List<TaggedPayment>) {
         removed.removeAll { id -> loaded.none { it.id == id } }
         added.removeAll { pending -> loaded.any { it.sameAs(pending) } }

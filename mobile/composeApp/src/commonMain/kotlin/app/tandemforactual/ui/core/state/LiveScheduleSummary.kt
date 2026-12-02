@@ -22,6 +22,7 @@ internal data class LiveScheduleSummary(
     val canSkip: Boolean,
     val ruleId: String? = null,
     val postsTransaction: Boolean = false,
+    val transferAccountId: String? = null,
 )
 
 /** A schedule created on this device that Actual hasn't confirmed yet, shown from its queued fields. */

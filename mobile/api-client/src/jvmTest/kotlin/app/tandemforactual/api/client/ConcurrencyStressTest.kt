@@ -3,8 +3,11 @@ package app.tandemforactual.api.client
 import app.tandemforactual.data.actual.OperationStatus
 import app.tandemforactual.data.actual.createPayee
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFails
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -160,5 +163,37 @@ class ConcurrencyStressTest {
             val budgets = clients.map { client -> async { client.budget("group") } }.awaitAll()
             assertEquals(1, server.downloads.get())
             budgets.forEach { it.close() }
+        }
+
+    @Test
+    fun signingOutWaitsForTheBudgetWorkInProgress(): Unit =
+        runBlocking(Dispatchers.Default) {
+            val client = signedIn()
+            val budget = client.budget("group")
+            val started = CompletableDeferred<Unit>()
+            val release = CountDownLatch(1)
+            val work =
+                async {
+                    budget.goalTemplates("2026-11-21") {
+                        started.complete(Unit)
+                        release.await()
+                    }
+                }
+            started.await()
+            val signOut = launch { client.forgetSession() }
+            delay(200)
+            assertFalse(signOut.isCompleted)
+            release.countDown()
+            work.await()
+            withTimeout(5_000) { signOut.join() }
+        }
+
+    @Test
+    fun closingTheClientClosesItsOpenBudgets(): Unit =
+        runBlocking {
+            val client = signedIn()
+            val budget = client.budget("group")
+            client.close()
+            assertFails { budget.snapshot("2026-11-21") }
         }
 }

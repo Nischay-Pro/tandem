@@ -24,7 +24,7 @@ internal fun parseMoney(
     if (unsigned.any { !it.isAmountMark() && !it.isWhitespace() }) throw invalidAmount(trimmed)
     val numeric = withoutApostropheGrouping(unsigned.filter { it.isAmountMark() }, trimmed)
     if (numeric.isBlank()) throw invalidAmount(value)
-    val decimalSeparator = decimalSeparatorOf(numeric, currencyFractionDigits, numberFormat, trimmed)
+    val decimalSeparator = decimalSeparatorOf(numeric, currencyFractionDigits, numberFormat ?: DEFAULT_NUMBER_FORMAT, trimmed)
     val split = decimalSeparator?.let(numeric::lastIndexOf) ?: -1
     val wholeText = if (split >= 0) numeric.substring(0, split) else numeric
     val wholeDigits = wholeText.filter(Char::isDigit)
@@ -185,6 +185,7 @@ private fun groupingSeparatorFor(numberFormat: String?): Char? =
         else -> null
     }
 
+private const val DEFAULT_NUMBER_FORMAT = "comma-dot"
 private val apostropheMarks = setOf('\'', '’')
 private val apostropheGrouped = Regex("^\\d{1,3}(?:['’]\\d{3})+(?:[.,]\\d+)?$")
 private val debitCreditMarker = Regex("(?i)\\s*(DR|CR)\\.?$")
@@ -212,7 +213,7 @@ internal fun parseStatementDate(
     value: String,
     order: StatementDateOrder,
 ): String {
-    val dateText = value.trim().substringBefore('T').trim()
+    val dateText = withoutIsoTime(value)
     val numericText = dateText.substringBefore(' ')
     val yearFirst = Regex("^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$").matchEntire(numericText)
     if (yearFirst != null) {
@@ -238,7 +239,7 @@ internal fun statementDateOrderFor(
     dates: List<String>,
     selected: StatementDateOrder,
 ): StatementDateOrder {
-    val numericDates = dates.mapNotNull { numericDate(it.trim().substringBefore('T').trim()) }
+    val numericDates = dates.mapNotNull { numericDate(withoutIsoTime(it)) }
     val dayFirst = numericDates.any { it.first in 13..31 && it.second in 1..12 }
     val monthFirst = numericDates.any { it.second in 13..31 && it.first in 1..12 }
     return when {
@@ -264,6 +265,10 @@ internal fun statementDateOrderFor(
     }
 }
 
+private val isoTime = Regex("(\\d)T.*$")
+
+private fun withoutIsoTime(value: String): String = isoTime.replace(value.trim(), "\$1").trim()
+
 private val dottedDate = Regex("^\\d{1,2}\\.\\d{1,2}\\.\\d{2,4}$")
 
 private data class NumericDate(
@@ -284,12 +289,14 @@ private fun numericDate(dateText: String): NumericDate? {
     return NumericDate(match.groupValues[1].toInt(), match.groupValues[2].toInt(), year)
 }
 
+private val monthNamedDateSeparators = Regex("[\\s,./-]+")
+private val weekdayPrefixes = setOf("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
 private fun parseMonthNamedDate(value: String): String? {
     val parts =
         value
-            .replace(',', ' ')
-            .trim()
-            .split(Regex("\\s+"))
+            .split(monthNamedDateSeparators)
+            .filter { it.isNotEmpty() && it.lowercase().take(3) !in weekdayPrefixes }
             .take(3)
     if (parts.size != 3) return null
     val monthByName =
@@ -370,5 +377,3 @@ private fun validateIsoDate(value: String) {
         }
     if (year !in 1..9999 || day !in 1..days) throw StatementImportParseException("Couldn’t read this date. Check the selected date format.")
 }
-
-internal fun String.containsAny(vararg values: String): Boolean = values.any(::contains)

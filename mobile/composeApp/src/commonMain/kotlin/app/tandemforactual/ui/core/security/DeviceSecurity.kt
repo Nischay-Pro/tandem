@@ -44,6 +44,9 @@ interface DeviceAuthenticator {
     fun forgetPasswordCheck(id: String) = Unit
 
     fun deleteAllSecrets() = Unit
+
+    /** Deletes every saved secret and password check, when this device's data is erased. */
+    fun eraseAllSecrets() = deleteAllSecrets()
 }
 
 internal val LocalDeviceAuthenticator = staticCompositionLocalOf<DeviceAuthenticator?> { null }

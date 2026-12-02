@@ -32,6 +32,7 @@ import app.tandemforactual.ui.feature.budget.grid.GridKey
 import app.tandemforactual.ui.feature.budget.grid.MonthFigures
 import app.tandemforactual.ui.feature.budget.grid.bulkAmount
 import app.tandemforactual.ui.feature.budget.grid.bulkHistoryMonths
+import app.tandemforactual.ui.feature.budget.grid.bulkTarget
 import app.tandemforactual.ui.feature.budget.grid.gridChanges
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
@@ -80,7 +81,7 @@ internal fun BudgetGridBulkSheet(
                 TandemActionButton("Fill", TandemActionButtonTone.PRIMARY, icon = Lucide.Check, enabled = !state.readOnlyMode) {
                     val targets =
                         cells.zip(keys).map { (cell, key) ->
-                            cell to (edited[key]?.let { state.parseAmountMinorUnits(it) } ?: proposed(key))
+                            cell to bulkTarget(edited[key], { state.parseAmountMinorUnits(it) }) { proposed(key) }
                         }
                     grid.apply(gridChanges(targets, data::budgeted), data, months.gridIo)
                     close()

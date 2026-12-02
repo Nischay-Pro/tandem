@@ -6,6 +6,7 @@ import androidx.compose.ui.platform.UriHandler
 import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.feature.auth.appContentLocked
 
 /** Everything one composition of the app shell shares, rebuilt on every composition. */
 internal class ShellContext(
@@ -33,4 +34,5 @@ internal class ShellContext(
     val transactionSheetBaseEntry = backStack.getOrNull(transactionSheetIndex - 1)
     val backgroundRouteEntry =
         if (transactionSheetActive && transactionSheetBaseEntry != null) transactionSheetBaseEntry else routeEntry
+    val contentLocked = appContentLocked(state, route, env.deviceAuthenticator != null, shell.appLockState.unlocked)
 }

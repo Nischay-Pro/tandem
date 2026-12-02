@@ -47,6 +47,7 @@ interface PendingEncryptedBudget {
 internal enum class EncryptedBudgetUnlockResult {
     UNLOCKED,
     WRONG_PASSWORD,
+    VAULT_KEPT_FOR_UNSENT_EDITS,
     TOO_MANY_ATTEMPTS,
     NEEDS_CONNECTION,
     FAILED,
@@ -64,24 +65,25 @@ internal suspend fun TandemMobileSession.unlockEncryptedBudget(
         bindEncryptedBudgetDatabase(budgetId, existing)
         removeBudgetFromMainStorage(budgetId)
         sealedInboxSource = budgetId to vault
+        watchVaultUnsentEdits(budgetId)
         synchronizeInBackground(budgetId, password)
         return EncryptedBudgetUnlockResult.UNLOCKED
     }
 
     val hadStore = vault.hasStore(budgetId)
+    if (hadStore && budgetId in vaultsWithUnsentEdits()) return EncryptedBudgetUnlockResult.VAULT_KEPT_FOR_UNSENT_EDITS
     val pending = vault.create(budgetId, password)
     if (!hadStore) {
-        val legacyWrites = mainBudgetWrites(budgetId) + writesToReplay[budgetId].orEmpty()
+        val legacyWrites = mainBudgetWrites(budgetId)
         if (legacyWrites.isNotEmpty()) {
             LocalBudgetRepository(pending.database, nowEpochMillis).importBudgetWrites(legacyWrites)
         }
     }
     bindEncryptedBudgetDatabase(budgetId, pending.database)
-    synchronize(budgetId = budgetId, encryptionPassword = password)
-    if (syncComplete) {
+    if (synchronize(budgetId = budgetId, encryptionPassword = password) != null) {
         pending.commit()
-        writesToReplay.remove(budgetId)
         removeBudgetFromMainStorage(budgetId)
+        watchVaultUnsentEdits(budgetId)
         sealedInboxSource = budgetId to vault
         if (applySealedInbox(budgetId, password) > 0) synchronizeInBackground(budgetId, password)
         return EncryptedBudgetUnlockResult.UNLOCKED

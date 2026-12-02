@@ -25,15 +25,27 @@ suspend fun LocalBudgetRepository.readBudgetMutationQueue(): LocalBudgetMutation
 
 /**
  * Whether a payee, category or account this budget's transactions may use is still waiting to be created. Their
- * writes must wait for it, or Actual rejects them for pointing at a record it doesn't have yet.
+ * writes must wait for it, or Actual rejects them for pointing at a record it doesn't have yet. A create waiting on
+ * the user's review holds them back only while a queued transaction write uses it.
  */
-suspend fun LocalBudgetRepository.hasPendingRecordCreate(budgetId: String): Boolean =
-    database.outboxDao().findByRecordType(BUDGET_MUTATION_RECORD_TYPE).any {
-        it.budgetId == budgetId && it.action in RECORD_CREATE_ACTIONS && it.status in UNSENT_STATUSES
+suspend fun LocalBudgetRepository.hasPendingRecordCreate(budgetId: String): Boolean {
+    val creates =
+        database.outboxDao().findByRecordType(BUDGET_MUTATION_RECORD_TYPE).filter {
+            it.budgetId == budgetId && it.action in RECORD_CREATE_ACTIONS
+        }
+    if (creates.any { it.status in SENDING_STATUSES }) return true
+    val reviewed = creates.filter { it.status in REVIEW_STATUSES }.map { it.recordId }
+    if (reviewed.isEmpty()) return false
+    return readPendingWrites(budgetId).any { write ->
+        write.recordType == "transaction" &&
+            write.status == LocalWriteStatus.QUEUED.name.lowercase() &&
+            reviewed.any { it in write.patchJson }
     }
+}
 
 private val RECORD_CREATE_ACTIONS = setOf("CREATE_CATEGORY", "CREATE_PAYEE", "CREATE_ACCOUNT")
-private val UNSENT_STATUSES = setOf("queued", "sending", "uncertain", "conflict")
+private val SENDING_STATUSES = setOf("queued", "sending")
+private val REVIEW_STATUSES = setOf("uncertain", "conflict")
 
 suspend fun LocalBudgetRepository.replaceBudgetMutationQueue(
     items: List<LocalBudgetMutationOutboxItem>,

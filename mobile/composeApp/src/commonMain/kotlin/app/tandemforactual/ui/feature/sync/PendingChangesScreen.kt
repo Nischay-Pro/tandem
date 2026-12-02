@@ -34,7 +34,6 @@ import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -87,35 +86,25 @@ internal fun PendingChangesScreen(
         return
     }
 
-    val transactions =
-        mobileSession.pendingWrites.filter {
-            it.budgetId == state.selectedBudgetId &&
-                it.recordType == "transaction" &&
-                it.status in setOf("queued", "sending")
-        }
-    val schedules =
-        mobileSession.pendingWrites.filter {
-            it.budgetId == state.selectedBudgetId &&
-                it.recordType == "schedule-action" &&
-                it.status in setOf("queued", "sending")
-        }
-    val budgetMutations = mobileSession.budgetQueue.pendingBudgetMutationsFor(state.selectedBudgetId)
-    val pendingCount = transactions.size + schedules.size + budgetMutations.size
+    val work = syncCenterWork(state, mobileSession)
+    val transactions = work.transactionsWaiting
+    val schedules = work.schedulesWaiting
+    val budgetMutations = work.budgetMutations
+    val pendingCount = work.waitingCount
+    val reviewCount = work.attentionCount
 
     PageLazyColumn {
         item(key = "pending-changes-heading") {
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                 SyncPageHeading(
                     eyebrow = "Sync",
-                    title = if (pendingCount > 0) "Pending changes." else "All caught up.",
-                    detail =
-                        when (pendingCount) {
-                            0 -> "Every change on this device is in Actual."
-                            1 -> "One change is saved on this device. It syncs within a minute, or now."
-                            else -> "$pendingCount changes are saved on this device. They sync within a minute, or now."
-                        },
+                    title = pendingChangesTitle(pendingCount, reviewCount),
+                    detail = pendingChangesDetail(pendingCount, reviewCount),
                 )
                 if (pendingCount > 0) SyncCountChip("$pendingCount waiting to sync", tandemPalette.syncing)
+                if (pendingCount == 0 && reviewCount > 0) {
+                    PrimaryButton("Review in Sync Center") { navigation.open(AppRoute.SYNC_CENTER) }
+                }
             }
         }
 
@@ -130,6 +119,28 @@ internal fun PendingChangesScreen(
         item(key = "pending-changes-bottom-spacer") { Spacer(Modifier.height(72.dp)) }
     }
 }
+
+internal fun pendingChangesTitle(
+    pendingCount: Int,
+    reviewCount: Int,
+): String =
+    when {
+        pendingCount > 0 -> "Pending changes."
+        reviewCount > 0 -> "Nothing waiting to sync."
+        else -> "All caught up."
+    }
+
+internal fun pendingChangesDetail(
+    pendingCount: Int,
+    reviewCount: Int,
+): String =
+    when {
+        pendingCount == 1 -> "One change is saved on this device. It syncs within a minute, or now."
+        pendingCount > 1 -> "$pendingCount changes are saved on this device. They sync within a minute, or now."
+        reviewCount == 1 -> "One change needs review before it can reach Actual."
+        reviewCount > 1 -> "$reviewCount changes need review before they can reach Actual."
+        else -> "Every change on this device is in Actual."
+    }
 
 private fun LazyListScope.pendingTransactionItems(
     transactions: List<OutboxOperationEntity>,

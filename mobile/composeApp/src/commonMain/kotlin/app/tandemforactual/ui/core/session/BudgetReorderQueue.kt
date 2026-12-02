@@ -17,6 +17,8 @@ internal const val BUDGET_GROUP_ORDER_SCOPE = "category-groups"
 internal fun isRetryableBudgetMutationStatus(httpStatus: Int?): Boolean =
     httpStatus == 408 || httpStatus == 425 || httpStatus == 429 || (httpStatus != null && httpStatus in 500..599)
 
+internal fun isSignInFailureStatus(httpStatus: Int?): Boolean = httpStatus == 401 || httpStatus == 403
+
 internal fun shouldKeepBudgetMutationQueued(httpStatus: Int?): Boolean =
     httpStatus == null ||
         isRetryableBudgetMutationStatus(httpStatus)

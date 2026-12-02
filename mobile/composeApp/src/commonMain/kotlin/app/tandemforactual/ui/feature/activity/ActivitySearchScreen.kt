@@ -247,9 +247,12 @@ private fun ColumnScope.ActivitySearchResultList(
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
     val balances =
-        remember(sortedResultIndices, searchableRecords, balanceNow) {
-            val amounts = sortedResultIndices.mapNotNull { searchableRecords.getOrNull(it)?.amountMinorUnits }
-            balanceNow?.let { runningBalances(amounts, it) }
+        remember(sortedResultIndices, searchableRecords, balanceNow, todayIso) {
+            val rows =
+                sortedResultIndices.mapNotNull { index ->
+                    searchableRecords.getOrNull(index)?.let { it.dateIso to it.amountMinorUnits }
+                }
+            balanceNow?.let { runningBalances(rows, it, todayIso) }
         }
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     LazyColumn(

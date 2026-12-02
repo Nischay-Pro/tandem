@@ -110,7 +110,7 @@ internal fun BudgetEditQueue.persistBudgetReorderQueue() {
 
 internal suspend fun BudgetEditQueue.persistCurrentBudgetReorderQueue(supersededOperationIds: Set<String> = emptySet()) {
     budgetQueuePersistenceMutex.withLock {
-        persistBudgetReorderQueueNow(budgetReorderQueueState, supersededOperationIds)
+        if (budgetQueueLoaded) persistBudgetReorderQueueNow(budgetReorderQueueState, supersededOperationIds)
     }
 }
 

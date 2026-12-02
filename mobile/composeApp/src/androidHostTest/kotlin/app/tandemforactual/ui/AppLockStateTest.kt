@@ -1,8 +1,11 @@
 package app.tandemforactual.ui
 
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.feature.auth.APP_LOCK_GRACE_MILLIS
 import app.tandemforactual.ui.feature.auth.AppLockState
+import app.tandemforactual.ui.feature.auth.appContentLocked
+import app.tandemforactual.ui.feature.auth.deviceLockShown
 import app.tandemforactual.ui.feature.auth.encryptedBudgetUnlockAccepted
 import app.tandemforactual.ui.feature.auth.unlockWaitMillis
 import kotlin.test.Test
@@ -66,5 +69,38 @@ class AppLockStateTest {
         val restored = AppState().apply { restorePersistentSettings(original.persistentSettings()) }
         kotlin.test.assertEquals(5, restored.unlockFailureCount)
         kotlin.test.assertEquals(90_000L, restored.unlockRetryAtEpochMillis)
+    }
+
+    @Test
+    fun theDeviceLockHidesEveryScreenUntilItIsPassed() {
+        val state =
+            AppState().apply {
+                selectedBudgetId = "budget"
+                biometricLockEnabled = true
+            }
+
+        assertTrue(deviceLockShown(state, canAuthenticate = true, unlocked = false))
+        assertTrue(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = false))
+        assertTrue(appContentLocked(state, AppRoute.SWITCH_BUDGET, canAuthenticate = true, unlocked = false))
+        assertFalse(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = true))
+        assertFalse(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = false, unlocked = false))
+        state.biometricLockEnabled = false
+        assertFalse(appContentLocked(state, AppRoute.HOME, canAuthenticate = true, unlocked = false))
+    }
+
+    @Test
+    fun anEncryptedBudgetHidesItsScreensUntilItsPasswordIsEntered() {
+        val state =
+            AppState().apply {
+                selectedBudgetId = "budget"
+                selectedBudgetEncrypted = true
+                biometricLockEnabled = true
+            }
+
+        assertFalse(deviceLockShown(state, canAuthenticate = true, unlocked = false))
+        assertTrue(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = true))
+        assertFalse(appContentLocked(state, AppRoute.SWITCH_BUDGET, canAuthenticate = true, unlocked = false))
+        state.encryptedPassword = "secret"
+        assertFalse(appContentLocked(state, AppRoute.NEW_TRANSACTION, canAuthenticate = true, unlocked = false))
     }
 }

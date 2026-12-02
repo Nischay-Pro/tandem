@@ -44,7 +44,7 @@ internal suspend fun TandemMobileSession.tagPayment(
 ): Boolean {
     val notes = SharedBills.tagNotes(payment.notes, bill, member)
     return retagPayment(state, payment.id, payment.amountMinor, notes) {
-        PendingBillTags.added += TaggedPayment(payment.id, payment.date, payment.amountMinor, notes)
+        PendingBillTags.tagged(TaggedPayment(payment.id, payment.date, payment.amountMinor, notes))
     }
 }
 

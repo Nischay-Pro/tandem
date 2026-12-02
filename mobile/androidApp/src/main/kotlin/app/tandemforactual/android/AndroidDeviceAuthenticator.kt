@@ -110,6 +110,11 @@ class AndroidDeviceAuthenticator(
         runCatching { keyStore().deleteEntry(KEY_ALIAS) }
     }
 
+    override fun eraseAllSecrets() {
+        secrets.edit { clear() }
+        runCatching { keyStore().deleteEntry(KEY_ALIAS) }
+    }
+
     override fun rememberPasswordCheck(
         id: String,
         password: String,

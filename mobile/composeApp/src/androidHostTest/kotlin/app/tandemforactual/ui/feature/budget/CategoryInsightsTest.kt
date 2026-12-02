@@ -26,6 +26,10 @@ class CategoryInsightsTest {
         assertEquals(1f, categoryProgress(balanceMinor = -20_00, activityMinor = -20_00))
         assertEquals(0f, categoryProgress(balanceMinor = 0, activityMinor = 0))
         assertEquals(1f, categoryProgress(balanceMinor = -50_00, activityMinor = -150_00))
+        assertEquals(0L, categoryActivityShownMinor(40_00, isIncome = false))
+        assertEquals(60_00L, categoryActivityShownMinor(-60_00, isIncome = false))
+        assertEquals(40_00L, categoryActivityShownMinor(40_00, isIncome = true))
+        assertEquals(40_00L, categoryActivityShownMinor(-40_00, isIncome = true))
     }
 
     @Test

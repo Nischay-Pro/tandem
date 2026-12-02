@@ -87,7 +87,73 @@ class StatementLocaleParsingTest {
         assertEquals(-123_400L, parseMoney("(1,234)", 2, "comma-dot"))
         assertFailsWith<StatementImportParseException> { parseMoney("1.234", 2, "comma-dot") }
         assertFailsWith<StatementImportParseException> { parseMoney("1,234", 2, "dot-comma") }
-        assertFailsWith<StatementImportParseException> { parseMoney("1,234", 2, null) }
+    }
+
+    @Test
+    fun aBudgetWithoutANumberFormatReadsAmountsAsCommaDot() {
+        assertEquals(123_400L, parseMoney("1,234", 2, null))
+        assertEquals(-150_000L, parseMoney("-1,500", 2, null))
+        assertEquals(123_456L, parseMoney("1,234.56", 2, null))
+        assertFailsWith<StatementImportParseException> { parseMoney("1.234", 2, null) }
+        val parsed = parseStatementImport("default-format.csv", "Date,Payee,Amount\n11/01/2026,Rent,\"-1,500\"\n")
+        assertEquals(-150_000L, parsed.transactions.single().amountMinor)
+    }
+
+    @Test
+    fun readsUppercaseMonthNamesAndStillDropsIsoTimes() {
+        val order = StatementDateOrder.DAY_MONTH_YEAR
+        assertEquals("2026-10-31", parseStatementDate("31 OCT 2026", order))
+        assertEquals("2026-09-01", parseStatementDate("01 SEPT 2026", order))
+        assertEquals("2026-08-05", parseStatementDate("5 AUGUST 2026", order))
+        assertEquals("2026-10-27", parseStatementDate("TUE 27 OCT 2026", order))
+        assertEquals("2026-10-29", parseStatementDate("Thursday, October 29, 2026", order))
+        assertEquals("2026-10-31", parseStatementDate("2026-10-31T12:30:00Z", order))
+        assertEquals("2026-10-31", parseStatementDate("20261031T123000", order))
+        assertEquals(StatementDateOrder.DAY_MONTH_YEAR, statementDateOrderFor(listOf("31/10/2026T09:00"), order))
+    }
+
+    @Test
+    fun readsMonthNamedDatesSeparatedByDashesSlashesOrDots() {
+        val order = StatementDateOrder.MONTH_DAY_YEAR
+        assertEquals("2026-10-31", parseStatementDate("31-Oct-2026", order))
+        assertEquals("2026-10-31", parseStatementDate("31-OCT-26", order))
+        assertEquals("2026-10-31", parseStatementDate("31/Oct/2026", order))
+        assertEquals("2026-10-31", parseStatementDate("31.Oct.2026", order))
+        assertEquals("2026-10-31", parseStatementDate("Oct-31-2026", order))
+        assertEquals("2026-10-31", parseStatementDate("31 Oct. 2026", order))
+        val parsed = parseStatementImport("dashed.csv", "Date,Payee,Amount\n31-Oct-2026,Market,-4.00\n01-NOV-2026,Cafe,-2.00\n")
+        assertEquals(listOf("2026-10-31", "2026-11-01"), parsed.transactions.map { it.date })
+    }
+
+    @Test
+    fun typeColumnOnlyFlipsAmountsOnExactDebitMarkers() {
+        val parsed =
+            parseStatementImport(
+                "typed.csv",
+                "Date,Payee,Type,Amount\n" +
+                    "11/01/2026,Refund,Direct debit refund,25.00\n" +
+                    "11/02/2026,Cashback,DEBIT_CARD,12.00\n" +
+                    "11/03/2026,Gym,Debit,30.00\n" +
+                    "11/04/2026,Bank,DR,5.00\n" +
+                    "11/05/2026,Salary,CR,-100.00\n",
+            )
+
+        assertEquals(listOf(2_500L, 1_200L, -3_000L, -500L, 10_000L), parsed.transactions.map { it.amountMinor })
+    }
+
+    @Test
+    fun qifAccountHeadersAreNotCountedAsSkippedRows() {
+        val parsed =
+            parseStatementImport(
+                "with-account.qif",
+                "!Option:AutoSwitch\n!Account\nNChecking\nTBank\n^\nNSavings\nTBank\n^\n!Clear:AutoSwitch\n" +
+                    "!Account\nNChecking\nTBank\n!Type:Bank\nD11/01/2026\nT-4.00\nPCafe\n^\n",
+            )
+
+        assertEquals(0, parsed.skippedRows)
+        assertEquals(listOf(-400L), parsed.transactions.map { it.amountMinor })
+        assertEquals("Cafe", parsed.transactions.single().payeeName)
+        assertEquals(null, parsed.transactions.single().bankId)
     }
 
     @Test

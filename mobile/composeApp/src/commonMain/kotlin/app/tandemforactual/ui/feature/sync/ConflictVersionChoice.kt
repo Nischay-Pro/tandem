@@ -18,20 +18,17 @@ internal fun ConflictVersionChoice(
     operation: OutboxOperationEntity,
     record: BudgetRecordEntity?,
     review: ConflictReviewState,
-    deviceVersion: JsonObject?,
+    keptVersion: JsonObject?,
     actualVersion: JsonObject?,
     actualDeleted: Boolean,
     userEditedFields: Set<String>?,
-    comparisons: List<ConflictFieldComparison>,
-    categoryName: String,
+    keptCategoryName: String,
+    actualCategoryName: String,
     actualLabel: String,
     keepThisDeviceEnabled: Boolean,
     keepActualEnabled: Boolean,
     state: AppState,
 ) {
-    val amountComparison = comparisons.firstOrNull { it.label == "Amount" }
-    val categoryComparison = comparisons.firstOrNull { it.label == "Category" }
-
     fun amountOf(version: JsonObject?): String =
         (version?.get("amount") as? JsonPrimitive)?.longOrNull?.let(state::formatSignedCurrency) ?: "Unavailable"
     val thisDeviceKeepable = operation.action == "DELETE" || record?.remoteDeleted != true
@@ -41,7 +38,7 @@ internal fun ConflictVersionChoice(
     val editedFields = conflictEditedFieldLabels(userEditedFields)
     ConflictVersionCard(
         label = "This device",
-        amount = if (operation.action == "DELETE") "Delete" else amountComparison?.editedValue ?: amountOf(deviceVersion),
+        amount = if (operation.action == "DELETE") "Delete" else amountOf(keptVersion),
         detail =
             when {
                 operation.action == "DELETE" -> {
@@ -57,7 +54,7 @@ internal fun ConflictVersionChoice(
                 }
 
                 else -> {
-                    "Category · ${categoryComparison?.editedValue ?: categoryName}"
+                    "Category · $keptCategoryName"
                 }
             },
         selected = review.keepThisDevice,
@@ -65,12 +62,12 @@ internal fun ConflictVersionChoice(
     ) { review.keepThisDevice = true }
     ConflictVersionCard(
         label = actualLabel,
-        amount = if (actualDeleted) "Deleted" else amountComparison?.actualValue ?: amountOf(actualVersion),
+        amount = if (actualDeleted) "Deleted" else amountOf(actualVersion),
         detail =
             when {
                 actualDeleted -> "Already removed in Actual"
                 actualVersion == null -> "Not loaded yet"
-                else -> "Category · ${categoryComparison?.actualValue ?: categoryName}"
+                else -> "Category · $actualCategoryName"
             },
         selected = !review.keepThisDevice,
         enabled = keepActualEnabled,
