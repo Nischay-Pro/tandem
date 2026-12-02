@@ -2,6 +2,7 @@ package app.tandemforactual.android.tasker
 
 import app.tandemforactual.ui.core.automation.AutomationErrorCode
 import app.tandemforactual.ui.core.automation.AutomationException
+import app.tandemforactual.ui.feature.automation.AutomationSetupContent
 import com.joaomgcd.taskerpluginlibrary.runner.TaskerPluginResultErrorWithOutput
 import com.joaomgcd.taskerpluginlibrary.runner.TaskerPluginResultSucess
 import org.junit.Assert.assertEquals
@@ -29,5 +30,29 @@ class TaskerPluginTest {
         assertEquals("%sms_id", input.toAutomation().externalId)
         assertEquals("Café", input.values()["payee"])
         assertEquals("2026-11", TaskerReadBudgetInput.from(mapOf("month" to "2026-11")).toAutomation().month)
+    }
+
+    @Test
+    fun offersOnlyVariablesThatCanHoldAValue() {
+        val offered =
+            inputVariables(
+                arrayOf(
+                    "%err",
+                    "%errmsg",
+                    "%tasker_current_action_number",
+                    "%caller()",
+                    "%amount\nAmount",
+                    "%tandem_transaction_id",
+                    "%amount",
+                ),
+            )
+        assertEquals(listOf("%amount", "%tandem_transaction_id"), offered)
+    }
+
+    @Test
+    fun explainsThatTheSampleBudgetStaysInsideTandem() {
+        val content = AutomationSetupContent("Add transaction", "", emptyList(), emptyMap(), notice = "Adding transactions is off.")
+        assertTrue(content.forOpenBudget(mapOf("selectedBudgetId" to "demo-envelope")).notice?.contains("not the sample") == true)
+        assertEquals(content, content.forOpenBudget(mapOf("selectedBudgetId" to "budget-1")))
     }
 }

@@ -159,7 +159,12 @@ class ActualTransactionOperations(
             input["payee"]?.let { payee ->
                 db.first("SELECT transfer_acct FROM payees WHERE id = ?", payee)?.get("transfer_acct")
             }
-        transactions.addTransactions(input["account"] as String, listOf(transaction), runTransfers = transfer != null)
+        transactions.addTransactions(
+            input["account"] as String,
+            listOf(transaction),
+            runTransfers = transfer != null,
+            keepCategory = true,
+        )
         return OperationOutcome(operationId, transactionId, OperationStatus.COMMITTED)
     }
 

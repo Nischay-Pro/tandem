@@ -571,6 +571,24 @@ class ActualTransactionOperationsTest {
         }
 
     @Test
+    fun aChosenCategoryWinsOverRulesThatOnlyFillABlankOne() =
+        withBudget {
+            val dining = db.first("SELECT id FROM categories WHERE name = 'Dining'")?.get("id") as String
+            db.execute(
+                "INSERT INTO rules (id, stage, conditions, actions, conditions_op, tombstone) VALUES ('coffee', NULL, ?, ?, 'and', 0)",
+                """[{"op":"contains","field":"imported_payee","value":"coffee"}]""",
+                """[{"op":"set","field":"category","value":"$dining"}]""",
+            )
+            val named = JsonObject(create + ("payee_name" to JsonPrimitive("Coffee Corner")))
+            val chosen = id()
+            assertEquals(OperationStatus.COMMITTED, submit(chosen, "create", named).status)
+            assertEquals(JsonPrimitive(groceries), reader.transaction(chosen)?.get("category"))
+            val blank = id()
+            assertEquals(OperationStatus.COMMITTED, submit(blank, "create", JsonObject(named + ("category" to JsonNull))).status)
+            assertEquals(JsonPrimitive(dining), reader.transaction(blank)?.get("category"))
+        }
+
+    @Test
     fun readsDecimalAndStructuredJsonValues() {
         assertEquals(1.5, scalar(JsonPrimitive(1.5)))
         val values = JsonArray(listOf(JsonPrimitive("field")))

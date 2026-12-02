@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.automation.automationIntro
 import app.tandemforactual.ui.core.automation.automationViaAssistants
 import app.tandemforactual.ui.core.automation.automationViaShortcuts
@@ -39,6 +40,7 @@ import app.tandemforactual.ui.generated.resources.automation_reads_short
 import app.tandemforactual.ui.generated.resources.automation_reads_subtitle
 import app.tandemforactual.ui.generated.resources.automation_review_first
 import app.tandemforactual.ui.generated.resources.automation_review_first_subtitle
+import app.tandemforactual.ui.generated.resources.automation_sample_budget
 import app.tandemforactual.ui.generated.resources.automation_setup_offers
 import app.tandemforactual.ui.generated.resources.automation_setup_shortcuts_open
 import app.tandemforactual.ui.generated.resources.automation_setup_shortcuts_search
@@ -115,6 +117,7 @@ internal fun AutomationScreen(
 /** Why the open budget can't be reached from automation, or null when it can. */
 @Composable
 private fun automationBlockedFor(state: AppState): StringResource? {
+    if (isDemoBudgetId(state.selectedBudgetId)) return Res.string.automation_sample_budget
     if (!state.selectedBudgetEncrypted) return null
     if (automationViaShortcuts) return Res.string.automation_no_encrypted
     val keyStore = LocalBackgroundBudgetKeyStore.current
