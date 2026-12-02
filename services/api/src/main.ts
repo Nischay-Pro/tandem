@@ -1,6 +1,6 @@
 import { ActualBudgetAccess } from "./actual-access.js";
 import { buildApp } from "./app.js";
-import { type Environment, parseConfig } from "./config.js";
+import { ConfigError, type Environment, parseConfig } from "./config.js";
 import { PostgresExtensionStore } from "./store.js";
 import pg from "pg";
 
@@ -26,6 +26,13 @@ export async function run(
   const config = parseConfig(environment);
   const store = new PostgresExtensionStore(poolFor(config.databaseUrl));
   await store.ensureSchema();
+  const boundServerUrl = await store.bindServer(config.actualServerUrl);
+  if (boundServerUrl !== config.actualServerUrl) {
+    await store.close();
+    throw new ConfigError(
+      `This database belongs to the Actual server at ${boundServerUrl}, but ACTUAL_SERVER_URL is ${config.actualServerUrl}. Set ACTUAL_SERVER_URL back, or use a new database.`,
+    );
+  }
   const app = await buildApp({
     store,
     access: new ActualBudgetAccess(config.actualServerUrl),

@@ -3,7 +3,13 @@ import { describe, expect, it, vi } from "vitest";
 
 describe("startup", () => {
   it("bootstraps the schema, listens and stops on a signal", async () => {
-    const query = vi.fn().mockResolvedValue({ rows: [] });
+    const query = vi.fn((sql: string, values?: string[]) =>
+      Promise.resolve({
+        rows: sql.includes("INSERT INTO extension_server")
+          ? [{ actual_server_url: values![0] }]
+          : [],
+      }),
+    );
     const end = vi.fn().mockResolvedValue(undefined);
     const handlers = new Map<string, () => void>();
     const app = await run(
@@ -18,6 +24,10 @@ describe("startup", () => {
     );
     expect(query).toHaveBeenCalledWith(
       expect.stringContaining("CREATE TABLE IF NOT EXISTS planning_records"),
+    );
+    expect(query).toHaveBeenCalledWith(
+      expect.stringContaining("INSERT INTO extension_server"),
+      ["https://actual.example"],
     );
     expect([...handlers.keys()]).toEqual(["SIGINT", "SIGTERM"]);
     expect(
@@ -39,5 +49,29 @@ describe("startup", () => {
     );
     stderr.mockRestore();
     await pool.end();
+  });
+
+  it("refuses to start against a different Actual server than the database belongs to", async () => {
+    const query = vi.fn((sql: string) =>
+      Promise.resolve({
+        rows: sql.includes("INSERT INTO extension_server")
+          ? [{ actual_server_url: "https://old.example" }]
+          : [],
+      }),
+    );
+    const end = vi.fn().mockResolvedValue(undefined);
+    await expect(
+      run(
+        {
+          DATABASE_URL: "postgresql://db",
+          ACTUAL_SERVER_URL: "https://new.example/",
+        },
+        () => undefined,
+        () => ({ query, end }) as never,
+      ),
+    ).rejects.toThrow(
+      "This database belongs to the Actual server at https://old.example, but ACTUAL_SERVER_URL is https://new.example.",
+    );
+    expect(end).toHaveBeenCalled();
   });
 });
