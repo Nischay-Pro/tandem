@@ -81,23 +81,27 @@ internal fun ShellScaffold(
     val ctx = chrome.ctx
     val state = ctx.state
     val layout = shellLayout(chrome)
-    val shortcutsEnabled = layout.tabShellRoute != null && state.selectedBudgetId.isNotBlank()
+    val shortcutsEnabled = layout.tabShellRoute != null && state.selectedBudgetId.isNotBlank() && !ctx.contentLocked
     val rootFocus = remember { FocusRequester() }
     LaunchedEffect(shortcutsEnabled) { if (shortcutsEnabled) runCatching { rootFocus.requestFocus() } }
     val tabs = navigationTabs(state.interfaceMode)
     val tabRoutes = tabs.map { it.first }
     val shortcuts = remember(tabs) { shortcutTable(tabs.map { it.second }) }
     ShellKeyboardCommands(ctx, shortcutsEnabled, shortcuts, tabRoutes)
+    LaunchedEffect(ctx.contentLocked) {
+        if (ctx.contentLocked && ctx.shell.transactionSheetClosing) ctx.shell.finishTransactionSheetClose()
+    }
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .shellKeyboard(ctx, shortcutsEnabled, shortcuts, tabRoutes, typing)
+                .then(if (ctx.contentLocked) Modifier else Modifier.shellKeyboard(ctx, shortcutsEnabled, shortcuts, tabRoutes, typing))
                 .focusRequester(rootFocus)
                 .focusable()
                 .background(appBackgroundBrush(state.backgroundStyle, tandemPalette, state.theme == ThemeMode.PURE_BLACK))
                 .safeDrawingPadding(),
     ) {
+        if (ctx.contentLocked) return@Box
         val railInset by animateDpAsState(
             if (layout.showRail) TandemLayout.railWidth else 0.dp,
             tandemMotionSpec(ctx.reduceMotion, TandemMotion.ROUTE_MILLIS),
