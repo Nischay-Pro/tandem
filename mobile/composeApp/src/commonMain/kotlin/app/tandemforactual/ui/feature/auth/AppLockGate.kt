@@ -90,12 +90,7 @@ internal fun AppLockGate(
     val budgetLocked = needsEncryptedBudgetUnlock(state, route)
     val lockedBehindBack =
         !budgetLocked && backProgress > 0f && backTargetRoute != null && needsEncryptedBudgetUnlock(state, backTargetRoute)
-    val appLocked =
-        !budgetLocked &&
-            !state.selectedBudgetEncrypted &&
-            state.biometricLockEnabled &&
-            authenticator != null &&
-            !lockState.unlocked
+    val appLocked = !budgetLocked && deviceLockShown(state, authenticator != null, lockState.unlocked)
     var prompting by remember { mutableStateOf(false) }
     val unlockApp: () -> Unit = {
         if (authenticator != null && !prompting) {

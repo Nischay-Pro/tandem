@@ -25,6 +25,11 @@ export function parseConfig(environment: Environment): ExtensionConfig {
   if (origin.protocol !== "https:" && origin.protocol !== "http:") {
     throw new ConfigError("ACTUAL_SERVER_URL must use http or https.");
   }
+  if (origin.search || origin.hash) {
+    throw new ConfigError(
+      "ACTUAL_SERVER_URL must not include a query or fragment.",
+    );
+  }
   const port = Number(environment.PORT ?? "19753");
   if (!Number.isInteger(port) || port < 1 || port > 65_535) {
     throw new ConfigError("PORT must be a whole number from 1 to 65535.");
@@ -33,7 +38,7 @@ export function parseConfig(environment: Environment): ExtensionConfig {
     host: environment.HOST?.trim() || "0.0.0.0",
     port,
     databaseUrl,
-    actualServerUrl: origin.toString().replace(/\/$/, ""),
+    actualServerUrl: `${origin.origin}${origin.pathname.replace(/\/+$/, "")}`,
     trustProxy: parseTrustProxy(environment.TRUST_PROXY),
   };
 }

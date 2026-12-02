@@ -51,6 +51,17 @@ internal fun bulkAmount(
     return (base * (PERCENT_WHOLE + percent) / PERCENT_WHOLE.toDouble()).roundToLong().coerceAtLeast(0)
 }
 
+/** What a cell is filled with: the proposed amount until its field is touched, then what was typed; blank means unchanged. */
+internal fun bulkTarget(
+    edited: String?,
+    parse: (String) -> Long?,
+    proposed: () -> Long?,
+): Long? =
+    when (edited) {
+        null -> proposed()
+        else -> edited.takeIf { it.isNotBlank() }?.let(parse)
+    }
+
 /** Every month a fill over [targets] may look back to. */
 internal fun bulkHistoryMonths(targets: Collection<String>): Set<String> =
     targets.flatMap { target -> (1..MONTHS_IN_YEAR).mapNotNull { monthsBefore(target, it) } }.toSet()

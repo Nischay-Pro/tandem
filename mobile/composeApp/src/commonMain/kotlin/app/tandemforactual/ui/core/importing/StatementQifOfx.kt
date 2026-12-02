@@ -8,11 +8,17 @@ internal fun parseQif(
 ): StatementParseResult {
     val records = mutableListOf<Map<Char, String>>()
     var current = mutableMapOf<Char, String>()
+    var inAccountList = false
     content.lineSequence().forEach { rawLine ->
         val line = rawLine.trim().removeSuffix("\r")
         when {
+            line.startsWith('!') -> {
+                if (inAccountList) current = mutableMapOf()
+                inAccountList = line.startsWith("!Account", ignoreCase = true)
+            }
+
             line == "^" -> {
-                if (current.isNotEmpty()) records += current
+                if (current.isNotEmpty() && !inAccountList) records += current
                 current = mutableMapOf()
             }
 
@@ -21,7 +27,7 @@ internal fun parseQif(
             }
         }
     }
-    if (current.isNotEmpty()) records += current
+    if (current.isNotEmpty() && !inAccountList) records += current
     var skipped = 0
     var firstSkippedReason: String? = null
     val ids = StatementImportIds()

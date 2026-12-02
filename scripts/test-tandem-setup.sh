@@ -116,6 +116,17 @@ grep -Fqx 'ACTUAL_SERVER_URL=http://actual-server:5006' "$custom_directory/.env"
 grep -Fq 'TANDEM_API_TAG=my-tag' "$custom_directory/.env"
 test "$(stat -c '%a' "$custom_directory/.env")" = 600
 
+printf 'latest-nightly\nhttp://actual:5006\n' |
+  PATH="$fake_bin:$PATH" HOME="$test_root/home" \
+    TANDEM_INSTALL_DIRECTORY=\~/tilde \
+    TANDEM_SETUP_TEST_SOURCE="$project_root/deploy" \
+    TANDEM_SETUP_TEST_NGINX_HELPER="$test_root/nginx-helper" \
+    TANDEM_SETUP_TEST_NETWORK="$test_root/network" \
+    TANDEM_DEPLOY_BASE_URL=https://downloads.invalid/deploy \
+    bash "$project_root/deploy/tandem-setup.sh" > "$test_root/tilde-run.log"
+test -s "$test_root/home/tilde/.env"
+test ! -e "$test_root/home/~"
+
 if printf 'latest-nightly\nactual:5006\n' | PATH="$fake_bin:$PATH" \
   TANDEM_INSTALL_DIRECTORY="$test_root/no-url" \
   TANDEM_SETUP_TEST_SOURCE="$project_root/deploy" \

@@ -82,6 +82,7 @@ internal fun ActualScheduleEdits.insertSchedule(
                 "conditions_op" to "and",
                 "conditions" to stringifyJson(JsonArray(conditions.map { internal(it) })),
                 "actions" to stringifyJson(JsonArray(actions.map { internal(it) })),
+                "tombstone" to 0L,
             ),
         )
     val now = writer.nowMillis()

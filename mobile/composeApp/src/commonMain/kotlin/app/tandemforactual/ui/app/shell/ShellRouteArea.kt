@@ -286,14 +286,7 @@ private fun TransactionTaskSheet(
         onDismissRequest = ctx.navigator::handleCurrentRouteBack,
         fullScreen = true,
         dismissOnBackPress = true,
-        onDismissed = {
-            shell.routeTransitionDirection = 0f
-            repeat(shell.transactionSheetPopCount.coerceAtMost(backStack.size - 1)) {
-                if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
-            }
-            shell.transactionSheetClosing = false
-            shell.transactionSheetPopCount = 1
-        },
+        onDismissed = shell::finishTransactionSheetClose,
     ) {
         Box(
             Modifier
@@ -317,4 +310,14 @@ private fun TransactionTaskSheet(
             }
         }
     }
+}
+
+/** Pops the closing transaction sheet's routes once it has gone, or at once when a lock hides it mid-close. */
+internal fun AppShellState.finishTransactionSheetClose() {
+    routeTransitionDirection = 0f
+    repeat(transactionSheetPopCount.coerceAtMost(backStack.size - 1)) {
+        if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+    }
+    transactionSheetClosing = false
+    transactionSheetPopCount = 1
 }

@@ -148,7 +148,7 @@ internal fun RowScope.GridAmountText(
     }
 }
 
-/** How much of the budgeted amount is spent: calm while under, amber when nearly gone, red once over. */
+/** How much of the money on hand, carryover included, is spent: calm while under, amber when nearly gone, red once over. */
 @Composable
 internal fun GridSpendingBar(
     amounts: GridAmounts,
@@ -184,16 +184,18 @@ internal fun GridSpendingBar(
 
 internal enum class SpendingStatus { UNDER, APPROACHING, OVER }
 
-internal fun spendingFraction(amounts: GridAmounts): Float =
-    when {
+internal fun spendingFraction(amounts: GridAmounts): Float {
+    val available = amounts.balance + amounts.spent
+    return when {
         amounts.spent <= 0 -> 0f
-        amounts.budgeted <= 0 -> 1f
-        else -> (amounts.spent.toFloat() / amounts.budgeted).coerceIn(0f, 1f)
+        available <= 0 -> 1f
+        else -> (amounts.spent.toFloat() / available).coerceIn(0f, 1f)
     }
+}
 
 internal fun spendingStatus(amounts: GridAmounts): SpendingStatus =
     when {
-        amounts.balance < 0 || amounts.spent > amounts.budgeted -> SpendingStatus.OVER
+        amounts.balance < 0 -> SpendingStatus.OVER
         amounts.spent > 0 && spendingFraction(amounts) >= APPROACHING -> SpendingStatus.APPROACHING
         else -> SpendingStatus.UNDER
     }

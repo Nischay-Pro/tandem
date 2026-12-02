@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
@@ -32,6 +33,7 @@ import app.tandemforactual.data.planning.ReportFlow
 import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.data.planning.ReportRow
+import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -80,7 +82,10 @@ internal fun CustomReportScreen(
 ) {
     val scope = rememberCoroutineScope()
     val saved = mobileSession.planning.customReports.firstOrNull { it.id == state.selectedCustomReportId }
-    var draft by remember(state.selectedCustomReportId) { mutableStateOf(saved ?: CustomReport("", "")) }
+    var justSaved by remember { mutableStateOf<CustomReport?>(null) }
+    var draft by remember(state.selectedCustomReportId) {
+        mutableStateOf(customReportDraft(state.selectedCustomReportId, saved, justSaved))
+    }
     var naming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<ReportFilterKind?>(null) }
@@ -114,6 +119,7 @@ internal fun CustomReportScreen(
     ReportNameSheet(naming, suggestedName, { naming = false }) { name ->
         val report = draft.copy(id = draft.id.ifBlank { Uuid.random().toString() }, name = name)
         scope.launch { mobileSession.planning.saveCustomReport(state.selectedBudgetId, report) }
+        justSaved = report
         draft = report
         state.selectedCustomReportId = report.id
         state.selectedCustomReportName = report.name
@@ -457,7 +463,17 @@ private fun groupNoun(
         ReportGrouping.ACCOUNT -> if (count == 1) "account" else "accounts"
     }
 
-/** Runs [report] with months starting on the chosen day; a report between two fixed dates keeps the real dates. */
+/** The report being edited: the saved one, else the one just named and still on its way to the list, else a new one. */
+internal fun customReportDraft(
+    selectedId: String,
+    saved: CustomReport?,
+    justSaved: CustomReport?,
+): CustomReport = saved ?: justSaved?.takeIf { it.id == selectedId } ?: CustomReport("", "")
+
+/**
+ * Runs [report] with months starting on the chosen day, reporting the real first and last day it covers; a report
+ * between two fixed dates keeps the real dates.
+ */
 internal fun runInPeriods(
     report: CustomReport,
     transactions: List<SearchableBudgetTransaction>,
@@ -467,5 +483,12 @@ internal fun runInPeriods(
 ): CustomReportResult {
     val start =
         monthStart.takeIf { report.range != ReportRange.CUSTOM } ?: return CustomReports.run(report, transactions, incomeCategoryIds, today)
-    return CustomReports.run(report, start.inPeriods(transactions), incomeCategoryIds, start.periodDate(today))
+    val periodToday = start.periodDate(today)
+    val result = CustomReports.run(report, start.inPeriods(transactions), incomeCategoryIds, periodToday)
+    val to =
+        when (result.to) {
+            periodToday -> today
+            else -> ActualDates.addDays(start.startOf(SpendingInsights.shiftMonth(result.to.take(7), 1)), -1)
+        }
+    return result.copy(from = start.startOf(result.from.take(7)), to = to)
 }

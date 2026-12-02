@@ -12,6 +12,7 @@ import app.tandemforactual.ui.feature.reports.OTHER_CATEGORY_CHART_ID
 import app.tandemforactual.ui.feature.reports.ReportDataBundle
 import app.tandemforactual.ui.feature.reports.budgetedSpentPoints
 import app.tandemforactual.ui.feature.reports.categoryCardRows
+import app.tandemforactual.ui.feature.reports.createReportHistoryWindow
 import app.tandemforactual.ui.feature.reports.createReportWindow
 import app.tandemforactual.ui.feature.reports.monthlyMoneyPoints
 import app.tandemforactual.ui.feature.reports.monthlySpendingAverage
@@ -99,6 +100,27 @@ class ReportAccuracyTest {
 
         assertEquals(listOf("food", "car"), points.map(BudgetedSpentPoint::categoryId))
         assertEquals(10_000L, points.sumOf(BudgetedSpentPoint::budgetedMinor))
+    }
+
+    @Test
+    fun allTimeBudgetedAndSpentStopsAtThisMonth() {
+        val window = createReportHistoryWindow(listOf("2025-01", "2025-02"), "2025-02-10")!!
+
+        fun month(
+            id: String,
+            budgeted: Int,
+        ) = budgetMonth(id, """{"categoryGroups":[{"id":"g","categories":[{"id":"food","name":"Food","budgeted":$budgeted}]}]}""")
+
+        val points =
+            budgetedSpentPoints(
+                listOf(month("2025-01", 10_000), month("2025-02", 12_000), month("2025-03", 50_000)),
+                listOf(CategoryMonthAggregate("2025-02", "food", 4_000), CategoryMonthAggregate("2025-03", "food", 9_000)),
+                window,
+                emptyMap(),
+            )
+
+        assertEquals(22_000L, points.single().budgetedMinor)
+        assertEquals(4_000L, points.single().spentMinor)
     }
 
     @Test

@@ -176,6 +176,7 @@ private suspend fun BudgetEditQueue.beginBudgetMutationOrSettle(request: QueuedB
 }
 
 private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReorder) {
+    val target = host.budgetMutationQueuePersistence
     var createdCategoryGroupId: String? = null
     var createdCategoryId: String? = null
     var createdPayeeId: String? = null
@@ -206,6 +207,7 @@ private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReor
                 dispatched.moved
             }
         }
+    if (host.budgetMutationQueuePersistence !== target) return
     settleAfterSend(request, moved, isRefreshOnlyRequest, createdCategoryGroupId, createdCategoryId, createdPayeeId, createdAccountId)
     persistCurrentBudgetReorderQueue()
 }

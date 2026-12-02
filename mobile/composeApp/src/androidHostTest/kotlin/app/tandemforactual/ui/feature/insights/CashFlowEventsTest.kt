@@ -1,0 +1,50 @@
+package app.tandemforactual.ui.feature.insights
+
+import app.tandemforactual.data.planning.AccountKind
+import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class CashFlowEventsTest {
+    private val monthly =
+        """{"start":"2026-11-01","frequency":"monthly","interval":1,"patterns":[],""" +
+            """"skipWeekend":false,"weekendSolveMode":"after","endMode":"never"}"""
+
+    private fun schedule(
+        id: String,
+        next: String,
+        account: String? = "checking",
+        transferTo: String? = null,
+        amount: Long? = -1_000,
+        range: Pair<Long, Long>? = null,
+    ) = LiveScheduleSummary(id, id, next, monthly, account, null, null, amount, range, "is", true, transferAccountId = transferTo)
+
+    private fun account(id: String) = LiveAccountSummary(id, id, 0, AccountKind.BANK, offBudget = false)
+
+    @Test
+    fun projectsFromEachSchedulesNextDateAndLeavesOutMovesBetweenCountedAccounts() {
+        val accounts = listOf(account("checking"), account("savings"))
+        val schedules =
+            listOf(
+                schedule("rent", "2027-01-01"),
+                schedule("phone", "2026-11-01", account = null, amount = null, range = -3_000L to -1_000L),
+                schedule("save", "2026-12-15", transferTo = "savings"),
+                schedule("card", "2027-01-01", transferTo = "visa"),
+                schedule("brokerage", "2026-12-15", account = "brokerage"),
+            )
+
+        val events = cashFlowEvents(schedules, accounts, "2026-12-10", "2027-01-15")
+
+        assertEquals(
+            listOf(
+                FlowEvent("2026-12-10", "phone", -2_000),
+                FlowEvent("2026-12-10", "phone", -2_000),
+                FlowEvent("2027-01-01", "rent", -1_000),
+                FlowEvent("2027-01-01", "phone", -2_000),
+                FlowEvent("2027-01-01", "card", -1_000),
+            ),
+            events,
+        )
+    }
+}

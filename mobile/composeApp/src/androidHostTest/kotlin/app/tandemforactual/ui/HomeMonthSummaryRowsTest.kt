@@ -1,13 +1,17 @@
 package app.tandemforactual.ui
 
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
+import app.tandemforactual.ui.feature.home.categoryBalanceLine
 import app.tandemforactual.ui.feature.home.monthSummaryRows
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.home_category_left
+import app.tandemforactual.ui.generated.resources.home_category_over_by
 import app.tandemforactual.ui.generated.resources.home_month_budgeted
 import app.tandemforactual.ui.generated.resources.home_month_income
 import app.tandemforactual.ui.generated.resources.home_month_spent
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class HomeMonthSummaryRowsTest {
     private fun month(
@@ -46,5 +50,13 @@ class HomeMonthSummaryRowsTest {
             monthSummaryRows(month(spent = 0, income = null)).map { it.first },
         )
         assertEquals(emptyList(), monthSummaryRows(null))
+    }
+
+    @Test
+    fun categoryBalancesStayHiddenWhenAmountsAreHidden() {
+        assertEquals(Res.string.home_category_left to 3_000L, categoryBalanceLine(3_000, hidden = false))
+        assertEquals(Res.string.home_category_over_by to 2_000L, categoryBalanceLine(-2_000, hidden = false))
+        assertNull(categoryBalanceLine(-2_000, hidden = true))
+        assertNull(categoryBalanceLine(3_000, hidden = true))
     }
 }

@@ -59,12 +59,12 @@ import app.tandemforactual.ui.feature.budget.BudgetMonthLabelWidth
 import app.tandemforactual.ui.feature.budget.BudgetMonthsView
 import app.tandemforactual.ui.feature.budget.EquationTerm
 import app.tandemforactual.ui.feature.budget.budgetEquation
+import app.tandemforactual.ui.feature.budget.categoryActivityShownMinor
 import app.tandemforactual.ui.feature.budget.grid.BudgetGridCell
 import app.tandemforactual.ui.feature.budget.grid.GridCellContext
 import app.tandemforactual.ui.feature.budget.grid.GridKey
 import app.tandemforactual.ui.feature.budget.grid.GridValue
 import app.tandemforactual.ui.feature.budget.grid.balanceColor
-import kotlin.math.abs
 
 /**
  * The month headers, kept in view while scrolling, then one card per group with a row per category. Spending
@@ -244,7 +244,14 @@ private fun BudgetMonthsGroupCard(
         BudgetMonthsRow(months, group.name, FontWeight.SemiBold, false, nameMonth, openGroup) { monthId ->
             BudgetMonthsTappableCell(group.name, monthId, openGroup) {
                 val month = months.group(monthId, group.id)
-                BudgetMonthAmounts(state, months.grid.value, month?.assignedMinor, month?.activityMinor, month?.balanceMinor)
+                BudgetMonthAmounts(
+                    state,
+                    months.grid.value,
+                    group.isIncome,
+                    month?.assignedMinor,
+                    month?.activityMinor,
+                    month?.balanceMinor,
+                )
             }
         }
         group.categories.forEach { category ->
@@ -260,7 +267,14 @@ private fun BudgetMonthsGroupCard(
                 if (group.isIncome) {
                     BudgetMonthsTappableCell(category.name, monthId, openCategory) {
                         val month = months.category(monthId, category.id)
-                        BudgetMonthAmounts(state, months.grid.value, month?.assignedMinor, month?.activityMinor, month?.balanceMinor)
+                        BudgetMonthAmounts(
+                            state,
+                            months.grid.value,
+                            true,
+                            month?.assignedMinor,
+                            month?.activityMinor,
+                            month?.balanceMinor,
+                        )
                     }
                 } else {
                     val key = GridKey(category.id, monthId)
@@ -338,6 +352,7 @@ private fun RowScope.BudgetMonthsTappableCell(
 private fun RowScope.BudgetMonthAmounts(
     state: AppState,
     value: GridValue,
+    isIncome: Boolean,
     assignedMinor: Long?,
     activityMinor: Long?,
     balanceMinor: Long?,
@@ -346,7 +361,7 @@ private fun RowScope.BudgetMonthAmounts(
     value.columns.forEach { column ->
         when (column) {
             GridValue.SPENT -> {
-                BudgetMonthAmount(state, activityMinor?.let { abs(it) }, palette.muted, FontWeight.Normal)
+                BudgetMonthAmount(state, activityMinor?.let { categoryActivityShownMinor(it, isIncome) }, palette.muted, FontWeight.Normal)
             }
 
             GridValue.BALANCE -> {

@@ -33,7 +33,6 @@ import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.loadMerchantIconCatalog
 import app.tandemforactual.ui.core.state.loadMerchantIconMatcherPack
 import app.tandemforactual.ui.design.theme.TandemMotion
-import app.tandemforactual.ui.feature.auth.needsEncryptedBudgetUnlock
 import app.tandemforactual.ui.feature.onboarding.abandonedServerAddressFix
 import app.tandemforactual.ui.feature.transactions.receipt.fillFromSharedText
 import app.tandemforactual.ui.feature.transactions.receipt.fillNewTransaction
@@ -115,15 +114,15 @@ internal fun NavigationEffects(ctx: ShellContext) {
         quickAddRequested,
         route,
         state.selectedBudgetId,
-        state.encryptedPassword.isBlank(),
         state.readOnlyMode,
         shell.liveAccounts.isEmpty(),
+        ctx.contentLocked,
     ) {
         val budgetReady =
             state.selectedBudgetId.isNotBlank() &&
                 !state.readOnlyMode &&
                 route.isTab() &&
-                !needsEncryptedBudgetUnlock(state, route) &&
+                !ctx.contentLocked &&
                 shell.liveAccounts.any { !it.offBudget }
         if (!quickAddRequested || !budgetReady) return@LaunchedEffect
         delay(TandemMotion.ROUTE_MILLIS * 2L)
@@ -150,8 +149,8 @@ private fun QuickDestinationEffect(ctx: ShellContext) {
     val state = ctx.state
     val route = ctx.route
     val quickDestination by QuickActionEvents.destinationRequested.collectAsState()
-    LaunchedEffect(quickDestination, route, state.selectedBudgetId, state.encryptedPassword.isBlank()) {
-        val budgetReady = state.selectedBudgetId.isNotBlank() && route.isTab() && !needsEncryptedBudgetUnlock(state, route)
+    LaunchedEffect(quickDestination, route, state.selectedBudgetId, ctx.contentLocked) {
+        val budgetReady = state.selectedBudgetId.isNotBlank() && route.isTab() && !ctx.contentLocked
         if (quickDestination == null || !budgetReady) return@LaunchedEffect
         delay(TandemMotion.ROUTE_MILLIS * 2L)
         if (ctx.shell.routeTransitionInputBlocked) return@LaunchedEffect

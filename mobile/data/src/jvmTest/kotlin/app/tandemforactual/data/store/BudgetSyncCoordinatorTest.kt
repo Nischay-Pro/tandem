@@ -470,6 +470,32 @@ class BudgetSyncCoordinatorTest {
         }
 
     @Test
+    fun aCreateWaitingOnReviewHoldsBackOnlyWritesThatUseIt() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                val remote = FakeBudgetSyncRemote(snapshot(records = listOf(transaction())))
+                val coordinator = BudgetSyncCoordinator(repository, remote)
+                coordinator.synchronize(BUDGET, sendQueuedWrites = false)
+                val create = LocalBudgetMutationOutboxItem("create-payee-1", BUDGET, "CREATE_PAYEE", "payee-new", "{}", 50L)
+                repository.replaceBudgetMutationQueue(listOf(create), "{}")
+                val outbox = database.outboxDao()
+                outbox.put(checkNotNull(outbox.find(create.operationId)).copy(status = "uncertain"))
+                repository.enqueueWrite(updateRequest(patch = "{\"payee\":\"payee-new\"}"))
+                assertTrue(repository.hasPendingRecordCreate(BUDGET))
+                assertEquals(0, coordinator.synchronize(BUDGET).writesCommitted)
+
+                outbox.put(checkNotNull(outbox.find(WRITE_OPERATION)).copy(patchJson = "{\"amount\":1200}"))
+                assertFalse(repository.hasPendingRecordCreate(BUDGET))
+                remote.transactionHandler = { _, transactionId, _ -> remoteTransaction(transactionId, "revision-2", 1200L) }
+                assertEquals(1, coordinator.synchronize(BUDGET).writesCommitted)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun writeSavedLocallyButNotUploadedStaysQueued() =
         runBlocking {
             val database = newDatabase()
