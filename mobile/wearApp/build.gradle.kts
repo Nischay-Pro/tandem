@@ -4,6 +4,8 @@ plugins {
   alias(libs.plugins.ktlint)
 }
 
+val phoneVersionCode = providers.gradleProperty("tandemVersionCode").orNull?.toIntOrNull() ?: 1
+
 val signingChannel = providers.gradleProperty("tandemSigningChannel").orNull
 val signingKey =
   listOf("KEYSTORE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
@@ -26,7 +28,7 @@ android {
     applicationId = "app.tandemforactual.android"
     minSdk = 30
     targetSdk = 37
-    versionCode = providers.gradleProperty("tandemVersionCode").orNull?.toIntOrNull() ?: 1
+    versionCode = 1_000_000_000 + phoneVersionCode
     versionName = providers.gradleProperty("tandemVersionName").orNull ?: "0.1.0"
   }
 
