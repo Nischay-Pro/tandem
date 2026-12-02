@@ -54,7 +54,8 @@ internal class BackupEncryption(
     /** Whether a backup can be made right now, or needs a passphrase set first. */
     val ready: Boolean get() = !budgetEncrypted || hasPassphrase
 
-    fun passphrase(): String? = if (hasPassphrase) runCatching { secrets?.passphrase?.read() }.getOrNull() else null
+    /** The passphrase to seal a backup with, or null while encryption is off; throws when it's on but can't be read. */
+    fun passphrase(): String? = if (hasPassphrase) checkNotNull(secrets?.passphrase?.read()) else null
 
     fun askForPassphrase(then: (() -> Unit)? = null) {
         afterSet = then

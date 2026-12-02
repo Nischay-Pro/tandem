@@ -1,11 +1,14 @@
 package app.tandemforactual.ui
 
+import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.feature.onboarding.abandonedServerAddressFix
 import app.tandemforactual.ui.feature.onboarding.completeServerAddress
 import app.tandemforactual.ui.feature.onboarding.recentServerAddresses
 import app.tandemforactual.ui.feature.onboarding.rememberRecentServerAddress
 import app.tandemforactual.ui.feature.onboarding.serverAddressSuggestions
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class ServerAddressSuggestionsTest {
     @Test
@@ -38,5 +41,15 @@ class ServerAddressSuggestionsTest {
         )
         assertEquals(listOf("https://budget.example.com"), serverAddressSuggestions("budget.example.com", recent).map { it.address })
         assertEquals(emptyList(), serverAddressSuggestions("https://budget.example.com", recent))
+    }
+
+    @Test
+    fun leavingAServerChangeWithoutSigningInPutsTheConnectedAddressBack() {
+        val connected = "https://budget.example.org"
+        assertEquals(connected, abandonedServerAddressFix(AppRoute.SETTINGS, "https://other.example.com", connected))
+        assertNull(abandonedServerAddressFix(AppRoute.SERVER_ADDRESS, "https://other.example.com", connected))
+        assertNull(abandonedServerAddressFix(AppRoute.SIGN_IN, "https://other.example.com", connected))
+        assertNull(abandonedServerAddressFix(AppRoute.SETTINGS, "https://budget.example.org/", connected))
+        assertNull(abandonedServerAddressFix(AppRoute.SETTINGS, "https://other.example.com", null))
     }
 }
