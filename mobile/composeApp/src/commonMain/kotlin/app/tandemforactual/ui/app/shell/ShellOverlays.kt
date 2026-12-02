@@ -29,7 +29,7 @@ import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The layers drawn above the scaffold: undo notice, discard dialog, menu, shortcut sheet, budget switch cover and app lock. */
+/** The layers above the scaffold: undo notice, discard dialog, menu and shortcut sheet while unlocked, then the switch cover and lock. */
 @Composable
 internal fun ShellOverlays(
     chrome: ShellChromeState,
@@ -41,14 +41,16 @@ internal fun ShellOverlays(
     ForgetBankIconsWhenOff(state.bankIconsEnabled, state.settingsStorageReady)
     FetchExchangeRatesWhenOn(state, ctx.mobileSession)
     PublishWatchSummary(ctx, isAppInForeground)
-    UndoNotice(ctx)
-    if (shell.showDiscardTransactionDialog) DiscardTransactionDialog(ctx)
-    ShellMenu(chrome)
-    ShortcutSheet(
-        visible = shell.showShortcuts,
-        shortcuts = shortcutTable(navigationTabs(state.interfaceMode).map { it.second }),
-        onClose = { shell.showShortcuts = false },
-    )
+    if (!ctx.contentLocked) {
+        UndoNotice(ctx)
+        if (shell.showDiscardTransactionDialog) DiscardTransactionDialog(ctx)
+        ShellMenu(chrome)
+        ShortcutSheet(
+            visible = shell.showShortcuts,
+            shortcuts = shortcutTable(navigationTabs(state.interfaceMode).map { it.second }),
+            onClose = { shell.showShortcuts = false },
+        )
+    }
     BudgetSwitchSplash(
         state.selectedBudget.takeIf { state.modeSwitchTarget == null && state.budgetSwitchSplashId != null },
         state.modeSwitchTarget,
