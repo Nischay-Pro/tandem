@@ -24,6 +24,7 @@ import platform.Foundation.NSNumberFormatterCurrencyStyle
 import platform.Foundation.NSNumberFormatterDecimalStyle
 import platform.Foundation.NSNumberFormatterPercentStyle
 import platform.Foundation.NSRecursiveLock
+import platform.Foundation.timeIntervalSince1970
 
 private const val APPLE_REFERENCE_DATE_UNIX_SECONDS = 978_307_200.0
 
@@ -228,7 +229,7 @@ internal actual fun platformMillisUntilNextDay(): Long {
     val calendar = NSCalendar.currentCalendar
     val now = NSDate()
     val tomorrow = calendar.dateByAddingUnit(NSCalendarUnitDay, value = 1, toDate = now, options = 0u) ?: return MILLIS_PER_HOUR
-    val millis = (calendar.startOfDayForDate(tomorrow).timeIntervalSinceDate(now) * 1_000.0).toLong()
+    val millis = ((calendar.startOfDayForDate(tomorrow).timeIntervalSince1970 - now.timeIntervalSince1970) * 1_000.0).toLong()
     return millis.coerceAtLeast(1_000L)
 }
 
