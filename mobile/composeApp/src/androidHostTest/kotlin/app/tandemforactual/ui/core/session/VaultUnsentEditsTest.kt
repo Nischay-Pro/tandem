@@ -141,7 +141,7 @@ class VaultUnsentEditsTest {
 
     @Test
     fun unlockingAnExistingVaultStartsRecordingItsUnsentEdits() =
-        runBlocking {
+        runBlocking<Unit> {
             val main = newDatabase()
             val existing = newDatabase()
             try {
