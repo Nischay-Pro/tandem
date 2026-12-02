@@ -26,6 +26,7 @@ import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.home.PersonalizeScreen
 import app.tandemforactual.ui.feature.onboarding.FirstSyncCompletionAction
 import app.tandemforactual.ui.feature.onboarding.ServerAddressScreen
+import app.tandemforactual.ui.feature.onboarding.SwitchBudgetScreen
 import app.tandemforactual.ui.feature.onboarding.WelcomeScreen
 import app.tandemforactual.ui.feature.onboarding.budgetOpenButtonEnabled
 import app.tandemforactual.ui.feature.onboarding.budgetPasswordRequired
@@ -70,6 +71,29 @@ class OnboardingWordingTest {
         assertTrue(openedSetupGuide)
         composeTestRule.onAllNodesWithText("Connect to Actual").assertCountEquals(1)
         composeTestRule.onNodeWithText("Connect to Actual").performClick()
+        assertEquals(AppRoute.SERVER_ADDRESS, openedRoute)
+    }
+
+    @Test
+    fun switchBudgetOffersToConnectWhenNoServerIsSignedIn() {
+        var openedRoute: AppRoute? = null
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                SwitchBudgetScreen(
+                    AppState(),
+                    TandemMobileSession(TandemApiClient(), null, { 0L }),
+                    noOpNavigation().copy(open = { openedRoute = it }),
+                    onRefreshBudgets = {},
+                    onPrepareBudgetUnlock = {},
+                    onOpenSelectedBudget = {},
+                )
+            }
+        }
+
+        composeTestRule
+            .onNodeWithText("Connect to Actual")
+            .performScrollTo()
+            .performClick()
         assertEquals(AppRoute.SERVER_ADDRESS, openedRoute)
     }
 
