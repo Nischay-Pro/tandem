@@ -413,6 +413,18 @@ jobs:
             exit 1
           fi
 
+      - name: Keep the capabilities that pair the phone and watch apps
+        run: |
+          set -euo pipefail
+          aapt2="$(ls -d "$ANDROID_HOME"/build-tools/*/ | sort -V | tail -n 1)aapt2"
+          for check in androidApp:tandem_phone wearApp:tandem_watch; do
+            apk="$(ls mobile/${check%%:*}/build/outputs/apk/release/*.apk)"
+            if ! "$aapt2" dump resources "$apk" | grep -A2 "array/android_wear_capabilities" | grep -q "${check#*:}"; then
+              echo "$apk lost android_wear_capabilities, so the phone and watch can't find each other." >&2
+              exit 1
+            fi
+          done
+
   ios:
     name: iOS · Kotlin and Xcode simulator tests
     needs: [changes, merchant_icon_pack]
