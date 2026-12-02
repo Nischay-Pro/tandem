@@ -48,12 +48,14 @@ import com.composables.icons.lucide.CloudOff
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
+import com.composables.icons.lucide.Smartphone
 import com.composables.icons.lucide.TriangleAlert
 
 /** Sync status heading and ring, error details, pending and review counts, and the main sync button. */
 @Composable
 internal fun SyncOverviewCard(
     budgetName: String,
+    sample: Boolean,
     attentionCount: Int,
     waitingCount: Int,
     isSyncing: Boolean,
@@ -68,7 +70,12 @@ internal fun SyncOverviewCard(
     onReviewClick: () -> Unit,
 ) {
     val momentTemplates = syncMomentFormatTemplates()
-    val status = syncStatusPresentation(isSyncing, isServerReachable, syncError, attentionCount, waitingCount, lastSyncedAtEpochMs)
+    val status =
+        if (sample) {
+            sampleStatusPresentation()
+        } else {
+            syncStatusPresentation(isSyncing, isServerReachable, syncError, attentionCount, waitingCount, lastSyncedAtEpochMs)
+        }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
         SyncPageHeading(
             eyebrow = budgetName,
@@ -87,6 +94,7 @@ internal fun SyncOverviewCard(
             SyncErrorDetails(syncError, status.color)
         }
         SyncSummaryCard(waitingCount, attentionCount, onPendingClick, onReviewClick)
+        if (sample) return@Column
         val recovers = syncError != null && !isSyncing && syncRecovery != SyncRecovery.RETRY
         PrimaryButton(
             when {
@@ -103,6 +111,15 @@ internal fun SyncOverviewCard(
         )
     }
 }
+
+@Composable
+private fun sampleStatusPresentation() =
+    SyncStatusPresentation(
+        title = "Saved on this device",
+        detail = "The sample budget stays on this device. There’s no server to sync it with.",
+        icon = Lucide.Smartphone,
+        color = tandemPalette.accent,
+    )
 
 @Composable
 private fun syncStatusPresentation(
