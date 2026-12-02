@@ -57,6 +57,29 @@ class PlanningStoreTest {
         }
 
     @Test
+    fun anAgeIsDatedByTheYearOnThisDeviceNotInUtc(): Unit =
+        runBlocking {
+            val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val cipher = PlanningCipher(PlanningCipher.newKey())
+                val newYearsEveInUtc = 1_767_225_000_000
+                val store = PlanningStore(db.planningRecordDao(), "budget-1", { cipher }, { 2026 }) { newYearsEveInUtc }
+                store.put("us-401k", RetirementProfile.TYPE, JsonObject(mapOf("age" to JsonPrimitive(49))))
+                assertEquals(
+                    2026,
+                    store
+                        .retirementProfiles()
+                        .first()
+                        .single()
+                        .legacyAgeYear,
+                )
+                assertEquals(2025, PlanningStore.utcYearAt(newYearsEveInUtc))
+            } finally {
+                db.close()
+            }
+        }
+
+    @Test
     fun anAgeFromAnOlderVersionIsDatedByWhenThisDeviceSavedIt(): Unit =
         runBlocking {
             val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))

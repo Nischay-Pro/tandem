@@ -503,7 +503,7 @@ class TandemMobileSessionTest {
             try {
                 val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
                 val keyring = session.planning.keyring
-                val store = PlanningStore(database.planningRecordDao(), "budget-1", { keyring.cipherFor("budget-1") }) { 1_000L }
+                val store = PlanningStore(database.planningRecordDao(), "budget-1", { keyring.cipherFor("budget-1") }, { 2026 }) { 1_000L }
                 store.put("goal-1", SavingsGoal.TYPE, JsonObject(emptyMap()))
                 assertTrue(database.planningRecordDao().all("budget-1").isNotEmpty())
                 assertNotNull(keyring.existingKey("budget-1"))

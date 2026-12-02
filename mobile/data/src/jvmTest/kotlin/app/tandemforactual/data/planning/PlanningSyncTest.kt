@@ -25,6 +25,7 @@ private class FakeServer {
     var raceKey: WrappedPlanningKey? = null
     var alwaysConflict = false
     val refused = mutableSetOf<String>()
+    var onPut: (suspend () -> Unit)? = null
 
     fun transport() =
         object : PlanningTransport {
@@ -63,6 +64,7 @@ private class FakeServer {
                 iv: ByteArray,
                 ciphertext: ByteArray,
             ): RemoteWrite {
+                onPut?.invoke()
                 if (recordId in refused) throw IllegalStateException("400 Bad Request")
                 val current = records[recordId]
                 if (alwaysConflict) return RemoteWrite.Conflict(current)
@@ -430,7 +432,9 @@ class PlanningSyncTest {
 
                 val newKey = PlanningCipher.newKey()
                 val newSecret = ByteArray(32) { 5 }
-                assertTrue(phoneSync.rotate(oldKey, newKey, newSecret))
+                var kept: ByteArray? = null
+                assertTrue(phoneSync.rotate(oldKey, newKey, newSecret) { kept = it })
+                assertContentEquals(newKey, kept)
                 assertEquals(1, phoneSync.sync(PlanningCipher(newKey), 0).uploaded)
                 assertEquals(2L, server.records.getValue("g").revision)
                 val rotated = PlanningStore(phoneDb.planningRecordDao(), "b", PlanningCipher(newKey)) { 2L }
@@ -445,7 +449,7 @@ class PlanningSyncTest {
                 assertEquals(listOf("Holiday"), tablet.savingsGoals().first().map { it.name })
 
                 server.raceKey = PlanningKeys.wrap(PlanningCipher.newKey(), oldSecret, "b")
-                assertFalse(phoneSync.rotate(newKey, PlanningCipher.newKey(), ByteArray(32) { 6 }))
+                assertFalse(phoneSync.rotate(newKey, PlanningCipher.newKey(), ByteArray(32) { 6 }) {})
             } finally {
                 phoneDb.closeDatabase()
                 tabletDb.closeDatabase()
@@ -467,8 +471,8 @@ class PlanningSyncTest {
 
                 val tabletKey = PlanningCipher.newKey()
                 val tabletSecret = ByteArray(32) { 5 }
-                assertTrue(tabletSync.rotate(oldKey, tabletKey, tabletSecret))
-                assertFalse(phoneSync.rotate(oldKey, PlanningCipher.newKey(), ByteArray(32) { 6 }))
+                assertTrue(tabletSync.rotate(oldKey, tabletKey, tabletSecret) {})
+                assertFalse(phoneSync.rotate(oldKey, PlanningCipher.newKey(), ByteArray(32) { 6 }) {})
                 assertContentEquals(tabletKey, PlanningKeys.unwrap(checkNotNull(server.key), tabletSecret, "b"))
             } finally {
                 phoneDb.closeDatabase()
@@ -497,7 +501,7 @@ class PlanningSyncTest {
 
                 val newKey = PlanningCipher.newKey()
                 val newSecret = ByteArray(32) { 5 }
-                assertTrue(phoneSync.rotate(oldKey, newKey, newSecret))
+                assertTrue(phoneSync.rotate(oldKey, newKey, newSecret) {})
                 phoneSync.sync(PlanningCipher(newKey), 0)
                 val phone = PlanningStore(phoneDb.planningRecordDao(), "b", PlanningCipher(newKey)) { 3L }
                 assertEquals(listOf(2_000L), phone.savingsGoals().first().map { it.targetMinor })
@@ -509,6 +513,108 @@ class PlanningSyncTest {
             } finally {
                 phoneDb.closeDatabase()
                 tabletDb.closeDatabase()
+            }
+        }
+
+    @Test
+    fun anEditSavedWhileSyncStoresAReceivedCopyIsKept(): Unit =
+        runBlocking {
+            val phoneDb = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            val tabletDb = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val server = FakeServer().apply { pageSize = 10 }
+                val cipher = PlanningCipher(PlanningCipher.newKey())
+                val phoneSync = PlanningSync(phoneDb.planningRecordDao(), "b", server.transport())
+                val phone = PlanningStore(phoneDb.planningRecordDao(), "b", cipher) { 1L }
+                phone.save(SavingsGoal("g", "Holiday", 1_000, "USD"))
+                val phoneCursor = phoneSync.sync(cipher, 0).cursor
+                val tabletDao = tabletDb.planningRecordDao()
+                val tablet = PlanningStore(tabletDao, "b", cipher) { 2L }
+                val tabletSync = PlanningSync(tabletDao, "b", server.transport())
+                val tabletCursor = tabletSync.sync(cipher, 0).cursor
+                phone.save(SavingsGoal("g", "Holiday", 2_000, "USD"))
+                phoneSync.sync(cipher, phoneCursor)
+
+                val racing =
+                    object : PlanningRecordDao by tabletDao {
+                        override suspend fun insertIfAbsent(record: PlanningRecordEntity): Long {
+                            tablet.save(SavingsGoal("g", "Holiday", 3_000, "USD"))
+                            return tabletDao.insertIfAbsent(record)
+                        }
+                    }
+                assertEquals(0, PlanningSync(racing, "b", server.transport()).sync(cipher, tabletCursor).downloaded)
+                assertEquals(listOf(3_000L), tablet.savingsGoals().first().map { it.targetMinor })
+                assertEquals(1, tabletSync.sync(cipher, tabletCursor).uploaded)
+                phoneSync.sync(cipher, 0)
+                assertEquals(listOf(3_000L), phone.savingsGoals().first().map { it.targetMinor })
+            } finally {
+                phoneDb.closeDatabase()
+                tabletDb.closeDatabase()
+            }
+        }
+
+    @Test
+    fun anEditSavedWhileItsEarlierVersionUploadsStaysQueued(): Unit =
+        runBlocking {
+            val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val server = FakeServer()
+                val cipher = PlanningCipher(PlanningCipher.newKey())
+                val dao = db.planningRecordDao()
+                val store = PlanningStore(dao, "b", cipher) { 1L }
+                val sync = PlanningSync(dao, "b", server.transport())
+                store.save(SavingsGoal("g", "Holiday", 1_000, "USD"))
+                server.onPut = {
+                    server.onPut = null
+                    store.save(SavingsGoal("g", "Holiday", 2_000, "USD"))
+                }
+
+                val first = sync.sync(cipher, 0)
+                assertEquals(1, first.uploaded)
+                assertEquals(1L, dao.find("b", "g")?.syncedRevision)
+                assertEquals(listOf("g"), dao.pending("b").map { it.recordId })
+                assertEquals(1, sync.sync(cipher, first.cursor).uploaded)
+                assertEquals(2L, server.records.getValue("g").revision)
+                assertTrue(dao.pending("b").isEmpty())
+                assertEquals(listOf(2_000L), store.savingsGoals().first().map { it.targetMinor })
+            } finally {
+                db.closeDatabase()
+            }
+        }
+
+    @Test
+    fun switchingKeysKeepsEveryRecordReadableEvenWhenCutShort(): Unit =
+        runBlocking {
+            val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val dao = db.planningRecordDao()
+                val from = PlanningCipher.newKey()
+                val to = PlanningCipher.newKey()
+                val old = PlanningStore(dao, "b", PlanningCipher(from)) { 1L }
+                old.save(SavingsGoal("g", "Holiday", 1_000, "USD"))
+                val sync = PlanningSync(dao, "b", FakeServer().transport())
+
+                assertFailsWith<IllegalStateException> { sync.switchKey(from, to) { error("key not stored") } }
+                val current = PlanningStore(dao, "b", PlanningCipher(to)) { 2L }
+                assertEquals(listOf("Holiday"), current.savingsGoals().first().map { it.name })
+
+                old.save(SavingsGoal("d", "Laptop", 500, "USD"))
+                var kept: ByteArray? = null
+                sync.switchKey(from, to) {
+                    kept = it
+                    runBlocking { old.save(SavingsGoal("late", "Bike", 300, "USD")) }
+                }
+                assertContentEquals(to, kept)
+                assertEquals(
+                    setOf("Holiday", "Laptop", "Bike"),
+                    current
+                        .savingsGoals()
+                        .first()
+                        .map { it.name }
+                        .toSet(),
+                )
+            } finally {
+                db.closeDatabase()
             }
         }
 }
