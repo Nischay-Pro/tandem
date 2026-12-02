@@ -13,9 +13,6 @@ import app.tandemforactual.data.regions.global.bank.BrowserBankProvider
 import app.tandemforactual.data.regions.global.bank.BrowserLink
 import app.tandemforactual.data.regions.global.bank.BrowserLinkStatus
 import io.ktor.client.HttpClient
-import io.ktor.client.network.sockets.ConnectTimeoutException
-import io.ktor.client.network.sockets.SocketTimeoutException
-import io.ktor.client.plugins.HttpRequestTimeoutException
 import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -34,9 +31,7 @@ import io.ktor.http.isSuccess
 import io.ktor.utils.io.ClosedByteChannelException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
-import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -130,16 +125,14 @@ class ActualServerClient(
 
     suspend fun signIn(password: String): String {
         val response =
-            retryingOnce {
-                http.post("$base/account/login") {
-                    contentType(ContentType.Application.Json)
-                    setBody(
-                        buildJsonObject {
-                            put("loginMethod", "password")
-                            put("password", password)
-                        }.toString(),
-                    )
-                }
+            http.post("$base/account/login") {
+                contentType(ContentType.Application.Json)
+                setBody(
+                    buildJsonObject {
+                        put("loginMethod", "password")
+                        put("password", password)
+                    }.toString(),
+                )
             }
         val token =
             json(response)["data"]?.jsonObject?.text("token") ?: throw ActualServerException("invalid-password", response.status.value)
@@ -416,19 +409,6 @@ class ActualServerClient(
         return SyncProtocol.decodeResponse(response.bodyAsBytes())
     }
 
-    private suspend fun retryingOnce(send: suspend () -> HttpResponse): HttpResponse {
-        val first =
-            try {
-                send()
-            } catch (error: IOException) {
-                if (isTimeout(error)) throw error
-                null
-            }
-        if (first != null && first.status.value !in RETRYABLE_STATUSES) return first
-        delay(RETRY_DELAY_MILLIS)
-        return send()
-    }
-
     private fun io.ktor.client.request.HttpRequestBuilder.auth() {
         header("x-actual-token", token ?: throw ActualServerException("unauthorized"))
     }
@@ -484,13 +464,3 @@ class ActualServerClient(
 
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 }
-
-private const val RETRY_DELAY_MILLIS = 500L
-
-private val RETRYABLE_STATUSES = setOf(502, 503, 504)
-
-private fun isTimeout(error: IOException): Boolean =
-    error is ConnectTimeoutException ||
-        error is SocketTimeoutException ||
-        error is HttpRequestTimeoutException ||
-        isPlatformTimeoutFailure(error)

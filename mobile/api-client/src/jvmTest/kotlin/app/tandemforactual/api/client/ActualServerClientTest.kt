@@ -8,8 +8,6 @@ import app.tandemforactual.data.regions.global.bank.BankProviders
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
-import io.ktor.client.network.sockets.ConnectTimeoutException
-import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.content.TextContent
@@ -259,88 +257,6 @@ class ActualServerClientTest {
                 assertEquals(503, validationError.httpStatus)
             }
         }
-
-    @Test
-    fun signInRetriesOnceAfterAGatewayFailure() =
-        runBlocking {
-            val (token, attempts) = signInWith(HttpStatusCode.BadGateway)
-            assertEquals("session", token)
-            assertEquals(2, attempts)
-        }
-
-    @Test
-    fun signInRetriesOnceAfterADroppedConnection() =
-        runBlocking {
-            val (token, attempts) = signInWith(IOException("connection reset"))
-            assertEquals("session", token)
-            assertEquals(2, attempts)
-        }
-
-    @Test
-    fun signInReportsAServerThatStaysUnavailable() =
-        runBlocking {
-            var attempts = 0
-            HttpClient(
-                MockEngine {
-                    attempts++
-                    respond("", HttpStatusCode.ServiceUnavailable)
-                },
-            ).use { http ->
-                val client = ActualServerClient(http, "https://budget.example")
-                assertEquals("server-unavailable", assertFailsWith<ActualServerException> { client.signIn("test") }.reason)
-            }
-            assertEquals(2, attempts)
-        }
-
-    @Test
-    fun signInDoesNotRetryAWrongPassword() =
-        runBlocking {
-            var attempts = 0
-            val reply = """{"status":"error","reason":"invalid-password"}"""
-            HttpClient(
-                MockEngine {
-                    attempts++
-                    respond(reply, HttpStatusCode.BadRequest)
-                },
-            ).use { http ->
-                val client = ActualServerClient(http, "https://budget.example")
-                assertEquals("invalid-password", assertFailsWith<ActualServerException> { client.signIn("wrong") }.reason)
-            }
-            assertEquals(1, attempts)
-        }
-
-    @Test
-    fun signInDoesNotRetryTimeouts() =
-        runBlocking {
-            listOf(ConnectTimeoutException("slow"), SocketTimeoutException("slow")).forEach { timeout ->
-                var attempts = 0
-                HttpClient(
-                    MockEngine {
-                        attempts++
-                        throw timeout
-                    },
-                ).use { http ->
-                    val client = ActualServerClient(http, "https://budget.example")
-                    assertFailsWith<IOException> { client.signIn("test") }
-                }
-                assertEquals(1, attempts)
-            }
-        }
-
-    private suspend fun signInWith(firstFailure: Any): Pair<String, Int> {
-        var attempts = 0
-        val engine =
-            MockEngine {
-                attempts++
-                when {
-                    attempts > 1 -> respond("""{"data":{"token":"session"}}""")
-                    firstFailure is IOException -> throw firstFailure
-                    else -> respond("<html>Bad Gateway</html>", firstFailure as HttpStatusCode)
-                }
-            }
-        val token = HttpClient(engine).use { ActualServerClient(it, "https://budget.example").signIn("test") }
-        return token to attempts
-    }
 
     private suspend fun withValidationClient(
         reply: String,
