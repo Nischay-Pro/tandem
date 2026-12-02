@@ -12,7 +12,7 @@ else
 fi
 case "$install_directory" in
   '~') install_directory="${HOME:?}" ;;
-  '~/'*) install_directory="${HOME:?}/${install_directory#~/}" ;;
+  '~/'*) install_directory="${HOME:?}/${install_directory#"~/"}" ;;
 esac
 mkdir -p "$install_directory"
 install_directory="$(cd "$install_directory" && pwd)"

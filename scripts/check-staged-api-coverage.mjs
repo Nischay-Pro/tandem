@@ -139,7 +139,9 @@ for (const source of stagedSources) {
     continue;
   }
 
-  const relativeTests = unitTests.map((file) => path.relative(apiRoot, file));
+  const relativeTests = (
+    process.env.DATABASE_URL ? matchingTests : unitTests
+  ).map((file) => path.relative(apiRoot, file));
   for (const test of relativeTests)
     assertNoUnstagedChange(path.join("services/api", test));
 
