@@ -90,13 +90,7 @@ internal fun TransactionReviewScreen(
         scope.launch {
             if (!mobileSession.setReviewCategory(state, item, categoryId)) {
                 queue = queue.restore(id)
-                mobileSession.transactions.showSaveNotice(
-                    budgetId,
-                    failedTitle,
-                    mobileSession.transactionWriteMessage ?: failedDetail,
-                    InlineMessageKind.ERROR,
-                    null,
-                )
+                mobileSession.showCategorizeFailed(budgetId, failedTitle, failedDetail)
                 return@launch
             }
             val name = categoryName(categoryId)
@@ -126,22 +120,43 @@ internal fun TransactionReviewScreen(
             onAccept = { if (!state.readOnlyMode) suggestion?.let(::categorize) ?: run { picking = true } },
             modifier = Modifier.weight(1f).fillMaxWidth(),
         )
-        Column(
-            Modifier.fillMaxWidth().reservesNoticeSpace(),
-            verticalArrangement = Arrangement.spacedBy(TandemSpacing.large),
-        ) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                SecondaryButton("Skip for now", Modifier.weight(1f)) { queue = queue.skip() }
-                PrimaryButton(accept, enabled = !state.readOnlyMode, modifier = Modifier.weight(1f)) {
-                    suggestion?.let(::categorize) ?: run { picking = true }
-                }
-            }
-            SecondaryButton("Open transaction", Modifier.fillMaxWidth()) { openTransaction(state, navigation, current, isLive = true) }
-        }
+        ReviewButtons(
+            accept,
+            acceptEnabled = !state.readOnlyMode,
+            onSkip = { queue = queue.skip() },
+            onAccept = { suggestion?.let(::categorize) ?: run { picking = true } },
+            onOpen = { openTransaction(state, navigation, current, isLive = true) },
+        )
     }
     ReviewCategoryPicker(picking, categories, onDismiss = { picking = false }) {
         picking = false
         categorize(it)
+    }
+}
+
+private fun TandemMobileSession.showCategorizeFailed(
+    budgetId: String,
+    title: String,
+    detail: String,
+) = transactions.showSaveNotice(budgetId, title, transactionWriteMessage ?: detail, InlineMessageKind.ERROR, null)
+
+@Composable
+private fun ReviewButtons(
+    accept: String,
+    acceptEnabled: Boolean,
+    onSkip: () -> Unit,
+    onAccept: () -> Unit,
+    onOpen: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().reservesNoticeSpace(),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.large),
+    ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            SecondaryButton("Skip for now", Modifier.weight(1f), onClick = onSkip)
+            PrimaryButton(accept, enabled = acceptEnabled, modifier = Modifier.weight(1f), onClick = onAccept)
+        }
+        SecondaryButton("Open transaction", Modifier.fillMaxWidth(), onClick = onOpen)
     }
 }
 

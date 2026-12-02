@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.review
 
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -71,7 +72,7 @@ class ReviewCategorizeFailureTest {
         show(AppState().apply { selectedBudgetId = "b1" }, session)
         button("Categorize").performClick()
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Groceries").performClick()
+        composeTestRule.onNode(hasText("Groceries") and hasClickAction() and !hasSetTextAction()).performClick()
         composeTestRule.waitForIdle()
 
         composeTestRule.onNodeWithText("2 to go").assertExists()
