@@ -117,7 +117,9 @@ jobs:
             apksigner verify --verbose --print-certs "$apk"
             [[ "$(jarsigner -verify "$aab")" == *"jar verified."* ]]
             test "$(apkanalyzer manifest application-id "$apk")" = "app.tandemforactual.android"
-            test "$(apkanalyzer manifest version-code "$apk")" = "$VERSION_CODE"
+            code="$VERSION_CODE"
+            [[ "$module" == wearApp ]] && code=$(( 1000000000 + VERSION_CODE ))
+            test "$(apkanalyzer manifest version-code "$apk")" = "$code"
             test "$(apkanalyzer manifest version-name "$apk")" = "$VERSION_NAME"
             cp "$apk" "$out/Tandem-$VERSION_NAME$suffix.apk"
             cp "$aab" "$out/Tandem-$VERSION_NAME$suffix.aab"

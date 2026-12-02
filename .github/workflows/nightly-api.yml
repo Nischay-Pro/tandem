@@ -353,7 +353,9 @@ jobs:
             apk="mobile/$module/build/outputs/apk/release/$module-release.apk"
             apksigner verify --verbose --print-certs "$apk"
             test "$(apkanalyzer manifest application-id "$apk")" = "app.tandemforactual.android.nightly"
-            test "$(apkanalyzer manifest version-code "$apk")" = "$NIGHTLY_VERSION_CODE"
+            code="$NIGHTLY_VERSION_CODE"
+            [[ "$module" == wearApp ]] && code=$(( 1000000000 + NIGHTLY_VERSION_CODE ))
+            test "$(apkanalyzer manifest version-code "$apk")" = "$code"
             test "$(apkanalyzer manifest version-name "$apk")" = "$NIGHTLY_VERSION_NAME"
             apk_name="Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA${build#*:}.apk"
             cp "$apk" "$RUNNER_TEMP/nightly-release/$apk_name"
