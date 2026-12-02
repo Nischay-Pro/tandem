@@ -10,10 +10,12 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.ui.formatRateBasisPoints
 import app.tandemforactual.ui.core.ui.parseRateBasisPoints
 import app.tandemforactual.ui.core.ui.saved
+import kotlin.concurrent.thread
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
 class PlanningTest {
@@ -56,6 +58,35 @@ class PlanningTest {
         val memory = PlanningKeyring(null)
         val inMemory = memory.cipherFor("b").seal("x".encodeToByteArray(), "i")
         assertContentEquals("x".encodeToByteArray(), memory.cipherFor("b").open(inMemory.first, inMemory.second, "i"))
+    }
+
+    @Test
+    fun keyringChangedFromTwoThreadsAtOnceKeepsEveryKey() {
+        var stored: String? = null
+        val store =
+            object : DeviceCredentialStore {
+                override fun read() = stored
+
+                override fun write(value: String) {
+                    Thread.yield()
+                    stored = value
+                }
+
+                override fun clear() {
+                    stored = null
+                }
+            }
+        val keyring = PlanningKeyring(store)
+        val threads =
+            (0 until 4).map { worker ->
+                thread {
+                    repeat(50) { keyring.key("budget-$worker-$it") }
+                }
+            }
+        threads.forEach { it.join() }
+        (0 until 4).forEach { worker ->
+            repeat(50) { assertNotNull(keyring.existingKey("budget-$worker-$it")) }
+        }
     }
 
     @Test

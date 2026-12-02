@@ -180,8 +180,8 @@ class RetirementAccuracyTest {
         assertEquals(confirmed, RetirementProfile.fromJson(K401.id, confirmed.toJson(), savedYear = 2030))
         val both = Json.parseToJsonElement("""{"age":30,"birthYear":1980}""") as JsonObject
         assertEquals(46, RetirementProfile.fromJson(K401.id, both, 2020).ageIn(2026))
-        assertEquals(2026, PlanningStore.savedYear(1_790_000_000_000))
-        assertNull(PlanningStore.savedYear(42))
+        assertEquals(2026, PlanningStore.savedYear(1_790_000_000_000) { PlanningStore.utcYearAt(it) })
+        assertNull(PlanningStore.savedYear(42) { 1 })
     }
 
     @Test
