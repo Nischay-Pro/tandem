@@ -585,9 +585,9 @@ class TandemMobileSessionTest {
                 session.scheduleActionEncryptionPasswords["budget-1"] = "secret"
 
                 assertEquals(1, session.downloadBudgetAgain("budget-1", vault))
-                assertEquals(1, deleted)
+                assertEquals(0, deleted, "committing the new vault replaces the old one")
                 assertEquals(setOf("edit-1"), committed)
-                assertTrue(session.writesToReplay.isEmpty())
+                assertEquals(setOf("budget-1"), session.vaultsWithUnsentEdits())
             } finally {
                 main.close()
                 oldVault.close()
@@ -614,9 +614,9 @@ class TandemMobileSessionTest {
 
                 assertNull(session.downloadAgainBlocker("budget-1", password = "secret"))
                 assertEquals(1, session.downloadBudgetAgain("budget-1", vault, password = "secret"))
-                assertEquals(1, vault.deleted)
+                assertEquals(0, vault.deleted)
                 assertEquals(setOf("edit-1"), vault.committed)
-                assertTrue(session.writesToReplay.isEmpty())
+                assertNull(session.boundEncryptedBudgetId)
             } finally {
                 main.close()
                 oldVault.close()
@@ -640,8 +640,56 @@ class TandemMobileSessionTest {
             }
         }
 
+    @Test
+    fun downloadingAnEncryptedBudgetAgainKeepsTheOldVaultWhenTheNewOneCantBeMade() =
+        runBlocking {
+            val main = newDatabase()
+            val oldVault = newDatabase()
+            try {
+                val vaultRepository = LocalBudgetRepository(oldVault) { 1_000L }
+                seedCachedBudget(vaultRepository, AppPreferencesStore(oldVault), withPendingWrite = true)
+                val vault = RecordingVault(main, createFails = true)
+                val session = TandemMobileSession(TandemApiClient(), main, { 2_000L })
+                session.bindEncryptedBudgetDatabase("budget-1", oldVault)
+
+                assertNull(session.downloadBudgetAgain("budget-1", vault, password = "secret"))
+                assertEquals(0, vault.deleted)
+                assertNull(vault.committed)
+                assertEquals("budget-1", session.boundEncryptedBudgetId)
+                assertTrue(vaultRepository.hasCachedSnapshot("budget-1"))
+                assertEquals(listOf("edit-1"), vaultRepository.readPendingWrites("budget-1").map { it.operationId })
+                assertTrue(session.syncError.orEmpty().contains("wasn’t downloaded again"))
+            } finally {
+                main.close()
+                oldVault.close()
+            }
+        }
+
+    @Test
+    fun downloadingAnEncryptedBudgetWithNothingUnsentDeletesItsVault() =
+        runBlocking {
+            val main = newDatabase()
+            val oldVault = newDatabase()
+            try {
+                seedCachedBudget(LocalBudgetRepository(oldVault) { 1_000L }, AppPreferencesStore(oldVault), withPendingWrite = false)
+                val vault = RecordingVault(main)
+                val session = TandemMobileSession(TandemApiClient(), main, { 2_000L })
+                session.bindEncryptedBudgetDatabase("budget-1", oldVault)
+                session.markVaultUnsentEdits("budget-1", unsent = true)
+
+                assertEquals(0, session.downloadBudgetAgain("budget-1", vault, password = "secret"))
+                assertEquals(1, vault.deleted)
+                assertNull(vault.committed)
+                assertTrue(session.vaultsWithUnsentEdits().isEmpty())
+            } finally {
+                main.close()
+                oldVault.close()
+            }
+        }
+
     private class RecordingVault(
         private val fresh: TandemDatabase,
+        private val createFails: Boolean = false,
     ) : EncryptedBudgetVault {
         var committed: Set<String>? = null
         var deleted = 0
@@ -656,14 +704,17 @@ class TandemMobileSessionTest {
         override suspend fun create(
             budgetId: String,
             password: String,
-        ) = object : PendingEncryptedBudget {
-            override val database = fresh
+        ): PendingEncryptedBudget {
+            check(!createFails) { "no space left" }
+            return object : PendingEncryptedBudget {
+                override val database = fresh
 
-            override suspend fun commit() {
-                committed = LocalBudgetRepository(fresh) { 2_000L }.budgetWrites(budgetId).map { it.operationId }.toSet()
+                override suspend fun commit() {
+                    committed = LocalBudgetRepository(fresh) { 2_000L }.budgetWrites(budgetId).map { it.operationId }.toSet()
+                }
+
+                override suspend fun discard() = Unit
             }
-
-            override suspend fun discard() = Unit
         }
 
         override fun delete(budgetId: String) {

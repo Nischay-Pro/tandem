@@ -96,9 +96,11 @@ internal suspend fun TandemMobileSession.signOutAndClearLocalData(): Boolean {
                 cacheTablesCleared = true
                 preferencesStore?.putValue(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "")
                 preferencesStore?.putValue(BUDGET_CACHE_OWNER_KEY, "")
+                preferencesStore?.putValue(VAULTS_WITH_UNSENT_EDITS_KEY, "")
                 budgetQueue.budgetReorderQueueState = BudgetReorderQueueState()
                 budgetQueue.budgetQueueLoaded = true
             }
+            planning.keyring.forgetAll()
         } catch (error: CancellationException) {
             withContext(NonCancellable) { reportLocalPurgeFailure(store, storedCredential, cacheTablesCleared, deviceRevoked) }
             throw error
@@ -140,6 +142,9 @@ internal suspend fun TandemMobileSession.signOutBlocker(): String? {
     }
     if (listOfNotNull(mainStorage, budgetStorage).any { it.repository.hasUnresolvedWrites() }) {
         return "Sync or resolve pending changes before signing out."
+    }
+    if ((vaultsWithUnsentEdits() - setOfNotNull(boundEncryptedBudgetId)).isNotEmpty()) {
+        return "A locked encrypted budget has changes Actual doesn’t have yet. Unlock it and sync before signing out."
     }
     return null
 }

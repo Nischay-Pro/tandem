@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.session.schedules.ScheduleActionController
 import app.tandemforactual.ui.core.session.transactions.TransactionController
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -127,8 +128,9 @@ internal class TandemMobileSession(
 
     internal val boundEncryptedBudgetId: String? get() = budgetStorage?.budgetId
 
-    /** Unsent edits of an encrypted budget downloaded again, held until its new vault is created. */
-    internal val writesToReplay = mutableMapOf<String, List<app.tandemforactual.data.database.OutboxOperationEntity>>()
+    /** Keeps the bound vault's unsent-edits marker current in main storage, so it's known while the vault is locked. */
+    internal var vaultUnsentEditsWatch: Job? = null
+    internal val vaultUnsentEditsMutex = Mutex()
 
     /** The bound encrypted budget and the vault holding its inbox, set only once that vault is saved. */
     internal var sealedInboxSource: Pair<String, EncryptedBudgetVault>? = null
