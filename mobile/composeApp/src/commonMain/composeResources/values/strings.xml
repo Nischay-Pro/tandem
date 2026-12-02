@@ -328,7 +328,7 @@
     <string name="setup_sample_envelope_detail">Give every dollar a job each month</string>
     <string name="setup_sample_failed">Tandem couldn’t set up the sample budget. Try again.</string>
     <string name="setup_sample_opening">Setting up the sample…</string>
-    <string name="setup_sample_title">Explore with sample data</string>
+    <string name="setup_sample_title">Try with sample data</string>
     <string name="setup_sample_tracking">Tracking budget</string>
     <string name="setup_sample_tracking_detail">Plan spending and see it against what came in</string>
     <string name="setup_saved_on_this_device">Saved on this device</string>
