@@ -16,4 +16,13 @@ class DebtPayoffChartSelectionTest {
         assertNull(debtBalanceAtChartIndex(4, 10_000L, monthlyBalances))
         assertNull(debtBalanceAtChartIndex(null, 10_000L, monthlyBalances))
     }
+
+    @Test
+    fun extraPaymentStepsScaleWithTheMinimumsInAnyCurrency() {
+        assertEquals(listOf(0L, 5_000L, 10_000L, 25_000L, 50_000L, 100_000L), debtPayoffExtraSteps(50_000L))
+        assertEquals(listOf(0L, 200_000L, 400_000L, 1_000_000L, 2_000_000L, 4_000_000L), debtPayoffExtraSteps(3_000_000L))
+        assertEquals(listOf(0L, 100L, 200L, 500L, 1_000L, 2_000L), debtPayoffExtraSteps(0L))
+        assertEquals(listOf(0L, 100L, 200L, 500L, 1_000L, 2_000L), debtPayoffExtraSteps(1_999L))
+        assertEquals(listOf(0L, 1_000L, 2_000L, 5_000L, 10_000L, 20_000L), debtPayoffExtraSteps(19_999L))
+    }
 }

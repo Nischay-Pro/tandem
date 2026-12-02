@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.ruleNamesByField
 import app.tandemforactual.ui.core.format.ruleText
 import app.tandemforactual.ui.core.state.RulesReferenceFilter
@@ -49,6 +50,7 @@ internal fun BudgetRulesScreen(
     categoryRecords: List<BudgetRecordEntity>,
     categoryGroupRecords: List<BudgetRecordEntity>,
     payeeRecords: List<BudgetRecordEntity>,
+    displaySettings: BudgetDisplaySettings?,
     canAddRules: Boolean,
     onOpenRule: (String) -> Unit,
     selectedRuleId: String? = null,
@@ -62,8 +64,8 @@ internal fun BudgetRulesScreen(
         }
     val activeRules = remember(rules, referenceFilter) { activeRules(rules, referenceFilter) }
     val summaries =
-        remember(activeRules, namesByField) {
-            activeRules.map { rule -> ruleSummary(rule, namesByField) }
+        remember(activeRules, namesByField, displaySettings) {
+            activeRules.map { rule -> ruleSummary(rule, namesByField, displaySettings) }
         }
     val visibleRules =
         remember(summaries, searchQuery) {
@@ -151,8 +153,9 @@ private fun RulesReferenceRow(
 private fun ruleSummary(
     rule: BudgetRecordEntity,
     namesByField: Map<String, Map<String, String>>,
+    displaySettings: BudgetDisplaySettings?,
 ): RuleSummary {
-    val text = ruleText(rule.recordBody(), namesByField)
+    val text = ruleText(rule.recordBody(), namesByField, displaySettings)
     return RuleSummary(rule.recordId, text.conditions, text.actions, text.stage)
 }
 

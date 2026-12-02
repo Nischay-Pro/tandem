@@ -47,8 +47,6 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 
-private val EXTRA_STEPS = listOf(0L, 5_000L, 10_000L, 25_000L, 50_000L, 100_000L)
-
 /** Plans paying off every debt with a known APR and minimum, comparing highest-interest-first with smallest-balance-first. */
 @Composable
 internal fun DebtPayoffScreen(
@@ -59,7 +57,7 @@ internal fun DebtPayoffScreen(
 ) {
     val editors = rememberPlanningEditors(state, mobileSession, month)
     var strategy by rememberSaveable { mutableStateOf(PayoffStrategy.AVALANCHE) }
-    var extra by rememberSaveable { mutableStateOf(10_000L) }
+    var chosenExtra by rememberSaveable { mutableStateOf<Long?>(null) }
     var scrub by remember { mutableStateOf<Int?>(null) }
     val terms = mobileSession.planning.debtTerms
 
@@ -73,6 +71,8 @@ internal fun DebtPayoffScreen(
             val minimum = term?.minimumPaymentMinor
             if (apr == null || minimum == null) null else DebtInput(account.id, -(account.balanceMinor ?: 0), apr, minimum)
         }
+    val extraSteps = remember(ready) { debtPayoffExtraSteps(ready.sumOf(DebtInput::minimumMinor)) }
+    val extra = chosenExtra?.takeIf { it in extraSteps } ?: extraSteps[2]
     val plan = remember(ready, extra, strategy) { PlanningMath.plan(ready, extra, strategy) }
     val other =
         remember(ready, extra, strategy) {
@@ -97,7 +97,7 @@ internal fun DebtPayoffScreen(
             val currentBalance = ready.sumOf(DebtInput::balanceMinor)
             DebtPayoffSummary(state, plan, scrub, currentBalance, { monthLabel(today, it) })
             plan?.let { DebtPayoffChart(state, today, currentBalance, it, scrub) { index -> scrub = index } }
-            DebtPayoffControls(state, strategy, extra, { strategy = it }, { extra = it })
+            DebtPayoffControls(state, strategy, extraSteps, extra, { strategy = it }, { chosenExtra = it })
             if (plan != null) DebtPayoffComparison(state, plan, other, minimumsOnly, ready.size, strategy)
         },
         secondary = {
@@ -113,6 +113,20 @@ internal fun DebtPayoffScreen(
         },
     )
 }
+
+/** Extra-payment choices scaled to the debts' minimums, so they make sense in any currency. */
+internal fun debtPayoffExtraSteps(minimumTotalMinor: Long): List<Long> {
+    val target = maxOf(ONE_WHOLE_UNIT, minimumTotalMinor / 10)
+    val unit =
+        generateSequence(1L) { it * 10 }
+            .takeWhile { it <= target }
+            .flatMap { sequenceOf(it, it * 2, it * 5) }
+            .filter { it in ONE_WHOLE_UNIT..target }
+            .max()
+    return listOf(0L, 1L, 2L, 5L, 10L, 20L).map { it * unit }
+}
+
+private const val ONE_WHOLE_UNIT = 100L
 
 /** Total owed each month until every debt is paid off, scrubbable to a month. */
 @Composable
@@ -145,6 +159,7 @@ private fun DebtPayoffChart(
 private fun DebtPayoffControls(
     state: AppState,
     strategy: PayoffStrategy,
+    extraSteps: List<Long>,
     extra: Long,
     onStrategyChange: (PayoffStrategy) -> Unit,
     onExtraChange: (Long) -> Unit,
@@ -157,7 +172,7 @@ private fun DebtPayoffControls(
     )
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Text("Extra each month", color = palette.muted, fontSize = TandemTypography.label, fontWeight = FontWeight.SemiBold)
-        FilterPills(EXTRA_STEPS.map { it to if (it == 0L) "None" else "+${state.formatCurrency(it)}" }, extra, onExtraChange)
+        FilterPills(extraSteps.map { it to if (it == 0L) "None" else "+${state.formatCurrency(it)}" }, extra, onExtraChange)
     }
 }
 

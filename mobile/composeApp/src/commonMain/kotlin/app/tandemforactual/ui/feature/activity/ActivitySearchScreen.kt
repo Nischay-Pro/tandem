@@ -139,7 +139,7 @@ internal fun ActivitySearchScreen(
                 resultsListState,
             )
         }
-        ActivitySearchSelectionBar(isLiveBudget, selection, evaluation.sortedResultIndices, searchableRecords)
+        ActivitySearchSelectionBar(isLiveBudget, selection, evaluation.sortedMatches.indices, evaluation.sortedMatches.records)
     }
     SaveActivitySearchSheet(saveSearch) { name ->
         val id = savedSearches.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id ?: newSavedSearchId()
@@ -221,8 +221,8 @@ private fun ColumnScope.ActivitySearchResults(
             state,
             navigation,
             merchantIconMatcher,
-            evaluation.sortedResultIndices,
-            index.searchableRecords,
+            evaluation.sortedMatches.indices,
+            evaluation.sortedMatches.records,
             selection,
             resultsListState,
             scheduled,

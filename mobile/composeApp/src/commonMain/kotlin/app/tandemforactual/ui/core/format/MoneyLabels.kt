@@ -19,7 +19,7 @@ internal fun AppState.formatAccountMoney(
     if (currency == null || currency == budgetCurrencyCode) {
         formatCurrency(minorUnits)
     } else {
-        platformFormatReportCurrency(minorUnits, currency, budgetDisplaySettings?.currencyFractionDigits ?: 2)
+        platformFormatReportCurrency(minorUnits, currency, fractionDigits = null)
     }
 
 /** A converted total, marked with ≈ whenever an exchange rate was used. */

@@ -173,14 +173,23 @@ internal fun rememberActivityQuickFilters(searchableRecords: List<ActivitySearch
         }
     }
 
+/** Result indices together with the record list they point into. */
+internal class ActivitySearchMatches(
+    val records: List<ActivitySearchRecord>,
+    val indices: List<Int>,
+)
+
 /** The matching result indices, in list order and in the chosen sort, plus refinement suggestions. */
 internal class ActivitySearchEvaluationState(
     cachedEvaluation: ActivitySearchResultCache?,
 ) {
     var suggestions by mutableStateOf(cachedEvaluation?.suggestions ?: emptyList())
-    var resultIndices by mutableStateOf(cachedEvaluation?.indices ?: emptyList())
+    var matches by mutableStateOf(
+        ActivitySearchMatches(cachedEvaluation?.sourceRecords ?: emptyList(), cachedEvaluation?.indices ?: emptyList()),
+    )
+    val resultIndices: List<Int> get() = matches.indices
     var isEvaluatingSearch by mutableStateOf(cachedEvaluation == null)
-    var sortedResultIndices by mutableStateOf(cachedEvaluation?.indices ?: emptyList())
+    var sortedMatches by mutableStateOf(matches)
 
     suspend fun evaluate(
         state: AppState,
@@ -196,7 +205,7 @@ internal class ActivitySearchEvaluationState(
             currentEvaluation.filters == filters &&
             currentEvaluation.sourceRecords === searchableRecords
         ) {
-            resultIndices = currentEvaluation.indices
+            matches = ActivitySearchMatches(currentEvaluation.sourceRecords, currentEvaluation.indices)
             suggestions = currentEvaluation.suggestions
             isEvaluatingSearch = false
             return
@@ -234,7 +243,7 @@ internal class ActivitySearchEvaluationState(
                 evaluation.first,
                 evaluation.second,
             )
-        resultIndices = evaluation.first
+        matches = ActivitySearchMatches(searchableRecords, evaluation.first)
         suggestions = evaluation.second
         isEvaluatingSearch = false
     }
@@ -255,14 +264,15 @@ internal fun rememberActivitySearchEvaluation(
         evaluation.evaluate(state, search, filters, searchableRecords, quickFilters)
     }
     val selectedSortOrder = state.activitySortOrder
-    val resultIndices = evaluation.resultIndices
-    LaunchedEffect(resultIndices, searchableRecords, selectedSortOrder) {
-        evaluation.sortedResultIndices =
+    val matches = evaluation.matches
+    LaunchedEffect(matches, selectedSortOrder) {
+        evaluation.sortedMatches =
             if (selectedSortOrder == ActivitySortOrder.NEWEST_FIRST) {
-                resultIndices
+                matches
             } else {
                 withContext(Dispatchers.Default) {
-                    sortActivitySearchIndices(resultIndices, searchableRecords, selectedSortOrder)
+                    val sorted = sortActivitySearchIndices(matches.indices, matches.records, selectedSortOrder)
+                    ActivitySearchMatches(matches.records, sorted)
                 }
             }
     }

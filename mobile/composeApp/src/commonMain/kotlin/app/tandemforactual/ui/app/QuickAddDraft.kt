@@ -28,7 +28,7 @@ internal data class QuickAddDraft(
     }
 }
 
-/** A query parameter of a link, percent-decoded, or null when it is missing, blank or badly encoded. */
+/** A query parameter of a link, form-decoded so `+` is a space, or null when it is missing, blank or badly encoded. */
 internal fun quickAddParameter(
     link: String,
     name: String,
@@ -39,6 +39,7 @@ internal fun quickAddParameter(
         .split('&')
         .firstOrNull { it.substringBefore('=') == name }
         ?.substringAfter('=', "")
+        ?.replace('+', ' ')
         ?.let(::percentDecode)
         ?.trim()
         ?.takeIf(String::isNotEmpty)
