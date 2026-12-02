@@ -55,7 +55,7 @@ internal fun looksLikeStatementDate(cell: String): Boolean =
 internal fun looksLikeStatementAmount(cell: String): Boolean =
     cell.any(Char::isDigit) &&
         !looksLikeStatementDate(cell) &&
-        listOf(null, "comma-dot", "dot-comma").any { format -> runCatching { parseMoney(cell, 2, format) }.isSuccess }
+        listOf("comma-dot", "dot-comma").any { format -> runCatching { parseMoney(cell, 2, format) }.isSuccess }
 
 private val CSV_DELIMITERS = listOf(',', ';', '\t', '|')
 
@@ -219,10 +219,13 @@ private fun csvRowAmount(
     val credit = parseOptionalMoney(row.cell(columns.credit), currencyFractionDigits, numberFormat)
     if (debit != null || credit != null) return kotlin.math.abs(credit ?: 0L) - kotlin.math.abs(debit ?: 0L)
     val rawAmount = parseMoney(row.cell(columns.amount), currencyFractionDigits, numberFormat)
-    val type = row.cell(columns.type).lowercase()
-    return when {
-        type.containsAny("debit", "purchase", "withdrawal", "outflow") || type == "dr" || type == "d" -> -kotlin.math.abs(rawAmount)
-        type == "cr" || type == "c" -> kotlin.math.abs(rawAmount)
+    val type = normalizeColumn(row.cell(columns.type))
+    return when (type) {
+        in CSV_OUTFLOW_TYPES -> -kotlin.math.abs(rawAmount)
+        in CSV_INFLOW_TYPES -> kotlin.math.abs(rawAmount)
         else -> rawAmount
     }
 }
+
+private val CSV_OUTFLOW_TYPES = setOf("debit", "dr", "d", "purchase", "withdrawal", "outflow")
+private val CSV_INFLOW_TYPES = setOf("cr", "c")
