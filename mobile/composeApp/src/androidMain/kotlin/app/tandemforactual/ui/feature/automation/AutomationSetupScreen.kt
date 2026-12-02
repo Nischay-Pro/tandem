@@ -47,6 +47,18 @@ data class AutomationSetupContent(
 
 private const val MAX_CHOICES = 12
 
+/** Matches first, but never fewer chips, so the row under a field keeps its place while the person types. */
+internal fun choicesFor(
+    choices: List<String>,
+    value: String,
+): List<String> {
+    val text = value.trim()
+    return choices
+        .distinct()
+        .sortedByDescending { it == value || it.contains(text, ignoreCase = true) }
+        .take(MAX_CHOICES)
+}
+
 /** An automation action's settings page in the app's own theme. */
 @Composable
 fun AutomationSetupScreen(
@@ -93,9 +105,8 @@ private fun AutomationSetupPage(
                 val value = values[field.key].orEmpty()
                 Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     TextFieldCard(field.label, value, { values[field.key] = it }, TextFieldOptions(placeholder = field.hint))
-                    val shown = field.choices.filter { it.contains(value.trim(), ignoreCase = true) || value == it }.take(MAX_CHOICES)
-                    if (shown.isNotEmpty()) {
-                        FilterPills(shown.map { it to it }, value, { values[field.key] = it })
+                    if (field.choices.isNotEmpty()) {
+                        FilterPills(choicesFor(field.choices, value).map { it to it }, value, { values[field.key] = it })
                     }
                 }
             }

@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationChoices
 import app.tandemforactual.ui.feature.automation.AutomationSetupContent
@@ -48,13 +49,14 @@ abstract class TaskerSettingsActivity<I : Any, O : Any, R : TaskerPluginRunner<I
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         helper.onCreate()
-        val variables = helper.relevantVariables?.toList().orEmpty()
+        val variables = inputVariables(helper.relevantVariables)
         setContent {
             val state by produceState<SetupState?>(null) {
                 value = SetupState(AutomationCalls.preferences(applicationContext), AutomationCalls.choices(applicationContext))
             }
             state?.let { loaded ->
-                AutomationSetupScreen(loaded.preferences, content(loaded.preferences, loaded.choices, variables), ::finish) { values ->
+                val shown = content(loaded.preferences, loaded.choices, variables).forOpenBudget(loaded.preferences)
+                AutomationSetupScreen(loaded.preferences, shown, ::finish) { values ->
                     input = inputFrom(values)
                     helper.finishForTasker()
                 }
@@ -62,6 +64,22 @@ abstract class TaskerSettingsActivity<I : Any, O : Any, R : TaskerPluginRunner<I
         }
     }
 }
+
+private val TASKER_SYSTEM_VARIABLE = Regex("^%(err|errmsg|caller|priority|tasker_\\w*)(\\(\\))?$", RegexOption.IGNORE_CASE)
+
+/** Variables worth typing into a field: Tasker's own error and run-state variables never hold an amount or a name. */
+internal fun inputVariables(variables: Array<String>): List<String> =
+    variables
+        .map { it.substringBefore('\n').trim() }
+        .filter { it.startsWith('%') && !TASKER_SYSTEM_VARIABLE.matches(it) }
+        .distinct()
+
+internal fun AutomationSetupContent.forOpenBudget(preferences: Map<String, String>): AutomationSetupContent =
+    if (isDemoBudgetId(preferences["selectedBudgetId"])) {
+        copy(notice = "Automation works with your own budgets, not the sample. Connect to Actual in Tandem to use it.")
+    } else {
+        this
+    }
 
 private fun lockedNotice(choices: AutomationChoices?): String? =
     if (choices == null) "Open a budget in Tandem to pick from its names. You can still type names or Tasker variables." else null
