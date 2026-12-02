@@ -96,6 +96,10 @@ internal class PlanningKeyring(
             }
         if (remaining.size != values.size) write(remaining)
     }
+
+    fun forgetAll() {
+        if (store == null) memory = emptyMap() else store.clear()
+    }
 }
 
 /** Shows a recovery key as eight groups of eight hex digits, easy to read aloud or type. */

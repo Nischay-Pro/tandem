@@ -11,8 +11,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.AuthenticatedDevice
+import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
+import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
+import app.tandemforactual.ui.core.session.DeviceCredentialStore
+import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.eraseLossSummary
 import app.tandemforactual.ui.core.session.pendingDeviceChangeNotice
@@ -58,6 +62,7 @@ internal fun ServerDeviceScreen(
 ) {
     val encryptedBudgetVault = LocalEncryptedBudgetVault.current
     val backgroundKeyStore = LocalBackgroundBudgetKeyStore.current
+    val authenticator = LocalDeviceAuthenticator.current
     val device = mobileSession.authenticatedDevice
     val scope = rememberCoroutineScope()
     var confirmation by rememberSaveable { mutableStateOf("") }
@@ -87,8 +92,7 @@ internal fun ServerDeviceScreen(
         onSignOut = {
             scope.launch {
                 if (mobileSession.signOutAndClearLocalData()) {
-                    encryptedBudgetVault?.deleteAll()
-                    runCatching { backgroundKeyStore?.clear() }
+                    eraseDeviceSecrets(encryptedBudgetVault, authenticator, backgroundKeyStore)
                     state.clearBudgetSession()
                     navigation.reset(AppRoute.WELCOME)
                 }
@@ -97,6 +101,17 @@ internal fun ServerDeviceScreen(
         onForgetDevice = onForgetDevice,
         onForgetDeviceLocally = onForgetDeviceLocally,
     )
+}
+
+/** Deletes what erasing leaves outside the cached budgets: vaults, saved budget passwords and checks, and the background key. */
+internal fun eraseDeviceSecrets(
+    vault: EncryptedBudgetVault?,
+    authenticator: DeviceAuthenticator?,
+    keyStore: DeviceCredentialStore?,
+) {
+    vault?.deleteAll()
+    authenticator?.eraseAllSecrets()
+    runCatching { keyStore?.clear() }
 }
 
 /** The server address, the optional local address and whether the server answers. */
