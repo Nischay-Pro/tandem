@@ -202,6 +202,8 @@
     <string name="privacy_amount_hidden">Amount hidden</string>
     <string name="privacy_amount_hidden_state">Hidden. Tap to reveal briefly.</string>
     <string name="privacy_amount_visible_state">Visible temporarily.</string>
+    <string name="reimbursement_amount_invalid">Enter how much you’re owed</string>
+    <string name="reimbursement_marked_received">%1$s marked as paid back</string>
     <string name="schedule_discovery_approx_amount">About %1$s</string>
     <string name="settings_about">About, help, and licenses</string>
     <string name="settings_about_detail">Version and open-source licenses</string>
