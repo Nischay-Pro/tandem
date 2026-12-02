@@ -93,6 +93,7 @@ internal fun SharedBillEditScreen(
         }
     val scope = rememberCoroutineScope()
     var confirmingDelete by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     val amountOptions =
         TextFieldOptions(
             placeholder = "0",
@@ -109,12 +110,24 @@ internal fun SharedBillEditScreen(
         TandemActionButton("Add person", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), icon = Lucide.UserPlus) {
             members.add(MemberDraft())
         }
-        TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), enabled = valid && !state.readOnlyMode) {
-            val bill = buildSharedBill(existing, name, dueDay, members, settings)
+        TandemActionButton(
+            "Save",
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
+            enabled = valid && !state.readOnlyMode,
+            loading = saving,
+        ) {
+            if (saving) return@TandemActionButton
+            saving = true
+            val bill = buildSharedBill(existing, name, dueDay, members, settings, mobileSession.planning.sharedBills)
             scope.launch {
-                mobileSession.planning.saveSharedBill(state.selectedBudgetId, bill)
-                state.selectedSharedBillId = bill.id
-                navigation.back()
+                try {
+                    mobileSession.planning.saveSharedBill(state.selectedBudgetId, bill)
+                    state.selectedSharedBillId = bill.id
+                    navigation.back()
+                } finally {
+                    saving = false
+                }
             }
         }
         if (existing != null) {
@@ -217,15 +230,16 @@ private fun buildSharedBill(
     dueDay: String,
     members: List<MemberDraft>,
     settings: BudgetDisplaySettings?,
+    saved: List<SharedBill>,
 ) = SharedBill(
     id = existing?.id ?: "shared-${Random.nextLong().toULong().toString(36)}",
     name = name.trim(),
-    tag = existing?.tag ?: SharedBill.tagFor(name),
+    tag = existing?.tag.orEmpty(),
     members =
         members.filter { it.name.isNotBlank() }.map { draft ->
             SharedBillMember(
                 name = draft.name.trim(),
-                tag = draft.tag.ifBlank { SharedBill.tagFor(draft.name) },
+                tag = draft.tag,
                 shareMinor = parseAmountMinorUnits(draft.share, settings)?.coerceAtLeast(0) ?: 0,
                 matchText = draft.match.trim(),
                 ruleCreated = draft.ruleCreated,
@@ -233,4 +247,4 @@ private fun buildSharedBill(
             )
         },
     dueDay = dueDay.toIntOrNull(),
-).let { SharedBills.withEdits(existing, it, platformTodayIsoDate().take(7)) }
+).let { SharedBills.withEdits(existing, SharedBills.withTags(it, saved), platformTodayIsoDate().take(7)) }

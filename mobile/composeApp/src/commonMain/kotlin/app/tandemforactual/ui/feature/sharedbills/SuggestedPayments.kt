@@ -50,9 +50,12 @@ internal fun SuggestedPayments(
     SectionCard("Might be a share", "Money in that matches what someone owes") {
         suggestions.forEachIndexed { index, suggestion ->
             if (index > 0) DividerLine()
-            SuggestionRow(state, suggestion, { dismissed += suggestion.candidate.id }) { member ->
+            val id = suggestion.candidate.id
+            SuggestionRow(state, suggestion, { dismissed += id }) { member ->
+                if (id in dismissed) return@SuggestionRow
+                dismissed += id
                 scope.launch {
-                    mobileSession.tagPayment(state, bill, member, suggestion.candidate)
+                    if (!mobileSession.tagPayment(state, bill, member, suggestion.candidate)) dismissed -= id
                 }
             }
         }

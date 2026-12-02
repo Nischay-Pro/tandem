@@ -172,13 +172,16 @@ private fun rememberHomeData(
     schedules: List<LiveScheduleSummary>,
     transactions: List<TransactionItem>,
     uncategorized: List<TransactionItem>,
-): HomeData =
-    remember(accounts, month, schedules, transactions, uncategorized, mobileSession.planning.savingsGoals) {
-        homeData(accounts, month, schedules, transactions, uncategorized).copy(
-            savingsGoalCount = mobileSession.planning.savingsGoals.size,
-            sharedBillCount = mobileSession.planning.sharedBills.size,
-        )
-    }
+): HomeData {
+    val data =
+        remember(accounts, month, schedules, transactions, uncategorized) {
+            homeData(accounts, month, schedules, transactions, uncategorized)
+        }
+    return data.copy(
+        savingsGoalCount = mobileSession.planning.savingsGoals.size,
+        sharedBillCount = mobileSession.planning.sharedBills.size,
+    )
+}
 
 /** Home's cards in reading order: the pinned cards, the arranged modules, then the rest under a heading. */
 private fun homeCards(
