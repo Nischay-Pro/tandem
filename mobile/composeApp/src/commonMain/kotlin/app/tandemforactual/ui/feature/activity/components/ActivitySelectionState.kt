@@ -17,6 +17,7 @@ internal class ActivitySelectionState {
     var bulkPicker by mutableStateOf<ActivityBulkPicker?>(null)
     var confirmingBulkAction by mutableStateOf<ActivityBulkAction?>(null)
     var runningBulkAction by mutableStateOf<ActivityBulkAction?>(null)
+    var reconciledDeleteId by mutableStateOf<String?>(null)
 
     fun toggle(transactionId: String) {
         selectedTransactionIds =
@@ -26,6 +27,15 @@ internal class ActivitySelectionState {
                 selectedTransactionIds + transactionId
             }
         if (selectedTransactionIds.isEmpty()) selectionMode = false
+    }
+
+    /** Deletes one row from a swipe or its menu, asking first when it's reconciled. */
+    fun deleteOne(
+        transactionId: String,
+        reconciled: Boolean,
+        delete: () -> Unit,
+    ) {
+        if (reconciled) reconciledDeleteId = transactionId else delete()
     }
 
     fun clear() {

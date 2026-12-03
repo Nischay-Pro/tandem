@@ -127,6 +127,29 @@ class ActualChangeHistoryTest {
     }
 
     @Test
+    fun undoingAnEditThatWritesOneCellTwiceRestoresTheValueFromBeforeTheEdit() {
+        val writer = writer()
+        val history = ActualChangeHistory(writer)
+        val payee = writer.insert("payees", mapOf("name" to "Cafe"))
+        now += 1_000
+        writer.batch {
+            writer.update("payees", payee, mapOf("name" to "Diner"))
+            writer.update("payees", payee, mapOf("name" to "Corner Cafe"))
+        }
+
+        val edit = history.recent().first()
+        val field =
+            edit.rows
+                .single()
+                .fields
+                .single()
+        assertEquals(CrdtValue.Text("Cafe"), field.before)
+        assertEquals(CrdtValue.Text("Corner Cafe"), field.after)
+        assertEquals(UndoResult(1, 0), history.undo(edit))
+        assertEquals("Cafe", writer.value("payees", payee, "name"))
+    }
+
+    @Test
     fun undoingAnEditThatRewritesEveryRuleColumnRevertsInsteadOfDeleting() {
         val writer = writer()
         val history = ActualChangeHistory(writer)

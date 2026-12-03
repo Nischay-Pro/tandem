@@ -48,6 +48,8 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.review_categorize_failed
 import app.tandemforactual.ui.generated.resources.review_categorize_failed_detail
+import app.tandemforactual.ui.generated.resources.review_undo_failed
+import app.tandemforactual.ui.generated.resources.review_undo_failed_detail
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
@@ -80,6 +82,8 @@ internal fun TransactionReviewScreen(
     val categoryName = { id: String -> categories.firstOrNull { it.first == id }?.second }
     val failedTitle = stringResource(Res.string.review_categorize_failed)
     val failedDetail = stringResource(Res.string.review_categorize_failed_detail)
+    val undoFailedTitle = stringResource(Res.string.review_undo_failed)
+    val undoFailedDetail = stringResource(Res.string.review_undo_failed_detail)
 
     fun categorize(categoryId: String) {
         if (state.readOnlyMode) return
@@ -99,7 +103,10 @@ internal fun TransactionReviewScreen(
                 budgetId,
             ) {
                 queue = queue.restore(id)
-                mobileSession.setReviewCategory(state, item, null)
+                if (!mobileSession.setReviewCategory(state, item, null)) {
+                    queue = queue.markCategorized(id, categoryId)
+                    mobileSession.showCategorizeFailed(budgetId, undoFailedTitle, undoFailedDetail)
+                }
             }
         }
     }

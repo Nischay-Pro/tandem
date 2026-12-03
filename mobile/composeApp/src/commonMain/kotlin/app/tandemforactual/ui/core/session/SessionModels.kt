@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 
@@ -47,6 +48,8 @@ internal data class UndoNotice(
     val title: String? = null,
     val kind: InlineMessageKind = InlineMessageKind.INFO,
     val detail: String? = null,
+    /** Where the notice's action leads when the change can't be undone here. */
+    val openRoute: AppRoute? = null,
 )
 
 internal data class BudgetActionFeedback(
