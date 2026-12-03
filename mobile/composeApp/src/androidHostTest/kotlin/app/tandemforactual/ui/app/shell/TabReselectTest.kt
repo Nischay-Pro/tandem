@@ -11,8 +11,8 @@ import app.tandemforactual.ui.core.state.tabReselectAction
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.runBlocking
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -29,28 +29,27 @@ class TabReselectTest {
     }
 
     @Test
-    fun reselectingAccountsScrollsUpThenOpensTheAccountSearchWithoutLeavingTheTab() =
-        runBlocking(Dispatchers.Unconfined) {
-            val state = AppState()
-            val shell =
-                AppShellState(
-                    mutableStateListOf(AppRouteEntry(AppRoute.HOME, 1), AppRouteEntry(AppRoute.ACCOUNTS, 2)),
-                    mutableStateOf(3L),
-                    mutableStateOf(""),
-                    mutableStateOf(false),
-                )
-            val scroll = ScrollState(240)
-            shell.routeScrollStates["tab-ACCOUNTS"] = scroll
-            val navigator = ShellNavigator(shell, state, this, reduceMotion = true)
+    fun reselectingAccountsScrollsUpThenOpensTheAccountSearchWithoutLeavingTheTab() {
+        val state = AppState()
+        val shell =
+            AppShellState(
+                mutableStateListOf(AppRouteEntry(AppRoute.HOME, 1), AppRouteEntry(AppRoute.ACCOUNTS, 2)),
+                mutableStateOf(3L),
+                mutableStateOf(""),
+                mutableStateOf(false),
+            )
+        val scroll = ScrollState(240)
+        shell.routeScrollStates["tab-ACCOUNTS"] = scroll
+        val navigator = ShellNavigator(shell, state, CoroutineScope(Dispatchers.Unconfined), reduceMotion = true)
 
-            navigator.selectTab(AppRoute.ACCOUNTS)
+        navigator.selectTab(AppRoute.ACCOUNTS)
 
-            assertEquals(0, scroll.value)
-            assertFalse(state.accountsSearchExpanded)
+        assertEquals(0, scroll.value)
+        assertFalse(state.accountsSearchExpanded)
 
-            navigator.selectTab(AppRoute.ACCOUNTS)
+        navigator.selectTab(AppRoute.ACCOUNTS)
 
-            assertTrue(state.accountsSearchExpanded)
-            assertEquals(listOf(AppRoute.HOME, AppRoute.ACCOUNTS), shell.backStack.map { it.route })
-        }
+        assertTrue(state.accountsSearchExpanded)
+        assertEquals(listOf(AppRoute.HOME, AppRoute.ACCOUNTS), shell.backStack.map { it.route })
+    }
 }

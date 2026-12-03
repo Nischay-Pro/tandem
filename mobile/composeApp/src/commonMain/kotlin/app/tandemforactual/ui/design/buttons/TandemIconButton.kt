@@ -117,17 +117,28 @@ internal fun TandemIconButton(
                 .indication(interactionSource, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
-            Crossfade(
-                targetState = loading,
-                animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTROL_MILLIS),
-                label = "icon-button-loading",
-            ) { showsProgress ->
-                if (showsProgress) {
-                    TandemLoadingIndicator(Modifier.size((iconSizeDp - 2).dp), palette.accent, 2.dp)
-                } else {
-                    Icon(icon, contentDescription = null, modifier = Modifier.size(iconSizeDp.dp), tint = tint ?: palette.text)
-                }
-            }
+            IconButtonGlyph(icon, iconSizeDp, loading, tint ?: palette.text)
+        }
+    }
+}
+
+/** The button's icon, or a spinner in its place while the action runs. */
+@Composable
+private fun IconButtonGlyph(
+    icon: ImageVector,
+    iconSizeDp: Int,
+    loading: Boolean,
+    tint: Color,
+) {
+    Crossfade(
+        targetState = loading,
+        animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTROL_MILLIS),
+        label = "icon-button-loading",
+    ) { showsProgress ->
+        if (showsProgress) {
+            TandemLoadingIndicator(Modifier.size((iconSizeDp - 2).dp), tandemPalette.accent, 2.dp)
+        } else {
+            Icon(icon, contentDescription = null, modifier = Modifier.size(iconSizeDp.dp), tint = tint)
         }
     }
 }
