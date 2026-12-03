@@ -43,7 +43,12 @@ internal fun BackupPassphraseDialog(
             },
         ) {
             BodyText("This backup is encrypted. Enter the passphrase it was made with.")
-            TextFieldCard("Passphrase", passphrase, { passphrase = it }, TextFieldOptions(isSecret = true))
+            TextFieldCard(
+                "Passphrase",
+                passphrase,
+                { passphrase = it },
+                TextFieldOptions(isSecret = true, onSubmit = { if (passphrase.isNotEmpty()) onSubmit(passphrase) }),
+            )
             FieldErrorMessage(error)
         }
     }

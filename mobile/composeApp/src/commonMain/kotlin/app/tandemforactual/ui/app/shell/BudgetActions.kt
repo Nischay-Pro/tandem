@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
+import app.tandemforactual.ui.core.state.startAnotherTransaction
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_split_account_date_in_actual
@@ -187,7 +188,11 @@ internal class BudgetActions(
         }
     }
 
-    fun createTransaction(confirmedFutureDate: String?) {
+    /** Adds the form's transaction; [addAnother] clears the form for the next one, keeping its account and date. */
+    fun createTransaction(
+        confirmedFutureDate: String?,
+        addAnother: Boolean,
+    ) {
         if (!state.readOnlyMode && !mobileSession.isSavingTransaction) {
             val enteredAmount = state.parseAmountMinorUnits(state.transactionAmount)
             val signedAmountText =
@@ -225,8 +230,12 @@ internal class BudgetActions(
                 haptics.performResult(created)
                 if (created) {
                     state.lastTransactionAccountId = state.newTransactionAccountId
-                    restoreTransactionFormBaseline(state, AppRoute.NEW_TRANSACTION)
-                    navigation.back()
+                    if (addAnother) {
+                        startAnotherTransaction(state)
+                    } else {
+                        restoreTransactionFormBaseline(state, AppRoute.NEW_TRANSACTION)
+                        navigation.back()
+                    }
                     notice?.show(state, mobileSession)
                 }
             }

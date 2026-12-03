@@ -76,7 +76,7 @@ internal class ScreenContext(
     val onBudgetGroupReorderModeChange: (Boolean) -> Unit,
     val onSaveTransaction: (String?, (Boolean) -> Unit) -> Unit,
     val onDeleteTransaction: ((Boolean) -> Unit) -> Unit,
-    val onCreateTransaction: (String?) -> Unit,
+    val onCreateTransaction: (String?, Boolean) -> Unit,
     val onResolveConflict: (String, Boolean, String) -> Unit,
     val onDiscardWrite: (String) -> Unit,
     val onRetryUncertainWrite: (String) -> Unit,

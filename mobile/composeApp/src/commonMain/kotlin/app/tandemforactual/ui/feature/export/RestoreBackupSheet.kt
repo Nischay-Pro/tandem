@@ -47,6 +47,7 @@ internal fun RestoreBackupSheet(
     TandemChoiceDialog(visible = pending != null, onDismissRequest = flow::cancelRestore) {
         val backup = shown[0] ?: return@TandemChoiceDialog
         val newBudget = flow.restoreTarget == RestoreTarget.NEW_BUDGET && backup.database != null
+        val canRestore = !(newBudget && flow.needsBudgetPassword && password.isEmpty())
         SheetCard(
             header = {
                 TandemModalHeader(
@@ -62,7 +63,7 @@ internal fun RestoreBackupSheet(
                     if (newBudget) "Restore as new budget" else "Restore extras",
                     if (newBudget) TandemActionButtonTone.PRIMARY else TandemActionButtonTone.DESTRUCTIVE,
                     Modifier.fillMaxWidth(),
-                    enabled = !(newBudget && flow.needsBudgetPassword && password.isEmpty()),
+                    enabled = canRestore,
                     loading = flow.restoring,
                 ) { flow.confirmRestore(password) }
             },
@@ -86,7 +87,12 @@ internal fun RestoreBackupSheet(
                 BodyText("Tandem doesn’t replace a budget on this device only, because the next sync with Actual would undo it.")
             }
             if (newBudget && flow.needsBudgetPassword) {
-                TextFieldCard("Actual encryption password", password, { password = it }, TextFieldOptions(isSecret = true))
+                TextFieldCard(
+                    "Actual encryption password",
+                    password,
+                    { password = it },
+                    TextFieldOptions(isSecret = true, onSubmit = { if (canRestore && !flow.restoring) flow.confirmRestore(password) }),
+                )
             }
             FieldErrorMessage(flow.restoreError)
         }

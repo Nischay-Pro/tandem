@@ -144,6 +144,38 @@ class AppStateTest {
     }
 
     @Test
+    fun anotherTransactionKeepsTheAccountAndDateAsItsNewStartingPoint() {
+        val state =
+            AppState().apply {
+                newTransactionInitialAccountId = "checking-id"
+                newTransactionInitialAccountName = "Checking"
+                newTransactionInitialDate = "2026-11-08"
+                newTransactionAccountId = "card-id"
+                transactionAccount = "Card"
+                transactionDate = "2026-11-06"
+                transactionAmount = formatAmount(4_218)
+                transactionPayee = "Corner Market"
+                newTransactionPayeeId = "payee-id"
+                transactionCategory = "Groceries"
+                newTransactionCategoryId = "food-id"
+                transactionType = "Income"
+                transactionNotes = "Weekly shop"
+            }
+
+        startAnotherTransaction(state)
+
+        assertFalse(transactionFormHasUnsavedChanges(state, AppRoute.NEW_TRANSACTION))
+        assertEquals("card-id", state.newTransactionAccountId)
+        assertEquals("Card", state.transactionAccount)
+        assertEquals("2026-11-06", state.transactionDate)
+        assertEquals("", state.transactionPayee)
+        assertEquals("", state.newTransactionCategoryId)
+        assertEquals("Spending", state.transactionType)
+        assertEquals("", state.transactionNotes)
+        assertEquals(0L, state.parseAmountMinorUnits(state.transactionAmount))
+    }
+
+    @Test
     fun editTransactionDetectsChangesToEditableValuesAndRestoresItsBaseline() {
         val originalSplit =
             TransactionSplitDraft(

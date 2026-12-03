@@ -68,6 +68,16 @@ class CategoryInsightsTest {
     }
 
     @Test
+    fun assignedIsReadFromTheMonthRecord() {
+        val month = """{"categoryGroups":[{"categories":[{"id":"food","budgeted":30000},{"id":"rent","assigned":90000},{"id":"x"}]}]}"""
+        assertEquals(300_00L, categoryAssignedInMonth(month, "food"))
+        assertEquals(900_00L, categoryAssignedInMonth(month, "rent"))
+        assertNull(categoryAssignedInMonth(month, "x"))
+        assertNull(categoryAssignedInMonth(month, "missing"))
+        assertNull(categoryAssignedInMonth(null, "food"))
+    }
+
+    @Test
     fun lastMonthComparesOnlyOnceThisMonthIsOver() {
         assertEquals("$100 spent", lastMonthSpendingDetail(100_00, 50_00, thisMonthComplete = false, format))
         assertEquals("$100 spent · $20 more this month", lastMonthSpendingDetail(100_00, 120_00, thisMonthComplete = true, format))

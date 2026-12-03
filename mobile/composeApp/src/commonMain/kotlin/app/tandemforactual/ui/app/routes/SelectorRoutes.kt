@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.core.ui.categoryBalances
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -99,6 +100,23 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                     LaunchedEffect(state.selectedBudgetId, isLiveBudget) {
                         if (isLiveBudget) recentPayeeIds = mobileSession.recentPayeeIds(state.selectedBudgetId)
                     }
+                    val addPayee: (String) -> Unit = { newName ->
+                        if (!mobileSession.isPerformingBudgetAction) {
+                            scope.launch {
+                                val payeeId =
+                                    mobileSession.budgetEdits.createBudgetPayee(
+                                        state.selectedBudgetId,
+                                        newName,
+                                        state.encryptedPassword.takeIf { it.isNotBlank() },
+                                    )
+                                if (payeeId != null) {
+                                    state.transactionPayee = newName
+                                    state.newTransactionPayeeId = payeeId
+                                    navigation.back()
+                                }
+                            }
+                        }
+                    }
                     val payeeGroups =
                         remember(selectingTransferDestination, values, recentPayeeIds) {
                             when {
@@ -127,23 +145,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                                                     ListRow(
                                                         if (mobileSession.isPerformingBudgetAction) "Adding payee…" else "Add $newName",
                                                         leading = RowLeading.Icon(Lucide.Plus),
-                                                        onClick = {
-                                                            if (!mobileSession.isPerformingBudgetAction) {
-                                                                scope.launch {
-                                                                    val payeeId =
-                                                                        mobileSession.budgetEdits.createBudgetPayee(
-                                                                            state.selectedBudgetId,
-                                                                            newName,
-                                                                            state.encryptedPassword.takeIf { it.isNotBlank() },
-                                                                        )
-                                                                    if (payeeId != null) {
-                                                                        state.transactionPayee = newName
-                                                                        state.newTransactionPayeeId = payeeId
-                                                                        navigation.back()
-                                                                    }
-                                                                }
-                                                            }
-                                                        },
+                                                        onClick = { addPayee(newName) },
                                                     )
                                                 }
                                             } else {
@@ -156,6 +158,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                             } else {
                                 null
                             },
+                        onCreate = addPayee.takeIf { isLiveBudget && !selectingTransferDestination },
                         onSelect = { item ->
                             state.transactionPayee = if (item.label == "No payee") "" else item.label
                             state.newTransactionPayeeId = if (isLiveBudget) item.id else ""
@@ -208,6 +211,29 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                             createGroupId = categoryGroups.firstOrNull()?.id.orEmpty()
                         }
                     }
+                    val createCategory: (String) -> Unit = { newName ->
+                        if (!state.readOnlyMode && createGroupId.isNotBlank() && newName.length <= 100) {
+                            mobileSession.feedback.clearBudgetActionMessage()
+                            scope.launch {
+                                val categoryId =
+                                    mobileSession.budgetQueue.enqueueBudgetCategoryCreate(
+                                        state.selectedBudgetId,
+                                        createGroupId,
+                                        newName,
+                                        visibleMonthGroups
+                                            .firstOrNull { it.id == createGroupId }
+                                            ?.categories
+                                            ?.map { it.id }
+                                            .orEmpty(),
+                                        state.encryptedPassword.takeIf { it.isNotBlank() },
+                                    )
+                                if (categoryId != null) {
+                                    chooseTransactionCategory(state, categoryId, newName)
+                                    navigation.back()
+                                }
+                            }
+                        }
+                    }
                     SelectorScreen(
                         values,
                         when {
@@ -225,6 +251,8 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                         groups = categorySelectorGroups,
                         searchLabel = "Search categories",
                         searchPlaceholder = "Find a category",
+                        balances = state.categoryBalances(),
+                        onCreate = createCategory.takeIf { isLiveBudget && categoryGroups.isNotEmpty() },
                         noMatches =
                             if (isLiveBudget) {
                                 { query ->
@@ -283,27 +311,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                                                             !state.readOnlyMode &&
                                                                 createGroupId.isNotBlank() &&
                                                                 newName.length <= 100,
-                                                    ) {
-                                                        mobileSession.feedback.clearBudgetActionMessage()
-                                                        scope.launch {
-                                                            val categoryId =
-                                                                mobileSession.budgetQueue.enqueueBudgetCategoryCreate(
-                                                                    state.selectedBudgetId,
-                                                                    createGroupId,
-                                                                    newName,
-                                                                    visibleMonthGroups
-                                                                        .firstOrNull { it.id == createGroupId }
-                                                                        ?.categories
-                                                                        ?.map { it.id }
-                                                                        .orEmpty(),
-                                                                    state.encryptedPassword.takeIf { it.isNotBlank() },
-                                                                )
-                                                            if (categoryId != null) {
-                                                                chooseTransactionCategory(state, categoryId, newName)
-                                                                navigation.back()
-                                                            }
-                                                        }
-                                                    }
+                                                    ) { createCategory(newName) }
                                                 }
                                             }
                                         }

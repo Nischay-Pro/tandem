@@ -81,15 +81,30 @@ internal fun categorySpendingInMonth(
     budgetMonthJson: String?,
     categoryId: String,
 ): Long? {
-    val month = budgetMonthJson?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return null
-    val category =
-        (month["categoryGroups"] as? JsonArray)
-            .orEmpty()
-            .mapNotNull { it as? JsonObject }
-            .flatMap { (it["categories"] as? JsonArray).orEmpty().mapNotNull { category -> category as? JsonObject } }
-            .firstOrNull { (it["id"] as? JsonPrimitive)?.contentOrNull == categoryId } ?: return null
+    val category = monthCategory(budgetMonthJson, categoryId) ?: return null
     val activity = (category["spent"] as? JsonPrimitive)?.longOrNull ?: (category["activity"] as? JsonPrimitive)?.longOrNull ?: return null
     return (-activity).coerceAtLeast(0)
+}
+
+/** What one category was assigned in an Actual budget month record, or null when the category isn't there. */
+internal fun categoryAssignedInMonth(
+    budgetMonthJson: String?,
+    categoryId: String,
+): Long? {
+    val category = monthCategory(budgetMonthJson, categoryId) ?: return null
+    return (category["budgeted"] as? JsonPrimitive)?.longOrNull ?: (category["assigned"] as? JsonPrimitive)?.longOrNull
+}
+
+private fun monthCategory(
+    budgetMonthJson: String?,
+    categoryId: String,
+): JsonObject? {
+    val month = budgetMonthJson?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return null
+    return (month["categoryGroups"] as? JsonArray)
+        .orEmpty()
+        .mapNotNull { it as? JsonObject }
+        .flatMap { (it["categories"] as? JsonArray).orEmpty().mapNotNull { category -> category as? JsonObject } }
+        .firstOrNull { (it["id"] as? JsonPrimitive)?.contentOrNull == categoryId }
 }
 
 internal fun previousMonthId(monthId: String): String? {
