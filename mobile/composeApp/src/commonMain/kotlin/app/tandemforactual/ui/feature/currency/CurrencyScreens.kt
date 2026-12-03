@@ -298,12 +298,12 @@ private fun ExchangeRateDialog(
             },
         ) {
             Text(
-                stringResource(Res.string.exchange_rate_explainer, budgetCurrency, currency),
+                stringResource(Res.string.exchange_rate_explainer, budgetCurrency, currency.orEmpty()),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.compactBody,
             )
             TextFieldCard(
-                stringResource(Res.string.exchange_rate_field, currency, budgetCurrency),
+                stringResource(Res.string.exchange_rate_field, currency.orEmpty(), budgetCurrency),
                 rate,
                 { rate = it.take(14) },
                 TextFieldOptions(placeholder = "1.08", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
