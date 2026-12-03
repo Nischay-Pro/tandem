@@ -2,15 +2,19 @@
 
 package app.tandemforactual.ui.feature.accounts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -20,12 +24,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
-import app.tandemforactual.ui.core.format.formatCurrency
-import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatCurrency
@@ -35,27 +39,41 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.HapticWhenReached
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
-import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.CheckBoxRow
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemTextStyles
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reconcile_difference_matched
+import app.tandemforactual.ui.generated.resources.reconcile_difference_unmatched
+import app.tandemforactual.ui.generated.resources.reconcile_sign_make_negative
+import app.tandemforactual.ui.generated.resources.reconcile_sign_make_positive
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.CircleCheck
+import com.composables.icons.lucide.CircleDashed
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Minus
+import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.Scale
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AccountReconcileDialog(
@@ -75,9 +93,6 @@ internal fun AccountReconcileDialog(
     onDismiss: () -> Unit,
     onConfirm: (onSuccess: () -> Unit) -> Unit,
 ) {
-    val currencySettings = state.budgetDisplaySettings
-    val currencySymbol = currencySettings?.currencySymbol?.takeIf { it.isNotBlank() }
-    val currencySymbolIsAfter = currencySettings?.currencySymbolPosition == "after"
     val statementMinor = state.parseAmountMinorUnits(statementBalance)
     val projectedClearedBalance =
         clearedBalanceMinor?.let { reconciliationClearedBalanceMinor(it, transactions, selectedIds) }
@@ -97,43 +112,121 @@ internal fun AccountReconcileDialog(
     ) {
         SurfaceCard(Modifier.fillMaxSize()) {
             Column(Modifier.fillMaxSize()) {
-                Column(
-                    Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(TandemSpacing.large),
-                    verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+                LazyColumn(
+                    Modifier.weight(1f),
+                    contentPadding = PaddingValues(vertical = TandemSpacing.large),
                 ) {
-                    ReconcileHeader(busy, requestDismiss)
-                    BodyText(accountName)
-                    TextFieldCard(
-                        "Statement balance",
-                        statementBalance,
-                        onStatementBalanceChange,
-                        TextFieldOptions(
-                            placeholder = state.formatCurrency(0),
-                            currencySymbol = currencySymbol,
-                            currencySymbolAfter = currencySymbolIsAfter,
-                            currencySymbolSpace = currencySettings?.currencySpaceBetweenAmountAndSymbol == true,
-                            amountFractionDigits = state.budgetDisplaySettings?.currencyFractionDigits ?: 2,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        ),
-                    )
-                    if (statementMinor == null) {
-                        InlineMessage("Enter your statement balance", InlineMessageKind.INFO)
+                    item(key = "reconcile-intro") {
+                        ReconcileIntro(
+                            state = state,
+                            accountName = accountName,
+                            statementBalance = statementBalance,
+                            missingStatement = statementMinor == null,
+                            busy = busy,
+                            onStatementBalanceChange = onStatementBalanceChange,
+                            onClose = requestDismiss,
+                        )
                     }
-                    ReconcileBalanceSummary(state, projectedClearedBalance, differenceMinor, statementMinor != null)
-                    ReconcileTransactionsCard(
+                    reconcileTransactionItems(
                         state = state,
                         transactions = transactions,
                         selectedIds = selectedIds,
                         busy = busy,
-                        hasMoreTransactions = hasMoreTransactions,
-                        loadingMoreTransactions = loadingMoreTransactions,
-                        onLoadMoreTransactions = onLoadMoreTransactions,
                         onSelectedChange = onSelectedChange,
                     )
+                    if (hasMoreTransactions) {
+                        item(key = "reconcile-load-more") {
+                            ReconcileLoadMore(busy, loadingMoreTransactions, onLoadMoreTransactions)
+                        }
+                    }
                 }
+                DividerLine()
+                ReconcileBalanceSummary(state, projectedClearedBalance, differenceMinor)
                 message?.let { InlineMessage(it, InlineMessageKind.INFO, Modifier.padding(horizontal = TandemSpacing.large)) }
                 ReconcileActions(busy, canFinish, requestDismiss) { onConfirm(requestDismiss) }
             }
+        }
+    }
+}
+
+/** The title, account, statement balance field and the heading of the transaction list. */
+@Composable
+private fun ReconcileIntro(
+    state: AppState,
+    accountName: String,
+    statementBalance: String,
+    missingStatement: Boolean,
+    busy: Boolean,
+    onStatementBalanceChange: (String) -> Unit,
+    onClose: () -> Unit,
+) {
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large).padding(bottom = TandemSpacing.small),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+    ) {
+        ReconcileHeader(busy, onClose)
+        BodyText(accountName)
+        StatementBalanceField(state, statementBalance, busy, onStatementBalanceChange)
+        if (missingStatement) {
+            InlineMessage("Enter your statement balance", InlineMessageKind.INFO)
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+            Text(
+                "Transactions",
+                modifier = Modifier.semantics { heading() },
+                color = tandemPalette.text,
+                style = TandemTextStyles.title,
+            )
+            Text("Select the items on this statement", color = tandemPalette.muted, style = TandemTextStyles.caption)
+        }
+    }
+}
+
+/** The statement balance with a sign switch, since some number pads have no minus key. */
+@Composable
+private fun StatementBalanceField(
+    state: AppState,
+    statementBalance: String,
+    busy: Boolean,
+    onStatementBalanceChange: (String) -> Unit,
+) {
+    val currencySettings = state.budgetDisplaySettings
+    val negative = statementBalanceIsNegative(statementBalance)
+    val focusManager = LocalFocusManager.current
+    val haptics = rememberTandemHaptics()
+    val palette = tandemPalette
+    val signLabel =
+        stringResource(if (negative) Res.string.reconcile_sign_make_positive else Res.string.reconcile_sign_make_negative)
+    Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Box(Modifier.weight(1f)) {
+            TextFieldCard(
+                "Statement balance",
+                statementBalance,
+                onStatementBalanceChange,
+                TextFieldOptions(
+                    placeholder = state.formatCurrency(0),
+                    currencySymbol = currencySettings?.currencySymbol?.takeIf { it.isNotBlank() },
+                    currencySymbolAfter = currencySettings?.currencySymbolPosition == "after",
+                    currencySymbolSpace = currencySettings?.currencySpaceBetweenAmountAndSymbol == true,
+                    amountFractionDigits = currencySettings?.currencyFractionDigits ?: 2,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                ),
+            )
+        }
+        TandemIconButton(
+            if (negative) Lucide.Minus else Lucide.Plus,
+            signLabel,
+            sizeDp = 52,
+            iconSizeDp = 20,
+            enabled = !busy,
+            tint = if (negative) palette.negative else palette.text,
+            containerColor = if (negative) palette.negative.copy(alpha = SIGN_WASH) else palette.surface,
+            shape = RoundedCornerShape(TandemShapes.medium),
+            borderColor = if (negative) palette.negative else palette.outline,
+        ) {
+            focusManager.clearFocus()
+            haptics.perform(HapticEvent.SELECTION)
+            onStatementBalanceChange(toggleStatementBalanceSign(statementBalance))
         }
     }
 }
@@ -164,58 +257,59 @@ private fun ReconcileHeader(
     }
 }
 
-/** The projected cleared balance, how far it is from the statement, and whether they match. */
+/** The projected cleared balance and how far it is from the statement, pinned above the actions. */
 @Composable
 private fun ReconcileBalanceSummary(
     state: AppState,
     projectedClearedBalance: Long?,
     differenceMinor: Long?,
-    hasStatement: Boolean,
 ) {
     val balanceMatches = differenceMinor == 0L
     HapticWhenReached(balanceMatches)
-    SurfaceCard {
-        Column {
-            ListRow("Cleared balance", trailing = projectedClearedBalance?.let(state::formatCurrency) ?: "Unavailable")
-            DividerLine()
-            ListRow(
-                "Difference",
-                trailing = differenceMinor?.let(state::formatCurrency) ?: "—",
-                leading = RowLeading.Icon(Lucide.Check),
-                options =
-                    ListRowOptions(
-                        trailingColor = if (balanceMatches) tandemPalette.positive else tandemPalette.warning,
-                    ),
-            )
-        }
-    }
-    if (hasStatement) {
-        InlineMessage(
-            if (balanceMatches) {
-                "Cleared transactions match this statement balance."
-            } else {
-                "Adjust the selected transactions until the difference is 0."
-            },
-            if (balanceMatches) InlineMessageKind.SUCCESS else InlineMessageKind.INFO,
+    val palette = tandemPalette
+    Column(Modifier.padding(vertical = TandemSpacing.extraSmall)) {
+        ListRow(
+            "Cleared balance",
+            trailing = projectedClearedBalance?.let(state::formatCurrency) ?: "Unavailable",
+            leading = RowLeading.Icon(Lucide.Scale),
+            options = ListRowOptions(dense = true, animateChanges = true),
+        )
+        ListRow(
+            "Difference",
+            subtitle = differenceMinor?.let { stringResource(differenceStatus(balanceMatches)) },
+            trailing = differenceMinor?.let(state::formatCurrency) ?: "—",
+            leading =
+                if (balanceMatches) {
+                    RowLeading.Icon(Lucide.CircleCheck, palette.positive)
+                } else {
+                    RowLeading.Icon(Lucide.CircleDashed, palette.warning.takeIf { differenceMinor != null })
+                },
+            options =
+                ListRowOptions(
+                    trailingColor = if (balanceMatches) palette.positive else palette.warning,
+                    dense = true,
+                    animateChanges = true,
+                ),
         )
     }
 }
 
-/** The transactions to tick off against the statement, with a button to load older ones. */
-@Composable
-private fun ReconcileTransactionsCard(
+private fun differenceStatus(balanceMatches: Boolean) =
+    if (balanceMatches) Res.string.reconcile_difference_matched else Res.string.reconcile_difference_unmatched
+
+/** The transactions to tick off against the statement. */
+private fun LazyListScope.reconcileTransactionItems(
     state: AppState,
     transactions: List<TransactionItem>,
     selectedIds: Set<String>,
     busy: Boolean,
-    hasMoreTransactions: Boolean,
-    loadingMoreTransactions: Boolean,
-    onLoadMoreTransactions: () -> Unit,
     onSelectedChange: (String, Boolean) -> Unit,
 ) {
-    SectionCard("Transactions", "Select the items on this statement") {
-        transactions.forEachIndexed { index, transaction ->
-            val id = transaction.recordId ?: return@forEachIndexed
+    val rows = transactions.filter { it.recordId != null }
+    itemsIndexed(rows, key = { _, transaction -> "reconcile:${transaction.recordId}" }) { index, transaction ->
+        val id = transaction.recordId.orEmpty()
+        Column {
+            if (index > 0) DividerLine()
             CheckBoxRow(
                 transaction.payee,
                 "${transaction.dateLabel} · ${state.formatCurrency(transaction.amountMinorUnits)}",
@@ -223,20 +317,28 @@ private fun ReconcileTransactionsCard(
                 enabled = !busy,
                 onChange = { onSelectedChange(id, it) },
             )
-            if (index < transactions.lastIndex) DividerLine()
         }
-        if (hasMoreTransactions) {
-            if (transactions.isNotEmpty()) DividerLine()
-            SectionCardBody {
-                TandemActionButton(
-                    if (loadingMoreTransactions) "Loading…" else "Load older transactions",
-                    TandemActionButtonTone.NEUTRAL,
-                    Modifier.fillMaxWidth(),
-                    enabled = !busy && !loadingMoreTransactions,
-                    loading = loadingMoreTransactions,
-                    onClick = onLoadMoreTransactions,
-                )
-            }
+    }
+}
+
+/** Loads the next page of older transactions. */
+@Composable
+private fun ReconcileLoadMore(
+    busy: Boolean,
+    loading: Boolean,
+    onLoadMore: () -> Unit,
+) {
+    Column {
+        DividerLine()
+        SectionCardBody {
+            TandemActionButton(
+                if (loading) "Loading…" else "Load older transactions",
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth(),
+                enabled = !busy && !loading,
+                loading = loading,
+                onClick = onLoadMore,
+            )
         }
     }
 }
@@ -271,3 +373,5 @@ private fun ReconcileActions(
         )
     }
 }
+
+private const val SIGN_WASH = 0.14f
