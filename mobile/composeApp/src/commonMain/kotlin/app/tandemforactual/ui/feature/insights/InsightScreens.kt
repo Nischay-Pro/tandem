@@ -40,8 +40,10 @@ import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthMoneyIn
 import app.tandemforactual.ui.core.state.rememberMonthTransactions
+import app.tandemforactual.ui.core.ui.ScheduleActionsSheet
 import app.tandemforactual.ui.core.ui.overdueBadge
 import app.tandemforactual.ui.core.ui.overdueSubtitle
+import app.tandemforactual.ui.core.ui.rememberScheduleActionsSheetState
 import app.tandemforactual.ui.design.cards.StatTile
 import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -71,6 +73,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun CashFlowScreen(
     state: AppState,
+    mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     liveAccounts: List<LiveAccountSummary>,
     schedules: List<LiveScheduleSummary>,
@@ -83,6 +86,7 @@ internal fun CashFlowScreen(
     val end = ActualDates.addDays(today, horizon)
     val events = remember(schedules, accounts, today, end) { cashFlowEvents(schedules, accounts, today, end) }
     val projection = remember(start, events, horizon) { CashFlow.project(start, today, horizon, events.map { it.date to it.amountMinor }) }
+    val sheet = rememberScheduleActionsSheetState(state.selectedBudgetId)
     val palette = tandemPalette
     PageColumns(
         primary = {
@@ -125,17 +129,18 @@ internal fun CashFlowScreen(
                 )
             }
         },
-        secondary = { CashFlowEvents(state, navigation, events, horizon) },
+        secondary = { CashFlowEvents(state, events, horizon, sheet::open) },
     )
+    ScheduleActionsSheet(state, mobileSession, navigation, schedules, sheet)
 }
 
 /** The scheduled transactions inside the horizon, and how the projection treats them. */
 @Composable
 private fun CashFlowEvents(
     state: AppState,
-    navigation: AppNavigation,
     events: List<FlowEvent>,
     horizon: Int,
+    openSchedule: (String) -> Unit,
 ) {
     if (events.isEmpty()) {
         EmptyStateCard("No scheduled transactions", "Add schedules for bills and paychecks to see where your balance is heading.")
@@ -150,7 +155,7 @@ private fun CashFlowEvents(
                     state.maskedCurrency(event.amountMinor),
                     leading = RowLeading.Payee(event.name, Lucide.CalendarClock),
                     options = ListRowOptions(badge = overdueSince?.let { overdueBadge() }),
-                    onClick = event.onTap(navigation.openSchedule),
+                    onClick = event.onTap(openSchedule),
                 )
             }
         }

@@ -238,6 +238,9 @@ internal class TandemMobileSession(
 
     override val isSyncing: Boolean get() = syncPresentation.isSyncing
 
+    /** How many transactions a foreground sync is saving on this device, once its download is done. */
+    val savingTransactionCount: Int? get() = syncPresentation.savingTransactions
+
     var syncCompleteBudgetId by mutableStateOf<String?>(null)
         internal set
 

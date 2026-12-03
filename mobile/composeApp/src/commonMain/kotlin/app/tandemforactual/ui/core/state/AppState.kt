@@ -81,6 +81,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var selectedCategoryGroupId by mutableStateOf("")
     var selectedCategoryId by mutableStateOf("")
     var pendingScheduleToOpenId by mutableStateOf<String?>(null)
+    var pendingScheduleEditId by mutableStateOf<String?>(null)
     var pendingScheduleSeed by mutableStateOf<ScheduleSeed?>(null)
     var categoryEditRequested by mutableStateOf(false)
     var categoryMoveMoneyRequest by mutableStateOf<MoveMoneyRequest?>(null)
@@ -281,6 +282,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         selectedMonth = currentMonthLabel()
         selectedMonthId = currentMonthId()
         pendingScheduleToOpenId = null
+        pendingScheduleEditId = null
         pendingScheduleSeed = null
         categoryEditRequested = false
         categoryMoveMoneyRequest = null

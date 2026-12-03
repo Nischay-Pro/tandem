@@ -14,6 +14,7 @@ internal class ScheduleSelectionState {
     var createValues by mutableStateOf(ScheduleDraftValues())
     var linkTransactionId by mutableStateOf<String?>(null)
     var editKey by mutableIntStateOf(0)
+    var editOnOpen by mutableStateOf(false)
 
     fun startCreating(
         values: ScheduleDraftValues,
@@ -33,8 +34,10 @@ internal class ScheduleSelectionState {
     }
 }
 
-/** The open sheet's mode ("menu", "edit" or "delete") and whether the delete alert shows. */
-internal class ScheduleDialogState {
+/** The open sheet's mode ("menu", "edit" or "delete") for one schedule, and whether the delete alert shows. */
+internal class ScheduleDialogState(
+    val scheduleId: String?,
+) {
     var showDeleteScheduleConfirmation by mutableStateOf(false)
     var dialogMode by mutableStateOf("menu")
 }

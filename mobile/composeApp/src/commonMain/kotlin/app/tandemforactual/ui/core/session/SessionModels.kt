@@ -12,8 +12,12 @@ internal data class SyncPresentationState(
     val error: UiText? = null,
     val errorCode: String? = null,
     val errorStatus: Int? = null,
+    /** Set once the download is done and its transactions are being saved on this device. */
+    val savingTransactions: Int? = null,
 ) {
-    fun begin(): SyncPresentationState = copy(isSyncing = true)
+    fun begin(): SyncPresentationState = copy(isSyncing = true, savingTransactions = null)
+
+    fun saving(transactions: Int): SyncPresentationState = copy(savingTransactions = transactions)
 
     fun succeeded(): SyncPresentationState = SyncPresentationState()
 
@@ -23,7 +27,7 @@ internal data class SyncPresentationState(
         status: Int? = null,
     ): SyncPresentationState = SyncPresentationState(error = message, errorCode = code, errorStatus = status)
 
-    fun stopped(): SyncPresentationState = copy(isSyncing = false)
+    fun stopped(): SyncPresentationState = copy(isSyncing = false, savingTransactions = null)
 }
 
 internal data class TransactionEditDetails(

@@ -1,0 +1,162 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.core.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.Icon
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
+import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemAlloFamily
+import app.tandemforactual.ui.design.theme.tandemPalette
+import com.composables.icons.lucide.CalendarDays
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Pencil
+import com.composables.icons.lucide.Trash2
+import com.composables.icons.lucide.X
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** A schedule sheet's title row: the schedule's name (or "Edit schedule" while [editing]) and a close button. */
+@Composable
+internal fun ScheduleSheetHeader(
+    mobileSession: TandemMobileSession,
+    title: String,
+    editing: Boolean,
+    onClose: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Icon(
+            if (editing) Lucide.Pencil else Lucide.CalendarDays,
+            contentDescription = null,
+            modifier = Modifier.size(TandemIconSize.large),
+            tint = tandemPalette.accent,
+        )
+        Text(
+            if (editing) "Edit schedule" else title,
+            modifier = Modifier.weight(1f),
+            color = tandemPalette.text,
+            fontSize = TandemTypography.sectionTitle,
+            fontFamily = tandemAlloFamily(),
+            fontWeight = FontWeight.Bold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        TandemIconButton(
+            Lucide.X,
+            "Close",
+            sizeDp = 40,
+            iconSizeDp = 18,
+            containerColor = tandemPalette.raised,
+            enabled = !mobileSession.isPerformingBudgetAction,
+            onClick = onClose,
+        )
+    }
+}
+
+/** Points to the delete alert while it is open over the sheet. */
+@Composable
+internal fun ScheduleDeleteHint() {
+    Text(
+        "Confirm deleting this schedule in the alert.",
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.body,
+    )
+}
+
+/** Queues [action] ("post", "skip" or "delete") for [schedule] and reports whether it was queued. */
+internal fun runScheduleAction(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    scope: CoroutineScope,
+    schedule: LiveScheduleSummary,
+    action: String,
+    onResult: (Boolean) -> Unit,
+) {
+    scope.launch {
+        val done =
+            mobileSession.schedules.manageBudgetSchedule(
+                state.selectedBudgetId,
+                schedule.id,
+                action,
+                null,
+                state.encryptedPassword.takeIf { it.isNotBlank() },
+                expectedNextDate = schedule.nextDate.takeIf { action != "delete" },
+            )
+        onResult(done)
+    }
+}
+
+/** A schedule's waiting changes and its post, skip, edit and delete buttons; [onPosted] runs once a post or skip is queued. */
+@Composable
+internal fun ScheduleActionMenu(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    schedule: LiveScheduleSummary,
+    scope: CoroutineScope,
+    onPosted: () -> Unit,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val schedules = mobileSession.schedules
+    val pending = schedules.pendingScheduleActionsFor(state.selectedBudgetId, schedule.id)
+    val blocked = pending.size > 1 || pending.any { !schedules.scheduleActionCanBeReplaced(it, schedule.nextDate) }
+    val busy = mobileSession.isPerformingBudgetAction
+    budgetActionFeedbackMessage(mobileSession)
+    pending.forEach { operation ->
+        val actionLabel = schedules.scheduleActionStatusActionLabel(operation)
+        InlineMessage(
+            text = schedules.scheduleActionStatusMessage(operation).resolve(),
+            kind = InlineMessageKind.WARNING,
+            actionLabel = actionLabel?.resolve(),
+            onAction = if (actionLabel != null) ({ schedules.performScheduleActionStatusAction(operation) }) else null,
+        )
+    }
+    val run = { action: String -> runScheduleAction(state, mobileSession, scope, schedule, action) { if (it) onPosted() } }
+    TandemActionButton(
+        "Post now",
+        TandemActionButtonTone.PRIMARY,
+        modifier = Modifier.fillMaxWidth(),
+        icon = Lucide.CalendarDays,
+        enabled = !busy && !blocked,
+        loading = busy,
+    ) { run("post") }
+    if (schedule.canSkip) {
+        TandemActionButton(
+            "Skip next date",
+            TandemActionButtonTone.NEUTRAL,
+            modifier = Modifier.fillMaxWidth(),
+            icon = Lucide.CalendarDays,
+            enabled = !busy && !blocked,
+            loading = busy,
+        ) { run("skip") }
+    }
+    TandemActionButton("Edit schedule", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), icon = Lucide.Pencil, enabled = !busy) {
+        mobileSession.feedback.clearBudgetActionMessage()
+        onEdit()
+    }
+    TandemActionButton("Delete", TandemActionButtonTone.DESTRUCTIVE, Modifier.fillMaxWidth(), icon = Lucide.Trash2, enabled = !busy) {
+        mobileSession.feedback.clearBudgetActionMessage()
+        onDelete()
+    }
+}

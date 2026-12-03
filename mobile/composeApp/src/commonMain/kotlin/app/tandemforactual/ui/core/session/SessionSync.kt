@@ -16,6 +16,7 @@ import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.data.store.retryUncertainWrite
+import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependency
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
@@ -140,10 +141,11 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
     refreshServerCapabilities()
     schedules.retryQueuedScheduleActions()
     lastSyncSummary = summary
+    val transactionCount = localRepository.countVisibleRecords(budgetId, "transaction").coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+    if (!background) syncPresentation = syncPresentation.saving(transactionCount)
     loadLocalRecords(budgetId)
     if (!background || isObservedBudget(budgetId)) {
-        syncedTransactionCount =
-            localRepository.countVisibleRecords(budgetId, "transaction").coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        syncedTransactionCount = transactionCount
         syncCompleteBudgetId = budgetId
     }
     budgetPasswordRejection = null
@@ -170,6 +172,7 @@ private fun TandemMobileSession.reportRemoteSyncFailure(
                 httpStatus = error.httpStatus,
                 context = ApiFailureContext.SYNC,
                 fallback = uiText(Res.string.session_sync_failed),
+                host = apiClient.currentServerUrl?.let(::serverAddressHost),
             ),
             error.errorCode,
             error.httpStatus,
@@ -191,6 +194,7 @@ private fun TandemMobileSession.reportApiSyncFailure(
                 error.httpStatus,
                 ApiFailureContext.SYNC,
                 uiText(Res.string.session_sync_failed),
+                apiClient.currentServerUrl?.let(::serverAddressHost),
             ),
             error.errorCode,
             error.httpStatus,

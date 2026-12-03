@@ -19,7 +19,8 @@ internal fun signOutRevocationNotice(httpStatus: Int?): UiText =
 internal fun TandemApiException.userFacingMessage(
     fallback: UiText,
     context: ApiFailureContext = ApiFailureContext.GENERAL,
-): UiText = apiFailureMessage(errorCode, httpStatus, context, fallback)
+    host: String? = null,
+): UiText = apiFailureMessage(errorCode, httpStatus, context, fallback, host)
 
 internal fun budgetApiErrorMessage(
     errorCode: String,

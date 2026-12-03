@@ -40,7 +40,7 @@ import app.tandemforactual.ui.generated.resources.automation_reads_short
 import app.tandemforactual.ui.generated.resources.automation_reads_subtitle
 import app.tandemforactual.ui.generated.resources.automation_review_first
 import app.tandemforactual.ui.generated.resources.automation_review_first_subtitle
-import app.tandemforactual.ui.generated.resources.automation_sample_budget
+import app.tandemforactual.ui.generated.resources.automation_sample_unavailable
 import app.tandemforactual.ui.generated.resources.automation_setup_offers
 import app.tandemforactual.ui.generated.resources.automation_setup_shortcuts_open
 import app.tandemforactual.ui.generated.resources.automation_setup_shortcuts_search
@@ -75,6 +75,7 @@ internal fun AutomationScreen(
     var exposedOpen by rememberSaveable { mutableStateOf(false) }
     var setupOpen by rememberSaveable { mutableStateOf(false) }
     val blocked = automationBlockedFor(state)?.let { stringResource(it) }
+    val sample = isDemoBudgetId(state.selectedBudgetId)
     val setupTitle = stringResource(automationSetupTitle())
     PageColumn {
         BodyText(stringResource(automationIntro()))
@@ -82,20 +83,22 @@ internal fun AutomationScreen(
             ToggleRow(
                 stringResource(Res.string.automation_writes),
                 blocked ?: stringResource(Res.string.automation_writes_subtitle),
-                state.automationWritesEnabled,
+                state.automationWritesEnabled && !sample,
+                enabled = !sample,
             ) { state.automationWritesEnabled = it }
             DividerLine()
             ToggleRow(
                 stringResource(Res.string.automation_review_first),
                 stringResource(Res.string.automation_review_first_subtitle),
                 state.automationReviewFirst,
-                enabled = state.automationWritesEnabled,
+                enabled = state.automationWritesEnabled && !sample,
             ) { state.automationReviewFirst = it }
             DividerLine()
             ToggleRow(
                 stringResource(Res.string.automation_reads),
                 blocked ?: stringResource(Res.string.automation_reads_subtitle),
-                state.automationReadsEnabled,
+                state.automationReadsEnabled && !sample,
+                enabled = !sample,
             ) { state.automationReadsEnabled = it }
         }
         SurfaceCard {
@@ -117,7 +120,7 @@ internal fun AutomationScreen(
 /** Why the open budget can't be reached from automation, or null when it can. */
 @Composable
 private fun automationBlockedFor(state: AppState): StringResource? {
-    if (isDemoBudgetId(state.selectedBudgetId)) return Res.string.automation_sample_budget
+    if (isDemoBudgetId(state.selectedBudgetId)) return Res.string.automation_sample_unavailable
     if (!state.selectedBudgetEncrypted) return null
     if (automationViaShortcuts) return Res.string.automation_no_encrypted
     val keyStore = LocalBackgroundBudgetKeyStore.current
