@@ -87,15 +87,20 @@ internal fun buildLiveTransactionItems(
     }
 }
 
+/** A picker choice; [balanceMinor] is what a category has available, shown beside its name. */
 internal data class SelectorItem(
     val id: String,
     val label: String,
+    val balanceMinor: Long? = null,
 )
 
+/** A picker section: [pinned] ones such as Recent come before loose choices, and [searchByTitle] lets search match its title. */
 internal data class SelectorGroup(
     val title: String,
     val items: List<SelectorItem>,
     val key: String = title,
+    val pinned: Boolean = false,
+    val searchByTitle: Boolean = false,
 )
 
 /** Whether a transaction saved on this device but not yet sent is a split, so it reads "Split" until Actual has its lines. */

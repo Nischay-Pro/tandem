@@ -92,14 +92,10 @@ internal fun CategoryThisMonthSection(
                 "Move money",
                 leading = RowLeading.Icon(Lucide.WalletCards),
                 onClick = {
-                    sheets.moveMoneyFromId = category.id
-                    sheets.moveMoneyToId =
-                        moveMoneyCategories
-                            .firstOrNull { it.second.id != category.id }
-                            ?.second
-                            ?.id
-                            .orEmpty()
-                    sheets.moveMoneyAmountDraft = ""
+                    val preset = moveMoneyDefaults(category, moveMoneyCategories.map { it.second })
+                    sheets.moveMoneyFromId = preset.fromId
+                    sheets.moveMoneyToId = preset.toId
+                    sheets.moveMoneyAmountDraft = preset.amountMinor?.let { state.formatAmount(it) }.orEmpty()
                     mobileSession.feedback.clearBudgetActionMessage()
                     sheets.showMoveMoneyDialog = true
                 },

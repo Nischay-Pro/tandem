@@ -26,6 +26,9 @@ import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.design.templates.FloatingTransactionSave
 import app.tandemforactual.ui.feature.transactions.TransactionAccountPickerDialog
 import app.tandemforactual.ui.feature.transactions.receipt.ReceiptScanOverlay
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transaction_save_add_another
+import org.jetbrains.compose.resources.stringResource
 
 /** The form for adding a transaction, with the amount keypad and receipt scanning. */
 @Composable
@@ -35,7 +38,7 @@ internal fun NewTransactionForm(
     mobileSession: TandemMobileSession,
     liveAccounts: List<LiveAccountSummary>,
     pickers: TransactionFormPickerState,
-    onCreateTransaction: (String?) -> Unit,
+    onCreateTransaction: (String?, Boolean) -> Unit,
 ) {
     TransactionFormFrame { layout ->
         NewTransactionFormContent(state, navigation, mobileSession, liveAccounts, pickers, layout, onCreateTransaction)
@@ -50,20 +53,20 @@ private fun NewTransactionFormContent(
     liveAccounts: List<LiveAccountSummary>,
     pickers: TransactionFormPickerState,
     layout: TransactionFormLayout,
-    onCreateTransaction: (String?) -> Unit,
+    onCreateTransaction: (String?, Boolean) -> Unit,
 ) {
     val amountEntry = rememberTransactionAmountEntryState(keypadVisible = !layout.keypadStartsClosed)
     CollapseKeypadWhenShort(layout, amountEntry)
-    val confirmations = rememberTransactionSaveConfirmationState()
     var notesFocused by remember { mutableStateOf(false) }
     val compactSave = transactionFormKeyboardHandling(notesFocused, amountEntry.keypadVisible)
     val parsedAmountMinorUnits = state.parseAmountMinorUnits(state.transactionAmount)
     val amountMinorUnits = transactionAmountInputMagnitude(parsedAmountMinorUnits)
     val budgetAmountPreview = transactionBudgetAmountPreview(state, parsedAmountMinorUnits)
-    val transactionTargetIsValid =
-        newTransactionTargetIsValid(state, mobileSession, liveAccounts.isOffBudget(state.newTransactionAccountId))
+    val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
+    val transactionTargetIsValid = newTransactionTargetIsValid(state, mobileSession, offBudget)
     val receiptScan = rememberTransactionReceiptScan(state, mobileSession) { amountEntry.keypadVisible = false }
     val dismissKeypad = dismissKeypadAction(amountEntry)
+    val save = rememberNewTransactionSave(state, offBudget, budgetAmountPreview, dismissKeypad, onCreateTransaction)
     TransactionFormScaffold(
         layout,
         amountEntry.keypadVisible,
@@ -80,10 +83,10 @@ private fun NewTransactionFormContent(
                 onShowKeypad = { amountEntry.keypadVisible = true },
                 onDismissKeypad = dismissKeypad,
             )
-            NewTransactionTools(state, mobileSession, liveAccounts.isOffBudget(state.newTransactionAccountId), receiptScan, dismissKeypad)
-            val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
+            NewTransactionTools(state, mobileSession, offBudget, receiptScan, dismissKeypad)
             val splitting = state.transactionSplit != null && state.transactionType != "Transfer" && !offBudget
-            TransactionFormDetailsCard(state, navigation, pickers, offBudget, dismissKeypad, showCategory = !splitting)
+            val category = save.categoryField(state)
+            TransactionFormDetailsCard(state, navigation, pickers, offBudget, dismissKeypad, showCategory = !splitting, category = category)
             if (state.transactionType != "Transfer" && !offBudget) {
                 TransactionSplitCard(state, navigation, amountMinorUnits, dismissKeypad)
             }
@@ -98,7 +101,7 @@ private fun NewTransactionFormContent(
             saveEnabled =
                 !mobileSession.isSavingTransaction &&
                     state.newTransactionAccountId.isNotBlank() &&
-                    transactionTargetIsValid &&
+                    (transactionTargetIsValid || save.needsCategory) &&
                     parsedAmountMinorUnits != null &&
                     parsedAmountMinorUnits > 0 &&
                     amountMinorUnits > 0,
@@ -106,16 +109,13 @@ private fun NewTransactionFormContent(
                 dismissKeypad()
                 navigation.back()
             },
-            onSave = {
-                dismissKeypad()
-                confirmations.requestSave(state.transactionDate, budgetAmountPreview, onCreateTransaction)
-            },
+            onSave = save::request,
         )
     }
     ReceiptScanOverlay(receiptScan.scanningReceipt, receiptScan.receiptPreview, receiptScan::cancel)
     NewTransactionAccountPicker(state, liveAccounts, pickers)
     TransactionFormDatePicker(state, pickers)
-    TransactionSaveConfirmationDialogs(confirmations, budgetAmountPreview, onCreateTransaction)
+    TransactionSaveConfirmationDialogs(save.confirmations, budgetAmountPreview, save.create)
 }
 
 /** Saved templates, then split transaction and the receipt scanner side by side, for spending and income. */
@@ -136,19 +136,25 @@ private fun NewTransactionTools(
     TransactionReceiptScanMessage(receiptScan)
 }
 
-/** Cancel on the left, save on the right. */
+/** Cancel on the left, save on the right; long-pressing save keeps the form open for the next transaction. */
 @Composable
 private fun NewTransactionActionBar(
     keypadVisible: Boolean,
     compactSave: Boolean,
     saveEnabled: Boolean,
     onCancel: () -> Unit,
-    onSave: () -> Unit,
+    onSave: (addAnother: Boolean) -> Unit,
 ) {
     TransactionFormActionBar(keypadVisible) {
         SecondaryButton("Cancel", Modifier.widthIn(min = 112.dp).width(IntrinsicSize.Max), onClick = onCancel)
         Spacer(Modifier.weight(1f))
-        FloatingTransactionSave(compact = compactSave, enabled = saveEnabled, onClick = onSave)
+        FloatingTransactionSave(
+            compact = compactSave,
+            enabled = saveEnabled,
+            onClick = { onSave(false) },
+            onLongClick = { onSave(true) },
+            onLongClickLabel = stringResource(Res.string.transaction_save_add_another),
+        )
     }
 }
 

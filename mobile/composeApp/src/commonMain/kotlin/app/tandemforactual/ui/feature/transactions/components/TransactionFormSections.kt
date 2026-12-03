@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -55,11 +56,14 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.transactions.TransactionTypePicker
 import app.tandemforactual.ui.feature.transactions.selectTransactionType
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transaction_category_required
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.WalletCards
+import org.jetbrains.compose.resources.stringResource
 
 internal fun transactionAmountInputErrorMessage(
     state: AppState,
@@ -189,6 +193,12 @@ private fun TransactionFormFeedback(
     }
 }
 
+/** Where the category row sits on the page, so Save can scroll to it, and whether Save found it empty. */
+internal class TransactionCategoryField(
+    val missing: Boolean,
+    val modifier: Modifier,
+)
+
 /** The payee, category, account and date rows, or source and destination accounts for a transfer. */
 @Composable
 internal fun TransactionFormDetailsCard(
@@ -198,6 +208,7 @@ internal fun TransactionFormDetailsCard(
     offBudget: Boolean,
     onDismissKeypad: () -> Unit,
     showCategory: Boolean = true,
+    category: TransactionCategoryField? = null,
 ) {
     SectionCard(title = "") {
         if (state.transactionType == "Transfer") {
@@ -217,9 +228,19 @@ internal fun TransactionFormDetailsCard(
             }
             if (!offBudget && showCategory) {
                 DividerLine()
-                TransactionPickerRow(state.transactionCategory, "Choose category", Lucide.Tags) {
-                    onDismissKeypad()
-                    navigation.open(AppRoute.CHOOSE_CATEGORY)
+                Column(category?.modifier ?: Modifier) {
+                    TransactionPickerRow(state.transactionCategory, "Choose category", Lucide.Tags) {
+                        onDismissKeypad()
+                        navigation.open(AppRoute.CHOOSE_CATEGORY)
+                    }
+                    AnimatedReveal(visible = category?.missing == true) {
+                        FieldErrorMessage(
+                            stringResource(Res.string.transaction_category_required),
+                            owner = FeedbackMessageOwner.Field("category"),
+                            modifier =
+                                Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.small),
+                        )
+                    }
                 }
             }
             DividerLine()
