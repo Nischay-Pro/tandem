@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.widgets
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -26,9 +27,11 @@ import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemSystemBars
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.design.theme.isDarkTheme
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 
@@ -57,12 +60,14 @@ fun WidgetSetupScreen(
     onClose: () -> Unit,
     onConfirm: (List<String>) -> Unit,
 ) {
+    val mode = ThemeMode.entries.firstOrNull { it.name == preferences["theme"] } ?: ThemeMode.SYSTEM
     TandemTheme(
-        ThemeMode.entries.firstOrNull { it.name == preferences["theme"] } ?: ThemeMode.SYSTEM,
+        mode,
         AccentChoice.entries.firstOrNull { it.name == preferences["accent"] } ?: AccentChoice.ACTUAL_PURPLE,
         reduceMotion = preferences["reduceMotionMode"] == "on" || preferences["reduceMotion"] == "true",
         animateThemeChanges = false,
     ) {
+        TandemSystemBars(isDarkTheme(mode, isSystemInDarkTheme()))
         WidgetSetupPage(content, onClose, onConfirm)
     }
 }

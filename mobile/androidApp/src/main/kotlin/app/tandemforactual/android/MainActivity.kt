@@ -1,6 +1,7 @@
 package app.tandemforactual.android
 
 import android.Manifest
+import android.app.UiModeManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -67,6 +68,7 @@ class MainActivity : FragmentActivity() {
     private var notificationPermissionEnabled by mutableStateOf(false)
     private var openSettingsIfBlocked = false
     private var appSwitcherHidden: Boolean? = null
+    private var appliedNightMode: Int? = null
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             notificationPermissionEnabled = granted && appNotificationsEnabled()
@@ -201,6 +203,7 @@ class MainActivity : FragmentActivity() {
                     postLocalAlert = { BudgetSystemNotifications.post(applicationContext, it) },
                     openSignInPage = signInBrowser::open,
                     onAppSwitcherPrivacyChanged = ::updateAppSwitcherPrivacy,
+                    onSystemAppearanceChanged = ::updateAppNightMode,
                 )
             }
         }
@@ -218,6 +221,18 @@ class MainActivity : FragmentActivity() {
         } else {
             window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
         }
+    }
+
+    /** The system draws the splash and window background before Compose, so it must know the in-app theme too. */
+    private fun updateAppNightMode(
+        isDark: Boolean,
+        followsSystem: Boolean,
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        val mode = appNightMode(isDark, followsSystem)
+        if (appliedNightMode == mode) return
+        appliedNightMode = mode
+        getSystemService(UiModeManager::class.java)?.setApplicationNightMode(mode)
     }
 
     /** Exports and receipt photos are shared from the cache; once they're old, nothing still needs to read them. */
@@ -373,6 +388,16 @@ internal fun usesSecureWindowFlag(
     sdkInt: Int,
     hidden: Boolean,
 ): Boolean = hidden && sdkInt < Build.VERSION_CODES.TIRAMISU
+
+internal fun appNightMode(
+    isDark: Boolean,
+    followsSystem: Boolean,
+): Int =
+    when {
+        followsSystem -> UiModeManager.MODE_NIGHT_AUTO
+        isDark -> UiModeManager.MODE_NIGHT_YES
+        else -> UiModeManager.MODE_NIGHT_NO
+    }
 
 internal fun shouldDisableRecentsScreenshotApi(
     sdkInt: Int,
