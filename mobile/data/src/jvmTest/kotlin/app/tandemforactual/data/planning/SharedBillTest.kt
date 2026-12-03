@@ -137,6 +137,11 @@ class SharedBillTest {
         assertEquals(ShareState.PAID, october.state)
         assertEquals(4_000, october.shareMinor)
         assertEquals("2026-11", SharedBills.paidThrough(bill, member, payments, "2026-11-20"))
+        val movedOut = member.copy(shareMinor = 0)
+        val earlyPayments = payments.take(1)
+        assertEquals(mapOf("2026-09" to 4_000L, "2026-10" to 4_000L), SharedBills.credits(bill, movedOut, earlyPayments))
+        val afterMoveOut = SharedBills.month(bill.copy(members = listOf(movedOut)), earlyPayments, "2026-10", "2026-11-20")
+        assertEquals(ShareState.PAID, afterMoveOut.single().state)
         assertEquals(member, SharedBillMember.fromJson(member.toJson()))
         val odd =
             kotlinx.serialization.json.Json.parseToJsonElement(

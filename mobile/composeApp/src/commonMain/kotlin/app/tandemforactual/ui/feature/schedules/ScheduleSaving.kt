@@ -17,9 +17,9 @@ import app.tandemforactual.ui.feature.schedules.components.ScheduleDialogState
 import app.tandemforactual.ui.feature.schedules.components.ScheduleEditDraft
 import app.tandemforactual.ui.feature.schedules.components.ScheduleFormOptions
 import app.tandemforactual.ui.feature.schedules.components.ScheduleSelectionState
+import app.tandemforactual.ui.feature.schedules.components.savedAmounts
 import app.tandemforactual.ui.feature.schedules.components.scheduleFields
 import app.tandemforactual.ui.feature.schedules.components.validationError
-import kotlin.math.abs
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -72,13 +72,12 @@ internal fun rememberScheduleFormOptions(
         )
     }
 
-/** Parses the draft's amounts and shows its first problem, returning the unsigned amounts when it's valid. */
+/** Parses the draft's amounts and shows its first problem, returning the amounts to save when it's valid. */
 private fun ScheduleEditDraft.checked(
     state: AppState,
     nameRequired: Boolean,
 ): Pair<Long, Long?>? {
-    val amountMinor = state.parseAmountMinorUnits(amountDraft)?.let { abs(it) }
-    val amountMaxMinor = state.parseAmountMinorUnits(amountMaxDraft)?.let { abs(it) }
+    val (amountMinor, amountMaxMinor) = savedAmounts(state.parseAmountMinorUnits(amountDraft), state.parseAmountMinorUnits(amountMaxDraft))
     val error = validationError(amountMinor, amountMaxMinor, nameRequired)
     editErrorField = error?.field
     editError = error?.message

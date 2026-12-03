@@ -174,15 +174,17 @@ private fun RecordPayment(
             }
         }
     }
+    val amountMinor = cashPaymentMinor(amount, settings)
     TandemActionButton(
         "Add payment",
         TandemActionButtonTone.PRIMARY,
         Modifier.fillMaxWidth(),
         enabled =
-            accountId.isNotBlank() && amount.isNotBlank() && date.isNotBlank() && !state.readOnlyMode && !mobileSession.isSavingTransaction,
+            accountId.isNotBlank() && amountMinor != null && date.isNotBlank() && !state.readOnlyMode && !mobileSession.isSavingTransaction,
     ) {
+        val paid = amountMinor ?: return@TandemActionButton
         scope.launch {
-            if (mobileSession.recordPayment(state, bill, member, accountId, amount, date, how)) navigation.back()
+            if (mobileSession.recordPayment(state, bill, member, accountId, paid, date, how)) navigation.back()
         }
     }
 }

@@ -5,6 +5,7 @@ import app.tandemforactual.ui.core.state.ScheduleSeed
 import app.tandemforactual.ui.feature.schedules.components.ScheduleDraftValues
 import app.tandemforactual.ui.feature.schedules.components.ScheduleEditDraft
 import app.tandemforactual.ui.feature.schedules.components.SchedulePattern
+import app.tandemforactual.ui.feature.schedules.components.savedAmounts
 import app.tandemforactual.ui.feature.schedules.components.scheduleDraftValues
 import app.tandemforactual.ui.feature.schedules.components.scheduleFields
 import app.tandemforactual.ui.feature.schedules.components.validationError
@@ -51,6 +52,37 @@ class ScheduleDraftMappingTest {
         assertEquals("""[{"type":"FR","value":-1}]""", rule["patterns"].toString())
         assertEquals("\"bills\"", fields["categoryId"].toString())
         assertEquals("true", fields["postsTransaction"].toString())
+    }
+
+    @Test
+    fun aRangeAcrossZeroKeepsItsSignsWhenSaved() {
+        val schedule =
+            LiveScheduleSummary(
+                "refunds",
+                "Refunds",
+                "2026-12-03",
+                "\"2026-12-03\"",
+                "checking",
+                "Checking",
+                "shop",
+                null,
+                -5_000L to 5_000L,
+                "isbetween",
+                true,
+            )
+        val values = scheduleDraftValues(schedule, null, null, ::format)
+        assertEquals("-50.00", values.amount)
+        assertEquals("50.00", values.amountMax)
+        val draft = ScheduleEditDraft(values)
+        assertEquals(-5_000L to 5_000L, draft.savedAmounts(-5_000, 5_000))
+        assertNull(draft.validationError(-5_000, 5_000, nameRequired = false))
+        val fields = draft.scheduleFields(null, -5_000, 5_000, creating = false)
+        assertEquals(Json.parseToJsonElement("""{"num1":-5000,"num2":5000}"""), fields["amountRangeMinor"])
+        val spending = ScheduleEditDraft(values.copy(outflow = true))
+        val spendingFields = spending.scheduleFields(null, -5_000, 3_000, creating = false)
+        assertEquals(Json.parseToJsonElement("""{"num1":-5000,"num2":3000}"""), spendingFields["amountRangeMinor"])
+        assertEquals(6_000L to 9_000L, spending.savedAmounts(-6_000, -9_000))
+        assertEquals(5_000L to 5_000L, ScheduleEditDraft(values.copy(amountRule = "is")).savedAmounts(-5_000, 5_000))
     }
 
     @Test

@@ -6,6 +6,12 @@ import kotlin.test.assertEquals
 
 class AccountReconciliationTest {
     @Test
+    fun olderPagesWidenTheWatchedWindowFromTheNewest() {
+        assertEquals(ACCOUNT_RECONCILIATION_PAGE_SIZE, accountActivityLimit(0))
+        assertEquals(3 * ACCOUNT_RECONCILIATION_PAGE_SIZE, accountActivityLimit(2 * ACCOUNT_RECONCILIATION_PAGE_SIZE))
+    }
+
+    @Test
     fun selectedTransactionsReplaceTheirPreviousClearedState() {
         val transactions =
             listOf(
