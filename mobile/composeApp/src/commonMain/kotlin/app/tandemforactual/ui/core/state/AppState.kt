@@ -67,6 +67,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var reportsPeriodMode by mutableStateOf(ReportPeriodMode.MONTH.name)
     var reportsRangeMonths by mutableStateOf(6)
     var reportsRangePreset by mutableStateOf(ReportRangePreset.LAST_6_MONTHS.name)
+    var reportsNetWorthRange by mutableStateOf(ReportRangePreset.ALL_TIME.name)
     var activitySearchQuery by mutableStateOf("")
     var activitySearchFocusRequest by mutableStateOf(0)
     var activitySearchFilters by mutableStateOf<List<ActivitySearchFilter>>(emptyList())
@@ -369,6 +370,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
             "reportsPeriodMode" to reportsPeriodMode,
             "reportsRangeMonths" to reportsRangeMonths.toString(),
             "reportsRangePreset" to reportsRangePreset,
+            "reportsNetWorthRange" to reportsNetWorthRange,
             "savedActivitySearchesJson" to savedActivitySearchesJson,
             "budgetTemplatesJson" to budgetTemplatesJson,
             "statementCsvMappingsJson" to statementCsvMappingsJson,
@@ -442,6 +444,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         reportsPeriodMode = saved["reportsPeriodMode"] ?: reportsPeriodMode
         reportsRangeMonths = saved["reportsRangeMonths"]?.toIntOrNull()?.coerceIn(3, 12) ?: reportsRangeMonths
         reportsRangePreset = saved["reportsRangePreset"] ?: reportsRangePreset
+        reportsNetWorthRange = saved["reportsNetWorthRange"] ?: reportsNetWorthRange
         savedActivitySearchesJson = saved["savedActivitySearchesJson"] ?: savedActivitySearchesJson
         budgetTemplatesJson = saved["budgetTemplatesJson"] ?: budgetTemplatesJson
         statementCsvMappingsJson = saved["statementCsvMappingsJson"] ?: statementCsvMappingsJson
@@ -506,6 +509,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                         "reportsPeriodMode" to state.reportsPeriodMode,
                         "reportsRangeMonths" to state.reportsRangeMonths,
                         "reportsRangePreset" to state.reportsRangePreset,
+                        "reportsNetWorthRange" to state.reportsNetWorthRange,
                         "savedActivitySearchesJson" to state.savedActivitySearchesJson,
                         "statementCsvMappingsJson" to state.statementCsvMappingsJson,
                         "selectedAccountId" to state.selectedAccountId,
@@ -583,6 +587,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                         reportsPeriodMode = saved["reportsPeriodMode"] as? String ?: reportsPeriodMode
                         reportsRangeMonths = (saved["reportsRangeMonths"] as? Int)?.coerceIn(3, 12) ?: reportsRangeMonths
                         reportsRangePreset = saved["reportsRangePreset"] as? String ?: reportsRangePreset
+                        reportsNetWorthRange = saved["reportsNetWorthRange"] as? String ?: reportsNetWorthRange
                         savedActivitySearchesJson = saved["savedActivitySearchesJson"] as? String ?: savedActivitySearchesJson
                         statementCsvMappingsJson = saved["statementCsvMappingsJson"] as? String ?: statementCsvMappingsJson
                         selectedAccountId = saved["selectedAccountId"] as? String ?: selectedAccountId

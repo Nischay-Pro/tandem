@@ -124,44 +124,35 @@ internal fun createReportWindow(
 ): ReportWindow? {
     if (mode == ReportPeriodMode.MONTH) return createReportWindow(endMonthId, mode, 1)
     rangePreset.monthCount?.let { count -> return createReportWindow(endMonthId, ReportPeriodMode.RANGE, count) }
-
-    val today = todayIsoDate.takeIf { it.length >= 10 } ?: return null
-    val todayMonthId = today.take(7)
-    val todayMonth = parseReportMonth(todayMonthId) ?: return null
     return when (rangePreset) {
-        ReportRangePreset.YEAR_TO_DATE -> {
-            val startMonth = "${todayMonth.year.toString().padStart(4, '0')}-01"
-            ReportWindow(
-                "${todayMonth.year.toString().padStart(4, '0')}-01-01",
-                today,
-                startMonth,
-                todayMonthId,
-                reportMonthsBetween(startMonth, todayMonthId),
-            )
-        }
-
-        ReportRangePreset.LAST_YEAR -> {
-            val year = todayMonth.year - 1
-            val firstMonth = "${year.toString().padStart(4, '0')}-01"
-            val lastMonth = "${year.toString().padStart(4, '0')}-12"
-            ReportWindow(
-                "$firstMonth-01",
-                "$lastMonth-31",
-                firstMonth,
-                lastMonth,
-                reportMonthsBetween(firstMonth, lastMonth),
-            )
-        }
-
-        ReportRangePreset.ALL_TIME -> {
-            createReportHistoryWindow(availableMonthIds, today)
-        }
-
-        else -> {
-            createReportWindow(endMonthId, ReportPeriodMode.RANGE, 6)
-        }
+        ReportRangePreset.YEAR_TO_DATE -> createYearToDateWindow(todayIsoDate)
+        ReportRangePreset.LAST_YEAR -> createLastYearWindow(todayIsoDate)
+        else -> createReportHistoryWindow(availableMonthIds, todayIsoDate)
     }
 }
+
+private fun createYearToDateWindow(todayIsoDate: String): ReportWindow? {
+    val today = todayIsoDate.takeIf { it.length >= 10 } ?: return null
+    val todayMonthId = today.take(7)
+    val year = parseReportMonth(todayMonthId)?.year ?: return null
+    val startMonthId = "${year.toString().padStart(4, '0')}-01"
+    return ReportWindow("$startMonthId-01", today, startMonthId, todayMonthId, reportMonthsBetween(startMonthId, todayMonthId))
+}
+
+private fun createLastYearWindow(todayIsoDate: String): ReportWindow? {
+    val year = parseReportMonth(todayIsoDate.take(7))?.year?.minus(1) ?: return null
+    val paddedYear = year.toString().padStart(4, '0')
+    return createReportWindow("$paddedYear-12", ReportPeriodMode.RANGE, 12)
+}
+
+/** The months the net worth report covers: the chosen run of months up to this one, or the budget's whole history. */
+internal fun netWorthReportWindow(
+    rangePreset: ReportRangePreset,
+    todayIsoDate: String,
+    availableMonthIds: List<String>,
+): ReportWindow? =
+    rangePreset.monthCount?.let { count -> createReportWindow(todayIsoDate.take(7), ReportPeriodMode.RANGE, count) }
+        ?: createReportHistoryWindow(availableMonthIds, todayIsoDate)
 
 internal fun createReportHistoryWindow(
     availableMonthIds: List<String>,

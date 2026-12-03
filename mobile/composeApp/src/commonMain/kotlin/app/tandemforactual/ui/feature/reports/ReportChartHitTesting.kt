@@ -204,3 +204,30 @@ internal fun reportSelectionAnchor(
         }
     }
 }
+
+/** The month under [x] while a finger drags along a time chart, taking income or spending by whichever bar is nearer. */
+internal fun reportScrubSelectionAt(
+    kind: ReportKind,
+    pointCount: Int,
+    x: Float,
+    width: Float,
+    density: Float,
+): ReportChartSelection? {
+    if (pointCount <= 0 || width <= 0f) return null
+    val slot = width / pointCount
+    val index = (x / slot).toInt().coerceIn(0, pointCount - 1)
+    return when (kind) {
+        ReportKind.SPENDING_OVER_TIME, ReportKind.NET_WORTH -> {
+            ReportChartSelection(index)
+        }
+
+        ReportKind.INCOME_AND_SPENDING -> {
+            val bars = reportIncomeSpendingBars(index, slot, density)
+            ReportChartSelection(index, income = x < (bars.incomeLeft + bars.width + bars.spendingLeft) / 2f)
+        }
+
+        ReportKind.SPENDING_BY_CATEGORY, ReportKind.BUDGETED_AND_SPENT -> {
+            null
+        }
+    }
+}

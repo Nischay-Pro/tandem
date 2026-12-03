@@ -3,12 +3,28 @@ package app.tandemforactual.ui.feature.reports
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.theme.TandemMotion
 
 internal val ReportChartInset = 8.dp
 internal val ReportMonthSlotWidth = 64.dp
 internal val ReportMaxBarWidth = 28.dp
 internal const val REPORT_MIN_VISIBLE_MONTHS = 6
 internal const val REPORT_MAX_VISIBLE_MONTHS = 24
+private const val REPORT_BAR_STAGGER = 0.4f
+
+/**
+ * How far bar [index] of [count] has grown when the chart is [reveal] of the way in: each bar starts a little after
+ * the one before it and settles on the emphasized curve, so the bars rise left to right as a wave.
+ */
+internal fun reportBarReveal(
+    reveal: Float,
+    index: Int,
+    count: Int,
+): Float {
+    val start = if (count <= 1) 0f else REPORT_BAR_STAGGER * index / (count - 1)
+    val span = if (count <= 1) 1f else 1f - REPORT_BAR_STAGGER
+    return TandemMotion.emphasizedEasing.transform(((reveal - start) / span).coerceIn(0f, 1f))
+}
 
 /** Months that fit the chart at once: six on phones, more history as the chart widens. */
 internal fun reportVisibleMonths(viewportWidth: Dp): Int =

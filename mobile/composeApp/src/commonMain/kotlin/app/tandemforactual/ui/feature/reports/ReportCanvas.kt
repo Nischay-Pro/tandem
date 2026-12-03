@@ -1,11 +1,14 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.reports
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,7 +40,6 @@ import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -54,12 +56,18 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.charts.ChartScrubEnd
+import app.tandemforactual.ui.design.charts.chartScrubbing
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.report_view_transactions
 import com.composables.icons.lucide.ChevronRight
@@ -79,6 +87,7 @@ internal fun ReportCanvas(
     onNetWorthSelectionChange: (Int?) -> Unit = {},
     calloutViewportStart: () -> Float = { 0f },
     calloutViewportWidthPx: Float? = null,
+    holdToScrub: Boolean = false,
 ) {
     val monthly = monthlyPoints(kind, data)
     val chartCategories = remember(data.categories) { categoryChartPoints(data.categories) }
@@ -140,7 +149,7 @@ internal fun ReportCanvas(
         accessibilityPosition = accessibilityPosition,
         lastAccessibilityPosition = lastAccessibilityPosition,
         selectAccessibilityPoint = selectAccessibilityPoint,
-        density = density.density,
+        holdToScrub = holdToScrub,
         onSelection = { nextSelection ->
             selection = nextSelection
             if (kind == ReportKind.NET_WORTH) selectionCallback(nextSelection?.index)
@@ -170,10 +179,15 @@ private fun ReportCanvasContent(
     accessibilityPosition: Int,
     lastAccessibilityPosition: Int,
     selectAccessibilityPoint: (Int) -> Unit,
-    density: Float,
+    holdToScrub: Boolean,
     onSelection: (ReportChartSelection?) -> Unit,
 ) {
     val palette = tandemPalette
+    val reveal = remember(kind, monthly, chartCategories, data.netWorth) { Animatable(0f) }
+    val reduceMotion = tandemReduceMotion
+    LaunchedEffect(reveal) {
+        reveal.animateTo(1f, if (reduceMotion) snap() else tween(TandemMotion.CHART_REVEAL_MILLIS, easing = LinearEasing))
+    }
     Box(modifier.onSizeChanged(chartSizeChanged)) {
         Canvas(
             Modifier
@@ -185,13 +199,14 @@ private fun ReportCanvasContent(
                     accessibilityPosition,
                     lastAccessibilityPosition,
                     selectAccessibilityPoint,
-                ).reportSelectionGestures(
+                ).reportScrubbing(
                     kind,
                     monthly,
                     chartCategories,
                     data.netWorth,
                     axisValues,
-                    density,
+                    selection,
+                    holdToScrub,
                     onSelection,
                 ).reportAccessibilityKeyboard(
                     accessibilityPointCount,
@@ -200,7 +215,7 @@ private fun ReportCanvasContent(
                     selectAccessibilityPoint,
                 ),
         ) {
-            drawReport(kind, data, monthly, chartCategories, selection, axisValues, showMonthlyGuides, palette)
+            drawReport(kind, data, monthly, chartCategories, selection, axisValues, showMonthlyGuides, palette, reveal.value)
         }
         if (callout != null) {
             ReportCallout(
@@ -215,32 +230,71 @@ private fun ReportCanvasContent(
     }
 }
 
-private fun Modifier.reportSelectionGestures(
+/** The finger's state through one touch on a report chart. */
+private class ReportTouch {
+    var active = false
+    var dragging = false
+    var before: ReportChartSelection? = null
+    var last: ReportChartSelection? = null
+    var width = 0f
+    var height = 0f
+}
+
+/**
+ * A tap selects the bar, point or slice under the finger, and dragging moves the selection along a time chart with a
+ * tick per step. A page scroll that starts on the chart puts the selection back as it was.
+ */
+@Composable
+private fun Modifier.reportScrubbing(
     kind: ReportKind,
     monthly: List<MonthlyMoneyPoint>,
     categories: List<CategorySpendingPoint>,
     netWorth: List<NetWorthPoint>,
     axisValues: List<Long>?,
-    density: Float,
+    selection: ReportChartSelection?,
+    holdToScrub: Boolean,
     onSelection: (ReportChartSelection?) -> Unit,
-): Modifier =
-    pointerInput(kind, monthly, categories, netWorth, axisValues) {
-        detectTapGestures { offset ->
-            onSelection(
-                reportSelectionAt(
-                    kind,
-                    categories,
-                    monthly,
-                    netWorth,
-                    axisValues,
-                    offset,
-                    size.width.toFloat(),
-                    size.height.toFloat(),
-                    density,
-                ),
-            )
-        }
-    }
+): Modifier {
+    val haptics = rememberTandemHaptics()
+    val touch = remember { ReportTouch() }
+    val density = LocalDensity.current.density
+    val pointCount = if (kind == ReportKind.NET_WORTH) netWorth.size else monthly.size
+    return onSizeChanged {
+        touch.width = it.width.toFloat()
+        touch.height = it.height.toFloat()
+    }.chartScrubbing(
+        kind,
+        holdToScrub = holdToScrub,
+        onHold = {
+            touch.dragging = true
+            haptics.perform(HapticEvent.LONG_PRESS)
+        },
+        onScrub = { at ->
+            if (!touch.active) {
+                touch.active = true
+                touch.before = selection
+                touch.last = selection
+            }
+            val next =
+                if (touch.dragging && kind != ReportKind.SPENDING_BY_CATEGORY) {
+                    reportScrubSelectionAt(kind, pointCount, at.x, touch.width, density)
+                } else {
+                    reportSelectionAt(kind, categories, monthly, netWorth, axisValues, at, touch.width, touch.height, density)
+                }
+            if (next != touch.last) {
+                if (touch.dragging && next != null) haptics.perform(HapticEvent.SELECTION)
+                touch.last = next
+                onSelection(next)
+            }
+            touch.dragging = true
+        },
+        onEnd = { end ->
+            if (end == ChartScrubEnd.CANCEL && touch.active) onSelection(touch.before)
+            touch.active = false
+            touch.dragging = false
+        },
+    )
+}
 
 private fun Modifier.reportAccessibilitySemantics(
     description: String,
