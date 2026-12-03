@@ -6,6 +6,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.Colors
+import androidx.compose.material.LocalElevationOverlay
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Typography
 import androidx.compose.material.darkColors
@@ -59,12 +60,15 @@ internal fun TandemTheme(
         val interFamily = tandemInterFamily()
         val materialTypography = remember(interFamily) { Typography(defaultFontFamily = interFamily) }
         val materialColors = tandemMaterialColors(dark, animatedPalette)
+        val flatContent: @Composable () -> Unit = {
+            CompositionLocalProvider(LocalElevationOverlay provides null, content = content)
+        }
         if (language == null) {
-            MaterialTheme(colors = materialColors, typography = materialTypography, content = content)
+            MaterialTheme(colors = materialColors, typography = materialTypography, content = flatContent)
         } else {
             AppLocaleEnvironment(appLanguageTag(language.current)) {
                 CompositionLocalProvider(LocalAppLanguage provides language) {
-                    MaterialTheme(colors = materialColors, typography = materialTypography, content = content)
+                    MaterialTheme(colors = materialColors, typography = materialTypography, content = flatContent)
                 }
             }
         }

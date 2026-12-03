@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.automation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,9 +25,11 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemSystemBars
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.design.theme.isDarkTheme
 import app.tandemforactual.ui.design.theme.tandemPalette
 
 /** One setting an automation action takes: typed text or an automation app's variable, with names to pick from. */
@@ -67,12 +70,14 @@ fun AutomationSetupScreen(
     onClose: () -> Unit,
     onSave: (Map<String, String>) -> Unit,
 ) {
+    val mode = ThemeMode.entries.firstOrNull { it.name == preferences["theme"] } ?: ThemeMode.SYSTEM
     TandemTheme(
-        ThemeMode.entries.firstOrNull { it.name == preferences["theme"] } ?: ThemeMode.SYSTEM,
+        mode,
         AccentChoice.entries.firstOrNull { it.name == preferences["accent"] } ?: AccentChoice.ACTUAL_PURPLE,
         reduceMotion = preferences["reduceMotionOverride"] == "true",
         animateThemeChanges = false,
     ) {
+        TandemSystemBars(isDarkTheme(mode, isSystemInDarkTheme()))
         AutomationSetupPage(content, onClose, onSave)
     }
 }
