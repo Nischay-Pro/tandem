@@ -18,8 +18,8 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.IMPORT_REVIEW_OFF
 import app.tandemforactual.data.store.automationReviewKey
 import app.tandemforactual.data.store.decodeHeldTransactions
-import app.tandemforactual.data.store.encodeHeldTransactions
 import app.tandemforactual.data.store.importReviewKey
+import app.tandemforactual.ui.core.automation.releaseHeldTransactions
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
@@ -103,8 +103,7 @@ internal fun rememberImportReview(
     fun release(ids: Set<String>) {
         held = held - ids
         scope.launch {
-            val store = mobileSession.preferencesStore ?: return@launch
-            store.putValue(heldKey, encodeHeldTransactions(decodeHeldTransactions(store.read()[heldKey]) - ids))
+            mobileSession.preferencesStore?.let { releaseHeldTransactions(it, budgetId, ids) }
         }
     }
     val current = settled?.takeIf { key != null }

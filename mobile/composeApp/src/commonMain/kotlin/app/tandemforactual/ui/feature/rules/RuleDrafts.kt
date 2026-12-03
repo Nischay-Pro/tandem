@@ -206,7 +206,7 @@ private fun RuleConditionDraft.problem(parseAmount: (String) -> Long?): String? 
         field.usesAmount && op == "isbetween" -> {
             when {
                 low == null || high == null -> "Enter both amounts for “${field.label}”."
-                low > high -> "Enter the lower amount first for “${field.label}”."
+                field == RuleConditionField.AMOUNT && low > high -> "Enter the lower amount first for “${field.label}”."
                 else -> null
             }
         }
@@ -246,11 +246,15 @@ private fun RuleConditionDraft.toWire(parseAmount: (String) -> Long?): JsonObjec
         put("op", op)
         when {
             field.usesAmount && op == "isbetween" -> {
+                val ends =
+                    listOf(amountText, amountMaxText)
+                        .map { signedAmount(it, parseAmount)!!.signedFor(field) }
+                        .sorted()
                 put(
                     "range",
                     buildJsonObject {
-                        put("num1", signedAmount(amountText, parseAmount)!!.signedFor(field))
-                        put("num2", signedAmount(amountMaxText, parseAmount)!!.signedFor(field))
+                        put("num1", ends.first())
+                        put("num2", ends.last())
                     },
                 )
             }
