@@ -63,6 +63,7 @@
     <string name="automation_review_first">Review before adding</string>
     <string name="automation_review_first_subtitle">Added transactions wait under To approve on their account until you approve them</string>
     <string name="automation_sample_budget">Automation works with your own budgets, not the sample. Connect to Actual to use it.</string>
+    <string name="automation_sample_unavailable">Not available with sample data</string>
     <string name="automation_setup_offers">What Tandem offers</string>
     <string name="automation_setup_shortcuts_open">Open the Shortcuts app and make a new shortcut</string>
     <string name="automation_setup_shortcuts_search">Search for Tandem and add its actions</string>
@@ -329,8 +330,10 @@
     <string name="session_api_budget_sync_failed">Tandem couldn’t refresh this budget from Actual. Check the Actual connection.</string>
     <string name="session_api_budget_unavailable">This budget is no longer in Actual. Choose another budget.</string>
     <string name="session_api_certificate_untrusted">This server’s certificate isn’t one this device trusts. Check its fingerprint below before trusting it.</string>
+    <string name="session_api_device_offline">You’re offline. Connect this device to the internet, then try again.</string>
     <string name="session_api_duplicate_imported_id">Statement rows share a reference. Map a column with unique values.</string>
     <string name="session_api_file_has_new_key">This budget’s encryption password changed in Actual. Download it again and unlock it with the new password.</string>
+    <string name="session_api_host_unreachable">Can’t reach %1$s. Check the server address and that Actual is running, then try again.</string>
     <string name="session_api_idempotency_key_reused">This change is linked to a different request. Refresh the budget before trying again.</string>
     <string name="session_api_invalid_budget_password">That password didn’t unlock this encrypted budget. Check the budget password.</string>
     <string name="session_api_invalid_credentials">That password doesn’t match this Actual server. Check the password.</string>
@@ -851,6 +854,8 @@
     <string name="setup_create_budget">Create</string>
     <string name="setup_done">Done</string>
     <string name="setup_downloading_a_local_copy_so">Downloading a local copy so your budget is ready when you’re offline.</string>
+    <string name="setup_downloading_budget">Downloading your budget…</string>
+    <string name="setup_edit_address">Edit address</string>
     <string name="setup_encrypted">Encrypted</string>
     <string name="setup_encrypted_actual_budget">Encrypted Actual budget</string>
     <string name="setup_encrypted_budget_saved_on_this">Encrypted budget · saved on this device</string>
@@ -896,17 +901,24 @@
     <string name="setup_sample_tracking">Tracking budget</string>
     <string name="setup_sample_tracking_detail">Plan spending and see it against what came in</string>
     <string name="setup_saved_on_this_device">Saved on this device</string>
+    <plurals name="setup_saving_transactions">
+        <item quantity="one">Saving %1$s transaction on this device…</item>
+        <item quantity="other">Saving %1$s transactions on this device…</item>
+    </plurals>
     <string name="setup_saving_your_budget_for_offline">Saving your budget for offline use.</string>
     <string name="setup_secure_connection">Secure connection</string>
     <string name="setup_select_the_actual_budget_to">Select the Actual budget to use on this device.</string>
     <string name="setup_select_the_budget_saved_on">Select the budget saved on this device.</string>
     <string name="setup_server">Server</string>
     <string name="setup_server_2">SERVER</string>
+    <string name="setup_server_address_invalid">That doesn’t look like a server address yet. Enter it like budget.example.com or 192.168.1.20:5006.</string>
     <string name="setup_server_is_reachable">Server is reachable</string>
+    <string name="setup_server_password_not_set">This Actual server has no password yet. Open it in a browser to set one, then come back here to sign in.</string>
     <string name="setup_server_url">Server URL</string>
     <string name="setup_set_server_address">Set server address</string>
     <string name="setup_sign_in">Sign in</string>
     <string name="setup_sign_in_first">Sign in first</string>
+    <string name="setup_sign_in_to_actual">Sign in to Actual.</string>
     <string name="setup_sign_in_to_this_server">Sign in to this server to choose a budget.</string>
     <string name="setup_sign_in_with_your_existing">Sign in with your existing Actual Budget account.</string>
     <string name="setup_signing_in">Signing in</string>
@@ -1438,6 +1450,8 @@
     <string name="sync_status_saved_detail">Your budget is saved on this device.</string>
     <string name="sync_status_syncing_detail">Getting the latest from Actual and sending your changes.</string>
     <string name="sync_status_syncing_title">Syncing now</string>
+    <string name="sync_status_unreachable_actual_title">Can’t reach Actual</string>
+    <string name="sync_status_unreachable_title">Can’t reach %1$s</string>
     <string name="sync_status_up_to_date_detail">Your budget is in sync.</string>
     <string name="sync_status_up_to_date_title">Up to date</string>
     <plurals name="sync_status_waiting_detail">

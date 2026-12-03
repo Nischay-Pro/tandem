@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -49,13 +50,14 @@ import app.tandemforactual.ui.generated.resources.setup_complete_offline_copy_sa
 import app.tandemforactual.ui.generated.resources.setup_continue
 import app.tandemforactual.ui.generated.resources.setup_couldn_t_save_a_complete
 import app.tandemforactual.ui.generated.resources.setup_downloading_a_local_copy_so
+import app.tandemforactual.ui.generated.resources.setup_downloading_budget
 import app.tandemforactual.ui.generated.resources.setup_first_sync_complete
 import app.tandemforactual.ui.generated.resources.setup_first_sync_needs_attention
 import app.tandemforactual.ui.generated.resources.setup_keep_tandem_open_for_the
 import app.tandemforactual.ui.generated.resources.setup_making_it_yours
 import app.tandemforactual.ui.generated.resources.setup_open_saved_copy
 import app.tandemforactual.ui.generated.resources.setup_preparing_your_offline_copy
-import app.tandemforactual.ui.generated.resources.setup_saving_your_budget_for_offline
+import app.tandemforactual.ui.generated.resources.setup_saving_transactions
 import app.tandemforactual.ui.generated.resources.setup_transactions_saved
 import app.tandemforactual.ui.generated.resources.setup_try_again
 import app.tandemforactual.ui.generated.resources.setup_your_last_saved_copy_is
@@ -140,7 +142,7 @@ private fun FirstSyncStatusText(
     val syncComplete = mobileSession.syncComplete(state.selectedBudgetId)
     val syncMessage =
         when {
-            mobileSession.isSyncing -> stringResource(Res.string.setup_saving_your_budget_for_offline)
+            mobileSession.isSyncing -> firstSyncStage(mobileSession.savingTransactionCount)
             syncComplete -> stringResource(Res.string.setup_complete_offline_copy_saved)
             mobileSession.syncError != null -> stringResource(Res.string.setup_couldn_t_save_a_complete)
             else -> stringResource(Res.string.setup_preparing_your_offline_copy)
@@ -182,6 +184,14 @@ private fun FirstSyncStatusText(
         }
     }
 }
+
+/** What a running first sync is doing: downloading, then saving what it downloaded. */
+@Composable
+private fun firstSyncStage(savingTransactions: Int?): String =
+    when (savingTransactions) {
+        null -> stringResource(Res.string.setup_downloading_budget)
+        else -> pluralStringResource(Res.plurals.setup_saving_transactions, savingTransactions, formatInteger(savingTransactions))
+    }
 
 /** Continue once synced, retry or cancel on failure, or a note to keep the app open. */
 @Composable

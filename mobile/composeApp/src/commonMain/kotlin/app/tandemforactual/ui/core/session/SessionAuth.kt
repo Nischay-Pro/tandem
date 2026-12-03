@@ -97,6 +97,7 @@ internal suspend fun TandemMobileSession.loadActualLoginMethods(
             error.userFacingMessage(
                 uiText(Res.string.session_sign_in_options_failed),
                 ApiFailureContext.SIGN_IN,
+                serverAddressHost(serverUrl),
             )
     } catch (_: Exception) {
         isServerReachable = false
@@ -106,6 +107,7 @@ internal suspend fun TandemMobileSession.loadActualLoginMethods(
                 null,
                 ApiFailureContext.SIGN_IN,
                 uiText(Res.string.session_sign_in_options_failed),
+                serverAddressHost(serverUrl),
             )
     } finally {
         isLoadingLoginMethods = false
@@ -157,6 +159,7 @@ internal suspend fun TandemMobileSession.signInWithPassword(
             error.userFacingMessage(
                 uiText(Res.string.session_sign_in_failed),
                 ApiFailureContext.SIGN_IN,
+                serverAddressHost(serverUrl),
             )
         restorePreviousSessionAfterSignIn(previousSession)
         false
@@ -168,6 +171,7 @@ internal suspend fun TandemMobileSession.signInWithPassword(
                 null,
                 ApiFailureContext.SIGN_IN,
                 uiText(Res.string.session_sign_in_failed),
+                serverAddressHost(serverUrl),
             )
         restorePreviousSessionAfterSignIn(previousSession)
         false
@@ -202,7 +206,12 @@ internal suspend fun TandemMobileSession.startActualOpenIdSignIn(
         throw error
     } catch (error: TandemApiException) {
         isServerReachable = error.indicatesTandemReachable()
-        signInError = error.userFacingMessage(uiText(Res.string.session_sign_in_start_failed), ApiFailureContext.SIGN_IN)
+        signInError =
+            error.userFacingMessage(
+                uiText(Res.string.session_sign_in_start_failed),
+                ApiFailureContext.SIGN_IN,
+                serverAddressHost(serverUrl),
+            )
     } catch (_: Exception) {
         isServerReachable = false
         signInError =
@@ -211,6 +220,7 @@ internal suspend fun TandemMobileSession.startActualOpenIdSignIn(
                 null,
                 ApiFailureContext.SIGN_IN,
                 uiText(Res.string.session_sign_in_start_failed),
+                serverAddressHost(serverUrl),
             )
     } finally {
         isSigningIn = false
@@ -271,6 +281,7 @@ internal suspend fun TandemMobileSession.completeActualOpenIdSignIn(
             error.userFacingMessage(
                 uiText(Res.string.session_sign_in_finish_failed),
                 ApiFailureContext.SIGN_IN,
+                serverAddressHost(serverUrl),
             )
         restorePreviousSessionAfterSignIn(previousSession)
         false
@@ -282,6 +293,7 @@ internal suspend fun TandemMobileSession.completeActualOpenIdSignIn(
                 null,
                 ApiFailureContext.SIGN_IN,
                 uiText(Res.string.session_sign_in_finish_failed),
+                serverAddressHost(serverUrl),
             )
         restorePreviousSessionAfterSignIn(previousSession)
         false

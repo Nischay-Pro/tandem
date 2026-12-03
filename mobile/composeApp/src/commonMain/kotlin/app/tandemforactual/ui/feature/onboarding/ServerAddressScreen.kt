@@ -42,6 +42,7 @@ import app.tandemforactual.ui.generated.resources.setup_continue
 import app.tandemforactual.ui.generated.resources.setup_enter_the_address_you_use
 import app.tandemforactual.ui.generated.resources.setup_not_secure
 import app.tandemforactual.ui.generated.resources.setup_secure_connection
+import app.tandemforactual.ui.generated.resources.setup_server_address_invalid
 import app.tandemforactual.ui.generated.resources.setup_server_url
 import app.tandemforactual.ui.generated.resources.setup_tandem_checks_for_the_actual
 import app.tandemforactual.ui.generated.resources.setup_use_https_to_protect_budget
@@ -112,6 +113,9 @@ internal fun ServerAddressScreen(
                         },
                 ),
             )
+            AnimatedReveal(visible = serverAddressLooksWrong(state.serverUrl)) {
+                InlineMessage(stringResource(Res.string.setup_server_address_invalid), InlineMessageKind.WARNING)
+            }
             ServerAddressSuggestions(suggestions) { changeServerAddress(state, it) }
             ServerHeadersField(state)
             InfoBubble(stringResource(Res.string.setup_tandem_checks_for_the_actual))
@@ -124,6 +128,9 @@ internal fun ServerAddressScreen(
         },
     )
 }
+
+/** Something is typed but it can't be a server address, so Continue stays off. */
+internal fun serverAddressLooksWrong(typed: String): Boolean = typed.isNotBlank() && !serverAddressIsValid(completeServerAddress(typed))
 
 /** Recent and suggested server addresses matching what's typed. */
 @Composable

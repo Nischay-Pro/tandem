@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.format.parseServerHeaders
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -56,14 +57,16 @@ import app.tandemforactual.ui.generated.resources.setup_change_server_address
 import app.tandemforactual.ui.generated.resources.setup_checking_sign_in_options
 import app.tandemforactual.ui.generated.resources.setup_connection_verified
 import app.tandemforactual.ui.generated.resources.setup_continue_with_openid
-import app.tandemforactual.ui.generated.resources.setup_create_a_budget_in_actual
+import app.tandemforactual.ui.generated.resources.setup_edit_address
 import app.tandemforactual.ui.generated.resources.setup_not_set
 import app.tandemforactual.ui.generated.resources.setup_opening_sign_in
 import app.tandemforactual.ui.generated.resources.setup_password
 import app.tandemforactual.ui.generated.resources.setup_server_2
 import app.tandemforactual.ui.generated.resources.setup_server_is_reachable
+import app.tandemforactual.ui.generated.resources.setup_server_password_not_set
 import app.tandemforactual.ui.generated.resources.setup_set_server_address
 import app.tandemforactual.ui.generated.resources.setup_sign_in
+import app.tandemforactual.ui.generated.resources.setup_sign_in_to_actual
 import app.tandemforactual.ui.generated.resources.setup_sign_in_with_your_existing
 import app.tandemforactual.ui.generated.resources.setup_signing_in
 import app.tandemforactual.ui.generated.resources.setup_tandem_can_t_use_this
@@ -102,7 +105,10 @@ internal fun SignInScreen(
         verticalSpacing = TandemSpacing.medium,
         content = {
             SetupStepHeader(step = 2, navigation = navigation)
-            SetupHeadline(stringResource(Res.string.setup_welcome_back), stringResource(Res.string.setup_sign_in_with_your_existing))
+            SetupHeadline(
+                stringResource(if (hasOwnBudget(state)) Res.string.setup_welcome_back else Res.string.setup_sign_in_to_actual),
+                stringResource(Res.string.setup_sign_in_with_your_existing),
+            )
             SignInServerRow(state, navigation)
             if (serverAddressIsValid(state.serverUrl)) SignInTransportWarning(state.serverUrl)
             if (loginMethods != null && mobileSession.signInError == null) ServerReachableNote()
@@ -225,7 +231,7 @@ private fun SignInOptions(
         }
 
         mobileSession.actualLoginMethods?.bootstrapped == false -> {
-            InlineMessage(stringResource(Res.string.setup_create_a_budget_in_actual), InlineMessageKind.INFO)
+            InlineMessage(stringResource(Res.string.setup_server_password_not_set), InlineMessageKind.INFO)
         }
 
         mobileSession.actualLoginMethods != null -> {
@@ -340,11 +346,31 @@ private fun SignInActions(
         mobileSession.actualLoginMethods == null &&
         mobileSession.signInError != null
     ) {
+        SignInRecoveryActions(navigation, retrying = mobileSession.isLoadingLoginMethods, onRetryLoginMethods)
+    }
+}
+
+/** After the server didn't answer or wasn't trusted: fix its address or ask it again. */
+@Composable
+private fun SignInRecoveryActions(
+    navigation: AppNavigation,
+    retrying: Boolean,
+    onRetry: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        SecondaryButton(
+            stringResource(Res.string.setup_edit_address),
+            modifier = Modifier.weight(1f),
+            onClick = { navigation.open(AppRoute.SERVER_ADDRESS) },
+        )
         SecondaryButton(
             stringResource(Res.string.setup_try_again),
-            modifier = Modifier.fillMaxWidth(),
-            enabled = !mobileSession.isLoadingLoginMethods,
-            onClick = onRetryLoginMethods,
+            modifier = Modifier.weight(1f),
+            enabled = !retrying,
+            onClick = onRetry,
         )
     }
 }
+
+/** Someone who already opened one of their own budgets is coming back; anyone else is signing in for the first time. */
+internal fun hasOwnBudget(state: AppState): Boolean = state.selectedBudgetId.isNotBlank() && !isDemoBudgetId(state.selectedBudgetId)

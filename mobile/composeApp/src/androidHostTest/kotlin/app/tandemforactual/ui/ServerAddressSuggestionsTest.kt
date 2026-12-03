@@ -1,14 +1,19 @@
 package app.tandemforactual.ui
 
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.feature.onboarding.abandonedServerAddressFix
 import app.tandemforactual.ui.feature.onboarding.completeServerAddress
+import app.tandemforactual.ui.feature.onboarding.hasOwnBudget
 import app.tandemforactual.ui.feature.onboarding.recentServerAddresses
 import app.tandemforactual.ui.feature.onboarding.rememberRecentServerAddress
+import app.tandemforactual.ui.feature.onboarding.serverAddressLooksWrong
 import app.tandemforactual.ui.feature.onboarding.serverAddressSuggestions
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class ServerAddressSuggestionsTest {
     @Test
@@ -51,5 +56,21 @@ class ServerAddressSuggestionsTest {
         assertNull(abandonedServerAddressFix(AppRoute.SIGN_IN, "https://other.example.com", connected))
         assertNull(abandonedServerAddressFix(AppRoute.SETTINGS, "https://budget.example.org/", connected))
         assertNull(abandonedServerAddressFix(AppRoute.SETTINGS, "https://other.example.com", null))
+    }
+
+    @Test
+    fun onlyATypedAddressThatCannotWorkExplainsTheDisabledContinue() {
+        assertFalse(serverAddressLooksWrong(""))
+        assertFalse(serverAddressLooksWrong("budget.example.com"))
+        assertFalse(serverAddressLooksWrong("192.168.1.20:5006"))
+        assertTrue(serverAddressLooksWrong("budget example"))
+        assertTrue(serverAddressLooksWrong("budget.example.com:99999"))
+    }
+
+    @Test
+    fun signInWelcomesBackOnlyThoseWhoOpenedTheirOwnBudget() {
+        assertFalse(hasOwnBudget(AppState()))
+        assertFalse(hasOwnBudget(AppState().apply { selectedBudgetId = "demo-envelope" }))
+        assertTrue(hasOwnBudget(AppState().apply { selectedBudgetId = "budget-1" }))
     }
 }

@@ -6,6 +6,7 @@ import app.tandemforactual.ui.core.session.SyncRecovery
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.sync.SyncConnection
 import app.tandemforactual.ui.feature.sync.SyncOverviewCard
 import org.junit.Rule
 import org.junit.Test
@@ -26,13 +27,31 @@ class SyncOverviewCardTest {
     }
 
     @Test
-    fun serverBudgetStillReportsBeingOffline() {
-        show(sample = false)
+    fun deviceWithoutANetworkIsToldItIsOffline() {
+        show(sample = false, SyncConnection(serverReachable = false, deviceOnline = false, serverHost = "budget.example.com"))
         composeTestRule.onNodeWithText("You’re offline.").assertExists()
+        composeTestRule.onNodeWithText("Showing the budget saved on this device", substring = true).assertExists()
         composeTestRule.onNodeWithText("Try connecting again").assertExists()
     }
 
-    private fun show(sample: Boolean) {
+    @Test
+    fun deviceOnlineButServerSilentNamesTheServer() {
+        show(sample = false, SyncConnection(serverReachable = false, deviceOnline = true, serverHost = "budget.example.com"))
+        composeTestRule.onNodeWithText("Can’t reach budget.example.com.").assertExists()
+        composeTestRule.onNodeWithText("You’re offline.").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Showing the budget saved on this device", substring = true).assertExists()
+    }
+
+    @Test
+    fun unknownServerAddressFallsBackToActual() {
+        show(sample = false, SyncConnection(serverReachable = false))
+        composeTestRule.onNodeWithText("Can’t reach Actual.").assertExists()
+    }
+
+    private fun show(
+        sample: Boolean,
+        connection: SyncConnection = SyncConnection(serverReachable = false),
+    ) {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 SyncOverviewCard(
@@ -41,7 +60,7 @@ class SyncOverviewCardTest {
                     attentionCount = 0,
                     waitingCount = 0,
                     isSyncing = false,
-                    isServerReachable = false,
+                    connection = connection,
                     syncError = null,
                     syncRecovery = SyncRecovery.RETRY,
                     onRecover = {},

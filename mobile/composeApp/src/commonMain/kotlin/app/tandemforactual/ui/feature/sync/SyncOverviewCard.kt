@@ -60,6 +60,8 @@ import app.tandemforactual.ui.generated.resources.sync_status_sample_detail
 import app.tandemforactual.ui.generated.resources.sync_status_saved_detail
 import app.tandemforactual.ui.generated.resources.sync_status_syncing_detail
 import app.tandemforactual.ui.generated.resources.sync_status_syncing_title
+import app.tandemforactual.ui.generated.resources.sync_status_unreachable_actual_title
+import app.tandemforactual.ui.generated.resources.sync_status_unreachable_title
 import app.tandemforactual.ui.generated.resources.sync_status_up_to_date_detail
 import app.tandemforactual.ui.generated.resources.sync_status_up_to_date_title
 import app.tandemforactual.ui.generated.resources.sync_status_waiting_detail
@@ -94,7 +96,7 @@ internal fun SyncOverviewCard(
     attentionCount: Int,
     waitingCount: Int,
     isSyncing: Boolean,
-    isServerReachable: Boolean,
+    connection: SyncConnection,
     syncError: String?,
     syncRecovery: SyncRecovery,
     onRecover: () -> Unit,
@@ -109,7 +111,7 @@ internal fun SyncOverviewCard(
         if (sample) {
             sampleStatusPresentation()
         } else {
-            syncStatusPresentation(isSyncing, isServerReachable, syncError, attentionCount, waitingCount, lastSyncedAtEpochMs)
+            syncStatusPresentation(isSyncing, connection, syncError, attentionCount, waitingCount, lastSyncedAtEpochMs)
         }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
         SyncPageHeading(
@@ -139,7 +141,7 @@ internal fun SyncOverviewCard(
             when {
                 isSyncing -> stringResource(Res.string.sync_syncing)
                 recovers -> stringResource(syncRecovery.label)
-                !isServerReachable -> stringResource(Res.string.sync_try_connecting_again)
+                !connection.serverReachable -> stringResource(Res.string.sync_try_connecting_again)
                 syncError != null -> stringResource(Res.string.sync_try_again)
                 waitingCount > 0 -> pluralStringResource(Res.plurals.sync_sync_changes, waitingCount, waitingCount)
                 else -> stringResource(Res.string.sync_now)
@@ -150,6 +152,21 @@ internal fun SyncOverviewCard(
         )
     }
 }
+
+/** Whether the server answered, whether the device has any network, and the server's host for naming it. */
+internal data class SyncConnection(
+    val serverReachable: Boolean,
+    val deviceOnline: Boolean? = null,
+    val serverHost: String? = null,
+)
+
+@Composable
+private fun unreachableTitle(connection: SyncConnection): String =
+    when {
+        connection.deviceOnline == false -> stringResource(Res.string.sync_status_offline_title)
+        connection.serverHost.isNullOrBlank() -> stringResource(Res.string.sync_status_unreachable_actual_title)
+        else -> stringResource(Res.string.sync_status_unreachable_title, connection.serverHost)
+    }
 
 @Composable
 private fun sampleStatusPresentation() =
@@ -163,7 +180,7 @@ private fun sampleStatusPresentation() =
 @Composable
 private fun syncStatusPresentation(
     isSyncing: Boolean,
-    isServerReachable: Boolean,
+    connection: SyncConnection,
     syncError: String?,
     attentionCount: Int,
     waitingCount: Int,
@@ -180,9 +197,9 @@ private fun syncStatusPresentation(
             )
         }
 
-        !isServerReachable -> {
+        !connection.serverReachable -> {
             SyncStatusPresentation(
-                title = stringResource(Res.string.sync_status_offline_title),
+                title = unreachableTitle(connection),
                 detail =
                     when (waitingCount) {
                         0 -> stringResource(Res.string.sync_status_offline_nothing_waiting)
