@@ -1,14 +1,12 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.accounts
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.format.approximateInBudgetCurrency
 import app.tandemforactual.ui.core.format.formatAccountMoney
 import app.tandemforactual.ui.core.navigation.openAccountActivity
@@ -26,14 +24,11 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.ui.ScheduledOccurrencesCard
 import app.tandemforactual.ui.core.ui.TransactionRow
 import app.tandemforactual.ui.core.ui.rememberRegisterOccurrences
-import app.tandemforactual.ui.design.cards.SurfaceCard
-import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.SettingRow
-import app.tandemforactual.ui.design.theme.TandemSpacing
 
 @Composable
 internal fun AccountDetailScreen(
@@ -76,27 +71,25 @@ internal fun AccountDetailScreen(
             AccountDetailHeader(accountName, description, balance, converted, liveAccount, !state.readOnlyMode) {
                 navigation.open(AppRoute.ACCOUNT_OPTIONS)
             }
+            val entry = accountEntryActions(state, mobileSession, navigation, liveAccount, pickStatementFile)
             AccountQuickActions(
-                showAccountActions = liveAccount != null,
-                addEnabled = !state.readOnlyMode,
+                showAccountActions = true,
+                addEnabled = entry.addEnabled,
                 reconcileEnabled =
                     !liveAccount.closed &&
                         activity.clearedBalanceMinor != null &&
                         reconciliationCandidates.isNotEmpty() &&
                         !state.readOnlyMode,
-                importEnabled = !liveAccount.closed && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
-                onAdd = { navigation.newTransaction(liveAccount?.id) },
+                importEnabled = entry.importEnabled,
+                onAdd = entry.addTransaction,
                 onReconcile = { reconcile.open(mobileSession) },
-                onImport = {
-                    mobileSession.feedback.clearBudgetActionMessage()
-                    pickStatementFile()
-                },
+                onImport = entry.importStatement,
                 onUpdateBalance = { balanceUpdate.value = true },
             )
             if (!statementImport.showDialog) budgetActionFeedbackMessage(mobileSession)
             ScheduledOccurrencesCard(state, navigation, rememberRegisterOccurrences(mobileSession, liveAccount.id))
             ImportApprovalCard(review, activity.activity.filter { it.recordId in review.waiting }, state, navigation, mobileSession)
-            AccountRecentActivity(shownAccountActivity, state, navigation, liveAccount) {
+            AccountRecentActivity(shownAccountActivity, state, navigation, liveAccount, entry) {
                 scrollRestore.pending = routeScrollState?.value ?: -1
             }
             AccountDetailFooter(state, mobileSession, navigation, liveAccount)
@@ -126,6 +119,30 @@ private fun AccountDetailFooter(
     SettingRow("Account options", "Close account", onClick = { navigation.open(AppRoute.ACCOUNT_OPTIONS) })
 }
 
+/** Adding a transaction and importing a statement, offered both as quick actions and on an empty account. */
+private class AccountEntryActions(
+    val addEnabled: Boolean,
+    val importEnabled: Boolean,
+    val addTransaction: () -> Unit,
+    val importStatement: () -> Unit,
+)
+
+private fun accountEntryActions(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+    liveAccount: LiveAccountSummary,
+    pickStatementFile: () -> Unit,
+) = AccountEntryActions(
+    addEnabled = !state.readOnlyMode,
+    importEnabled = !liveAccount.closed && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
+    addTransaction = { navigation.newTransaction(liveAccount.id) },
+    importStatement = {
+        mobileSession.feedback.clearBudgetActionMessage()
+        pickStatementFile()
+    },
+)
+
 /** The account's six most recent transactions, or an empty state. */
 @Composable
 private fun AccountRecentActivity(
@@ -133,12 +150,11 @@ private fun AccountRecentActivity(
     state: AppState,
     navigation: AppNavigation,
     liveAccount: LiveAccountSummary,
+    entry: AccountEntryActions,
     onOpenTransaction: () -> Unit,
 ) {
     if (shownAccountActivity.isEmpty()) {
-        SurfaceCard {
-            EmptyState("No recent activity", modifier = Modifier.padding(TandemSpacing.large))
-        }
+        AccountActivityEmptyState(entry.addTransaction.takeIf { entry.addEnabled }, entry.importStatement.takeIf { entry.importEnabled })
     } else {
         SectionCard(
             "Recent activity",

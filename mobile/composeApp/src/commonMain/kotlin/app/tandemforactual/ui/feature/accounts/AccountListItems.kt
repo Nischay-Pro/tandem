@@ -59,20 +59,22 @@ internal fun LazyListScope.closedAccountsEmptyItem() {
 internal fun LazyListScope.accountsEmptyItem(
     isLiveBudget: Boolean,
     navigation: AppNavigation,
+    onSyncNow: (() -> Unit)?,
+    onAddAccount: (() -> Unit)?,
 ) {
     item(key = "accounts-empty") {
-        SurfaceCard {
-            EmptyState(
-                if (isLiveBudget) "No accounts yet" else "Choose a budget",
-                if (isLiveBudget) {
-                    "Sync this budget to load its account list and balances."
-                } else {
-                    "Open an Actual budget to view its accounts."
-                },
-                modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
-                actionLabel = "Choose budget".takeIf { !isLiveBudget },
-                onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) }.takeIf { !isLiveBudget },
-            )
+        if (isLiveBudget) {
+            AccountsEmptyState(onSyncNow, onAddAccount)
+        } else {
+            SurfaceCard {
+                EmptyState(
+                    "Choose a budget",
+                    "Open an Actual budget to view its accounts.",
+                    modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
+                    actionLabel = "Choose budget",
+                    onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
+                )
+            }
         }
     }
 }
@@ -217,18 +219,21 @@ internal fun LazyListScope.accountBottomActionsItem(
     isRefreshing: Boolean,
     readOnlyMode: Boolean,
     navigation: AppNavigation,
+    showAddAccount: Boolean,
     onAddAccount: () -> Unit,
 ) {
     item(key = "account-bottom-actions") {
         Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            TandemActionButton(
-                "Add account",
-                TandemActionButtonTone.PRIMARY,
-                Modifier.fillMaxWidth(),
-                icon = Lucide.Plus,
-                enabled = !isRefreshing && !readOnlyMode,
-                onClick = onAddAccount,
-            )
+            if (showAddAccount) {
+                TandemActionButton(
+                    "Add account",
+                    TandemActionButtonTone.PRIMARY,
+                    Modifier.fillMaxWidth(),
+                    icon = Lucide.Plus,
+                    enabled = !isRefreshing && !readOnlyMode,
+                    onClick = onAddAccount,
+                )
+            }
             TandemActionButton(
                 "Manage bank connections",
                 TandemActionButtonTone.NEUTRAL,

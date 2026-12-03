@@ -8,6 +8,10 @@
     <string name="accent_saffron">Saffron</string>
     <string name="accent_tandem_violet">Tandem violet</string>
     <string name="accent_warm_terracotta">Warm terracotta</string>
+    <string name="account_activity_empty_add">Add transaction</string>
+    <string name="account_activity_empty_import">Import statement</string>
+    <string name="account_activity_empty_message">Transactions you add or import for this account appear here.</string>
+    <string name="account_activity_empty_title">No activity yet</string>
     <string name="account_icon_choose_photo">Choose a photo</string>
     <string name="account_icon_chosen">Selected</string>
     <string name="account_icon_photo">Photo</string>
@@ -26,6 +30,10 @@
     <string name="account_kind_other">Other</string>
     <string name="account_kind_savings">Savings</string>
     <string name="account_kind_type">Type</string>
+    <string name="accounts_empty_add">Add account</string>
+    <string name="accounts_empty_message">Sync to load this budget’s accounts from Actual, or add one here.</string>
+    <string name="accounts_empty_sync">Sync now</string>
+    <string name="accounts_empty_title">No accounts yet</string>
     <string name="activity_delete_reconciled_confirm">Delete</string>
     <string name="activity_delete_reconciled_dismiss">Keep it</string>
     <string name="activity_delete_reconciled_message">This transaction was reconciled against a statement. Deleting it can make the account stop matching that statement. You can undo until the budget syncs.</string>
@@ -247,6 +255,10 @@
     <string name="privacy_amount_hidden">Amount hidden</string>
     <string name="privacy_amount_hidden_state">Hidden. Tap to reveal briefly.</string>
     <string name="privacy_amount_visible_state">Visible temporarily.</string>
+    <string name="reconcile_difference_matched">Matches your statement</string>
+    <string name="reconcile_difference_unmatched">Tick transactions until this is 0</string>
+    <string name="reconcile_sign_make_negative">Make the balance negative</string>
+    <string name="reconcile_sign_make_positive">Make the balance positive</string>
     <string name="reimbursement_amount_invalid">Enter how much you’re owed</string>
     <string name="reimbursement_marked_received">%1$s marked as paid back</string>
     <string name="residence_period_delete_confirm">Delete period</string>
