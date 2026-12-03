@@ -34,8 +34,6 @@
     <string name="automation_encrypted_shortcuts">Kan ikke brukes fra Snarveier</string>
     <string name="automation_encrypted_tasker">Fungerer bare når Planlagt bakgrunnssynkronisering lagrer passordet på denne enheten</string>
     <string name="automation_exposed">Dette kan apper legge til og se</string>
-    <string name="automation_intro">La apper som Tasker legge til transaksjoner eller lese budsjettet ditt. Begge er av som standard.</string>
-    <string name="automation_intro_assistants">La Tasker og assistenter legge til transaksjoner eller lese budsjettet ditt. Begge er av som standard.</string>
     <string name="automation_intro_shortcuts">La Snarveier og Siri legge til transaksjoner eller lese budsjettet ditt. Begge er av som standard.</string>
     <string name="automation_needs_background_key">Kryptert budsjett: krever Planlagt bakgrunnssynkronisering</string>
     <string name="automation_no_encrypted">Ikke tilgjengelig for krypterte budsjetter</string>
