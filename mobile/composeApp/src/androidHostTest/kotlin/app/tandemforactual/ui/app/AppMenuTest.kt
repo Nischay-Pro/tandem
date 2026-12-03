@@ -41,7 +41,7 @@ class AppMenuTest {
         external: Boolean = false,
     ) = AppMenuItem(Lucide.Pin, label, hint, alert, external) { opened += label }
 
-    private val items =
+    private var items =
         listOf(
             item("Change history", "Undo any edit"),
             item("Conflicts", "2 to review", alert = true),
@@ -133,6 +133,7 @@ class AppMenuTest {
     @Test
     fun anEmptyPinnedSectionExplainsPinning() {
         state.menuPins = ""
+        items = items.filterNot { it.hintIsAlert }
         show()
 
         composeTestRule.onNodeWithText("Pin the features you use most. Tap Edit, or search and tap the pin.").assertExists()
