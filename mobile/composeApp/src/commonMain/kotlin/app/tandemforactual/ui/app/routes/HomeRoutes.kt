@@ -6,10 +6,14 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.home.HomeLayoutScreen
 import app.tandemforactual.ui.feature.home.HomeScreen
 import app.tandemforactual.ui.feature.home.PersonalizeScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_personalize_home
+import app.tandemforactual.ui.generated.resources.menu_personalize_home_hint
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Sparkles
 
@@ -51,7 +55,9 @@ internal val homeMenu: List<MenuEntry> =
     listOf(
         MenuEntry(280) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.Sparkles, "Personalize Home", "Order and sections") { open(AppRoute.HOME_LAYOUT) }
+                AppMenuItem(Lucide.Sparkles, uiText(Res.string.menu_personalize_home), uiText(Res.string.menu_personalize_home_hint)) {
+                    open(AppRoute.HOME_LAYOUT)
+                }
             }
         },
     )

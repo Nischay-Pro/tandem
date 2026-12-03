@@ -67,6 +67,17 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_about
+import app.tandemforactual.ui.generated.resources.menu_advanced
+import app.tandemforactual.ui.generated.resources.menu_advanced_detail
+import app.tandemforactual.ui.generated.resources.menu_budget_fallback
+import app.tandemforactual.ui.generated.resources.menu_budget_settings
+import app.tandemforactual.ui.generated.resources.menu_close
+import app.tandemforactual.ui.generated.resources.menu_switch_budget
+import app.tandemforactual.ui.generated.resources.menu_synced
+import app.tandemforactual.ui.generated.resources.menu_version
+import app.tandemforactual.ui.generated.resources.route_merchant_icon_licenses
+import app.tandemforactual.ui.generated.resources.route_sync_center
 import app.tandemforactual.ui.generated.resources.sync_center_server_update_badge
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.ChevronRight
@@ -130,7 +141,7 @@ internal fun AppMenu(
                     verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
                 ) {
                     SurfaceCard {
-                        BudgetIdentity(state.selectedBudget.ifBlank { "Budget" }, onBudgetSettings)
+                        BudgetIdentity(state.selectedBudget.ifBlank { stringResource(Res.string.menu_budget_fallback) }, onBudgetSettings)
                         DividerLine()
                         SyncRow(syncStatus, syncCaption, syncUpdateAvailable, onSyncCenter)
                     }
@@ -153,7 +164,7 @@ private fun AppMenuTopBar(
         Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        TandemIconButton(Lucide.X, "Close menu", containerColor = palette.surface, onClick = onClose)
+        TandemIconButton(Lucide.X, stringResource(Res.string.menu_close), containerColor = palette.surface, onClick = onClose)
         Spacer(Modifier.weight(1f))
         Row(
             Modifier
@@ -166,7 +177,7 @@ private fun AppMenuTopBar(
         ) {
             Icon(Lucide.ArrowLeftRight, null, Modifier.size(TandemIconSize.small), tint = palette.text)
             Text(
-                "Switch budget",
+                stringResource(Res.string.menu_switch_budget),
                 Modifier.padding(start = TandemSpacing.extraSmall),
                 color = palette.text,
                 fontSize = TandemTypography.compactBody,
@@ -181,7 +192,12 @@ private fun AppMenuTopBar(
 internal fun AdvancedModeRow(state: AppState) {
     val advanced = (state.modeSwitchTarget ?: state.interfaceMode) == InterfaceMode.ADVANCED
     SurfaceCard {
-        ToggleRow("Advanced", "More tabs, tools and detail", advanced, leadingIcon = Lucide.PanelsTopLeft) {
+        ToggleRow(
+            stringResource(Res.string.menu_advanced),
+            stringResource(Res.string.menu_advanced_detail),
+            advanced,
+            leadingIcon = Lucide.PanelsTopLeft,
+        ) {
             state.switchInterfaceMode(if (it) InterfaceMode.ADVANCED else InterfaceMode.MINIMAL)
         }
     }
@@ -197,7 +213,7 @@ private fun BudgetIdentity(
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(role = Role.Button, onClickLabel = "Budget and settings", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.menu_budget_settings), onClick = onClick)
             .padding(TandemSpacing.large),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),
@@ -217,7 +233,7 @@ private fun BudgetIdentity(
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text("Budget & settings", color = palette.muted, style = TandemTextStyles.compactBody)
+            Text(stringResource(Res.string.menu_budget_settings), color = palette.muted, style = TandemTextStyles.compactBody)
         }
         Icon(Lucide.ChevronRight, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
     }
@@ -240,14 +256,14 @@ private fun SyncRow(
             else -> Lucide.CloudCheck
         }
     ListRow(
-        caption ?: "Synced with Actual",
+        caption ?: stringResource(Res.string.menu_synced),
         leading = RowLeading.Icon(icon, if (status == MainCloudStatus.ERROR) palette.negative else palette.accent),
         options = ListRowOptions(dense = true, animateChanges = true),
         onClick = onClick,
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 if (updateAvailable) Badge(stringResource(Res.string.sync_center_server_update_badge), palette.warning)
-                Text("Sync Center", color = palette.muted, style = TandemTextStyles.compactBody)
+                Text(stringResource(Res.string.route_sync_center), color = palette.muted, style = TandemTextStyles.compactBody)
                 Icon(Lucide.ChevronRight, null, Modifier.size(TandemIconSize.small), tint = palette.muted)
             }
         },
@@ -266,7 +282,7 @@ private fun ColumnScope.MenuFooter(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         TandemBrandMark(Modifier.size(40.dp))
-        listOf("About Tandem" to onAbout, "Licenses" to onLicenses).forEach { (label, onClick) ->
+        listOf(Res.string.menu_about to onAbout, Res.string.route_merchant_icon_licenses to onLicenses).forEach { (label, onClick) ->
             Box(
                 Modifier
                     .clip(RoundedCornerShape(TandemShapes.control))
@@ -275,9 +291,14 @@ private fun ColumnScope.MenuFooter(
                     .padding(horizontal = TandemSpacing.medium),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, color = palette.muted, fontSize = TandemTypography.compactBody, textDecoration = TextDecoration.Underline)
+                Text(
+                    stringResource(label),
+                    color = palette.muted,
+                    fontSize = TandemTypography.compactBody,
+                    textDecoration = TextDecoration.Underline,
+                )
             }
         }
-        Text("Version ${platformAppVersionName()}", color = palette.muted, fontSize = TandemTypography.caption)
+        Text(stringResource(Res.string.menu_version, platformAppVersionName()), color = palette.muted, fontSize = TandemTypography.caption)
     }
 }

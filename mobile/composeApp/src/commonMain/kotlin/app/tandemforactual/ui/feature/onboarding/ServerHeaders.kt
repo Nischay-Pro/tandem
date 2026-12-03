@@ -9,7 +9,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import app.tandemforactual.ui.core.format.headersProblem
 import app.tandemforactual.ui.core.format.parseServerHeaders
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -49,7 +51,7 @@ internal fun ServerHeadersField(state: AppState) {
             ),
         )
     }
-    parseServerHeaders(state.serverHeaders).exceptionOrNull()?.message?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+    parseServerHeaders(state.serverHeaders).headersProblem()?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
 }
 
 /** Changes the typed server address, dropping headers typed for another host so they're never sent to this one. */

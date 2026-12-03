@@ -17,10 +17,22 @@ import io.ktor.http.isSuccess
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
+/** Which step with the WebDAV server failed, so the app can explain it in the person's language. */
+enum class WebDavProblem {
+    INSECURE_ADDRESS,
+    UNREACHABLE,
+    SIGN_IN_REJECTED,
+    CREATE_FOLDER,
+    OPEN_FOLDER,
+    UPLOAD,
+    LIST_FOLDER,
+    DELETE_OLD,
+}
+
 class WebDavException(
     val status: Int?,
-    message: String,
-) : IllegalStateException(message)
+    val problem: WebDavProblem,
+) : IllegalStateException("WebDAV ${problem.name.lowercase()} failed" + (status?.let { " with HTTP $it" } ?: ""))
 
 /**
  * A folder on a WebDAV server, such as Nextcloud, ownCloud or a NAS, where automatic backups are copied. Only HTTPS
@@ -39,7 +51,7 @@ class WebDavClient(
             parseServerUrl(folderUrl, allowInsecurePrivateNetwork = true).toString().trimEnd('/') + "/"
         } catch (_: TandemApiException) {
             http.close()
-            throw WebDavException(null, "Use an https:// WebDAV address, or http:// on your local network.")
+            throw WebDavException(null, WebDavProblem.INSECURE_ADDRESS)
         }
 
     /** Checks the address and sign-in, creating the folder when it doesn't exist yet. */
@@ -47,9 +59,9 @@ class WebDavClient(
         val found = send(PROPFIND, folder) { header("Depth", "0") }
         if (found.status == HttpStatusCode.NotFound) {
             val created = send(MKCOL, folder)
-            if (!created.status.isSuccess()) fail(created, "Couldn’t create the backup folder.")
+            if (!created.status.isSuccess()) fail(created, WebDavProblem.CREATE_FOLDER)
         } else if (!found.status.isSuccess()) {
-            fail(found, "Couldn’t open the backup folder.")
+            fail(found, WebDavProblem.OPEN_FOLDER)
         }
     }
 
@@ -59,7 +71,7 @@ class WebDavClient(
     ) {
         val response =
             send(HttpMethod.Put, file(name)) { setBody(ByteArrayContent(bytes, ContentType.Application.OctetStream)) }
-        if (!response.status.isSuccess()) fail(response, "Couldn’t upload the backup.")
+        if (!response.status.isSuccess()) fail(response, WebDavProblem.UPLOAD)
     }
 
     /** Renames [from] to [to], replacing any file already called [to]. */
@@ -72,13 +84,13 @@ class WebDavClient(
                 header("Destination", file(to))
                 header("Overwrite", "T")
             }
-        if (!response.status.isSuccess()) fail(response, "Couldn’t upload the backup.")
+        if (!response.status.isSuccess()) fail(response, WebDavProblem.UPLOAD)
     }
 
     /** The names of the files directly inside the folder. */
     suspend fun list(): List<String> {
         val response = send(PROPFIND, folder) { header("Depth", "1") }
-        if (!response.status.isSuccess()) fail(response, "Couldn’t list the backup folder.")
+        if (!response.status.isSuccess()) fail(response, WebDavProblem.LIST_FOLDER)
         return hrefs(response.bodyAsText())
             .map { it.trimEnd('/').substringAfterLast('/').decodeURLPart() }
             .filter { it.isNotEmpty() && !folder.trimEnd('/').endsWith("/$it") }
@@ -87,7 +99,7 @@ class WebDavClient(
 
     suspend fun delete(name: String) {
         val response = send(HttpMethod.Delete, file(name))
-        if (!response.status.isSuccess() && response.status != HttpStatusCode.NotFound) fail(response, "Couldn’t delete an old backup.")
+        if (!response.status.isSuccess() && response.status != HttpStatusCode.NotFound) fail(response, WebDavProblem.DELETE_OLD)
     }
 
     private fun file(name: String) = folder + name.encodeURLPathPart()
@@ -105,18 +117,18 @@ class WebDavClient(
             }
         } catch (error: Exception) {
             if (error is kotlin.coroutines.cancellation.CancellationException) throw error
-            throw WebDavException(null, "Couldn’t reach the WebDAV server.")
+            throw WebDavException(null, WebDavProblem.UNREACHABLE)
         }
 
     override fun close() = http.close()
 
     private fun fail(
         response: HttpResponse,
-        message: String,
+        problem: WebDavProblem,
     ): Nothing =
         throw WebDavException(
             response.status.value,
-            if (response.status == HttpStatusCode.Unauthorized) "The WebDAV username or password was rejected." else message,
+            if (response.status == HttpStatusCode.Unauthorized) WebDavProblem.SIGN_IN_REJECTED else problem,
         )
 
     companion object {

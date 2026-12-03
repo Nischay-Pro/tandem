@@ -69,7 +69,7 @@ internal fun StartPreferencesSection(
         ChoiceRow(
             stringResource(Res.string.settings_open_on),
             Lucide.House,
-            startPageChoices.map { it.name to it.title },
+            startPageChoices.map { it.name to stringResource(it.title) },
             state.startPageName.ifBlank { startPageChoices.first().name },
         ) { state.startPageName = it }
         DividerLine()

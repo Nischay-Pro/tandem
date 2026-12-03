@@ -4,10 +4,14 @@ import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.residence.PeriodEditScreen
 import app.tandemforactual.ui.feature.residence.RelocationScreen
 import app.tandemforactual.ui.feature.residence.ResidenceScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_where_youve_lived
+import app.tandemforactual.ui.generated.resources.menu_where_youve_lived_hint
 import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.Lucide
 
@@ -24,7 +28,9 @@ internal val residenceMenu: List<MenuEntry> =
     listOf(
         MenuEntry(205) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.Globe, "Where you’ve lived", "Countries, moves and their plans") { open(AppRoute.RESIDENCE) }
+                AppMenuItem(Lucide.Globe, uiText(Res.string.menu_where_youve_lived), uiText(Res.string.menu_where_youve_lived_hint)) {
+                    open(AppRoute.RESIDENCE)
+                }
             }
         },
     )

@@ -4,11 +4,15 @@ import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.sharedbills.SharedBillEditScreen
 import app.tandemforactual.ui.feature.sharedbills.SharedBillPaymentScreen
 import app.tandemforactual.ui.feature.sharedbills.SharedBillScreen
 import app.tandemforactual.ui.feature.sharedbills.SharedBillsScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_shared_bills
+import app.tandemforactual.ui.generated.resources.menu_shared_bills_hint
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Users
 
@@ -36,7 +40,11 @@ internal val sharedBillsMenu: List<MenuEntry> =
     listOf(
         MenuEntry(195) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.Users, "Shared bills", "Who has paid their share") { open(AppRoute.SHARED_BILLS) }
+                AppMenuItem(
+                    Lucide.Users,
+                    uiText(Res.string.menu_shared_bills),
+                    uiText(Res.string.menu_shared_bills_hint),
+                ) { open(AppRoute.SHARED_BILLS) }
             }
         },
     )

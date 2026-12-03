@@ -15,8 +15,8 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.api.client.WebDavClient
 import app.tandemforactual.api.client.WebDavException
+import app.tandemforactual.api.client.WebDavProblem
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.LocalLanAccess
@@ -31,11 +31,19 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.backup_webdav_check_and_save
+import app.tandemforactual.ui.generated.resources.backup_webdav_create_folder_failed
+import app.tandemforactual.ui.generated.resources.backup_webdav_delete_failed
 import app.tandemforactual.ui.generated.resources.backup_webdav_detail
 import app.tandemforactual.ui.generated.resources.backup_webdav_folder_address
+import app.tandemforactual.ui.generated.resources.backup_webdav_insecure_address
+import app.tandemforactual.ui.generated.resources.backup_webdav_list_failed
+import app.tandemforactual.ui.generated.resources.backup_webdav_open_folder_failed
 import app.tandemforactual.ui.generated.resources.backup_webdav_password_not_saved
+import app.tandemforactual.ui.generated.resources.backup_webdav_sign_in_rejected
 import app.tandemforactual.ui.generated.resources.backup_webdav_stop
+import app.tandemforactual.ui.generated.resources.backup_webdav_unreachable
 import app.tandemforactual.ui.generated.resources.backup_webdav_upload
+import app.tandemforactual.ui.generated.resources.backup_webdav_upload_failed
 import app.tandemforactual.ui.generated.resources.backup_webdav_username
 import app.tandemforactual.ui.generated.resources.setup_password
 import com.composables.icons.lucide.Cloud
@@ -71,7 +79,7 @@ internal fun WebDavBackupDialog(
                     WebDavClient.connect(address.trim(), name.trim(), password).use { it.check() }
                     null
                 } catch (error: WebDavException) {
-                    error.message?.asUiText()
+                    webDavProblemText(error.problem)
                 }
             checking = false
             if (problem == null && !onSave(address.trim(), name.trim(), password)) {
@@ -164,3 +172,18 @@ private fun WebDavBackupFields(
     )
     FieldErrorMessage(problem?.resolve())
 }
+
+/** What went wrong with the WebDAV server, in the person's language. */
+internal fun webDavProblemText(problem: WebDavProblem): UiText =
+    uiText(
+        when (problem) {
+            WebDavProblem.INSECURE_ADDRESS -> Res.string.backup_webdav_insecure_address
+            WebDavProblem.UNREACHABLE -> Res.string.backup_webdav_unreachable
+            WebDavProblem.SIGN_IN_REJECTED -> Res.string.backup_webdav_sign_in_rejected
+            WebDavProblem.CREATE_FOLDER -> Res.string.backup_webdav_create_folder_failed
+            WebDavProblem.OPEN_FOLDER -> Res.string.backup_webdav_open_folder_failed
+            WebDavProblem.UPLOAD -> Res.string.backup_webdav_upload_failed
+            WebDavProblem.LIST_FOLDER -> Res.string.backup_webdav_list_failed
+            WebDavProblem.DELETE_OLD -> Res.string.backup_webdav_delete_failed
+        },
+    )

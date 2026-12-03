@@ -6,8 +6,12 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.household.HouseholdScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_household
+import app.tandemforactual.ui.generated.resources.menu_household_hint
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Users
 
@@ -25,5 +29,13 @@ internal val householdScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit
 /** This feature's entries in the full-screen menu. */
 internal val householdMenu: List<MenuEntry> =
     listOf(
-        MenuEntry(250) { ctx -> with(ctx) { AppMenuItem(Lucide.Users, "Household", "Share this budget") { open(AppRoute.HOUSEHOLD) } } },
+        MenuEntry(250) { ctx ->
+            with(ctx) {
+                AppMenuItem(
+                    Lucide.Users,
+                    uiText(Res.string.menu_household),
+                    uiText(Res.string.menu_household_hint),
+                ) { open(AppRoute.HOUSEHOLD) }
+            }
+        },
     )

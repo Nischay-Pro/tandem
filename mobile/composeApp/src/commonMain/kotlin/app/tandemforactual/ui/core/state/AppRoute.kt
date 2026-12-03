@@ -2,93 +2,180 @@
 
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.route_about
+import app.tandemforactual.ui.generated.resources.route_account_detail
+import app.tandemforactual.ui.generated.resources.route_account_options
+import app.tandemforactual.ui.generated.resources.route_accounts
+import app.tandemforactual.ui.generated.resources.route_activity
+import app.tandemforactual.ui.generated.resources.route_activity_search
+import app.tandemforactual.ui.generated.resources.route_appearance
+import app.tandemforactual.ui.generated.resources.route_automation
+import app.tandemforactual.ui.generated.resources.route_bank_connections
+import app.tandemforactual.ui.generated.resources.route_bill_calendar
+import app.tandemforactual.ui.generated.resources.route_budget
+import app.tandemforactual.ui.generated.resources.route_budget_chooser
+import app.tandemforactual.ui.generated.resources.route_budget_preferences
+import app.tandemforactual.ui.generated.resources.route_budget_rules
+import app.tandemforactual.ui.generated.resources.route_budget_unlock
+import app.tandemforactual.ui.generated.resources.route_cash_flow
+import app.tandemforactual.ui.generated.resources.route_category_detail
+import app.tandemforactual.ui.generated.resources.route_category_group
+import app.tandemforactual.ui.generated.resources.route_change_history
+import app.tandemforactual.ui.generated.resources.route_choose_category
+import app.tandemforactual.ui.generated.resources.route_choose_payee
+import app.tandemforactual.ui.generated.resources.route_closed_accounts
+import app.tandemforactual.ui.generated.resources.route_conflict_inbox
+import app.tandemforactual.ui.generated.resources.route_conflict_review
+import app.tandemforactual.ui.generated.resources.route_connected_services
+import app.tandemforactual.ui.generated.resources.route_custom_report
+import app.tandemforactual.ui.generated.resources.route_custom_reports
+import app.tandemforactual.ui.generated.resources.route_dashboards
+import app.tandemforactual.ui.generated.resources.route_data_health
+import app.tandemforactual.ui.generated.resources.route_debt_payoff
+import app.tandemforactual.ui.generated.resources.route_edit_transaction
+import app.tandemforactual.ui.generated.resources.route_exchange_rates
+import app.tandemforactual.ui.generated.resources.route_export
+import app.tandemforactual.ui.generated.resources.route_extra_money
+import app.tandemforactual.ui.generated.resources.route_first_sync
+import app.tandemforactual.ui.generated.resources.route_goal_timeline
+import app.tandemforactual.ui.generated.resources.route_home
+import app.tandemforactual.ui.generated.resources.route_home_layout
+import app.tandemforactual.ui.generated.resources.route_household
+import app.tandemforactual.ui.generated.resources.route_local_data
+import app.tandemforactual.ui.generated.resources.route_local_server_address
+import app.tandemforactual.ui.generated.resources.route_manage_payees
+import app.tandemforactual.ui.generated.resources.route_merchant_icon_licenses
+import app.tandemforactual.ui.generated.resources.route_monthly_review
+import app.tandemforactual.ui.generated.resources.route_new_transaction
+import app.tandemforactual.ui.generated.resources.route_notifications
+import app.tandemforactual.ui.generated.resources.route_pending_changes
+import app.tandemforactual.ui.generated.resources.route_personalize
+import app.tandemforactual.ui.generated.resources.route_public_pensions
+import app.tandemforactual.ui.generated.resources.route_reimbursements
+import app.tandemforactual.ui.generated.resources.route_relocation
+import app.tandemforactual.ui.generated.resources.route_report_detail
+import app.tandemforactual.ui.generated.resources.route_reports
+import app.tandemforactual.ui.generated.resources.route_residence
+import app.tandemforactual.ui.generated.resources.route_residence_period
+import app.tandemforactual.ui.generated.resources.route_retirement
+import app.tandemforactual.ui.generated.resources.route_retirement_limits
+import app.tandemforactual.ui.generated.resources.route_retirement_match
+import app.tandemforactual.ui.generated.resources.route_retirement_setup
+import app.tandemforactual.ui.generated.resources.route_review_transactions
+import app.tandemforactual.ui.generated.resources.route_rrsp_room
+import app.tandemforactual.ui.generated.resources.route_schedules
+import app.tandemforactual.ui.generated.resources.route_security_privacy
+import app.tandemforactual.ui.generated.resources.route_server_address
+import app.tandemforactual.ui.generated.resources.route_server_device
+import app.tandemforactual.ui.generated.resources.route_settings
+import app.tandemforactual.ui.generated.resources.route_setup_complete
+import app.tandemforactual.ui.generated.resources.route_shared_bill
+import app.tandemforactual.ui.generated.resources.route_shared_bill_edit
+import app.tandemforactual.ui.generated.resources.route_shared_bill_payment
+import app.tandemforactual.ui.generated.resources.route_shared_bills
+import app.tandemforactual.ui.generated.resources.route_sign_in
+import app.tandemforactual.ui.generated.resources.route_spending_forecast
+import app.tandemforactual.ui.generated.resources.route_spending_trends
+import app.tandemforactual.ui.generated.resources.route_startup
+import app.tandemforactual.ui.generated.resources.route_subscriptions
+import app.tandemforactual.ui.generated.resources.route_switch_budget
+import app.tandemforactual.ui.generated.resources.route_sync_center
+import app.tandemforactual.ui.generated.resources.route_sync_preferences
+import app.tandemforactual.ui.generated.resources.route_transaction_detail
+import app.tandemforactual.ui.generated.resources.route_uncertain_write
+import app.tandemforactual.ui.generated.resources.route_watch
+import app.tandemforactual.ui.generated.resources.route_welcome
+import app.tandemforactual.ui.generated.resources.route_what_if
+import org.jetbrains.compose.resources.StringResource
+
 internal enum class AppRoute(
-    val title: String,
+    val title: StringResource,
 ) {
-    STARTUP("Tandem"),
-    WELCOME("Tandem"),
-    SERVER_ADDRESS("Server address"),
-    SIGN_IN("Sign in"),
-    BUDGET_CHOOSER("Budgets"),
-    SWITCH_BUDGET("Switch budget"),
-    LOCAL_SERVER_ADDRESS("Local address"),
-    BUDGET_UNLOCK("Unlock budget"),
-    FIRST_SYNC("Preparing budget"),
-    SETUP_COMPLETE("Setup complete"),
-    PERSONALIZE("Personalize Tandem"),
-    HOME_LAYOUT("Personalize Home"),
-    HOME("Home"),
-    BUDGET("Budget"),
-    CATEGORY_GROUP("Essentials"),
-    CATEGORY_DETAIL("Rent"),
-    SCHEDULES("Upcoming bills"),
-    BUDGET_RULES("Budget rules"),
-    ACCOUNTS("Accounts"),
-    ACCOUNT_DETAIL("Checking"),
-    ACCOUNT_OPTIONS("Account options"),
-    CLOSED_ACCOUNTS("Closed accounts"),
-    ACTIVITY("Activity"),
-    REPORTS("Reports"),
-    REPORT_DETAIL("Report"),
-    ACTIVITY_SEARCH("Search transactions"),
-    TRANSACTION_DETAIL("Transaction details"),
-    NEW_TRANSACTION("Add transaction"),
-    EDIT_TRANSACTION("Edit transaction"),
-    CHOOSE_PAYEE("Choose payee"),
-    MANAGE_PAYEES("Manage payees"),
-    CHOOSE_CATEGORY("Choose category"),
-    SYNC_CENTER("Sync Center"),
-    PENDING_CHANGES("Pending changes"),
-    CONFLICT_INBOX("Needs review"),
-    CONFLICT_REVIEW("Choose a version"),
-    UNCERTAIN_WRITE("Review change"),
-    SETTINGS("Settings"),
-    APPEARANCE("Appearance"),
-    BUDGET_PREFERENCES("Budget preferences"),
-    SYNC_PREFERENCES("Sync preferences"),
-    SERVER_DEVICE("Server and device"),
-    SECURITY_PRIVACY("Security and privacy"),
-    NOTIFICATIONS("Notifications"),
-    LOCAL_DATA("Local data and storage"),
-    AUTOMATION("Automation"),
-    CONNECTED_SERVICES("Connected services"),
-    WATCH("Watch"),
-    ABOUT("About and help"),
-    MERCHANT_ICON_LICENSES("Licenses"),
-    CHANGE_HISTORY("Change history"),
-    DEBT_PAYOFF("Debt payoff"),
-    DATA_HEALTH("Budget checkup"),
-    REVIEW_TRANSACTIONS("Review transactions"),
-    CASH_FLOW("Cash flow"),
-    MONTHLY_REVIEW("Monthly review"),
-    BANK_CONNECTIONS("Bank connections"),
-    RETIREMENT("Retirement & savings"),
-    REIMBURSEMENTS("Reimbursements"),
-    RETIREMENT_SETUP("Retirement accounts"),
-    RRSP_ROOM("Room from CRA"),
-    RETIREMENT_MATCH("Employer match"),
-    RETIREMENT_LIMITS("Plan limits"),
-    RESIDENCE("Where you’ve lived"),
-    RESIDENCE_PERIOD("Edit period"),
-    RELOCATION("Moving countries"),
-    PUBLIC_PENSIONS("Public pensions"),
-    WHAT_IF("What if"),
-    EXTRA_MONEY("Extra money"),
-    SPENDING_TRENDS("Spending trends"),
-    SPENDING_FORECAST("Spending forecast"),
-    BILL_CALENDAR("Bill calendar"),
-    SUBSCRIPTIONS("Subscriptions"),
-    GOAL_TIMELINE("Goal timeline"),
-    CUSTOM_REPORTS("Custom reports"),
-    DASHBOARDS("Dashboards"),
-    SHARED_BILLS("Shared bills"),
-    SHARED_BILL("Shared bill"),
-    SHARED_BILL_EDIT("Edit shared bill"),
-    SHARED_BILL_PAYMENT("Add a payment"),
-    CUSTOM_REPORT("Report"),
-    EXPORT("Export & backup"),
-    EXCHANGE_RATES("Currencies"),
-    HOUSEHOLD("Household"),
+    STARTUP(Res.string.route_startup),
+    WELCOME(Res.string.route_welcome),
+    SERVER_ADDRESS(Res.string.route_server_address),
+    SIGN_IN(Res.string.route_sign_in),
+    BUDGET_CHOOSER(Res.string.route_budget_chooser),
+    SWITCH_BUDGET(Res.string.route_switch_budget),
+    LOCAL_SERVER_ADDRESS(Res.string.route_local_server_address),
+    BUDGET_UNLOCK(Res.string.route_budget_unlock),
+    FIRST_SYNC(Res.string.route_first_sync),
+    SETUP_COMPLETE(Res.string.route_setup_complete),
+    PERSONALIZE(Res.string.route_personalize),
+    HOME_LAYOUT(Res.string.route_home_layout),
+    HOME(Res.string.route_home),
+    BUDGET(Res.string.route_budget),
+    CATEGORY_GROUP(Res.string.route_category_group),
+    CATEGORY_DETAIL(Res.string.route_category_detail),
+    SCHEDULES(Res.string.route_schedules),
+    BUDGET_RULES(Res.string.route_budget_rules),
+    ACCOUNTS(Res.string.route_accounts),
+    ACCOUNT_DETAIL(Res.string.route_account_detail),
+    ACCOUNT_OPTIONS(Res.string.route_account_options),
+    CLOSED_ACCOUNTS(Res.string.route_closed_accounts),
+    ACTIVITY(Res.string.route_activity),
+    REPORTS(Res.string.route_reports),
+    REPORT_DETAIL(Res.string.route_report_detail),
+    ACTIVITY_SEARCH(Res.string.route_activity_search),
+    TRANSACTION_DETAIL(Res.string.route_transaction_detail),
+    NEW_TRANSACTION(Res.string.route_new_transaction),
+    EDIT_TRANSACTION(Res.string.route_edit_transaction),
+    CHOOSE_PAYEE(Res.string.route_choose_payee),
+    MANAGE_PAYEES(Res.string.route_manage_payees),
+    CHOOSE_CATEGORY(Res.string.route_choose_category),
+    SYNC_CENTER(Res.string.route_sync_center),
+    PENDING_CHANGES(Res.string.route_pending_changes),
+    CONFLICT_INBOX(Res.string.route_conflict_inbox),
+    CONFLICT_REVIEW(Res.string.route_conflict_review),
+    UNCERTAIN_WRITE(Res.string.route_uncertain_write),
+    SETTINGS(Res.string.route_settings),
+    APPEARANCE(Res.string.route_appearance),
+    BUDGET_PREFERENCES(Res.string.route_budget_preferences),
+    SYNC_PREFERENCES(Res.string.route_sync_preferences),
+    SERVER_DEVICE(Res.string.route_server_device),
+    SECURITY_PRIVACY(Res.string.route_security_privacy),
+    NOTIFICATIONS(Res.string.route_notifications),
+    LOCAL_DATA(Res.string.route_local_data),
+    AUTOMATION(Res.string.route_automation),
+    CONNECTED_SERVICES(Res.string.route_connected_services),
+    WATCH(Res.string.route_watch),
+    ABOUT(Res.string.route_about),
+    MERCHANT_ICON_LICENSES(Res.string.route_merchant_icon_licenses),
+    CHANGE_HISTORY(Res.string.route_change_history),
+    DEBT_PAYOFF(Res.string.route_debt_payoff),
+    DATA_HEALTH(Res.string.route_data_health),
+    REVIEW_TRANSACTIONS(Res.string.route_review_transactions),
+    CASH_FLOW(Res.string.route_cash_flow),
+    MONTHLY_REVIEW(Res.string.route_monthly_review),
+    BANK_CONNECTIONS(Res.string.route_bank_connections),
+    RETIREMENT(Res.string.route_retirement),
+    REIMBURSEMENTS(Res.string.route_reimbursements),
+    RETIREMENT_SETUP(Res.string.route_retirement_setup),
+    RRSP_ROOM(Res.string.route_rrsp_room),
+    RETIREMENT_MATCH(Res.string.route_retirement_match),
+    RETIREMENT_LIMITS(Res.string.route_retirement_limits),
+    RESIDENCE(Res.string.route_residence),
+    RESIDENCE_PERIOD(Res.string.route_residence_period),
+    RELOCATION(Res.string.route_relocation),
+    PUBLIC_PENSIONS(Res.string.route_public_pensions),
+    WHAT_IF(Res.string.route_what_if),
+    EXTRA_MONEY(Res.string.route_extra_money),
+    SPENDING_TRENDS(Res.string.route_spending_trends),
+    SPENDING_FORECAST(Res.string.route_spending_forecast),
+    BILL_CALENDAR(Res.string.route_bill_calendar),
+    SUBSCRIPTIONS(Res.string.route_subscriptions),
+    GOAL_TIMELINE(Res.string.route_goal_timeline),
+    CUSTOM_REPORTS(Res.string.route_custom_reports),
+    DASHBOARDS(Res.string.route_dashboards),
+    SHARED_BILLS(Res.string.route_shared_bills),
+    SHARED_BILL(Res.string.route_shared_bill),
+    SHARED_BILL_EDIT(Res.string.route_shared_bill_edit),
+    SHARED_BILL_PAYMENT(Res.string.route_shared_bill_payment),
+    CUSTOM_REPORT(Res.string.route_custom_report),
+    EXPORT(Res.string.route_export),
+    EXCHANGE_RATES(Res.string.route_exchange_rates),
+    HOUSEHOLD(Res.string.route_household),
 }
 
 internal fun AppRoute.isSetupRoute(): Boolean =

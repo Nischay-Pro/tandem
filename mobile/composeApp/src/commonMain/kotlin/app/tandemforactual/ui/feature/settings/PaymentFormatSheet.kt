@@ -32,7 +32,6 @@ import app.tandemforactual.ui.core.format.MarkedPart
 import app.tandemforactual.ui.core.format.PaymentPart
 import app.tandemforactual.ui.core.format.PaymentTextFormat
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.describeReadPayment
 import app.tandemforactual.ui.core.format.markWord
 import app.tandemforactual.ui.core.format.markedParts
@@ -79,6 +78,7 @@ import app.tandemforactual.ui.generated.resources.payment_format_tap_label
 import app.tandemforactual.ui.generated.resources.payment_format_title
 import app.tandemforactual.ui.generated.resources.payment_format_write_pattern
 import app.tandemforactual.ui.generated.resources.payment_format_write_pattern_detail
+import app.tandemforactual.ui.generated.resources.payment_part_marked
 import app.tandemforactual.ui.generated.resources.sync_history_field_name
 import app.tandemforactual.ui.generated.resources.tap_to_pay_save
 import com.composables.icons.lucide.Check
@@ -148,7 +148,8 @@ internal fun PaymentFormatSheet(
                 MessageMarker(sample, marks, selected, onSelect = { selected = it }) { marks = it }
             }
             InlineMessage(
-                problem?.resolve() ?: stringResource(Res.string.payment_format_reads, reads.orEmpty()),
+                problem?.resolve()
+                    ?: stringResource(Res.string.payment_format_reads, reads.orEmpty().map { it.resolve() }.joinToString(" · ")),
                 if (problem == null) InlineMessageKind.SUCCESS else InlineMessageKind.INFO,
             )
             ToggleRow(
@@ -173,7 +174,7 @@ private fun formatProblem(
     when {
         sample.isBlank() -> uiText(Res.string.payment_format_paste_to_start)
         !writing && marks.none { it.part == PaymentPart.AMOUNT } -> uiText(Res.string.payment_format_tap_amount)
-        else -> paymentFormatProblem(pattern, sample)?.asUiText()
+        else -> paymentFormatProblem(pattern, sample)
     }
 
 /** The labels to pick from, then the message's words to tap; each marked word takes its label's colour. */
@@ -196,7 +197,12 @@ private fun MessageMarker(
         ) {
             PaymentPart.entries.forEach { part ->
                 val marked = marks.firstOrNull { it.part == part }?.let { sample.substring(it.start, it.end) }
-                MarkChip(if (marked == null) part.label else "${part.label}: $marked", partColor(part), part == selected) { onSelect(part) }
+                val label = stringResource(part.label)
+                MarkChip(
+                    if (marked == null) label else stringResource(Res.string.payment_part_marked, label, marked),
+                    partColor(part),
+                    part == selected,
+                ) { onSelect(part) }
             }
         }
         FlowRow(

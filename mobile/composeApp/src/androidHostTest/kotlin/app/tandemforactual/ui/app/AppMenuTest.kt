@@ -12,6 +12,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
@@ -39,7 +40,7 @@ class AppMenuTest {
         hint: String? = null,
         alert: Boolean = false,
         external: Boolean = false,
-    ) = AppMenuItem(Lucide.Pin, label, hint, alert, external) { opened += label }
+    ) = AppMenuItem(Lucide.Pin, label.asUiText(), hint?.asUiText(), alert, external) { opened += label }
 
     private var items =
         listOf(

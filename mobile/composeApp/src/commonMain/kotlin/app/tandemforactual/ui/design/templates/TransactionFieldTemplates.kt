@@ -44,10 +44,15 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.templates_choose_type
+import app.tandemforactual.ui.generated.resources.templates_delete_transaction
+import app.tandemforactual.ui.generated.resources.templates_enter_amount
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Trash2
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun FieldLabel(label: String) {
@@ -152,7 +157,11 @@ internal fun AmountFieldShell(
             .border(1.5.dp, outline, shape)
             .then(
                 if (onClick != null) {
-                    Modifier.clickable(role = Role.Button, onClickLabel = "Enter amount", onClick = onClick)
+                    Modifier.clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(Res.string.templates_enter_amount),
+                        onClick = onClick,
+                    )
                 } else {
                     Modifier
                 },
@@ -175,7 +184,7 @@ internal fun TransactionTypeChip(
                 .clip(CircleShape)
                 .background(typeTint.copy(alpha = 0.12f))
                 .border(1.dp, typeTint.copy(alpha = 0.35f), CircleShape)
-                .clickable(role = Role.Button, onClickLabel = "Choose transaction type", onClick = onClick)
+                .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.templates_choose_type), onClick = onClick)
                 .padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
@@ -207,6 +216,7 @@ internal fun FloatingTransactionDeleteAction(
     modifier: Modifier = Modifier,
 ) {
     val palette = tandemPalette
+    val label = stringResource(Res.string.templates_delete_transaction)
     Box(
         modifier =
             modifier
@@ -214,8 +224,8 @@ internal fun FloatingTransactionDeleteAction(
                 .clip(CircleShape)
                 .background(palette.negative.copy(alpha = if (enabled) 0.15f else 0.08f))
                 .border(1.dp, palette.negative.copy(alpha = if (enabled) 0.75f else 0.32f), CircleShape)
-                .semantics(mergeDescendants = true) { contentDescription = "Delete transaction" }
-                .clickable(enabled = enabled, role = Role.Button, onClickLabel = "Delete transaction", onClick = onClick),
+                .semantics(mergeDescendants = true) { contentDescription = label }
+                .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Icon(

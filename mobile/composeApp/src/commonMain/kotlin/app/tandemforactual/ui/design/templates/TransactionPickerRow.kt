@@ -32,8 +32,11 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.templates_picker_description
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun TransactionPickerRow(
@@ -44,13 +47,14 @@ internal fun TransactionPickerRow(
 ) {
     val palette = tandemPalette
     val label = value.ifBlank { placeholder }
+    val description = stringResource(Res.string.templates_picker_description, placeholder, label)
     Row(
         modifier =
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 62.dp)
                 .clickable(role = Role.Button, onClickLabel = placeholder, onClick = onClick)
-                .semantics { contentDescription = "$placeholder: $label" }
+                .semantics { contentDescription = description }
                 .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),

@@ -16,6 +16,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.actual.ActualBankSync
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -35,22 +39,70 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bank_loading
+import app.tandemforactual.ui.generated.resources.bank_sync_accounts
+import app.tandemforactual.ui.generated.resources.bank_sync_custom
+import app.tandemforactual.ui.generated.resources.bank_sync_detail
+import app.tandemforactual.ui.generated.resources.bank_sync_every
+import app.tandemforactual.ui.generated.resources.bank_sync_every_12_hours
+import app.tandemforactual.ui.generated.resources.bank_sync_every_day
+import app.tandemforactual.ui.generated.resources.bank_sync_every_days
+import app.tandemforactual.ui.generated.resources.bank_sync_every_hours
+import app.tandemforactual.ui.generated.resources.bank_sync_every_minutes
+import app.tandemforactual.ui.generated.resources.bank_sync_every_week
+import app.tandemforactual.ui.generated.resources.bank_sync_every_weeks
+import app.tandemforactual.ui.generated.resources.bank_sync_load_failed
+import app.tandemforactual.ui.generated.resources.bank_sync_minimum
+import app.tandemforactual.ui.generated.resources.bank_sync_never
+import app.tandemforactual.ui.generated.resources.bank_sync_refresh_failed
+import app.tandemforactual.ui.generated.resources.bank_sync_save
+import app.tandemforactual.ui.generated.resources.bank_sync_save_interval
+import app.tandemforactual.ui.generated.resources.bank_sync_title
+import app.tandemforactual.ui.generated.resources.bank_sync_unavailable
+import app.tandemforactual.ui.generated.resources.bank_sync_unit_days
+import app.tandemforactual.ui.generated.resources.bank_sync_unit_hours
+import app.tandemforactual.ui.generated.resources.bank_sync_unit_minutes
+import app.tandemforactual.ui.generated.resources.bank_sync_unit_weeks
+import app.tandemforactual.ui.generated.resources.bank_try_again
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.PluralStringResource
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Actual's presets for Automatic syncing, in minutes; 0 is Never. */
-internal val SYNC_INTERVAL_PRESETS = listOf(0 to "Never", 720 to "Every 12 hours", 1_440 to "Every day", 10_080 to "Every week")
+internal val SYNC_INTERVAL_PRESETS =
+    listOf(
+        0 to Res.string.bank_sync_never,
+        720 to Res.string.bank_sync_every_12_hours,
+        1_440 to Res.string.bank_sync_every_day,
+        10_080 to Res.string.bank_sync_every_week,
+    )
+
+/** A unit a custom interval can use: its length in minutes, how an interval of it reads, and its name. */
+internal data class SyncIntervalUnit(
+    val minutes: Int,
+    val every: PluralStringResource,
+    val name: StringResource,
+)
 
 /** Units a custom interval can use, largest first, as Actual offers them. */
-internal val SYNC_INTERVAL_UNITS = listOf(10_080 to "week", 1_440 to "day", 60 to "hour", 1 to "minute")
+internal val SYNC_INTERVAL_UNITS =
+    listOf(
+        SyncIntervalUnit(10_080, Res.plurals.bank_sync_every_weeks, Res.string.bank_sync_unit_weeks),
+        SyncIntervalUnit(1_440, Res.plurals.bank_sync_every_days, Res.string.bank_sync_unit_days),
+        SyncIntervalUnit(60, Res.plurals.bank_sync_every_hours, Res.string.bank_sync_unit_hours),
+        SyncIntervalUnit(1, Res.plurals.bank_sync_every_minutes, Res.string.bank_sync_unit_minutes),
+    )
 
 /** How Actual names an interval: a preset's name, else "Every 90 minutes" in the largest unit that divides evenly. */
-internal fun syncIntervalLabel(minutes: Int): String {
-    SYNC_INTERVAL_PRESETS.firstOrNull { it.first == minutes }?.let { return it.second }
-    val (size, unit) = SYNC_INTERVAL_UNITS.first { minutes % it.first == 0 }
-    val count = minutes / size
-    return if (count == 1) "Every $unit" else "Every $count ${unit}s"
+internal fun syncIntervalLabel(minutes: Int): UiText {
+    SYNC_INTERVAL_PRESETS.firstOrNull { it.first == minutes }?.let { return uiText(it.second) }
+    val unit = SYNC_INTERVAL_UNITS.first { minutes % it.minutes == 0 }
+    val count = minutes / unit.minutes
+    return pluralUiText(unit.every, count, count)
 }
 
 /** Whether [minutes] is an interval none of the presets offer, so the dialog opens on the custom choice. */
@@ -77,30 +129,29 @@ internal fun BankSyncScheduleCard(
     onChoose: (Int) -> Unit,
 ) {
     var choosing by remember { mutableStateOf(false) }
+    val placeholder = if (loadState == BankDataLoadState.LOADING) Res.string.bank_loading else Res.string.bank_sync_unavailable
     SectionCard(
-        "Automatic syncing",
-        "Downloads new transactions while Tandem is open, once any account hasn’t synced in this long, " +
-            "including syncs from other devices. Shared with Actual.",
+        stringResource(Res.string.bank_sync_title),
+        stringResource(Res.string.bank_sync_detail),
     ) {
         ListRow(
-            "Sync accounts",
+            stringResource(Res.string.bank_sync_accounts),
             null,
-            minutes?.let(::syncIntervalLabel)
-                ?: if (loadState == BankDataLoadState.LOADING) "Loading…" else "Unavailable",
+            minutes?.let { syncIntervalLabel(it).resolve() } ?: stringResource(placeholder),
             leading = RowLeading.Icon(Lucide.Clock),
             onClick = if (enabled && minutes != null) ({ choosing = true }) else null,
         )
         if (loadState == BankDataLoadState.FAILED) {
             InlineMessage(
                 if (minutes == null) {
-                    "Couldn’t load the sync schedule from your Actual server. Check your connection and try again."
+                    stringResource(Res.string.bank_sync_load_failed)
                 } else {
-                    "Couldn’t refresh the sync schedule. Showing the last value from your Actual server."
+                    stringResource(Res.string.bank_sync_refresh_failed)
                 },
                 InlineMessageKind.ERROR,
             )
             ListRow(
-                "Try again",
+                stringResource(Res.string.bank_try_again),
                 leading = RowLeading.Icon(Lucide.Clock),
                 options = ListRowOptions(showChevron = false),
                 onClick = onRetry,
@@ -126,14 +177,14 @@ private fun SyncIntervalDialog(
         SheetCard(
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader("Sync accounts", onClose = onDismiss, leadingIcon = Lucide.Clock)
+                TandemModalHeader(stringResource(Res.string.bank_sync_accounts), onClose = onDismiss, leadingIcon = Lucide.Clock)
             },
         ) {
             SYNC_INTERVAL_PRESETS.forEach { (minutes, label) ->
-                IntervalRow(label, selected = !custom && minutes == current) { onPick(minutes) }
+                IntervalRow(stringResource(label), selected = !custom && minutes == current) { onPick(minutes) }
             }
             DividerLine()
-            IntervalRow("Custom interval", selected = custom) { custom = true }
+            IntervalRow(stringResource(Res.string.bank_sync_custom), selected = custom) { custom = true }
             AnimatedReveal(custom) { CustomInterval(current, onPick) }
         }
     }
@@ -156,28 +207,29 @@ private fun CustomInterval(
     current: Int,
     onPick: (Int) -> Unit,
 ) {
-    val start = if (current > 0) SYNC_INTERVAL_UNITS.first { current % it.first == 0 } else SYNC_INTERVAL_UNITS.first { it.first == 60 }
-    var unit by remember(current) { mutableStateOf(start.first) }
-    var count by remember(current) { mutableStateOf(if (current > 0) (current / start.first).toString() else "2") }
+    val start = if (current > 0) SYNC_INTERVAL_UNITS.first { current % it.minutes == 0 } else SYNC_INTERVAL_UNITS.first { it.minutes == 60 }
+    var unit by remember(current) { mutableStateOf(start.minutes) }
+    var count by remember(current) { mutableStateOf(if (current > 0) (current / start.minutes).toString() else "2") }
     val minutes = customSyncInterval(count, unit)
     val raised = count.trim().toIntOrNull()?.let { it * unit < ActualBankSync.MIN_SYNC_INTERVAL_MINUTES } == true
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
         TextFieldCard(
-            "Every",
+            stringResource(Res.string.bank_sync_every),
             count,
             { count = it.filter(Char::isDigit).take(4) },
             TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
         )
-        FilterPills(SYNC_INTERVAL_UNITS.reversed().map { (size, name) -> size to "${name}s" }, unit, { unit = it })
+        FilterPills(SYNC_INTERVAL_UNITS.reversed().map { it.minutes to stringResource(it.name) }, unit, { unit = it })
         if (raised) {
             Text(
-                "Actual syncs at most every ${ActualBankSync.MIN_SYNC_INTERVAL_MINUTES} minutes.",
+                stringResource(Res.string.bank_sync_minimum, ActualBankSync.MIN_SYNC_INTERVAL_MINUTES),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.label,
             )
         }
         TandemActionButton(
-            minutes?.let { "Save · ${syncIntervalLabel(it)}" } ?: "Save",
+            minutes?.let { stringResource(Res.string.bank_sync_save_interval, syncIntervalLabel(it).resolve()) }
+                ?: stringResource(Res.string.bank_sync_save),
             TandemActionButtonTone.PRIMARY,
             Modifier.fillMaxWidth(),
             enabled = minutes != null,

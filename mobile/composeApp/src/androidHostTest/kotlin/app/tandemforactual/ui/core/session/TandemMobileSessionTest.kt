@@ -96,6 +96,7 @@ import app.tandemforactual.ui.feature.sync.canOfferUncertainWriteRecoveryActions
 import app.tandemforactual.ui.feature.sync.isBudgetMutationReviewable
 import app.tandemforactual.ui.feature.sync.isUncertainWriteOperationNotFound
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.route_change_history
 import app.tandemforactual.ui.generated.resources.session_amount_largest
 import app.tandemforactual.ui.generated.resources.session_api_actual_only
 import app.tandemforactual.ui.generated.resources.session_api_actual_operation_failed
@@ -917,7 +918,7 @@ class TandemMobileSessionTest {
                 val failed = assertNotNull(session.transactions.undoNotice)
                 assertEquals(uiText(Res.string.session_undo_already_synced), failed.message)
                 assertEquals(AppRoute.CHANGE_HISTORY, failed.openRoute)
-                assertEquals("Change history".asUiText(), undoNoticeActionLabel(failed))
+                assertEquals(uiText(Res.string.route_change_history), undoNoticeActionLabel(failed))
                 assertEquals(uiText(Res.string.session_undo), undoNoticeActionLabel(second))
                 assertEquals(
                     uiText(Res.string.session_undo),

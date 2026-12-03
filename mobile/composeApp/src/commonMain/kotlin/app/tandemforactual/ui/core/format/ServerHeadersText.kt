@@ -1,7 +1,22 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.headers_duplicate
+import app.tandemforactual.ui.generated.resources.headers_invalid_characters
+import app.tandemforactual.ui.generated.resources.headers_invalid_line
+import app.tandemforactual.ui.generated.resources.headers_missing_value
+import app.tandemforactual.ui.generated.resources.headers_reserved
+
 private val HEADER_NAME = Regex("""[A-Za-z0-9!#$%&'*+.^_`|~-]+""")
 private val RESERVED_HEADERS = setOf("host", "content-length", "transfer-encoding", "x-actual-token")
+
+/** Why header text can't be read, in words the person can act on. */
+internal class ServerHeadersProblem(
+    val problem: UiText,
+) : IllegalArgumentException()
+
+/** The reason [parseServerHeaders] gave for rejecting the text, or null when it was read. */
+internal fun Result<Map<String, String>>.headersProblem(): UiText? = (exceptionOrNull() as? ServerHeadersProblem)?.problem
 
 /** Headers written one per line as `Name: value`, or the first line that can't be read. Blank lines are skipped. */
 internal fun parseServerHeaders(text: String): Result<Map<String, String>> {
@@ -11,21 +26,21 @@ internal fun parseServerHeaders(text: String): Result<Map<String, String>> {
     for (line in lines) {
         val name = line.substringBefore(':', "").trim { it == ' ' }
         if (!HEADER_NAME.matches(name)) {
-            return Result.failure(IllegalArgumentException("Write each header as Name: value. “$line” isn’t."))
+            return Result.failure(ServerHeadersProblem(uiText(Res.string.headers_invalid_line, line)))
         }
         val normalizedName = name.lowercase()
         if (normalizedName in RESERVED_HEADERS) {
-            return Result.failure(IllegalArgumentException("“$name” is managed by Tandem and can’t be set here."))
+            return Result.failure(ServerHeadersProblem(uiText(Res.string.headers_reserved, name)))
         }
         if (!seenNames.add(normalizedName)) {
-            return Result.failure(IllegalArgumentException("Header “$name” appears more than once."))
+            return Result.failure(ServerHeadersProblem(uiText(Res.string.headers_duplicate, name)))
         }
         val value = line.substringAfter(':').trim { it == ' ' }
         if (value.isEmpty()) {
-            return Result.failure(IllegalArgumentException("Header “$name” needs a value."))
+            return Result.failure(ServerHeadersProblem(uiText(Res.string.headers_missing_value, name)))
         }
         if (value.any { it < '\u0020' || it > '\u007E' }) {
-            return Result.failure(IllegalArgumentException("Header “$name” can’t contain control or non-ASCII characters."))
+            return Result.failure(ServerHeadersProblem(uiText(Res.string.headers_invalid_characters, name)))
         }
         headers[name] = value
     }

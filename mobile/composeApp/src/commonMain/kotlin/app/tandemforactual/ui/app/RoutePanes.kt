@@ -66,6 +66,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemPaneEnter
 import app.tandemforactual.ui.design.theme.tandemPaneExit
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import org.jetbrains.compose.resources.stringResource
 
 /** Whether a page and a supporting pane beside it both fit in the space they share. */
 internal fun usesSupportingPane(containerWidthDp: Float): Boolean =
@@ -190,7 +191,7 @@ internal fun RouteListDetailPanes(
         detail = {
             if (detailRoute != null) {
                 Column(Modifier.fillMaxSize().backProgress(back)) {
-                    PaneHeader(detailRoute.title, close)
+                    PaneHeader(stringResource(detailRoute.title), close)
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         PaneContent { detail(detailRoute, paneNavigation.closingPane(close)) }
                     }

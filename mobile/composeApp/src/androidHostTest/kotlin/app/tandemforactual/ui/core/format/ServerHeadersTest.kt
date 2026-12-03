@@ -1,5 +1,11 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.headers_duplicate
+import app.tandemforactual.ui.generated.resources.headers_invalid_characters
+import app.tandemforactual.ui.generated.resources.headers_invalid_line
+import app.tandemforactual.ui.generated.resources.headers_missing_value
+import app.tandemforactual.ui.generated.resources.headers_reserved
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -14,8 +20,15 @@ class ServerHeadersTest {
 
     @Test
     fun aLineWithoutAValidNameIsRejected() {
-        val problem = parseServerHeaders("Good: 1\nno colon here").exceptionOrNull()?.message.orEmpty()
-        assertTrue("no colon here" in problem, problem)
+        assertEquals(
+            uiText(Res.string.headers_invalid_line, "no colon here"),
+            parseServerHeaders("Good: 1\nno colon here").headersProblem(),
+        )
+        assertEquals(uiText(Res.string.headers_reserved, "Host"), parseServerHeaders("Host: x").headersProblem())
+        assertEquals(uiText(Res.string.headers_duplicate, "x-a"), parseServerHeaders("X-A: 1\nx-a: 2").headersProblem())
+        assertEquals(uiText(Res.string.headers_missing_value, "X-A"), parseServerHeaders("X-A:").headersProblem())
+        assertEquals(uiText(Res.string.headers_invalid_characters, "X-A"), parseServerHeaders("X-A: café").headersProblem())
+        assertEquals(null, parseServerHeaders("X-A: 1").headersProblem())
         assertTrue(parseServerHeaders("Bad Name: x").isFailure)
     }
 

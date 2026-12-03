@@ -6,11 +6,21 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.planning.DebtPayoffScreen
 import app.tandemforactual.ui.feature.planning.ExtraMoneyScreen
 import app.tandemforactual.ui.feature.planning.GoalTimelineScreen
 import app.tandemforactual.ui.feature.planning.WhatIfScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_debt_payoff
+import app.tandemforactual.ui.generated.resources.menu_debt_payoff_hint
+import app.tandemforactual.ui.generated.resources.menu_extra_money
+import app.tandemforactual.ui.generated.resources.menu_extra_money_hint
+import app.tandemforactual.ui.generated.resources.menu_goal_timeline
+import app.tandemforactual.ui.generated.resources.menu_goal_timeline_hint
+import app.tandemforactual.ui.generated.resources.menu_what_if
+import app.tandemforactual.ui.generated.resources.menu_what_if_hint
 import com.composables.icons.lucide.Flag
 import com.composables.icons.lucide.FlaskConical
 import com.composables.icons.lucide.Lucide
@@ -51,22 +61,36 @@ internal val planningMenu: List<MenuEntry> =
     listOf(
         MenuEntry(160) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.FlaskConical, "What if", "Try income and spending changes") { open(AppRoute.WHAT_IF) }
+                AppMenuItem(
+                    Lucide.FlaskConical,
+                    uiText(Res.string.menu_what_if),
+                    uiText(Res.string.menu_what_if_hint),
+                ) { open(AppRoute.WHAT_IF) }
             }
         },
         MenuEntry(165) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.Scale, "Extra money", "Compare match, debt, savings and goals") { open(AppRoute.EXTRA_MONEY) }
+                AppMenuItem(
+                    Lucide.Scale,
+                    uiText(Res.string.menu_extra_money),
+                    uiText(Res.string.menu_extra_money_hint),
+                ) { open(AppRoute.EXTRA_MONEY) }
             }
         },
         MenuEntry(210) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.Flag, "Goal timeline", "When each goal is reached") { open(AppRoute.GOAL_TIMELINE) }
+                AppMenuItem(
+                    Lucide.Flag,
+                    uiText(Res.string.menu_goal_timeline),
+                    uiText(Res.string.menu_goal_timeline_hint),
+                ) { open(AppRoute.GOAL_TIMELINE) }
             }
         },
         MenuEntry(220) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.TrendingDown, "Debt payoff", "Snowball or avalanche") { open(AppRoute.DEBT_PAYOFF) }
+                AppMenuItem(Lucide.TrendingDown, uiText(Res.string.menu_debt_payoff), uiText(Res.string.menu_debt_payoff_hint)) {
+                    open(AppRoute.DEBT_PAYOFF)
+                }
             }
         },
     )

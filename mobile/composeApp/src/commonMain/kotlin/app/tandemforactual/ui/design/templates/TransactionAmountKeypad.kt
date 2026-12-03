@@ -37,6 +37,14 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.templates_calculate
+import app.tandemforactual.ui.generated.resources.templates_clear_amount
+import app.tandemforactual.ui.generated.resources.templates_decimal_separator
+import app.tandemforactual.ui.generated.resources.templates_delete_digit
+import app.tandemforactual.ui.generated.resources.templates_done
+import app.tandemforactual.ui.generated.resources.templates_finish_amount
+import org.jetbrains.compose.resources.stringResource
 
 internal const val AMOUNT_KEYPAD_TAG = "amount-keypad"
 
@@ -115,7 +123,7 @@ private fun AmountKeypadDigits(
                 AmountPadKey(
                     decimalSeparator.toString(),
                     Modifier.weight(1f),
-                    accessibilityLabel = "Decimal separator",
+                    accessibilityLabel = stringResource(Res.string.templates_decimal_separator),
                     onClick = onDecimal,
                 )
             } else {
@@ -125,9 +133,9 @@ private fun AmountKeypadDigits(
             AmountPadKey(
                 "⌫",
                 Modifier.weight(1f),
-                accessibilityLabel = "Delete last digit",
+                accessibilityLabel = stringResource(Res.string.templates_delete_digit),
                 onLongClick = actions.onClear,
-                onLongClickLabel = "Clear amount",
+                onLongClickLabel = stringResource(Res.string.templates_clear_amount),
                 onClick = actions.onDelete,
             )
         }
@@ -147,8 +155,20 @@ private fun AmountKeypadOperators(
                 }
             }
         }
-        AmountPadKey("=", Modifier.weight(1f), AmountPadKeyStyle.EQUALS, "Calculate", onClick = actions.onEquals)
-        AmountPadKey("Done", Modifier.weight(1f), AmountPadKeyStyle.DONE, "Finish entering amount", onClick = actions.onDone)
+        AmountPadKey(
+            "=",
+            Modifier.weight(1f),
+            AmountPadKeyStyle.EQUALS,
+            stringResource(Res.string.templates_calculate),
+            onClick = actions.onEquals,
+        )
+        AmountPadKey(
+            stringResource(Res.string.templates_done),
+            Modifier.weight(1f),
+            AmountPadKeyStyle.DONE,
+            stringResource(Res.string.templates_finish_amount),
+            onClick = actions.onDone,
+        )
     }
 }
 

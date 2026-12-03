@@ -11,12 +11,19 @@ import app.tandemforactual.ui.app.PaneContent
 import app.tandemforactual.ui.app.RouteListDetailPanes
 import app.tandemforactual.ui.app.ScreenContext
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.activity.ActivitySearchScreen
 import app.tandemforactual.ui.feature.rules.BudgetRulesScreen
 import app.tandemforactual.ui.feature.rules.ManagePayeesScreen
 import app.tandemforactual.ui.feature.rules.RuleEditorPane
 import app.tandemforactual.ui.feature.rules.RuleEditorSheet
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_payees
+import app.tandemforactual.ui.generated.resources.menu_payees_hint
+import app.tandemforactual.ui.generated.resources.menu_rules
+import app.tandemforactual.ui.generated.resources.menu_rules_hint
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.Wand
@@ -93,8 +100,8 @@ internal val rulesMenu: List<MenuEntry> =
             with(ctx) {
                 AppMenuItem(
                     Lucide.Wand,
-                    "Rules",
-                    ruleCount.takeIf { it > 0 }?.let { "${formatInteger(it)} rules" },
+                    uiText(Res.string.menu_rules),
+                    ruleCount.takeIf { it > 0 }?.let { pluralUiText(Res.plurals.menu_rules_hint, it, formatInteger(it)) },
                 ) { open(AppRoute.BUDGET_RULES) }
             }
         },
@@ -102,8 +109,8 @@ internal val rulesMenu: List<MenuEntry> =
             with(ctx) {
                 AppMenuItem(
                     Lucide.Store,
-                    "Payees",
-                    payeeCount.takeIf { it > 0 }?.let { "${formatInteger(it)} payees" },
+                    uiText(Res.string.menu_payees),
+                    payeeCount.takeIf { it > 0 }?.let { pluralUiText(Res.plurals.menu_payees_hint, it, formatInteger(it)) },
                 ) { open(AppRoute.MANAGE_PAYEES) }
             }
         },

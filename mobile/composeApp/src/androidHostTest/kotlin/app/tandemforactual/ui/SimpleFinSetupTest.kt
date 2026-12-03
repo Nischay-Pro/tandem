@@ -16,6 +16,8 @@ import app.tandemforactual.api.client.BankCredentialSource
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.regions.eu.bank.gocardless.GoCardless
 import app.tandemforactual.data.regions.us.bank.simplefin.SimpleFin
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -25,6 +27,16 @@ import app.tandemforactual.ui.feature.banking.SimpleFinSetupSheet
 import app.tandemforactual.ui.feature.banking.credentialFailure
 import app.tandemforactual.ui.feature.banking.providerDetail
 import app.tandemforactual.ui.feature.banking.providerFailure
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bank_credentials_not_admin
+import app.tandemforactual.ui.generated.resources.bank_credentials_not_owner
+import app.tandemforactual.ui.generated.resources.bank_provider_browser_detail
+import app.tandemforactual.ui.generated.resources.bank_provider_budget_accounts
+import app.tandemforactual.ui.generated.resources.bank_provider_budget_credentials_broken
+import app.tandemforactual.ui.generated.resources.bank_provider_not_set_up_budget
+import app.tandemforactual.ui.generated.resources.bank_provider_server_accounts
+import app.tandemforactual.ui.generated.resources.bank_provider_unreachable
+import app.tandemforactual.ui.generated.resources.bank_simplefin_token_rejected
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -96,7 +108,7 @@ class SimpleFinSetupTest {
         val saved = mutableListOf<Pair<String, BankCredentialSource>>()
         val removed = mutableListOf<Unit>()
         val failure = "Couldn’t reach your Actual server. Try again."
-        show(SimpleFinSetup(current = BankCredentialSource.BUDGET, error = failure), saved, removed)
+        show(SimpleFinSetup(current = BankCredentialSource.BUDGET, error = failure.asUiText()), saved, removed)
         composeTestRule.onNodeWithText("All budgets on this server").assertDoesNotExist()
         composeTestRule.onNodeWithText("Saved for this budget only. Only a server admin can set a token for every budget.").assertExists()
         composeTestRule.onNodeWithText(failure).assertExists()
@@ -110,34 +122,31 @@ class SimpleFinSetupTest {
     @Test
     fun cardsSayWhoseCredentialsTheBudgetUses() {
         assertEquals(
-            "Accounts from this budget’s own credentials",
+            uiText(Res.string.bank_provider_budget_accounts),
             providerDetail(SimpleFin, BankProviderState.Ready(emptyList(), BankCredentialSource.BUDGET), setsUpHere = true),
         )
-        assertEquals("Accounts your Actual server can see", providerDetail(SimpleFin, BankProviderState.Ready(emptyList()), true))
         assertEquals(
-            "This budget’s own SimpleFIN credentials aren’t working. Set them up again.",
+            uiText(Res.string.bank_provider_server_accounts),
+            providerDetail(SimpleFin, BankProviderState.Ready(emptyList()), true),
+        )
+        assertEquals(
+            uiText(Res.string.bank_provider_budget_credentials_broken, SimpleFin.displayName),
             providerDetail(SimpleFin, BankProviderState.NotSetUp(BankCredentialSource.BUDGET), true),
         )
         assertEquals(
-            "Not set up for this budget yet. Paste a setup token to start.",
+            uiText(Res.string.bank_provider_not_set_up_budget),
             providerDetail(SimpleFin, BankProviderState.NotSetUp(), true),
         )
-        assertTrue(providerDetail(GoCardless, BankProviderState.Idle, false).startsWith("Sign in at your bank"))
+        assertEquals(uiText(Res.string.bank_provider_browser_detail), providerDetail(GoCardless, BankProviderState.Idle, false))
         assertEquals(
-            "SimpleFIN didn’t accept the token. Get a new setup token and set it up again.",
+            uiText(Res.string.bank_simplefin_token_rejected),
             providerFailure(SimpleFin, TandemApiException("bank_sync_failed")),
         )
         assertEquals(
-            "Couldn’t reach ${GoCardless.displayName} through your Actual server.",
+            uiText(Res.string.bank_provider_unreachable, GoCardless.displayName),
             providerFailure(GoCardless, TandemApiException("bank_sync_failed")),
         )
-        assertEquals(
-            "Only an Actual server admin can set a token for every budget.",
-            credentialFailure(TandemApiException("not_admin")),
-        )
-        assertEquals(
-            "Only this budget’s owner or a server admin can change its bank credentials.",
-            credentialFailure(TandemApiException("file_access_denied")),
-        )
+        assertEquals(uiText(Res.string.bank_credentials_not_admin), credentialFailure(TandemApiException("not_admin")))
+        assertEquals(uiText(Res.string.bank_credentials_not_owner), credentialFailure(TandemApiException("file_access_denied")))
     }
 }

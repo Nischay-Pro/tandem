@@ -51,6 +51,27 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.header_account
+import app.tandemforactual.ui.generated.resources.header_actual_budgets
+import app.tandemforactual.ui.generated.resources.header_add_period
+import app.tandemforactual.ui.generated.resources.header_add_shared_bill
+import app.tandemforactual.ui.generated.resources.header_add_transaction
+import app.tandemforactual.ui.generated.resources.header_category
+import app.tandemforactual.ui.generated.resources.header_category_group
+import app.tandemforactual.ui.generated.resources.header_choose_a_budget
+import app.tandemforactual.ui.generated.resources.header_choose_budget
+import app.tandemforactual.ui.generated.resources.header_close_account_search
+import app.tandemforactual.ui.generated.resources.header_connect_to_actual
+import app.tandemforactual.ui.generated.resources.header_menu
+import app.tandemforactual.ui.generated.resources.header_new_report
+import app.tandemforactual.ui.generated.resources.header_offline_copy
+import app.tandemforactual.ui.generated.resources.header_refresh_budgets
+import app.tandemforactual.ui.generated.resources.header_search_accounts
+import app.tandemforactual.ui.generated.resources.header_sync_settings
+import app.tandemforactual.ui.generated.resources.route_account_options
+import app.tandemforactual.ui.generated.resources.route_manage_payees
+import app.tandemforactual.ui.generated.resources.route_residence_period
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.EllipsisVertical
 import com.composables.icons.lucide.Lucide
@@ -60,6 +81,7 @@ import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AppHeader(
@@ -192,7 +214,7 @@ private fun HeaderTitle(
                 indication = LocalIndication.current,
                 enabled = choosesBudget,
                 role = Role.Button,
-                onClickLabel = "Choose budget",
+                onClickLabel = stringResource(Res.string.header_choose_budget),
                 onClick = onBudget,
             ).padding(end = if (choosesBudget) TandemSpacing.extraSmall else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -226,11 +248,12 @@ internal fun HeaderMenuButton(
     onOpenMenu: (() -> Unit)?,
 ) {
     if (onOpenMenu != null && route.isTab()) {
-        TandemIconButton(Lucide.Menu, "Menu", containerColor = tandemPalette.surface, onClick = onOpenMenu)
+        TandemIconButton(Lucide.Menu, stringResource(Res.string.header_menu), containerColor = tandemPalette.surface, onClick = onOpenMenu)
         Spacer(Modifier.width(TandemSpacing.medium))
     }
 }
 
+@Composable
 private fun appHeaderTitle(
     route: AppRoute,
     state: AppState,
@@ -251,59 +274,61 @@ private fun appHeaderTitle(
             ?.name
     return when (route) {
         AppRoute.NEW_TRANSACTION -> {
-            "Add transaction"
+            stringResource(Res.string.header_add_transaction)
         }
 
         AppRoute.BUDGET -> {
-            state.selectedBudget.ifBlank { "Choose a budget" }
+            state.selectedBudget.ifBlank { stringResource(Res.string.header_choose_a_budget) }
         }
 
         AppRoute.CATEGORY_GROUP -> {
-            headerGroupName ?: "Category group"
+            headerGroupName ?: stringResource(Res.string.header_category_group)
         }
 
         AppRoute.CATEGORY_DETAIL -> {
-            headerCategoryName ?: "Category"
+            headerCategoryName ?: stringResource(Res.string.header_category)
         }
 
         AppRoute.ACCOUNT_DETAIL -> {
-            liveAccounts.firstOrNull { it.id == state.selectedAccountId }?.name ?: "Account"
+            liveAccounts.firstOrNull { it.id == state.selectedAccountId }?.name ?: stringResource(Res.string.header_account)
         }
 
         AppRoute.TRANSACTION_DETAIL -> {
-            state.transactionPayee.ifBlank { route.title }
+            state.transactionPayee.ifBlank { stringResource(route.title) }
         }
 
         AppRoute.ACTIVITY,
         AppRoute.ACTIVITY_SEARCH,
         -> {
-            activitySelectionTotalMinor?.let(state::formatCurrency) ?: route.title
+            activitySelectionTotalMinor?.let(state::formatCurrency) ?: stringResource(route.title)
         }
 
         AppRoute.CONFLICT_REVIEW -> {
-            route.title
+            stringResource(route.title)
         }
 
         AppRoute.REPORT_DETAIL -> {
             ReportKind.entries
                 .firstOrNull { it.name == state.selectedReportKindName }
-                ?.title ?: route.title
+                ?.title ?: stringResource(route.title)
         }
 
         AppRoute.CUSTOM_REPORT -> {
-            state.selectedCustomReportName.ifBlank { "New report" }
+            state.selectedCustomReportName.ifBlank { stringResource(Res.string.header_new_report) }
         }
 
         AppRoute.RESIDENCE_PERIOD -> {
-            if (state.selectedJurisdictionPeriodId.isBlank()) "Add a period" else "Edit period"
+            stringResource(
+                if (state.selectedJurisdictionPeriodId.isBlank()) Res.string.header_add_period else Res.string.route_residence_period,
+            )
         }
 
         AppRoute.SHARED_BILL_EDIT -> {
-            if (state.selectedSharedBillId.isBlank()) "Add shared bill" else route.title
+            stringResource(if (state.selectedSharedBillId.isBlank()) Res.string.header_add_shared_bill else route.title)
         }
 
         else -> {
-            route.title
+            stringResource(route.title)
         }
     }
 }
@@ -329,7 +354,7 @@ private fun AppHeaderActions(
             if (state.selectedBudgetId.isNotBlank() && state.transactionType != "Transfer") {
                 TandemIconButton(
                     Lucide.Tags,
-                    "Manage payees",
+                    stringResource(Res.string.route_manage_payees),
                     onClick = { onOpenRoute(AppRoute.MANAGE_PAYEES) },
                 )
             }
@@ -341,25 +366,32 @@ private fun AppHeaderActions(
 
         AppRoute.SWITCH_BUDGET -> {
             if (onRefreshBudgets != null) {
-                TandemIconButton(Lucide.RefreshCw, "Refresh budgets", loading = refreshingBudgets, onClick = onRefreshBudgets)
+                TandemIconButton(
+                    Lucide.RefreshCw,
+                    stringResource(Res.string.header_refresh_budgets),
+                    loading = refreshingBudgets,
+                    onClick = onRefreshBudgets,
+                )
             }
         }
 
         AppRoute.SYNC_CENTER -> {
             TandemIconButton(
                 Lucide.Settings,
-                "Sync settings",
+                stringResource(Res.string.header_sync_settings),
                 onClick = { onOpenRoute(AppRoute.SYNC_PREFERENCES) },
             )
         }
 
         AppRoute.BUDGET_CHOOSER -> {
             Text(
-                when {
-                    actualConnected -> "Actual budgets"
-                    state.selectedBudgetId.isNotBlank() -> "Offline copy"
-                    else -> "Connect to Actual"
-                },
+                stringResource(
+                    when {
+                        actualConnected -> Res.string.header_actual_budgets
+                        state.selectedBudgetId.isNotBlank() -> Res.string.header_offline_copy
+                        else -> Res.string.header_connect_to_actual
+                    },
+                ),
                 color = palette.muted,
                 fontSize = TandemTypography.micro,
                 fontWeight = FontWeight.Bold,
@@ -388,13 +420,13 @@ private fun AccountsHeaderActions(
     var headerMenuExpanded by rememberSaveable(route) { mutableStateOf(false) }
     TandemIconButton(
         if (state.accountsSearchExpanded) Lucide.X else Lucide.Search,
-        if (state.accountsSearchExpanded) "Close account search" else "Search accounts",
+        stringResource(if (state.accountsSearchExpanded) Res.string.header_close_account_search else Res.string.header_search_accounts),
         onClick = { state.accountsSearchExpanded = !state.accountsSearchExpanded },
     )
     Box {
         TandemIconButton(
             Lucide.EllipsisVertical,
-            "Account options",
+            stringResource(Res.string.route_account_options),
             onClick = { headerMenuExpanded = true },
         )
         AccountHeaderMenu(

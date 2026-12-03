@@ -7,8 +7,12 @@ import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.schedules.UpcomingSchedulesScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_schedules
+import app.tandemforactual.ui.generated.resources.menu_schedules_hint
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Lucide
 
@@ -36,8 +40,8 @@ internal val schedulesMenu: List<MenuEntry> =
             with(ctx) {
                 AppMenuItem(
                     Lucide.CalendarClock,
-                    "Schedules",
-                    scheduleCount.takeIf { it > 0 }?.let { "${formatInteger(it)} upcoming" },
+                    uiText(Res.string.menu_schedules),
+                    scheduleCount.takeIf { it > 0 }?.let { uiText(Res.string.menu_schedules_hint, formatInteger(it)) },
                 ) { open(AppRoute.SCHEDULES) }
             }
         },

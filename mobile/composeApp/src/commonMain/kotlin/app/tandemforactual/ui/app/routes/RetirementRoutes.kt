@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.retirement.MatchEditorScreen
 import app.tandemforactual.ui.feature.retirement.PlanLimitsScreen
@@ -13,6 +14,9 @@ import app.tandemforactual.ui.feature.retirement.PublicPensionsScreen
 import app.tandemforactual.ui.feature.retirement.RetirementScreen
 import app.tandemforactual.ui.feature.retirement.RetirementSetupScreen
 import app.tandemforactual.ui.feature.retirement.RrspRoomScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_retirement_savings
+import app.tandemforactual.ui.generated.resources.menu_retirement_savings_hint
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
 
@@ -62,7 +66,9 @@ internal val retirementMenu: List<MenuEntry> =
     listOf(
         MenuEntry(200) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.PiggyBank, "Retirement & savings", "401(k), IRA, HSA and more") { open(AppRoute.RETIREMENT) }
+                AppMenuItem(Lucide.PiggyBank, uiText(Res.string.menu_retirement_savings), uiText(Res.string.menu_retirement_savings_hint)) {
+                    open(AppRoute.RETIREMENT)
+                }
             }
         },
     )

@@ -6,8 +6,12 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.currency.ExchangeRatesScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_currencies
+import app.tandemforactual.ui.generated.resources.menu_currencies_hint
 import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
 
@@ -27,7 +31,11 @@ internal val currencyMenu: List<MenuEntry> =
     listOf(
         MenuEntry(260) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.Coins, "Currencies", "Accounts in other currencies") { open(AppRoute.EXCHANGE_RATES) }
+                AppMenuItem(
+                    Lucide.Coins,
+                    uiText(Res.string.menu_currencies),
+                    uiText(Res.string.menu_currencies_hint),
+                ) { open(AppRoute.EXCHANGE_RATES) }
             }
         },
     )
