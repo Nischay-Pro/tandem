@@ -230,6 +230,8 @@ private suspend fun TandemMobileSession.reportLocalPurgeFailure(
 private suspend fun TandemMobileSession.clearSignedOutState() {
     openIdLoginProofState.clear()
     apiClient.forgetSession()
+    apiClient.customHeaders = emptyMap()
+    connectedServerHeaders = emptyMap()
     authenticatedDevice = null
     budgets = emptyList()
     cachedBudgets = emptyList()
@@ -268,7 +270,7 @@ private suspend fun TandemMobileSession.clearSignedOutState() {
     syncedTransactionCount = 0
     conflicts.reset()
     transactionWriteMessage = null
-    syncComplete = false
+    syncCompleteBudgetId = null
     lastSyncSummary = null
     syncPresentation = SyncPresentationState()
 }

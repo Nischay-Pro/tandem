@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.readSharedTransactionText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
+import app.tandemforactual.ui.core.session.restoreConnectedServerHeaders
 import app.tandemforactual.ui.core.session.scheduleOpenIdProofExpiry
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -34,6 +35,7 @@ import app.tandemforactual.ui.core.state.loadMerchantIconCatalog
 import app.tandemforactual.ui.core.state.loadMerchantIconMatcherPack
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.feature.onboarding.abandonedServerAddressFix
+import app.tandemforactual.ui.feature.onboarding.changeServerAddress
 import app.tandemforactual.ui.feature.transactions.receipt.fillFromSharedText
 import app.tandemforactual.ui.feature.transactions.receipt.fillNewTransaction
 import kotlinx.coroutines.CancellationException
@@ -100,7 +102,8 @@ internal fun NavigationEffects(ctx: ShellContext) {
     SideEffect { mobileSession.feedback.setBudgetActionRoute(ctx.routeEntry) }
     LaunchedEffect(route, mobileSession.isAuthenticated) {
         val connected = mobileSession.apiClient.currentServerUrl.takeIf { mobileSession.isAuthenticated }
-        abandonedServerAddressFix(route, state.serverUrl, connected)?.let { state.serverUrl = it }
+        abandonedServerAddressFix(route, state.serverUrl, connected)?.let { changeServerAddress(state, it) }
+        if (route != AppRoute.SERVER_ADDRESS && route != AppRoute.SIGN_IN) mobileSession.restoreConnectedServerHeaders()
     }
     LaunchedEffect(mobileSession.budgets, state.selectedBudgetId) {
         mobileSession.budgets

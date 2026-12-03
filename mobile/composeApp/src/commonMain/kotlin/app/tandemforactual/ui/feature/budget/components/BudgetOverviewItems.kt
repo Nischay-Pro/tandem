@@ -63,7 +63,7 @@ internal fun LazyListScope.budgetOverviewItems(
     item(key = "budget-overview-title") {
         Heading("Overview")
     }
-    if (mobileSession.syncComplete && !state.hasDismissedBudgetHint) {
+    if (mobileSession.syncComplete(state.selectedBudgetId) && !state.hasDismissedBudgetHint) {
         item(key = "budget-getting-started-hint") {
             GettingStartedCard { state.hasDismissedBudgetHint = true }
         }

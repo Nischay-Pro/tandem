@@ -178,6 +178,10 @@ internal class TandemMobileSession(
     var cachedSnapshotBudgetId by mutableStateOf("")
         internal set
 
+    internal var observedBudgetId = ""
+
+    internal var connectedServerHeaders: Map<String, String> = emptyMap()
+
     var isSigningIn by mutableStateOf(false)
         internal set
 
@@ -225,8 +229,10 @@ internal class TandemMobileSession(
 
     override val isSyncing: Boolean get() = syncPresentation.isSyncing
 
-    var syncComplete by mutableStateOf(false)
+    var syncCompleteBudgetId by mutableStateOf<String?>(null)
         internal set
+
+    fun syncComplete(budgetId: String): Boolean = budgetId.isNotEmpty() && syncCompleteBudgetId == budgetId
 
     override val syncError: String? get() = syncPresentation.error
 
