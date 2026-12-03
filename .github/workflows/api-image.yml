@@ -49,13 +49,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check out the tested source commit to build
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.source_sha }}
-          path: source
-          persist-credentials: false
-
       - name: Set the build date
         id: build_date
         run: echo "value=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
@@ -66,8 +59,8 @@ jobs:
       - name: Build the Linux x86_64 candidate image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: source
-          file: source/services/api/Dockerfile
+          context: ${{ github.server_url }}/${{ github.repository }}.git#${{ inputs.source_sha }}
+          file: services/api/Dockerfile
           platforms: linux/amd64
           tags: ${{ env.IMAGE }}:candidate-${{ inputs.source_sha }}
           build-args: |
@@ -115,13 +108,6 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Check out the tested source commit to build
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ inputs.source_sha }}
-          path: source
-          persist-credentials: false
-
       - name: Set up QEMU
         uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
 
@@ -153,8 +139,8 @@ jobs:
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: source
-          file: source/services/api/Dockerfile
+          context: ${{ github.server_url }}/${{ github.repository }}.git#${{ inputs.source_sha }}
+          file: services/api/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.tags.outputs.list }}
