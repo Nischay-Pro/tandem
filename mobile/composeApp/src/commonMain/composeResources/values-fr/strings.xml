@@ -31,8 +31,6 @@
     <string name="automation_encrypted_shortcuts">Indisponibles depuis Raccourcis</string>
     <string name="automation_encrypted_tasker">Fonctionnent uniquement tant que Planifier la synchronisation en arrière-plan conserve le mot de passe sur cet appareil</string>
     <string name="automation_exposed">Accès autorisés aux autres applications</string>
-    <string name="automation_intro">Autorisez des applications comme Tasker à ajouter des transactions ou consulter votre budget. Les deux options sont désactivées par défaut.</string>
-    <string name="automation_intro_assistants">Autorisez Tasker et les assistants à ajouter des transactions ou consulter votre budget. Les deux options sont désactivées par défaut.</string>
     <string name="automation_intro_shortcuts">Autorisez Raccourcis et Siri à ajouter des transactions ou consulter votre budget. Les deux options sont désactivées par défaut.</string>
     <string name="automation_needs_background_key">Budget chiffré : nécessite Planifier la synchronisation en arrière-plan</string>
     <string name="automation_no_encrypted">Indisponible pour les budgets chiffrés</string>
