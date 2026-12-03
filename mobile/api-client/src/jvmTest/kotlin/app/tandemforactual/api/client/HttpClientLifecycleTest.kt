@@ -49,6 +49,9 @@ class HttpClientLifecycleTest {
             val dav = HttpClient(MockEngine { respond("") })
             WebDavClient(dav, "https://cloud.example/dav", "a", "b").use { assertTrue(dav.isActive) }
             assertFalse(dav.isActive)
+            val rejected = HttpClient(MockEngine { respond("") })
+            assertFailsWith<WebDavException> { WebDavClient(rejected, "http://cloud.example/dav", "a", "b") }
+            assertFalse(rejected.isActive)
 
             BankIconFetcher.connect().close()
             FrankfurterRateSource.connect().close()

@@ -25,6 +25,7 @@ class WebDavException(
 /**
  * A folder on a WebDAV server, such as Nextcloud, ownCloud or a NAS, where automatic backups are copied. Only HTTPS
  * addresses are accepted, except on the local network, so the password never crosses the internet in the clear.
+ * The client owns [http] and closes it, including when the address is rejected.
  */
 @OptIn(ExperimentalEncodingApi::class)
 class WebDavClient(
@@ -37,6 +38,7 @@ class WebDavClient(
         try {
             parseServerUrl(folderUrl, allowInsecurePrivateNetwork = true).toString().trimEnd('/') + "/"
         } catch (_: TandemApiException) {
+            http.close()
             throw WebDavException(null, "Use an https:// WebDAV address, or http:// on your local network.")
         }
 
