@@ -29,6 +29,7 @@ import app.tandemforactual.ui.feature.reports.createReportWindow
 import app.tandemforactual.ui.feature.reports.incomeSpendingSummary
 import app.tandemforactual.ui.feature.reports.monthlyMoneyPoints
 import app.tandemforactual.ui.feature.reports.netWorthPoints
+import app.tandemforactual.ui.feature.reports.netWorthReportWindow
 import app.tandemforactual.ui.feature.reports.netWorthSummary
 import app.tandemforactual.ui.feature.reports.reportAxisValue
 import app.tandemforactual.ui.feature.reports.reportMonthRangeLabel
@@ -38,6 +39,7 @@ import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ReportsPresentationTest {
@@ -58,23 +60,39 @@ class ReportsPresentationTest {
     }
 
     @Test
-    fun reportRangePresetsCoverYearToDateAndLastYear() {
-        val yearToDate = createReportWindow("2024-03", ReportPeriodMode.RANGE, ReportRangePreset.YEAR_TO_DATE, "2024-03-15")
-        assertEquals("2024-01-01", yearToDate?.startDate)
-        assertEquals("2024-03-15", yearToDate?.throughDate)
-        assertEquals(listOf("2024-01", "2024-02", "2024-03"), yearToDate?.monthIds)
+    fun netWorthRangeEndsThisMonthOrCoversTheWholeHistory() {
+        val year = netWorthReportWindow(ReportRangePreset.LAST_12_MONTHS, "2026-11-11", listOf("2023-05"))!!
+        assertEquals("2025-12", year.startMonthId)
+        assertEquals("2026-11", year.endMonthId)
+        assertEquals(12, year.monthCount)
 
-        val lastYear = createReportWindow("2024-03", ReportPeriodMode.RANGE, ReportRangePreset.LAST_YEAR, "2024-03-15")!!
-        assertEquals("2023-01-01", lastYear.startDate)
-        assertEquals("2023-12-31", lastYear.throughDate)
-        assertEquals(12, lastYear.monthCount)
+        val all = netWorthReportWindow(ReportRangePreset.ALL_TIME, "2026-11-11", listOf("2023-05", "2026-01"))!!
+        assertEquals("2023-05", all.startMonthId)
+        assertTrue(all.allDates)
         val original = Locale.getDefault()
         try {
             Locale.setDefault(Locale.US)
-            assertEquals("Jan 2023 – Dec 2023", reportMonthRangeLabel(lastYear.startMonthId, lastYear.endMonthId))
+            assertEquals("Dec 2025 – Nov 2026", reportMonthRangeLabel(year.startMonthId, year.endMonthId))
         } finally {
             Locale.setDefault(original)
         }
+    }
+
+    @Test
+    fun calendarYearRangesCoverThisYearSoFarAndAllOfLastYear() {
+        val yearToDate = createReportWindow("2023-08", ReportPeriodMode.RANGE, ReportRangePreset.YEAR_TO_DATE, "2024-03-15")!!
+        assertEquals("2024-01-01", yearToDate.startDate)
+        assertEquals("2024-03-15", yearToDate.throughDate)
+        assertEquals(listOf("2024-01", "2024-02", "2024-03"), yearToDate.monthIds)
+
+        val lastYear = createReportWindow("2023-08", ReportPeriodMode.RANGE, ReportRangePreset.LAST_YEAR, "2024-03-15")!!
+        assertEquals("2023-01-01", lastYear.startDate)
+        assertEquals("2023-12-31", lastYear.throughDate)
+        assertEquals(12, lastYear.monthCount)
+
+        assertNull(createReportWindow("2024-03", ReportPeriodMode.RANGE, ReportRangePreset.YEAR_TO_DATE, "2024-03"))
+        assertNull(createReportWindow("2024-03", ReportPeriodMode.RANGE, ReportRangePreset.YEAR_TO_DATE, "abcd-ef-gh"))
+        assertNull(createReportWindow("2024-03", ReportPeriodMode.RANGE, ReportRangePreset.LAST_YEAR, ""))
     }
 
     @Test

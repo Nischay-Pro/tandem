@@ -69,14 +69,15 @@ internal fun ReportDetailScreen(
         }
         return
     }
-    val netWorthMonthIds = mobileSession.budgetMonthIds
-    val netWorthWindow = createReportHistoryWindow(netWorthMonthIds, today) ?: window
+    val netWorthWindow = rememberNetWorthWindow(state, mobileSession.budgetMonthIds, today) ?: window
     val selectedWindow = if (kind == ReportKind.NET_WORTH) netWorthWindow else window
     val load = rememberReportData(state, mobileSession, accounts, window, netWorthWindow, reportsDataCache)
     val drillDown = ReportDrillDownTarget(selectedWindow, onOpenCategoryActivity)
     PageDashboardLazyColumn(verticalSpacing = TandemSpacing.medium) { columns ->
-        if (kind != ReportKind.NET_WORTH) {
-            item(key = "report-detail-period") {
+        item(key = "report-detail-period") {
+            if (kind == ReportKind.NET_WORTH) {
+                NetWorthRangePills(reportNetWorthRange(state), { state.reportsNetWorthRange = it.name })
+            } else {
                 ReportsPeriodItem(state, mobileSession.budgetMonthIds, periodMode, rangePreset)
             }
         }
