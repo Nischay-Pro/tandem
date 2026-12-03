@@ -43,7 +43,7 @@ class TextFieldCardSubmitTest {
         val secret = textFieldKeyboardOptions(TextFieldOptions(isSecret = true, onSubmit = {}))
         assertEquals(ImeAction.Done, secret.imeAction)
         assertEquals(KeyboardType.Password, secret.keyboardType)
-        assertEquals(ImeAction.Default, textFieldKeyboardOptions(TextFieldOptions()).imeAction)
+        assertEquals(KeyboardOptions.Default, textFieldKeyboardOptions(TextFieldOptions()))
         val own = KeyboardOptions(keyboardType = KeyboardType.Uri)
         assertEquals(own, textFieldKeyboardOptions(TextFieldOptions(keyboardOptions = own, onSubmit = {})))
     }
