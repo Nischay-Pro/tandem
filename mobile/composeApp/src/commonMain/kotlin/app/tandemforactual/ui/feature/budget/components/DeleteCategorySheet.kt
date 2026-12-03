@@ -48,6 +48,7 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.LabelText
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -134,7 +135,7 @@ private fun DeleteCategoryHeader(
             Modifier.size(42.dp).clip(CircleShape).background(tandemPalette.negative.copy(alpha = 0.12f)),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Lucide.Trash2, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.negative)
+            Icon(Lucide.Trash2, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.negative)
         }
         Column(Modifier.weight(1f)) {
             Text(
@@ -208,7 +209,7 @@ private fun DeleteDestinationTile(
                 Icon(
                     Lucide.Check,
                     contentDescription = "Selected",
-                    modifier = Modifier.size(18.dp),
+                    modifier = Modifier.size(TandemIconSize.medium),
                     tint = tandemPalette.accent,
                 )
             }

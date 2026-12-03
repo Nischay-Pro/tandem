@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -67,7 +68,7 @@ internal fun TransactionSelectionFloatingBar(
                     Icon(
                         if (allSelected) Lucide.Check else Lucide.Square,
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(TandemIconSize.medium),
                         tint = tandemPalette.accent,
                     )
                 }

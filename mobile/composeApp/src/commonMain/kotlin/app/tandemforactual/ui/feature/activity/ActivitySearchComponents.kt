@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -87,7 +88,7 @@ internal fun ActivitySearchFilterChip(
         Icon(
             Lucide.X,
             contentDescription = null,
-            modifier = Modifier.size(15.dp),
+            modifier = Modifier.size(TandemIconSize.small),
             tint = palette.accent,
         )
     }
@@ -144,7 +145,7 @@ internal fun ActivitySearchSuggestion(
                     else -> Lucide.Search
                 },
                 contentDescription = null,
-                modifier = Modifier.size(20.dp),
+                modifier = Modifier.size(TandemIconSize.medium),
                 tint = tandemPalette.accent,
             )
             Text(
@@ -184,7 +185,7 @@ internal fun ActivitySearchQuickFilter(
         Icon(
             if (isActive) Lucide.Minus else Lucide.Plus,
             contentDescription = null,
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(TandemIconSize.small),
             tint = palette.accent,
         )
         Text(label, color = palette.text, fontSize = TandemTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)

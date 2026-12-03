@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatInteger
@@ -44,6 +43,7 @@ import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -292,7 +292,7 @@ internal fun ConflictComparisonToggle(
         Icon(
             Lucide.ChevronRight,
             contentDescription = null,
-            modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = chevronRotation },
+            modifier = Modifier.size(TandemIconSize.medium).graphicsLayer { rotationZ = chevronRotation },
             tint = tandemPalette.accent,
         )
     }

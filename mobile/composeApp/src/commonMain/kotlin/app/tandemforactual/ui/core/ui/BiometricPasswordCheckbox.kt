@@ -23,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -53,7 +54,14 @@ internal fun BiometricPasswordCheckbox(
                 .border(1.5.dp, if (checked) palette.accent else palette.outline, RoundedCornerShape(TandemShapes.small)),
             contentAlignment = Alignment.Center,
         ) {
-            if (checked) Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = palette.accentContent)
+            if (checked) {
+                Icon(
+                    Lucide.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(TandemIconSize.small),
+                    tint = palette.accentContent,
+                )
+            }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             Text("Use biometrics to unlock this budget", color = palette.text, fontSize = TandemTypography.compactBody)

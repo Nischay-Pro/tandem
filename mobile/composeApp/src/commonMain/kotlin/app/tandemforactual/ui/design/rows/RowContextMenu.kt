@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.inputs.onSecondaryClick
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -113,7 +114,7 @@ private fun RowMenuItem(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(action.icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = iconTint)
+        Icon(action.icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = iconTint)
         Text(
             action.label,
             color = tint,

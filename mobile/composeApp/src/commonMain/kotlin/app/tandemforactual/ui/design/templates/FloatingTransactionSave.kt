@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.sheets.RegisterFormSubmit
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -74,7 +75,7 @@ internal fun FloatingTransactionSave(
         Icon(
             Lucide.Check,
             contentDescription = null,
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(TandemIconSize.large),
             tint =
                 when {
                     saved -> palette.background

@@ -27,6 +27,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -87,14 +88,19 @@ internal fun LazyListScope.activitySearchEntryItem(onClick: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
             ) {
-                Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(22.dp), tint = tandemPalette.accent)
+                Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
                 Text(
                     "Search transactions",
                     color = tandemPalette.muted,
                     fontSize = TandemTypography.compactBody,
                     modifier = Modifier.weight(1f),
                 )
-                Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.muted)
+                Icon(
+                    Lucide.ChevronRight,
+                    contentDescription = null,
+                    modifier = Modifier.size(TandemIconSize.medium),
+                    tint = tandemPalette.muted,
+                )
             }
         }
     }

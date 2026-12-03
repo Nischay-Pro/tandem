@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -75,6 +76,6 @@ internal fun SetupPrimaryButton(
             fontSize = TandemTypography.action,
             fontWeight = FontWeight.SemiBold,
         )
-        Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(21.dp), tint = foreground)
+        Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = foreground)
     }
 }

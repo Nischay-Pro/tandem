@@ -17,7 +17,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.GoalTemplateStatus
 import app.tandemforactual.data.actual.goalTemplatesFromNote
 import app.tandemforactual.data.actual.noteWithoutTemplateLine
@@ -37,6 +36,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -157,7 +157,7 @@ private fun StatusRow(
             if (good) Lucide.CircleCheck else Lucide.TriangleAlert,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(TandemIconSize.medium),
         )
         Text(text, color = tandemPalette.text, fontSize = TandemTypography.body)
     }

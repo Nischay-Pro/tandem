@@ -29,14 +29,16 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatAmount
-import app.tandemforactual.ui.core.state.formatTransactionListDate
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.ui.scheduleRowBadge
+import app.tandemforactual.ui.core.ui.scheduleRowSubtitle
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.theme.TandemBackHandler
@@ -319,12 +321,10 @@ private fun LazyListScope.upcomingScheduleItems(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ListRow(
                         schedule.name,
-                        listOfNotNull(
-                            formatTransactionListDate(schedule.nextDate, labels = dateLabels),
-                            schedule.accountName,
-                        ).joinToString(" · "),
+                        scheduleRowSubtitle(schedule, dateLabels),
                         schedule.amountLabel(state),
                         leading = RowLeading.Icon(Lucide.CalendarDays),
+                        options = ListRowOptions(badge = scheduleRowBadge(schedule)),
                         onClick = { onOpen(schedule) },
                     )
                     TandemIconButton(

@@ -33,6 +33,7 @@ import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.templates.AmountHero
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -184,7 +185,7 @@ private fun AccountQuickAction(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = content)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = content)
         Text(label, color = content, fontSize = TandemTypography.label, fontWeight = FontWeight.SemiBold)
     }
 }

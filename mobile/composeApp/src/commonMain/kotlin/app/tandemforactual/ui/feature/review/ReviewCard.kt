@@ -49,6 +49,7 @@ import app.tandemforactual.ui.core.ui.AccountIconTile
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -202,7 +203,7 @@ private fun Detail(
     text: String,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Icon(icon, null, Modifier.size(16.dp), tint = tandemPalette.muted)
+        Icon(icon, null, Modifier.size(TandemIconSize.small), tint = tandemPalette.muted)
         Text(text, color = tandemPalette.muted, fontSize = TandemTypography.compactBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
@@ -287,7 +288,7 @@ private fun ReviewChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        if (icon != null) Icon(icon, null, Modifier.size(16.dp), tint = color)
+        if (icon != null) Icon(icon, null, Modifier.size(TandemIconSize.small), tint = color)
         Text(
             label,
             color = tandemPalette.text,

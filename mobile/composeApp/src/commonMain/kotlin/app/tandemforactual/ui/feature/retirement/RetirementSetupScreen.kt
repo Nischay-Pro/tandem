@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
@@ -57,6 +56,7 @@ import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -286,7 +286,7 @@ private fun SetupLabel(text: String) {
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
         fontWeight = FontWeight.SemiBold,
-        letterSpacing = 1.sp,
+        letterSpacing = TandemTypography.eyebrowLetterSpacing,
     )
 }
 
@@ -344,12 +344,12 @@ private fun AdvancedToggle(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
-        Icon(Lucide.Settings2, null, Modifier.size(20.dp), tint = palette.muted)
+        Icon(Lucide.Settings2, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
         Column(Modifier.weight(1f)) {
             Text("Advanced", color = palette.text, fontSize = TandemTypography.action, fontWeight = FontWeight.Medium)
             Text(names, color = palette.muted, fontSize = TandemTypography.compactBody)
         }
-        Icon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, null, Modifier.size(20.dp), tint = palette.muted)
+        Icon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
     }
 }
 
@@ -441,7 +441,7 @@ private fun CheckCard(
             Modifier.size(24.dp).clip(CircleShape).background(if (checked) palette.accent else palette.raised),
             contentAlignment = Alignment.Center,
         ) {
-            if (checked) Icon(Lucide.Check, null, Modifier.size(16.dp), tint = palette.accentContent)
+            if (checked) Icon(Lucide.Check, null, Modifier.size(TandemIconSize.small), tint = palette.accentContent)
         }
     }
 }

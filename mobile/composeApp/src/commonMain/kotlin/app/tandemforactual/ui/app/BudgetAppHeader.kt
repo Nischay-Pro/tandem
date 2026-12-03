@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -160,7 +161,12 @@ private fun BudgetMonthSwitcher(state: AppState) {
                 fontSize = TandemTypography.action,
                 fontWeight = FontWeight.SemiBold,
             )
-            Icon(Lucide.ChevronDown, contentDescription = "Choose month", modifier = Modifier.size(20.dp), tint = palette.muted)
+            Icon(
+                Lucide.ChevronDown,
+                contentDescription = "Choose month",
+                modifier = Modifier.size(TandemIconSize.medium),
+                tint = palette.muted,
+            )
         }
         Spacer(Modifier.weight(1f))
         TandemIconButton(

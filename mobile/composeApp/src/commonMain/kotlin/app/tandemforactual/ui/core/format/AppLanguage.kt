@@ -24,6 +24,7 @@ import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.ChoiceRow
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
@@ -130,7 +131,7 @@ private fun LanguagePickerContent(
         spacing = TandemSpacing.small,
         header = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                Icon(Lucide.Languages, contentDescription = null, modifier = Modifier.size(24.dp), tint = palette.accent)
+                Icon(Lucide.Languages, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = palette.accent)
                 Text(
                     stringResource(Res.string.settings_language),
                     modifier = Modifier.weight(1f),
