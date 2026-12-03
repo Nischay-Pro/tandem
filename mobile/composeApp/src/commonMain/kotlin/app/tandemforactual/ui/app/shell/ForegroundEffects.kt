@@ -69,7 +69,7 @@ internal fun PeriodicSyncEffects(
 ) {
     val state = ctx.state
     val mobileSession = ctx.mobileSession
-    LaunchedEffect(isAppInForeground) { ctx.shell.appLockState.onForegroundChanged(isAppInForeground) }
+    LaunchedEffect(isAppInForeground) { ctx.shell.appLockState.onForegroundChanged(isAppInForeground, state.appLockDelay.millis) }
     LaunchedEffect(
         isAppInForeground,
         state.syncOnOpen,

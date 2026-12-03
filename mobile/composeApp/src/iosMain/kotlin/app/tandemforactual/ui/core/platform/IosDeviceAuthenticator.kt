@@ -1,6 +1,9 @@
 package app.tandemforactual.ui.core.platform
 
+import app.tandemforactual.ui.core.security.BiometricKind
+import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
+import app.tandemforactual.ui.core.security.localAuthenticationResult
 import kotlinx.cinterop.CValuesRef
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.alloc
@@ -24,6 +27,8 @@ import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
+import platform.LocalAuthentication.LABiometryTypeFaceID
+import platform.LocalAuthentication.LABiometryTypeTouchID
 import platform.LocalAuthentication.LAContext
 import platform.LocalAuthentication.LAPolicyDeviceOwnerAuthentication
 import platform.LocalAuthentication.LAPolicyDeviceOwnerAuthenticationWithBiometrics
@@ -55,15 +60,25 @@ import platform.darwin.dispatch_get_main_queue
 class IosDeviceAuthenticator : DeviceAuthenticator {
     override fun isAvailable(): Boolean = LAContext().canEvaluatePolicy(LAPolicyDeviceOwnerAuthentication, error = null)
 
+    override fun biometricKind(): BiometricKind {
+        val context = LAContext()
+        context.canEvaluatePolicy(LAPolicyDeviceOwnerAuthenticationWithBiometrics, error = null)
+        return when (context.biometryType) {
+            LABiometryTypeFaceID -> BiometricKind.FACE_ID
+            LABiometryTypeTouchID -> BiometricKind.TOUCH_ID
+            else -> BiometricKind.ANY
+        }
+    }
+
     override fun authenticate(
         title: String,
-        onResult: (Boolean) -> Unit,
+        onResult: (DeviceAuthResult) -> Unit,
     ) {
         iosAuthenticationPrompts++
-        LAContext().evaluatePolicy(LAPolicyDeviceOwnerAuthentication, localizedReason = title) { success, _ ->
+        LAContext().evaluatePolicy(LAPolicyDeviceOwnerAuthentication, localizedReason = title) { success, error ->
             onMain {
                 iosAuthenticationPrompts--
-                onResult(success)
+                onResult(localAuthenticationResult(success, error?.code))
             }
         }
     }

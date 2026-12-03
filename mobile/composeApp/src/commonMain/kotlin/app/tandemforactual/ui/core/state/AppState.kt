@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.platform.PickedStatementFile
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySortOrder
+import app.tandemforactual.ui.core.security.AppLockDelay
 import app.tandemforactual.ui.core.session.AutomaticBackupResult
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.SyncNetwork
@@ -217,6 +218,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var readOnlyMode by mutableStateOf(false)
     var hasDismissedBudgetHint by mutableStateOf(false)
     var biometricLockEnabled by mutableStateOf(false)
+    var appLockDelay by mutableStateOf(AppLockDelay.ONE_MINUTE)
     var rememberBudgetPasswordWithBiometrics by mutableStateOf(false)
     var reduceMotionOverride by mutableStateOf<Boolean?>(null)
     var systemReduceMotionEnabled by mutableStateOf(false)
@@ -362,6 +364,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
             "readOnlyMode" to readOnlyMode.toString(),
             "hasDismissedBudgetHint" to hasDismissedBudgetHint.toString(),
             "biometricLockEnabled" to biometricLockEnabled.toString(),
+            "appLockDelay" to appLockDelay.name,
             "selectedBudget" to selectedBudget,
             "selectedBudgetId" to selectedBudgetId,
             "selectedBudgetEncrypted" to selectedBudgetEncrypted.toString(),
@@ -433,6 +436,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         readOnlyMode = saved["readOnlyMode"]?.toBooleanStrictOrNull() ?: readOnlyMode
         hasDismissedBudgetHint = saved["hasDismissedBudgetHint"]?.toBooleanStrictOrNull() ?: hasDismissedBudgetHint
         biometricLockEnabled = saved["biometricLockEnabled"]?.toBooleanStrictOrNull() ?: biometricLockEnabled
+        appLockDelay = AppLockDelay.restore(saved["appLockDelay"]) ?: appLockDelay
         selectedBudget = saved["selectedBudget"] ?: selectedBudget
         selectedBudgetId = saved["selectedBudgetId"] ?: selectedBudgetId
         selectedBudgetEncrypted = saved["selectedBudgetEncrypted"]?.toBooleanStrictOrNull() ?: selectedBudgetEncrypted
