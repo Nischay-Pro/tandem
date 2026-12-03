@@ -9,9 +9,10 @@ import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
@@ -121,6 +122,49 @@ internal suspend fun LoanPaymentAttempt.continueWith(write: suspend (LoanPayment
 }
 
 /**
+ * Loan payments being recorded, by budget and loan. They outlive the sheet and the loan's card, so closing the sheet or the
+ * loan reaching zero mid-payment never loses which writes were made, and a retry never repeats one.
+ */
+internal object PendingLoanPayments {
+    private val attempts = mutableStateMapOf<Pair<String, String>, LoanPaymentAttempt>()
+    private val running = mutableStateListOf<Pair<String, String>>()
+
+    /** The partly recorded payment on [loanId], when one is waiting to be finished. */
+    fun attempt(
+        budgetId: String,
+        loanId: String,
+    ): LoanPaymentAttempt? = attempts[budgetId to loanId]
+
+    fun isRunning(
+        budgetId: String,
+        loanId: String,
+    ): Boolean = (budgetId to loanId) in running
+
+    /** Marks a payment on [loanId] as running and returns the one to continue, or null when one is already running. */
+    fun start(
+        budgetId: String,
+        loanId: String,
+        fresh: LoanPaymentAttempt,
+    ): LoanPaymentAttempt? {
+        val key = budgetId to loanId
+        if (key in running) return null
+        running += key
+        return attempts[key] ?: fresh
+    }
+
+    /** Keeps [result] when it is partly recorded, forgets it once complete or when nothing was written. */
+    fun finish(
+        budgetId: String,
+        loanId: String,
+        result: LoanPaymentAttempt,
+    ) {
+        val key = budgetId to loanId
+        if (result.complete || result.done.isEmpty()) attempts.remove(key) else attempts[key] = result
+        running -= key
+    }
+}
+
+/**
  * Records a loan payment: the whole amount moves from the chosen account into the loan, then the interest and escrow are
  * charged inside the loan, so its balance falls by the principal only.
  */
@@ -133,14 +177,13 @@ internal fun LoanPaymentSheet(
     mobileSession: TandemMobileSession,
     onDismiss: () -> Unit,
 ) {
+    val budgetId = state.selectedBudgetId
     val sources = remember(mobileSession.accountRecords, loan.id) { paymentSources(mobileSession.accountRecords, loan.id) }
     var sourceId by remember(loan.id, visible) { mutableStateOf(sources.firstOrNull()?.first.orEmpty()) }
     var escrowText by remember(loan.id, visible) { mutableStateOf("") }
-    var attempt by remember(loan.id, visible) { mutableStateOf<LoanPaymentAttempt?>(null) }
-    var submitting by remember(loan.id, visible) { mutableStateOf(false) }
-    val started = attempt?.takeIf { it.done.isNotEmpty() }
+    val started = PendingLoanPayments.attempt(budgetId, loan.id)
+    val submitting = PendingLoanPayments.isRunning(budgetId, loan.id)
     val payment = started?.payment ?: split.copy(escrowMinor = state.parseAmountMinorUnits(escrowText)?.coerceAtLeast(0) ?: 0L)
-    val scope = rememberCoroutineScope()
     val transferPayee = transferPayeeFor(mobileSession.payeeRecords, loan.id)
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
@@ -153,20 +196,19 @@ internal fun LoanPaymentSheet(
                     enabled = sourceId.isNotBlank() && transferPayee != null && !state.readOnlyMode && !mobileSession.isSavingTransaction,
                     loading = submitting,
                 ) {
-                    if (submitting) return@TandemActionButton
-                    submitting = true
-                    val current = started ?: LoanPaymentAttempt(sourceId, payment)
-                    scope.launch {
+                    val current =
+                        PendingLoanPayments.start(budgetId, loan.id, LoanPaymentAttempt(sourceId, payment)) ?: return@TandemActionButton
+                    mobileSession.sessionScope.launch {
+                        var next = current
                         try {
-                            val next =
+                            next =
                                 current.continueWith { step ->
-                                    writeLoanPaymentStep(state, mobileSession, loan.id, transferPayee.orEmpty(), current, step)
+                                    writeLoanPaymentStep(state, mobileSession, budgetId, loan.id, transferPayee.orEmpty(), current, step)
                                 }
-                            attempt = next
-                            if (next.complete) onDismiss()
                         } finally {
-                            submitting = false
+                            PendingLoanPayments.finish(budgetId, loan.id, next)
                         }
+                        if (next.complete) onDismiss()
                     }
                 }
             },
@@ -195,12 +237,12 @@ internal fun LoanPaymentSheet(
 private suspend fun writeLoanPaymentStep(
     state: AppState,
     mobileSession: TandemMobileSession,
+    budgetId: String,
     loanId: String,
     transferPayee: String,
     attempt: LoanPaymentAttempt,
     step: LoanPaymentStep,
 ): Boolean {
-    val budgetId = state.selectedBudgetId
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     val today = platformTodayIsoDate()
     val settings = state.budgetDisplaySettings

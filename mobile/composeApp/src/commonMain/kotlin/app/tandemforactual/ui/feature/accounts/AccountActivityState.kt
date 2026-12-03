@@ -25,6 +25,9 @@ import kotlinx.coroutines.withContext
 
 internal const val ACCOUNT_RECONCILIATION_PAGE_SIZE = 500
 
+/** How many of the newest records to watch once [offset] older ones are asked for, so every loaded page stays current. */
+internal fun accountActivityLimit(offset: Int): Int = offset + ACCOUNT_RECONCILIATION_PAGE_SIZE
+
 /** Paged account activity and cleared balance shown on the account detail screen. */
 internal class AccountActivityState(
     activity: MutableState<List<TransactionItem>>,
@@ -95,13 +98,9 @@ internal fun AccountActivityEffects(
         dateLabels,
     ) {
         val accountId = liveAccount?.id ?: return@LaunchedEffect
+        val limit = accountActivityLimit(activity.offset)
         val accountActivityFlow =
-            mobileSession.observeAccountActivityRecords(
-                state.selectedBudgetId,
-                accountId,
-                limit = ACCOUNT_RECONCILIATION_PAGE_SIZE,
-                offset = activity.offset,
-            )
+            mobileSession.observeAccountActivityRecords(state.selectedBudgetId, accountId, limit = limit)
                 ?: return@LaunchedEffect
         accountActivityFlow.collect { records ->
             val page =
@@ -117,19 +116,13 @@ internal fun AccountActivityEffects(
                         dateLabels,
                     ).filterNot(TransactionItem::isSplitParent)
                 }
-            val nextActivity =
-                if (activity.offset == 0) {
-                    page
-                } else {
-                    (activity.activity + page).distinctBy(TransactionItem::recordId)
-                }
-            val hasMore = records.size == ACCOUNT_RECONCILIATION_PAGE_SIZE
-            activity.activity = nextActivity
+            val hasMore = records.size == limit
+            activity.activity = page
             activity.hasMore = hasMore
             mobileSession.activity.cacheAccountActivity(
                 state.selectedBudgetId,
                 accountId,
-                AccountActivitySnapshot(nextActivity, activity.offset, hasMore),
+                AccountActivitySnapshot(page, activity.offset, hasMore),
             )
             activity.loadingOlder = false
         }

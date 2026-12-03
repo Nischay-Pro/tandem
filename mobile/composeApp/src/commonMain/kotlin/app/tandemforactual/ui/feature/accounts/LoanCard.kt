@@ -26,6 +26,10 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.loan_payment_finish
+import app.tandemforactual.ui.generated.resources.loan_payment_finish_detail
+import org.jetbrains.compose.resources.stringResource
 
 /** How much sooner a loan is cleared and how much interest is saved when [faster] pays more each month than [base]. */
 internal fun extraPaymentSavings(
@@ -51,16 +55,28 @@ internal fun LoanCard(
     val apr = terms.aprBasisPoints ?: return
     val payment = terms.minimumPaymentMinor ?: return
     val owed = -(account.balanceMinor ?: return)
-    if (owed <= 0) return
+    val pending = PendingLoanPayments.attempt(state.selectedBudgetId, account.id)
+    var paying by remember(account.id) { mutableStateOf(false) }
+    (pending?.payment ?: loanPayment(owed, apr, payment, 0).takeIf { owed > 0 })?.let { split ->
+        LoanPaymentSheet(paying, account, split, state, mobileSession) { paying = false }
+    }
+    if (owed <= 0) {
+        if (pending != null && !state.readOnlyMode) {
+            SectionCard("Loan") {
+                ListRow(
+                    stringResource(Res.string.loan_payment_finish),
+                    stringResource(Res.string.loan_payment_finish_detail),
+                    onClick = { paying = true },
+                )
+            }
+        }
+        return
+    }
     var extraText by rememberSaveable(account.id) { mutableStateOf("") }
     val extra = state.parseAmountMinorUnits(extraText)?.coerceAtLeast(0) ?: 0L
     val base = remember(owed, apr, payment) { PlanningMath.amortisation(owed, apr, payment) }
     val faster = remember(owed, apr, payment, extra) { PlanningMath.amortisation(owed, apr, payment + extra).takeIf { extra > 0 } }
     val money = { minor: Long -> if (state.privacyModeEnabled) "•••" else state.formatCurrency(minor) }
-    var paying by remember(account.id) { mutableStateOf(false) }
-    loanPayment(owed, apr, payment, 0)?.let { split ->
-        LoanPaymentSheet(paying, account, split, state, mobileSession) { paying = false }
-    }
     SectionCard("Loan", detail = "From its APR and monthly payment") {
         if (base == null) {
             SectionCardBody { BodyText("The monthly payment doesn’t cover the interest, so this loan wouldn’t be paid off.") }

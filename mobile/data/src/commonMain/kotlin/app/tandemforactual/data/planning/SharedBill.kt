@@ -213,7 +213,7 @@ object SharedBills {
     ): Map<String, Long> {
         val mine = payments.filter { it.amountMinor > 0 && it.hasTag(bill.tag) && it.hasTag(member.tag) }
         var month = anchor(bill, member, payments) ?: return emptyMap()
-        if (mine.isEmpty() || member.shareMinor <= 0) return emptyMap()
+        if (mine.isEmpty()) return emptyMap()
         var left = mine.sumOf { it.amountMinor }
         val credits = linkedMapOf<String, Long>()
         var months = 0

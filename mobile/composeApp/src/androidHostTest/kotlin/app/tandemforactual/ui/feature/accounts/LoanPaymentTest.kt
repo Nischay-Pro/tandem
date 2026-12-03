@@ -86,4 +86,24 @@ class LoanPaymentTest {
             )
             assertEquals(listOf(LoanPaymentStep.TRANSFER), LoanPayment(9_000, 0, 0).steps())
         }
+
+    @Test
+    fun aPartlyRecordedPaymentOutlivesTheSheetUntilItIsComplete() {
+        val payment = LoanPayment(9_000, 1_000, 0)
+        val fresh = LoanPaymentAttempt("checking", payment)
+        assertEquals(fresh, PendingLoanPayments.start("budget", "loan", fresh))
+        assertTrue(PendingLoanPayments.isRunning("budget", "loan"))
+        assertNull(PendingLoanPayments.start("budget", "loan", fresh))
+        val partly = fresh.copy(done = setOf(LoanPaymentStep.TRANSFER))
+        PendingLoanPayments.finish("budget", "loan", partly)
+        assertFalse(PendingLoanPayments.isRunning("budget", "loan"))
+        assertEquals(partly, PendingLoanPayments.attempt("budget", "loan"))
+        assertNull(PendingLoanPayments.attempt("other", "loan"))
+        assertEquals(partly, PendingLoanPayments.start("budget", "loan", LoanPaymentAttempt("savings", payment)))
+        PendingLoanPayments.finish("budget", "loan", partly.copy(done = setOf(LoanPaymentStep.TRANSFER, LoanPaymentStep.INTEREST)))
+        assertNull(PendingLoanPayments.attempt("budget", "loan"))
+        PendingLoanPayments.start("budget", "loan", fresh)
+        PendingLoanPayments.finish("budget", "loan", fresh)
+        assertNull(PendingLoanPayments.attempt("budget", "loan"))
+    }
 }

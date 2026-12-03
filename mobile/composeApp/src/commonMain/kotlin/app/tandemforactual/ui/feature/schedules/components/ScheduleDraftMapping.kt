@@ -108,7 +108,7 @@ internal fun ScheduleEditDraft.validationError(
             ScheduleDraftError("amount", "Enter a valid amount.")
         }
 
-        amountMinor !in 0..MAX_SCHEDULE_AMOUNT_MINOR_UNITS -> {
+        amountMinor !in lowestAmount()..MAX_SCHEDULE_AMOUNT_MINOR_UNITS -> {
             ScheduleDraftError("amount", "Schedule amounts must be within the supported limit.")
         }
 
@@ -160,6 +160,17 @@ internal fun ScheduleEditDraft.validationError(
     }
 }
 
+/** The typed amounts as saved: without signs, except a range from below zero up to zero or more, which keeps them. */
+internal fun ScheduleEditDraft.savedAmounts(
+    amountMinor: Long?,
+    amountMaxMinor: Long?,
+): Pair<Long?, Long?> {
+    val crossesZero = amountRuleDraft == "isbetween" && (amountMinor ?: 0) < 0 && (amountMaxMinor ?: -1) >= 0
+    return if (crossesZero) amountMinor to amountMaxMinor else amountMinor?.let(::abs) to amountMaxMinor?.let(::abs)
+}
+
+private fun ScheduleEditDraft.lowestAmount(): Long = if (amountRuleDraft == "isbetween") -MAX_SCHEDULE_AMOUNT_MINOR_UNITS else 0
+
 /** The date rule Actual stores: a plain date, or a recurring config keeping any keys this form doesn't edit. */
 internal fun ScheduleEditDraft.dateRule(previous: JsonObject?): JsonElement {
     if (frequencyDraft == "once") return JsonPrimitive(dateDraft)
@@ -191,7 +202,7 @@ internal fun ScheduleEditDraft.dateRule(previous: JsonObject?): JsonElement {
     }
 }
 
-/** The fields sent to Actual, with the amount signed by direction; a new schedule leaves out an empty name and category. */
+/** The fields sent to Actual, with the amount signed by direction unless a range already crosses zero; a new schedule leaves out an empty name and category. */
 internal fun ScheduleEditDraft.scheduleFields(
     previousDate: JsonObject?,
     amountMinor: Long,
@@ -209,8 +220,9 @@ internal fun ScheduleEditDraft.scheduleFields(
             put(
                 "amountRangeMinor",
                 buildJsonObject {
-                    put("num1", if (outflowDraft) -high else amountMinor)
-                    put("num2", if (outflowDraft) -amountMinor else high)
+                    val signed = !outflowDraft || amountMinor < 0
+                    put("num1", if (signed) amountMinor else -high)
+                    put("num2", if (signed) high else -amountMinor)
                 },
             )
         } else {

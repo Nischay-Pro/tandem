@@ -169,6 +169,8 @@
     <string name="language_change">Change language</string>
     <string name="language_close">Close</string>
     <string name="language_device_detail">Follows the language set on this device</string>
+    <string name="loan_payment_finish">Finish recording a payment</string>
+    <string name="loan_payment_finish_detail">Some of it isn’t recorded yet</string>
     <string name="loan_payment_partly_recorded">The transfer into %1$s is recorded. Record again to add the rest.</string>
     <string name="mode_advanced">Advanced</string>
     <string name="mode_advanced_detail">Denser screens with accounts, reports, and more tools one tap away.</string>
