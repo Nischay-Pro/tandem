@@ -60,6 +60,30 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_conflict_this_device
+import app.tandemforactual.ui.generated.resources.sync_history_and_more
+import app.tandemforactual.ui.generated.resources.sync_history_another_device
+import app.tandemforactual.ui.generated.resources.sync_history_empty_detail
+import app.tandemforactual.ui.generated.resources.sync_history_empty_title
+import app.tandemforactual.ui.generated.resources.sync_history_error_detail
+import app.tandemforactual.ui.generated.resources.sync_history_error_title
+import app.tandemforactual.ui.generated.resources.sync_history_filter_all
+import app.tandemforactual.ui.generated.resources.sync_history_filter_other_devices
+import app.tandemforactual.ui.generated.resources.sync_history_filter_setup
+import app.tandemforactual.ui.generated.resources.sync_history_filter_transactions
+import app.tandemforactual.ui.generated.resources.sync_history_hide_details
+import app.tandemforactual.ui.generated.resources.sync_history_show_details
+import app.tandemforactual.ui.generated.resources.sync_history_undo_action
+import app.tandemforactual.ui.generated.resources.sync_history_undo_confirm
+import app.tandemforactual.ui.generated.resources.sync_history_undo_dismiss
+import app.tandemforactual.ui.generated.resources.sync_history_undo_done
+import app.tandemforactual.ui.generated.resources.sync_history_undo_failed
+import app.tandemforactual.ui.generated.resources.sync_history_undo_message
+import app.tandemforactual.ui.generated.resources.sync_history_undo_nothing
+import app.tandemforactual.ui.generated.resources.sync_history_undo_partial
+import app.tandemforactual.ui.generated.resources.sync_history_undo_title
+import app.tandemforactual.ui.generated.resources.sync_section_budget
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.FileText
 import com.composables.icons.lucide.Lucide
@@ -71,6 +95,8 @@ import com.composables.icons.lucide.Undo2
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.Wand
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Every recent edit to the budget, newest first, from this device and others, with undo. */
 @Composable
@@ -101,6 +127,7 @@ internal fun ChangeHistoryScreen(
                 .toMap()
         }
     val describe = ChangeDescriber(names, state)
+    val undoTexts = undoNoticeTexts()
     val visible = visibleChangeSets(history, filter)
     PageLazyColumn(
         verticalSpacing = TandemSpacing.small,
@@ -109,7 +136,7 @@ internal fun ChangeHistoryScreen(
     ) {
         item(key = "filters") {
             FilterPills(
-                ChangeFilter.entries.map { it to it.label },
+                ChangeFilter.entries.map { it to stringResource(it.label) },
                 filter,
                 { filter = it },
                 contentPadding = PaddingValues(bottom = TandemSpacing.small),
@@ -142,7 +169,7 @@ internal fun ChangeHistoryScreen(
             confirmingUndo = null
             scope.launch {
                 val result = mobileSession.insights.undoChange(state.selectedBudgetId, set.id, password)
-                notice = undoNotice(result, mobileSession.budgetActionMessage)
+                notice = undoNotice(result, mobileSession.budgetActionMessage, undoTexts)
                 expanded = null
                 reload++
             }
@@ -157,25 +184,32 @@ private fun UndoChangeDialog(
     onConfirm: () -> Unit,
 ) {
     DestructiveConfirmationDialog(
-        title = "Undo this change?",
-        message = "Reverts “$title” in Actual for everyone on this budget. Fields changed again since stay as they are.",
-        confirmLabel = "Undo",
-        dismissLabel = "Cancel",
+        title = stringResource(Res.string.sync_history_undo_title),
+        message = stringResource(Res.string.sync_history_undo_message, title),
+        confirmLabel = stringResource(Res.string.sync_history_undo_confirm),
+        dismissLabel = stringResource(Res.string.sync_history_undo_dismiss),
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
     )
 }
 
+@Composable
 private fun changeDeviceLabel(
     node: String,
     thisDevice: String?,
     deviceNames: Map<String, String>,
-): String = if (node == thisDevice) "This device" else deviceNames[node] ?: "Another device"
+): String =
+    if (node == thisDevice) {
+        stringResource(Res.string.sync_conflict_this_device)
+    } else {
+        deviceNames[node] ?: stringResource(Res.string.sync_history_another_device)
+    }
 
 private suspend fun TandemMobileSession.automationSources(budgetId: String): Map<String, String> =
     storage?.database?.let { automatedTransactionSources(it, budgetId) }.orEmpty()
 
 /** Which device made [set], and the automation app, such as Tasker, when one added a transaction in it. */
+@Composable
 private fun changeLabel(
     set: ChangeSet,
     thisDevice: String?,
@@ -224,50 +258,67 @@ private fun LazyListScope.changeHistoryStatusItems(
 
         history == null -> {
             item(key = "error") {
-                EmptyStateCard("Couldn’t read the change history", "Open the budget while connected to Actual, then try again.")
+                EmptyStateCard(stringResource(Res.string.sync_history_error_title), stringResource(Res.string.sync_history_error_detail))
             }
         }
 
         isEmpty -> {
             item(key = "empty") {
-                EmptyStateCard("No changes yet", "Edits made on any device after this one opened the budget appear here.")
+                EmptyStateCard(stringResource(Res.string.sync_history_empty_title), stringResource(Res.string.sync_history_empty_detail))
             }
         }
     }
 }
 
+private class UndoNoticeTexts(
+    val failed: String,
+    val nothing: String,
+    val partial: String,
+    val done: String,
+)
+
+@Composable
+private fun undoNoticeTexts() =
+    UndoNoticeTexts(
+        failed = stringResource(Res.string.sync_history_undo_failed),
+        nothing = stringResource(Res.string.sync_history_undo_nothing),
+        partial = stringResource(Res.string.sync_history_undo_partial),
+        done = stringResource(Res.string.sync_history_undo_done),
+    )
+
 private fun undoNotice(
     result: UndoResult?,
     budgetActionMessage: String?,
+    texts: UndoNoticeTexts,
 ): Pair<String, InlineMessageKind> =
     when {
         result == null -> {
-            (budgetActionMessage ?: "Couldn’t undo this change.") to
+            (budgetActionMessage ?: texts.failed) to
                 InlineMessageKind.ERROR
         }
 
         result.skipped > 0 && result.reverted == 0 -> {
-            "Nothing to undo. These fields were changed again later." to InlineMessageKind.WARNING
+            texts.nothing to InlineMessageKind.WARNING
         }
 
         result.skipped > 0 -> {
-            "Undone, except fields that were changed again later." to
+            texts.partial to
                 InlineMessageKind.SUCCESS
         }
 
         else -> {
-            "Change undone." to InlineMessageKind.SUCCESS
+            texts.done to InlineMessageKind.SUCCESS
         }
     }
 
 private enum class ChangeFilter(
-    val label: String,
+    val label: StringResource,
 ) {
-    ALL("All"),
-    TRANSACTIONS("Transactions"),
-    BUDGET("Budget"),
-    SETUP("Payees & rules"),
-    OTHER_DEVICES("Other devices"),
+    ALL(Res.string.sync_history_filter_all),
+    TRANSACTIONS(Res.string.sync_history_filter_transactions),
+    BUDGET(Res.string.sync_section_budget),
+    SETUP(Res.string.sync_history_filter_setup),
+    OTHER_DEVICES(Res.string.sync_history_filter_other_devices),
 }
 
 private val INTERNAL_DATASETS =
@@ -318,8 +369,11 @@ private fun ChangeRow(
             .fillMaxWidth()
             .clip(RoundedCornerShape(TandemShapes.large))
             .background(if (expanded) palette.surface else palette.background)
-            .clickable(role = Role.Button, onClickLabel = if (expanded) "Hide details" else "Show details", onClick = onToggle)
-            .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.medium),
+            .clickable(
+                role = Role.Button,
+                onClickLabel = stringResource(if (expanded) Res.string.sync_history_hide_details else Res.string.sync_history_show_details),
+                onClick = onToggle,
+            ).padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.medium),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(palette.surface), contentAlignment = Alignment.Center) {
@@ -359,10 +413,14 @@ private fun ChangeRow(
                     }
                 }
                 if (set.rows.size > MAX_DETAIL_ROWS) {
-                    Text("and ${set.rows.size - MAX_DETAIL_ROWS} more", color = palette.muted, fontSize = TandemTypography.compactBody)
+                    Text(
+                        stringResource(Res.string.sync_history_and_more, set.rows.size - MAX_DETAIL_ROWS),
+                        color = palette.muted,
+                        fontSize = TandemTypography.compactBody,
+                    )
                 }
                 TandemActionButton(
-                    "Undo this change",
+                    stringResource(Res.string.sync_history_undo_action),
                     TandemActionButtonTone.NEUTRAL,
                     Modifier.fillMaxWidth().padding(top = TandemSpacing.small),
                     icon = Lucide.Undo2,

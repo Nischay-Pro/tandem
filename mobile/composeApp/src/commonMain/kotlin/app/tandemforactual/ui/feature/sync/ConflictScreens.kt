@@ -39,12 +39,35 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_conflict_actual
+import app.tandemforactual.ui.generated.resources.sync_conflict_changed_details
+import app.tandemforactual.ui.generated.resources.sync_conflict_discard_confirm
+import app.tandemforactual.ui.generated.resources.sync_conflict_discard_dismiss
+import app.tandemforactual.ui.generated.resources.sync_conflict_discard_message
+import app.tandemforactual.ui.generated.resources.sync_conflict_discard_title
+import app.tandemforactual.ui.generated.resources.sync_conflict_keep_actual
+import app.tandemforactual.ui.generated.resources.sync_conflict_keep_actual_detail
+import app.tandemforactual.ui.generated.resources.sync_conflict_your_edit
+import app.tandemforactual.ui.generated.resources.sync_edited_was
+import app.tandemforactual.ui.generated.resources.sync_field_account
+import app.tandemforactual.ui.generated.resources.sync_field_amount
+import app.tandemforactual.ui.generated.resources.sync_field_category
+import app.tandemforactual.ui.generated.resources.sync_field_date
+import app.tandemforactual.ui.generated.resources.sync_field_notes
+import app.tandemforactual.ui.generated.resources.sync_field_payee
+import app.tandemforactual.ui.generated.resources.sync_uncertain_removal_warning
+import app.tandemforactual.ui.generated.resources.sync_value_none
+import app.tandemforactual.ui.generated.resources.sync_value_uncategorized
+import app.tandemforactual.ui.generated.resources.sync_value_unknown_account
+import app.tandemforactual.ui.generated.resources.sync_value_unknown_payee
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
+import org.jetbrains.compose.resources.stringResource
 
 internal fun conflictSnapshot(operation: OutboxOperationEntity?): JsonObject? =
     (operation?.optimisticJson ?: operation?.baseSnapshotJson)
@@ -101,11 +124,11 @@ internal fun isUncertainWriteOperationNotFound(errorCode: String?): Boolean = er
 
 internal fun isBudgetMutationReviewable(status: String): Boolean = status in setOf("queued", "sending", "uncertain", "conflict", "rejected")
 
+@Composable
 internal fun uncertainWriteRemovalWarning(
     payee: String,
     amount: String,
-): String =
-    "Remove the pending edit for $payee ($amount)? Actual may already have saved it; removing it here won’t undo a change already stored there."
+): String = stringResource(Res.string.sync_uncertain_removal_warning, payee, amount)
 
 @Composable
 internal fun ConflictNote(
@@ -156,9 +179,9 @@ internal fun ConflictValueCard(
 @Composable
 internal fun ConflictComparisonCard(
     comparisons: List<ConflictFieldComparison>,
-    actualLabel: String = "Actual",
+    actualLabel: String = stringResource(Res.string.sync_conflict_actual),
 ) {
-    SectionCard("Changed details") {
+    SectionCard(stringResource(Res.string.sync_conflict_changed_details)) {
         comparisons.forEachIndexed { index, comparison ->
             if (index > 0) DividerLine()
             Column(
@@ -168,7 +191,11 @@ internal fun ConflictComparisonCard(
                 Text(comparison.label, color = tandemPalette.text, fontSize = TandemTypography.label, fontWeight = FontWeight.SemiBold)
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-                        Text("Your edit", color = tandemPalette.muted, fontSize = TandemTypography.micro)
+                        Text(
+                            stringResource(Res.string.sync_conflict_your_edit),
+                            color = tandemPalette.muted,
+                            fontSize = TandemTypography.micro,
+                        )
                         Text(comparison.editedValue, color = tandemPalette.text, fontSize = TandemTypography.compactBody)
                     }
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
@@ -190,23 +217,23 @@ internal fun KeepLastSyncedConflictAction(
 ) {
     var confirmDiscard by rememberSaveable(operationId) { mutableStateOf(false) }
     TandemActionButton(
-        "Keep Actual’s version",
+        stringResource(Res.string.sync_conflict_keep_actual),
         tone = TandemActionButtonTone.DESTRUCTIVE,
         modifier = Modifier.fillMaxWidth(),
         enabled = enabled,
         onClick = { confirmDiscard = true },
     )
     Text(
-        "Discards your edit and keeps Actual’s version. Tandem must confirm it first.",
+        stringResource(Res.string.sync_conflict_keep_actual_detail),
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
     )
     if (confirmDiscard) {
         DestructiveConfirmationDialog(
-            title = "Discard your edit?",
-            message = "Tandem will check Actual’s latest version, then remove your edit from this device. Actual won’t be changed.",
-            confirmLabel = "Discard edit",
-            dismissLabel = "Keep editing",
+            title = stringResource(Res.string.sync_conflict_discard_title),
+            message = stringResource(Res.string.sync_conflict_discard_message),
+            confirmLabel = stringResource(Res.string.sync_conflict_discard_confirm),
+            dismissLabel = stringResource(Res.string.sync_conflict_discard_dismiss),
             enabled = enabled,
             onDismissRequest = { confirmDiscard = false },
             onConfirm = {
@@ -223,6 +250,7 @@ internal data class TransactionDetailRow(
     val previousValue: String?,
 )
 
+@Composable
 internal fun transactionDetailRows(
     current: JsonObject?,
     previous: JsonObject?,
@@ -233,6 +261,10 @@ internal fun transactionDetailRows(
     formatAmount: (Long) -> String,
 ): List<TransactionDetailRow> {
     if (current == null) return emptyList()
+    val unknownPayee = stringResource(Res.string.sync_value_unknown_payee)
+    val unknownAccount = stringResource(Res.string.sync_value_unknown_account)
+    val uncategorized = stringResource(Res.string.sync_value_uncategorized)
+    val none = stringResource(Res.string.sync_value_none)
 
     fun text(
         version: JsonObject?,
@@ -241,29 +273,29 @@ internal fun transactionDetailRows(
         val value = version?.get(field) as? JsonPrimitive ?: return null
         if (value.contentOrNull == null) return null
         return when (field) {
-            "payee" -> value.contentOrNull?.let { payeeName(it) ?: "Unknown payee" }
-            "account" -> value.contentOrNull?.let { accountName(it) ?: "Unknown account" }
-            "category" -> value.contentOrNull?.let { categoryName(it) ?: "Uncategorized" }
+            "payee" -> value.contentOrNull?.let { payeeName(it) ?: unknownPayee }
+            "account" -> value.contentOrNull?.let { accountName(it) ?: unknownAccount }
+            "category" -> value.contentOrNull?.let { categoryName(it) ?: uncategorized }
             "amount" -> value.longOrNull?.let(formatAmount)
             "date" -> value.contentOrNull?.let(::formatLiveDate)
             else -> value.contentOrNull?.takeIf(String::isNotBlank)
         }
     }
     return listOf(
-        "payee" to "Payee",
-        "account" to "Account",
-        "date" to "Date",
-        "amount" to "Amount",
-        "category" to "Category",
-        "notes" to "Notes",
+        "payee" to stringResource(Res.string.sync_field_payee),
+        "account" to stringResource(Res.string.sync_field_account),
+        "date" to stringResource(Res.string.sync_field_date),
+        "amount" to stringResource(Res.string.sync_field_amount),
+        "category" to stringResource(Res.string.sync_field_category),
+        "notes" to stringResource(Res.string.sync_field_notes),
     ).mapNotNull { (field, label) ->
         val value = text(current, field)
         val edited = field in editedFields
         if (value == null && !edited) return@mapNotNull null
         TransactionDetailRow(
             label = label,
-            value = value ?: "None",
-            previousValue = if (edited) text(previous, field) ?: "None" else null,
+            value = value ?: none,
+            previousValue = if (edited) text(previous, field) ?: none else null,
         )
     }
 }
@@ -289,7 +321,7 @@ internal fun TransactionDetailsCard(rows: List<TransactionDetailRow>) {
                             fontWeight = if (row.previousValue != null) FontWeight.SemiBold else FontWeight.Normal,
                         )
                         row.previousValue?.let {
-                            Text("Edited on this device · was $it", color = palette.muted, fontSize = TandemTypography.caption)
+                            Text(stringResource(Res.string.sync_edited_was, it), color = palette.muted, fontSize = TandemTypography.caption)
                         }
                     }
                 }

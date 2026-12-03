@@ -13,6 +13,10 @@ import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_conflict_keep_this_version
+import app.tandemforactual.ui.generated.resources.sync_conflict_only_this_replaced
+import org.jetbrains.compose.resources.stringResource
 
 /** Resolution feedback and the button that keeps the chosen version, confirming before discarding the edit. */
 @Composable
@@ -29,12 +33,12 @@ internal fun ConflictResolveActions(
         ?.takeIf { it.operationId == operation.operationId }
         ?.let { feedback -> BodyText(feedback.message) }
     Text(
-        "Only this transaction will be replaced.",
+        stringResource(Res.string.sync_conflict_only_this_replaced),
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
     )
     PrimaryButton(
-        "Keep this version",
+        stringResource(Res.string.sync_conflict_keep_this_version),
         enabled = if (review.keepThisDevice) keepThisDeviceEnabled else keepActualEnabled,
     ) {
         if (review.keepThisDevice) {

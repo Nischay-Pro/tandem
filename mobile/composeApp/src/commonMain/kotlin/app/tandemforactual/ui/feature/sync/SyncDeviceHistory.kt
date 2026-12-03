@@ -26,11 +26,18 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_history_a_transaction
+import app.tandemforactual.ui.generated.resources.sync_history_detail
+import app.tandemforactual.ui.generated.resources.sync_history_show_all
+import app.tandemforactual.ui.generated.resources.sync_history_show_fewer
+import app.tandemforactual.ui.generated.resources.sync_history_title
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.longOrNull
+import org.jetbrains.compose.resources.stringResource
 
 private const val DEVICE_HISTORY_PREVIEW = 8
 
@@ -49,7 +56,7 @@ internal fun DeviceWriteHistory(
     val momentTemplates = syncMomentFormatTemplates()
     val payeeNames = remember(mobileSession.payeeRecords) { mobileSession.payeeRecords.associate { it.recordId to it.recordName() } }
     val now = mobileSession.nowEpochMillis()
-    SectionCard("Sent from this device", "Your transaction changes from the last 90 days") {
+    SectionCard(stringResource(Res.string.sync_history_title), stringResource(Res.string.sync_history_detail)) {
         val shown = if (showAll) history else history.take(DEVICE_HISTORY_PREVIEW)
         shown.forEachIndexed { index, write ->
             if (index > 0) DividerLine()
@@ -63,7 +70,7 @@ internal fun DeviceWriteHistory(
             val payee = (body?.get("payee") as? JsonPrimitive)?.contentOrNull?.let { payeeNames[it] }
             val amount = (body?.get("amount") as? JsonPrimitive)?.longOrNull
             ListRow(
-                "${deviceWriteActionLabel(write.action)} ${payee ?: "a transaction"}",
+                "${deviceWriteActionLabel(write.action)} ${payee ?: stringResource(Res.string.sync_history_a_transaction)}",
                 "${deviceWriteStatusLabel(
                     write.status,
                     write.lastErrorCode,
@@ -76,7 +83,13 @@ internal fun DeviceWriteHistory(
         if (history.size > DEVICE_HISTORY_PREVIEW) {
             DividerLine()
             ListRow(
-                if (showAll) "Show fewer" else "Show all ${history.size}",
+                if (showAll) {
+                    stringResource(
+                        Res.string.sync_history_show_fewer,
+                    )
+                } else {
+                    stringResource(Res.string.sync_history_show_all, history.size)
+                },
                 leading = RowLeading.None,
                 options = ListRowOptions(dense = true),
                 onClick = { showAll = !showAll },

@@ -29,9 +29,26 @@ import app.tandemforactual.ui.design.templates.tandemListItemModifier
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_action
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_title
+import app.tandemforactual.ui.generated.resources.sync_conflict_all_match
+import app.tandemforactual.ui.generated.resources.sync_conflict_choose_budget_detail
+import app.tandemforactual.ui.generated.resources.sync_conflict_items_changed
+import app.tandemforactual.ui.generated.resources.sync_conflict_needs_review_title
+import app.tandemforactual.ui.generated.resources.sync_conflict_none_discarded
+import app.tandemforactual.ui.generated.resources.sync_conflict_nothing_to_review
+import app.tandemforactual.ui.generated.resources.sync_conflict_review_first
+import app.tandemforactual.ui.generated.resources.sync_conflict_until_choose
+import app.tandemforactual.ui.generated.resources.sync_eyebrow
+import app.tandemforactual.ui.generated.resources.sync_to_review_count
+import app.tandemforactual.ui.generated.resources.sync_transaction_fallback
+import app.tandemforactual.ui.generated.resources.sync_value_uncategorized
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.TriangleAlert
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ConflictInboxScreen(
@@ -45,9 +62,9 @@ internal fun ConflictInboxScreen(
     if (!isLiveBudget) {
         PageColumn {
             EmptyStateCard(
-                "Choose a budget",
-                "Open an Actual budget to review pending changes.",
-                actionLabel = "Choose budget",
+                stringResource(Res.string.sync_choose_budget_title),
+                stringResource(Res.string.sync_conflict_choose_budget_detail),
+                actionLabel = stringResource(Res.string.sync_choose_budget_action),
                 onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
             )
         }
@@ -82,10 +99,10 @@ internal fun ConflictInboxScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
                     ConflictNote(
                         icon = Lucide.TriangleAlert,
-                        title = "No changes will be discarded",
-                        detail = "until you choose a version.",
+                        title = stringResource(Res.string.sync_conflict_none_discarded),
+                        detail = stringResource(Res.string.sync_conflict_until_choose),
                     )
-                    PrimaryButton("Review first change") {
+                    PrimaryButton(stringResource(Res.string.sync_conflict_review_first)) {
                         mobileSession.clearTransactionWriteMessage()
                         state.selectedConflictOperationId = conflicts.first().id
                         navigation.open(AppRoute.CONFLICT_REVIEW)
@@ -96,6 +113,7 @@ internal fun ConflictInboxScreen(
     }
 }
 
+@Composable
 private fun conflictInboxItems(
     state: AppState,
     mobileSession: TandemMobileSession,
@@ -112,10 +130,10 @@ private fun conflictInboxItems(
                     ?: categoryId?.let { id ->
                         mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName()
                     }
-                    ?: "Uncategorized"
+                    ?: stringResource(Res.string.sync_value_uncategorized)
             ConflictInboxItemUi(
                 operation.operationId,
-                conflictPayeeTitle(operation, liveTransactions, mobileSession) ?: "Transaction",
+                conflictPayeeTitle(operation, liveTransactions, mobileSession) ?: stringResource(Res.string.sync_transaction_fallback),
                 listOfNotNull(transactionIdentity(operation, transaction, state, mobileSession), categoryName).joinToString(" · "),
                 transaction?.merchantIcon,
                 transaction?.categoryIcon,
@@ -127,17 +145,25 @@ private fun conflictInboxItems(
 private fun ConflictInboxHeading(count: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
         SyncPageHeading(
-            eyebrow = "Sync",
-            title = if (count == 0) "Nothing to review." else "Needs review.",
+            eyebrow = stringResource(Res.string.sync_eyebrow),
+            title =
+                stringResource(
+                    if (count ==
+                        0
+                    ) {
+                        Res.string.sync_conflict_nothing_to_review
+                    } else {
+                        Res.string.sync_conflict_needs_review_title
+                    },
+                ),
             detail =
                 when (count) {
-                    0 -> "Every change on this device matches Actual."
-                    1 -> "One item changed on this device and in Actual. Choose which version to keep."
-                    else -> "$count items changed on this device and in Actual. Choose which version to keep."
+                    0 -> stringResource(Res.string.sync_conflict_all_match)
+                    else -> pluralStringResource(Res.plurals.sync_conflict_items_changed, count, count)
                 },
         )
         if (count > 0) {
-            SyncCountChip("$count to review", tandemPalette.warning)
+            SyncCountChip(stringResource(Res.string.sync_to_review_count, count), tandemPalette.warning)
         }
     }
 }

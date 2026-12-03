@@ -32,6 +32,45 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_check_again
+import app.tandemforactual.ui.generated.resources.sync_check_status
+import app.tandemforactual.ui.generated.resources.sync_done
+import app.tandemforactual.ui.generated.resources.sync_field_amount
+import app.tandemforactual.ui.generated.resources.sync_keep_edit
+import app.tandemforactual.ui.generated.resources.sync_needs_review
+import app.tandemforactual.ui.generated.resources.sync_rejected_remove_title
+import app.tandemforactual.ui.generated.resources.sync_rejected_this_transaction
+import app.tandemforactual.ui.generated.resources.sync_rejected_title
+import app.tandemforactual.ui.generated.resources.sync_remove_edit
+import app.tandemforactual.ui.generated.resources.sync_review
+import app.tandemforactual.ui.generated.resources.sync_review_change
+import app.tandemforactual.ui.generated.resources.sync_saved_on_this_device
+import app.tandemforactual.ui.generated.resources.sync_transaction_fallback
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_check_failed
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_checking
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_committed
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_discarded
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_not_found
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_queued
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_sending
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
+import app.tandemforactual.ui.generated.resources.sync_uncertain_message_checked
+import app.tandemforactual.ui.generated.resources.sync_uncertain_message_checking
+import app.tandemforactual.ui.generated.resources.sync_uncertain_message_committed
+import app.tandemforactual.ui.generated.resources.sync_uncertain_message_conflict
+import app.tandemforactual.ui.generated.resources.sync_uncertain_message_discarded
+import app.tandemforactual.ui.generated.resources.sync_uncertain_message_not_found
+import app.tandemforactual.ui.generated.resources.sync_uncertain_message_queued
+import app.tandemforactual.ui.generated.resources.sync_uncertain_message_queued_checked
+import app.tandemforactual.ui.generated.resources.sync_uncertain_message_rejected
+import app.tandemforactual.ui.generated.resources.sync_uncertain_message_sending
+import app.tandemforactual.ui.generated.resources.sync_uncertain_message_sending_now
+import app.tandemforactual.ui.generated.resources.sync_uncertain_message_unknown
+import app.tandemforactual.ui.generated.resources.sync_uncertain_nothing_detail
+import app.tandemforactual.ui.generated.resources.sync_uncertain_nothing_title
+import app.tandemforactual.ui.generated.resources.sync_value_unavailable
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun UncertainWriteDetailsScreen(
@@ -49,9 +88,9 @@ internal fun UncertainWriteDetailsScreen(
     onReviewRejected: () -> Unit,
     onDone: () -> Unit,
 ) {
-    val operationPayee = transaction?.payee ?: "this transaction"
+    val operationPayee = transaction?.payee ?: stringResource(Res.string.sync_rejected_this_transaction)
     val operationAmount = operation?.optimisticAmountMinor ?: transaction?.amountMinorUnits
-    val operationAmountText = operationAmount?.let(state::formatSignedCurrency) ?: "Unavailable"
+    val operationAmountText = operationAmount?.let(state::formatSignedCurrency) ?: stringResource(Res.string.sync_value_unavailable)
     var confirmDiscard by rememberSaveable(operation?.operationId) { mutableStateOf(false) }
     val checkErrorForOperation = checkError.takeIf { operation != null }
     val statusCheckFinished = isChecked && !isSyncing
@@ -63,8 +102,8 @@ internal fun UncertainWriteDetailsScreen(
             )
     PageColumn {
         if (operation == null) {
-            Heading("Nothing to check")
-            InfoBubble("This edit no longer needs a status check.")
+            Heading(stringResource(Res.string.sync_uncertain_nothing_title))
+            InfoBubble(stringResource(Res.string.sync_uncertain_nothing_detail))
         } else {
             val heading = uncertainWriteHeading(operation.status, checkErrorForOperation, isNotFound, isChecked, isSyncing)
             val message = uncertainWriteMessage(operation.status, checkErrorForOperation, isNotFound, isChecked, isSyncing)
@@ -93,10 +132,10 @@ internal fun UncertainWriteDetailsScreen(
     }
     if (confirmDiscard && operation != null) {
         DestructiveConfirmationDialog(
-            title = "Remove this edit?",
+            title = stringResource(Res.string.sync_rejected_remove_title),
             message = uncertainWriteRemovalWarning(operationPayee, operationAmountText),
-            confirmLabel = "Remove edit",
-            dismissLabel = "Keep edit",
+            confirmLabel = stringResource(Res.string.sync_remove_edit),
+            dismissLabel = stringResource(Res.string.sync_keep_edit),
             enabled = !state.readOnlyMode && !isSyncing,
             dismissEnabled = !isSyncing,
             onDismissRequest = { if (!isSyncing) confirmDiscard = false },
@@ -108,6 +147,7 @@ internal fun UncertainWriteDetailsScreen(
     }
 }
 
+@Composable
 private fun uncertainWriteHeading(
     status: String,
     checkError: String?,
@@ -115,21 +155,24 @@ private fun uncertainWriteHeading(
     isChecked: Boolean,
     isSyncing: Boolean,
 ): String =
-    when {
-        checkError != null -> "Couldn’t check this change"
-        status == "committed" -> "Saved to Actual"
-        status == "conflict" -> "Needs review"
-        status == "rejected" -> "Rejected"
-        status == "discarded" -> "Change discarded"
-        status == "queued" -> "Waiting to sync"
-        status == "sending" -> "Syncing"
-        isNotFound -> "Status not found"
-        isChecked -> "Status unknown"
-        status == "uncertain" -> "Status unknown"
-        isSyncing -> "Checking status"
-        else -> "Status unknown"
-    }
+    stringResource(
+        when {
+            checkError != null -> Res.string.sync_uncertain_heading_check_failed
+            status == "committed" -> Res.string.sync_uncertain_heading_committed
+            status == "conflict" -> Res.string.sync_needs_review
+            status == "rejected" -> Res.string.sync_rejected_title
+            status == "discarded" -> Res.string.sync_uncertain_heading_discarded
+            status == "queued" -> Res.string.sync_uncertain_heading_queued
+            status == "sending" -> Res.string.sync_uncertain_heading_sending
+            isNotFound -> Res.string.sync_uncertain_heading_not_found
+            isChecked -> Res.string.sync_uncertain_heading_unknown
+            status == "uncertain" -> Res.string.sync_uncertain_heading_unknown
+            isSyncing -> Res.string.sync_uncertain_heading_checking
+            else -> Res.string.sync_uncertain_heading_unknown
+        },
+    )
 
+@Composable
 private fun uncertainWriteMessage(
     status: String,
     checkError: String?,
@@ -139,18 +182,18 @@ private fun uncertainWriteMessage(
 ): String =
     when {
         checkError != null -> checkError
-        status == "committed" -> "Actual saved this edit."
-        status == "conflict" -> "Actual has a different version. Compare before choosing."
-        status == "rejected" -> "Actual rejected this edit. The previous value is unchanged."
-        status == "discarded" -> "This edit was removed from this device."
-        status == "queued" && isChecked -> "Actual did not save this edit. It is still on this device."
-        status == "queued" -> "Saved on this device. Waiting to sync."
-        status == "sending" && isSyncing -> "Sending this edit to Actual."
-        status == "sending" -> "Tandem couldn’t confirm the save. Check Actual before retrying."
-        isNotFound -> "Actual has no record of this edit. Keep it here or remove it."
-        isChecked -> "Actual couldn’t confirm whether this was saved. Check Actual before retrying."
-        isSyncing -> "Checking Actual for this edit."
-        else -> "Tandem couldn’t confirm whether Actual saved this edit. Check before retrying."
+        status == "committed" -> stringResource(Res.string.sync_uncertain_message_committed)
+        status == "conflict" -> stringResource(Res.string.sync_uncertain_message_conflict)
+        status == "rejected" -> stringResource(Res.string.sync_uncertain_message_rejected)
+        status == "discarded" -> stringResource(Res.string.sync_uncertain_message_discarded)
+        status == "queued" && isChecked -> stringResource(Res.string.sync_uncertain_message_queued_checked)
+        status == "queued" -> stringResource(Res.string.sync_uncertain_message_queued)
+        status == "sending" && isSyncing -> stringResource(Res.string.sync_uncertain_message_sending_now)
+        status == "sending" -> stringResource(Res.string.sync_uncertain_message_sending)
+        isNotFound -> stringResource(Res.string.sync_uncertain_message_not_found)
+        isChecked -> stringResource(Res.string.sync_uncertain_message_checked)
+        isSyncing -> stringResource(Res.string.sync_uncertain_message_checking)
+        else -> stringResource(Res.string.sync_uncertain_message_unknown)
     }
 
 /** The transaction's payee, date and the amount this device saved. */
@@ -161,17 +204,21 @@ private fun UncertainWriteAmountCard(
     transaction: TransactionItem?,
 ) {
     SectionCard(
-        transaction?.payee ?: "Transaction",
-        transaction?.dateLabel ?: "Saved on this device",
+        transaction?.payee ?: stringResource(Res.string.sync_transaction_fallback),
+        transaction?.dateLabel ?: stringResource(Res.string.sync_saved_on_this_device),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.large),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text("Amount", color = tandemPalette.muted, fontSize = TandemTypography.body)
+            Text(stringResource(Res.string.sync_field_amount), color = tandemPalette.muted, fontSize = TandemTypography.body)
             Text(
-                operation.optimisticAmountMinor?.let { state.formatSignedCurrency(it) } ?: "Unavailable",
+                operation.optimisticAmountMinor?.let {
+                    state.formatSignedCurrency(
+                        it,
+                    )
+                } ?: stringResource(Res.string.sync_value_unavailable),
                 color = tandemPalette.text,
                 fontSize = TandemTypography.cardTitle,
                 fontWeight = FontWeight.SemiBold,
@@ -226,7 +273,7 @@ private fun UncertainWriteActions(
 
         status == "uncertain" -> {
             PrimaryButton(
-                if (isChecked) "Check again" else "Check status",
+                stringResource(if (isChecked) Res.string.sync_check_again else Res.string.sync_check_status),
                 enabled = !isSyncing,
                 loading = isSyncing,
             ) { onCheckStatus() }
@@ -238,7 +285,7 @@ private fun UncertainWriteActions(
 
         status == "sending" -> {
             PrimaryButton(
-                if (isSyncing) "Syncing" else "Check status",
+                stringResource(if (isSyncing) Res.string.sync_uncertain_heading_sending else Res.string.sync_check_status),
                 enabled = !isSyncing,
                 loading = isSyncing,
             ) {
@@ -247,15 +294,15 @@ private fun UncertainWriteActions(
         }
 
         status == "conflict" -> {
-            PrimaryButton("Review", onClick = onReviewConflict)
+            PrimaryButton(stringResource(Res.string.sync_review), onClick = onReviewConflict)
         }
 
         status == "rejected" -> {
-            PrimaryButton("Review change", onClick = onReviewRejected)
+            PrimaryButton(stringResource(Res.string.sync_review_change), onClick = onReviewRejected)
         }
 
         else -> {
-            PrimaryButton("Done", onClick = onDone)
+            PrimaryButton(stringResource(Res.string.sync_done), onClick = onDone)
         }
     }
 }

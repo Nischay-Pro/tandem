@@ -12,6 +12,7 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.sync.UncertainWriteDetailsScreen
+import app.tandemforactual.ui.feature.sync.uncertainWriteRemovalWarning
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import org.junit.Rule
@@ -196,6 +197,16 @@ class UncertainWriteScreenTest {
         composeTestRule.onNodeWithText("Remove edit").performScrollTo().performClick()
         composeTestRule.onNodeWithText("Actual may already have saved it", substring = true).assertExists()
         assertFalse(removalRequested)
+    }
+
+    @Test
+    fun removalWarningSaysActualMayAlreadyHaveTheEdit() {
+        var warning = ""
+        composeTestRule.setContent { warning = uncertainWriteRemovalWarning("Walgreens", "$108.14") }
+        composeTestRule.waitForIdle()
+
+        assertTrue(warning.contains("Actual may already have saved it"))
+        assertTrue(warning.contains("won’t undo a change already stored there"))
     }
 
     private fun uncertainWrite() =
