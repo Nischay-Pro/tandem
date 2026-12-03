@@ -35,8 +35,6 @@
     <string name="automation_encrypted_shortcuts">Nicht über Kurzbefehle nutzbar</string>
     <string name="automation_encrypted_tasker">Funktioniert nur, solange „Hintergrund-Sync planen“ das Passwort auf diesem Gerät speichert</string>
     <string name="automation_exposed">Was andere Apps hinzufügen und sehen dürfen</string>
-    <string name="automation_intro">Erlaube Apps wie Tasker, Buchungen anzulegen oder dein Budget auszulesen. Beides ist standardmäßig aus.</string>
-    <string name="automation_intro_assistants">Erlaube Tasker und Assistenten, Buchungen anzulegen oder dein Budget auszulesen. Beides ist standardmäßig aus.</string>
     <string name="automation_intro_shortcuts">Erlaube Kurzbefehlen und Siri, Buchungen anzulegen oder dein Budget auszulesen. Beides ist standardmäßig aus.</string>
     <string name="automation_needs_background_key">Verschlüsseltes Budget: erfordert „Hintergrund-Sync planen“</string>
     <string name="automation_no_encrypted">Für verschlüsselte Budgets nicht verfügbar</string>
