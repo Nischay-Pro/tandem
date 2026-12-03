@@ -51,6 +51,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.templates.PageLazyColumn
+import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.feature.budget.components.AddCategoryDialog
 import app.tandemforactual.ui.feature.budget.components.CategoryGroupListContext
 import app.tandemforactual.ui.feature.budget.components.CategoryGroupReorder
@@ -127,7 +128,11 @@ internal fun CategoryGroupScreen(
                     mobileSession.feedback.clearBudgetActionMessage()
                     screen.showCreateCategoryDialog = true
                 },
-                modifier = Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = 20.dp),
+                modifier =
+                    Modifier
+                        .align(Alignment.BottomEnd)
+                        .padding(bottom = bottomBarOverlap())
+                        .padding(end = 20.dp, bottom = 20.dp),
             )
         }
     }

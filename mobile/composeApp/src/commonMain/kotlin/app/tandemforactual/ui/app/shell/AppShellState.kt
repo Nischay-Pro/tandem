@@ -6,7 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -81,6 +83,12 @@ internal class AppShellState(
     val appLockState = AppLockState()
     val routeScrollStates = mutableMapOf<String, ScrollState>()
     val routeLazyListStates = mutableMapOf<String, LazyListState>()
+
+    /** Route content keys whose page has scrolled away from its top, for the header's scrolled look. */
+    val scrolledRoutes = mutableStateMapOf<String, Boolean>()
+
+    /** The floating bottom bar's height, system bar inset included, as last laid out. */
+    var bottomBarHeightPx by mutableFloatStateOf(0f)
     val reportsDataCache = ReportsDataCache()
     val activitySortCache = ActivityTransactionSortCache()
 }

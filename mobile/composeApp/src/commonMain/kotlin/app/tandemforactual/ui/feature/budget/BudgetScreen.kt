@@ -56,6 +56,7 @@ import app.tandemforactual.ui.design.rows.CollapsibleSectionCard
 import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
+import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -148,7 +149,8 @@ internal fun BudgetScreen(
                 onAutoAssign = { dialogs.showAutoAssign = true },
             )
         }
-        BudgetScreenDock(state, navigation, reorder, isLiveBudget, Modifier.align(Alignment.BottomEnd)) {
+        val dockModifier = Modifier.align(Alignment.BottomEnd).padding(bottom = bottomBarOverlap())
+        BudgetScreenDock(state, navigation, reorder, isLiveBudget, dockModifier) {
             mobileSession.feedback.clearBudgetActionMessage()
             dialogs.openCreateCategoryGroup()
         }

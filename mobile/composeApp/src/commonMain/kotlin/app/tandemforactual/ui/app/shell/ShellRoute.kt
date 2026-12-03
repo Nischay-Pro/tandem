@@ -7,9 +7,15 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -29,6 +35,7 @@ import app.tandemforactual.ui.app.FloatingSyncAction
 import app.tandemforactual.ui.app.FloatingTransactionAction
 import app.tandemforactual.ui.app.LocalWindowHinge
 import app.tandemforactual.ui.app.WindowHinge
+import app.tandemforactual.ui.app.showsBottomNavigation
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
@@ -49,7 +56,11 @@ import app.tandemforactual.ui.design.rows.LocalRowLogos
 import app.tandemforactual.ui.design.rows.RowLogos
 import app.tandemforactual.ui.design.rows.accountPhotoKey
 import app.tandemforactual.ui.design.rows.decodeAccountPhoto
+import app.tandemforactual.ui.design.templates.BottomBarSpace
+import app.tandemforactual.ui.design.templates.LocalBottomBarSpace
 import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
+import app.tandemforactual.ui.design.templates.bottomBarOverlap
+import app.tandemforactual.ui.design.templates.bottomBarPage
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.auth.needsEncryptedBudgetUnlock
@@ -62,6 +73,7 @@ internal fun ShellRoute(
     pageModifier: Modifier,
     saveRouteState: Boolean,
     includeChrome: Boolean,
+    inSheet: Boolean = false,
 ) {
     val ctx = chrome.ctx
     val state = ctx.state
@@ -92,10 +104,21 @@ internal fun ShellRoute(
             routeLazyListState.firstVisibleItemIndex to routeLazyListState.firstVisibleItemScrollOffset
         }.collect { state.lazyScrollPositions[contentStateKey] = it }
     }
+    LaunchedEffect(contentStateKey, routeScrollState, routeLazyListState) {
+        snapshotFlow { routeScrolled(routeScrollState, routeLazyListState) }.collect { shell.scrolledRoutes[contentStateKey] = it }
+    }
     if (saveRouteState) RouteScrollCleanup(ctx, visibleEntry, contentStateKey, routeScrollState, routeLazyListState)
     val currentWindowHinge by ctx.env.windowHinge.collectAsState()
     val routeContent: @Composable () -> Unit = {
-        ShellRouteContent(chrome, visibleEntry, pageModifier, includeChrome, routeScrollState, routeLazyListState, currentWindowHinge)
+        ShellRouteContent(
+            chrome,
+            visibleEntry,
+            pageModifier.then(routeSystemInsets(chrome, visibleEntry.route, includeChrome, inSheet)),
+            includeChrome,
+            routeScrollState,
+            routeLazyListState,
+            currentWindowHinge,
+        )
     }
     if (saveRouteState) {
         ctx.saveableStateHolder.SaveableStateProvider(contentStateKey) { routeContent() }
@@ -133,6 +156,7 @@ private fun RouteScrollCleanup(
                 shell.routeLazyListStates.remove(contentStateKey)
             }
             shell.routeScrollStates.remove(contentStateKey)
+            shell.scrolledRoutes.remove(contentStateKey)
         }
     }
 }
@@ -199,22 +223,83 @@ private fun ShellRouteContent(
         LocalWindowHinge provides currentWindowHinge,
         LocalRowLogos provides logos,
     ) {
-        Column(modifier = pageModifier.fillMaxSize()) {
-            if (includeChrome && shouldRenderStandaloneRouteHeader(visibleRoute)) ShellHeader(chrome, visibleRoute)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                val actions = routeFloatingActions(ctx, visibleRoute)
-                CompositionLocalProvider(
-                    LocalFloatingActionClearance provides if (actions.any) FloatingActionClearance else 0.dp,
-                ) {
-                    ShellScreen(ctx, visibleEntry)
-                }
+        ShellRoutePage(chrome, visibleEntry, pageModifier, includeChrome, routeScrollState, routeLazyListState)
+    }
+}
+
+/** The route's header when it brings its own, its screen with floating buttons, and the inline tab bar. */
+@Composable
+private fun ShellRoutePage(
+    chrome: ShellChromeState,
+    visibleEntry: AppRouteEntry,
+    pageModifier: Modifier,
+    includeChrome: Boolean,
+    routeScrollState: ScrollState,
+    routeLazyListState: LazyListState,
+) {
+    val ctx = chrome.ctx
+    val visibleRoute = visibleEntry.route
+    Column(modifier = pageModifier.fillMaxSize()) {
+        if (includeChrome && shouldRenderStandaloneRouteHeader(visibleRoute)) {
+            val scrolled by remember(routeScrollState, routeLazyListState) {
+                derivedStateOf { routeScrolled(routeScrollState, routeLazyListState) }
+            }
+            ShellHeader(chrome, visibleRoute, scrolled)
+        }
+        val barSpace = rememberBottomBarSpace(chrome, visibleRoute, includeChrome)
+        Box(Modifier.weight(1f).fillMaxWidth().then(barSpace?.let { Modifier.bottomBarPage(it) } ?: Modifier)) {
+            val actions = routeFloatingActions(ctx, visibleRoute)
+            CompositionLocalProvider(
+                LocalFloatingActionClearance provides if (actions.any) FloatingActionClearance else 0.dp,
+                LocalBottomBarSpace provides barSpace,
+            ) {
+                ShellScreen(ctx, visibleEntry)
                 RouteFloatingActions(ctx, actions, routeScrollState, routeLazyListState)
             }
-            if (includeChrome && visibleRoute.isTab() && !chrome.useRail) {
-                BottomNavigation(visibleRoute, ctx.navigation.selectTab)
-            }
+        }
+        if (includeChrome && visibleRoute.isTab() && !chrome.useRail) {
+            BottomNavigation(visibleRoute, ctx.navigation.selectTab)
         }
     }
+}
+
+private fun routeScrolled(
+    scrollState: ScrollState,
+    listState: LazyListState,
+): Boolean = scrollState.value > 0 || listState.firstVisibleItemIndex > 0 || listState.firstVisibleItemScrollOffset > 0
+
+/** Whether the floating bottom bar lies over this route's foot, rather than beside it on a rail or under a sheet. */
+private fun ShellChromeState.barOverlaysRoute(
+    route: AppRoute,
+    includeChrome: Boolean,
+): Boolean = !includeChrome && !useRail && route.showsBottomNavigation()
+
+/**
+ * Keeps the route clear of the system bars and keyboard at its foot. Under the floating bottom bar only the keyboard
+ * counts, since the bar's own strip is left to the page; a sheet's routes keep the sheet's own handling.
+ */
+@Composable
+private fun routeSystemInsets(
+    chrome: ShellChromeState,
+    route: AppRoute,
+    includeChrome: Boolean,
+    inSheet: Boolean,
+): Modifier =
+    when {
+        inSheet -> Modifier
+        chrome.barOverlaysRoute(route, includeChrome) -> Modifier.windowInsetsPadding(WindowInsets.ime)
+        else -> Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+    }
+
+@Composable
+private fun rememberBottomBarSpace(
+    chrome: ShellChromeState,
+    route: AppRoute,
+    includeChrome: Boolean,
+): BottomBarSpace? {
+    val clearance = LocalShellBarClearance.current
+    val overlays = chrome.barOverlaysRoute(route, includeChrome)
+    return remember(clearance, overlays) { clearance?.takeIf { overlays }?.let(::BottomBarSpace) }
 }
 
 /** Which floating buttons the route shows over its content. */
@@ -269,6 +354,7 @@ private fun BoxScope.RouteFloatingActions(
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)
+                    .padding(bottom = bottomBarOverlap())
                     .padding(end = TandemSpacing.large, bottom = TandemSpacing.large),
         )
     }
@@ -284,6 +370,7 @@ private fun BoxScope.RouteFloatingActions(
             modifier =
                 Modifier
                     .align(Alignment.BottomEnd)
+                    .padding(bottom = bottomBarOverlap())
                     .padding(end = TandemSpacing.large, bottom = TandemSpacing.large),
         )
     }

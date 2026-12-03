@@ -115,6 +115,25 @@ internal fun selectAppTabNavigation(
     return AppTabSelection(nextBackStack, encodeAppTabBackStacks(tabStacks))
 }
 
+/** What tapping the tab that's already open does: back to the top first, then on to its search. */
+internal enum class TabReselectAction {
+    SCROLL_TO_TOP,
+    OPEN_ACTIVITY_SEARCH,
+    SHOW_ACCOUNT_SEARCH,
+    NONE,
+}
+
+internal fun tabReselectAction(
+    tab: AppRoute,
+    atTop: Boolean,
+): TabReselectAction =
+    when {
+        !atTop -> TabReselectAction.SCROLL_TO_TOP
+        tab == AppRoute.ACTIVITY -> TabReselectAction.OPEN_ACTIVITY_SEARCH
+        tab == AppRoute.ACCOUNTS -> TabReselectAction.SHOW_ACCOUNT_SEARCH
+        else -> TabReselectAction.NONE
+    }
+
 internal fun selectAppTabRootNavigation(
     currentBackStack: List<AppRouteEntry>,
     savedTabBackStacks: String,

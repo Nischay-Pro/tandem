@@ -96,7 +96,6 @@ internal object TandemLayout {
     val readableContentWidth = 720.dp
     val setupContentWidth = 560.dp
     val railWidth = 80.dp
-    val bottomBarHeight = 88.dp
     val listPaneWidth = 360.dp
     val wideListPaneWidth = 420.dp
     val minDetailPaneWidth = 340.dp

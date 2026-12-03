@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -39,7 +38,6 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemBackButton
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalCloseButton
-import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
@@ -309,13 +307,7 @@ private fun AppHeaderActions(
 
         AppRoute.SWITCH_BUDGET -> {
             if (onRefreshBudgets != null) {
-                if (refreshingBudgets) {
-                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                        TandemLoadingIndicator(Modifier.size(20.dp), palette.accent, 2.dp)
-                    }
-                } else {
-                    TandemIconButton(Lucide.RefreshCw, "Refresh budgets", onClick = onRefreshBudgets)
-                }
+                TandemIconButton(Lucide.RefreshCw, "Refresh budgets", loading = refreshingBudgets, onClick = onRefreshBudgets)
             }
         }
 

@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.design.buttons
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -30,10 +31,13 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.PointerIcon
 import androidx.compose.ui.input.pointer.pointerHoverIcon
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
@@ -51,6 +55,7 @@ internal fun TandemIconButton(
     sizeDp: Int = 44,
     iconSizeDp: Int = 22,
     enabled: Boolean = true,
+    loading: Boolean = false,
     tint: Color? = null,
     containerColor: Color? = null,
     hoveredContainerColor: Color? = null,
@@ -82,12 +87,14 @@ internal fun TandemIconButton(
         modifier =
             modifier
                 .sizeIn(minWidth = MIN_TOUCH_TARGET, minHeight = MIN_TOUCH_TARGET)
-                .semantics(mergeDescendants = true) { this.contentDescription = contentDescription }
-                .then(if (enabled) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
+                .semantics(mergeDescendants = true) {
+                    this.contentDescription = contentDescription
+                    if (loading) progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate
+                }.then(if (enabled && !loading) Modifier.pointerHoverIcon(PointerIcon.Hand) else Modifier)
                 .clickable(
                     interactionSource = interactionSource,
                     indication = null,
-                    enabled = enabled,
+                    enabled = enabled && !loading,
                     role = Role.Button,
                     onClickLabel = onClickLabel,
                     onClick = onClick,
@@ -110,7 +117,17 @@ internal fun TandemIconButton(
                 .indication(interactionSource, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(iconSizeDp.dp), tint = tint ?: palette.text)
+            Crossfade(
+                targetState = loading,
+                animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTROL_MILLIS),
+                label = "icon-button-loading",
+            ) { showsProgress ->
+                if (showsProgress) {
+                    TandemLoadingIndicator(Modifier.size((iconSizeDp - 2).dp), palette.accent, 2.dp)
+                } else {
+                    Icon(icon, contentDescription = null, modifier = Modifier.size(iconSizeDp.dp), tint = tint ?: palette.text)
+                }
+            }
         }
     }
 }

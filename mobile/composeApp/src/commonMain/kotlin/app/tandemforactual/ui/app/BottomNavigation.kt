@@ -28,11 +28,13 @@ import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -40,7 +42,10 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
@@ -78,6 +83,9 @@ internal fun BottomNavigation(
                 .padding(TandemSpacing.extraSmall),
     ) {
         val tabWidth = (maxWidth - gap * (items.size - 1)) / items.size
+        val smallestLabel = smallestLabelSize()
+        val smallestStyle = LocalTextStyle.current.merge(TextStyle(fontSize = smallestLabel, fontWeight = FontWeight.SemiBold))
+        val showLabels = labelsFit(items.map { it.second }, smallestStyle, tabWidth)
         val indicatorOffset by
             animateDpAsState(
                 targetValue = (tabWidth + gap) * selectedIndex.coerceAtLeast(0),
@@ -106,9 +114,31 @@ internal fun BottomNavigation(
             horizontalArrangement = Arrangement.spacedBy(gap),
         ) {
             items.forEach { (route, label) ->
-                BottomNavigationTab(route, label, route == selected, visible, tabShape, selectTab)
+                BottomNavigationTab(route, label, showLabels, route == selected, visible, tabShape, selectTab)
             }
         }
+    }
+}
+
+/** Large text may shrink a label back to its normal size, never below it, before the bar falls back to glyphs. */
+@Composable
+private fun smallestLabelSize(): TextUnit {
+    val fontScale = LocalDensity.current.fontScale
+    return if (fontScale > 1f) TandemTypography.label / fontScale else TandemTypography.label
+}
+
+/** Whether every label fits its tab on one line; when one doesn't, the bar shows glyphs alone and keeps labels for TalkBack. */
+@Composable
+private fun labelsFit(
+    labels: List<String>,
+    style: TextStyle,
+    tabWidth: Dp,
+): Boolean {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    return remember(labels, style, tabWidth, density) {
+        val room = with(density) { (tabWidth - TandemSpacing.extraSmall * 2).roundToPx() }
+        labels.all { measurer.measure(it, style, maxLines = 1, softWrap = false).size.width <= room }
     }
 }
 
@@ -117,6 +147,7 @@ internal fun BottomNavigation(
 private fun RowScope.BottomNavigationTab(
     route: AppRoute,
     label: String,
+    showLabel: Boolean,
     active: Boolean,
     visible: Boolean,
     tabShape: RoundedCornerShape,
@@ -158,25 +189,26 @@ private fun RowScope.BottomNavigationTab(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
     ) {
         NavigationGlyph(route, tabColor, iconScale)
-        BasicText(
-            label,
-            style =
-                LocalTextStyle.current.merge(
-                    TextStyle(fontSize = TandemTypography.micro, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal),
-                ),
-            color = { tabColor },
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            autoSize =
-                TextAutoSize.StepBased(
-                    minFontSize = TandemTypography.micro * NARROW_LABEL_SCALE,
-                    maxFontSize = TandemTypography.micro,
-                    stepSize = TandemTypography.micro * LABEL_STEP_SCALE,
-                ),
-        )
+        if (showLabel) {
+            BasicText(
+                label,
+                style =
+                    LocalTextStyle.current.merge(
+                        TextStyle(fontSize = TandemTypography.label, fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal),
+                    ),
+                color = { tabColor },
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                autoSize =
+                    TextAutoSize.StepBased(
+                        minFontSize = smallestLabelSize(),
+                        maxFontSize = TandemTypography.label,
+                        stepSize = TandemTypography.label * LABEL_STEP_SCALE,
+                    ),
+            )
+        }
     }
 }
 
-/** A tab label shrinks this far before it's cut short, so every tab reads whole in a narrow split-screen window. */
-private const val NARROW_LABEL_SCALE = 0.8f
 private const val LABEL_STEP_SCALE = 0.05f

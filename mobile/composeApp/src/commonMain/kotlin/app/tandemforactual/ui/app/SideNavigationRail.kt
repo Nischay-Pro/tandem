@@ -169,7 +169,7 @@ private fun RailItem(
         Text(
             label,
             color = tint,
-            fontSize = TandemTypography.micro,
+            fontSize = TandemTypography.label,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1,
             softWrap = false,
