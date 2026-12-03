@@ -35,8 +35,6 @@
     <string name="automation_encrypted_shortcuts">暂不支持在“快捷指令”中使用</string>
     <string name="automation_encrypted_tasker">仅在开启“定时后台同步”且本地保留密码时可用</string>
     <string name="automation_exposed">其他应用可访问的权限</string>
-    <string name="automation_intro">允许 Tasker 等应用添加交易或读取预算，两项权限默认关闭。</string>
-    <string name="automation_intro_assistants">允许 Tasker 和语音助手添加交易或读取预算，两项权限默认关闭。</string>
     <string name="automation_intro_shortcuts">允许“快捷指令”和 Siri 添加交易或读取预算，两项权限默认关闭。</string>
     <string name="automation_needs_background_key">加密预算：需开启“定时后台同步”</string>
     <string name="automation_no_encrypted">不适用于加密预算</string>
