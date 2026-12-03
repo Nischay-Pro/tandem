@@ -35,7 +35,35 @@ import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.lock_unlock_with_button
+import app.tandemforactual.ui.generated.resources.security_app_access
+import app.tandemforactual.ui.generated.resources.security_biometric_encrypted_detail
+import app.tandemforactual.ui.generated.resources.security_biometric_needs_screen_lock
+import app.tandemforactual.ui.generated.resources.security_biometric_needs_strong
+import app.tandemforactual.ui.generated.resources.security_biometric_turn_off
+import app.tandemforactual.ui.generated.resources.security_biometric_turn_off_detail
+import app.tandemforactual.ui.generated.resources.security_biometric_turn_on
+import app.tandemforactual.ui.generated.resources.security_biometric_unavailable
+import app.tandemforactual.ui.generated.resources.security_biometric_unlock
+import app.tandemforactual.ui.generated.resources.security_biometric_unlock_budget_first
+import app.tandemforactual.ui.generated.resources.security_encrypted_budget
+import app.tandemforactual.ui.generated.resources.security_encrypted_budget_locked
+import app.tandemforactual.ui.generated.resources.security_encrypted_budget_locked_detail
+import app.tandemforactual.ui.generated.resources.security_encrypted_budget_not_used
+import app.tandemforactual.ui.generated.resources.security_encrypted_budget_unlocked
+import app.tandemforactual.ui.generated.resources.security_encrypted_budget_unlocked_detail
+import app.tandemforactual.ui.generated.resources.security_hide_amounts
+import app.tandemforactual.ui.generated.resources.security_hide_amounts_detail
+import app.tandemforactual.ui.generated.resources.security_hide_names
+import app.tandemforactual.ui.generated.resources.security_hide_names_detail
 import app.tandemforactual.ui.generated.resources.security_lock_after
+import app.tandemforactual.ui.generated.resources.security_lock_editing
+import app.tandemforactual.ui.generated.resources.security_lock_editing_detail
+import app.tandemforactual.ui.generated.resources.security_lock_editing_sync_first
+import app.tandemforactual.ui.generated.resources.security_privacy
+import app.tandemforactual.ui.generated.resources.security_shake_to_hide
+import app.tandemforactual.ui.generated.resources.security_shake_to_hide_detail
+import app.tandemforactual.ui.generated.resources.security_two_finger_tap
+import app.tandemforactual.ui.generated.resources.security_two_finger_tap_detail
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -48,46 +76,46 @@ internal fun SecurityScreen(
     val canChangeReadOnly = state.readOnlyMode || !hasPendingWrites
     PageColumn {
         AppAccessSection(state, hasPendingWrites, canChangeReadOnly)
-        SectionCard("Privacy") {
+        SectionCard(stringResource(Res.string.security_privacy)) {
             ToggleRow(
-                title = "Hide budget amounts",
-                subtitle = "Tap an amount to show it briefly",
+                title = stringResource(Res.string.security_hide_amounts),
+                subtitle = stringResource(Res.string.security_hide_amounts_detail),
                 checked = state.privacyModeEnabled,
                 onChange = { state.privacyModeEnabled = it },
             )
             DividerLine()
             ToggleRow(
-                title = "Two-finger double tap",
-                subtitle = "Turns Hide budget amounts on or off from any screen",
+                title = stringResource(Res.string.security_two_finger_tap),
+                subtitle = stringResource(Res.string.security_two_finger_tap_detail),
                 checked = state.hideAmountsGesture,
                 onChange = { state.hideAmountsGesture = it },
             )
             DividerLine()
             ToggleRow(
-                title = "Shake to hide amounts",
-                subtitle = "Shake the phone to turn Hide budget amounts on or off",
+                title = stringResource(Res.string.security_shake_to_hide),
+                subtitle = stringResource(Res.string.security_shake_to_hide_detail),
                 checked = state.hideAmountsShake,
                 onChange = { state.hideAmountsShake = it },
             )
             DividerLine()
             ToggleRow(
-                title = "Hide names too",
-                subtitle = "Hide budget amounts also masks account, category and payee names, for sharing your screen",
+                title = stringResource(Res.string.security_hide_names),
+                subtitle = stringResource(Res.string.security_hide_names_detail),
                 checked = state.privacyMaskNames,
                 onChange = { state.privacyMaskNames = it },
             )
             DividerLine()
             ListRow(
-                "Encrypted budget",
+                stringResource(Res.string.security_encrypted_budget),
                 when {
-                    !state.selectedBudgetEncrypted -> "Not used by this budget"
-                    state.encryptedPassword.isNotBlank() -> "Unlocked for this session"
-                    else -> "Enter the password to open it"
+                    !state.selectedBudgetEncrypted -> stringResource(Res.string.security_encrypted_budget_not_used)
+                    state.encryptedPassword.isNotBlank() -> stringResource(Res.string.security_encrypted_budget_unlocked_detail)
+                    else -> stringResource(Res.string.security_encrypted_budget_locked_detail)
                 },
                 when {
                     !state.selectedBudgetEncrypted -> null
-                    state.encryptedPassword.isNotBlank() -> "Unlocked"
-                    else -> "Locked"
+                    state.encryptedPassword.isNotBlank() -> stringResource(Res.string.security_encrypted_budget_unlocked)
+                    else -> stringResource(Res.string.security_encrypted_budget_locked)
                 },
                 leading = RowLeading.None,
                 options =
@@ -109,7 +137,7 @@ private fun AppAccessSection(
     hasPendingWrites: Boolean,
     canChangeReadOnly: Boolean,
 ) {
-    SectionCard("App access") {
+    SectionCard(stringResource(Res.string.security_app_access)) {
         BiometricUnlockToggle(state)
         AnimatedReveal(visible = state.biometricLockEnabled) {
             Column {
@@ -119,9 +147,13 @@ private fun AppAccessSection(
         }
         DividerLine()
         ToggleRow(
-            title = "Lock editing",
+            title = stringResource(Res.string.security_lock_editing),
             subtitle =
-                if (hasPendingWrites && !state.readOnlyMode) "Sync pending edits first" else "Blocks budget changes on this device",
+                if (hasPendingWrites && !state.readOnlyMode) {
+                    stringResource(Res.string.security_lock_editing_sync_first)
+                } else {
+                    stringResource(Res.string.security_lock_editing_detail)
+                },
             checked = state.readOnlyMode,
             enabled = canChangeReadOnly,
             onChange = { state.readOnlyMode = it },
@@ -151,6 +183,8 @@ private fun BiometricUnlockToggle(state: AppState) {
     val canStoreSecrets = remember(authenticator) { authenticator?.canStoreSecrets() == true }
     val biometricName = stringResource(remember(authenticator) { authenticator?.biometricKind() ?: BiometricKind.ANY }.label)
     var failure by remember { mutableStateOf<StringResource?>(null) }
+    val turnOnTitle = stringResource(Res.string.security_biometric_turn_on)
+    val turnOffTitle = stringResource(Res.string.security_biometric_turn_off)
     val canEnable =
         canEnableBiometricUnlock(
             encryptedBudget = state.selectedBudgetEncrypted,
@@ -165,7 +199,7 @@ private fun BiometricUnlockToggle(state: AppState) {
         }
     }
     ToggleRow(
-        title = "Biometric unlock",
+        title = stringResource(Res.string.security_biometric_unlock),
         subtitle = biometricUnlockSubtitle(state, authenticator != null, biometricAvailable, canStoreSecrets, biometricName),
         checked = state.biometricLockEnabled,
         enabled = canEnable || state.biometricLockEnabled,
@@ -176,7 +210,7 @@ private fun BiometricUnlockToggle(state: AppState) {
                 }
 
                 !enable -> {
-                    confirm("Turn off biometric unlock") {
+                    confirm(turnOffTitle) {
                         authenticator.deleteAllSecrets()
                         state.biometricLockEnabled = false
                     }
@@ -189,14 +223,14 @@ private fun BiometricUnlockToggle(state: AppState) {
                     authenticator.storeSecret(
                         budgetPasswordSecretId(state.selectedBudgetId),
                         unlockSecret(vault, state.selectedBudgetId, state.encryptedPassword),
-                        "Turn on biometric unlock",
+                        turnOnTitle,
                     ) { stored ->
                         if (stored) state.biometricLockEnabled = true
                     }
                 }
 
                 else -> {
-                    confirm("Turn on biometric unlock") { state.biometricLockEnabled = true }
+                    confirm(turnOnTitle) { state.biometricLockEnabled = true }
                 }
             }
         },
@@ -213,11 +247,31 @@ private fun biometricUnlockSubtitle(
     biometricName: String,
 ): String =
     when {
-        !hasAuthenticator -> "Not available on this device"
-        state.biometricLockEnabled -> "Turning this off removes all saved budget passwords on this device"
-        state.selectedBudgetEncrypted && state.encryptedPassword.isBlank() -> "Unlock this budget before setting up biometric unlock"
-        state.selectedBudgetEncrypted && !canStoreSecrets -> "Set up fingerprint or secure face unlock on this device first"
-        !biometricAvailable -> "Set up a screen lock on this device first"
-        state.selectedBudgetEncrypted -> "Unlock your encrypted budget with biometrics"
-        else -> stringResource(Res.string.lock_unlock_with_button, biometricName)
+        !hasAuthenticator -> {
+            stringResource(Res.string.security_biometric_unavailable)
+        }
+
+        state.biometricLockEnabled -> {
+            stringResource(Res.string.security_biometric_turn_off_detail)
+        }
+
+        state.selectedBudgetEncrypted && state.encryptedPassword.isBlank() -> {
+            stringResource(Res.string.security_biometric_unlock_budget_first)
+        }
+
+        state.selectedBudgetEncrypted && !canStoreSecrets -> {
+            stringResource(Res.string.security_biometric_needs_strong)
+        }
+
+        !biometricAvailable -> {
+            stringResource(Res.string.security_biometric_needs_screen_lock)
+        }
+
+        state.selectedBudgetEncrypted -> {
+            stringResource(Res.string.security_biometric_encrypted_detail)
+        }
+
+        else -> {
+            stringResource(Res.string.lock_unlock_with_button, biometricName)
+        }
     }

@@ -26,7 +26,17 @@ import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.server_checking
+import app.tandemforactual.ui.generated.resources.server_local_address
+import app.tandemforactual.ui.generated.resources.server_local_address_confirmed
+import app.tandemforactual.ui.generated.resources.server_local_address_explainer
+import app.tandemforactual.ui.generated.resources.server_local_address_unconfirmed
+import app.tandemforactual.ui.generated.resources.server_remove_local_address
+import app.tandemforactual.ui.generated.resources.server_save_and_check
+import app.tandemforactual.ui.generated.resources.server_your_server_address
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun LocalServerAddressScreen(
@@ -40,13 +50,10 @@ internal fun LocalServerAddressScreen(
     var checking by remember { mutableStateOf(false) }
     var checked by remember { mutableStateOf<Boolean?>(null) }
     PageColumn {
-        val mainAddress = state.serverUrl.ifBlank { "your server address" }
-        InfoBubble(
-            "On your home network or VPN, Tandem can talk to your server directly. It uses this address only after " +
-                "your server proves it’s yours, and uses $mainAddress everywhere else.",
-        )
+        val mainAddress = state.serverUrl.ifBlank { stringResource(Res.string.server_your_server_address) }
+        InfoBubble(stringResource(Res.string.server_local_address_explainer, mainAddress))
         TextFieldCard(
-            "Local address",
+            stringResource(Res.string.server_local_address),
             address,
             {
                 address = it
@@ -65,13 +72,13 @@ internal fun LocalServerAddressScreen(
         FieldErrorMessage(mobileSession.localServerError?.resolve())
         when (checked) {
             true -> {
-                InlineMessage("Your server confirmed this address. Tandem uses it on this network.", InlineMessageKind.SUCCESS)
+                InlineMessage(stringResource(Res.string.server_local_address_confirmed), InlineMessageKind.SUCCESS)
             }
 
             false -> {
                 if (mobileSession.localServerError == null) {
                     InlineMessage(
-                        "Tandem couldn’t confirm your server at this address on this network. It will keep using your main address and try again when the network changes.",
+                        stringResource(Res.string.server_local_address_unconfirmed),
                         InlineMessageKind.INFO,
                     )
                 }
@@ -81,7 +88,11 @@ internal fun LocalServerAddressScreen(
                 Unit
             }
         }
-        PrimaryButton(if (checking) "Checking…" else "Save and check", enabled = address.isNotBlank() && !checking, loading = checking) {
+        PrimaryButton(
+            stringResource(if (checking) Res.string.server_checking else Res.string.server_save_and_check),
+            enabled = address.isNotBlank() && !checking,
+            loading = checking,
+        ) {
             checking = true
             scope.launch {
                 val saved = address.trim()
@@ -92,7 +103,7 @@ internal fun LocalServerAddressScreen(
             }
         }
         if (state.localServerUrl.isNotBlank()) {
-            SecondaryButton("Remove local address") {
+            SecondaryButton(stringResource(Res.string.server_remove_local_address)) {
                 state.localServerUrl = ""
                 address = ""
                 checked = null

@@ -21,10 +21,16 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.settings_sample_data
+import app.tandemforactual.ui.generated.resources.settings_sample_data_detail
+import app.tandemforactual.ui.generated.resources.settings_sample_remove
+import app.tandemforactual.ui.generated.resources.setup_get_started
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Shown while the sample budget is open: how to leave it, by removing it or connecting a real server. */
 @Composable
@@ -36,13 +42,13 @@ internal fun SampleBudgetCard(
     val scope = rememberCoroutineScope()
     var removing by remember { mutableStateOf(false) }
     SectionCard(
-        "Sample data",
-        detail = "You’re exploring a made-up household. It stays on this device, never syncs and can’t be changed.",
+        stringResource(Res.string.settings_sample_data),
+        detail = stringResource(Res.string.settings_sample_data_detail),
     ) {
         SectionCardBody {
             Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 TandemActionButton(
-                    "Remove sample",
+                    stringResource(Res.string.settings_sample_remove),
                     TandemActionButtonTone.DESTRUCTIVE,
                     Modifier.weight(1f),
                     icon = Lucide.Trash2,
@@ -57,7 +63,7 @@ internal fun SampleBudgetCard(
                     }
                 }
                 TandemActionButton(
-                    "Connect to Actual",
+                    stringResource(Res.string.setup_get_started),
                     TandemActionButtonTone.PRIMARY,
                     Modifier.weight(1f),
                     icon = Lucide.Link,

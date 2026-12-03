@@ -144,7 +144,7 @@ private fun ServerAddressSuggestions(
                 if (index > 0) DividerLine()
                 ListRow(
                     suggestion.address,
-                    suggestion.detail,
+                    stringResource(suggestion.detail),
                     leading = RowLeading.Icon(if (suggestion.recent) Lucide.History else Lucide.Globe),
                     options = ListRowOptions(dense = true),
                     onClick = { onPick(suggestion.address) },

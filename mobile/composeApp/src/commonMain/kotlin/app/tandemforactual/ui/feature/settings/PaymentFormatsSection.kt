@@ -18,9 +18,15 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.payment_formats_add
+import app.tandemforactual.ui.generated.resources.payment_formats_detail
+import app.tandemforactual.ui.generated.resources.payment_formats_title
+import app.tandemforactual.ui.generated.resources.payment_formats_untitled
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import kotlin.uuid.Uuid
+import org.jetbrains.compose.resources.stringResource
 
 /** The user's own patterns for payment messages shared into Tandem, tried before the built-in formats. */
 @Composable
@@ -31,14 +37,12 @@ internal fun PaymentFormatsSection(
     val formats = mobileSession.planning.paymentFormats
     var editing by remember(state.selectedBudgetId) { mutableStateOf<CustomPaymentFormat?>(null) }
     SectionCard(
-        "Payment message formats",
-        detail =
-            "Teach Tandem your bank’s payment messages by marking the amount, payee and other parts of one example. " +
-                "Tried before the built-in formats.",
+        stringResource(Res.string.payment_formats_title),
+        detail = stringResource(Res.string.payment_formats_detail),
     ) {
         formats.forEach { format ->
             ListRow(
-                format.name.ifBlank { "Untitled format" },
+                format.name.ifBlank { stringResource(Res.string.payment_formats_untitled) },
                 subtitle = format.sample.take(SAMPLE_PREVIEW),
                 onClick = { editing = format },
             )
@@ -46,7 +50,7 @@ internal fun PaymentFormatsSection(
         }
         SectionCardBody {
             TandemActionButton(
-                "Add a format",
+                stringResource(Res.string.payment_formats_add),
                 TandemActionButtonTone.NEUTRAL,
                 Modifier.fillMaxWidth(),
                 icon = Lucide.Plus,

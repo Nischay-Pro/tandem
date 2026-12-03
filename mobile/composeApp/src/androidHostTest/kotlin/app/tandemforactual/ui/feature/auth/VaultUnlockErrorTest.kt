@@ -1,11 +1,18 @@
 package app.tandemforactual.ui.feature.auth
 
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.EncryptedBudgetUnlockResult
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.auth_password_check_failed
+import app.tandemforactual.ui.generated.resources.auth_password_kept_for_unsent_edits
+import app.tandemforactual.ui.generated.resources.auth_saved_password_stopped_working
+import app.tandemforactual.ui.generated.resources.auth_too_many_attempts
+import app.tandemforactual.ui.generated.resources.auth_unlock_needs_connection
+import app.tandemforactual.ui.generated.resources.unlock_budget_password_rejected
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
-import kotlin.test.assertTrue
 
 class VaultUnlockErrorTest {
     @Test
@@ -21,17 +28,22 @@ class VaultUnlockErrorTest {
     fun eachResultExplainsWhatToDoNext() {
         assertNull(vaultUnlockError(EncryptedBudgetUnlockResult.UNLOCKED, fromBiometrics = false))
         val wrong = EncryptedBudgetUnlockResult.WRONG_PASSWORD
-        assertTrue(vaultUnlockError(wrong, fromBiometrics = true).orEmpty().startsWith("Your saved password"))
-        assertTrue(vaultUnlockError(wrong, fromBiometrics = false).orEmpty().startsWith("That password didn’t"))
-        assertTrue(
-            vaultUnlockError(EncryptedBudgetUnlockResult.VAULT_KEPT_FOR_UNSENT_EDITS, fromBiometrics = false)
-                .orEmpty()
-                .contains("changes Actual doesn’t have yet"),
-        )
-        assertTrue(vaultUnlockError(EncryptedBudgetUnlockResult.TOO_MANY_ATTEMPTS, fromBiometrics = false).orEmpty().startsWith("Too many"))
-        assertTrue(vaultUnlockError(EncryptedBudgetUnlockResult.NEEDS_CONNECTION, fromBiometrics = false).orEmpty().startsWith("Connect"))
+        assertEquals(uiText(Res.string.auth_saved_password_stopped_working), vaultUnlockError(wrong, fromBiometrics = true))
+        assertEquals(uiText(Res.string.unlock_budget_password_rejected), vaultUnlockError(wrong, fromBiometrics = false))
         assertEquals(
-            "Tandem couldn’t check that password with Actual. Try again.",
+            uiText(Res.string.auth_password_kept_for_unsent_edits),
+            vaultUnlockError(EncryptedBudgetUnlockResult.VAULT_KEPT_FOR_UNSENT_EDITS, fromBiometrics = false),
+        )
+        assertEquals(
+            uiText(Res.string.auth_too_many_attempts),
+            vaultUnlockError(EncryptedBudgetUnlockResult.TOO_MANY_ATTEMPTS, fromBiometrics = false),
+        )
+        assertEquals(
+            uiText(Res.string.auth_unlock_needs_connection),
+            vaultUnlockError(EncryptedBudgetUnlockResult.NEEDS_CONNECTION, fromBiometrics = false),
+        )
+        assertEquals(
+            uiText(Res.string.auth_password_check_failed),
             vaultUnlockError(EncryptedBudgetUnlockResult.FAILED, fromBiometrics = true),
         )
     }

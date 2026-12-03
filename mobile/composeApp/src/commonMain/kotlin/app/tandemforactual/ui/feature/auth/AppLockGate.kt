@@ -36,6 +36,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.security.BiometricKind
 import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
@@ -58,10 +60,24 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.auth_budget_encrypted_enter_password
+import app.tandemforactual.ui.generated.resources.auth_prompt_speed_up_unlocking
+import app.tandemforactual.ui.generated.resources.auth_prompt_unlock_budget
+import app.tandemforactual.ui.generated.resources.auth_prompt_use_biometrics_for
+import app.tandemforactual.ui.generated.resources.auth_tandem_locked
+import app.tandemforactual.ui.generated.resources.auth_try_again_in_seconds
+import app.tandemforactual.ui.generated.resources.auth_unlock
+import app.tandemforactual.ui.generated.resources.auth_unlock_tandem
+import app.tandemforactual.ui.generated.resources.auth_unlocking
+import app.tandemforactual.ui.generated.resources.auth_use_biometrics_instead
+import app.tandemforactual.ui.generated.resources.auth_use_password_instead
 import app.tandemforactual.ui.generated.resources.lock_budget_use_biometrics
 import app.tandemforactual.ui.generated.resources.lock_unlock_with
 import app.tandemforactual.ui.generated.resources.lock_unlock_with_button
+import app.tandemforactual.ui.generated.resources.session_sync_recovery_choose_budget
 import app.tandemforactual.ui.generated.resources.setup_budget_encryption_password
+import app.tandemforactual.ui.generated.resources.setup_password
+import app.tandemforactual.ui.generated.resources.setup_unlock_your_budget
 import app.tandemforactual.ui.generated.resources.unlock_budget_password_rejected
 import com.composables.icons.lucide.FingerprintPattern
 import com.composables.icons.lucide.LockKeyhole
@@ -104,11 +120,12 @@ internal fun AppLockGate(
     val appLocked = !budgetLocked && deviceLockShown(state, authenticator != null, lockState.unlocked)
     var prompting by remember { mutableStateOf(false) }
     var failure by remember { mutableStateOf<StringResource?>(null) }
+    val promptTitle = stringResource(Res.string.auth_unlock_tandem)
     val unlockApp: () -> Unit = {
         if (authenticator != null && !prompting) {
             prompting = true
             failure = null
-            authenticator.authenticate("Unlock Tandem") { result ->
+            authenticator.authenticate(promptTitle) { result ->
                 prompting = false
                 if (result == DeviceAuthResult.SUCCESS) lockState.unlock() else failure = result.failureMessage()
             }
@@ -119,9 +136,13 @@ internal fun AppLockGate(
         if (appLocked && appInForeground) unlockApp()
     }
     AnimatedVisibility(appLocked, enter = EnterTransition.None, exit = fadeOut()) {
-        LockScaffold(Lucide.LockKeyhole, "Tandem is locked.", stringResource(Res.string.lock_unlock_with, biometricName)) {
+        LockScaffold(
+            Lucide.LockKeyhole,
+            stringResource(Res.string.auth_tandem_locked),
+            stringResource(Res.string.lock_unlock_with, biometricName),
+        ) {
             FieldErrorMessage(failure?.let { stringResource(it) })
-            PrimaryButton("Unlock", onClick = unlockApp)
+            PrimaryButton(stringResource(Res.string.auth_unlock), onClick = unlockApp)
         }
     }
     AnimatedVisibility(budgetLocked || lockedBehindBack, enter = EnterTransition.None, exit = fadeOut()) {
@@ -155,8 +176,13 @@ private fun EncryptedBudgetUnlock(
     val budgetId = state.selectedBudgetId
     val secretId = budgetPasswordSecretId(budgetId)
     val canUseBiometrics = remember(authenticator) { authenticator?.canStoreSecrets() == true }
-    val rejectedPassword = stringResource(Res.string.unlock_budget_password_rejected)
     val biometric = biometricName(authenticator)
+    val prompts =
+        UnlockPromptTitles(
+            unlock = stringResource(Res.string.auth_prompt_unlock_budget, state.selectedBudget),
+            speedUp = stringResource(Res.string.auth_prompt_speed_up_unlocking, state.selectedBudget),
+            remember = stringResource(Res.string.auth_prompt_use_biometrics_for, state.selectedBudget),
+        )
     val form =
         remember(budgetId) {
             val hasStoredPassword = canUseBiometrics && authenticator?.hasStoredSecret(secretId) == true
@@ -165,7 +191,7 @@ private fun EncryptedBudgetUnlock(
                 rememberWithBiometrics = hasStoredPassword || state.biometricLockEnabled,
                 error =
                     when (mobileSession.budgetPasswordRejection) {
-                        "budget_password_incorrect" -> rejectedPassword
+                        "budget_password_incorrect" -> uiText(Res.string.unlock_budget_password_rejected)
                         else -> null
                     },
             )
@@ -186,6 +212,7 @@ private fun EncryptedBudgetUnlock(
             scope,
             canUseBiometrics,
             retryAtMillis,
+            prompts,
         )
     LaunchedEffect(budgetId, appInForeground) {
         if (form.hasStoredPassword && !form.usePassword && appInForeground) unlocker.unlockWithBiometrics()
@@ -193,9 +220,9 @@ private fun EncryptedBudgetUnlock(
 
     LockScaffold(
         if (form.usePassword) Lucide.LockKeyhole else Lucide.FingerprintPattern,
-        "Unlock your budget.",
+        stringResource(Res.string.setup_unlock_your_budget),
         if (form.usePassword) {
-            "${state.selectedBudget} is encrypted. Enter the password you use to open it in Actual."
+            stringResource(Res.string.auth_budget_encrypted_enter_password, state.selectedBudget)
         } else {
             stringResource(Res.string.lock_budget_use_biometrics, state.selectedBudget, biometric)
         },
@@ -207,7 +234,7 @@ private fun EncryptedBudgetUnlock(
         } else {
             BiometricUnlockForm(form, progress.checking, waitSeconds, biometric, onUnlock = unlocker::unlockWithBiometrics)
         }
-        LockTextAction("Choose another budget", onClick = onChooseBudget)
+        LockTextAction(stringResource(Res.string.session_sync_recovery_choose_budget), onClick = onChooseBudget)
     }
 }
 
@@ -244,25 +271,25 @@ private fun PasswordUnlockForm(
             form.error = null
         },
         TextFieldOptions(
-            placeholder = "Password",
+            placeholder = stringResource(Res.string.setup_password),
             isSecret = true,
             onSubmit = { if (form.password.isNotBlank() && !checking && waitSeconds == 0L) onSubmit() },
         ),
     )
-    FieldErrorMessage(form.error)
+    FieldErrorMessage(form.error?.resolve())
     if (canUseBiometrics) {
         BiometricPasswordCheckbox(form.rememberWithBiometrics) { form.rememberWithBiometrics = it }
     }
     PrimaryButton(
         when {
-            checking -> "Unlocking…"
-            waitSeconds > 0 -> "Try again in ${waitSeconds}s"
-            else -> "Unlock"
+            checking -> stringResource(Res.string.auth_unlocking)
+            waitSeconds > 0 -> stringResource(Res.string.auth_try_again_in_seconds, waitSeconds)
+            else -> stringResource(Res.string.auth_unlock)
         },
         enabled = form.password.isNotBlank() && !checking && waitSeconds == 0L,
         loading = checking,
     ) { onSubmit() }
-    if (form.hasStoredPassword) LockTextAction("Use biometrics instead") { form.usePassword = false }
+    if (form.hasStoredPassword) LockTextAction(stringResource(Res.string.auth_use_biometrics_instead)) { form.usePassword = false }
 }
 
 /** Biometric unlock button with a way back to the password. */
@@ -274,18 +301,18 @@ private fun BiometricUnlockForm(
     biometricName: String,
     onUnlock: () -> Unit,
 ) {
-    FieldErrorMessage(form.error)
+    FieldErrorMessage(form.error?.resolve())
     PrimaryButton(
         when {
-            checking -> "Unlocking…"
-            waitSeconds > 0 -> "Try again in ${waitSeconds}s"
+            checking -> stringResource(Res.string.auth_unlocking)
+            waitSeconds > 0 -> stringResource(Res.string.auth_try_again_in_seconds, waitSeconds)
             else -> stringResource(Res.string.lock_unlock_with_button, biometricName)
         },
         enabled = !checking && waitSeconds == 0L,
         loading = checking,
         onClick = onUnlock,
     )
-    LockTextAction("Use password instead") { form.usePassword = true }
+    LockTextAction(stringResource(Res.string.auth_use_password_instead)) { form.usePassword = true }
 }
 
 /** What this device calls its biometric, such as Face ID or your fingerprint. */

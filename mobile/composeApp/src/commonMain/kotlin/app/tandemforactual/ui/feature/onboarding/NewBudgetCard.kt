@@ -40,6 +40,7 @@ import app.tandemforactual.ui.generated.resources.setup_new_budget
 import app.tandemforactual.ui.generated.resources.setup_new_budget_detail
 import app.tandemforactual.ui.generated.resources.setup_new_budget_failed
 import app.tandemforactual.ui.generated.resources.setup_new_budget_name
+import app.tandemforactual.ui.generated.resources.setup_new_budget_name_placeholder
 import app.tandemforactual.ui.generated.resources.setup_new_budget_starts
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
@@ -122,7 +123,7 @@ private fun NewBudgetSheet(
                 stringResource(Res.string.setup_new_budget_name),
                 name,
                 { name = it },
-                TextFieldOptions(placeholder = "Household"),
+                TextFieldOptions(placeholder = stringResource(Res.string.setup_new_budget_name_placeholder)),
             )
             error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
         }

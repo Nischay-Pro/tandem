@@ -44,6 +44,8 @@ import app.tandemforactual.ui.generated.resources.automation_title
 import app.tandemforactual.ui.generated.resources.home_customize
 import app.tandemforactual.ui.generated.resources.mode_advanced
 import app.tandemforactual.ui.generated.resources.mode_advanced_short
+import app.tandemforactual.ui.generated.resources.recovery_key_row_detail
+import app.tandemforactual.ui.generated.resources.recovery_key_title
 import app.tandemforactual.ui.generated.resources.settings_about
 import app.tandemforactual.ui.generated.resources.settings_about_detail
 import app.tandemforactual.ui.generated.resources.settings_appearance
@@ -87,6 +89,7 @@ import app.tandemforactual.ui.generated.resources.settings_server_device
 import app.tandemforactual.ui.generated.resources.settings_server_device_detail
 import app.tandemforactual.ui.generated.resources.settings_sync_preferences
 import app.tandemforactual.ui.generated.resources.settings_sync_preferences_detail
+import app.tandemforactual.ui.generated.resources.setup_try_again
 import app.tandemforactual.ui.generated.resources.watch_title
 import com.composables.icons.lucide.Bell
 import com.composables.icons.lucide.BookOpen
@@ -127,7 +130,7 @@ internal fun SettingsScreen(
                 AnimatedReveal(visible = state.settingsStorageError != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                         PreviewNote(state.settingsStorageError.orEmpty())
-                        SecondaryButton("Try again") { state.settingsStorageRetry += 1 }
+                        SecondaryButton(stringResource(Res.string.setup_try_again)) { state.settingsStorageRetry += 1 }
                     }
                 }
             },
@@ -354,8 +357,8 @@ private fun PlanningRecoveryKeyRow(
     var showingRecoveryKey by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     ListRow(
-        "Planning recovery key",
-        "Add another device to your synced planning",
+        stringResource(Res.string.recovery_key_title),
+        stringResource(Res.string.recovery_key_row_detail),
         leading = RowLeading.Icon(Lucide.KeyRound),
         options = ListRowOptions(subtitleMaxLines = 1),
         onClick = { showingRecoveryKey = true },

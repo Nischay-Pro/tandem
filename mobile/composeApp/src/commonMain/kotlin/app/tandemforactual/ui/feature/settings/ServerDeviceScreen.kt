@@ -43,6 +43,49 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.server_actual_password_not_saved
+import app.tandemforactual.ui.generated.resources.server_back_up_first
+import app.tandemforactual.ui.generated.resources.server_budgets_available
+import app.tandemforactual.ui.generated.resources.server_budgets_device_can_open
+import app.tandemforactual.ui.generated.resources.server_connected
+import app.tandemforactual.ui.generated.resources.server_couldnt_sign_out
+import app.tandemforactual.ui.generated.resources.server_device_name
+import app.tandemforactual.ui.generated.resources.server_disconnected
+import app.tandemforactual.ui.generated.resources.server_erase
+import app.tandemforactual.ui.generated.resources.server_erase_confirm_message
+import app.tandemforactual.ui.generated.resources.server_erase_confirm_title
+import app.tandemforactual.ui.generated.resources.server_erasing
+import app.tandemforactual.ui.generated.resources.server_local_address
+import app.tandemforactual.ui.generated.resources.server_local_address_hint
+import app.tandemforactual.ui.generated.resources.server_local_in_use
+import app.tandemforactual.ui.generated.resources.server_local_not_in_use
+import app.tandemforactual.ui.generated.resources.server_no_device_signed_in
+import app.tandemforactual.ui.generated.resources.server_not_signed_in
+import app.tandemforactual.ui.generated.resources.server_saved_sign_in
+import app.tandemforactual.ui.generated.resources.server_sign_in_active
+import app.tandemforactual.ui.generated.resources.server_sign_in_again
+import app.tandemforactual.ui.generated.resources.server_sign_in_again_detail
+import app.tandemforactual.ui.generated.resources.server_sign_in_none
+import app.tandemforactual.ui.generated.resources.server_sign_in_protected
+import app.tandemforactual.ui.generated.resources.server_sign_in_saved
+import app.tandemforactual.ui.generated.resources.server_sign_in_until_closed
+import app.tandemforactual.ui.generated.resources.server_sign_out
+import app.tandemforactual.ui.generated.resources.server_sign_out_and_erase
+import app.tandemforactual.ui.generated.resources.server_sign_out_and_erase_detail
+import app.tandemforactual.ui.generated.resources.server_sign_out_confirm_message
+import app.tandemforactual.ui.generated.resources.server_sign_out_confirm_title
+import app.tandemforactual.ui.generated.resources.server_sign_out_detail
+import app.tandemforactual.ui.generated.resources.server_sign_out_here
+import app.tandemforactual.ui.generated.resources.server_sign_out_locally
+import app.tandemforactual.ui.generated.resources.server_sign_out_locally_confirm_message
+import app.tandemforactual.ui.generated.resources.server_sign_out_locally_confirm_title
+import app.tandemforactual.ui.generated.resources.server_sign_out_locally_detail
+import app.tandemforactual.ui.generated.resources.server_sign_out_unlinks
+import app.tandemforactual.ui.generated.resources.server_signing_out
+import app.tandemforactual.ui.generated.resources.setup_cancel
+import app.tandemforactual.ui.generated.resources.setup_server
+import app.tandemforactual.ui.generated.resources.setup_server_url
+import app.tandemforactual.ui.generated.resources.setup_try_again
+import app.tandemforactual.ui.generated.resources.sync_conflict_this_device
 import com.composables.icons.lucide.FolderKey
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.KeyRound
@@ -53,6 +96,7 @@ import com.composables.icons.lucide.Server
 import com.composables.icons.lucide.Smartphone
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -79,7 +123,12 @@ internal fun ServerDeviceScreen(
             InfoBubble(mobileSession.signOutError?.resolve().orEmpty())
         }
         mobileSession.deviceRevocationError?.let { message ->
-            AttentionBanner("Couldn’t sign out", message.resolve(), "Try again", onForgetDevice)
+            AttentionBanner(
+                stringResource(Res.string.server_couldnt_sign_out),
+                message.resolve(),
+                stringResource(Res.string.setup_try_again),
+                onForgetDevice,
+            )
         }
         AnimatedPreviewNote(mobileSession.credentialStorageError?.resolve())
         SignOutSection(mobileSession, device, navigation) { confirmation = it }
@@ -125,11 +174,11 @@ private fun ServerSection(
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
 ) {
-    SectionCard("Server") {
+    SectionCard(stringResource(Res.string.setup_server)) {
         ListRow(
-            "Server URL",
+            stringResource(Res.string.setup_server_url),
             state.serverUrl,
-            if (mobileSession.isServerReachable) "Connected" else "Disconnected",
+            stringResource(if (mobileSession.isServerReachable) Res.string.server_connected else Res.string.server_disconnected),
             leading = RowLeading.Icon(Lucide.Server),
             options =
                 ListRowOptions(
@@ -139,12 +188,12 @@ private fun ServerSection(
         )
         DividerLine()
         ListRow(
-            "Local address",
-            state.localServerUrl.ifBlank { "Optional · faster on your home network" },
+            stringResource(Res.string.server_local_address),
+            state.localServerUrl.ifBlank { stringResource(Res.string.server_local_address_hint) },
             when {
                 state.localServerUrl.isBlank() -> null
-                mobileSession.isUsingLocalServer -> "In use"
-                else -> "Not in use"
+                mobileSession.isUsingLocalServer -> stringResource(Res.string.server_local_in_use)
+                else -> stringResource(Res.string.server_local_not_in_use)
             },
             leading = RowLeading.Icon(Lucide.House),
             options =
@@ -168,31 +217,39 @@ private fun ThisDeviceSection(
     deviceName: String,
 ) {
     SectionCard(
-        "This device",
+        stringResource(Res.string.sync_conflict_this_device),
         when {
-            device == null -> "No device is signed in"
+            device == null -> stringResource(Res.string.server_no_device_signed_in)
             else -> null
         },
     ) {
         ListRow(
-            "Device name",
-            if (device != null) deviceName else "Not signed in",
+            stringResource(Res.string.server_device_name),
+            if (device != null) deviceName else stringResource(Res.string.server_not_signed_in),
             leading = RowLeading.Icon(Lucide.Smartphone),
         )
         DividerLine()
         ListRow(
-            "Budgets this device can open",
-            if (device == null) "Not signed in" else "${device.budgetIds.size} available",
+            stringResource(Res.string.server_budgets_device_can_open),
+            if (device == null) {
+                stringResource(Res.string.server_not_signed_in)
+            } else {
+                pluralStringResource(Res.plurals.server_budgets_available, device.budgetIds.size, device.budgetIds.size)
+            },
             leading = RowLeading.Icon(Lucide.FolderKey),
         )
         DividerLine()
         ListRow(
-            "Saved sign-in",
-            if (mobileSession.isCredentialStored) "Protected on this device" else "Available until the app closes",
+            stringResource(Res.string.server_saved_sign_in),
+            if (mobileSession.isCredentialStored) {
+                stringResource(Res.string.server_sign_in_protected)
+            } else {
+                stringResource(Res.string.server_sign_in_until_closed)
+            },
             when {
-                mobileSession.isCredentialStored -> "Saved"
-                device != null -> "Active"
-                else -> "None"
+                mobileSession.isCredentialStored -> stringResource(Res.string.server_sign_in_saved)
+                device != null -> stringResource(Res.string.server_sign_in_active)
+                else -> stringResource(Res.string.server_sign_in_none)
             },
             leading = RowLeading.Icon(Lucide.KeyRound),
         )
@@ -207,12 +264,12 @@ private fun SignOutSection(
     navigation: AppNavigation,
     onConfirm: (String) -> Unit,
 ) {
-    SectionCard("Sign out", "Your budgets in Actual are never changed.") {
+    SectionCard(stringResource(Res.string.server_sign_out), stringResource(Res.string.server_sign_out_detail)) {
         when {
             device == null -> {
                 ListRow(
-                    "Sign in to this server",
-                    "Link this device to Tandem again",
+                    stringResource(Res.string.server_sign_in_again),
+                    stringResource(Res.string.server_sign_in_again_detail),
                     leading = RowLeading.Icon(Lucide.LogIn),
                     onClick = { navigation.open(AppRoute.SERVER_ADDRESS) },
                 )
@@ -220,8 +277,8 @@ private fun SignOutSection(
 
             mobileSession.deviceRevocationError != null -> {
                 ListRow(
-                    "Sign out on this device only",
-                    "Tandem couldn’t be reached. The server keeps this device linked until you unlink it from another device.",
+                    stringResource(Res.string.server_sign_out_locally),
+                    stringResource(Res.string.server_sign_out_locally_detail),
                     leading = RowLeading.Icon(Lucide.LogOut),
                     options = ListRowOptions(muted = mobileSession.isRevokingDevice),
                     onClick = { if (!mobileSession.isRevokingDevice) onConfirm("local") },
@@ -230,8 +287,8 @@ private fun SignOutSection(
 
             else -> {
                 ListRow(
-                    if (mobileSession.isRevokingDevice) "Signing out…" else "Sign out",
-                    "Unlinks this device. Budgets and unsynced edits stay here for when you sign in again.",
+                    stringResource(if (mobileSession.isRevokingDevice) Res.string.server_signing_out else Res.string.server_sign_out),
+                    stringResource(Res.string.server_sign_out_unlinks),
                     leading = RowLeading.Icon(Lucide.LogOut),
                     options = ListRowOptions(muted = mobileSession.isRevokingDevice),
                     onClick = { if (!mobileSession.isRevokingDevice) onConfirm("server") },
@@ -240,8 +297,8 @@ private fun SignOutSection(
         }
         DividerLine()
         ListRow(
-            if (mobileSession.isSigningOut) "Erasing…" else "Sign out and erase data",
-            "Signs out and deletes every saved budget from this device. Edits must be synced first.",
+            stringResource(if (mobileSession.isSigningOut) Res.string.server_erasing else Res.string.server_sign_out_and_erase),
+            stringResource(Res.string.server_sign_out_and_erase_detail),
             leading = RowLeading.Icon(Lucide.Trash2),
             options = ListRowOptions(muted = mobileSession.isSigningOut, trailingColor = tandemPalette.negative),
             onClick = { if (!mobileSession.isSigningOut) onConfirm("signout") },
@@ -268,11 +325,10 @@ private fun ServerDeviceConfirmation(
 
         "server" -> {
             DestructiveConfirmationDialog(
-                title = "Sign out?",
-                message =
-                    "Tandem will stop trusting this device and you’ll need to sign in again to link it. Your saved budgets stay on this device. ${pendingDeviceChangeNotice().resolve()}",
-                confirmLabel = "Sign out",
-                dismissLabel = "Cancel",
+                title = stringResource(Res.string.server_sign_out_confirm_title),
+                message = stringResource(Res.string.server_sign_out_confirm_message, pendingDeviceChangeNotice().resolve()),
+                confirmLabel = stringResource(Res.string.server_sign_out),
+                dismissLabel = stringResource(Res.string.setup_cancel),
                 enabled = !mobileSession.isRevokingDevice,
                 dismissEnabled = !mobileSession.isRevokingDevice,
                 onDismissRequest = { if (!mobileSession.isRevokingDevice) onDismiss() },
@@ -285,11 +341,10 @@ private fun ServerDeviceConfirmation(
 
         "local" -> {
             DestructiveConfirmationDialog(
-                title = "Sign out on this device only?",
-                message =
-                    "This clears the sign-in saved on this device. The server keeps it linked until you unlink it from another signed-in device. ${pendingDeviceChangeNotice().resolve()}",
-                confirmLabel = "Sign out here",
-                dismissLabel = "Cancel",
+                title = stringResource(Res.string.server_sign_out_locally_confirm_title),
+                message = stringResource(Res.string.server_sign_out_locally_confirm_message, pendingDeviceChangeNotice().resolve()),
+                confirmLabel = stringResource(Res.string.server_sign_out_here),
+                dismissLabel = stringResource(Res.string.setup_cancel),
                 onDismissRequest = onDismiss,
                 onConfirm = {
                     onDismiss()
@@ -315,10 +370,10 @@ private fun EraseDataConfirmation(
     val ready = check ?: return
     val blocked = ready.blocker != null
     DestructiveConfirmationDialog(
-        title = "Sign out and erase data?",
-        message = "This signs out and deletes every saved budget from this device. Your budgets in Actual stay unchanged.",
-        confirmLabel = "Erase",
-        dismissLabel = "Cancel",
+        title = stringResource(Res.string.server_erase_confirm_title),
+        message = stringResource(Res.string.server_erase_confirm_message),
+        confirmLabel = stringResource(Res.string.server_erase),
+        dismissLabel = stringResource(Res.string.setup_cancel),
         enabled = !blocked && !mobileSession.isSigningOut,
         dismissEnabled = !mobileSession.isSigningOut,
         content = {
@@ -327,7 +382,7 @@ private fun EraseDataConfirmation(
                 InlineMessage(
                     it.resolve(),
                     InlineMessageKind.WARNING,
-                    actionLabel = "Back up first".takeIf { openBudgetId.isNotBlank() },
+                    actionLabel = stringResource(Res.string.server_back_up_first).takeIf { openBudgetId.isNotBlank() },
                     onAction = onBackUpFirst.takeIf { openBudgetId.isNotBlank() },
                 )
             }

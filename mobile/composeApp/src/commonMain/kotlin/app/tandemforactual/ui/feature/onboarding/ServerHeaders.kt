@@ -18,18 +18,23 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.server_custom_headers
+import app.tandemforactual.ui.generated.resources.server_headers_one_per_line
+import app.tandemforactual.ui.generated.resources.setup_custom_headers_detail
+import org.jetbrains.compose.resources.stringResource
 
 /** Extra headers some access proxies need on every request, entered before signing in and kept with the sign-in. */
 @Composable
 internal fun ServerHeadersField(state: AppState) {
     var open by rememberSaveable { mutableStateOf(state.serverHeaders.isNotBlank()) }
-    ToggleRow("Custom headers", "For servers behind an access proxy that needs its own headers", open) {
+    ToggleRow(stringResource(Res.string.server_custom_headers), stringResource(Res.string.setup_custom_headers_detail), open) {
         open = it
         if (!it) state.serverHeaders = ""
     }
     AnimatedReveal(visible = open) {
         TextFieldCard(
-            "Headers, one per line",
+            stringResource(Res.string.server_headers_one_per_line),
             state.serverHeaders,
             { state.serverHeaders = it },
             TextFieldOptions(

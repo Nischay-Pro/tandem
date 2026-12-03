@@ -31,6 +31,8 @@ import app.tandemforactual.data.planning.CustomPaymentFormat
 import app.tandemforactual.ui.core.format.MarkedPart
 import app.tandemforactual.ui.core.format.PaymentPart
 import app.tandemforactual.ui.core.format.PaymentTextFormat
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.describeReadPayment
 import app.tandemforactual.ui.core.format.markWord
 import app.tandemforactual.ui.core.format.markedParts
@@ -38,7 +40,9 @@ import app.tandemforactual.ui.core.format.messageWords
 import app.tandemforactual.ui.core.format.paymentFormatProblem
 import app.tandemforactual.ui.core.format.paymentPattern
 import app.tandemforactual.ui.core.format.readPaymentText
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.suggestedParts
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
@@ -59,10 +63,24 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.payment_format_delete
 import app.tandemforactual.ui.generated.resources.payment_format_delete_confirm
 import app.tandemforactual.ui.generated.resources.payment_format_delete_dismiss
 import app.tandemforactual.ui.generated.resources.payment_format_delete_message
 import app.tandemforactual.ui.generated.resources.payment_format_delete_title
+import app.tandemforactual.ui.generated.resources.payment_format_name_placeholder
+import app.tandemforactual.ui.generated.resources.payment_format_paste_to_start
+import app.tandemforactual.ui.generated.resources.payment_format_pattern
+import app.tandemforactual.ui.generated.resources.payment_format_reads
+import app.tandemforactual.ui.generated.resources.payment_format_sample
+import app.tandemforactual.ui.generated.resources.payment_format_sample_placeholder
+import app.tandemforactual.ui.generated.resources.payment_format_tap_amount
+import app.tandemforactual.ui.generated.resources.payment_format_tap_label
+import app.tandemforactual.ui.generated.resources.payment_format_title
+import app.tandemforactual.ui.generated.resources.payment_format_write_pattern
+import app.tandemforactual.ui.generated.resources.payment_format_write_pattern_detail
+import app.tandemforactual.ui.generated.resources.sync_history_field_name
+import app.tandemforactual.ui.generated.resources.tap_to_pay_save
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
@@ -103,7 +121,7 @@ internal fun PaymentFormatSheet(
     TandemTaskSheet(visible = true, onDismissRequest = onClose, onDismissed = {}) {
         SheetCard(
             maxWidth = 560.dp,
-            header = { TandemModalHeader(title = "Payment message format", onClose = onClose) },
+            header = { TandemModalHeader(title = stringResource(Res.string.payment_format_title), onClose = onClose) },
             actions = {
                 FormatActions(existing, enabled = problem == null && !state.readOnlyMode, onDelete = {
                     scope.launch { mobileSession.planning.deletePaymentFormat(budgetId, initial.id) }
@@ -114,24 +132,30 @@ internal fun PaymentFormatSheet(
                 }
             },
         ) {
-            TextFieldCard("Name", name, { name = it }, TextFieldOptions(placeholder = "Bank texts"))
+            TextFieldCard(stringResource(Res.string.sync_history_field_name), name, {
+                name = it
+            }, TextFieldOptions(placeholder = stringResource(Res.string.payment_format_name_placeholder)))
             TextFieldCard(
-                "A message from your bank",
+                stringResource(Res.string.payment_format_sample),
                 sample,
                 {
                     sample = it
                     marks = suggestedParts(it)
                 },
-                TextFieldOptions(placeholder = "Paste one payment message", singleLine = false),
+                TextFieldOptions(placeholder = stringResource(Res.string.payment_format_sample_placeholder), singleLine = false),
             )
             if (!writing && sample.isNotBlank()) {
                 MessageMarker(sample, marks, selected, onSelect = { selected = it }) { marks = it }
             }
             InlineMessage(
-                problem ?: "Reads: ${reads.orEmpty()}",
+                problem?.resolve() ?: stringResource(Res.string.payment_format_reads, reads.orEmpty()),
                 if (problem == null) InlineMessageKind.SUCCESS else InlineMessageKind.INFO,
             )
-            ToggleRow("Write the pattern yourself", "A regular expression with named groups such as (?<amount>…)", writing) { on ->
+            ToggleRow(
+                stringResource(Res.string.payment_format_write_pattern),
+                stringResource(Res.string.payment_format_write_pattern_detail),
+                writing,
+            ) { on ->
                 if (on) written = pattern else marks = markedParts(written, sample).ifEmpty { suggestedParts(sample) }
                 writing = on
             }
@@ -145,11 +169,11 @@ private fun formatProblem(
     sample: String,
     writing: Boolean,
     marks: List<MarkedPart>,
-): String? =
+): UiText? =
     when {
-        sample.isBlank() -> "Paste a message from your bank to start."
-        !writing && marks.none { it.part == PaymentPart.AMOUNT } -> "Tap Amount, then the amount in the message."
-        else -> paymentFormatProblem(pattern, sample)
+        sample.isBlank() -> uiText(Res.string.payment_format_paste_to_start)
+        !writing && marks.none { it.part == PaymentPart.AMOUNT } -> uiText(Res.string.payment_format_tap_amount)
+        else -> paymentFormatProblem(pattern, sample)?.asUiText()
     }
 
 /** The labels to pick from, then the message's words to tap; each marked word takes its label's colour. */
@@ -165,7 +189,7 @@ private fun MessageMarker(
     val palette = tandemPalette
     val words = remember(sample) { messageWords(sample) }
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Text("Tap a label, then the words it covers", color = palette.muted, fontSize = TandemTypography.label)
+        Text(stringResource(Res.string.payment_format_tap_label), color = palette.muted, fontSize = TandemTypography.label)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
@@ -243,7 +267,7 @@ private fun PatternField(
     onChange: (String) -> Unit,
 ) {
     TextFieldCard(
-        "Pattern",
+        stringResource(Res.string.payment_format_pattern),
         value,
         onChange,
         TextFieldOptions(
@@ -263,7 +287,7 @@ private fun FormatActions(
     Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         if (existing) {
             ConfirmedDestructiveButton(
-                "Delete",
+                stringResource(Res.string.payment_format_delete),
                 DestructiveConfirmation(
                     stringResource(Res.string.payment_format_delete_title),
                     stringResource(Res.string.payment_format_delete_message),
@@ -276,7 +300,7 @@ private fun FormatActions(
             )
         }
         TandemActionButton(
-            "Save",
+            stringResource(Res.string.tap_to_pay_save),
             TandemActionButtonTone.PRIMARY,
             Modifier.weight(1f),
             icon = Lucide.Check,
