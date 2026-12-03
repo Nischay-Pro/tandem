@@ -63,7 +63,7 @@ internal fun CashFlowScreen(
     schedules: List<LiveScheduleSummary>,
 ) {
     var horizon by rememberSaveable { mutableStateOf(60) }
-    var scrub by remember { mutableStateOf<Int?>(null) }
+    var scrub by remember(horizon) { mutableStateOf<Int?>(null) }
     val today = platformTodayIsoDate()
     val accounts = liveAccounts.filter { !it.offBudget && !it.closed }
     val start = accounts.sumOf { it.balanceMinor ?: 0 }

@@ -41,6 +41,10 @@ internal fun TandemMobileSession.incomeCategoryIds(): Set<String> {
         }.mapTo(mutableSetOf()) { it.recordId }
 }
 
+/** Ids of the accounts kept off budget, whose money the budget and its reports leave out. */
+internal fun TandemMobileSession.offBudgetAccountIds(): Set<String> =
+    accountRecords.filter { it.recordBody().isOffBudgetAccount() }.mapTo(mutableSetOf()) { it.recordId }
+
 @Composable
 internal fun TandemMobileSession.rememberRecordNames(): RecordNames =
     remember(categoryRecords, payeeRecords, accountRecords) {
@@ -101,7 +105,7 @@ internal fun rememberMonthTransactions(
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
     return remember(records, names, accountRecords, state.selectedMonthId, todayIso, dateLabels) {
-        val offBudget = accountRecords.filter { it.recordBody().isOffBudgetAccount() }.mapTo(mutableSetOf()) { it.recordId }
+        val offBudget = mobileSession.offBudgetAccountIds()
         monthTransactionItems(records.orEmpty(), state.selectedMonthId, names, offBudget, todayIso, dateLabels)
     }
 }

@@ -12,7 +12,8 @@ internal data class FlowEvent(
 
 /**
  * The scheduled transactions that move money in or out of [accounts] from [today] to [end]. Transfers between two of
- * [accounts] leave the total unchanged, so they are left out.
+ * [accounts] leave the total unchanged, so they are left out; a transfer into one of them from another account counts as
+ * money in.
  */
 internal fun cashFlowEvents(
     schedules: List<LiveScheduleSummary>,
@@ -22,12 +23,24 @@ internal fun cashFlowEvents(
 ): List<FlowEvent> {
     val accountIds = accounts.mapTo(mutableSetOf(), LiveAccountSummary::id)
     return schedules
-        .filter { schedule -> schedule.accountId == null || schedule.accountId in accountIds }
-        .filterNot { schedule -> schedule.transferAccountId in accountIds }
-        .flatMap { schedule ->
+        .mapNotNull { schedule -> flowSign(schedule, accountIds)?.let { schedule to it } }
+        .flatMap { (schedule, sign) ->
             val amount = schedule.amountMinor ?: schedule.amountRangeMinor?.let { (low, high) -> (low + high) / 2 } ?: 0
             CashFlow
                 .upcomingDates(schedule.dateValueJson, schedule.nextDate, today, end)
-                .map { FlowEvent(it, schedule.name, amount) }
+                .map { FlowEvent(it, schedule.name, amount * sign) }
         }.sortedBy { it.date }
+}
+
+private fun flowSign(
+    schedule: LiveScheduleSummary,
+    accountIds: Set<String>,
+): Long? {
+    val fromCounted = schedule.accountId == null || schedule.accountId in accountIds
+    val intoCounted = schedule.transferAccountId in accountIds
+    return when {
+        fromCounted && !intoCounted -> 1
+        !fromCounted && intoCounted -> -1
+        else -> null
+    }
 }

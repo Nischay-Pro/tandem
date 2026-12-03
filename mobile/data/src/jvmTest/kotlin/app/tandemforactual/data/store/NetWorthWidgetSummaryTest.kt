@@ -36,7 +36,7 @@ class NetWorthWidgetSummaryTest {
     }
 
     @Test
-    fun netWorthIsWhatOpenAccountsHoldLessWhatTheyOwe() =
+    fun netWorthIsWhatOpenAccountsHoldLessWhatTheyOweThroughToday() =
         runBlocking {
             val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
             try {
@@ -53,23 +53,26 @@ class NetWorthWidgetSummaryTest {
                             record("account", "old", """{"id":"old","name":"Old","closed":true}"""),
                             record("transaction", "pay", """{"date":"2026-11-01","account":"checking","amount":250000}"""),
                             record("transaction", "shop", """{"date":"2026-11-02","account":"card","amount":-40000}"""),
+                            record("transaction", "later", """{"date":"2026-12-01","account":"checking","amount":-90000}"""),
                             record("transaction", "gone", """{"date":"2026-11-03","account":"old","amount":99900}"""),
                         ),
                 )
                 val open = mapOf("selectedBudgetId" to "budget", "selectedBudget" to "Home")
-                val summary = netWorthWidgetSummary(repository, open)!!
+                val summary = netWorthWidgetSummary(repository, open, TODAY)!!
                 assertEquals(210_000L, summary.netWorthMinor)
                 assertEquals(250_000L, summary.assetsMinor)
                 assertEquals(40_000L, summary.debtsMinor)
                 assertEquals("Home", summary.budgetName)
 
-                val hidden = netWorthWidgetSummary(repository, open + ("privacyModeEnabled" to "true"))!!
+                val hidden = netWorthWidgetSummary(repository, open + ("privacyModeEnabled" to "true"), TODAY)!!
                 assertTrue(hidden.amountsHidden)
                 assertNull(hidden.netWorthMinor)
-                assertTrue(netWorthWidgetSummary(repository, open + ("selectedBudgetEncrypted" to "true"))!!.locked)
-                assertNull(netWorthWidgetSummary(repository, emptyMap()))
+                assertTrue(netWorthWidgetSummary(repository, open + ("selectedBudgetEncrypted" to "true"), TODAY)!!.locked)
+                assertNull(netWorthWidgetSummary(repository, emptyMap(), TODAY))
             } finally {
                 database.close()
             }
         }
 }
+
+private const val TODAY = "2026-11-30"

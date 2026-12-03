@@ -47,7 +47,7 @@ private suspend fun JsonObjectBuilder.putExtras(
     todayIso: String,
     format: (Long, BudgetDisplaySettings?) -> String,
 ) {
-    netWorthWidgetSummary(repository, preferences)?.let { worth ->
+    netWorthWidgetSummary(repository, preferences, todayIso)?.let { worth ->
         val total = worth.netWorthMinor ?: 0L
         putJsonObject("netWorth") {
             put("total", format(total, worth.displaySettings))
@@ -82,17 +82,18 @@ private suspend fun JsonObjectBuilder.putExtras(
             }
         }
     }
-    putAccounts(repository, preferences, format)
+    putAccounts(repository, preferences, todayIso, format)
 }
 
 /** Every open account's balance, for the account balances widget to show the ones picked. */
 private suspend fun JsonObjectBuilder.putAccounts(
     repository: LocalBudgetRepository,
     preferences: Map<String, String>,
+    todayIso: String,
     format: (Long, BudgetDisplaySettings?) -> String,
 ) {
     val ids = widgetAccountChoices(repository, preferences).orEmpty().map(WidgetAccount::id)
-    val summary = accountBalancesWidgetSummary(repository, preferences, ids)
+    val summary = accountBalancesWidgetSummary(repository, preferences, todayIso, ids)
     putJsonArray("accounts") {
         summary?.accounts.orEmpty().forEach { account ->
             addJsonObject {

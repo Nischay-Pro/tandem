@@ -57,4 +57,18 @@ class StillToSpendTest {
         assertEquals(100_00, billsStillDue(schedules, "2026-11-23"))
         assertEquals(0, billsStillDue(emptyList(), "2026-11-23"))
     }
+
+    @Test
+    fun billsStillDueCountsEveryOccurrenceLeftAndTheLargerEndOfARange() {
+        val weekly =
+            """{"start":"2026-11-02","frequency":"weekly","interval":1,"patterns":[],""" +
+                """"skipWeekend":false,"weekendSolveMode":"after","endMode":"never"}"""
+        val schedules =
+            listOf(
+                LiveScheduleSummary("gym", "Gym", "2026-11-23", weekly, null, null, null, -100_00, null, "is", true),
+                LiveScheduleSummary("late", "Late", "2026-11-16", weekly, null, null, null, -10_00, null, "is", true),
+                LiveScheduleSummary("power", "Power", "2026-11-26", "", null, null, null, null, -30_00L to -10_00L, "isbetween", true),
+            )
+        assertEquals(200_00 + 20_00 + 30_00, billsStillDue(schedules, "2026-11-23"))
+    }
 }

@@ -137,10 +137,10 @@ internal object TandemWidgets {
             val today = LocalDate.now().toString()
             val budget = if (wanted.budget) budgetWidgetSummary(repository, preferences, today) else null
             val categories = categoryChoices.mapValues { (_, ids) -> categoryWidgetSummary(repository, preferences, today, ids) }
-            val netWorth = if (wanted.netWorth) netWorthWidgetSummary(repository, preferences) else null
+            val netWorth = if (wanted.netWorth) netWorthWidgetSummary(repository, preferences, today) else null
             val bills = if (wanted.bills) upcomingBillsWidgetSummary(repository, preferences, today) else null
             val spending = if (wanted.spending) monthlySpendingWidgetSummary(repository, preferences, today) else null
-            val accounts = accountChoices.mapValues { (_, ids) -> accountBalancesWidgetSummary(repository, preferences, ids) }
+            val accounts = accountChoices.mapValues { (_, ids) -> accountBalancesWidgetSummary(repository, preferences, today, ids) }
             return WidgetData(budget, categories, netWorth, bills, spending, accounts)
         } finally {
             database.close()

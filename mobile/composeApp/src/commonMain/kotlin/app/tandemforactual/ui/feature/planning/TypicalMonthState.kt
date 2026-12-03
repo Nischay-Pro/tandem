@@ -11,9 +11,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.incomeCategoryIds
-import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.monthMoneyIn
-import app.tandemforactual.ui.core.state.recordBody
+import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberMonthTransactions
 
@@ -33,10 +32,7 @@ internal fun rememberTypicalMonth(
             (-month.groups.filterNot { it.isIncome }.sumOf { it.activityMinor }).coerceAtLeast(0),
         )
     val income = remember(mobileSession.categoryRecords, mobileSession.categoryGroupRecords) { mobileSession.incomeCategoryIds() }
-    val offBudget =
-        remember(mobileSession.accountRecords) {
-            mobileSession.accountRecords.filter { it.recordBody().isOffBudgetAccount() }.mapTo(mutableSetOf()) { it.recordId }
-        }
+    val offBudget = remember(mobileSession.accountRecords) { mobileSession.offBudgetAccountIds() }
     val startingBalances =
         month.groups
             .filter { it.isIncome }

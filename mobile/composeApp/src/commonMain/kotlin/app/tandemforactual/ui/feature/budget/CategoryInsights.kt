@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.budget
 
+import app.tandemforactual.data.planning.CashFlow
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
@@ -140,14 +141,22 @@ internal fun stillToSpend(
     return StillToSpend(total, total / (daysInMonth - dayOfMonth + 1))
 }
 
-/** Scheduled payments still due from [today] to the end of its month, which what's left to spend has to cover. */
+/**
+ * Scheduled payments still due from [today] to the end of its month, every occurrence of each, which what's left to
+ * spend has to cover. A schedule with an amount range counts its larger payment.
+ */
 internal fun billsStillDue(
     schedules: List<LiveScheduleSummary>,
     today: String,
-): Long =
-    schedules
-        .filter { it.nextDate >= today && it.nextDate.take(7) == today.take(7) }
-        .sumOf { -(it.amountMinor ?: 0).coerceAtMost(0) }
+): Long {
+    val monthEnd = "${today.take(7)}-${daysInMonth(today.take(4).toInt(), today.substring(5, 7).toInt())}"
+    return schedules.sumOf { schedule ->
+        val amount = schedule.amountMinor ?: schedule.amountRangeMinor?.let { (low, high) -> minOf(low, high) } ?: 0
+        val later = CashFlow.scheduleDates(schedule.dateValueJson, today, monthEnd).filter { it > schedule.nextDate }
+        val dates = listOfNotNull(schedule.nextDate.takeIf { it in today..monthEnd }) + later
+        -amount.coerceAtMost(0) * dates.size
+    }
+}
 
 /** Offer to plan last month's spending for a spending category that has no plan yet this month or later. */
 internal fun canQuickAssign(
