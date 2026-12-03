@@ -77,6 +77,7 @@ internal fun FloatingTransactionSave(
                     role = Role.Button,
                     onClickLabel = "Save transaction",
                     onLongClickLabel = onLongClickLabel,
+                    hapticFeedbackEnabled = false,
                     onLongClick =
                         onLongClick?.let { longClick ->
                             {

@@ -75,6 +75,7 @@ internal fun AmountPadKey(
                     role = Role.Button,
                     onClickLabel = accessibilityLabel,
                     onLongClickLabel = onLongClickLabel,
+                    hapticFeedbackEnabled = false,
                     onLongClick =
                         onLongClick?.let { longClick ->
                             {
