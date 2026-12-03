@@ -92,7 +92,7 @@ class HideAmountsSweepTest {
 
     private fun visibleText(): List<String> =
         composeTestRule
-            .onAllNodes(SemanticsMatcher("any node") { true }, useUnmergedTree = true)
+            .onAllNodes(SemanticsMatcher("any node") { true })
             .fetchSemanticsNodes()
             .filter { SemanticsProperties.Selected !in it.config && SemanticsProperties.EditableText !in it.config }
             .flatMap { node ->
