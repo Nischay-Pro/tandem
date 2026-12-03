@@ -151,7 +151,7 @@ jobs:
             --generate-notes \
             --prerelease
 
-      - name: Upload the phone bundle to the Google Play beta track
+      - name: Upload the phone bundle to the Google Play testing track
         if: steps.version.outputs.skip == 'false' && vars.PLAY_UPLOAD == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
@@ -159,9 +159,9 @@ jobs:
           packageName: app.tandemforactual.android
           releaseFiles: ${{ runner.temp }}/release/Tandem-${{ steps.version.outputs.name }}.aab
           releaseName: ${{ steps.version.outputs.name }}
-          track: beta
+          track: ${{ vars.PLAY_TRACK || 'alpha' }}
 
-      - name: Upload the watch bundle to the Google Play Wear OS beta track
+      - name: Upload the watch bundle to the Google Play Wear OS testing track
         if: steps.version.outputs.skip == 'false' && vars.PLAY_UPLOAD == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
@@ -169,4 +169,4 @@ jobs:
           packageName: app.tandemforactual.android
           releaseFiles: ${{ runner.temp }}/release/Tandem-${{ steps.version.outputs.name }}-wear.aab
           releaseName: ${{ steps.version.outputs.name }}
-          track: wear:beta
+          track: wear:${{ vars.PLAY_TRACK || 'alpha' }}
