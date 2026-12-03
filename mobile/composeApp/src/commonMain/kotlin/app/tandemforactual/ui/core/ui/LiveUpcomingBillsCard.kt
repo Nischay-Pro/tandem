@@ -6,6 +6,7 @@ import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.core.format.amountLabel
 import app.tandemforactual.ui.core.format.transactionDateLabels
+import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -20,15 +21,18 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 
+/** The next few bills; tapping one posts, skips or changes it right here. */
 @Composable
 internal fun LiveUpcomingBillsCard(
     state: AppState,
+    mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     schedules: List<LiveScheduleSummary>,
 ) {
     val dateLabels = transactionDateLabels()
     val sectionKey = "live:${state.selectedBudgetId}:upcoming"
     val expanded = !state.isBudgetSectionCollapsed(sectionKey)
+    val sheet = rememberScheduleActionsSheetState(state.selectedBudgetId)
     CollapsibleSectionCard(
         "Upcoming bills",
         "${schedules.size} scheduled",
@@ -45,8 +49,9 @@ internal fun LiveUpcomingBillsCard(
                 schedule.amountLabel(state),
                 leading = RowLeading.Icon(Lucide.CalendarDays),
                 options = ListRowOptions(badge = scheduleRowBadge(schedule)),
-                onClick = { navigation.openSchedule(schedule.id) },
+                onClick = { sheet.open(schedule.id) },
             )
         }
     }
+    ScheduleActionsSheet(state, mobileSession, navigation, schedules, sheet)
 }

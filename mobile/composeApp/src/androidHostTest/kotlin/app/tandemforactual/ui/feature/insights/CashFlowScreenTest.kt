@@ -3,15 +3,27 @@ package app.tandemforactual.ui.feature.insights
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertHasNoClickAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.room3.Room
+import androidx.sqlite.driver.AndroidSQLiteDriver
+import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.actual.ActualDates
+import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.AccountKind
+import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.RemoteBudgetRecord
+import app.tandemforactual.data.store.applyFullSnapshot
+import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -19,9 +31,15 @@ import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -38,6 +56,22 @@ class CashFlowScreenTest {
     private val checking = LiveAccountSummary("checking", "Checking", 10_000, AccountKind.BANK, false)
 
     private val opened = mutableListOf<String>()
+
+    private val database =
+        Room
+            .inMemoryDatabaseBuilder<TandemDatabase>()
+            .setDriver(AndroidSQLiteDriver())
+            .setQueryCoroutineContext(Dispatchers.IO)
+            .build()
+
+    private val repository = LocalBudgetRepository(database) { 1_000L }
+
+    private val state = AppState().apply { selectedBudgetId = BUDGET_ID }
+
+    @AfterTest
+    fun closeDatabase() {
+        database.close()
+    }
 
     private fun navigation() =
         AppNavigation(
@@ -57,13 +91,68 @@ class CashFlowScreenTest {
         next: String,
     ) = LiveScheduleSummary(id, name, next, "\"$next\"", "checking", "Checking", null, -1_000, null, "is", true)
 
-    @Test
-    fun shorteningTheHorizonClearsAPointPickedBeyondIt() {
+    private fun showCashFlow(schedules: List<LiveScheduleSummary>) {
+        runBlocking {
+            repository.applyFullSnapshot(
+                budgetId = BUDGET_ID,
+                generation = "generation-1",
+                cursor = "cursor-1",
+                expectedCheckpoint = null,
+                records =
+                    listOf(
+                        RemoteBudgetRecord(BUDGET_ID, "transaction", "txn-1", "revision-1", """{"id":"txn-1"}""", "generation-1"),
+                    ),
+            )
+            AppPreferencesStore(database).putValue(
+                "internal:budget-cache-owner-v1",
+                """{"serverUrl":"https://old.example.test","principalId":"principal-old"}""",
+            )
+        }
+        val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
         composeTestRule.setContent {
             TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                CashFlowScreen(AppState(), navigation(), listOf(checking), emptyList())
+                CashFlowScreen(state, session, navigation(), listOf(checking), schedules)
             }
         }
+    }
+
+    private fun showOverdueRent() =
+        showCashFlow(
+            listOf(
+                schedule("rent", "Rent", OVERDUE_DATE),
+                schedule("gym", "Gym", ActualDates.addDays(platformTodayIsoDate(), 5)),
+            ),
+        )
+
+    private fun openRent() {
+        composeTestRule
+            .onNodeWithText("Rent")
+            .performScrollTo()
+            .assertHasClickAction()
+            .performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Post now").assertExists()
+    }
+
+    private fun awaitQueued(): OutboxOperationEntity {
+        composeTestRule.waitUntil(5_000) { runBlocking { repository.readScheduleActionQueue() }.isNotEmpty() }
+        return runBlocking { repository.readScheduleActionQueue() }.single()
+    }
+
+    private fun OutboxOperationEntity.expectedNextDate(): String? =
+        Json
+            .parseToJsonElement(patchJson)
+            .jsonObject["expectedNextDate"]
+            ?.jsonPrimitive
+            ?.content
+
+    private fun awaitSheetClosed() {
+        composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodes(hasText("Post now")).fetchSemanticsNodes().isEmpty() }
+    }
+
+    @Test
+    fun shorteningTheHorizonClearsAPointPickedBeyondIt() {
+        showCashFlow(emptyList())
 
         composeTestRule.onNodeWithText("90 days").performClick()
         val chart = composeTestRule.onNodeWithContentDescription("Projected balance for the next 90 days")
@@ -78,25 +167,63 @@ class CashFlowScreenTest {
     }
 
     @Test
-    fun tappingAnOverduePaymentOpensItsScheduleToPostOrSkipIt() {
-        val schedules =
-            listOf(
-                schedule("rent", "Rent", "2000-01-15"),
-                schedule("gym", "Gym", ActualDates.addDays(platformTodayIsoDate(), 5)),
-            )
-        composeTestRule.setContent {
-            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                CashFlowScreen(AppState(), navigation(), listOf(checking), schedules)
-            }
-        }
+    fun tappingAnOverduePaymentOpensItsActionsRightHereAndPostsIt() {
+        showOverdueRent()
 
         composeTestRule.onNodeWithText("Gym").assertHasNoClickAction()
-        composeTestRule
-            .onNodeWithText("Rent")
-            .performScrollTo()
-            .assertHasClickAction()
-            .performClick()
+        openRent()
+        composeTestRule.onNodeWithText("Post now").performClick()
+
+        val queued = awaitQueued()
+        assertEquals("rent" to "post", queued.recordId to queued.action)
+        assertEquals(OVERDUE_DATE, queued.expectedNextDate())
+        awaitSheetClosed()
+        assertTrue(opened.isEmpty())
+    }
+
+    @Test
+    fun anOverduePaymentCanBeSkippedFromCashFlow() {
+        showOverdueRent()
+
+        openRent()
+        composeTestRule.onNodeWithText("Skip next date").performClick()
+
+        val queued = awaitQueued()
+        assertEquals("rent" to "skip", queued.recordId to queued.action)
+        assertEquals(OVERDUE_DATE, queued.expectedNextDate())
+        awaitSheetClosed()
+    }
+
+    @Test
+    fun editingFromTheSheetOpensTheScheduleEditor() {
+        showOverdueRent()
+
+        openRent()
+        composeTestRule.onNodeWithText("Edit schedule").performClick()
+        composeTestRule.waitForIdle()
 
         assertEquals(listOf("rent"), opened)
+        assertEquals("rent", state.pendingScheduleEditId)
+        awaitSheetClosed()
+    }
+
+    @Test
+    fun deletingFromTheSheetAsksFirstThenQueuesIt() {
+        showOverdueRent()
+
+        openRent()
+        composeTestRule.onNodeWithText("Delete").performClick()
+        composeTestRule.waitForIdle()
+        composeTestRule.onNodeWithText("Delete schedule?").assertExists()
+        composeTestRule.onNodeWithText("Delete").performClick()
+
+        val queued = awaitQueued()
+        assertEquals("rent" to "delete", queued.recordId to queued.action)
+        awaitSheetClosed()
+    }
+
+    private companion object {
+        const val BUDGET_ID = "budget-1"
+        const val OVERDUE_DATE = "2000-01-15"
     }
 }

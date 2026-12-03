@@ -69,7 +69,7 @@ class CashFlowEventsTest {
     @Test
     fun onlyAnOverduePaymentOpensItsScheduleWhenTapped() {
         val opened = mutableListOf<String>()
-        val open = { id: String -> opened.add(id) }
+        val open: (String) -> Unit = { opened.add(it) }
 
         FlowEvent("2026-12-10", "rent", "Rent", -1_000, overdueSince = "2026-11-01").onTap(open)?.invoke()
 

@@ -10,7 +10,7 @@ class ScheduleSheetStateTest {
     @Test
     fun everyEditStartsAFreshForm() {
         val selection = ScheduleSelectionState()
-        val dialog = ScheduleDialogState()
+        val dialog = ScheduleDialogState("rent")
         selection.startEditing(dialog)
         val first = selection.editKey
         assertEquals("edit", dialog.dialogMode)

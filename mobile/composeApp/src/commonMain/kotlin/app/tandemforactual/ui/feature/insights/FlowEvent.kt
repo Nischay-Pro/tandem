@@ -39,7 +39,7 @@ internal fun cashFlowEvents(
 }
 
 /** Tapping an overdue payment opens its schedule's actions so it can be posted or skipped; other rows do nothing. */
-internal fun FlowEvent.onTap(openSchedule: (String) -> Boolean): (() -> Unit)? =
+internal fun FlowEvent.onTap(openSchedule: (String) -> Unit): (() -> Unit)? =
     if (overdueSince != null) {
         { openSchedule(scheduleId) }
     } else {

@@ -1,6 +1,6 @@
 @file:Suppress("ktlint:standard:function-naming")
 
-package app.tandemforactual.ui.feature.schedules.components
+package app.tandemforactual.ui.core.ui
 
 import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.core.format.resolve
