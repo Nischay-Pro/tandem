@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.core.format.formatReportCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppRoute
@@ -37,7 +36,10 @@ import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.feedback.ErrorState
+import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -51,6 +53,8 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.report_load_failed
 import com.composables.icons.lucide.ChartBar
 import com.composables.icons.lucide.ChartColumn
 import com.composables.icons.lucide.ChartColumnIncreasing
@@ -62,6 +66,7 @@ import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TrendingUp
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ReportsScreen(
@@ -105,7 +110,7 @@ internal fun ReportsScreen(
     val netWorthMonthIds = mobileSession.budgetMonthIds
     val netWorthWindow =
         remember(netWorthMonthIds, today) { createReportHistoryWindow(netWorthMonthIds, today) } ?: window
-    val data = rememberReportData(state, mobileSession, accounts, window, netWorthWindow, reportsDataCache)
+    val load = rememberReportData(state, mobileSession, accounts, window, netWorthWindow, reportsDataCache)
     val cards =
         listOf(
             DashboardCard("reports-period", fullWidth = true) {
@@ -117,12 +122,10 @@ internal fun ReportsScreen(
                 DashboardCard("report-card-${kind.name}") {
                     ReportCard(
                         kind,
-                        data,
-                        if (kind == ReportKind.NET_WORTH) netWorthWindow else window,
+                        load,
+                        ReportDrillDownTarget(if (kind == ReportKind.NET_WORTH) netWorthWindow else window, onOpenCategoryActivity),
                         onSeeAll = { onOpenReport(kind) },
-                        onOpenCategoryActivity = onOpenCategoryActivity,
                         onEmptyAction = onAddTransaction,
-                        emptyActionLabel = "Add transaction",
                     )
                 }
             }
@@ -134,48 +137,56 @@ internal fun ReportsScreen(
 @Composable
 private fun ReportCard(
     kind: ReportKind,
-    data: ReportDataBundle,
-    window: ReportWindow,
+    load: ReportDataLoad,
+    drillDown: ReportDrillDownTarget,
     onSeeAll: () -> Unit,
-    onOpenCategoryActivity: (String, String, ReportWindow) -> Unit,
     onEmptyAction: () -> Unit,
-    emptyActionLabel: String,
 ) {
-    val empty = reportHasNoData(kind, data)
-    var selectedNetWorthIndex by remember(data.netWorth) { mutableStateOf<Int?>(null) }
     SurfaceCard {
         Column(
             Modifier.padding(TandemSpacing.large),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
             ReportCardHeader(kind, onSeeAll)
-            if (kind != ReportKind.NET_WORTH && !empty) {
-                ReportSummary(kind, data, compact = true)
-            }
-            if (kind == ReportKind.NET_WORTH && !empty) {
-                ReportSummary(kind, data, compact = true, selectedNetWorthIndex = selectedNetWorthIndex)
-            }
-            if (empty) {
-                EmptyStateCard(
-                    "No data for this period",
-                    "Add transactions and sync to build this report.",
-                    actionLabel = emptyActionLabel,
-                    onAction = onEmptyAction,
-                )
-            } else {
-                ReportLegend(kind, data)
-                ReportChart(
-                    kind,
-                    data,
-                    150.dp,
-                    compact = true,
-                    window = window,
-                    onOpenCategoryActivity = onOpenCategoryActivity,
-                    onNetWorthSelectionChange = { selectedNetWorthIndex = it },
-                )
-                if (kind == ReportKind.SPENDING_BY_CATEGORY) ReportTopCategoryRows(data, window, onSeeAll, onOpenCategoryActivity)
+            LoadingContent(
+                reportKindState(kind, load.state),
+                loading = { ReportChartSkeleton(150.dp) },
+                empty = {
+                    EmptyState(
+                        "No data for this period",
+                        "Add transactions and sync to build this report.",
+                        actionLabel = "Add transaction",
+                        onAction = onEmptyAction,
+                    )
+                },
+                error = { ErrorState(stringResource(Res.string.report_load_failed), load.retry) },
+            ) { data ->
+                ReportCardContent(kind, data, drillDown, onSeeAll)
             }
         }
+    }
+}
+
+@Composable
+private fun ReportCardContent(
+    kind: ReportKind,
+    data: ReportDataBundle,
+    drillDown: ReportDrillDownTarget,
+    onSeeAll: () -> Unit,
+) {
+    var selectedNetWorthIndex by remember(data.netWorth) { mutableStateOf<Int?>(null) }
+    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+        ReportSummary(kind, data, compact = true, selectedNetWorthIndex = selectedNetWorthIndex)
+        ReportLegend(kind, data)
+        ReportChart(
+            kind,
+            data,
+            150.dp,
+            compact = true,
+            drillDown = drillDown,
+            onNetWorthSelectionChange = { selectedNetWorthIndex = it },
+        )
+        if (kind == ReportKind.SPENDING_BY_CATEGORY) ReportTopCategoryRows(data, drillDown, onSeeAll)
     }
 }
 
@@ -270,21 +281,20 @@ private fun ReportCardHeader(
 @Composable
 private fun ReportTopCategoryRows(
     data: ReportDataBundle,
-    window: ReportWindow,
+    drillDown: ReportDrillDownTarget,
     onSeeAll: () -> Unit,
-    onOpenCategoryActivity: (String, String, ReportWindow) -> Unit,
 ) {
     val otherCategoryId = OTHER_CATEGORY_CHART_ID
     categoryCardRows(data.categories).forEach { point ->
         ListRow(
             point.category,
-            trailing = formatReportCurrency(point.spendingMinor, data.displaySettings),
+            trailing = data.money(point.spendingMinor),
             leading = RowLeading.Icon(financeIcon(point.category)),
             onClick = {
                 if (point.categoryId == otherCategoryId) {
                     onSeeAll()
                 } else {
-                    onOpenCategoryActivity(point.categoryId, point.category, window)
+                    drillDown.openActivity(point.categoryId, point.category, drillDown.window)
                 }
             },
         )

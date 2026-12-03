@@ -34,14 +34,12 @@ import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.data.planning.ReportRow
 import app.tandemforactual.data.planning.SpendingInsights
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.RecordNames
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.incomeCategoryIds
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
@@ -272,7 +270,7 @@ private fun ReportResult(
             fontSize = TandemTypography.body,
         )
         Text(
-            state.formatCurrency(result.totalMinor),
+            state.reportMoney(result.totalMinor),
             color = palette.text,
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
@@ -304,7 +302,7 @@ private fun ReportResult(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(state.formatCurrency(row.totalMinor), color = palette.text, fontSize = TandemTypography.compactBody)
+                        Text(state.reportMoney(row.totalMinor), color = palette.text, fontSize = TandemTypography.compactBody)
                     }
                     ProgressBar(
                         kotlin.math.abs(row.totalMinor).toFloat() / largest,
@@ -343,7 +341,7 @@ private fun CustomReportTrend(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                state.formatCurrency(values[shown]),
+                state.reportMoney(values[shown]),
                 color = if (values[shown] < 0) palette.negative else palette.text,
                 fontSize = TandemTypography.compactBody,
                 fontWeight = FontWeight.SemiBold,
@@ -358,7 +356,7 @@ private fun CustomReportTrend(
             selected = scrub,
             accessibilityInitialSelection = shown,
             accessibilityPointDescription = { index ->
-                "${reportMonthLabelShort(result.months[index].first)}, ${state.formatCurrency(values[index])}"
+                "${reportMonthLabelShort(result.months[index].first)}, ${state.reportMoney(values[index])}"
             },
             onScrub = { scrub = it },
         )
@@ -392,7 +390,7 @@ private fun ReportTable(
                     names.group(report.grouping, row.key),
                     row.count.toString(),
                     shares?.rows?.get(index),
-                    state.formatCurrency(row.totalMinor),
+                    state.reportMoney(row.totalMinor),
                 )
             }
             DividerLine()
@@ -400,7 +398,7 @@ private fun ReportTable(
                 "Total",
                 result.count.toString(),
                 shares?.total,
-                state.formatCurrency(result.totalMinor),
+                state.reportMoney(result.totalMinor),
                 header = true,
             )
             if (result.rows.size > MAX_TABLE_ROWS) {

@@ -249,6 +249,8 @@
     <string name="privacy_amount_visible_state">Visible temporarily.</string>
     <string name="reimbursement_amount_invalid">Enter how much you’re owed</string>
     <string name="reimbursement_marked_received">%1$s marked as paid back</string>
+    <string name="report_load_failed">Couldn’t load this report</string>
+    <string name="report_view_transactions">View transactions</string>
     <string name="residence_period_delete_confirm">Delete period</string>
     <string name="residence_period_delete_dismiss">Keep period</string>
     <string name="residence_period_delete_message">Residence and tax summaries stop counting it.</string>

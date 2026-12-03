@@ -37,7 +37,7 @@ class ReportAccuracyTest {
             )
         val data = ReportDataBundle(emptyList(), monthly, monthly, emptyList(), emptyList(), null)
 
-        val summary = reportSummary(ReportKind.SPENDING_OVER_TIME, data, "All accounts")
+        val summary = reportSummary(ReportKind.SPENDING_OVER_TIME, data)
 
         assertTrue(summary.contains("across 3 full months"), summary)
         assertTrue(summary.contains("600"), summary)

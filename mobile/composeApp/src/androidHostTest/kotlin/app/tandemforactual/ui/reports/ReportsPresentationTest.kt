@@ -17,6 +17,7 @@ import app.tandemforactual.ui.feature.reports.MonthlyMoneyPoint
 import app.tandemforactual.ui.feature.reports.MonthlySpendingAverage
 import app.tandemforactual.ui.feature.reports.NetWorthPoint
 import app.tandemforactual.ui.feature.reports.OTHER_CATEGORY_CHART_ID
+import app.tandemforactual.ui.feature.reports.ReportDataBundle
 import app.tandemforactual.ui.feature.reports.budgetedSpentPoints
 import app.tandemforactual.ui.feature.reports.budgetedSpentSummary
 import app.tandemforactual.ui.feature.reports.categoryChartPoints
@@ -106,12 +107,12 @@ class ReportsPresentationTest {
     }
 
     @Test
-    fun axisSwitchesToThousandsAtAThousandInAnyCurrency() {
+    fun axisValuesShortenLargeAmountsAndHideWithAmounts() {
         val yen = BudgetDisplaySettings("JPY", "¥", 0, null, false, null, false)
-        assertFalse(reportAxisValue(20_000, 80_000, yen).endsWith("k"))
-        assertTrue(reportAxisValue(500_000, 2_000_000, yen).endsWith("k"))
-        assertFalse(reportAxisValue(50_000, 99_999, null).endsWith("k"))
-        assertEquals("0k", reportAxisValue(0, 100_000, null))
+        val data = ReportDataBundle(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), yen)
+        assertFalse(reportAxisValue(20_000, data).contains("K"))
+        assertTrue(reportAxisValue(500_000, data).contains("K"))
+        assertEquals("•••", reportAxisValue(500_000, data.copy(hideAmounts = true)))
     }
 
     @Test
@@ -288,11 +289,8 @@ class ReportsPresentationTest {
 
         assertEquals(listOf("2024-01", "2024-02", "2024-03"), points.map(NetWorthPoint::monthId))
         assertEquals(listOf(11_200L, 11_000L, 12_000L), points.map(NetWorthPoint::allAccountsMinor))
-        assertEquals(listOf(1_700L, 2_000L, 2_000L), points.map(NetWorthPoint::onBudgetMinor))
         assertEquals(listOf(14_200L, 14_000L, 15_000L), points.map(NetWorthPoint::allAccountsAssetsMinor))
         assertEquals(listOf(3_000L, 3_000L, 3_000L), points.map(NetWorthPoint::allAccountsDebtsMinor))
-        assertEquals(listOf(4_700L, 5_000L, 5_000L), points.map(NetWorthPoint::onBudgetAssetsMinor))
-        assertEquals(listOf(3_000L, 3_000L, 3_000L), points.map(NetWorthPoint::onBudgetDebtsMinor))
     }
 
     @Test

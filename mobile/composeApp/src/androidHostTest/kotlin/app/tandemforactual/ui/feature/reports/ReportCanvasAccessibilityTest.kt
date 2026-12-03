@@ -91,7 +91,6 @@ class ReportCanvasAccessibilityTest {
                 ReportCanvas(
                     kind = ReportKind.INCOME_AND_SPENDING,
                     data = data,
-                    netWorthScope = "All accounts",
                     modifier = Modifier.size(320.dp, 180.dp),
                 )
             }

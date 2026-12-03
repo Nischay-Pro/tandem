@@ -13,6 +13,7 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -136,7 +137,7 @@ private fun DrawScope.drawSpendingBars(
         axisValues?.firstOrNull()?.coerceAtLeast(1L)?.toDouble()
             ?: maxOf(values.maxOrNull() ?: 0L, values.averageLong()).coerceAtLeast(1L).toDouble()
     val barSlot = size.width / values.size.coerceAtLeast(1)
-    val barWidth = barSlot * 0.5f
+    val barWidth = reportSpendingBarWidth(barSlot, density)
     values.forEachIndexed { index, value ->
         val barHeight = frame.chartHeight * (value.coerceAtLeast(0L).toDouble() / maxValue).toFloat()
         val barColor =
@@ -154,7 +155,28 @@ private fun DrawScope.drawSpendingBars(
     }
     val average = monthlySpendingAverage(monthly)?.averageMinor?.toDouble() ?: return
     val averageY = frame.chartBottom - frame.chartHeight * (average / maxValue).toFloat()
-    drawLine(palette.syncing, Offset(frame.inset, averageY), Offset(size.width - frame.inset, averageY), 2.dp.toPx())
+    drawReferenceLine(palette.chartReference, averageY, frame.inset, size.width - frame.inset)
+}
+
+/** The colour of reference lines such as an average, kept apart from the status colours. */
+internal val TandemPalette.chartReference: Color get() = text.copy(alpha = 0.72f)
+
+/** A dashed horizontal line marking a reference value such as the average. */
+internal fun DrawScope.drawReferenceLine(
+    color: Color,
+    y: Float,
+    startX: Float,
+    endX: Float,
+) {
+    val dash = 4.dp.toPx()
+    drawLine(
+        color,
+        Offset(startX, y),
+        Offset(endX, y),
+        strokeWidth = 2.dp.toPx(),
+        cap = StrokeCap.Round,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+    )
 }
 
 private fun DrawScope.drawIncomeAndSpendingBars(
@@ -173,23 +195,22 @@ private fun DrawScope.drawIncomeAndSpendingBars(
                 ?.toDouble() ?: 1.0
         )
     val slot = size.width / monthly.size.coerceAtLeast(1)
-    val barWidth = slot * 0.28f
     monthly.forEachIndexed { index, value ->
-        val left = index * slot + slot * 0.2f
+        val bars = reportIncomeSpendingBars(index, slot, density)
         val incomeHeight = frame.chartHeight * (value.incomeMinor.coerceAtLeast(0L).toDouble() / maxValue).toFloat()
         val spendingHeight = frame.chartHeight * (value.spendingMinor.coerceAtLeast(0L).toDouble() / maxValue).toFloat()
         val incomeSelected = selection?.let { it.index == index && it.income } != false
         val spendingSelected = selection?.let { it.index == index && !it.income } != false
         drawRoundRect(
             if (incomeSelected) palette.positive else palette.outline,
-            Offset(left, chartBottom - incomeHeight),
-            Size(barWidth, incomeHeight.coerceAtLeast(2f)),
+            Offset(bars.incomeLeft, chartBottom - incomeHeight),
+            Size(bars.width, incomeHeight.coerceAtLeast(2f)),
             CornerRadius(TandemShapes.small.toPx()),
         )
         drawHatchedRoundRect(
             if (spendingSelected) palette.negative else palette.outline,
-            Offset(left + barWidth + slot * 0.08f, chartBottom - spendingHeight),
-            Size(barWidth, spendingHeight.coerceAtLeast(2f)),
+            Offset(bars.spendingLeft, chartBottom - spendingHeight),
+            Size(bars.width, spendingHeight.coerceAtLeast(2f)),
             CornerRadius(TandemShapes.small.toPx()),
         )
     }

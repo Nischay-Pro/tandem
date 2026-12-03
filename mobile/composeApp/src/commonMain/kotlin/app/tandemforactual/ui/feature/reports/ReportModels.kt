@@ -206,6 +206,13 @@ internal fun shiftReportMonthId(
     offset: Int,
 ): String? = parseReportMonth(monthId)?.let { reportMonthId(shiftReportMonth(it, offset)) }
 
+/** A window covering just [monthId], for opening one month's transactions from a chart. */
+internal fun reportMonthWindow(monthId: String): ReportWindow? =
+    parseReportMonth(monthId)?.let { month ->
+        val lastDay = reportDaysInMonth(month.year, month.month).toString().padStart(2, '0')
+        ReportWindow("$monthId-01", "$monthId-$lastDay", monthId, monthId, listOf(monthId))
+    }
+
 internal fun reportMonthRangeLabel(
     startMonthId: String,
     endMonthId: String,
@@ -214,7 +221,15 @@ internal fun reportMonthRangeLabel(
 internal fun reportMonthLabelShort(monthId: String): String =
     parseReportMonth(monthId)?.let { formatShortMonth(it.year, it.month) } ?: monthId
 
-internal fun reportMonthAxisLabel(monthId: String): String = parseReportMonth(monthId)?.let { formatShortMonthName(it.month) } ?: monthId
+/** A month's axis label, with a short year (Jan ’26) when [withYear] or in January so long ranges stay readable. */
+internal fun reportMonthAxisLabel(
+    monthId: String,
+    withYear: Boolean = false,
+): String =
+    parseReportMonth(monthId)?.let {
+        val name = formatShortMonthName(it.month)
+        if (withYear || it.month == 1) "$name ’${(it.year % 100).toString().padStart(2, '0')}" else name
+    } ?: monthId
 
 internal fun categorySpendingPoints(
     aggregates: List<CategoryMonthAggregate>,
@@ -320,11 +335,9 @@ internal fun netWorthPoints(
 
     val balances =
         accounts
-            .mapNotNull { account -> account.balanceMinor?.let { account.id to (it to !account.offBudget) } }
-            .toMap()
-            .mapValuesTo(mutableMapOf()) { it.value.first }
+            .mapNotNull { account -> account.balanceMinor?.let { account.id to it } }
+            .toMap(mutableMapOf())
     if (balances.isEmpty()) return emptyList()
-    val onBudgetIds = accounts.filterNot(LiveAccountSummary::offBudget).mapTo(mutableSetOf(), LiveAccountSummary::id)
     val activityByDate = accountDays.groupBy(AccountDayAggregate::date)
     val activityDates = activityByDate.keys.sortedDescending()
     var activityIndex = 0
@@ -344,7 +357,6 @@ internal fun netWorthPoints(
             activityIndex += 1
         }
         val converted = balances.mapNotNull { (id, balance) -> converter.convert(id, balance, monthEndDate)?.let { id to it } }
-        val onBudget = converted.filter { it.first in onBudgetIds }.map { it.second }
         val all = converted.map { it.second }
         pointsDescending +=
             NetWorthPoint(
@@ -352,8 +364,6 @@ internal fun netWorthPoints(
                 formatMonth(month.year, month.month),
                 all.filter { it > 0 }.sum(),
                 all.filter { it < 0 }.sumOf { -it },
-                onBudget.filter { it > 0 }.sum(),
-                onBudget.filter { it < 0 }.sumOf { -it },
             )
     }
     return pointsDescending.asReversed()

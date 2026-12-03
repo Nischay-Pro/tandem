@@ -30,8 +30,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.ui.core.format.formatReportCurrency
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -93,8 +91,8 @@ internal fun BudgetedSpentChart(
                         tint = tandemPalette.muted,
                     )
                 }
-                BudgetedSpentValueBar("Budgeted", point.budgetedMinor, maximum, tandemPalette.positive, data.displaySettings)
-                BudgetedSpentValueBar("Spent", point.spentMinor, maximum, tandemPalette.negative, data.displaySettings)
+                BudgetedSpentValueBar("Budgeted", point.budgetedMinor, maximum, tandemPalette.positive, data)
+                BudgetedSpentValueBar("Spent", point.spentMinor, maximum, tandemPalette.negative, data)
             }
         }
     }
@@ -106,14 +104,14 @@ internal fun BudgetedSpentValueBar(
     valueMinor: Long,
     maxValueMinor: Long,
     color: Color,
-    displaySettings: BudgetDisplaySettings?,
+    data: ReportDataBundle,
 ) {
     val trackColor = tandemPalette.raised
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(label, color = tandemPalette.muted, fontSize = TandemTypography.caption, modifier = Modifier.width(76.dp))
             Text(
-                amountAnnotatedString(formatReportCurrency(valueMinor, displaySettings), displaySettings?.currencyFractionDigits ?: 2),
+                amountAnnotatedString(data.money(valueMinor), data.displaySettings?.currencyFractionDigits ?: 2),
                 color = color,
                 fontSize = TandemTypography.caption,
                 modifier = Modifier.weight(1f),
@@ -137,6 +135,7 @@ private class ReportLegendItem(
     val label: String,
     val color: Color,
     val hatched: Boolean = false,
+    val dashed: Boolean = false,
 )
 
 @Composable
@@ -155,7 +154,7 @@ internal fun ReportLegend(
                 listOfNotNull(
                     ReportLegendItem("Spending", palette.negative),
                     monthlySpendingAverage(data.monthly)?.let { average ->
-                        ReportLegendItem("Average ${formatReportCurrency(average.averageMinor, data.displaySettings)}", palette.syncing)
+                        ReportLegendItem("Average ${data.money(average.averageMinor)}", palette.chartReference, dashed = true)
                     },
                 )
             }
@@ -182,11 +181,19 @@ internal fun ReportLegend(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
                 ) {
-                    Canvas(Modifier.size(10.dp)) {
-                        if (item.hatched) {
-                            drawHatchedRoundRect(item.color, Offset.Zero, size, CornerRadius(TandemShapes.small.toPx() / 2f))
-                        } else {
-                            drawCircle(item.color)
+                    Canvas(Modifier.size(width = if (item.dashed) 16.dp else 10.dp, height = 10.dp)) {
+                        when {
+                            item.hatched -> {
+                                drawHatchedRoundRect(item.color, Offset.Zero, size, CornerRadius(TandemShapes.small.toPx() / 2f))
+                            }
+
+                            item.dashed -> {
+                                drawReferenceLine(item.color, center.y, 0f, size.width)
+                            }
+
+                            else -> {
+                                drawCircle(item.color)
+                            }
                         }
                     }
                     Text(

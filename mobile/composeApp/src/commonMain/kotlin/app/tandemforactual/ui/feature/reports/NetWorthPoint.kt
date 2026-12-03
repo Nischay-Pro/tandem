@@ -5,9 +5,6 @@ internal data class NetWorthPoint(
     val month: String,
     val allAccountsAssetsMinor: Long,
     val allAccountsDebtsMinor: Long,
-    val onBudgetAssetsMinor: Long,
-    val onBudgetDebtsMinor: Long,
 ) {
     val allAccountsMinor: Long get() = allAccountsAssetsMinor - allAccountsDebtsMinor
-    val onBudgetMinor: Long get() = onBudgetAssetsMinor - onBudgetDebtsMinor
 }

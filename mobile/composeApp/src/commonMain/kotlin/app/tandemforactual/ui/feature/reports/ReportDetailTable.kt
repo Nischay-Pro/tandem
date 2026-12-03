@@ -1,0 +1,239 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.feature.reports
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Icon
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.state.ReportKind
+import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.templates.financeIcon
+import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemShapes
+import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemPalette
+import com.composables.icons.lucide.ChevronRight
+import com.composables.icons.lucide.CircleAlert
+import com.composables.icons.lucide.Lucide
+
+@Composable
+internal fun ReportDataTable(
+    kind: ReportKind,
+    data: ReportDataBundle,
+    drillDown: ReportDrillDownTarget,
+) {
+    val openMonth: (MonthlyMoneyPoint) -> Unit = { point -> reportMonthDrillDown(point)?.let(drillDown::open) }
+    SectionCard(if (kind == ReportKind.NET_WORTH) "Monthly history" else "Details") {
+        when (kind) {
+            ReportKind.SPENDING_BY_CATEGORY -> {
+                data.categories.forEachIndexed { index, point ->
+                    if (index > 0) DividerLine()
+                    ListRow(
+                        point.category,
+                        trailing = data.money(point.spendingMinor),
+                        leading = RowLeading.Icon(financeIcon(point.category)),
+                        onClick = { drillDown.openActivity(point.categoryId, point.category, drillDown.window) },
+                    )
+                }
+            }
+
+            ReportKind.SPENDING_OVER_TIME -> {
+                monthlyPoints(kind, data).forEachIndexed { index, point ->
+                    if (index > 0) DividerLine()
+                    ListRow(point.month, trailing = data.money(point.spendingMinor), onClick = { openMonth(point) })
+                }
+            }
+
+            ReportKind.INCOME_AND_SPENDING -> {
+                monthlyPoints(kind, data).forEachIndexed { index, point ->
+                    if (index > 0) DividerLine()
+                    IncomeAndSpendingTableRow(point, data) { openMonth(point) }
+                }
+            }
+
+            ReportKind.BUDGETED_AND_SPENT -> {
+                data.budgetedSpent.forEachIndexed { index, point ->
+                    if (index > 0) DividerLine()
+                    BudgetedSpentTableRow(point, data) {
+                        drillDown.openActivity(point.categoryId, point.category, drillDown.window)
+                    }
+                }
+            }
+
+            ReportKind.NET_WORTH -> {
+                NetWorthTable(data)
+            }
+        }
+    }
+}
+
+@Composable
+private fun NetWorthTable(data: ReportDataBundle) {
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth().heightIn(max = 520.dp),
+        contentPadding = PaddingValues(bottom = TandemSpacing.small),
+    ) {
+        itemsIndexed(data.netWorth, key = { _, point -> point.monthId }) { index, point ->
+            if (index > 0) DividerLine()
+            NetWorthTableRow(point, data)
+        }
+    }
+}
+
+/** A table row that opens the transactions behind it. */
+private fun Modifier.reportRowClick(
+    label: String,
+    onClick: () -> Unit,
+): Modifier =
+    fillMaxWidth()
+        .clip(RoundedCornerShape(TandemShapes.control))
+        .clickable(role = Role.Button, onClickLabel = label, onClick = onClick)
+        .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium)
+
+@Composable
+private fun TableRowTitle(
+    title: String,
+    trailing: @Composable () -> Unit = {},
+) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            title,
+            modifier = Modifier.weight(1f),
+            color = tandemPalette.text,
+            fontSize = TandemTypography.action,
+            fontWeight = FontWeight.Medium,
+        )
+        trailing()
+        Icon(
+            Lucide.ChevronRight,
+            contentDescription = null,
+            modifier = Modifier.size(TandemIconSize.medium),
+            tint = tandemPalette.muted,
+        )
+    }
+}
+
+@Composable
+private fun NetWorthTableRow(
+    point: NetWorthPoint,
+    data: ReportDataBundle,
+) {
+    val assets = point.allAccountsAssetsMinor
+    val debts = point.allAccountsDebtsMinor
+    val digits = data.displaySettings?.currencyFractionDigits ?: 2
+    Column(Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium)) {
+        Text(point.month, color = tandemPalette.text, fontSize = TandemTypography.action, fontWeight = FontWeight.Medium)
+        Text(
+            amountAnnotatedString(data.money(assets - debts), digits),
+            color = netAmountColor(assets - debts),
+            fontSize = TandemTypography.compactBody,
+            fontWeight = FontWeight.SemiBold,
+        )
+        Text(
+            amountAnnotatedString("Assets: ${data.money(assets)}", digits),
+            color = tandemPalette.positive,
+            fontSize = TandemTypography.caption,
+        )
+        Text(
+            amountAnnotatedString("Debts: ${data.money(debts)}", digits),
+            color = tandemPalette.negative,
+            fontSize = TandemTypography.caption,
+        )
+    }
+}
+
+@Composable
+private fun TableAmountPair(
+    start: String,
+    end: String,
+    digits: Int,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Text(
+            amountAnnotatedString(start, digits),
+            modifier = Modifier.weight(1f),
+            color = tandemPalette.positive,
+            fontSize = TandemTypography.caption,
+            maxLines = 1,
+            overflow = TextOverflow.Clip,
+        )
+        Text(
+            amountAnnotatedString(end, digits),
+            modifier = Modifier.weight(1f),
+            color = tandemPalette.negative,
+            fontSize = TandemTypography.caption,
+            maxLines = 1,
+            textAlign = TextAlign.End,
+            overflow = TextOverflow.Clip,
+        )
+    }
+}
+
+@Composable
+private fun IncomeAndSpendingTableRow(
+    point: MonthlyMoneyPoint,
+    data: ReportDataBundle,
+    onClick: () -> Unit,
+) {
+    val digits = data.displaySettings?.currencyFractionDigits ?: 2
+    Column(Modifier.reportRowClick("View ${point.month} transactions", onClick)) {
+        TableRowTitle(point.month)
+        TableAmountPair("Income ${data.money(point.incomeMinor)}", "Spending ${data.money(point.spendingMinor)}", digits)
+        Text(
+            amountAnnotatedString("Net ${data.money(point.netMinor)}", digits),
+            color = netAmountColor(point.netMinor),
+            fontSize = TandemTypography.caption,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
+}
+
+@Composable
+private fun BudgetedSpentTableRow(
+    point: BudgetedSpentPoint,
+    data: ReportDataBundle,
+    onClick: () -> Unit,
+) {
+    val digits = data.displaySettings?.currencyFractionDigits ?: 2
+    Column(Modifier.reportRowClick("View ${point.category} activity", onClick)) {
+        TableRowTitle(point.category) {
+            if (point.isOverBudget) {
+                Icon(
+                    Lucide.CircleAlert,
+                    contentDescription = "Over budget",
+                    modifier = Modifier.size(TandemIconSize.medium),
+                    tint = tandemPalette.warning,
+                )
+            }
+        }
+        TableAmountPair("Budgeted ${data.money(point.budgetedMinor)}", "Spent ${data.money(point.spentMinor)}", digits)
+        if (point.isOverBudget) {
+            Text("Over budget", color = tandemPalette.warning, fontSize = TandemTypography.caption)
+        }
+    }
+}
