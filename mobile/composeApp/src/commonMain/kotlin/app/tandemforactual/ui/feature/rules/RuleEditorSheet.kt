@@ -67,6 +67,8 @@ import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.backProgress
+import app.tandemforactual.ui.design.theme.rememberBackProgress
 import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
@@ -94,8 +96,9 @@ internal fun RuleEditorPane(
     val ruleId = state.ruleEditorRuleId ?: return
     var hasChanges by remember { mutableStateOf(false) }
     val close = rememberDiscardChangesGuard(hasChanges) { closeRuleEditor(state, mobileSession) }
-    TandemBackHandler(enabled = true, onBack = close, onBackProgress = { _, _ -> })
-    Column(Modifier.fillMaxSize()) {
+    val back = rememberBackProgress(active = true)
+    TandemBackHandler(enabled = true, onBack = close, onBackProgress = back::update)
+    Column(Modifier.fillMaxSize().backProgress(back)) {
         TandemModalHeader(
             title = ruleEditorTitle(ruleId),
             onClose = close,

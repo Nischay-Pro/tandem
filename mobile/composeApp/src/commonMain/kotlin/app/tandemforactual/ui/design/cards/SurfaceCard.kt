@@ -4,16 +4,20 @@ package app.tandemforactual.ui.design.cards
 
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.inputs.tandemPressable
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
@@ -31,6 +35,7 @@ internal fun SurfaceCard(
 ) {
     val palette = tandemPalette
     val shape = RoundedCornerShape(TandemShapes.large)
+    val interactions = remember { MutableInteractionSource() }
     Surface(
         modifier =
             modifier
@@ -44,7 +49,16 @@ internal fun SurfaceCard(
                     },
                 ).then(
                     if (onClick != null) {
-                        Modifier.clip(shape).clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
+                        Modifier
+                            .tandemPressable(interactions)
+                            .clip(shape)
+                            .clickable(
+                                interactionSource = interactions,
+                                indication = LocalIndication.current,
+                                role = Role.Button,
+                                onClickLabel = onClickLabel,
+                                onClick = onClick,
+                            )
                     } else {
                         Modifier
                     },

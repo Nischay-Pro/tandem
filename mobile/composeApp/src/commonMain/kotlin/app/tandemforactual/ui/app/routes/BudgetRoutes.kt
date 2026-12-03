@@ -20,6 +20,8 @@ import app.tandemforactual.ui.app.openingInPane
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.design.theme.TandemBackHandler
+import app.tandemforactual.ui.design.theme.backProgress
+import app.tandemforactual.ui.design.theme.rememberBackProgress
 import app.tandemforactual.ui.feature.budget.BudgetPreferencesScreen
 import app.tandemforactual.ui.feature.budget.BudgetScreen
 import app.tandemforactual.ui.feature.budget.CategoryDetailScreen
@@ -67,10 +69,11 @@ private fun BudgetWithCategoryPane(ctx: ScreenContext) {
     with(ctx) {
         var categoryOpen by rememberSaveable(state.selectedBudgetId) { mutableStateOf(false) }
         val close: () -> Unit = { categoryOpen = false }
+        val back = rememberBackProgress(categoryOpen)
         SupportingPane(
             paneKey = state.selectedCategoryId.takeIf { categoryOpen && it.isNotBlank() },
             main = { paneFits ->
-                TandemBackHandler(enabled = paneFits && categoryOpen, onBack = close, onBackProgress = { _, _ -> })
+                TandemBackHandler(enabled = paneFits && categoryOpen, onBack = close, onBackProgress = back::update)
                 BudgetScreen(
                     state,
                     if (paneFits) navigation.openingInPane(setOf(AppRoute.CATEGORY_DETAIL)) { categoryOpen = true } else navigation,
@@ -83,7 +86,7 @@ private fun BudgetWithCategoryPane(ctx: ScreenContext) {
                 )
             },
             pane = {
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().backProgress(back)) {
                     PaneHeader(categoryName(liveBudgetMonth, state.selectedCategoryId), close)
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         CategoryDetailScreen(state, navigation.closingPane(close), liveBudgetMonth, mobileSession)

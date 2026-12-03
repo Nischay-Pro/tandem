@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -154,6 +156,7 @@ private fun RowScope.BottomNavigationTab(
     selectTab: (AppRoute) -> Unit,
 ) {
     val palette = tandemPalette
+    val haptics = rememberTandemHaptics()
     val tabColor by
         animateColorAsState(
             targetValue = if (active) palette.accent else palette.muted,
@@ -177,7 +180,10 @@ private fun RowScope.BottomNavigationTab(
                     selected = active,
                     enabled = visible,
                     role = Role.Tab,
-                    onClick = { selectTab(route) },
+                    onClick = {
+                        haptics.perform(HapticEvent.SELECTION)
+                        selectTab(route)
+                    },
                 ).semantics(mergeDescendants = true) {
                     if (visible) {
                         contentDescription = label

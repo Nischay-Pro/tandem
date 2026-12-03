@@ -6,6 +6,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.feedback.TandemHaptics
 import kotlin.coroutines.CoroutineContext
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -41,7 +42,8 @@ class BudgetActionsSaveTest {
         val dispatcher = HeldDispatcher()
         val navigation =
             AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
-        val actions = BudgetActions(AppState(), session, navigation, CoroutineScope(job + dispatcher), NoHaptics)
+        val haptics = TandemHaptics(NoHaptics, enabled = true)
+        val actions = BudgetActions(AppState(), session, navigation, CoroutineScope(job + dispatcher), haptics)
 
         actions.createTransaction(confirmedFutureDate = null)
         assertTrue(session.isSavingTransaction)

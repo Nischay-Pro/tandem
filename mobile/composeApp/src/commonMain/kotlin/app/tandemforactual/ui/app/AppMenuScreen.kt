@@ -53,6 +53,8 @@ import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.backProgress
+import app.tandemforactual.ui.design.theme.rememberBackProgress
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -90,7 +92,8 @@ internal fun AppMenu(
     onLicenses: () -> Unit,
 ) {
     val reduceMotion = tandemReduceMotion
-    TandemBackHandler(enabled = visible, onBack = onClose, onBackProgress = { _, _ -> })
+    val back = rememberBackProgress(visible)
+    TandemBackHandler(enabled = visible, onBack = onClose, onBackProgress = back::update)
     AnimatedVisibility(
         visible = visible,
         enter =
@@ -104,6 +107,7 @@ internal fun AppMenu(
         Box(
             Modifier
                 .fillMaxSize()
+                .backProgress(back)
                 .background(palette.background)
                 .statusBarsPadding()
                 .navigationBarsPadding(),
