@@ -35,8 +35,6 @@
     <string name="automation_encrypted_shortcuts">Niedostępne w aplikacji Skróty</string>
     <string name="automation_encrypted_tasker">Działają tylko wtedy, gdy opcja „Zaplanuj synchronizację w tle” przechowuje hasło na tym urządzeniu</string>
     <string name="automation_exposed">Co aplikacje mogą dodawać i odczytywać</string>
-    <string name="automation_intro">Pozwól aplikacjom takim jak Tasker dodawać transakcje lub odczytywać dane budżetu. Obie opcje są domyślnie wyłączone.</string>
-    <string name="automation_intro_assistants">Pozwól aplikacji Tasker i asystentom dodawać transakcje lub odczytywać dane budżetu. Obie opcje są domyślnie wyłączone.</string>
     <string name="automation_intro_shortcuts">Pozwól aplikacji Skróty i Siri dodawać transakcje lub odczytywać dane budżetu. Obie opcje są domyślnie wyłączone.</string>
     <string name="automation_needs_background_key">Szyfrowany budżet — wymaga opcji „Zaplanuj synchronizację w tle”</string>
     <string name="automation_no_encrypted">Niedostępne dla szyfrowanych budżetów</string>
