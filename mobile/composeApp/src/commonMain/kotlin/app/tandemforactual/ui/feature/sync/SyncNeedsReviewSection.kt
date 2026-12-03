@@ -47,12 +47,44 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_change_amount
+import app.tandemforactual.ui.generated.resources.sync_change_category
+import app.tandemforactual.ui.generated.resources.sync_change_count
+import app.tandemforactual.ui.generated.resources.sync_change_date
+import app.tandemforactual.ui.generated.resources.sync_change_delete_transaction
+import app.tandemforactual.ui.generated.resources.sync_change_marked_cleared
+import app.tandemforactual.ui.generated.resources.sync_change_marked_reconciled
+import app.tandemforactual.ui.generated.resources.sync_change_marked_uncleared
+import app.tandemforactual.ui.generated.resources.sync_change_marked_unreconciled
+import app.tandemforactual.ui.generated.resources.sync_change_notes_updated
+import app.tandemforactual.ui.generated.resources.sync_change_payee
+import app.tandemforactual.ui.generated.resources.sync_change_transaction_edit
+import app.tandemforactual.ui.generated.resources.sync_needs_review
+import app.tandemforactual.ui.generated.resources.sync_review_item
+import app.tandemforactual.ui.generated.resources.sync_schedule_fallback_name
+import app.tandemforactual.ui.generated.resources.sync_schedule_fallback_title
+import app.tandemforactual.ui.generated.resources.sync_schedule_summary_create
+import app.tandemforactual.ui.generated.resources.sync_schedule_summary_delete
+import app.tandemforactual.ui.generated.resources.sync_schedule_summary_edit
+import app.tandemforactual.ui.generated.resources.sync_schedule_summary_post
+import app.tandemforactual.ui.generated.resources.sync_schedule_summary_review
+import app.tandemforactual.ui.generated.resources.sync_schedule_summary_skip
+import app.tandemforactual.ui.generated.resources.sync_schedule_title_create
+import app.tandemforactual.ui.generated.resources.sync_schedule_title_delete
+import app.tandemforactual.ui.generated.resources.sync_schedule_title_edit
+import app.tandemforactual.ui.generated.resources.sync_schedule_title_post
+import app.tandemforactual.ui.generated.resources.sync_schedule_title_skip
+import app.tandemforactual.ui.generated.resources.sync_transaction_fallback
+import app.tandemforactual.ui.generated.resources.sync_value_uncategorized
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Cloud
 import com.composables.icons.lucide.CloudAlert
 import com.composables.icons.lucide.Lucide
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Rows for every transaction, schedule action and budget edit that needs a decision. */
 @Composable
@@ -70,13 +102,13 @@ internal fun SyncNeedsReviewSection(
     val schedulesNeedingReview = work.schedulesNeedingReview
     val budgetMutationReviews = work.budgetMutationReviews
     SyncChangeSection(
-        title = "Needs review",
-        detail = "$attentionCount ${if (attentionCount == 1) "change" else "changes"}",
+        title = stringResource(Res.string.sync_needs_review),
+        detail = pluralStringResource(Res.plurals.sync_change_count, attentionCount, attentionCount),
     ) {
         transactionsNeedingReview.forEachIndexed { index, operation ->
             val transaction = liveTransactions.firstOrNull { it.recordId == operation.recordId }
             SyncChangeRow(
-                title = transaction?.payee ?: "Transaction",
+                title = transaction?.payee ?: stringResource(Res.string.sync_transaction_fallback),
                 summary = transactionChangeSummary(operation, transaction, state, mobileSession),
                 status = writeStatusLabel(operation.status),
                 attention = true,
@@ -147,7 +179,7 @@ private fun SyncChangeRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .clickable(role = Role.Button, onClickLabel = "Review $title", onClick = onClick)
+                .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.sync_review_item, title), onClick = onClick)
                 .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.medium),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
@@ -200,6 +232,7 @@ private fun SyncChangeRow(
     }
 }
 
+@Composable
 private fun transactionChangeSummary(
     operation: OutboxOperationEntity,
     transaction: TransactionItem?,
@@ -209,44 +242,54 @@ private fun transactionChangeSummary(
     val patch = runCatching { Json.parseToJsonElement(operation.patchJson) as? JsonObject }.getOrNull()
     val changes =
         buildList {
-            patch?.longValue("amount")?.let { add("Amount ${state.formatSignedCurrency(it)}") }
+            patch?.longValue("amount")?.let { add(stringResource(Res.string.sync_change_amount, state.formatSignedCurrency(it))) }
             val payeeId = patch?.stringValue("payee") ?: patch?.stringValue("payeeId")
             payeeId?.let { id ->
                 val value = mobileSession.payeeRecords.firstOrNull { it.recordId == id }?.recordName() ?: id
-                add("Payee $value")
+                add(stringResource(Res.string.sync_change_payee, value))
             }
             val categoryId = patch?.stringValue("category") ?: patch?.stringValue("categoryId")
             categoryId?.let { id ->
-                val value = mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName() ?: "Uncategorized"
-                add("Category $value")
+                val value =
+                    mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName()
+                        ?: stringResource(Res.string.sync_value_uncategorized)
+                add(stringResource(Res.string.sync_change_category, value))
             }
-            patch?.stringValue("date")?.let { add("Date ${formatLiveDate(it)}") }
-            if (patch?.containsKey("notes") == true) add("Notes updated")
-            patch?.booleanValue("cleared")?.let { add(if (it) "Marked cleared" else "Marked uncleared") }
-            patch?.booleanValue("reconciled")?.let { add(if (it) "Marked reconciled" else "Marked unreconciled") }
+            patch?.stringValue("date")?.let { add(stringResource(Res.string.sync_change_date, formatLiveDate(it))) }
+            if (patch?.containsKey("notes") == true) add(stringResource(Res.string.sync_change_notes_updated))
+            patch?.booleanValue("cleared")?.let {
+                add(stringResource(if (it) Res.string.sync_change_marked_cleared else Res.string.sync_change_marked_uncleared))
+            }
+            patch?.booleanValue("reconciled")?.let {
+                add(stringResource(if (it) Res.string.sync_change_marked_reconciled else Res.string.sync_change_marked_unreconciled))
+            }
         }
     val change =
         changes.take(2).joinToString(" · ").ifBlank {
-            if (operation.action == "DELETE") "Delete this transaction" else "Transaction edit"
+            stringResource(
+                if (operation.action == "DELETE") Res.string.sync_change_delete_transaction else Res.string.sync_change_transaction_edit,
+            )
         }
     return listOfNotNull(change, transactionIdentity(operation, transaction, state, mobileSession)).joinToString(" · ")
 }
 
+@Composable
 private fun scheduleActionTitle(
     action: String,
     scheduleName: String?,
 ): String {
-    val name = scheduleName ?: "scheduled transaction"
+    val name = scheduleName ?: stringResource(Res.string.sync_schedule_fallback_name)
     return when (action) {
-        "skip" -> "Skip $name"
-        "post" -> "Post $name"
-        "edit" -> "Edit $name"
-        "create" -> "Add $name"
-        "delete" -> "Delete $name"
-        else -> "Scheduled transaction"
+        "skip" -> stringResource(Res.string.sync_schedule_title_skip, name)
+        "post" -> stringResource(Res.string.sync_schedule_title_post, name)
+        "edit" -> stringResource(Res.string.sync_schedule_title_edit, name)
+        "create" -> stringResource(Res.string.sync_schedule_title_create, name)
+        "delete" -> stringResource(Res.string.sync_schedule_title_delete, name)
+        else -> stringResource(Res.string.sync_schedule_fallback_title)
     }
 }
 
+@Composable
 private fun scheduleActionSummary(
     action: String,
     schedule: LiveScheduleSummary?,
@@ -256,14 +299,14 @@ private fun scheduleActionSummary(
     val date = schedule?.nextDate?.let(::formatLiveDate)
     return listOfNotNull(
         when (action) {
-            "skip" -> "Skip the next payment"
-            "post" -> "Add the scheduled payment to Actual"
-            "delete" -> "Remove this scheduled item"
-            "edit" -> "Update the scheduled item"
-            "create" -> "Add a new scheduled item"
+            "skip" -> stringResource(Res.string.sync_schedule_summary_skip)
+            "post" -> stringResource(Res.string.sync_schedule_summary_post)
+            "delete" -> stringResource(Res.string.sync_schedule_summary_delete)
+            "edit" -> stringResource(Res.string.sync_schedule_summary_edit)
+            "create" -> stringResource(Res.string.sync_schedule_summary_create)
             else -> null
         },
         amount,
         date,
-    ).joinToString(" · ").ifBlank { "Review this scheduled change" }
+    ).joinToString(" · ").ifBlank { stringResource(Res.string.sync_schedule_summary_review) }
 }

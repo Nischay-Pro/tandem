@@ -82,7 +82,6 @@ import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.feature.sync.canOfferUncertainWriteRecoveryActions
 import app.tandemforactual.ui.feature.sync.isBudgetMutationReviewable
 import app.tandemforactual.ui.feature.sync.isUncertainWriteOperationNotFound
-import app.tandemforactual.ui.feature.sync.uncertainWriteRemovalWarning
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import kotlin.test.Test
@@ -1463,10 +1462,6 @@ class TandemMobileSessionTest {
         )
         assertTrue(isUncertainWriteOperationNotFound("operation_not_found"))
         assertFalse(isUncertainWriteOperationNotFound("http-404"))
-
-        val warning = uncertainWriteRemovalWarning("Walgreens", "$108.14")
-        assertTrue(warning.contains("Actual may already have saved it"))
-        assertTrue(warning.contains("won’t undo a change already stored there"))
     }
 
     @Test

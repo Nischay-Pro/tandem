@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.sync
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
@@ -20,9 +21,52 @@ import app.tandemforactual.ui.core.state.formatSignedCurrency
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_mutation_assigned
+import app.tandemforactual.ui.generated.resources.sync_mutation_from_category
+import app.tandemforactual.ui.generated.resources.sync_mutation_last_synced
+import app.tandemforactual.ui.generated.resources.sync_mutation_last_synced_month
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_account_note
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_add_account
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_add_category
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_add_category_group
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_add_payee
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_apply_template
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_apply_templates
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_assign_money
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_category_note
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_close_account
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_copy_assignments
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_delete_category
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_delete_category_group
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_delete_payee
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_group_note
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_hide
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_hold_money
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_import_transactions
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_merge_payee
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_month_note
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_move
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_move_money
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_rename_account
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_rename_category
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_rename_category_group
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_rename_payee
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_reopen_account
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_reorder
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_reorder_account
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_reorder_all
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_reset_hold
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_show
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_switch_budget_type
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_update_payee
+import app.tandemforactual.ui.generated.resources.sync_mutation_title_update_rollover
+import app.tandemforactual.ui.generated.resources.sync_mutation_to_category
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 internal data class BudgetAmountChange(
     val label: String,
@@ -45,6 +89,7 @@ internal fun budgetMoneyMoveTransitions(
     )
 }
 
+@Composable
 internal fun budgetMutationAmountChanges(
     mutation: QueuedBudgetReorder?,
     state: AppState,
@@ -60,7 +105,8 @@ internal fun budgetMutationAmountChanges(
             val after = payload.longValue("amountMinor") ?: return emptyList()
             listOf(
                 BudgetAmountChange(
-                    mobileSession.categoryRecords.firstOrNull { it.recordId == mutation.itemId }?.recordName() ?: "Assigned",
+                    mobileSession.categoryRecords.firstOrNull { it.recordId == mutation.itemId }?.recordName()
+                        ?: stringResource(Res.string.sync_mutation_assigned),
                     formatAmount(before),
                     formatAmount(after),
                 ),
@@ -74,9 +120,11 @@ internal fun budgetMutationAmountChanges(
             val fromBefore = budgetCategoryAssignedMinorFromLastSync(mobileSession, fromId, monthId) ?: return emptyList()
             val toBefore = budgetCategoryAssignedMinorFromLastSync(mobileSession, toId, monthId) ?: return emptyList()
             budgetMoneyMoveTransitions(
-                mobileSession.categoryRecords.firstOrNull { it.recordId == fromId }?.recordName() ?: "From category",
+                mobileSession.categoryRecords.firstOrNull { it.recordId == fromId }?.recordName()
+                    ?: stringResource(Res.string.sync_mutation_from_category),
                 fromBefore,
-                mobileSession.categoryRecords.firstOrNull { it.recordId == toId }?.recordName() ?: "To category",
+                mobileSession.categoryRecords.firstOrNull { it.recordId == toId }?.recordName()
+                    ?: stringResource(Res.string.sync_mutation_to_category),
                 toBefore,
                 amount,
                 formatAmount,
@@ -141,47 +189,53 @@ internal fun budgetCategoryCarryoverFromLastSync(
     return category.booleanValue("carryover") ?: category.booleanValue("rollover")
 }
 
+@Composable
 internal fun budgetMutationTitle(
     action: String,
     itemName: String,
 ): String =
     when (action) {
-        "CREATE_CATEGORY_GROUP" -> "Add category group · $itemName"
-        "RENAME_CATEGORY_GROUP", "REFRESH_CATEGORY_GROUP_RENAME" -> "Rename category group · $itemName"
-        "CREATE_CATEGORY", "REFRESH_CATEGORY_CREATE" -> "Add category · $itemName"
-        "CREATE_PAYEE" -> "Add payee · $itemName"
-        "CREATE_ACCOUNT" -> "Add account · $itemName"
-        "CLOSE_ACCOUNT" -> "Close account · $itemName"
-        "RENAME_ACCOUNT" -> "Rename account · $itemName"
-        "REOPEN_ACCOUNT" -> "Reopen account · $itemName"
-        "MOVE_ACCOUNT" -> "Reorder account · $itemName"
-        "SET_ORDER" -> "Reorder · categories and accounts"
-        "SET_CATEGORY_AMOUNT" -> "Assign money · $itemName"
-        "SET_CATEGORY_CARRYOVER" -> "Update overspending rollover · $itemName"
-        "COPY_BUDGET_MONTH" -> "Copy assignments · $itemName"
-        "APPLY_BUDGET_TEMPLATE" -> "Apply template · $itemName"
-        "APPLY_GOAL_TEMPLATES" -> "Apply templates · $itemName"
-        "HOLD_BUDGET_NEXT_MONTH" -> "Hold money · $itemName"
-        "RESET_BUDGET_HOLD" -> "Reset hold · $itemName"
-        "MOVE_BUDGET_MONEY" -> "Move money · $itemName"
-        "RENAME_PAYEE" -> "Rename payee · $itemName"
-        "MERGE_PAYEE" -> "Merge payee · $itemName"
-        "DELETE_PAYEE" -> "Delete payee · $itemName"
-        "SET_PAYEE_DEFAULT_CATEGORY" -> "Update payee · $itemName"
-        "SET_CATEGORY_NOTE" -> "Category note · $itemName"
-        "SET_CATEGORY_GROUP_NOTE" -> "Group note · $itemName"
-        "SET_ACCOUNT_NOTE" -> "Account note · $itemName"
-        "SET_MONTH_NOTE" -> "Month note · $itemName"
-        "IMPORT_STATEMENT" -> "Import transactions · $itemName"
-        "SET_BUDGET_TYPE" -> "Switch budget type"
-        "RENAME_CATEGORY", "REFRESH_CATEGORY_RENAME" -> "Rename category · $itemName"
-        "HIDE_CATEGORY", "HIDE_CATEGORY_GROUP" -> "Hide · $itemName"
-        "SHOW_CATEGORY", "SHOW_CATEGORY_GROUP" -> "Show · $itemName"
-        "MOVE_CATEGORY_TO_GROUP" -> "Move · $itemName"
-        "DELETE_CATEGORY" -> "Delete category · $itemName"
-        "DELETE_CATEGORY_GROUP" -> "Delete category group · $itemName"
-        "CATEGORY", "CATEGORY_GROUP" -> "Reorder · $itemName"
-        else -> itemName
+        "SET_ORDER" -> stringResource(Res.string.sync_mutation_title_reorder_all)
+        "SET_BUDGET_TYPE" -> stringResource(Res.string.sync_mutation_title_switch_budget_type)
+        else -> budgetMutationTitleResource(action)?.let { stringResource(it, itemName) } ?: itemName
+    }
+
+private fun budgetMutationTitleResource(action: String): StringResource? =
+    when (action) {
+        "CREATE_CATEGORY_GROUP" -> Res.string.sync_mutation_title_add_category_group
+        "RENAME_CATEGORY_GROUP", "REFRESH_CATEGORY_GROUP_RENAME" -> Res.string.sync_mutation_title_rename_category_group
+        "CREATE_CATEGORY", "REFRESH_CATEGORY_CREATE" -> Res.string.sync_mutation_title_add_category
+        "CREATE_PAYEE" -> Res.string.sync_mutation_title_add_payee
+        "CREATE_ACCOUNT" -> Res.string.sync_mutation_title_add_account
+        "CLOSE_ACCOUNT" -> Res.string.sync_mutation_title_close_account
+        "RENAME_ACCOUNT" -> Res.string.sync_mutation_title_rename_account
+        "REOPEN_ACCOUNT" -> Res.string.sync_mutation_title_reopen_account
+        "MOVE_ACCOUNT" -> Res.string.sync_mutation_title_reorder_account
+        "SET_CATEGORY_AMOUNT" -> Res.string.sync_mutation_title_assign_money
+        "SET_CATEGORY_CARRYOVER" -> Res.string.sync_mutation_title_update_rollover
+        "COPY_BUDGET_MONTH" -> Res.string.sync_mutation_title_copy_assignments
+        "APPLY_BUDGET_TEMPLATE" -> Res.string.sync_mutation_title_apply_template
+        "APPLY_GOAL_TEMPLATES" -> Res.string.sync_mutation_title_apply_templates
+        "HOLD_BUDGET_NEXT_MONTH" -> Res.string.sync_mutation_title_hold_money
+        "RESET_BUDGET_HOLD" -> Res.string.sync_mutation_title_reset_hold
+        "MOVE_BUDGET_MONEY" -> Res.string.sync_mutation_title_move_money
+        "RENAME_PAYEE" -> Res.string.sync_mutation_title_rename_payee
+        "MERGE_PAYEE" -> Res.string.sync_mutation_title_merge_payee
+        "DELETE_PAYEE" -> Res.string.sync_mutation_title_delete_payee
+        "SET_PAYEE_DEFAULT_CATEGORY" -> Res.string.sync_mutation_title_update_payee
+        "SET_CATEGORY_NOTE" -> Res.string.sync_mutation_title_category_note
+        "SET_CATEGORY_GROUP_NOTE" -> Res.string.sync_mutation_title_group_note
+        "SET_ACCOUNT_NOTE" -> Res.string.sync_mutation_title_account_note
+        "SET_MONTH_NOTE" -> Res.string.sync_mutation_title_month_note
+        "IMPORT_STATEMENT" -> Res.string.sync_mutation_title_import_transactions
+        "RENAME_CATEGORY", "REFRESH_CATEGORY_RENAME" -> Res.string.sync_mutation_title_rename_category
+        "HIDE_CATEGORY", "HIDE_CATEGORY_GROUP" -> Res.string.sync_mutation_title_hide
+        "SHOW_CATEGORY", "SHOW_CATEGORY_GROUP" -> Res.string.sync_mutation_title_show
+        "MOVE_CATEGORY_TO_GROUP" -> Res.string.sync_mutation_title_move
+        "DELETE_CATEGORY" -> Res.string.sync_mutation_title_delete_category
+        "DELETE_CATEGORY_GROUP" -> Res.string.sync_mutation_title_delete_category_group
+        "CATEGORY", "CATEGORY_GROUP" -> Res.string.sync_mutation_title_reorder
+        else -> null
     }
 
 internal fun budgetMutationMonthLabel(monthId: String?): String? {
@@ -191,6 +245,7 @@ internal fun budgetMutationMonthLabel(monthId: String?): String? {
     return formatMonth(year, month)
 }
 
+@Composable
 internal fun budgetMutationLastSyncedAssignment(
     mutation: QueuedBudgetReorder?,
     operation: OutboxOperationEntity?,
@@ -223,7 +278,10 @@ internal fun budgetMutationLastSyncedAssignment(
         } ?: return null
     val amount = category.longValue("budgeted") ?: category.longValue("assigned") ?: 0L
     val period = budgetMutationMonthLabel(monthId)
-    return "Last synced in Actual${period?.let { " · $it" }.orEmpty()}: ${state.formatCurrency(amount)} assigned."
+    return when (period) {
+        null -> stringResource(Res.string.sync_mutation_last_synced, state.formatCurrency(amount))
+        else -> stringResource(Res.string.sync_mutation_last_synced_month, period, state.formatCurrency(amount))
+    }
 }
 
 internal fun transactionIdentity(

@@ -17,6 +17,10 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_conflict_field_header
+import app.tandemforactual.ui.generated.resources.sync_conflict_this_device
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ConflictCompareTable(
@@ -27,7 +31,11 @@ internal fun ConflictCompareTable(
     SurfaceCard {
         Column(Modifier.fillMaxWidth().padding(vertical = TandemSpacing.small)) {
             Row(Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small)) {
-                listOf("Field", "This device", actualLabel).forEach { header ->
+                listOf(
+                    stringResource(Res.string.sync_conflict_field_header),
+                    stringResource(Res.string.sync_conflict_this_device),
+                    actualLabel,
+                ).forEach { header ->
                     Text(
                         header.uppercase(),
                         Modifier.weight(1f),

@@ -26,8 +26,19 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_mutation_cancel_correction
+import app.tandemforactual.ui.generated.resources.sync_mutation_category_name
+import app.tandemforactual.ui.generated.resources.sync_mutation_check_actual
+import app.tandemforactual.ui.generated.resources.sync_mutation_correct_name
+import app.tandemforactual.ui.generated.resources.sync_mutation_discard_confirm
+import app.tandemforactual.ui.generated.resources.sync_mutation_refresh_budget
+import app.tandemforactual.ui.generated.resources.sync_mutation_save_correction
+import app.tandemforactual.ui.generated.resources.sync_mutation_saving_correction
+import app.tandemforactual.ui.generated.resources.sync_try_again
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Retry, refresh, correct or discard actions for the budget change, depending on its status. */
 @Composable
@@ -46,19 +57,27 @@ internal fun BudgetMutationActions(
         "uncertain", "conflict" -> {
             PrimaryButton(
                 if (budgetMutationNeedsRefresh(operation.lastErrorCode)) {
-                    "Refresh budget"
+                    stringResource(Res.string.sync_mutation_refresh_budget)
                 } else if (budgetMutationCanRetry(operation.lastErrorCode)) {
-                    "Try again"
+                    stringResource(Res.string.sync_try_again)
                 } else {
-                    "Check Actual"
+                    stringResource(Res.string.sync_mutation_check_actual)
                 },
                 enabled = retryEnabled,
             ) { mobileSession.budgetQueue.retryBudgetMutation(operation.operationId) }
             if (!budgetMutationNeedsRefresh(operation.lastErrorCode) && !budgetMutationCanRetry(operation.lastErrorCode)) {
-                SecondaryButton("Discard change", enabled = !state.readOnlyMode, onClick = onDiscard)
+                SecondaryButton(
+                    stringResource(Res.string.sync_mutation_discard_confirm),
+                    enabled = !state.readOnlyMode,
+                    onClick = onDiscard,
+                )
             }
             if (budgetMutationCanRetry(operation.lastErrorCode)) {
-                SecondaryButton("Discard change", enabled = !state.readOnlyMode, onClick = onDiscard)
+                SecondaryButton(
+                    stringResource(Res.string.sync_mutation_discard_confirm),
+                    enabled = !state.readOnlyMode,
+                    onClick = onDiscard,
+                )
             }
         }
 
@@ -68,16 +87,30 @@ internal fun BudgetMutationActions(
                 CategoryRenameCorrection(operation, mutation, itemName, state, mobileSession, navigation, scope, onDiscard)
             } else if (budgetMutationCanRetry(operation.lastErrorCode)) {
                 PrimaryButton(
-                    "Try again",
+                    stringResource(Res.string.sync_try_again),
                     enabled = retryEnabled,
                 ) { mobileSession.budgetQueue.retryBudgetMutation(operation.operationId) }
-                SecondaryButton("Discard change", enabled = !state.readOnlyMode, onClick = onDiscard)
+                SecondaryButton(
+                    stringResource(Res.string.sync_mutation_discard_confirm),
+                    enabled = !state.readOnlyMode,
+                    onClick = onDiscard,
+                )
             } else {
                 PrimaryButton(
-                    if (budgetMutationNeedsRefresh(operation.lastErrorCode)) "Refresh budget" else "Check Actual",
+                    stringResource(
+                        if (budgetMutationNeedsRefresh(operation.lastErrorCode)) {
+                            Res.string.sync_mutation_refresh_budget
+                        } else {
+                            Res.string.sync_mutation_check_actual
+                        },
+                    ),
                     enabled = retryEnabled,
                 ) { mobileSession.budgetQueue.retryBudgetMutation(operation.operationId) }
-                SecondaryButton("Discard change", enabled = !state.readOnlyMode, onClick = onDiscard)
+                SecondaryButton(
+                    stringResource(Res.string.sync_mutation_discard_confirm),
+                    enabled = !state.readOnlyMode,
+                    onClick = onDiscard,
+                )
             }
         }
 
@@ -103,7 +136,7 @@ private fun CategoryRenameCorrection(
     var correctedName by rememberSaveable(operation.operationId) { mutableStateOf(mutation.name.orEmpty()) }
     if (showRenameCorrection) {
         TextFieldCard(
-            "Category name",
+            stringResource(Res.string.sync_mutation_category_name),
             correctedName,
             { correctedName = it },
             TextFieldOptions(placeholder = itemName),
@@ -112,7 +145,13 @@ private fun CategoryRenameCorrection(
             InlineMessage(it, InlineMessageKind.ERROR)
         }
         PrimaryButton(
-            if (mobileSession.budgetQueue.isCorrectingBudgetMutation) "Saving correction" else "Save correction",
+            stringResource(
+                if (mobileSession.budgetQueue.isCorrectingBudgetMutation) {
+                    Res.string.sync_mutation_saving_correction
+                } else {
+                    Res.string.sync_mutation_save_correction
+                },
+            ),
             enabled =
                 !state.readOnlyMode &&
                     !mobileSession.budgetQueue.isCorrectingBudgetMutation &&
@@ -133,7 +172,7 @@ private fun CategoryRenameCorrection(
             }
         }
         SecondaryButton(
-            "Cancel correction",
+            stringResource(Res.string.sync_mutation_cancel_correction),
             enabled = !mobileSession.budgetQueue.isCorrectingBudgetMutation,
             onClick = {
                 showRenameCorrection = false
@@ -142,7 +181,7 @@ private fun CategoryRenameCorrection(
         )
     } else {
         PrimaryButton(
-            "Correct category name",
+            stringResource(Res.string.sync_mutation_correct_name),
             enabled =
                 !state.readOnlyMode &&
                     (!mutation.requiresEncryptionPassword || state.encryptedPassword.isNotBlank()),
@@ -151,6 +190,6 @@ private fun CategoryRenameCorrection(
             mobileSession.budgetQueue.clearBudgetMutationCorrectionMessage()
             showRenameCorrection = true
         }
-        SecondaryButton("Discard change", enabled = !state.readOnlyMode, onClick = onDiscard)
+        SecondaryButton(stringResource(Res.string.sync_mutation_discard_confirm), enabled = !state.readOnlyMode, onClick = onDiscard)
     }
 }

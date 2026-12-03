@@ -32,8 +32,11 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_open_item
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SyncCountChip(
@@ -132,7 +135,7 @@ internal fun SyncCountTile(
             .clip(shape)
             .background(color.copy(alpha = 0.09f))
             .border(1.dp, color.copy(alpha = 0.28f), shape)
-            .clickable(role = Role.Button, onClickLabel = "Open $label", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.sync_open_item, label), onClick = onClick)
             .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),

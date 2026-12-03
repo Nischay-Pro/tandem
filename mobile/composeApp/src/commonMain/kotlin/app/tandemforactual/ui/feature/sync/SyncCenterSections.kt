@@ -21,6 +21,44 @@ import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_center_bank_failed
+import app.tandemforactual.ui.generated.resources.sync_center_bank_links
+import app.tandemforactual.ui.generated.resources.sync_center_bank_links_failing
+import app.tandemforactual.ui.generated.resources.sync_center_bank_links_healthy
+import app.tandemforactual.ui.generated.resources.sync_center_budget_locked
+import app.tandemforactual.ui.generated.resources.sync_center_budget_not_on_device
+import app.tandemforactual.ui.generated.resources.sync_center_budgets
+import app.tandemforactual.ui.generated.resources.sync_center_budgets_count
+import app.tandemforactual.ui.generated.resources.sync_center_extension
+import app.tandemforactual.ui.generated.resources.sync_center_extension_busy
+import app.tandemforactual.ui.generated.resources.sync_center_extension_detail
+import app.tandemforactual.ui.generated.resources.sync_center_extension_needs_recovery_key
+import app.tandemforactual.ui.generated.resources.sync_center_extension_no_access
+import app.tandemforactual.ui.generated.resources.sync_center_extension_off
+import app.tandemforactual.ui.generated.resources.sync_center_extension_off_detail
+import app.tandemforactual.ui.generated.resources.sync_center_extension_sign_in_expired
+import app.tandemforactual.ui.generated.resources.sync_center_extension_synced
+import app.tandemforactual.ui.generated.resources.sync_center_extension_waiting
+import app.tandemforactual.ui.generated.resources.sync_center_fix_problems
+import app.tandemforactual.ui.generated.resources.sync_center_manage
+import app.tandemforactual.ui.generated.resources.sync_center_not_synced_yet
+import app.tandemforactual.ui.generated.resources.sync_center_reset
+import app.tandemforactual.ui.generated.resources.sync_center_reset_detail
+import app.tandemforactual.ui.generated.resources.sync_center_resolve_conflicts
+import app.tandemforactual.ui.generated.resources.sync_center_resolve_detail
+import app.tandemforactual.ui.generated.resources.sync_center_retry_detail
+import app.tandemforactual.ui.generated.resources.sync_center_start_over
+import app.tandemforactual.ui.generated.resources.sync_center_start_over_detail
+import app.tandemforactual.ui.generated.resources.sync_changes_waiting
+import app.tandemforactual.ui.generated.resources.sync_needs_attention
+import app.tandemforactual.ui.generated.resources.sync_open_label
+import app.tandemforactual.ui.generated.resources.sync_synced
+import app.tandemforactual.ui.generated.resources.sync_synced_at
+import app.tandemforactual.ui.generated.resources.sync_to_review_count
+import app.tandemforactual.ui.generated.resources.sync_try_again
+import app.tandemforactual.ui.generated.resources.sync_trying_again
+import app.tandemforactual.ui.generated.resources.sync_waiting_count
 import com.composables.icons.lucide.CloudCheck
 import com.composables.icons.lucide.CloudOff
 import com.composables.icons.lucide.Download
@@ -30,6 +68,8 @@ import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Puzzle
 import com.composables.icons.lucide.RotateCcw
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Every budget on this device and where its sync stands, so a quiet second budget doesn't fall behind unnoticed. */
 @Composable
@@ -41,31 +81,34 @@ internal fun SyncCenterBudgets(
     val palette = tandemPalette
     val now = mobileSession.nowEpochMillis()
     val momentTemplates = syncMomentFormatTemplates()
-    SectionCard("Budgets", "${overview.size} on your Actual server") {
+    SectionCard(stringResource(Res.string.sync_center_budgets), stringResource(Res.string.sync_center_budgets_count, overview.size)) {
         overview.forEachIndexed { index, budget ->
             if (index > 0) DividerLine()
             val subtitle =
                 when {
                     budget.locked -> {
-                        "Encrypted · Open it to sync"
+                        stringResource(Res.string.sync_center_budget_locked)
                     }
 
                     budget.lastSyncedAtEpochMs == null -> {
-                        "Not on this device yet"
+                        stringResource(Res.string.sync_center_budget_not_on_device)
                     }
 
                     else -> {
                         listOfNotNull(
-                            "Synced ${formatMomentAtEpochMilliseconds(budget.lastSyncedAtEpochMs, now, momentTemplates)}",
-                            budget.waiting.takeIf { it > 0 }?.let { "$it waiting" },
-                            budget.needsReview.takeIf { it > 0 }?.let { "$it to review" },
+                            stringResource(
+                                Res.string.sync_synced_at,
+                                formatMomentAtEpochMilliseconds(budget.lastSyncedAtEpochMs, now, momentTemplates),
+                            ),
+                            budget.waiting.takeIf { it > 0 }?.let { stringResource(Res.string.sync_waiting_count, it) },
+                            budget.needsReview.takeIf { it > 0 }?.let { stringResource(Res.string.sync_to_review_count, it) },
                         ).joinToString(" · ")
                     }
                 }
             ListRow(
                 budget.name,
                 subtitle,
-                if (budget.open) "Open" else null,
+                if (budget.open) stringResource(Res.string.sync_open_label) else null,
                 leading =
                     RowLeading.Icon(
                         when {
@@ -81,9 +124,17 @@ internal fun SyncCenterBudgets(
                         trailingColor = palette.muted,
                         badge =
                             when {
-                                budget.failed || budget.needsReview > 0 -> RowBadge(null, palette.warning, "Needs attention")
-                                budget.waiting > 0 -> RowBadge(null, palette.syncing, "Changes waiting")
-                                else -> null
+                                budget.failed || budget.needsReview > 0 -> {
+                                    RowBadge(null, palette.warning, stringResource(Res.string.sync_needs_attention))
+                                }
+
+                                budget.waiting > 0 -> {
+                                    RowBadge(null, palette.syncing, stringResource(Res.string.sync_changes_waiting))
+                                }
+
+                                else -> {
+                                    null
+                                }
                             },
                     ),
                 onClick = if (budget.open) null else onOpenOther,
@@ -103,9 +154,13 @@ internal fun SyncCenterBankLinks(
     val now = mobileSession.nowEpochMillis()
     val momentTemplates = syncMomentFormatTemplates()
     SectionCard(
-        "Bank links",
-        if (failing > 0) "$failing ${if (failing == 1) "link needs" else "links need"} attention" else "All linked accounts are healthy",
-        "Manage",
+        stringResource(Res.string.sync_center_bank_links),
+        if (failing > 0) {
+            pluralStringResource(Res.plurals.sync_center_bank_links_failing, failing, failing)
+        } else {
+            stringResource(Res.string.sync_center_bank_links_healthy)
+        },
+        stringResource(Res.string.sync_center_manage),
         onClick = onManage,
     ) {
         links.forEachIndexed { index, link ->
@@ -114,9 +169,11 @@ internal fun SyncCenterBankLinks(
                 link.name,
                 listOfNotNull(
                     BankProviders.forSource(link.source).displayName,
-                    link.failure?.let { "Failed: ${bankFailureLabel(it)}" }
-                        ?: link.lastSyncMillis?.let { "Synced ${formatMomentAtEpochMilliseconds(it, now, momentTemplates)}" }
-                        ?: "Not synced yet",
+                    link.failure?.let { stringResource(Res.string.sync_center_bank_failed, bankFailureLabel(it)) }
+                        ?: link.lastSyncMillis?.let {
+                            stringResource(Res.string.sync_synced_at, formatMomentAtEpochMilliseconds(it, now, momentTemplates))
+                        }
+                        ?: stringResource(Res.string.sync_center_not_synced_yet),
                 ).joinToString(" · "),
                 leading = RowLeading.Account(link.name, fallback = accountTypeIcon(link.name)),
                 options = ListRowOptions(dense = true, badge = bankLinkBadge(link, now)),
@@ -134,19 +191,21 @@ internal fun SyncCenterServices(
 ) {
     val palette = tandemPalette
     val status = mobileSession.planning.syncStatus
-    SectionCard("Extension sync", "Optional, for planning details") {
+    SectionCard(stringResource(Res.string.sync_center_extension), stringResource(Res.string.sync_center_extension_detail)) {
         ListRow(
+            stringResource(
+                when (status) {
+                    PlanningSyncStatus.OFF -> Res.string.sync_center_extension_off
+                    PlanningSyncStatus.SYNCED -> Res.string.sync_center_extension_synced
+                    PlanningSyncStatus.WAITING -> Res.string.sync_center_extension_waiting
+                    PlanningSyncStatus.SIGN_IN_EXPIRED -> Res.string.sync_center_extension_sign_in_expired
+                    PlanningSyncStatus.NO_ACCESS -> Res.string.sync_center_extension_no_access
+                    PlanningSyncStatus.BUSY -> Res.string.sync_center_extension_busy
+                    PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.sync_center_extension_needs_recovery_key
+                },
+            ),
             when (status) {
-                PlanningSyncStatus.OFF -> "Not running on your server"
-                PlanningSyncStatus.SYNCED -> "Planning details synced"
-                PlanningSyncStatus.WAITING -> "Waiting for the extension service"
-                PlanningSyncStatus.SIGN_IN_EXPIRED -> "Sign in again to sync planning details"
-                PlanningSyncStatus.NO_ACCESS -> "Extension service can’t open this budget"
-                PlanningSyncStatus.BUSY -> "Extension service is busy"
-                PlanningSyncStatus.NEEDS_RECOVERY_KEY -> "Needs your recovery key"
-            },
-            when (status) {
-                PlanningSyncStatus.OFF -> "Savings goals and debt details stay on this device. Your budget syncs with Actual as usual."
+                PlanningSyncStatus.OFF -> stringResource(Res.string.sync_center_extension_off_detail)
                 else -> planningSyncDetail(status)?.second
             },
             leading = RowLeading.Icon(if (status == PlanningSyncStatus.NEEDS_RECOVERY_KEY) Lucide.KeyRound else Lucide.Puzzle),
@@ -156,7 +215,7 @@ internal fun SyncCenterServices(
                     badge =
                         when (status) {
                             PlanningSyncStatus.SYNCED -> {
-                                RowBadge(null, palette.positive, "Synced")
+                                RowBadge(null, palette.positive, stringResource(Res.string.sync_synced))
                             }
 
                             PlanningSyncStatus.OFF -> {
@@ -167,7 +226,7 @@ internal fun SyncCenterServices(
                                 RowBadge(
                                     null,
                                     palette.warning,
-                                    "Needs attention",
+                                    stringResource(Res.string.sync_needs_attention),
                                 )
                             }
                         },
@@ -183,10 +242,10 @@ internal fun SyncCenterStartOver(
     enabled: Boolean,
     onReset: () -> Unit,
 ) {
-    SectionCard("Start over", "If this device’s copy stays out of step with Actual") {
+    SectionCard(stringResource(Res.string.sync_center_start_over), stringResource(Res.string.sync_center_start_over_detail)) {
         ListRow(
-            "Reset sync state",
-            "Downloads the budget again; this device’s copy is kept as a backup first",
+            stringResource(Res.string.sync_center_reset),
+            stringResource(Res.string.sync_center_reset_detail),
             leading = RowLeading.Icon(Lucide.Download),
             onClick = onReset.takeIf { enabled },
         )
@@ -202,11 +261,11 @@ internal fun SyncCenterActions(
     onRetry: () -> Unit,
     onResolve: () -> Unit,
 ) {
-    SectionCard("Fix sync problems") {
+    SectionCard(stringResource(Res.string.sync_center_fix_problems)) {
         if (retryableCount > 0) {
             ListRow(
-                if (busy) "Trying again…" else "Try again",
-                "Sends unconfirmed edits again and retries bank links and planning sync",
+                stringResource(if (busy) Res.string.sync_trying_again else Res.string.sync_try_again),
+                stringResource(Res.string.sync_center_retry_detail),
                 retryableCount.toString(),
                 leading = RowLeading.Icon(Lucide.RotateCcw),
                 onClick = onRetry.takeIf { !busy },
@@ -215,8 +274,8 @@ internal fun SyncCenterActions(
         if (retryableCount > 0 && conflictCount > 0) DividerLine()
         if (conflictCount > 0) {
             ListRow(
-                "Resolve conflicts",
-                "Choose which version to keep",
+                stringResource(Res.string.sync_center_resolve_conflicts),
+                stringResource(Res.string.sync_center_resolve_detail),
                 conflictCount.toString(),
                 leading = RowLeading.Icon(Lucide.GitMerge),
                 options = ListRowOptions(trailingColor = tandemPalette.warning),

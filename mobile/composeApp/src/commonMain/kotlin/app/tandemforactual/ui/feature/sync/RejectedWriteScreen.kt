@@ -21,6 +21,23 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.PageColumn
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_action
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_title
+import app.tandemforactual.ui.generated.resources.sync_conflict_your_edit
+import app.tandemforactual.ui.generated.resources.sync_deleted_transaction
+import app.tandemforactual.ui.generated.resources.sync_keep_edit
+import app.tandemforactual.ui.generated.resources.sync_rejected_choose_budget_detail
+import app.tandemforactual.ui.generated.resources.sync_rejected_kept_previous
+import app.tandemforactual.ui.generated.resources.sync_rejected_none
+import app.tandemforactual.ui.generated.resources.sync_rejected_remove_message
+import app.tandemforactual.ui.generated.resources.sync_rejected_remove_title
+import app.tandemforactual.ui.generated.resources.sync_rejected_this_transaction
+import app.tandemforactual.ui.generated.resources.sync_rejected_title
+import app.tandemforactual.ui.generated.resources.sync_rejected_why
+import app.tandemforactual.ui.generated.resources.sync_remove_edit
+import app.tandemforactual.ui.generated.resources.sync_value_unavailable
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun RejectedWriteScreen(
@@ -36,40 +53,42 @@ internal fun RejectedWriteScreen(
                 it.operationId == state.selectedConflictOperationId && it.status == "rejected"
             } ?: mobileSession.pendingWrites.firstOrNull { it.status == "rejected" }
         val transaction = operation?.let { write -> liveTransactions.firstOrNull { it.recordId == write.recordId } }
-        val operationPayee = transaction?.payee ?: "this transaction"
+        val operationPayee = transaction?.payee ?: stringResource(Res.string.sync_rejected_this_transaction)
         val operationAmount = operation?.optimisticAmountMinor ?: transaction?.amountMinorUnits
-        val operationAmountText = operationAmount?.let(state::formatSignedCurrency) ?: "Unavailable"
+        val operationAmountText = operationAmount?.let(state::formatSignedCurrency) ?: stringResource(Res.string.sync_value_unavailable)
         var confirmDismiss by rememberSaveable(operation?.operationId) { mutableStateOf(false) }
         PageColumn {
             if (operation == null) {
-                Heading("Rejected")
-                BodyText("No rejected edits need review.")
+                Heading(stringResource(Res.string.sync_rejected_title))
+                BodyText(stringResource(Res.string.sync_rejected_none))
             } else {
                 ReviewOutcomeCard(
-                    title = "Rejected",
-                    explanation = "Actual kept the previous value.",
+                    title = stringResource(Res.string.sync_rejected_title),
+                    explanation = stringResource(Res.string.sync_rejected_kept_previous),
                     isRejected = true,
                 )
-                SectionCard(transaction?.payee ?: "Deleted transaction", transaction?.dateLabel ?: operationAmountText) {
+                SectionCard(
+                    transaction?.payee ?: stringResource(Res.string.sync_deleted_transaction),
+                    transaction?.dateLabel ?: operationAmountText,
+                ) {
                     ListRow(
-                        "Your edit",
+                        stringResource(Res.string.sync_conflict_your_edit),
                         trailing = operationAmountText,
                     )
                 }
                 BudgetMutationReasonCard(
-                    title = "WHY IT WAS REJECTED",
+                    title = stringResource(Res.string.sync_rejected_why),
                     explanation = rejectedTransactionReferenceMessage(operation.lastErrorCode),
                 )
-                PrimaryButton("Remove edit", enabled = !state.readOnlyMode) { confirmDismiss = true }
+                PrimaryButton(stringResource(Res.string.sync_remove_edit), enabled = !state.readOnlyMode) { confirmDismiss = true }
             }
         }
         if (confirmDismiss && operation != null) {
             DestructiveConfirmationDialog(
-                title = "Remove this edit?",
-                message =
-                    "Remove the rejected edit for $operationPayee ($operationAmountText) from this device? Actual kept the previous value.",
-                confirmLabel = "Remove edit",
-                dismissLabel = "Keep edit",
+                title = stringResource(Res.string.sync_rejected_remove_title),
+                message = stringResource(Res.string.sync_rejected_remove_message, operationPayee, operationAmountText),
+                confirmLabel = stringResource(Res.string.sync_remove_edit),
+                dismissLabel = stringResource(Res.string.sync_keep_edit),
                 enabled = !state.readOnlyMode,
                 onDismissRequest = { confirmDismiss = false },
                 onConfirm = {
@@ -82,9 +101,9 @@ internal fun RejectedWriteScreen(
     }
     PageColumn {
         EmptyStateCard(
-            "Choose a budget",
-            "Open an Actual budget to review rejected changes.",
-            actionLabel = "Choose budget",
+            stringResource(Res.string.sync_choose_budget_title),
+            stringResource(Res.string.sync_rejected_choose_budget_detail),
+            actionLabel = stringResource(Res.string.sync_choose_budget_action),
             onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
         )
     }
