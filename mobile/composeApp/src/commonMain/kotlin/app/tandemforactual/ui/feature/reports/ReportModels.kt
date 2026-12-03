@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.longValue
+import app.tandemforactual.ui.core.state.netWorthByMonth
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
 import kotlinx.serialization.json.JsonArray
@@ -328,46 +329,11 @@ internal fun netWorthPoints(
     monthIds: List<String>,
     todayIsoDate: String,
     converter: BudgetCurrencyConverter,
-): List<NetWorthPoint> {
-    val todayMonthId = todayIsoDate.take(7)
-    val targetMonths = monthIds.filter { it <= todayMonthId }.sortedDescending()
-    if (targetMonths.isEmpty()) return emptyList()
-
-    val balances =
-        accounts
-            .mapNotNull { account -> account.balanceMinor?.let { account.id to it } }
-            .toMap(mutableMapOf())
-    if (balances.isEmpty()) return emptyList()
-    val activityByDate = accountDays.groupBy(AccountDayAggregate::date)
-    val activityDates = activityByDate.keys.sortedDescending()
-    var activityIndex = 0
-    val pointsDescending = mutableListOf<NetWorthPoint>()
-
-    targetMonths.forEach { monthId ->
-        val month = parseReportMonth(monthId) ?: return@forEach
-        val monthLastDay = reportDaysInMonth(month.year, month.month)
-        val monthEndDate = "$monthId-${monthLastDay.toString().padStart(2, '0')}"
-        val cutoffDate = if (monthEndDate > todayIsoDate) todayIsoDate else monthEndDate
-        while (activityIndex < activityDates.size && activityDates[activityIndex] > cutoffDate) {
-            activityByDate.getValue(activityDates[activityIndex]).forEach { activity ->
-                if (activity.accountId in balances) {
-                    balances[activity.accountId] = balances.getValue(activity.accountId) - activity.amountMinor
-                }
-            }
-            activityIndex += 1
-        }
-        val converted = balances.mapNotNull { (id, balance) -> converter.convert(id, balance, monthEndDate)?.let { id to it } }
-        val all = converted.map { it.second }
-        pointsDescending +=
-            NetWorthPoint(
-                monthId,
-                formatMonth(month.year, month.month),
-                all.filter { it > 0 }.sum(),
-                all.filter { it < 0 }.sumOf { -it },
-            )
+): List<NetWorthPoint> =
+    netWorthByMonth(accountDays, accounts, monthIds, todayIsoDate, converter).mapNotNull { month ->
+        val parsed = parseReportMonth(month.monthId) ?: return@mapNotNull null
+        NetWorthPoint(month.monthId, formatMonth(parsed.year, parsed.month), month.assetsMinor, month.debtsMinor)
     }
-    return pointsDescending.asReversed()
-}
 
 private fun reportMonthId(month: ReportMonth): String =
     "${month.year.toString().padStart(4, '0')}-${month.month.toString().padStart(2, '0')}"
