@@ -34,6 +34,8 @@ import app.tandemforactual.ui.feature.budget.grid.GridAmounts
 import app.tandemforactual.ui.feature.budget.grid.GridCellContext
 import app.tandemforactual.ui.feature.budget.grid.GridKey
 import app.tandemforactual.ui.feature.budget.grid.perform
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_today_progress
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Lucide
@@ -43,6 +45,7 @@ import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.WalletCards
+import org.jetbrains.compose.resources.stringResource
 
 internal const val BUDGET_MONTHS_HEADER_KEY = "budget-months-header"
 private val TODAY_TRACK = 2.dp
@@ -153,11 +156,12 @@ internal fun BudgetMonthTodayMarker(monthId: String) {
     val palette = tandemPalette
     val track = palette.border
     val fill = palette.accent
+    val description = stringResource(Res.string.budget_today_progress, (progress * 100).toInt())
     Box(
         Modifier
             .fillMaxWidth()
             .height(TODAY_TRACK)
-            .semantics { contentDescription = "Today, ${(progress * 100).toInt()}% through the month" }
+            .semantics { contentDescription = description }
             .drawBehind {
                 val radius = CornerRadius(size.height / 2)
                 drawRoundRect(track, cornerRadius = radius)

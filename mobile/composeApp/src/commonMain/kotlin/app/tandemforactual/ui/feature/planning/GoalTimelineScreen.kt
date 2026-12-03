@@ -62,9 +62,16 @@ import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.planning_goals_add
+import app.tandemforactual.ui.generated.resources.planning_goals_note
+import app.tandemforactual.ui.generated.resources.planning_goals_now
+import app.tandemforactual.ui.generated.resources.planning_goals_to_go
 import com.composables.icons.lucide.ArrowUp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** When each savings goal is reached for a monthly amount, filling them one at a time or all at once. */
 @Composable
@@ -83,7 +90,7 @@ internal fun GoalTimelineScreen(
             EmptyStateCard(
                 "Add a savings goal",
                 "Add two or more goals to see when each one is reached.",
-                actionLabel = "Add goal",
+                actionLabel = stringResource(Res.string.planning_goals_add),
                 onAction = { editors.editGoal(null) },
             )
         }
@@ -126,7 +133,7 @@ internal fun GoalTimelineScreen(
                 onMoveUp = { index -> order = ordered.map { it.id }.toMutableList().apply { add(index - 1, removeAt(index)) } },
             )
             Text(
-                "Progress comes from each goal’s linked category or account. Nothing here changes your budget.",
+                stringResource(Res.string.planning_goals_note),
                 color = palette.muted,
                 fontSize = TandemTypography.label,
             )
@@ -170,8 +177,12 @@ private fun GoalTimelineSummary(
             fontFamily = tandemAlloFamily(),
         )
         Text(
-            "${state.maskedCurrency(inputs.sumOf { it.remainingMinor.coerceAtLeast(0) })} to go across $goalCount " +
-                if (goalCount == 1) "goal" else "goals",
+            pluralStringResource(
+                Res.plurals.planning_goals_to_go,
+                goalCount,
+                state.maskedCurrency(inputs.sumOf { it.remainingMinor.coerceAtLeast(0) }),
+                goalCount,
+            ),
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
         )
@@ -225,7 +236,12 @@ private fun GoalTimelineCard(
                 }
             }
             Row {
-                Text("Now", Modifier.weight(1f), color = palette.muted, fontSize = TandemTypography.caption)
+                Text(
+                    stringResource(Res.string.planning_goals_now),
+                    Modifier.weight(1f),
+                    color = palette.muted,
+                    fontSize = TandemTypography.caption,
+                )
                 Text(monthFromNow(today, horizon), color = palette.muted, fontSize = TandemTypography.caption)
             }
         }

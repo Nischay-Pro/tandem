@@ -34,6 +34,9 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.skeleton_loading
+import org.jetbrains.compose.resources.stringResource
 
 /** Placeholder rows shaped like list rows, shown while the first page of a list loads. */
 @Composable
@@ -55,7 +58,8 @@ internal fun SkeletonRows(
                 )
         }
     val shape = RoundedCornerShape(TandemShapes.small)
-    Column(modifier.fillMaxWidth().graphicsLayer { alpha = pulse.value }.semantics { contentDescription = "Loading" }) {
+    val loading = stringResource(Res.string.skeleton_loading)
+    Column(modifier.fillMaxWidth().graphicsLayer { alpha = pulse.value }.semantics { contentDescription = loading }) {
         repeat(count) { index ->
             Row(
                 Modifier

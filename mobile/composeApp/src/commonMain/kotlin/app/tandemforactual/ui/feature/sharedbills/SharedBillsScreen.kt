@@ -29,8 +29,11 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.shared_bills_share_amount
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import org.jetbrains.compose.resources.stringResource
 
 /** Every shared bill with who has paid their share this month. */
 @Composable
@@ -90,7 +93,7 @@ private fun SharedBillSummary(
                     if (index > 0) DividerLine()
                     ListRow(
                         title = entry.member.name,
-                        subtitle = "Share ${state.maskedCurrency(entry.member.shareMinor)}",
+                        subtitle = stringResource(Res.string.shared_bills_share_amount, state.maskedCurrency(entry.member.shareMinor)),
                         trailingContent = { ShareStateBadge(entry) { state.maskedCurrency(it) } },
                         onClick = onOpen,
                     )

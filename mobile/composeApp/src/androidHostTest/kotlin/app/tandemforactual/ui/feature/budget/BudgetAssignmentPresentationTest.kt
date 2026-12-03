@@ -6,6 +6,10 @@ import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.categoryCountLabel
 import app.tandemforactual.ui.core.state.mainCloudStatusLabel
 import app.tandemforactual.ui.core.state.presentBudgetAssignment
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.assignment_all_assigned
+import app.tandemforactual.ui.generated.resources.assignment_overbudgeted
+import app.tandemforactual.ui.generated.resources.assignment_to_budget
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -13,7 +17,7 @@ class BudgetAssignmentPresentationTest {
     @Test
     fun positiveAmountUsesToBudgetLabelAndMagnitude() {
         assertEquals(
-            BudgetAssignmentPresentation("To Budget", 12_400, BudgetAssignmentKind.TO_BUDGET),
+            BudgetAssignmentPresentation(Res.string.assignment_to_budget, 12_400, BudgetAssignmentKind.TO_BUDGET),
             presentBudgetAssignment(12_400),
         )
     }
@@ -21,7 +25,7 @@ class BudgetAssignmentPresentationTest {
     @Test
     fun negativeAmountUsesOverbudgetedLabelAndPositiveMagnitude() {
         assertEquals(
-            BudgetAssignmentPresentation("Overbudgeted", 31_645_554, BudgetAssignmentKind.OVERBUDGETED),
+            BudgetAssignmentPresentation(Res.string.assignment_overbudgeted, 31_645_554, BudgetAssignmentKind.OVERBUDGETED),
             presentBudgetAssignment(-31_645_554),
         )
     }
@@ -29,7 +33,7 @@ class BudgetAssignmentPresentationTest {
     @Test
     fun zeroAmountSaysAllMoneyIsAssigned() {
         assertEquals(
-            BudgetAssignmentPresentation("All money assigned", 0, BudgetAssignmentKind.ALL_ASSIGNED),
+            BudgetAssignmentPresentation(Res.string.assignment_all_assigned, 0, BudgetAssignmentKind.ALL_ASSIGNED),
             presentBudgetAssignment(0),
         )
     }

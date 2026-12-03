@@ -58,10 +58,25 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_birth_year_notice
+import app.tandemforactual.ui.generated.resources.retirement_from_you_and_employer
+import app.tandemforactual.ui.generated.resources.retirement_limits_note
+import app.tandemforactual.ui.generated.resources.retirement_limits_unpublished
+import app.tandemforactual.ui.generated.resources.retirement_link_account
+import app.tandemforactual.ui.generated.resources.retirement_not_living_here
+import app.tandemforactual.ui.generated.resources.retirement_put_in
+import app.tandemforactual.ui.generated.resources.retirement_room_left
+import app.tandemforactual.ui.generated.resources.retirement_shared_room
+import app.tandemforactual.ui.generated.resources.retirement_using_your_limit
+import app.tandemforactual.ui.generated.resources.retirement_vested_so_far
+import app.tandemforactual.ui.generated.resources.retirement_vested_so_far_until
+import app.tandemforactual.ui.generated.resources.retirement_your_limit
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plane
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Settings2
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Contribution room for the plans set up in the wizard. Contributions come from each plan's Actual account, so the years
@@ -129,7 +144,7 @@ internal fun RetirementScreen(
             navigation.open(AppRoute.RELOCATION)
         }
         Text(
-            "Limits are each year’s published figures unless you enter your own under Advanced. Contributions are what you put into the linked account; dividends, interest, fees, employer deposits and moves between your own plans aren’t counted. Indian plans follow the April to March financial year.",
+            stringResource(Res.string.retirement_limits_note),
             color = palette.muted,
             fontSize = TandemTypography.label,
         )
@@ -167,7 +182,7 @@ private class PlanContext(
 @Composable
 private fun BirthYearNotice(onOpen: () -> Unit) {
     Text(
-        "Confirm the year you were born so catch-up limits stay right each year",
+        stringResource(Res.string.retirement_birth_year_notice),
         Modifier.clip(RoundedCornerShape(TandemShapes.control)).clickable(role = Role.Button, onClick = onOpen),
         color = tandemPalette.warning,
         fontSize = TandemTypography.compactBody,
@@ -187,7 +202,7 @@ private fun RegionPlans(
     Text(region.displayName.uppercase(), color = palette.muted, fontSize = TandemTypography.caption)
     if (livingIn.isNotEmpty() && region !in livingIn) {
         Text(
-            "You don’t live here now. These plans keep their history; check the rules before paying in.",
+            stringResource(Res.string.retirement_not_living_here),
             color = palette.muted,
             fontSize = TandemTypography.label,
         )
@@ -242,7 +257,7 @@ private fun PlanCard(
         ) {
             Row {
                 Column(Modifier.weight(1f)) {
-                    Text("Room left in $label", color = palette.muted, fontSize = TandemTypography.label)
+                    Text(stringResource(Res.string.retirement_room_left, label), color = palette.muted, fontSize = TandemTypography.label)
                     Text(
                         money(result.roomMinor),
                         color = palette.text,
@@ -251,7 +266,7 @@ private fun PlanCard(
                     )
                 }
                 Column {
-                    Text("Your limit", color = palette.muted, fontSize = TandemTypography.label)
+                    Text(stringResource(Res.string.retirement_your_limit), color = palette.muted, fontSize = TandemTypography.label)
                     Text(
                         money(result.allowanceMinor),
                         color = palette.text,
@@ -263,18 +278,22 @@ private fun PlanCard(
             PlanProgressBar(yours.toFloat() / result.allowanceMinor.coerceAtLeast(1))
             Text(
                 when {
-                    accountName == null -> "Link an Actual account to read contributions."
-                    employer > 0 -> "${money(yours)} from you and ${money(employer)} from your employer"
-                    else -> "${money(yours)} put in"
+                    accountName == null -> stringResource(Res.string.retirement_link_account)
+                    employer > 0 -> stringResource(Res.string.retirement_from_you_and_employer, money(yours), money(employer))
+                    else -> stringResource(Res.string.retirement_put_in, money(yours))
                 },
                 color = palette.muted,
                 fontSize = TandemTypography.caption,
             )
             if (custom) {
-                Text("Using the limit you entered for $label.", color = palette.muted, fontSize = TandemTypography.caption)
+                Text(
+                    stringResource(Res.string.retirement_using_your_limit, label),
+                    color = palette.muted,
+                    fontSize = TandemTypography.caption,
+                )
             } else if (!lookup.published) {
                 Text(
-                    "$label limits aren’t published yet; showing ${planYearLabel(plan, lookup.limit.year)}.",
+                    stringResource(Res.string.retirement_limits_unpublished, label, planYearLabel(plan, lookup.limit.year)),
                     color = palette.warning,
                     fontSize = TandemTypography.caption,
                 )
@@ -354,7 +373,7 @@ private fun PlanRoomNotes(
     val palette = tandemPalette
     if (sharedWith.isNotEmpty()) {
         Text(
-            "Includes ${sharedWith.joinToString()}, which shares this room",
+            stringResource(Res.string.retirement_shared_room, sharedWith.joinToString()),
             color = palette.muted,
             fontSize = TandemTypography.caption,
         )
@@ -389,8 +408,11 @@ private fun VestingStatus(
     val vested = match?.vestedBasisPoints(asOf)?.takeIf { it < 10_000 } ?: return
     val fully = match.fullyVestedMonth?.let { formatMonth(it.take(4).toInt(), it.substring(5, 7).toInt()) }
     Text(
-        "${money(employerMinor * vested / 10_000)} of the employer’s ${money(employerMinor)} so far is yours" +
-            (fully?.let { "; all of it from $it" } ?: ""),
+        if (fully == null) {
+            stringResource(Res.string.retirement_vested_so_far, money(employerMinor * vested / 10_000), money(employerMinor))
+        } else {
+            stringResource(Res.string.retirement_vested_so_far_until, money(employerMinor * vested / 10_000), money(employerMinor), fully)
+        },
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
     )

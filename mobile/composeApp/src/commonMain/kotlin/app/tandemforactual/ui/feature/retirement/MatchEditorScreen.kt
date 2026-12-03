@@ -42,9 +42,15 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_match_employer_adds
+import app.tandemforactual.ui.generated.resources.retirement_match_intro
+import app.tandemforactual.ui.generated.resources.retirement_match_preview
+import app.tandemforactual.ui.generated.resources.retirement_match_you_put_in
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Trash2
+import org.jetbrains.compose.resources.stringResource
 
 private class TierDraft(
     rate: String,
@@ -118,7 +124,7 @@ internal fun MatchEditorScreen(
     val year = platformTodayIsoDate().take(4).toInt()
     PageColumn(verticalSpacing = TandemSpacing.large) {
         Text(
-            "Start from a common formula, or build your employer’s own tier by tier.",
+            stringResource(Res.string.retirement_match_intro),
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
         )
@@ -213,15 +219,19 @@ private fun MatchPreviewCard(
     val planned = percent.toLongOrNull()?.let { salaryMinor * it / 100 } ?: 0
     val result = K401.match(year, profile.ageIn(year), salaryMinor, planned, match)
     val full = match.fullMatchAt(salaryMinor)
-    SectionCard("Preview for $year", null) {
+    SectionCard(stringResource(Res.string.retirement_match_preview, year.toString()), null) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             Text(
-                "At ${percent.ifBlank { "0" }}% you put in ${planMoney(result.employeeMinor, "USD")}.",
+                stringResource(
+                    Res.string.retirement_match_you_put_in,
+                    "${percent.ifBlank { "0" }}%",
+                    planMoney(result.employeeMinor, "USD"),
+                ),
                 color = palette.text,
                 fontSize = TandemTypography.body,
             )
             Text(
-                "Your employer adds ${planMoney(result.employerMinor, "USD")}.",
+                stringResource(Res.string.retirement_match_employer_adds, planMoney(result.employerMinor, "USD")),
                 color = palette.text,
                 fontSize = TandemTypography.body,
                 fontWeight = FontWeight.SemiBold,

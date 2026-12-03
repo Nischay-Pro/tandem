@@ -80,8 +80,13 @@ import app.tandemforactual.ui.feature.budget.components.budgetOverviewItems
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetReorderState
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetScreenDialogs
 import app.tandemforactual.ui.feature.budget.components.rememberHoldSheetState
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_choose_a_budget
+import app.tandemforactual.ui.generated.resources.budget_choose_budget
+import app.tandemforactual.ui.generated.resources.budget_choose_plan_detail
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun BudgetScreen(
@@ -100,9 +105,9 @@ internal fun BudgetScreen(
     if (!isLiveBudget) {
         PageColumn {
             EmptyStateCard(
-                "Choose a budget",
-                "Open an Actual budget to view its plan and activity.",
-                actionLabel = "Choose budget",
+                stringResource(Res.string.budget_choose_a_budget),
+                stringResource(Res.string.budget_choose_plan_detail),
+                actionLabel = stringResource(Res.string.budget_choose_budget),
                 onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
             )
         }

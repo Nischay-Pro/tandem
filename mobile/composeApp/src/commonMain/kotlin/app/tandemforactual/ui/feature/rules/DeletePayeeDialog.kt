@@ -11,9 +11,16 @@ import app.tandemforactual.ui.core.usage.UsageSummary
 import app.tandemforactual.ui.core.usage.isChecking
 import app.tandemforactual.ui.core.usage.rememberRecordUsage
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_delete
+import app.tandemforactual.ui.generated.resources.rules_delete_payee_message
+import app.tandemforactual.ui.generated.resources.rules_delete_payee_title
+import app.tandemforactual.ui.generated.resources.rules_deleting
+import app.tandemforactual.ui.generated.resources.rules_keep_payee
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Confirmation dialog for deleting the selected payee. */
 @Composable
@@ -26,10 +33,10 @@ internal fun DeletePayeeDialog(
 ) {
     val usage = rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.PAYEE, selectedPayee.first)
     DestructiveConfirmationDialog(
-        title = "Delete ${selectedPayee.second}?",
+        title = stringResource(Res.string.rules_delete_payee_title, selectedPayee.second),
         message =
             mobileSession.budgetActionMessage?.resolve()
-                ?: "Its transactions lose this payee, and rules that name it may stop working.",
+                ?: stringResource(Res.string.rules_delete_payee_message),
         messageKind = mobileSession.feedback.budgetActionMessageKind.takeIf { mobileSession.budgetActionMessage != null },
         messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel?.resolve(),
         onMessageAction =
@@ -40,8 +47,8 @@ internal fun DeletePayeeDialog(
             } else {
                 mobileSession.feedback::retryBudgetAction
             },
-        confirmLabel = if (mobileSession.isPerformingBudgetAction) "Deleting…" else "Delete",
-        dismissLabel = "Keep payee",
+        confirmLabel = stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.rules_deleting else Res.string.rules_delete),
+        dismissLabel = stringResource(Res.string.rules_keep_payee),
         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction && !usage.isChecking,
         content = { UsageSummary(usage, UsageSubject.PAYEE) },
         onDismissRequest = {

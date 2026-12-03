@@ -35,11 +35,20 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.budgetTemplateReplacedCount
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_applying
+import app.tandemforactual.ui.generated.resources.budget_goal_templates_replace_message
+import app.tandemforactual.ui.generated.resources.budget_goal_templates_source
+import app.tandemforactual.ui.generated.resources.budget_keep_amounts
+import app.tandemforactual.ui.generated.resources.budget_overwrite_amounts
+import app.tandemforactual.ui.generated.resources.budget_replace_amounts_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.NotebookPen
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Sparkles
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** The `#template` lines in category notes, applied the way Actual's "Apply budget templates" applies them. */
 internal data class GoalTemplatesPreview(
@@ -112,12 +121,13 @@ internal fun GoalTemplatesSection(
     if (confirming && pending != null) {
         val replaced = budgetTemplateReplacedCount(pending.overwrite.values.map { it.categoryId to it.budgeted }, currentAssignments)
         DestructiveConfirmationDialog(
-            title = "Replace ${state.selectedMonth} amounts?",
-            message =
-                "${categoryCountLabel(replaced)} already ${if (replaced == 1) "has an amount" else "have amounts"} that " +
-                    "${if (replaced == 1) "its template changes" else "their templates change"}. Overwriting replaces them, as Actual does.",
-            confirmLabel = if (mobileSession.isPerformingBudgetAction) "Applying…" else "Overwrite amounts",
-            dismissLabel = "Keep amounts",
+            title = stringResource(Res.string.budget_replace_amounts_title, state.selectedMonth),
+            message = pluralStringResource(Res.plurals.budget_goal_templates_replace_message, replaced, replaced),
+            confirmLabel =
+                stringResource(
+                    if (mobileSession.isPerformingBudgetAction) Res.string.budget_applying else Res.string.budget_overwrite_amounts,
+                ),
+            dismissLabel = stringResource(Res.string.budget_keep_amounts),
             enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
             dismissEnabled = !mobileSession.isPerformingBudgetAction,
             onDismissRequest = { confirming = false },
@@ -149,7 +159,7 @@ private fun GoalTemplatesCard(
                 )
             }
             Text(
-                "Uses the #template and #goal lines from each category’s note, so results match Apply budget templates in Actual.",
+                stringResource(Res.string.budget_goal_templates_source),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.caption,
             )

@@ -36,6 +36,8 @@ import app.tandemforactual.ui.design.rows.ListRowAction
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.PageLazyColumn
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_find_payee
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
@@ -43,6 +45,7 @@ import com.composables.icons.lucide.Tags
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ManagePayeesScreen(
@@ -75,9 +78,10 @@ internal fun ManagePayeesScreen(
             else -> categoryOptions.firstOrNull { it.first == selectedDefaultCategoryId }?.second ?: "No default"
         }
 
+    val findPayee = stringResource(Res.string.rules_find_payee)
     PageLazyColumn {
         item(key = "manage-payees-search") {
-            ActivitySearchInput(searchQuery, onValueChange = { searchQuery = it }, placeholder = "Find a payee")
+            ActivitySearchInput(searchQuery, onValueChange = { searchQuery = it }, placeholder = findPayee)
         }
         item(key = "manage-payees-summary") {
             PayeeListSummary(

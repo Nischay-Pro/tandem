@@ -222,6 +222,12 @@ jobs:
       - name: Test mobile UI vocabulary guard
         run: python3 -m unittest discover -s scripts/tests -p 'test_mobile_ui_vocabulary.py'
 
+      - name: Check mobile UI text comes from string resources
+        run: python3 scripts/check-mobile-ui-literals.py
+
+      - name: Test mobile UI text resource guard
+        run: python3 -m unittest discover -s scripts/tests -p 'test_mobile_ui_literals.py'
+
       - name: Test pull request description guard
         run: python3 -m unittest discover -s scripts/tests -p 'test_pr_body.py'
 

@@ -24,8 +24,11 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_sort_label
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 internal fun shouldShowActivityDateHeader(
     currentDateLabel: String,
@@ -40,7 +43,11 @@ internal fun ActivitySortControl(
     var expanded by remember { mutableStateOf(false) }
     Box {
         TextButton(onClick = { expanded = true }, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
-            Text("Sort: ${selected.label}", color = tandemPalette.text, fontSize = TandemTypography.caption)
+            Text(
+                stringResource(Res.string.activity_sort_label, selected.label),
+                color = tandemPalette.text,
+                fontSize = TandemTypography.caption,
+            )
             Icon(
                 Lucide.ChevronDown,
                 contentDescription = null,

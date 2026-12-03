@@ -33,9 +33,16 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_keep_template
+import app.tandemforactual.ui.generated.resources.transactions_remove
+import app.tandemforactual.ui.generated.resources.transactions_remove_template
+import app.tandemforactual.ui.generated.resources.transactions_remove_template_message
+import app.tandemforactual.ui.generated.resources.transactions_remove_template_title
 import kotlin.math.abs
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** The new transaction as a template, or null while it has no payee or amount, or is a transfer or split. */
 internal fun templateFromForm(
@@ -109,12 +116,15 @@ internal fun TransactionTemplatesRow(
     }
     pendingDelete?.let { template ->
         DestructiveConfirmationDialog(
-            title = "Remove template?",
+            title = stringResource(Res.string.transactions_remove_template_title),
             message =
-                "Remove ${template.payeeName} · ${state.formatAmount(template.amountMinor)} from your saved templates? " +
-                    "Existing transactions stay as they are.",
-            confirmLabel = "Remove",
-            dismissLabel = "Keep template",
+                stringResource(
+                    Res.string.transactions_remove_template_message,
+                    template.payeeName,
+                    state.formatAmount(template.amountMinor),
+                ),
+            confirmLabel = stringResource(Res.string.transactions_remove),
+            dismissLabel = stringResource(Res.string.transactions_keep_template),
             onDismissRequest = { pendingDelete = null },
         ) {
             pendingDelete = null
@@ -137,7 +147,7 @@ private fun TemplateChip(
             .background(palette.raised)
             .combinedClickable(
                 role = Role.Button,
-                onLongClickLabel = "Remove template".takeIf { onLongClick != null },
+                onLongClickLabel = stringResource(Res.string.transactions_remove_template).takeIf { onLongClick != null },
                 onLongClick = onLongClick,
                 onClick = onClick,
             ).padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),

@@ -26,10 +26,15 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_name
+import app.tandemforactual.ui.generated.resources.accounts_name_rename_placeholder
+import app.tandemforactual.ui.generated.resources.accounts_rename
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Task sheet for renaming the selected account. */
 @Composable
@@ -53,7 +58,7 @@ internal fun RenameAccountSheet(
                 header = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            "Rename account",
+                            stringResource(Res.string.accounts_rename),
                             modifier = Modifier.weight(1f),
                             color = tandemPalette.text,
                             fontSize = TandemTypography.sectionTitle,
@@ -102,7 +107,8 @@ internal fun RenameAccountSheet(
                     }
                 },
             ) {
-                TextFieldCard("Name", value, onValueChange, TextFieldOptions(placeholder = "Account name"))
+                val placeholder = stringResource(Res.string.accounts_name_rename_placeholder)
+                TextFieldCard(stringResource(Res.string.accounts_name), value, onValueChange, TextFieldOptions(placeholder = placeholder))
                 budgetActionFeedbackMessage(mobileSession)
             }
         }

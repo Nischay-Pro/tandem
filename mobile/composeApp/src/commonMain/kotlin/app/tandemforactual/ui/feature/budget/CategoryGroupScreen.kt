@@ -63,10 +63,22 @@ import app.tandemforactual.ui.feature.budget.components.categoryGroupCategoryIte
 import app.tandemforactual.ui.feature.budget.components.categoryGroupHeaderItems
 import app.tandemforactual.ui.feature.budget.components.hiddenCategoryItems
 import app.tandemforactual.ui.feature.budget.components.rememberCategoryGroupScreenState
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_add_category
+import app.tandemforactual.ui.generated.resources.budget_choose_a_budget
+import app.tandemforactual.ui.generated.resources.budget_choose_budget
+import app.tandemforactual.ui.generated.resources.budget_choose_categories_detail
+import app.tandemforactual.ui.generated.resources.budget_delete_group
+import app.tandemforactual.ui.generated.resources.budget_delete_group_empty
+import app.tandemforactual.ui.generated.resources.budget_delete_group_message
+import app.tandemforactual.ui.generated.resources.budget_delete_named
+import app.tandemforactual.ui.generated.resources.budget_keep_group
+import app.tandemforactual.ui.generated.resources.budget_reassign_to
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun CategoryGroupScreen(
@@ -79,9 +91,9 @@ internal fun CategoryGroupScreen(
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     if (!isLiveBudget) {
         EmptyStateCard(
-            "Choose a budget",
-            "Open an Actual budget to view its categories.",
-            actionLabel = "Choose budget",
+            stringResource(Res.string.budget_choose_a_budget),
+            stringResource(Res.string.budget_choose_categories_detail),
+            actionLabel = stringResource(Res.string.budget_choose_budget),
             onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
         )
         return
@@ -119,8 +131,8 @@ internal fun CategoryGroupScreen(
             FloatingAction(
                 compact = true,
                 enabled = !state.readOnlyMode,
-                label = "Add category",
-                contentDescription = "Add category",
+                label = stringResource(Res.string.budget_add_category),
+                contentDescription = stringResource(Res.string.budget_add_category),
                 icon = Lucide.Plus,
                 outlined = true,
                 onClick = {
@@ -299,15 +311,10 @@ private fun DeleteCategoryGroupDialog(
                 }
         }
     DestructiveConfirmationDialog(
-        title = "Delete ${group.name}?",
-        message =
-            if (groupHasCategories) {
-                "The group’s categories will be deleted. Move their budget and transaction history to another category, or leave transactions unassigned."
-            } else {
-                "This category group is empty."
-            },
-        confirmLabel = "Delete group",
-        dismissLabel = "Keep group",
+        title = stringResource(Res.string.budget_delete_named, group.name),
+        message = stringResource(if (groupHasCategories) Res.string.budget_delete_group_message else Res.string.budget_delete_group_empty),
+        confirmLabel = stringResource(Res.string.budget_delete_group),
+        dismissLabel = stringResource(Res.string.budget_keep_group),
         enabled =
             !state.readOnlyMode &&
                 !mobileSession.isPerformingBudgetAction &&
@@ -351,7 +358,7 @@ private fun GroupDeleteDestinationPicker(
 ) {
     val deleteGroupDestinationId = screen.deleteGroupDestinationId
     AccountActionDropdown(
-        title = "Reassign to",
+        title = stringResource(Res.string.budget_reassign_to),
         selectedLabel =
             when {
                 deleteGroupDestinationId == UNSELECTED_GROUP_DELETE_DESTINATION -> {

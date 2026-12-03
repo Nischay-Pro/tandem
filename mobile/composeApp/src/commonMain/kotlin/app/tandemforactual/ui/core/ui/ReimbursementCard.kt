@@ -40,6 +40,12 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.reimbursement_amount_invalid
+import app.tandemforactual.ui.generated.resources.reimbursement_claim_by
+import app.tandemforactual.ui.generated.resources.reimbursement_from
+import app.tandemforactual.ui.generated.resources.reimbursement_from_placeholder
+import app.tandemforactual.ui.generated.resources.reimbursement_no_deadline
+import app.tandemforactual.ui.generated.resources.reimbursement_owed
+import app.tandemforactual.ui.generated.resources.reimbursement_private_note
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.HandCoins
 import com.composables.icons.lucide.Lucide
@@ -135,12 +141,20 @@ private fun ReimbursementDialog(
                     claimBy = date?.let { Reimbursement.claimDeadline(plan.id, it) }
                 })
             }
-            TextFieldCard("Who pays you back", from, { from = it }, TextFieldOptions(placeholder = "e.g. Sam, work"))
-            TextFieldCard("Amount owed", owed, { owed = it }, state.budgetDisplaySettings.amountOptions())
+            TextFieldCard(
+                stringResource(Res.string.reimbursement_from),
+                from,
+                { from = it },
+                TextFieldOptions(placeholder = stringResource(Res.string.reimbursement_from_placeholder)),
+            )
+            TextFieldCard(stringResource(Res.string.reimbursement_owed), owed, { owed = it }, state.budgetDisplaySettings.amountOptions())
             if (minor == null) InlineMessage(stringResource(Res.string.reimbursement_amount_invalid), InlineMessageKind.ERROR)
-            DateField("Claim by", claimBy, "No deadline", { claimBy = it })
+            DateField(stringResource(Res.string.reimbursement_claim_by), claimBy, stringResource(Res.string.reimbursement_no_deadline), {
+                claimBy =
+                    it
+            })
             Text(
-                "It stays on this budget’s encrypted planning data, not in Actual.",
+                stringResource(Res.string.reimbursement_private_note),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.label,
             )

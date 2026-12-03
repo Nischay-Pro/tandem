@@ -31,11 +31,19 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_choose_a_budget
+import app.tandemforactual.ui.generated.resources.activity_choose_budget
+import app.tandemforactual.ui.generated.resources.activity_empty_message
+import app.tandemforactual.ui.generated.resources.activity_empty_title
+import app.tandemforactual.ui.generated.resources.activity_open_budget
+import app.tandemforactual.ui.generated.resources.activity_search_transactions
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Search
 import kotlinx.coroutines.flow.collect
+import org.jetbrains.compose.resources.stringResource
 
 /** Loads the first activity page, more pages near the end of the list, and every page for a non-default sort. */
 @Composable
@@ -90,7 +98,7 @@ internal fun LazyListScope.activitySearchEntryItem(onClick: () -> Unit) {
             ) {
                 Icon(Lucide.Search, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
                 Text(
-                    "Search transactions",
+                    stringResource(Res.string.activity_search_transactions),
                     color = tandemPalette.muted,
                     fontSize = TandemTypography.compactBody,
                     modifier = Modifier.weight(1f),
@@ -113,9 +121,9 @@ internal fun LazyListScope.activityEmptyItem(
 ) {
     item(key = "activity-empty") {
         EmptyStateCard(
-            if (isLiveBudget) "No transactions yet" else "Choose a budget",
-            if (isLiveBudget) "Sync the budget to refresh." else "Open an Actual budget to view activity.",
-            actionLabel = "Choose budget".takeIf { !isLiveBudget },
+            stringResource(if (isLiveBudget) Res.string.activity_empty_title else Res.string.activity_choose_a_budget),
+            stringResource(if (isLiveBudget) Res.string.activity_empty_message else Res.string.activity_open_budget),
+            actionLabel = stringResource(Res.string.activity_choose_budget).takeIf { !isLiveBudget },
             onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) }.takeIf { !isLiveBudget },
         )
     }

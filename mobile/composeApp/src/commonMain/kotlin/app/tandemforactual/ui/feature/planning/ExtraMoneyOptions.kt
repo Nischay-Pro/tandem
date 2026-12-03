@@ -10,12 +10,20 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.planning_extra_before_you_decide
+import app.tandemforactual.ui.generated.resources.planning_extra_before_you_decide_detail
+import app.tandemforactual.ui.generated.resources.planning_extra_cash_cushion
+import app.tandemforactual.ui.generated.resources.planning_extra_debt
+import app.tandemforactual.ui.generated.resources.planning_extra_employer_match
+import app.tandemforactual.ui.generated.resources.planning_extra_savings_goal
 import com.composables.icons.lucide.Briefcase
 import com.composables.icons.lucide.Flag
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
 import com.composables.icons.lucide.TrendingDown
+import org.jetbrains.compose.resources.stringResource
 
 /** Each place the extra could go, with its trade-off, or a way to add the details it needs. */
 @Composable
@@ -28,7 +36,7 @@ internal fun ExtraMoneyOptions(
     SectionCard("Where it could go", "Side by side, not ranked. Your situation decides.") {
         val match = comparison.matchGainMinor
         ListRow(
-            title = "Employer match",
+            title = stringResource(Res.string.planning_extra_employer_match),
             subtitle =
                 when {
                     match == null -> "Add your 401(k) match to see what you’d gain."
@@ -42,7 +50,7 @@ internal fun ExtraMoneyOptions(
         val debt = comparison.debt
         val saved = debt?.interestSavedMinor
         ListRow(
-            title = "Highest-interest debt",
+            title = stringResource(Res.string.planning_extra_debt),
             subtitle =
                 when {
                     debt == null -> "Add APRs and minimum payments to compare."
@@ -61,7 +69,7 @@ internal fun ExtraMoneyOptions(
         DividerLine()
         val buffer = comparison.buffer
         ListRow(
-            title = "Cash cushion",
+            title = stringResource(Res.string.planning_extra_cash_cushion),
             subtitle =
                 buffer?.let {
                     "Covers ${tenths(it.tenthsNow)} months of spending now, ${tenths(it.tenthsAfterYear)} after a year of $extra a month."
@@ -71,7 +79,7 @@ internal fun ExtraMoneyOptions(
         DividerLine()
         val goal = comparison.goal
         ListRow(
-            title = "Savings goal",
+            title = stringResource(Res.string.planning_extra_savings_goal),
             subtitle =
                 goal?.let {
                     "${it.goal.name} is fully funded in ${months(
@@ -83,8 +91,8 @@ internal fun ExtraMoneyOptions(
         )
         DividerLine()
         ListRow(
-            title = "Before you decide",
-            subtitle = "Tandem doesn’t move money or give tax advice. Check fees, vesting and eligibility first.",
+            title = stringResource(Res.string.planning_extra_before_you_decide),
+            subtitle = stringResource(Res.string.planning_extra_before_you_decide_detail),
             leading = RowLeading.Icon(Lucide.Info),
         )
     }

@@ -50,12 +50,23 @@ import app.tandemforactual.ui.feature.budget.BudgetTemplate
 import app.tandemforactual.ui.feature.budget.budgetTemplateReplacedCount
 import app.tandemforactual.ui.feature.budget.decodeBudgetTemplates
 import app.tandemforactual.ui.feature.budget.encodeBudgetTemplates
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_applying
+import app.tandemforactual.ui.generated.resources.budget_keep_amounts
+import app.tandemforactual.ui.generated.resources.budget_plan_templates
+import app.tandemforactual.ui.generated.resources.budget_replace_amounts
+import app.tandemforactual.ui.generated.resources.budget_replace_amounts_title
+import app.tandemforactual.ui.generated.resources.budget_template_name_placeholder
+import app.tandemforactual.ui.generated.resources.budget_templates_none
+import app.tandemforactual.ui.generated.resources.budget_templates_replace_message
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Sheet for saving this month's plan as a template and applying saved templates. */
 @Composable
@@ -107,7 +118,7 @@ internal fun BudgetTemplatesSheet(
             }
             budgetActionFeedbackMessage(mobileSession)
             if (currentBudgetTemplates.isEmpty()) {
-                Text("Saved templates will appear here.", color = tandemPalette.muted, fontSize = TandemTypography.body)
+                Text(stringResource(Res.string.budget_templates_none), color = tandemPalette.muted, fontSize = TandemTypography.body)
             } else {
                 currentBudgetTemplates.forEach { template ->
                     BudgetTemplateCard(template, state, mobileSession) {
@@ -143,12 +154,11 @@ private fun ReplaceAmountsDialog(
     onConfirm: () -> Unit,
 ) {
     DestructiveConfirmationDialog(
-        title = "Replace ${state.selectedMonth} amounts?",
-        message =
-            "${categoryCountLabel(replacedCount)} already ${if (replacedCount == 1) "has an amount" else "have amounts"} " +
-                "this month. Applying “${template.name}” replaces them.",
-        confirmLabel = if (mobileSession.isPerformingBudgetAction) "Applying…" else "Replace amounts",
-        dismissLabel = "Keep amounts",
+        title = stringResource(Res.string.budget_replace_amounts_title, state.selectedMonth),
+        message = pluralStringResource(Res.plurals.budget_templates_replace_message, replacedCount, replacedCount, template.name),
+        confirmLabel =
+            stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.budget_applying else Res.string.budget_replace_amounts),
+        dismissLabel = stringResource(Res.string.budget_keep_amounts),
         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
         dismissEnabled = !mobileSession.isPerformingBudgetAction,
         onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) onDismiss() },
@@ -164,7 +174,7 @@ private fun BudgetTemplatesHeader(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Icon(Lucide.CalendarDays, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
         Text(
-            "Plan templates",
+            stringResource(Res.string.budget_plan_templates),
             modifier = Modifier.weight(1f),
             color = tandemPalette.text,
             fontSize = TandemTypography.sectionTitle,
@@ -235,7 +245,7 @@ private fun SaveTemplateSection(
         "Template name",
         budgetTemplateNameDraft,
         { budgetTemplateNameDraft = it.take(60) },
-        TextFieldOptions(placeholder = "Summer plan"),
+        TextFieldOptions(placeholder = stringResource(Res.string.budget_template_name_placeholder)),
     )
     TandemActionButton(
         "Save ${state.selectedMonth} plan",

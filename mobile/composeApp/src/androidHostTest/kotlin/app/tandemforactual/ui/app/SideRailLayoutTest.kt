@@ -134,7 +134,7 @@ class SideRailLayoutTest {
             val labelled = composeTestRule.onAllNodesWithText(label).fetchSemanticsNodes()
             assertTrue(labelled.isNotEmpty(), "missing label $label")
         }
-        composeTestRule.onNodeWithContentDescription("Screen layout: ${WorkspaceLayout.SINGLE.label}").assertExists()
+        composeTestRule.onNodeWithContentDescription("Screen layout: One screen").assertExists()
     }
 
     @Test

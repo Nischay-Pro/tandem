@@ -47,6 +47,7 @@ import app.tandemforactual.ui.feature.activity.localizedActivitySearchFilterLabe
 import app.tandemforactual.ui.feature.activity.summary
 import app.tandemforactual.ui.feature.activity.toggleActivitySearchFilter
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_save_search
 import app.tandemforactual.ui.generated.resources.activity_search_date_is_prefix
 import app.tandemforactual.ui.generated.resources.activity_search_date_prefix
 import com.composables.icons.lucide.Lucide
@@ -148,7 +149,7 @@ private fun ActivitySaveSearchButton(onClick: () -> Unit) {
         TextButton(onClick = onClick) {
             Icon(Lucide.Plus, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.accent)
             Spacer(Modifier.width(TandemSpacing.extraSmall))
-            Text("Save search", color = tandemPalette.accent, fontSize = TandemTypography.caption)
+            Text(stringResource(Res.string.activity_save_search), color = tandemPalette.accent, fontSize = TandemTypography.caption)
         }
     }
 }

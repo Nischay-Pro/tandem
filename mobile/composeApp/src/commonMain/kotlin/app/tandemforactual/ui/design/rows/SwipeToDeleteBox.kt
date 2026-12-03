@@ -38,11 +38,14 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.swipe_delete
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.compose.resources.stringResource
 
 private const val DELETE_THRESHOLD = 0.4f
 private const val FLING_VELOCITY = 1_800f
@@ -69,10 +72,11 @@ internal fun SwipeToDeleteBox(
     val currentHeld by rememberUpdatedState(held)
     val past = { value: Float -> width > 0 && -value > width * DELETE_THRESHOLD }
     val shown = if (settling) settle.value else dragOffset
+    val deleteLabel = stringResource(Res.string.swipe_delete)
     Box(
         modifier
             .onSizeChanged { width = it.width }
-            .semantics { customActions = listOf(CustomAccessibilityAction("Delete") { onDelete().let { true } }) },
+            .semantics { customActions = listOf(CustomAccessibilityAction(deleteLabel) { onDelete().let { true } }) },
     ) {
         if (shown < 0f) {
             Row(
@@ -80,13 +84,13 @@ internal fun SwipeToDeleteBox(
                 horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    Lucide.Trash2,
-                    contentDescription = null,
-                    modifier = Modifier.size(TandemIconSize.medium),
-                    tint = palette.negativeContent,
+                Icon(Lucide.Trash2, null, Modifier.size(TandemIconSize.medium), tint = palette.negativeContent)
+                Text(
+                    deleteLabel,
+                    color = palette.negativeContent,
+                    fontSize = TandemTypography.compactBody,
+                    fontWeight = FontWeight.SemiBold,
                 )
-                Text("Delete", color = palette.negativeContent, fontSize = TandemTypography.compactBody, fontWeight = FontWeight.SemiBold)
             }
         }
         Box(

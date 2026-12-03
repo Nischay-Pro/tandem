@@ -66,6 +66,11 @@ import app.tandemforactual.ui.feature.activity.components.activityPageStatusItem
 import app.tandemforactual.ui.feature.activity.components.activitySearchEntryItem
 import app.tandemforactual.ui.feature.activity.components.activitySelectionMenuActions
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_bulk_delete_confirm
+import app.tandemforactual.ui.generated.resources.activity_bulk_delete_keep
+import app.tandemforactual.ui.generated.resources.activity_bulk_delete_message
+import app.tandemforactual.ui.generated.resources.activity_bulk_delete_reconciled
+import app.tandemforactual.ui.generated.resources.activity_bulk_delete_title
 import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_confirm
 import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_dismiss
 import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_message
@@ -78,6 +83,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.put
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -170,17 +176,20 @@ internal fun ActivityBulkDeleteEffect(
 ) {
     if (selection.askingToDelete) {
         val count = selection.selectedTransactionIds.size
-        val reconciled =
-            when (reconciledCount) {
-                0 -> ""
-                1 -> " 1 of them is reconciled."
-                else -> " ${formatInteger(reconciledCount)} of them are reconciled."
+        val removed = stringResource(Res.string.activity_bulk_delete_message)
+        val message =
+            if (reconciledCount == 0) {
+                removed
+            } else {
+                val reconciled =
+                    pluralStringResource(Res.plurals.activity_bulk_delete_reconciled, reconciledCount, formatInteger(reconciledCount))
+                "$removed $reconciled"
             }
         DestructiveConfirmationDialog(
-            title = if (count == 1) "Delete 1 transaction?" else "Delete ${formatInteger(count)} transactions?",
-            message = "They’ll be removed from Actual. You can undo until the budget syncs.$reconciled",
-            confirmLabel = "Delete",
-            dismissLabel = "Keep them",
+            title = pluralStringResource(Res.plurals.activity_bulk_delete_title, count, formatInteger(count)),
+            message = message,
+            confirmLabel = stringResource(Res.string.activity_bulk_delete_confirm),
+            dismissLabel = stringResource(Res.string.activity_bulk_delete_keep),
             onDismissRequest = { selection.askingToDelete = false },
         ) {
             selection.askingToDelete = false

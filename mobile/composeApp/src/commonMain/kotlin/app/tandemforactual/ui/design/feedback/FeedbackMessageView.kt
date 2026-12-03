@@ -41,11 +41,14 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.feedback_dismiss
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun FeedbackMessageView(
@@ -145,7 +148,7 @@ private fun BannerFeedback(
         message.onDismiss?.let { dismiss ->
             TandemIconButton(
                 icon = Lucide.X,
-                contentDescription = "Dismiss message",
+                contentDescription = stringResource(Res.string.feedback_dismiss),
                 sizeDp = 36,
                 iconSizeDp = 16,
                 tint = palette.muted,

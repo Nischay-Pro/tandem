@@ -66,6 +66,8 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_choose_budget
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CloudCheck
 import com.composables.icons.lucide.CloudOff
@@ -74,6 +76,7 @@ import com.composables.icons.lucide.NotepadText
 import com.composables.icons.lucide.Tags
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun TransactionDetailScreen(
@@ -90,7 +93,7 @@ internal fun TransactionDetailScreen(
             EmptyStateCard(
                 "Transaction unavailable",
                 "Choose a transaction from an open Actual budget.",
-                actionLabel = "Choose budget",
+                actionLabel = stringResource(Res.string.transactions_choose_budget),
                 onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
             )
         }

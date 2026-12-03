@@ -105,7 +105,7 @@ class WindowSizeLayoutTest {
         }
 
         composeTestRule
-            .onNodeWithContentDescription("Screen layout: ${WorkspaceLayout.SINGLE.label}")
+            .onNodeWithContentDescription("Screen layout: One screen")
             .performScrollTo()
             .assertIsDisplayed()
     }

@@ -36,6 +36,7 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedule_discovery_approx_amount
+import app.tandemforactual.ui.generated.resources.schedules_recurring_title
 import com.composables.icons.lucide.CalendarSearch
 import com.composables.icons.lucide.Circle
 import com.composables.icons.lucide.CircleCheck
@@ -104,7 +105,9 @@ internal fun ScheduleDiscoverySheet(
     }
     val close = { if (!mobileSession.isPerformingBudgetAction) discovery.visible = false }
     TandemTaskSheet(visible = discovery.visible, onDismissRequest = close, onDismissed = {}) {
-        SheetCard(maxWidth = 560.dp, header = { TandemModalHeader(title = "Recurring payments", onClose = { close() }) }) {
+        SheetCard(maxWidth = 560.dp, header = {
+            TandemModalHeader(title = stringResource(Res.string.schedules_recurring_title), onClose = { close() })
+        }) {
             val results = discovery.results
             when {
                 discovery.failed -> {

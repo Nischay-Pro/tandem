@@ -28,8 +28,12 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.biometric_unlock_budget
+import app.tandemforactual.ui.generated.resources.biometric_unlock_budget_detail
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun BiometricPasswordCheckbox(
@@ -64,9 +68,9 @@ internal fun BiometricPasswordCheckbox(
             }
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
-            Text("Use biometrics to unlock this budget", color = palette.text, fontSize = TandemTypography.compactBody)
+            Text(stringResource(Res.string.biometric_unlock_budget), color = palette.text, fontSize = TandemTypography.compactBody)
             Text(
-                "Stores the password on this device, protected by your fingerprint or face",
+                stringResource(Res.string.biometric_unlock_budget_detail),
                 color = palette.muted,
                 fontSize = TandemTypography.caption,
             )

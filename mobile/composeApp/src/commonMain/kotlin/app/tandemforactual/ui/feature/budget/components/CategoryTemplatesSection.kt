@@ -41,6 +41,8 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.describeGoalTemplate
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_category_templates_none
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TriangleAlert
@@ -49,6 +51,7 @@ import com.composables.icons.lucide.X
 import kotlin.math.roundToLong
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Whether the category has what its templates ask for this month, in words. */
 internal fun goalTemplateStatusText(
@@ -105,7 +108,7 @@ private fun TemplatesBody(
     val templates = remember(note) { goalTemplatesFromNote(note) }
     if (templates.isEmpty()) {
         Text(
-            "No templates. Add one and Tandem budgets this category the way Actual does.",
+            stringResource(Res.string.budget_category_templates_none),
             color = tandemPalette.muted,
             fontSize = TandemTypography.body,
         )

@@ -17,6 +17,9 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_payees_need_rule
+import app.tandemforactual.ui.generated.resources.rules_payees_need_rule_detail
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Wand
 import kotlinx.coroutines.CoroutineScope
@@ -24,6 +27,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 
 /** A transaction's payee and the text its bank sent for it. */
 internal data class ImportedText(
@@ -115,7 +119,10 @@ internal fun PayeeRuleSuggestionsCard(
             }
     }
     if (suggestions.isEmpty()) return
-    SectionCard("Payees that need a rule", detail = "The bank’s text doesn’t match these names, so imports won’t find them.") {
+    SectionCard(
+        stringResource(Res.string.rules_payees_need_rule),
+        detail = stringResource(Res.string.rules_payees_need_rule_detail),
+    ) {
         suggestions.take(MAX_SUGGESTIONS).forEachIndexed { index, suggestion ->
             if (index > 0) DividerLine()
             ListRow(

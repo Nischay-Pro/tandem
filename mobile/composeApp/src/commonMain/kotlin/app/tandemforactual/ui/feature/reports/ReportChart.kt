@@ -52,6 +52,8 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_view_category_activity
 import com.composables.icons.lucide.CreditCard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TrendingUp
@@ -62,6 +64,7 @@ import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.drop
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ReportSummary(
@@ -181,7 +184,7 @@ private fun CategoryRingLegend(
                             .clickable(
                                 enabled = !isOther,
                                 role = Role.Button,
-                                onClickLabel = "View ${point.category} activity",
+                                onClickLabel = stringResource(Res.string.reports_view_category_activity, point.category),
                             ) { drillDown.openActivity(point.categoryId, point.category, drillDown.window) },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),

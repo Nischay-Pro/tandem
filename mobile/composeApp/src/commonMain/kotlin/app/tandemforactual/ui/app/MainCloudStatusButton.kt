@@ -14,11 +14,14 @@ import app.tandemforactual.ui.design.theme.rememberBreathingEmphasis
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.nav_open_sync_center
 import com.composables.icons.lucide.Cloud
 import com.composables.icons.lucide.CloudAlert
 import com.composables.icons.lucide.CloudOff
 import com.composables.icons.lucide.CloudUpload
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun MainCloudStatusButton(
@@ -61,7 +64,7 @@ internal fun MainCloudStatusButton(
                 else -> Lucide.Cloud
             },
         contentDescription = mainCloudStatusAccessibilityDescription(syncStatus, pendingWriteStatuses),
-        onClickLabel = "Open sync center",
+        onClickLabel = stringResource(Res.string.nav_open_sync_center),
         onClick = onClick,
         iconSizeDp = 25,
         tint = cloudTint,

@@ -55,6 +55,9 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.report_load_failed
+import app.tandemforactual.ui.generated.resources.reports_add_transaction
+import app.tandemforactual.ui.generated.resources.reports_choose_budget
+import app.tandemforactual.ui.generated.resources.reports_open_report
 import com.composables.icons.lucide.ChartBar
 import com.composables.icons.lucide.ChartColumn
 import com.composables.icons.lucide.ChartColumnIncreasing
@@ -97,7 +100,7 @@ internal fun ReportsScreen(
             EmptyStateCard(
                 "Choose a budget",
                 "Open an Actual budget to view reports.",
-                actionLabel = "Choose budget",
+                actionLabel = stringResource(Res.string.reports_choose_budget),
                 onAction = onChooseBudget,
             )
         }
@@ -153,7 +156,7 @@ private fun ReportCard(
                     EmptyState(
                         "No data for this period",
                         "Add transactions and sync to build this report.",
-                        actionLabel = "Add transaction",
+                        actionLabel = stringResource(Res.string.reports_add_transaction),
                         onAction = onEmptyAction,
                     )
                 },
@@ -257,7 +260,7 @@ private fun ReportCardHeader(
             .fillMaxWidth()
             .heightIn(min = MIN_TOUCH_TARGET)
             .clip(RoundedCornerShape(TandemShapes.medium))
-            .clickable(role = Role.Button, onClickLabel = "Open ${kind.title}", onClick = onSeeAll)
+            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.reports_open_report, kind.title), onClick = onSeeAll)
             .padding(vertical = TandemSpacing.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),

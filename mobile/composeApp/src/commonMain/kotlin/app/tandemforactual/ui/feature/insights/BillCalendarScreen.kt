@@ -55,6 +55,9 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.insights_bill_month_totals
+import org.jetbrains.compose.resources.stringResource
 
 private data class BillEvent(
     val date: String,
@@ -119,7 +122,7 @@ private fun MonthTotals(
     val out = -events.filter { it.amountMinor < 0 }.sumOf { it.amountMinor }
     val incoming = events.filter { it.amountMinor > 0 }.sumOf { it.amountMinor }
     Text(
-        "${state.maskedCurrency(out)} in bills · ${state.maskedCurrency(incoming)} coming in",
+        stringResource(Res.string.insights_bill_month_totals, state.maskedCurrency(out), state.maskedCurrency(incoming)),
         color = tandemPalette.muted,
         fontSize = TandemTypography.compactBody,
     )

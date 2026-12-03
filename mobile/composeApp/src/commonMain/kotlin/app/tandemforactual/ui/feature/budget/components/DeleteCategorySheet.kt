@@ -54,6 +54,15 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_delete
+import app.tandemforactual.ui.generated.resources.budget_delete_category
+import app.tandemforactual.ui.generated.resources.budget_delete_category_message
+import app.tandemforactual.ui.generated.resources.budget_delete_named
+import app.tandemforactual.ui.generated.resources.budget_keep_category
+import app.tandemforactual.ui.generated.resources.budget_move_to
+import app.tandemforactual.ui.generated.resources.budget_selected
+import app.tandemforactual.ui.generated.resources.budget_unassigned
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CircleDot
 import com.composables.icons.lucide.Lucide
@@ -61,6 +70,7 @@ import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Sheet for choosing where a deleted category's transactions go. */
 @Composable
@@ -139,7 +149,7 @@ private fun DeleteCategoryHeader(
         }
         Column(Modifier.weight(1f)) {
             Text(
-                "Delete category",
+                stringResource(Res.string.budget_delete_category),
                 color = tandemPalette.text,
                 fontSize = TandemTypography.sectionTitle,
                 fontFamily = tandemAlloFamily(),
@@ -176,7 +186,7 @@ private fun DeleteDestinationTile(
     val selected = sheets.deleteDestinationId == destinationId
     SelectableTile(
         selected = selected,
-        contentDescription = "Move to $destinationName",
+        contentDescription = stringResource(Res.string.budget_move_to, destinationName),
         onSelect = { sheets.deleteDestinationId = destinationId },
         modifier = Modifier.fillMaxWidth().height(56.dp),
         shape = RoundedCornerShape(TandemShapes.control),
@@ -208,7 +218,7 @@ private fun DeleteDestinationTile(
             if (selected) {
                 Icon(
                     Lucide.Check,
-                    contentDescription = "Selected",
+                    contentDescription = stringResource(Res.string.budget_selected),
                     modifier = Modifier.size(TandemIconSize.medium),
                     tint = tandemPalette.accent,
                 )
@@ -230,13 +240,15 @@ internal fun DeleteCategoryConfirmation(
 ) {
     val usage = rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.CATEGORY, category.id)
     DestructiveConfirmationDialog(
-        title = "Delete ${category.name}?",
+        title = stringResource(Res.string.budget_delete_named, category.name),
         message =
-            "Transactions will be moved to ${sheets.deleteDestinationId?.let { id ->
-                deleteDestinations.firstOrNull { it.id == id }?.name
-            } ?: "Unassigned"}.",
-        confirmLabel = "Delete",
-        dismissLabel = "Keep category",
+            stringResource(
+                Res.string.budget_delete_category_message,
+                sheets.deleteDestinationId?.let { id -> deleteDestinations.firstOrNull { it.id == id }?.name }
+                    ?: stringResource(Res.string.budget_unassigned),
+            ),
+        confirmLabel = stringResource(Res.string.budget_delete),
+        dismissLabel = stringResource(Res.string.budget_keep_category),
         enabled = !state.readOnlyMode && !usage.isChecking,
         content = { UsageSummary(usage, UsageSubject.CATEGORY) },
         onDismissRequest = { sheets.confirmCategoryDelete = false },

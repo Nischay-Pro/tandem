@@ -22,6 +22,8 @@ python3 scripts/check-strings-xml-order.py
 python3 -m unittest discover -s scripts/tests -p 'test_strings_xml_order.py'
 python3 scripts/check-mobile-design-tokens.py
 python3 scripts/check-mobile-ui-vocabulary.py
+python3 scripts/check-mobile-ui-literals.py
+python3 -m unittest discover -s scripts/tests -p 'test_mobile_ui_literals.py'
 node scripts/check-docs.mjs
 node --test scripts/check-docs.test.mjs
 

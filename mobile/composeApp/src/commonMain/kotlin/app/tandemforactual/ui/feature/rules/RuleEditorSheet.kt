@@ -70,10 +70,16 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.backProgress
 import app.tandemforactual.ui.design.theme.rememberBackProgress
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_delete
+import app.tandemforactual.ui.generated.resources.rules_delete_rule_message
+import app.tandemforactual.ui.generated.resources.rules_delete_rule_title
+import app.tandemforactual.ui.generated.resources.rules_keep_rule
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.stringResource
 
 private fun closeRuleEditor(
     state: AppState,
@@ -357,10 +363,10 @@ private fun DeleteRuleDialog(
     onConfirm: () -> Unit,
 ) {
     DestructiveConfirmationDialog(
-        title = "Delete this rule?",
-        message = "Actual will stop applying it to new and imported transactions. Transactions it already changed stay as they are.",
-        confirmLabel = "Delete",
-        dismissLabel = "Keep rule",
+        title = stringResource(Res.string.rules_delete_rule_title),
+        message = stringResource(Res.string.rules_delete_rule_message),
+        confirmLabel = stringResource(Res.string.rules_delete),
+        dismissLabel = stringResource(Res.string.rules_keep_rule),
         enabled = !busy && !usage.isChecking,
         content = { UsageSummary(usage, UsageSubject.RULE) },
         dismissEnabled = !busy,

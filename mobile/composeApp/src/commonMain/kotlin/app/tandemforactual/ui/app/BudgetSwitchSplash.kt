@@ -57,9 +57,12 @@ import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.mode_switch_description
 import com.composables.icons.lucide.ChartCandlestick
 import com.composables.icons.lucide.Feather
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 /** Covers the app while a budget opens, so its data can settle before it is shown. */
 @Composable
@@ -153,11 +156,12 @@ private fun LabeledModeSwitch(
         label = "mode-thumb",
     )
     val interactions = remember { MutableInteractionSource() }
+    val description = stringResource(Res.string.mode_switch_description)
     Box(
         modifier
             .height(MIN_TOUCH_TARGET)
             .toggleable(advanced, interactions, null, role = Role.Switch, onValueChange = onToggle)
-            .semantics { contentDescription = "Advanced mode" },
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Box(

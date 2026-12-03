@@ -63,10 +63,14 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.insights_cash_flow_note
+import app.tandemforactual.ui.generated.resources.insights_cash_flow_today
+import app.tandemforactual.ui.generated.resources.insights_month_in_review
 import app.tandemforactual.ui.generated.resources.report_view_transactions
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Projects the on-budget balance forward from today using the budget's schedules, and warns before it dips below zero. */
@@ -105,7 +109,7 @@ internal fun CashFlowScreen(
                     fontFamily = tandemAlloFamily(),
                 )
                 Text(
-                    "Today ${state.maskedCurrency(start)} across ${accounts.size} on-budget accounts",
+                    pluralStringResource(Res.plurals.insights_cash_flow_today, accounts.size, state.maskedCurrency(start), accounts.size),
                     color = palette.muted,
                     fontSize = TandemTypography.compactBody,
                 )
@@ -161,7 +165,7 @@ private fun CashFlowEvents(
         }
     }
     Text(
-        "Schedules with a range use the middle of it. Only on-budget accounts are included.",
+        stringResource(Res.string.insights_cash_flow_note),
         color = tandemPalette.muted,
         fontSize = TandemTypography.label,
     )
@@ -251,7 +255,11 @@ private fun MonthReviewHeadline(
 ) {
     val palette = tandemPalette
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        Text("${state.selectedMonth} in review", color = palette.muted, fontSize = TandemTypography.body)
+        Text(
+            stringResource(Res.string.insights_month_in_review, state.selectedMonth),
+            color = palette.muted,
+            fontSize = TandemTypography.body,
+        )
         Text(
             if (income >=
                 spent

@@ -38,20 +38,25 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_choose_a_budget
+import app.tandemforactual.ui.generated.resources.accounts_choose_budget
+import app.tandemforactual.ui.generated.resources.accounts_open_budget_to_view
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Scale
+import org.jetbrains.compose.resources.stringResource
 
 /** Prompt to choose a budget when none is open. */
 @Composable
 internal fun AccountDetailChooseBudget(navigation: AppNavigation) {
     EmptyStateCard(
-        "Choose a budget",
-        "Open an Actual budget to view its accounts.",
-        actionLabel = "Choose budget",
+        stringResource(Res.string.accounts_choose_a_budget),
+        stringResource(Res.string.accounts_open_budget_to_view),
+        actionLabel = stringResource(Res.string.accounts_choose_budget),
         onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
     )
 }

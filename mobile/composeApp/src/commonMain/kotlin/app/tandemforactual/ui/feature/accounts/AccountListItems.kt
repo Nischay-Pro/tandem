@@ -38,10 +38,15 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_choose_a_budget
+import app.tandemforactual.ui.generated.resources.accounts_choose_budget
+import app.tandemforactual.ui.generated.resources.accounts_open_budget_to_view
 import com.composables.icons.lucide.Archive
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import org.jetbrains.compose.resources.stringResource
 
 internal const val CLOSED_ACCOUNT_GROUP = "Closed"
 
@@ -87,10 +92,10 @@ internal fun LazyListScope.accountsEmptyItem(
         } else {
             SurfaceCard {
                 EmptyState(
-                    "Choose a budget",
-                    "Open an Actual budget to view its accounts.",
+                    stringResource(Res.string.accounts_choose_a_budget),
+                    stringResource(Res.string.accounts_open_budget_to_view),
                     modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
-                    actionLabel = "Choose budget",
+                    actionLabel = stringResource(Res.string.accounts_choose_budget),
                     onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
                 )
             }

@@ -44,9 +44,12 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.budget.BudgetItemReorderActions
 import app.tandemforactual.ui.feature.budget.categorySpentMinor
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_open_named
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 /** Draggable header card for a budget category group. */
 @Composable
@@ -65,6 +68,7 @@ internal fun LazyItemScope.BudgetGroupCard(
     val isLiveBudget = context.isLiveBudget
     val groupDrag = reorder.groupDrag
     val visibleName = maskedName(group.name)
+    val openLabel = stringResource(Res.string.budget_open_named, visibleName)
     SurfaceCard(
         dragReorderItemModifier(
             itemId = group.id,
@@ -76,7 +80,7 @@ internal fun LazyItemScope.BudgetGroupCard(
             onDragStopped = { actions.dropGroupDrag(group.id) },
         ).combinedClickable(
             role = Role.Button,
-            onClickLabel = "Open $visibleName",
+            onClickLabel = openLabel,
             onClick = {
                 if (reorder.selectedGroupOrderId != null) {
                     reorder.selectedGroupOrderId = null
@@ -218,6 +222,7 @@ private fun BudgetGroupBalance(
     groupSectionKey: String,
 ) {
     val visibleName = maskedName(group.name)
+    val openLabel = stringResource(Res.string.budget_open_named, visibleName)
     if (state.budgetGroupTotals) {
         BudgetGroupTotal(state, group, isTrackingBudget)
     }

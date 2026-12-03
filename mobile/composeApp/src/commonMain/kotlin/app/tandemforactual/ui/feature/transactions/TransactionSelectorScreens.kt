@@ -45,6 +45,11 @@ import app.tandemforactual.ui.design.templates.transactionTypeColor
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_choose_account
+import app.tandemforactual.ui.generated.resources.transactions_find_account
+import app.tandemforactual.ui.generated.resources.transactions_search_accounts
+import org.jetbrains.compose.resources.stringResource
 
 /** A full-page picker; long lists get a focused search whose Done picks the only match or adds what was typed. */
 @Composable
@@ -148,14 +153,19 @@ internal fun TransactionAccountPickerDialog(
             spacing = TandemSpacing.small,
             header = {
                 TandemModalHeader(
-                    title = "Choose account",
+                    title = stringResource(Res.string.transactions_choose_account),
                     titleSize = TandemTypography.cardTitle,
                     onClose = dismiss,
                 )
             },
         ) {
             if (values.size > 6) {
-                TextFieldCard("Search accounts", query, { query = it }, TextFieldOptions(placeholder = "Find an account"))
+                TextFieldCard(
+                    stringResource(Res.string.transactions_search_accounts),
+                    query,
+                    { query = it },
+                    TextFieldOptions(placeholder = stringResource(Res.string.transactions_find_account)),
+                )
             }
             if (filtered.isEmpty()) {
                 EmptyState("No accounts found", modifier = Modifier.padding(TandemSpacing.large))

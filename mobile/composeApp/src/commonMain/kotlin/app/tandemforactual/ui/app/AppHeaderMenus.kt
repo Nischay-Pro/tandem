@@ -32,6 +32,8 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.header_selected
 import com.composables.icons.lucide.ArrowDown
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.ArrowUp
@@ -48,6 +50,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Palette
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Sigma
+import org.jetbrains.compose.resources.stringResource
 
 /** Overflow menu on the budget header: lock, switch budget, amount style and privacy. */
 @Composable
@@ -181,7 +184,7 @@ private fun HeaderMenuChoice(
         if (selected) {
             Icon(
                 Lucide.Check,
-                contentDescription = "Selected",
+                contentDescription = stringResource(Res.string.header_selected),
                 modifier = Modifier.size(TandemIconSize.medium),
                 tint = palette.accent,
             )

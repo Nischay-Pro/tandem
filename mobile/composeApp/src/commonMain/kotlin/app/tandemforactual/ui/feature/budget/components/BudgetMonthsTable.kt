@@ -65,6 +65,12 @@ import app.tandemforactual.ui.feature.budget.grid.GridCellContext
 import app.tandemforactual.ui.feature.budget.grid.GridKey
 import app.tandemforactual.ui.feature.budget.grid.GridValue
 import app.tandemforactual.ui.feature.budget.grid.balanceColor
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_categories
+import app.tandemforactual.ui.generated.resources.budget_open_named
+import app.tandemforactual.ui.generated.resources.budget_open_named_in_month
+import app.tandemforactual.ui.generated.resources.budget_to_budget
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The month headers, kept in view while scrolling, then one card per group with a row per category. Spending
@@ -148,7 +154,7 @@ private fun BudgetMonthsHeader(
         verticalAlignment = Alignment.Bottom,
     ) {
         Text(
-            "Categories",
+            stringResource(Res.string.budget_categories),
             Modifier.width(BudgetMonthLabelWidth).padding(horizontal = TandemLayout.listRowHorizontalInset),
             color = palette.muted,
             fontSize = TandemTypography.caption,
@@ -198,7 +204,13 @@ private fun RowScope.BudgetMonthHeaderCell(
         )
         BudgetMonthTodayMarker(monthId)
         Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
-            Text("To budget", color = palette.muted, fontSize = TandemTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(
+                stringResource(Res.string.budget_to_budget),
+                color = palette.muted,
+                fontSize = TandemTypography.caption,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
             if (toBudgetMinor != null) {
                 PrivacyAmountText(
                     state.formatCurrency(toBudgetMinor),
@@ -313,7 +325,7 @@ private fun BudgetMonthsRow(
                 .width(BudgetMonthLabelWidth)
                 .clip(RoundedCornerShape(TandemShapes.small))
                 .background(nameTint)
-                .clickable(role = Role.Button, onClickLabel = "Open $name") { onOpen(nameMonth) }
+                .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.budget_open_named, name)) { onOpen(nameMonth) }
                 .pointerHighlight(palette.text, RoundedCornerShape(TandemShapes.small), tandemReduceMotion)
                 .padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemSpacing.small),
             color = nameColor,
@@ -339,7 +351,10 @@ private fun RowScope.BudgetMonthsTappableCell(
             .weight(1f)
             .heightIn(min = TandemLayout.compactListRowMinHeight)
             .clip(RoundedCornerShape(TandemShapes.small))
-            .clickable(role = Role.Button, onClickLabel = "Open $name in ${reportMonthLabel(monthId)}") { onOpen(monthId) }
+            .clickable(
+                role = Role.Button,
+                onClickLabel = stringResource(Res.string.budget_open_named_in_month, name, reportMonthLabel(monthId)),
+            ) { onOpen(monthId) }
             .pointerHighlight(tandemPalette.text, RoundedCornerShape(TandemShapes.small), tandemReduceMotion)
             .padding(horizontal = TandemSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,

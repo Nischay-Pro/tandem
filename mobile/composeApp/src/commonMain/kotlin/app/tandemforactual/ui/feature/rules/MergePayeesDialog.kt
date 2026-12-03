@@ -7,9 +7,17 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_choose_another
+import app.tandemforactual.ui.generated.resources.rules_merge
+import app.tandemforactual.ui.generated.resources.rules_merge_payees_message
+import app.tandemforactual.ui.generated.resources.rules_merge_payees_title
+import app.tandemforactual.ui.generated.resources.rules_merge_selected_payee
+import app.tandemforactual.ui.generated.resources.rules_merging
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Confirmation dialog for merging the selected payee into the chosen target. */
 @Composable
@@ -22,10 +30,14 @@ internal fun MergePayeesDialog(
     scope: CoroutineScope,
 ) {
     DestructiveConfirmationDialog(
-        title = "Merge payees?",
+        title = stringResource(Res.string.rules_merge_payees_title),
         message =
             mobileSession.budgetActionMessage?.resolve()
-                ?: "Move transactions from ${selectedPayee.second} to ${mergeTarget?.second ?: "the selected payee"}?",
+                ?: stringResource(
+                    Res.string.rules_merge_payees_message,
+                    selectedPayee.second,
+                    mergeTarget?.second ?: stringResource(Res.string.rules_merge_selected_payee),
+                ),
         messageKind = mobileSession.feedback.budgetActionMessageKind.takeIf { mobileSession.budgetActionMessage != null },
         messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel?.resolve(),
         onMessageAction =
@@ -36,8 +48,8 @@ internal fun MergePayeesDialog(
             } else {
                 mobileSession.feedback::retryBudgetAction
             },
-        confirmLabel = if (mobileSession.isPerformingBudgetAction) "Merging…" else "Merge",
-        dismissLabel = "Choose another",
+        confirmLabel = stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.rules_merging else Res.string.rules_merge),
+        dismissLabel = stringResource(Res.string.rules_choose_another),
         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction && mergeTarget != null,
         onDismissRequest = {
             if (!mobileSession.isPerformingBudgetAction) payee.mode = "merge"

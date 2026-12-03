@@ -12,6 +12,12 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.confirm_amount_edit
+import app.tandemforactual.ui.generated.resources.confirm_amount_message
+import app.tandemforactual.ui.generated.resources.confirm_amount_save
+import app.tandemforactual.ui.generated.resources.confirm_amount_title
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AmountConfirmationDialog(
@@ -25,19 +31,19 @@ internal fun AmountConfirmationDialog(
             spacing = TandemSpacing.small,
             header = {
                 TandemModalHeader(
-                    title = "Confirm amount",
+                    title = stringResource(Res.string.confirm_amount_title),
                     titleSize = TandemTypography.cardTitle,
                     onClose = onDismissRequest,
                 )
             },
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    SecondaryButton("Edit", Modifier.weight(1f), onClick = onDismissRequest)
-                    PrimaryButton("Save", modifier = Modifier.weight(1f), onClick = onConfirm)
+                    SecondaryButton(stringResource(Res.string.confirm_amount_edit), Modifier.weight(1f), onClick = onDismissRequest)
+                    PrimaryButton(stringResource(Res.string.confirm_amount_save), modifier = Modifier.weight(1f), onClick = onConfirm)
                 }
             },
         ) {
-            BodyText("Tandem will save this as $formattedAmount in this budget.")
+            BodyText(stringResource(Res.string.confirm_amount_message, formattedAmount))
         }
     }
 }

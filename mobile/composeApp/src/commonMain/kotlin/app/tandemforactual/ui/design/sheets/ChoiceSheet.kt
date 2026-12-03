@@ -33,8 +33,14 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.choice_sheet_clear
+import app.tandemforactual.ui.generated.resources.choice_sheet_done
+import app.tandemforactual.ui.generated.resources.choice_sheet_filter
+import app.tandemforactual.ui.generated.resources.choice_sheet_search
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 /** Picks any number of items from a list; choosing none means all of them. */
 @Composable
@@ -56,14 +62,30 @@ internal fun ChoiceSheet(
             },
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    TandemActionButton("Clear", TandemActionButtonTone.NEUTRAL, Modifier.weight(1f), enabled = chosen.isNotEmpty()) {
+                    TandemActionButton(
+                        stringResource(Res.string.choice_sheet_clear),
+                        TandemActionButtonTone.NEUTRAL,
+                        Modifier.weight(1f),
+                        enabled = chosen.isNotEmpty(),
+                    ) {
                         chosen = emptySet()
                     }
-                    TandemActionButton("Done", TandemActionButtonTone.PRIMARY, Modifier.weight(1f)) { onDone(chosen) }
+                    TandemActionButton(
+                        stringResource(Res.string.choice_sheet_done),
+                        TandemActionButtonTone.PRIMARY,
+                        Modifier.weight(1f),
+                    ) { onDone(chosen) }
                 }
             },
         ) {
-            if (options.size > 8) TextFieldCard("Search", query, { query = it }, TextFieldOptions(placeholder = "Filter the list"))
+            if (options.size > 8) {
+                TextFieldCard(
+                    stringResource(Res.string.choice_sheet_search),
+                    query,
+                    { query = it },
+                    TextFieldOptions(placeholder = stringResource(Res.string.choice_sheet_filter)),
+                )
+            }
             Column(Modifier.weight(1f, fill = false).heightIn(max = 360.dp).verticalScroll(rememberScrollState())) {
                 options.filter { query.isBlank() || it.second.contains(query.trim(), ignoreCase = true) }.forEach { (id, label) ->
                     val selected = id in chosen

@@ -31,8 +31,14 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.shortcuts_close
+import app.tandemforactual.ui.generated.resources.shortcuts_or
+import app.tandemforactual.ui.generated.resources.shortcuts_row_description
+import app.tandemforactual.ui.generated.resources.shortcuts_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 /** The in-app cheat sheet: every row of the shortcut table, grouped by where it works. */
 @Composable
@@ -46,14 +52,14 @@ internal fun ShortcutSheet(
             header = {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "Keyboard shortcuts",
+                        stringResource(Res.string.shortcuts_title),
                         Modifier.weight(1f).semantics { heading() },
                         color = tandemPalette.text,
                         fontSize = TandemTypography.sectionTitle,
                         fontFamily = tandemAlloFamily(),
                         fontWeight = FontWeight.Bold,
                     )
-                    TandemIconButton(Lucide.X, "Close", sizeDp = 40, iconSizeDp = 18, onClick = onClose)
+                    TandemIconButton(Lucide.X, stringResource(Res.string.shortcuts_close), sizeDp = 40, iconSizeDp = 18, onClick = onClose)
                 }
             },
         ) {
@@ -101,8 +107,10 @@ private fun ShortcutRow(
     label: String,
     keys: List<String>,
 ) {
+    val or = stringResource(Res.string.shortcuts_or)
+    val description = stringResource(Res.string.shortcuts_row_description, label, keys.joinToString(" $or "))
     Row(
-        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "$label, ${keys.joinToString(" or ")}" },
+        Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {

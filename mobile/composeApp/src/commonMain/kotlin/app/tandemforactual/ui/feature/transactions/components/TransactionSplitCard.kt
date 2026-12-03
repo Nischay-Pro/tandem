@@ -49,11 +49,16 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_split_amount_for
+import app.tandemforactual.ui.generated.resources.transactions_split_remove
+import app.tandemforactual.ui.generated.resources.transactions_split_this_part
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Split
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 /** Starts splitting the transaction, with the form's category and amount on the first line. */
 @Composable
@@ -147,8 +152,19 @@ private fun SplitLineRow(
             state.transactionSplit = state.transactionSplit?.setAmount(line.key, text)
         }
         if (removable) {
+            val thisPart = stringResource(Res.string.transactions_split_this_part)
             IconButton(onClick = { state.transactionSplit = state.transactionSplit?.removeLine(line.key) }) {
-                Icon(Lucide.X, contentDescription = "Remove ${line.categoryName.ifBlank { "this part" }}", tint = tandemPalette.muted)
+                Icon(
+                    Lucide.X,
+                    contentDescription =
+                        stringResource(
+                            Res.string.transactions_split_remove,
+                            line.categoryName.ifBlank {
+                                thisPart
+                            },
+                        ),
+                    tint = tandemPalette.muted,
+                )
             }
         }
     }
@@ -163,6 +179,11 @@ private fun SplitAmountField(
 ) {
     val palette = tandemPalette
     val shape = RoundedCornerShape(TandemShapes.control)
+    val description =
+        stringResource(
+            Res.string.transactions_split_amount_for,
+            categoryName.ifBlank { stringResource(Res.string.transactions_split_this_part) },
+        )
     Column(
         Modifier
             .width(112.dp)
@@ -192,7 +213,7 @@ private fun SplitAmountField(
                 Modifier
                     .fillMaxWidth()
                     .semantics {
-                        contentDescription = "Amount for ${categoryName.ifBlank { "this part" }}"
+                        contentDescription = description
                     },
             decorationBox = { inner ->
                 Box(contentAlignment = Alignment.CenterEnd) {

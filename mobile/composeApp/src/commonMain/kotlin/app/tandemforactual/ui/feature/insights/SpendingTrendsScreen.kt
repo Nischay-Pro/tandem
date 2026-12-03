@@ -43,6 +43,10 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.insights_trends_note
+import app.tandemforactual.ui.generated.resources.insights_trends_spent_in
+import org.jetbrains.compose.resources.stringResource
 
 /** Spending in each category this month against last month or a recent average, biggest moves first. */
 @Composable
@@ -114,7 +118,7 @@ internal fun SpendingTrendsScreen(
                 }
             }
             Text(
-                "Transfers and income aren’t counted. Changes within 5% show as about the same.",
+                stringResource(Res.string.insights_trends_note),
                 color = palette.muted,
                 fontSize = TandemTypography.label,
             )
@@ -131,7 +135,11 @@ private fun SpendingTrendsHeadline(
 ) {
     val palette = tandemPalette
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        Text("Spent in ${state.selectedMonth}", color = palette.muted, fontSize = TandemTypography.body)
+        Text(
+            stringResource(Res.string.insights_trends_spent_in, state.selectedMonth),
+            color = palette.muted,
+            fontSize = TandemTypography.body,
+        )
         Text(
             state.maskedCurrency(report.total.currentMinor),
             color = palette.text,

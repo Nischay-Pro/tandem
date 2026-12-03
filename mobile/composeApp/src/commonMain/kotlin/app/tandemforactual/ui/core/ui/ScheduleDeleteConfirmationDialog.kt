@@ -7,6 +7,13 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.schedule_delete
+import app.tandemforactual.ui.generated.resources.schedule_delete_message
+import app.tandemforactual.ui.generated.resources.schedule_delete_title
+import app.tandemforactual.ui.generated.resources.schedule_deleting
+import app.tandemforactual.ui.generated.resources.schedule_keep
+import org.jetbrains.compose.resources.stringResource
 
 /** Confirms deleting the selected schedule, showing any failure from the last attempt. */
 @Composable
@@ -17,8 +24,8 @@ internal fun ScheduleDeleteConfirmationDialog(
     onConfirm: () -> Unit,
 ) {
     DestructiveConfirmationDialog(
-        title = "Delete schedule?",
-        message = mobileSession.budgetActionMessage?.resolve() ?: "Remove ${selectedSchedule.name} from upcoming bills?",
+        title = stringResource(Res.string.schedule_delete_title),
+        message = mobileSession.budgetActionMessage?.resolve() ?: stringResource(Res.string.schedule_delete_message, selectedSchedule.name),
         messageKind = mobileSession.feedback.budgetActionMessageKind.takeIf { mobileSession.budgetActionMessage != null },
         messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel?.resolve(),
         onMessageAction =
@@ -29,8 +36,11 @@ internal fun ScheduleDeleteConfirmationDialog(
             } else {
                 mobileSession.feedback::retryBudgetAction
             },
-        confirmLabel = if (mobileSession.isPerformingBudgetAction) "Deleting…" else "Delete",
-        dismissLabel = "Keep schedule",
+        confirmLabel =
+            stringResource(
+                if (mobileSession.isPerformingBudgetAction) Res.string.schedule_deleting else Res.string.schedule_delete,
+            ),
+        dismissLabel = stringResource(Res.string.schedule_keep),
         enabled = !mobileSession.isPerformingBudgetAction,
         onDismissRequest = onDismissRequest,
         onConfirm = onConfirm,

@@ -26,9 +26,12 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_new_report
 import com.composables.icons.lucide.ChartBar
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import org.jetbrains.compose.resources.stringResource
 
 /** Every report the person has built and saved, with a way to start a new one. */
 @Composable
@@ -57,7 +60,7 @@ internal fun CustomReportsScreen(
             EmptyStateCard(
                 "Build your own report",
                 "Pick a period, group by category, payee or account, and filter down to what you want to see. Save it to come back later.",
-                actionLabel = "New report",
+                actionLabel = stringResource(Res.string.reports_new_report),
                 onAction = { open("") },
             )
             return@PageColumn

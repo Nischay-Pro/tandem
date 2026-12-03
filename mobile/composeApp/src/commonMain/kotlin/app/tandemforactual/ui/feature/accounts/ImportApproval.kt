@@ -37,11 +37,17 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_approve_all
+import app.tandemforactual.ui.generated.resources.accounts_import_to_approve
+import app.tandemforactual.ui.generated.resources.accounts_import_waiting
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** The imported transactions already let into the register, or null when the account doesn't hold imports for review. */
 internal fun decodeSettledImports(stored: String?): Set<String>? =
@@ -147,10 +153,13 @@ internal fun ImportApprovalCard(
     if (review.waiting.isEmpty()) return
     val scope = rememberCoroutineScope()
     val enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
-    SectionCard("To approve", detail = "${review.waiting.size} waiting, not in the register yet") {
+    SectionCard(
+        stringResource(Res.string.accounts_import_to_approve),
+        detail = pluralStringResource(Res.plurals.accounts_import_waiting, review.waiting.size, review.waiting.size),
+    ) {
         SectionCardBody {
             TandemActionButton(
-                "Approve all",
+                stringResource(Res.string.accounts_import_approve_all),
                 TandemActionButtonTone.PRIMARY,
                 Modifier.fillMaxWidth(),
                 icon = Lucide.CircleCheck,

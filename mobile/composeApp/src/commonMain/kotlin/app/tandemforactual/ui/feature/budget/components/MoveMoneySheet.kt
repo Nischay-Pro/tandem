@@ -41,6 +41,7 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_amount
 import app.tandemforactual.ui.generated.resources.budget_move_all
 import app.tandemforactual.ui.generated.resources.budget_move_choose_category
 import app.tandemforactual.ui.generated.resources.budget_move_find_category
@@ -98,7 +99,7 @@ internal fun MoveMoneySheet(
                 MoveMoneySideRow("From", Lucide.Minus, choices.item(sheets.moveMoneyFromId), balances) { picking = MoveMoneySide.FROM }
                 MoveMoneySideRow("To", Lucide.Plus, choices.item(sheets.moveMoneyToId), balances) { picking = MoveMoneySide.TO }
                 MoneyAmountInput(
-                    label = "Amount",
+                    label = stringResource(Res.string.budget_amount),
                     value = sheets.moveMoneyAmountDraft,
                     placeholder = state.formatAmount(0),
                     onValueChange = { sheets.moveMoneyAmountDraft = it },

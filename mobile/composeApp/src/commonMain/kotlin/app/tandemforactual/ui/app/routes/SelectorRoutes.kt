@@ -47,10 +47,13 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.reports.label
 import app.tandemforactual.ui.feature.transactions.SelectorScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.selector_create_category
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Tags
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Screens for choosing a payee or category while editing a transaction. */
 internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
@@ -266,7 +269,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                                                 verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
                                             ) {
                                                 Text(
-                                                    "Create category",
+                                                    stringResource(Res.string.selector_create_category),
                                                     color = tandemPalette.text,
                                                     fontSize = TandemTypography.cardTitle,
                                                     fontWeight = FontWeight.SemiBold,

@@ -60,6 +60,9 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_category_group
+import app.tandemforactual.ui.generated.resources.budget_edit_category
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Receipt
@@ -68,6 +71,7 @@ import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Sheet for renaming a category, moving it to another group and choosing its icon. */
 @Composable
@@ -133,7 +137,7 @@ private fun EditCategoryHeader(
             Icon(Lucide.Pencil, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.accent)
         }
         Text(
-            "Edit category",
+            stringResource(Res.string.budget_edit_category),
             modifier = Modifier.weight(1f),
             color = tandemPalette.text,
             fontSize = TandemTypography.sectionTitle,
@@ -162,7 +166,7 @@ private fun CategoryGroupPicker(
     var categoryGroupMenuExpanded by rememberSaveable(state.selectedBudgetId, state.selectedCategoryId) { mutableStateOf(false) }
     TransactionPickerRow(
         value = destinationGroups.firstOrNull { it.id == sheets.editCategoryGroupId }?.name.orEmpty(),
-        placeholder = "Category group",
+        placeholder = stringResource(Res.string.budget_category_group),
         icon = Lucide.Tags,
     ) { categoryGroupMenuExpanded = true }
     DropdownMenu(

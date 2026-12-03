@@ -48,6 +48,14 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.insights_forecast_budgeted
+import app.tandemforactual.ui.generated.resources.insights_forecast_note
+import app.tandemforactual.ui.generated.resources.insights_forecast_on_pace
+import app.tandemforactual.ui.generated.resources.insights_forecast_projected_budgeted
+import app.tandemforactual.ui.generated.resources.insights_forecast_spent_so_far
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Where this month’s spending is heading, per category and in total, and which budgets look set to run out. */
 @Composable
@@ -122,9 +130,7 @@ private fun ForecastPage(
                 }
             }
             Text(
-                "Estimates follow how your spending usually lands after this point in the month, from up to 6 months of history, " +
-                    "adjusted for your pace so far. Without history, spending so far is stretched over the month. " +
-                    "They’re a guide, not a promise.",
+                stringResource(Res.string.insights_forecast_note),
                 color = palette.muted,
                 fontSize = TandemTypography.label,
             )
@@ -142,7 +148,7 @@ private fun ForecastHeadline(
     val daysLeft = forecast.daysInMonth - forecast.dayOfMonth
     val overBudget = forecast.limitMinor > 0 && forecast.budgetedProjectedMinor > forecast.limitMinor
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        Text("On pace to spend", color = palette.muted, fontSize = TandemTypography.body)
+        Text(stringResource(Res.string.insights_forecast_on_pace), color = palette.muted, fontSize = TandemTypography.body)
         Text(
             state.maskedCurrency(forecast.projectedMinor),
             color = if (overBudget) palette.negative else palette.text,
@@ -151,8 +157,7 @@ private fun ForecastHeadline(
             fontFamily = tandemAlloFamily(),
         )
         Text(
-            "${state.maskedCurrency(forecast.spentMinor)} spent so far · " +
-                if (daysLeft == 1) "1 day left" else "$daysLeft days left",
+            pluralStringResource(Res.plurals.insights_forecast_spent_so_far, daysLeft, state.maskedCurrency(forecast.spentMinor), daysLeft),
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
         )
@@ -167,13 +172,13 @@ private fun ForecastHeadline(
             )
             Row {
                 Text(
-                    "${state.maskedCurrency(forecast.budgetedProjectedMinor)} projected in budgeted categories",
+                    stringResource(Res.string.insights_forecast_projected_budgeted, state.maskedCurrency(forecast.budgetedProjectedMinor)),
                     Modifier.weight(1f),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
                 )
                 Text(
-                    "${state.maskedCurrency(forecast.limitMinor)} budgeted",
+                    stringResource(Res.string.insights_forecast_budgeted, state.maskedCurrency(forecast.limitMinor)),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
                 )

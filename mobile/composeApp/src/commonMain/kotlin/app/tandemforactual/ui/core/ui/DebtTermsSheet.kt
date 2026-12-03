@@ -31,8 +31,12 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.debt_terms_intro
+import app.tandemforactual.ui.generated.resources.debt_terms_save
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalUuidApi::class)
 @Composable
@@ -59,7 +63,7 @@ internal fun DebtTermsSheet(
                 TandemModalHeader(account?.name.orEmpty(), onClose = onDismiss)
             },
             actions = {
-                TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
+                TandemActionButton(stringResource(Res.string.debt_terms_save), TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
                     if (account == null) return@TandemActionButton
                     val form = DebtTermsForm(apr, minimum, dueDay, closeDay, limit, kind, paysInFull, keepPrivate)
                     val result = form.toTerms(terms?.id ?: Uuid.random().toString(), account.id, settings)
@@ -69,7 +73,7 @@ internal fun DebtTermsSheet(
             },
         ) {
             Text(
-                "Used to estimate payoff. Leave anything you don’t know blank.",
+                stringResource(Res.string.debt_terms_intro),
                 color = palette.muted,
                 fontSize = TandemTypography.compactBody,
             )

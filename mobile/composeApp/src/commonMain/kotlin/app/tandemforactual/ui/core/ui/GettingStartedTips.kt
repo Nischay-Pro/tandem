@@ -28,10 +28,14 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.getting_started_done
+import app.tandemforactual.ui.generated.resources.getting_started_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Tags
+import org.jetbrains.compose.resources.stringResource
 
 /** The first-run tips, on the budget screen's card and in Settings. */
 @Composable
@@ -50,8 +54,15 @@ internal fun GettingStartedSheet(
     TandemTaskSheet(visible = visible, onDismissRequest = onClose, onDismissed = {}) {
         SheetCard(
             maxWidth = 560.dp,
-            header = { TandemModalHeader(title = "Getting started", onClose = onClose) },
-            actions = { TandemActionButton("Got it", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), onClick = onClose) },
+            header = { TandemModalHeader(title = stringResource(Res.string.getting_started_title), onClose = onClose) },
+            actions = {
+                TandemActionButton(
+                    stringResource(Res.string.getting_started_done),
+                    TandemActionButtonTone.PRIMARY,
+                    Modifier.fillMaxWidth(),
+                    onClick = onClose,
+                )
+            },
         ) {
             GettingStartedTips()
         }

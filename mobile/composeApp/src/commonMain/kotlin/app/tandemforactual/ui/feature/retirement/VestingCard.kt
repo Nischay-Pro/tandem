@@ -40,12 +40,19 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_advanced
+import app.tandemforactual.ui.generated.resources.retirement_vesting_intro
+import app.tandemforactual.ui.generated.resources.retirement_vesting_month_joined
+import app.tandemforactual.ui.generated.resources.retirement_vesting_schedule
+import app.tandemforactual.ui.generated.resources.retirement_vesting_year_joined
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Trash2
+import org.jetbrains.compose.resources.stringResource
 
 /** One vesting step being edited: after how many years, and how much is yours by then. */
 internal class StepDraft(
@@ -96,8 +103,13 @@ internal fun AdvancedMatchCard(
         ) {
             Icon(Lucide.Settings, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
             Column(Modifier.weight(1f)) {
-                Text("Advanced", color = palette.text, fontSize = TandemTypography.action, fontWeight = FontWeight.Medium)
-                Text("Vesting schedule", color = palette.muted, fontSize = TandemTypography.compactBody)
+                Text(
+                    stringResource(Res.string.retirement_advanced),
+                    color = palette.text,
+                    fontSize = TandemTypography.action,
+                    fontWeight = FontWeight.Medium,
+                )
+                Text(stringResource(Res.string.retirement_vesting_schedule), color = palette.muted, fontSize = TandemTypography.compactBody)
             }
             Icon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
         }
@@ -107,7 +119,7 @@ internal fun AdvancedMatchCard(
                 verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
             ) {
                 Text(
-                    "Employer money can take a few years to become yours. Start from a common schedule or enter your employer’s own.",
+                    stringResource(Res.string.retirement_vesting_intro),
                     color = palette.muted,
                     fontSize = TandemTypography.compactBody,
                 )
@@ -126,8 +138,14 @@ internal fun AdvancedMatchCard(
                 )
                 VestingSteps(steps)
                 if (steps.isNotEmpty()) {
-                    TextFieldCard("Year you joined", joined.year, { joined.onYear(it.filter(Char::isDigit).take(4)) }, digits)
-                    Text("Month you joined", color = palette.muted, fontSize = TandemTypography.label)
+                    TextFieldCard(stringResource(Res.string.retirement_vesting_year_joined), joined.year, {
+                        joined.onYear(it.filter(Char::isDigit).take(4))
+                    }, digits)
+                    Text(
+                        stringResource(Res.string.retirement_vesting_month_joined),
+                        color = palette.muted,
+                        fontSize = TandemTypography.label,
+                    )
                     PillGrid(
                         (1..12).map<Int, Pair<Int?, String>> {
                             it to formatShortMonthName(it)

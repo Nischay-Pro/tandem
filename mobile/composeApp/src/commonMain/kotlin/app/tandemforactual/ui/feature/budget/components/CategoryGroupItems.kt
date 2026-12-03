@@ -46,8 +46,11 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.budget.BudgetItemReorderActions
 import app.tandemforactual.ui.feature.budget.categorySpentMinor
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_try_again
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
+import org.jetbrains.compose.resources.stringResource
 
 /** What the category group list sections need from the screen. */
 internal class CategoryGroupListContext(
@@ -120,7 +123,7 @@ internal fun CategoryReorderMessage(
         message,
         if (status.warning) InlineMessageKind.WARNING else InlineMessageKind.ERROR,
         Modifier.padding(horizontal = TandemSpacing.large),
-        actionLabel = "Try again".takeIf { status.pendingCount > 0 },
+        actionLabel = stringResource(Res.string.budget_try_again).takeIf { status.pendingCount > 0 },
         onAction =
             {
                 mobileSession.budgetQueue.retryQueuedBudgetReorders(

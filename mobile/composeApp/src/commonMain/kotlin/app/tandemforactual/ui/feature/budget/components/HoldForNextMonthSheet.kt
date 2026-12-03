@@ -48,6 +48,8 @@ import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.holdAmountAllowed
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.assignment_overbudgeted
+import app.tandemforactual.ui.generated.resources.budget_hold_next_month
 import app.tandemforactual.ui.generated.resources.budget_undo_held
 import app.tandemforactual.ui.generated.resources.budget_undo_held_hidden
 import app.tandemforactual.ui.generated.resources.budget_undo_released
@@ -58,6 +60,7 @@ import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Month figures shown in the hold-for-next-month sheet. */
 internal class HoldSheetFigures(
@@ -119,7 +122,7 @@ private fun HoldSheetHeader(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Icon(Lucide.CalendarDays, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
         Text(
-            "Hold for next month",
+            stringResource(Res.string.budget_hold_next_month),
             modifier = Modifier.weight(1f),
             color = tandemPalette.text,
             fontSize = TandemTypography.sectionTitle,
@@ -145,7 +148,7 @@ private fun HoldSheetSummary(
     val readyToAssignMinor = figures.readyToAssignMinor
     val heldForNextMonthMinor = figures.heldForNextMonthMinor
     ListRow(
-        if (readyToAssignMinor < 0) "Overbudgeted" else figures.assignmentPresentation.label,
+        stringResource(if (readyToAssignMinor < 0) Res.string.assignment_overbudgeted else figures.assignmentPresentation.label),
         trailing = state.formatCurrency(figures.assignmentPresentation.amountMinor),
         leading = RowLeading.Icon(Lucide.WalletCards),
     )

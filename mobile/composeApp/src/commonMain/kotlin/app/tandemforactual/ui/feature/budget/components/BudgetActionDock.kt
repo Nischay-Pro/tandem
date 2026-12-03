@@ -33,8 +33,12 @@ import app.tandemforactual.ui.design.theme.tandemFloatingExit
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.budget.floatingActionsHidden
 import app.tandemforactual.ui.feature.budget.scrollStep
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_add_category_group
+import app.tandemforactual.ui.generated.resources.budget_add_group
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Tags
+import org.jetbrains.compose.resources.stringResource
 
 /** Floating "Add group" and new-transaction buttons on the budget screen. */
 @Composable
@@ -62,8 +66,8 @@ internal fun BudgetActionDock(
             FloatingAction(
                 compact = true,
                 enabled = !readOnlyMode,
-                label = "Add group",
-                contentDescription = "Add category group",
+                label = stringResource(Res.string.budget_add_group),
+                contentDescription = stringResource(Res.string.budget_add_category_group),
                 icon = Lucide.Tags,
                 outlined = true,
                 onClick = onAddGroup,

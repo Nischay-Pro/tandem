@@ -22,6 +22,9 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.feature.schedules.scheduleFieldErrorMessage
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.schedules_name_placeholder
+import org.jetbrains.compose.resources.stringResource
 
 /** The choices the schedule form offers, as id-name pairs. */
 internal class ScheduleFormOptions(
@@ -49,7 +52,7 @@ internal fun ScheduleEditForm(
             draft.nameDraft = it
             draft.clearEditError("name")
         },
-        TextFieldOptions(placeholder = "Uses the payee when empty"),
+        TextFieldOptions(placeholder = stringResource(Res.string.schedules_name_placeholder)),
     )
     ScheduleFieldError(draft, "name")
     SegmentedSelector(listOf("Money out" to draft.outflowDraft, "Money in" to !draft.outflowDraft)) { draft.outflowDraft = it == 0 }

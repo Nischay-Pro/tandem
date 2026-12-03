@@ -28,9 +28,13 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.field_choose
+import app.tandemforactual.ui.generated.resources.field_selected
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ScheduleChoiceField(
@@ -40,7 +44,7 @@ internal fun ScheduleChoiceField(
     onSelect: (String) -> Unit,
 ) {
     var expanded by rememberSaveable(label) { mutableStateOf(false) }
-    FieldFrame(label, onClickLabel = "Choose $label", onClick = { expanded = true }) {
+    FieldFrame(label, onClickLabel = stringResource(Res.string.field_choose, label), onClick = { expanded = true }) {
         Text(
             selectedLabel,
             Modifier.weight(1f),
@@ -91,7 +95,13 @@ internal fun ChoiceSearchDialog(
                         options = ListRowOptions(dense = true),
                         trailingContent =
                             if (name == selectedLabel) {
-                                { Icon(Lucide.Check, contentDescription = "Selected", tint = tandemPalette.accent) }
+                                {
+                                    Icon(
+                                        Lucide.Check,
+                                        contentDescription = stringResource(Res.string.field_selected),
+                                        tint = tandemPalette.accent,
+                                    )
+                                }
                             } else {
                                 null
                             },

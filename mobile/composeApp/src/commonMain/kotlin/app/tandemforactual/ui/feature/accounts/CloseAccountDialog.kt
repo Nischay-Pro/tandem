@@ -28,8 +28,20 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_cancel
+import app.tandemforactual.ui.generated.resources.accounts_choose_account
+import app.tandemforactual.ui.generated.resources.accounts_close_account
+import app.tandemforactual.ui.generated.resources.accounts_close_category
+import app.tandemforactual.ui.generated.resources.accounts_close_message
+import app.tandemforactual.ui.generated.resources.accounts_close_title
+import app.tandemforactual.ui.generated.resources.accounts_close_transfer_info
+import app.tandemforactual.ui.generated.resources.accounts_close_transfer_to
+import app.tandemforactual.ui.generated.resources.accounts_closing
+import app.tandemforactual.ui.generated.resources.accounts_uncategorized
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Confirmation dialog for closing an account, with a transfer destination when it still holds a balance. */
 @Composable
@@ -62,10 +74,11 @@ internal fun CloseAccountDialog(
                 .distinctBy(SelectorItem::id)
         }
     DestructiveConfirmationDialog(
-        title = "Close ${liveAccount.name}?",
-        message = "Actual will close this account and unlink its bank connection.",
-        confirmLabel = if (mobileSession.isPerformingBudgetAction) "Closing…" else "Close account",
-        dismissLabel = "Cancel",
+        title = stringResource(Res.string.accounts_close_title, liveAccount.name),
+        message = stringResource(Res.string.accounts_close_message),
+        confirmLabel =
+            stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.accounts_closing else Res.string.accounts_close_account),
+        dismissLabel = stringResource(Res.string.accounts_cancel),
         enabled =
             !mobileSession.isPerformingBudgetAction &&
                 !usage.isChecking &&
@@ -144,20 +157,22 @@ private fun CloseAccountTransferFields(
         )
     }
     InlineMessage(
-        "Actual requires a non-zero balance to move to another open account before it can close this account. Choose any destination account; the budget category is optional.",
+        stringResource(Res.string.accounts_close_transfer_info),
         InlineMessageKind.INFO,
     )
     AccountActionDropdown(
-        title = "Transfer balance to",
-        selectedLabel = transferAccounts.firstOrNull { it.id == transferAccountId }?.name ?: "Choose account",
+        title = stringResource(Res.string.accounts_close_transfer_to),
+        selectedLabel =
+            transferAccounts.firstOrNull { it.id == transferAccountId }?.name ?: stringResource(Res.string.accounts_choose_account),
         options = transferAccounts.map { it.name to it.id },
         onSelect = { onTransferAccountIdChange(it.orEmpty()) },
     )
     if (transferAccountId.isNotBlank()) {
+        val uncategorized = stringResource(Res.string.accounts_uncategorized)
         AccountActionDropdown(
-            title = "Budget category (optional)",
-            selectedLabel = transferCategories.firstOrNull { it.id == transferCategoryId }?.label ?: "Uncategorized",
-            options = listOf("Uncategorized" to null) + transferCategories.map { it.label to it.id },
+            title = stringResource(Res.string.accounts_close_category),
+            selectedLabel = transferCategories.firstOrNull { it.id == transferCategoryId }?.label ?: uncategorized,
+            options = listOf(uncategorized to null) + transferCategories.map { it.label to it.id },
             onSelect = { onTransferCategoryIdChange(it.orEmpty()) },
         )
     }

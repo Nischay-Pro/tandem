@@ -49,12 +49,18 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_add_account
+import app.tandemforactual.ui.generated.resources.accounts_name
+import app.tandemforactual.ui.generated.resources.accounts_name_placeholder
+import app.tandemforactual.ui.generated.resources.accounts_no_group
 import com.composables.icons.lucide.FolderKey
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Saveable draft state for the add-account sheet. */
 internal class AddAccountSheetState(
@@ -143,7 +149,12 @@ internal fun AddAccountSheet(
                 }
             },
         ) {
-            TextFieldCard("Name", sheet.name, { sheet.name = it }, TextFieldOptions(placeholder = "Checking"))
+            TextFieldCard(
+                stringResource(Res.string.accounts_name),
+                sheet.name,
+                { sheet.name = it },
+                TextFieldOptions(placeholder = stringResource(Res.string.accounts_name_placeholder)),
+            )
             AccountKindPicker(sheet.kind ?: AccountKind.OTHER, suggested = sheet.kindKey.isBlank() && sheet.name.isNotBlank()) {
                 sheet.kindKey = it.key
             }
@@ -181,7 +192,7 @@ private fun AddAccountSheetHeader(
             )
         }
         Text(
-            "Add account",
+            stringResource(Res.string.accounts_add_account),
             modifier = Modifier.weight(1f),
             color = tandemPalette.text,
             fontSize = TandemTypography.sectionTitle,
@@ -231,7 +242,7 @@ private fun AccountGroupPicker(
                 onGroupIdChange("")
                 accountGroupMenuExpanded = false
             }) {
-                Text("No group", color = tandemPalette.text, fontSize = TandemTypography.compactBody)
+                Text(stringResource(Res.string.accounts_no_group), color = tandemPalette.text, fontSize = TandemTypography.compactBody)
             }
             accountGroupOptions.forEach { (optionId, groupName) ->
                 DropdownMenuItem(onClick = {

@@ -14,6 +14,9 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.feature.transactions.components.EditTransactionForm
 import app.tandemforactual.ui.feature.transactions.components.NewTransactionForm
 import app.tandemforactual.ui.feature.transactions.components.rememberTransactionFormPickerState
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_choose_budget
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun TransactionFormScreen(
@@ -47,7 +50,7 @@ internal fun TransactionFormScreen(
         EmptyStateCard(
             "Choose a budget",
             "Open an Actual budget before adding or editing a transaction.",
-            actionLabel = "Choose budget",
+            actionLabel = stringResource(Res.string.transactions_choose_budget),
             onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
         )
     }

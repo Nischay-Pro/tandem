@@ -57,10 +57,14 @@ import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.common_back
+import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun PrimaryButton(
@@ -119,7 +123,7 @@ internal fun TandemBackButton(
 ) {
     TandemNavigationChevronButton(
         icon = Lucide.ChevronLeft,
-        contentDescription = "Back",
+        contentDescription = stringResource(Res.string.common_back),
         modifier = modifier,
         enabled = enabled,
         onClick = onClick,
@@ -136,7 +140,7 @@ internal fun TandemModalCloseButton(
     val hoverColor = if (palette.surface.luminance() < 0.5f) palette.border else palette.surface
     TandemIconButton(
         icon = Lucide.X,
-        contentDescription = "Close",
+        contentDescription = stringResource(Res.string.common_close),
         modifier = modifier,
         sizeDp = 40,
         iconSizeDp = 18,

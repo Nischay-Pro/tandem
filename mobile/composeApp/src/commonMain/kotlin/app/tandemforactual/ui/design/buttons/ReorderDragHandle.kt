@@ -37,8 +37,11 @@ import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reorder_description
 import com.composables.icons.lucide.GripVertical
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ReorderDragHandle(
@@ -72,9 +75,10 @@ internal fun ReorderDragHandle(
         )
     val actionList =
         reorderAccessibilityActions(itemName, enabled, canMoveUp, canMoveDown, { latestMoveUp() }, { latestMoveDown() })
+    val description = stringResource(Res.string.reorder_description, itemName)
     val reorderSemantics =
         Modifier.semantics(mergeDescendants = true) {
-            contentDescription = "Reorder $itemName. Use the up or down arrow key, or drag to move it."
+            contentDescription = description
             customActions = actionList
         }
     val handleModifier =

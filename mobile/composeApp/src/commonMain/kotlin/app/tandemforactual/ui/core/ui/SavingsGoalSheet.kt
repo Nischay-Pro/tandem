@@ -42,11 +42,16 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.savings_goal_date
 import app.tandemforactual.ui.generated.resources.savings_goal_delete_confirm
 import app.tandemforactual.ui.generated.resources.savings_goal_delete_dismiss
 import app.tandemforactual.ui.generated.resources.savings_goal_delete_private
 import app.tandemforactual.ui.generated.resources.savings_goal_delete_shared
 import app.tandemforactual.ui.generated.resources.savings_goal_delete_title
+import app.tandemforactual.ui.generated.resources.savings_goal_name
+import app.tandemforactual.ui.generated.resources.savings_goal_name_placeholder
+import app.tandemforactual.ui.generated.resources.savings_goal_no_date
+import app.tandemforactual.ui.generated.resources.savings_goal_target
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.stringResource
@@ -104,9 +109,18 @@ internal fun SavingsGoalSheet(
                 }
             },
         ) {
-            TextFieldCard("Name", name, { name = it.take(60) }, TextFieldOptions(placeholder = "Emergency fund"))
-            TextFieldCard("Target", target, { target = it }, settings.amountOptions())
-            DateField("Target date (optional)", date.ifBlank { null }, "No target date") { date = it.orEmpty() }
+            TextFieldCard(
+                stringResource(Res.string.savings_goal_name),
+                name,
+                { name = it.take(60) },
+                TextFieldOptions(placeholder = stringResource(Res.string.savings_goal_name_placeholder)),
+            )
+            TextFieldCard(stringResource(Res.string.savings_goal_target), target, { target = it }, settings.amountOptions())
+            DateField(
+                stringResource(Res.string.savings_goal_date),
+                date.ifBlank { null },
+                stringResource(Res.string.savings_goal_no_date),
+            ) { date = it.orEmpty() }
             ListRow(
                 "Track with category",
                 categories.firstOrNull { it.id == categoryId }?.name ?: "None",
