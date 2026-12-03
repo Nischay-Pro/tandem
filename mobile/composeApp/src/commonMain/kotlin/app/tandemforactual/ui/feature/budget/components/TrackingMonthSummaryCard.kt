@@ -36,6 +36,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
 import app.tandemforactual.ui.design.theme.tandemRevealExit
+import app.tandemforactual.ui.feature.budget.BillsStillDue
 import com.composables.icons.lucide.Banknote
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
@@ -48,7 +49,7 @@ internal fun TrackingMonthSummaryCard(
     state: AppState,
     summaryKey: String,
     groups: List<LiveCategoryGroupSummary>,
-    billsDueMinor: Long,
+    billsDue: BillsStillDue,
     sectionSpacing: Dp,
 ) {
     val figures = remember(groups) { trackingMonthFigures(groups) }
@@ -89,7 +90,7 @@ internal fun TrackingMonthSummaryCard(
                     DividerLine()
                     TrackingSavedRow(state, figures, savedColor)
                     TrackingOverspentRow(state, figures)
-                    BudgetStillToSpendRow(state, groups, isLiveBudget = true, billsDueMinor = billsDueMinor)
+                    BudgetStillToSpendRow(state, groups, isLiveBudget = true, billsDue = billsDue)
                 }
             }
         }

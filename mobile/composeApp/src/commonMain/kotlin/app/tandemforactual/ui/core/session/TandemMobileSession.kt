@@ -8,6 +8,7 @@ import app.tandemforactual.api.client.AuthenticatedDevice
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.DirectBudgetSyncRemote
 import app.tandemforactual.api.client.ServerCapabilities
+import app.tandemforactual.api.client.ServerVersions
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.BudgetSyncStateEntity
@@ -149,6 +150,9 @@ internal class TandemMobileSession(
         internal set
 
     internal var capabilitiesCheckedAtEpochMs = 0L
+
+    var serverVersions by mutableStateOf<ServerVersions?>(null)
+        internal set
 
     override fun missingServerFeature(kind: BudgetReorderKind): String? = missingServerFeature(kind, serverCapabilities)
 

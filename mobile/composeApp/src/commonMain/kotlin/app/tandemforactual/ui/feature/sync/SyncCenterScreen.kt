@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.platformBuildVersionName
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.BudgetSyncOverview
@@ -26,6 +27,7 @@ import app.tandemforactual.ui.core.session.budgetSyncOverview
 import app.tandemforactual.ui.core.session.downloadAgainBlocker
 import app.tandemforactual.ui.core.session.downloadBudgetAgain
 import app.tandemforactual.ui.core.session.retryFailedWork
+import app.tandemforactual.ui.core.session.serverUpdateNotices
 import app.tandemforactual.ui.core.session.unsentChangeCount
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -57,6 +59,7 @@ import app.tandemforactual.ui.generated.resources.sync_download_again_title
 import app.tandemforactual.ui.generated.resources.sync_download_again_unsent
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TriangleAlert
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -84,7 +87,6 @@ internal fun SyncCenterScreen(
     }
     val work = syncCenterWork(state, mobileSession)
     val scope = rememberCoroutineScope()
-    val vault = LocalEncryptedBudgetVault.current
     val bankLinks = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId)
     val retryable =
         work.transactionsNeedingReview.count { it.status == "uncertain" } + bankLinks.count { it.failure != null } +
@@ -93,9 +95,11 @@ internal fun SyncCenterScreen(
     var retrying by remember { mutableStateOf(false) }
     var confirmingDownload by remember { mutableStateOf(false) }
     val budgetOverview by rememberBudgetSyncOverview(state, mobileSession)
+    val versionNotices = serverUpdateNotices(mobileSession.serverVersions, platformBuildVersionName())
     SyncCenterLinkedAccountsEffect(state, mobileSession)
     PageLazyColumn {
         serverUpdateNoticeItems(mobileSession)
+        serverVersionNoticeItems(versionNotices)
         item(key = "sync-center-overview") {
             SyncCenterOverview(state, mobileSession, navigation, work, onSyncNow) { confirmingDownload = true }
         }
@@ -129,14 +133,24 @@ internal fun SyncCenterScreen(
         }
         syncCenterDetailItems(budgetOverview, bankLinks, mobileSession, navigation, state) { confirmingDownload = true }
     }
-    if (confirmingDownload) {
-        val password = state.encryptedPassword
-        DownloadAgainDialog(mobileSession, state.selectedBudgetId, password, onDismiss = { confirmingDownload = false }) {
-            confirmingDownload = false
-            scope.launch {
-                if (mobileSession.downloadBudgetAgain(state.selectedBudgetId, vault, password) != null) {
-                    navigation.reset(AppRoute.SWITCH_BUDGET)
-                }
+    if (confirmingDownload) DownloadAgainConfirmation(state, mobileSession, navigation, scope) { confirmingDownload = false }
+}
+
+@Composable
+private fun DownloadAgainConfirmation(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+    scope: CoroutineScope,
+    onDismiss: () -> Unit,
+) {
+    val vault = LocalEncryptedBudgetVault.current
+    val password = state.encryptedPassword
+    DownloadAgainDialog(mobileSession, state.selectedBudgetId, password, onDismiss = onDismiss) {
+        onDismiss()
+        scope.launch {
+            if (mobileSession.downloadBudgetAgain(state.selectedBudgetId, vault, password) != null) {
+                navigation.reset(AppRoute.SWITCH_BUDGET)
             }
         }
     }

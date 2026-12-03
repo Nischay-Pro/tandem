@@ -1,0 +1,116 @@
+package app.tandemforactual.ui
+
+import app.tandemforactual.api.client.ServerVersions
+import app.tandemforactual.ui.core.session.MINIMUM_ACTUAL_VERSION
+import app.tandemforactual.ui.core.session.ReleaseVersion
+import app.tandemforactual.ui.core.session.ServerUpdateNotice
+import app.tandemforactual.ui.core.session.TandemBuild
+import app.tandemforactual.ui.core.session.parseActualVersion
+import app.tandemforactual.ui.core.session.parseBuildDate
+import app.tandemforactual.ui.core.session.parseReleaseVersion
+import app.tandemforactual.ui.core.session.parseTandemBuild
+import app.tandemforactual.ui.core.session.serverUpdateNotices
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class ServerUpdateNoticesTest {
+    private fun gatewayNotice(
+        gateway: String?,
+        app: String?,
+        buildDate: String? = null,
+    ) = serverUpdateNotices(ServerVersions(null, gateway, buildDate), app).isNotEmpty()
+
+    @Test
+    fun releaseVersionsAreExactlyThreeNumbers() {
+        assertEquals(ReleaseVersion(2026, 12, 4), parseReleaseVersion(" 2026.12.4 "))
+        assertEquals(ReleaseVersion(26, 11, 0), parseReleaseVersion("26.11.0"))
+        for (text in listOf(null, "", "dev", "2026.12", "2026.12.03-nightly.5", "2026.12.4.1", "v2026.12.4", "a.b.c")) {
+            assertNull(parseReleaseVersion(text), text)
+        }
+    }
+
+    @Test
+    fun tandemBuildsAreReleasesOrNightlies() {
+        assertEquals(TandemBuild.Release(ReleaseVersion(2026, 12, 5)), parseTandemBuild("2026.12.5"))
+        assertEquals(TandemBuild.Nightly(20261203), parseTandemBuild("2026.12.03-nightly.412"))
+        assertEquals(TandemBuild.Nightly(20261203), parseTandemBuild("2026.12.3-nightly"))
+        for (text in listOf(null, "dev", "0.1.0", "2026.13.1", "2026.12.32-nightly.1", "2026.0.1-nightly", "2026.12.03-beta", "1999.1.1")) {
+            assertNull(parseTandemBuild(text), text)
+        }
+        assertEquals(20261201, parseTandemBuild("2026.12.5")!!.earliestDay)
+        assertEquals(20261231, parseTandemBuild("2026.12.5")!!.latestDay)
+    }
+
+    @Test
+    fun buildDatesAreIsoDays() {
+        assertEquals(20261206, parseBuildDate("2026-12-06"))
+        assertEquals(20261206, parseBuildDate("2026-12-06T08:23:00Z"))
+        for (text in listOf(null, "", "dev", "2026-13-01", "06/12/2026")) assertNull(parseBuildDate(text), text)
+    }
+
+    @Test
+    fun actualVersionsIgnoreTheirSuffix() {
+        assertEquals(ReleaseVersion(25, 9, 1), parseActualVersion("v25.9.1"))
+        assertEquals(ReleaseVersion(26, 12, 0), parseActualVersion("26.12.0-nightly+abc"))
+        assertNull(parseActualVersion("edge"))
+    }
+
+    @Test
+    fun versionsCompareNumerically() {
+        assertTrue(ReleaseVersion(2026, 9, 9) < ReleaseVersion(2026, 10, 0))
+        assertTrue(ReleaseVersion(2026, 12, 10) > ReleaseVersion(2026, 12, 9))
+        assertTrue(ReleaseVersion(2025, 12, 9) < ReleaseVersion(2026, 1, 0))
+    }
+
+    @Test
+    fun releasesCompareByNumber() {
+        assertEquals(
+            listOf(ServerUpdateNotice.Gateway("2026.12.3")),
+            serverUpdateNotices(ServerVersions(MINIMUM_ACTUAL_VERSION, "2026.12.3"), "2026.12.4"),
+        )
+        assertTrue(gatewayNotice("2026.11.9", "2026.12.0", buildDate = "2026-12-20"))
+        for (gateway in listOf("2026.12.4", "2026.12.5", "2027.1.0")) assertTrue(!gatewayNotice(gateway, "2026.12.4"), gateway)
+    }
+
+    @Test
+    fun nightliesCompareByBuildDay() {
+        assertTrue(gatewayNotice("2026.11.20-nightly.380", "2026.12.03-nightly.412"))
+        assertTrue(!gatewayNotice("2026.12.03-nightly.412", "2026.12.03-nightly.412"))
+        assertTrue(!gatewayNotice("2026.12.04-nightly.413", "2026.12.03-nightly.412"))
+        assertTrue(gatewayNotice("2026.11.20-nightly.380", "2026.12.5"))
+        assertTrue(!gatewayNotice("2026.12.02-nightly.411", "2026.12.5"))
+        assertTrue(gatewayNotice("2026.11.5", "2026.12.03-nightly.412"))
+        assertTrue(!gatewayNotice("2026.12.0", "2026.12.03-nightly.412"))
+        assertTrue(gatewayNotice("2026.12.0", "2026.12.03-nightly.412", buildDate = "2026-12-01"))
+        assertTrue(!gatewayNotice("2026.12.0", "2026.12.03-nightly.412", buildDate = "2026-12-03"))
+        assertTrue(gatewayNotice("2026.12.01-nightly.410", "2026.12.03-nightly.412", buildDate = "not a date"))
+    }
+
+    @Test
+    fun unknownVersionsStayQuiet() {
+        assertEquals(emptyList(), serverUpdateNotices(null, "2026.12.4"))
+        for (gateway in listOf(null, "dev", "", "1.0.0")) assertTrue(!gatewayNotice(gateway, "2026.12.4"), gateway)
+        for (app in listOf(null, "0.1.0", "dev", "0.1.0-nightly")) assertTrue(!gatewayNotice("2026.11.0", app), app)
+        for (actual in listOf("dev", "", "edge")) {
+            assertEquals(emptyList(), serverUpdateNotices(ServerVersions(actual, null), "2026.12.4"), actual)
+        }
+        assertEquals(emptyList(), serverUpdateNotices(ServerVersions("1.0.0", null), null, minimumActual = "latest"))
+    }
+
+    @Test
+    fun anActualServerBelowTheTestedReleaseIsReported() {
+        assertEquals(
+            listOf(ServerUpdateNotice.Actual("25.12.1", MINIMUM_ACTUAL_VERSION)),
+            serverUpdateNotices(ServerVersions("25.12.1", null), null),
+        )
+        assertEquals(
+            listOf(ServerUpdateNotice.Gateway("2026.11.0"), ServerUpdateNotice.Actual("26.10.0", "26.10.1")),
+            serverUpdateNotices(ServerVersions("26.10.0", "2026.11.0"), "2026.12.0", minimumActual = "26.10.1"),
+        )
+        for (actual in listOf(MINIMUM_ACTUAL_VERSION, "26.11.1", "26.12.0-nightly", "27.1.0")) {
+            assertEquals(emptyList(), serverUpdateNotices(ServerVersions(actual, null), null), actual)
+        }
+    }
+}

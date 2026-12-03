@@ -38,6 +38,7 @@ export async function run(
     access: new ActualBudgetAccess(config.actualServerUrl),
     actualServerUrl: config.actualServerUrl,
     trustProxy: config.trustProxy,
+    build: config.build,
     logger: true,
   });
   await app.listen({ host: config.host, port: config.port });

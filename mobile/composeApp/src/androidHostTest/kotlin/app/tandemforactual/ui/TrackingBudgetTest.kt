@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.state.trackingMonthFigures
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.budget.BillsStillDue
 import app.tandemforactual.ui.feature.budget.BudgetPreferencesScreen
 import app.tandemforactual.ui.feature.budget.budgetTypeSwitchChanges
 import app.tandemforactual.ui.feature.budget.categoryHero
@@ -128,7 +129,7 @@ class TrackingBudgetTest {
         val state = trackingState()
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                TrackingMonthSummaryCard(state, "summary", listOf(income, living), 0, 16.dp)
+                TrackingMonthSummaryCard(state, "summary", listOf(income, living), BillsStillDue(0, 0), 16.dp)
             }
         }
 

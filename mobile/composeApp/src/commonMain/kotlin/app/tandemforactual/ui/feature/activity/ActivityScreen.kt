@@ -207,16 +207,15 @@ private fun ReconciledDeleteDialog(
     selection: ActivitySelectionState,
 ) {
     val scope = rememberCoroutineScope()
-    val transactionId = selection.reconciledDeleteId ?: return
+    if (selection.reconciledDeleteId == null) return
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.activity_delete_reconciled_title),
         message = stringResource(Res.string.activity_delete_reconciled_message),
         confirmLabel = stringResource(Res.string.activity_delete_reconciled_confirm),
         dismissLabel = stringResource(Res.string.activity_delete_reconciled_dismiss),
-        onDismissRequest = { selection.reconciledDeleteId = null },
+        onDismissRequest = selection::keepReconciled,
     ) {
-        selection.reconciledDeleteId = null
-        scope.launch { mobileSession.transactions.deleteTransactionsWithUndo(budgetId, setOf(transactionId)) }
+        scope.launch { selection.confirmReconciled { mobileSession.transactions.deleteTransactionsWithUndo(budgetId, setOf(it)) } }
     }
 }
 
@@ -363,6 +362,7 @@ private fun LazyListScope.activityTransactionItems(
                 } else {
                     null
                 },
+            swipeDeleteHeld = transactionId != null && selection.holdsSwipe(transactionId),
         ) {
             if (selection.selectionMode && transactionId != null) {
                 selection.toggle(transactionId)

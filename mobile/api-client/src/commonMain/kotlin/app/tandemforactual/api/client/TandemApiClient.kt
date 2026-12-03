@@ -72,7 +72,8 @@ class TandemApiClient(
             field = value
             serverHttp = http.withHeaders(value)
         }
-    private var serverHttp: HttpClient = http
+    internal var serverHttp: HttpClient = http
+        private set
     private val budgetMutex = processBudgetMutex
     private var server: ActualServerClient? = null
     private var serverUrl: String? = null
