@@ -10,6 +10,7 @@ import app.tandemforactual.data.store.remapPendingCategoryReferences
 import app.tandemforactual.data.store.remapPendingPayeeReferences
 import app.tandemforactual.data.store.returnBudgetMutationToQueue
 import app.tandemforactual.data.store.saveLocalPayee
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetMutationFailureDisposition
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
@@ -33,6 +34,16 @@ import app.tandemforactual.ui.core.session.shouldCompleteBudgetMutationAfterOutc
 import app.tandemforactual.ui.core.session.waitForConnection
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_queue_added_waiting_refresh
+import app.tandemforactual.ui.generated.resources.session_queue_created_waiting_refresh
+import app.tandemforactual.ui.generated.resources.session_queue_renamed_waiting_refresh
+import app.tandemforactual.ui.generated.resources.session_queue_saved_refreshing_category
+import app.tandemforactual.ui.generated.resources.session_queue_saved_refreshing_group
+import app.tandemforactual.ui.generated.resources.session_queue_saved_waiting_refresh
+import app.tandemforactual.ui.generated.resources.session_queue_sign_in_to_send
+import app.tandemforactual.ui.generated.resources.session_queue_waiting_connection_refresh
+import app.tandemforactual.ui.generated.resources.session_queue_waiting_recovery
 
 /** Outcome of a sent edit, as reported by Actual. */
 internal data class BudgetSendOutcome(
@@ -181,7 +192,7 @@ private fun BudgetEditQueue.createdRecordQueue(
                 request,
                 createdCategoryGroupIdAfterAction,
                 BudgetReorderKind.REFRESH_CATEGORY_GROUP_CREATE,
-                "Created in Actual. Waiting for the budget to refresh.",
+                uiText(Res.string.session_queue_created_waiting_refresh),
             )
     } else if (request.kind == BudgetReorderKind.RENAME_CATEGORY_GROUP && refreshFailed) {
         next =
@@ -189,10 +200,10 @@ private fun BudgetEditQueue.createdRecordQueue(
                 request,
                 request.itemId,
                 BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME,
-                "Renamed in Actual. Waiting for the budget to refresh.",
+                uiText(Res.string.session_queue_renamed_waiting_refresh),
             )
     } else if (request.kind == BudgetReorderKind.RENAME_CATEGORY && refreshFailed) {
-        next = queue.awaitRefresh(request, "Renamed in Actual. Waiting for the budget to refresh.")
+        next = queue.awaitRefresh(request, uiText(Res.string.session_queue_renamed_waiting_refresh))
     } else if (request.kind == BudgetReorderKind.CREATE_CATEGORY_GROUP && moved && createdCategoryGroupIdAfterAction != null) {
         next = queue.completeCategoryGroupCreate(request, createdCategoryGroupIdAfterAction)
     } else if (request.kind == BudgetReorderKind.CREATE_CATEGORY && refreshFailed && createdCategoryIdAfterAction != null) {
@@ -200,7 +211,7 @@ private fun BudgetEditQueue.createdRecordQueue(
             queue.awaitCategoryCreateRefresh(
                 request,
                 createdCategoryIdAfterAction,
-                "Created in Actual. Waiting for the budget to refresh.",
+                uiText(Res.string.session_queue_created_waiting_refresh),
             )
     } else if (request.kind == BudgetReorderKind.CREATE_CATEGORY && moved && createdCategoryIdAfterAction != null) {
         next = queue.completeCategoryCreate(request, createdCategoryIdAfterAction)
@@ -209,10 +220,10 @@ private fun BudgetEditQueue.createdRecordQueue(
             queue.complete(
                 request,
                 refreshFailed,
-                "Added in Actual. Waiting for the budget to refresh.",
+                uiText(Res.string.session_queue_added_waiting_refresh),
             )
     } else if (request.kind == BudgetReorderKind.CREATE_ACCOUNT && createdAccountIdAfterAction != null && refreshFailed) {
-        next = queue.awaitRefresh(request, "Created in Actual. Waiting for the budget to refresh.")
+        next = queue.awaitRefresh(request, uiText(Res.string.session_queue_created_waiting_refresh))
     } else if (request.kind == BudgetReorderKind.CREATE_ACCOUNT && createdAccountIdAfterAction != null) {
         next = queue.complete(request, refreshFailed = false, message = null)
     } else if (request.refreshOnly && request.kind == BudgetReorderKind.CREATE_CATEGORY_GROUP && moved) {
@@ -221,7 +232,7 @@ private fun BudgetEditQueue.createdRecordQueue(
             if (actualGroupId != null) {
                 queue.completeCategoryGroupCreate(request, actualGroupId)
             } else {
-                queue.awaitRefresh(request, "Saved in Actual. Refreshing the new category group.")
+                queue.awaitRefresh(request, uiText(Res.string.session_queue_saved_refreshing_group))
             }
     } else if (request.refreshOnly && request.kind == BudgetReorderKind.CREATE_CATEGORY && moved) {
         val actualCategoryId =
@@ -237,7 +248,7 @@ private fun BudgetEditQueue.createdRecordQueue(
             if (actualCategoryId != null) {
                 queue.completeCategoryCreate(request, actualCategoryId)
             } else {
-                queue.awaitRefresh(request, "Saved in Actual. Refreshing the new category.")
+                queue.awaitRefresh(request, uiText(Res.string.session_queue_saved_refreshing_category))
             }
     }
     return next
@@ -254,13 +265,13 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
         // The mutation has already been accepted. Keep the optimistic
         // state and show its retryable refresh status in the queue;
         // the sync transport error belongs on the cloud indicator.
-        updateBudgetReorderQueue { it.awaitRefresh(request, "Saved in Actual. Waiting for the budget to refresh.") }
+        updateBudgetReorderQueue { it.awaitRefresh(request, uiText(Res.string.session_queue_saved_waiting_refresh)) }
     } else if (operationResultUnavailable) {
         updateBudgetReorderQueue { queue ->
             if (resultRefreshSucceeded) {
                 completeAppliedBudgetMutationAfterRefresh(queue, request)
             } else {
-                queue.awaitRefresh(request, "Saved in Actual. Waiting for the budget to refresh.")
+                queue.awaitRefresh(request, uiText(Res.string.session_queue_saved_waiting_refresh))
             }
         }
     } else if (operationOutcomeUncertain) {
@@ -289,15 +300,15 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
         ) &&
         !moved
     ) {
-        updateBudgetReorderQueue { it.waitForConnection(request, "Waiting for a connection to refresh this category group.") }
+        updateBudgetReorderQueue { it.waitForConnection(request, uiText(Res.string.session_queue_waiting_connection_refresh)) }
     } else if (moved) {
         updateBudgetReorderQueue { it.complete(request, refreshFailed, null) }
     } else if (isSignInFailureStatus(actionOutcome.httpStatus)) {
-        updateBudgetReorderQueue { it.waitForConnection(request, "Saved on this device. Sign in again to send it.") }
+        updateBudgetReorderQueue { it.waitForConnection(request, uiText(Res.string.session_queue_sign_in_to_send)) }
     } else if (actionOutcome.shouldRetry || !host.isServerReachable || !host.apiClient.isAuthenticated) {
-        updateBudgetReorderQueue { it.waitForConnection(request, "Saved on this device. Waiting for Tandem to recover.") }
+        updateBudgetReorderQueue { it.waitForConnection(request, uiText(Res.string.session_queue_waiting_recovery)) }
     } else {
-        val failure = budgetMutationFailureMessage(request.kind, null)
+        val failure = budgetMutationFailureMessage(request.kind)
         updateBudgetReorderQueue { it.failHead(request, failure) }
         clearBudgetReorderMessageAfterDelay(request.budgetId, request.scopeId, failure)
     }

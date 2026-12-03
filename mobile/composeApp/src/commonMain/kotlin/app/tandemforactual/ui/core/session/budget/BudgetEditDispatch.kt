@@ -8,6 +8,7 @@ import app.tandemforactual.api.client.setBudgetAccountNote
 import app.tandemforactual.api.client.setBudgetCategoryGroupNote
 import app.tandemforactual.api.client.setBudgetMonthNote
 import app.tandemforactual.api.client.setBudgetType
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
@@ -21,6 +22,24 @@ import app.tandemforactual.ui.core.session.requiredBoolean
 import app.tandemforactual.ui.core.session.requiredLong
 import app.tandemforactual.ui.core.session.requiredStatementItems
 import app.tandemforactual.ui.core.session.requiredString
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_money_move_failed
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_apply_budget_template
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_apply_goal_templates
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_close_account
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_copy_budget_month
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_hold_budget_next_month
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_import_statement
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_move_account
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_note
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_rename_account
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_reopen_account
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_reset_budget_hold
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_budget_type
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_category_amount
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_category_carryover
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_order
+import app.tandemforactual.ui.generated.resources.session_payee_update_failed
 import kotlinx.serialization.json.JsonObject
 
 /** What sending one queued edit produced: whether Actual applied it, and the ids Actual gave anything it created. */
@@ -191,7 +210,7 @@ private suspend fun BudgetEditQueue.sendAssignmentEdit(request: QueuedBudgetReor
             host.feedback.performBudgetAction(
                 request.budgetId,
                 request.encryptionPassword,
-                "Couldn’t update the assigned amount.",
+                uiText(Res.string.session_mutation_failed_set_category_amount),
                 null,
             ) {
                 host.apiClient.setBudgetCategoryAmount(
@@ -210,7 +229,7 @@ private suspend fun BudgetEditQueue.sendAssignmentEdit(request: QueuedBudgetReor
             host.feedback.performBudgetAction(
                 request.budgetId,
                 request.encryptionPassword,
-                "Couldn’t update overspending rollover.",
+                uiText(Res.string.session_mutation_failed_set_category_carryover),
                 null,
             ) {
                 host.apiClient.setBudgetCategoryCarryover(
@@ -229,7 +248,7 @@ private suspend fun BudgetEditQueue.sendAssignmentEdit(request: QueuedBudgetReor
             host.feedback.performBudgetAction(
                 request.budgetId,
                 request.encryptionPassword,
-                "Couldn’t copy last month’s assignments.",
+                uiText(Res.string.session_mutation_failed_copy_budget_month),
                 null,
             ) {
                 host.apiClient.copyBudgetMonth(
@@ -247,7 +266,7 @@ private suspend fun BudgetEditQueue.sendAssignmentEdit(request: QueuedBudgetReor
             host.feedback.performBudgetAction(
                 request.budgetId,
                 request.encryptionPassword,
-                "Couldn’t apply this template.",
+                uiText(Res.string.session_mutation_failed_apply_budget_template),
                 null,
             ) {
                 host.apiClient.applyBudgetTemplate(
@@ -271,7 +290,7 @@ private suspend fun BudgetEditQueue.sendGoalTemplates(request: QueuedBudgetReord
     return host.feedback.performBudgetAction(
         request.budgetId,
         request.encryptionPassword,
-        "Couldn’t apply the budget’s templates.",
+        uiText(Res.string.session_mutation_failed_apply_goal_templates),
         null,
     ) {
         host.apiClient.applyBudgetGoalTemplates(
@@ -293,7 +312,7 @@ private suspend fun BudgetEditQueue.sendMoneyMove(request: QueuedBudgetReorder):
             host.feedback.performBudgetAction(
                 request.budgetId,
                 request.encryptionPassword,
-                "Couldn’t hold this money for next month.",
+                uiText(Res.string.session_mutation_failed_hold_budget_next_month),
                 null,
             ) {
                 host.apiClient.holdBudgetForNextMonth(
@@ -311,7 +330,7 @@ private suspend fun BudgetEditQueue.sendMoneyMove(request: QueuedBudgetReorder):
             host.feedback.performBudgetAction(
                 request.budgetId,
                 request.encryptionPassword,
-                "Couldn’t reset the next-month hold.",
+                uiText(Res.string.session_mutation_failed_reset_budget_hold),
                 null,
             ) {
                 host.apiClient.resetBudgetHold(
@@ -328,7 +347,7 @@ private suspend fun BudgetEditQueue.sendMoneyMove(request: QueuedBudgetReorder):
             host.feedback.performBudgetAction(
                 request.budgetId,
                 request.encryptionPassword,
-                "Couldn’t move money.",
+                uiText(Res.string.session_money_move_failed),
                 null,
             ) {
                 host.apiClient.moveMoneyBetweenCategories(
@@ -356,7 +375,7 @@ private suspend fun BudgetEditQueue.sendAccountEdit(request: QueuedBudgetReorder
             host.feedback.performBudgetAction(
                 request.budgetId,
                 request.encryptionPassword,
-                "Couldn’t close this account.",
+                uiText(Res.string.session_mutation_failed_close_account),
                 null,
             ) {
                 host.apiClient.closeBudgetAccount(
@@ -375,7 +394,7 @@ private suspend fun BudgetEditQueue.sendAccountEdit(request: QueuedBudgetReorder
             host.feedback.performBudgetAction(
                 request.budgetId,
                 request.encryptionPassword,
-                "Couldn’t rename this account.",
+                uiText(Res.string.session_mutation_failed_rename_account),
                 null,
             ) {
                 host.apiClient.renameBudgetAccount(
@@ -392,7 +411,7 @@ private suspend fun BudgetEditQueue.sendAccountEdit(request: QueuedBudgetReorder
             host.feedback.performBudgetAction(
                 request.budgetId,
                 request.encryptionPassword,
-                "Couldn’t reopen this account.",
+                uiText(Res.string.session_mutation_failed_reopen_account),
                 null,
             ) {
                 host.apiClient.reopenBudgetAccount(
@@ -419,7 +438,7 @@ private suspend fun BudgetEditQueue.sendAccountOrderEdit(request: QueuedBudgetRe
             host.feedback.performBudgetAction(
                 request.budgetId,
                 request.encryptionPassword,
-                "Couldn’t save the new order.",
+                uiText(Res.string.session_mutation_failed_set_order),
                 null,
             ) {
                 host.apiClient.setBudgetOrder(
@@ -436,7 +455,7 @@ private suspend fun BudgetEditQueue.sendAccountOrderEdit(request: QueuedBudgetRe
             host.feedback.performBudgetAction(
                 request.budgetId,
                 request.encryptionPassword,
-                "Couldn’t reorder this account.",
+                uiText(Res.string.session_mutation_failed_move_account),
                 null,
             ) {
                 host.apiClient.moveBudgetAccount(
@@ -462,7 +481,7 @@ private suspend fun BudgetEditQueue.sendNote(request: QueuedBudgetReorder): Bool
     val password = request.encryptionPassword
     val key = request.operationId
     val api = host.apiClient
-    return host.feedback.performBudgetAction(budgetId, password, "Couldn’t save this note.", null) {
+    return host.feedback.performBudgetAction(budgetId, password, uiText(Res.string.session_mutation_failed_note), null) {
         when (request.kind) {
             BudgetReorderKind.SET_CATEGORY_GROUP_NOTE -> api.setBudgetCategoryGroupNote(budgetId, id, note, password, key)
             BudgetReorderKind.SET_ACCOUNT_NOTE -> api.setBudgetAccountNote(budgetId, id, note, password, key)
@@ -478,7 +497,7 @@ private suspend fun BudgetEditQueue.sendBudgetType(request: QueuedBudgetReorder)
     return host.feedback.performBudgetAction(
         request.budgetId,
         request.encryptionPassword,
-        "Couldn’t switch the budget type.",
+        uiText(Res.string.session_mutation_failed_set_budget_type),
         null,
     ) {
         host.apiClient.setBudgetType(
@@ -502,7 +521,7 @@ private suspend fun BudgetEditQueue.sendPayeeEdit(request: QueuedBudgetReorder):
             host.feedback.performBudgetAction(
                 request.budgetId,
                 request.encryptionPassword,
-                "Couldn’t update this payee.",
+                uiText(Res.string.session_payee_update_failed),
                 null,
             ) {
                 host.apiClient.manageBudgetPayee(
@@ -524,7 +543,7 @@ private suspend fun BudgetEditQueue.sendPayeeEdit(request: QueuedBudgetReorder):
             host.feedback.performBudgetAction(
                 request.budgetId,
                 request.encryptionPassword,
-                "Couldn’t import this statement.",
+                uiText(Res.string.session_mutation_failed_import_statement),
                 null,
             ) {
                 host.apiClient.importBudgetAccountTransactions(

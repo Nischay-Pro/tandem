@@ -7,6 +7,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.UriHandler
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.ui.app.AuthReturnEvents
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.actualOpenIdReturn
 import app.tandemforactual.ui.core.session.cancelActualOpenIdSignIn
@@ -23,6 +24,8 @@ import app.tandemforactual.ui.core.state.BudgetSelectionSnapshot
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
 import app.tandemforactual.ui.feature.onboarding.rememberRecentServerAddress
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_sign_in_page_open_failed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -58,7 +61,7 @@ internal class SignInActions(
                             ?: uriHandler.openUri(redirectUrl)
                     } catch (_: Exception) {
                         mobileSession.cancelActualOpenIdSignIn()
-                        mobileSession.reportSignInError("Couldn’t open the sign-in page. Try again.")
+                        mobileSession.reportSignInError(uiText(Res.string.session_sign_in_page_open_failed))
                     }
                 }
             }

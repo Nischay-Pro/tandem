@@ -2,13 +2,16 @@ package app.tandemforactual.ui.core.session
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_budget_queue_restore_failed
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
 /** How long reorders wait on the device before they are sent together, unless Sync now is tapped. */
 internal const val BUDGET_ORDER_FLUSH_INTERVAL_MS = 60_000L
 
-internal const val BUDGET_QUEUE_RESTORE_ERROR = "Couldn’t load saved category changes. Try again before editing categories."
+internal val BUDGET_QUEUE_RESTORE_ERROR = uiText(Res.string.session_budget_queue_restore_failed)
 
 internal const val BUDGET_CACHE_OWNER_KEY = "internal:budget-cache-owner-v1"
 

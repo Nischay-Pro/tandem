@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.state.AppState
@@ -229,7 +230,7 @@ internal fun LoanPaymentSheet(
             if (started != null) {
                 InlineMessage(stringResource(Res.string.loan_payment_partly_recorded, loan.name), InlineMessageKind.WARNING)
             }
-            mobileSession.transactionWriteMessage?.let { BodyText(it) }
+            mobileSession.transactionWriteMessage?.let { BodyText(it.resolve()) }
         }
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -108,7 +109,7 @@ internal fun SwitchBudgetScreen(
         }
         mobileSession.budgetError?.let {
             InlineMessage(
-                it,
+                it.resolve(),
                 InlineMessageKind.ERROR,
                 actionLabel =
                     stringResource(Res.string.setup_try_again).takeIf {
@@ -133,13 +134,13 @@ private fun NoBudgets(
         return
     }
     if (!mobileSession.isAuthenticated) {
-        mobileSession.budgetError?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+        mobileSession.budgetError?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
         ConnectToActualCard(navigation)
         return
     }
     EmptyStateCard(
         stringResource(Res.string.setup_no_budgets_available),
-        mobileSession.budgetError ?: stringResource(Res.string.setup_sign_in_to_this_server),
+        mobileSession.budgetError?.resolve() ?: stringResource(Res.string.setup_sign_in_to_this_server),
         actionLabel = stringResource(Res.string.setup_try_again),
         onAction = onRefreshBudgets,
     )

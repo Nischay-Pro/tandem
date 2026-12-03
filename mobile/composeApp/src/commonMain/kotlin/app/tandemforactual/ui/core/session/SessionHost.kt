@@ -8,6 +8,7 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetSyncCoordinator
 import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.conflicts.ConflictController
 import app.tandemforactual.ui.core.session.feedback.BudgetActionRunner
@@ -28,9 +29,9 @@ internal interface SessionHost {
     val isPerformingBudgetAction: Boolean
     val isServerReachable: Boolean
     val pendingWrites: List<OutboxOperationEntity>
-    val budgetActionMessage: String?
-    val transactionWriteMessage: String?
-    val syncError: String?
+    val budgetActionMessage: UiText?
+    val transactionWriteMessage: UiText?
+    val syncError: UiText?
     val nowEpochMillis: () -> Long
 
     /** Budget passwords entered this session, kept in memory only, so queued work can be sent later. */
@@ -65,9 +66,9 @@ internal interface SessionHost {
 
     suspend fun loadLocalRecords(budgetId: String)
 
-    fun reportBudgetActionMessage(message: String?)
+    fun reportBudgetActionMessage(message: UiText?)
 
-    fun reportTransactionWriteMessage(message: String?)
+    fun reportTransactionWriteMessage(message: UiText?)
 
     fun markServerReachable(reachable: Boolean)
 

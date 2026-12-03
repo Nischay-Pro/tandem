@@ -14,11 +14,17 @@ import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.bindEncryptedBudgetDatabase
 import app.tandemforactual.ui.core.session.restoreStoredSession
 import app.tandemforactual.ui.core.session.signOutAndClearLocalData
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_credential_restore_failed
+import app.tandemforactual.ui.generated.resources.session_sign_out_blocked_pending
+import app.tandemforactual.ui.generated.resources.session_sign_out_purge_credential_lost
+import app.tandemforactual.ui.generated.resources.session_sign_out_purge_revoked
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
@@ -95,15 +101,15 @@ class SignOutCacheClearFailureTest {
             assertNotNull(session.authenticatedDevice)
             assertEquals(
                 if (credentialRestoreFails) {
-                    "Couldn’t clear this device’s cached budgets or restore its saved sign-in. Your cached budgets are still here; sign in again to continue."
+                    uiText(Res.string.session_sign_out_purge_credential_lost)
                 } else {
-                    "Couldn’t clear this device’s cached budgets. They’re still here; the server sign-in was revoked, so sign in again to sync."
+                    uiText(Res.string.session_sign_out_purge_revoked)
                 },
                 session.signOutError,
             )
             assertEquals(!credentialRestoreFails, session.isCredentialStored)
             assertEquals(
-                if (credentialRestoreFails) "Couldn’t restore this device’s saved sign-in." else null,
+                if (credentialRestoreFails) uiText(Res.string.session_credential_restore_failed) else null,
                 session.credentialStorageError,
             )
             assertFalse(session.isSigningOut)
@@ -180,7 +186,7 @@ class SignOutCacheClearFailureTest {
                         repository.findRecord(BUDGET_ID, "transaction", TRANSACTION_ID)?.localJson,
                     )
                     assertTrue(session.isAuthenticated)
-                    assertTrue(session.signOutError.orEmpty().contains("pending changes"))
+                    assertEquals(uiText(Res.string.session_sign_out_blocked_pending), session.signOutError)
                 } finally {
                     database.close()
                 }
@@ -222,7 +228,7 @@ class SignOutCacheClearFailureTest {
                 session.bindEncryptedBudgetDatabase("encrypted-budget", vault)
 
                 assertFalse(session.signOutAndClearLocalData(), "an unsent edit in the main store must block sign-out")
-                assertTrue(session.signOutError.orEmpty().contains("pending changes"))
+                assertEquals(uiText(Res.string.session_sign_out_blocked_pending), session.signOutError)
 
                 main.outboxDao().put(mainRepository.readPendingWrites(BUDGET_ID).single().copy(status = "committed"))
                 assertTrue(session.signOutAndClearLocalData())

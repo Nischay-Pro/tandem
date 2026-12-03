@@ -10,6 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.StatementLedgerTransaction
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.importing.StatementCsvColumnMapping
 import app.tandemforactual.ui.core.importing.StatementCsvLayout
 import app.tandemforactual.ui.core.importing.StatementCsvMappingPreference
@@ -235,7 +236,7 @@ internal fun StatementImportFlow(
                 showCsvMapping = statementImport.showCsvMapping,
             ),
         currencyDisplaySettings = mobileSession.budgetDisplaySettings,
-        actionMessage = mobileSession.budgetActionMessage,
+        actionMessage = mobileSession.budgetActionMessage?.resolve(),
         actionMessageKind = mobileSession.feedback.budgetActionMessageKind,
         busy = mobileSession.isPerformingBudgetAction,
         callbacks =

@@ -144,7 +144,7 @@ internal fun SyncNeedsReviewSection(
                 summary =
                     mutation?.let { budgetMutationPendingSummary(it, state, mobileSession) }
                         ?: budgetMutationTitle(operation.action, itemName),
-                status = budgetMutationStatusLabel(operation.status),
+                status = stringResource(budgetMutationStatusLabel(operation.status)),
                 attention = true,
                 showDivider =
                     transactionsNeedingReview.isNotEmpty() ||

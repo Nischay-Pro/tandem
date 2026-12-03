@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
@@ -210,9 +211,9 @@ private fun ScheduleActionMenu(
     budgetActionFeedbackMessage(mobileSession)
     pendingScheduleActions.forEach { pending ->
         InlineMessage(
-            text = mobileSession.schedules.scheduleActionStatusMessage(pending),
+            text = mobileSession.schedules.scheduleActionStatusMessage(pending).resolve(),
             kind = InlineMessageKind.WARNING,
-            actionLabel = mobileSession.schedules.scheduleActionStatusActionLabel(pending),
+            actionLabel = mobileSession.schedules.scheduleActionStatusActionLabel(pending)?.resolve(),
             onAction =
                 if (mobileSession.schedules.scheduleActionStatusActionLabel(pending) != null) {
                     { mobileSession.schedules.performScheduleActionStatusAction(pending) }

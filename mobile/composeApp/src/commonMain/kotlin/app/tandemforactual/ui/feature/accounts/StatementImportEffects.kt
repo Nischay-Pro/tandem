@@ -4,6 +4,8 @@ package app.tandemforactual.ui.feature.accounts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.importing.statementLedgerRange
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.statementLedger
@@ -79,7 +81,7 @@ private suspend fun loadStatementLedger(
     } catch (error: CancellationException) {
         throw error
     } catch (error: TandemApiException) {
-        statementImport.ledgerError = error.userFacingMessage(STATEMENT_IMPORT_CONNECTION_REQUIRED)
+        statementImport.ledgerError = error.userFacingMessage(STATEMENT_IMPORT_CONNECTION_REQUIRED.asUiText()).load()
     } catch (_: Exception) {
         statementImport.ledgerError = STATEMENT_IMPORT_CONNECTION_REQUIRED
     } finally {

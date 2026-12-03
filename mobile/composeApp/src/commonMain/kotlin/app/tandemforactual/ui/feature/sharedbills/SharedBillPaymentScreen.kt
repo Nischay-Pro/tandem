@@ -22,6 +22,7 @@ import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.planning.TaggedPayment
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -71,7 +72,7 @@ internal fun SharedBillPaymentScreen(
         return
     }
     var source by rememberSaveable { mutableStateOf(PaymentSource.ACCOUNTS) }
-    val error = mobileSession.transactionWriteMessage
+    val error = mobileSession.transactionWriteMessage?.resolve()
     PageColumn(verticalSpacing = TandemSpacing.large) {
         Text(
             "Use this when ${member.name}’s payment wasn’t tagged by a rule, or they paid in cash.",

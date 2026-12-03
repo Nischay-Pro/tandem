@@ -8,9 +8,24 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.clearAllLocalData
 import app.tandemforactual.data.store.hasAnyLocalBudgetData
 import app.tandemforactual.data.store.hasUnresolvedWrites
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.serverAddressHost
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_credential_access_failed
+import app.tandemforactual.ui.generated.resources.session_credential_invalid
+import app.tandemforactual.ui.generated.resources.session_credential_remove_failed
+import app.tandemforactual.ui.generated.resources.session_credential_session_only
+import app.tandemforactual.ui.generated.resources.session_sign_in_expired
+import app.tandemforactual.ui.generated.resources.session_sign_in_failed
+import app.tandemforactual.ui.generated.resources.session_sign_in_finish_failed
+import app.tandemforactual.ui.generated.resources.session_sign_in_options_failed
+import app.tandemforactual.ui.generated.resources.session_sign_in_pending_check_failed
+import app.tandemforactual.ui.generated.resources.session_sign_in_pending_other_account
+import app.tandemforactual.ui.generated.resources.session_sign_in_start_failed
+import app.tandemforactual.ui.generated.resources.session_sign_in_verify_failed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -30,7 +45,7 @@ internal suspend fun TandemMobileSession.restoreStoredSession(): String? {
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                credentialStorageError = "Couldn’t access this device’s saved sign-in. Try again or sign in again."
+                credentialStorageError = uiText(Res.string.session_credential_access_failed)
                 return null
             } ?: return null
 
@@ -43,7 +58,7 @@ internal suspend fun TandemMobileSession.restoreStoredSession(): String? {
                 apiClient.forgetSession()
                 authenticatedDevice = null
                 budgets = emptyList()
-                credentialStorageError = "This device’s saved access no longer works. Sign in again."
+                credentialStorageError = uiText(Res.string.session_credential_invalid)
                 clearStoredCredential()
                 return null
             }
@@ -80,7 +95,7 @@ internal suspend fun TandemMobileSession.loadActualLoginMethods(
         isServerReachable = error.indicatesTandemReachable()
         signInError =
             error.userFacingMessage(
-                "Couldn’t check sign-in options. Check the address and try again.",
+                uiText(Res.string.session_sign_in_options_failed),
                 ApiFailureContext.SIGN_IN,
             )
     } catch (_: Exception) {
@@ -90,7 +105,7 @@ internal suspend fun TandemMobileSession.loadActualLoginMethods(
                 "network-error",
                 null,
                 ApiFailureContext.SIGN_IN,
-                "Couldn’t check sign-in options. Check the address and try again.",
+                uiText(Res.string.session_sign_in_options_failed),
             )
     } finally {
         isLoadingLoginMethods = false
@@ -140,7 +155,7 @@ internal suspend fun TandemMobileSession.signInWithPassword(
         isServerReachable = error.indicatesTandemReachable()
         signInError =
             error.userFacingMessage(
-                "Couldn’t sign in. Check the address and try again.",
+                uiText(Res.string.session_sign_in_failed),
                 ApiFailureContext.SIGN_IN,
             )
         restorePreviousSessionAfterSignIn(previousSession)
@@ -152,7 +167,7 @@ internal suspend fun TandemMobileSession.signInWithPassword(
                 "network-error",
                 null,
                 ApiFailureContext.SIGN_IN,
-                "Couldn’t sign in. Check the address and try again.",
+                uiText(Res.string.session_sign_in_failed),
             )
         restorePreviousSessionAfterSignIn(previousSession)
         false
@@ -187,7 +202,7 @@ internal suspend fun TandemMobileSession.startActualOpenIdSignIn(
         throw error
     } catch (error: TandemApiException) {
         isServerReachable = error.indicatesTandemReachable()
-        signInError = error.userFacingMessage("Tandem couldn’t start sign-in. Check the server address.", ApiFailureContext.SIGN_IN)
+        signInError = error.userFacingMessage(uiText(Res.string.session_sign_in_start_failed), ApiFailureContext.SIGN_IN)
     } catch (_: Exception) {
         isServerReachable = false
         signInError =
@@ -195,7 +210,7 @@ internal suspend fun TandemMobileSession.startActualOpenIdSignIn(
                 "network-error",
                 null,
                 ApiFailureContext.SIGN_IN,
-                "Tandem couldn’t start sign-in. Check the server address.",
+                uiText(Res.string.session_sign_in_start_failed),
             )
     } finally {
         isSigningIn = false
@@ -204,7 +219,7 @@ internal suspend fun TandemMobileSession.startActualOpenIdSignIn(
     return null
 }
 
-internal fun TandemMobileSession.reportSignInError(message: String) {
+internal fun TandemMobileSession.reportSignInError(message: UiText) {
     signInError = message
 }
 
@@ -233,7 +248,7 @@ internal suspend fun TandemMobileSession.completeActualOpenIdSignIn(
     val previousSession = apiClient.exportStoredSession()
     val codeVerifier = openIdLoginProofState.takeVerifierForCallback(serverUrl, callbackState)
     if (codeVerifier == null) {
-        signInError = "This sign-in is no longer active. Start sign-in again."
+        signInError = uiText(Res.string.session_sign_in_expired)
         isSigningIn = false
         return false
     }
@@ -254,7 +269,7 @@ internal suspend fun TandemMobileSession.completeActualOpenIdSignIn(
         isServerReachable = error.indicatesTandemReachable()
         signInError =
             error.userFacingMessage(
-                "Tandem couldn’t finish sign-in. Check the server address.",
+                uiText(Res.string.session_sign_in_finish_failed),
                 ApiFailureContext.SIGN_IN,
             )
         restorePreviousSessionAfterSignIn(previousSession)
@@ -266,7 +281,7 @@ internal suspend fun TandemMobileSession.completeActualOpenIdSignIn(
                 "network-error",
                 null,
                 ApiFailureContext.SIGN_IN,
-                "Tandem couldn’t finish sign-in. Check the server address.",
+                uiText(Res.string.session_sign_in_finish_failed),
             )
         restorePreviousSessionAfterSignIn(previousSession)
         false
@@ -292,12 +307,12 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
     val serverUrl = apiClient.currentServerUrl
     if (serverUrl.isNullOrBlank() || !apiClient.isAuthenticated) {
         restorePreviousSessionAfterSignIn(previousSession)
-        signInError = "Couldn’t verify this sign-in. Try again."
+        signInError = uiText(Res.string.session_sign_in_verify_failed)
         return false
     }
     if (!budgetQueue.restoreBudgetReorderQueue()) {
         restorePreviousSessionAfterSignIn(previousSession)
-        signInError = "Couldn’t check pending changes. Try again before switching accounts."
+        signInError = uiText(Res.string.session_sign_in_pending_check_failed)
         return false
     }
 
@@ -318,7 +333,7 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
     if ((changingOwner || ownerUnknownWithLocalData) && (hasPendingBudgetChanges || hasUnresolvedWrites)) {
         restorePreviousSessionAfterSignIn(previousSession)
         signInError =
-            "Pending changes belong to another server or account. Sign in there and sync or resolve them before switching."
+            uiText(Res.string.session_sign_in_pending_other_account)
         return false
     }
 
@@ -376,7 +391,7 @@ internal suspend fun TandemMobileSession.persistCurrentSession() {
         throw error
     } catch (_: Exception) {
         isCredentialStored = false
-        credentialStorageError = "This sign-in will end when the app closes because saved access is unavailable."
+        credentialStorageError = uiText(Res.string.session_credential_session_only)
     }
 }
 
@@ -388,6 +403,6 @@ internal suspend fun TandemMobileSession.clearStoredCredential() {
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
-        credentialStorageError = "Couldn’t remove this device’s saved access."
+        credentialStorageError = uiText(Res.string.session_credential_remove_failed)
     }
 }

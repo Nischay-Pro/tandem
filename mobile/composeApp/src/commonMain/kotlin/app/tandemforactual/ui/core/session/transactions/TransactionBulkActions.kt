@@ -7,7 +7,31 @@ import app.tandemforactual.data.store.bulkDuplicatePatch
 import app.tandemforactual.data.store.bulkDuplicateSources
 import app.tandemforactual.data.store.planBulkEdit
 import app.tandemforactual.data.store.planBulkMerge
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_bulk_category_cleared
+import app.tandemforactual.ui.generated.resources.session_bulk_category_set
+import app.tandemforactual.ui.generated.resources.session_bulk_duplicated
+import app.tandemforactual.ui.generated.resources.session_bulk_marked_cleared
+import app.tandemforactual.ui.generated.resources.session_bulk_marked_uncleared
+import app.tandemforactual.ui.generated.resources.session_bulk_merge_amounts_differ
+import app.tandemforactual.ui.generated.resources.session_bulk_merge_not_two
+import app.tandemforactual.ui.generated.resources.session_bulk_merge_split
+import app.tandemforactual.ui.generated.resources.session_bulk_merge_sync_first
+import app.tandemforactual.ui.generated.resources.session_bulk_merged
+import app.tandemforactual.ui.generated.resources.session_bulk_message_unchanged
+import app.tandemforactual.ui.generated.resources.session_bulk_moved
+import app.tandemforactual.ui.generated.resources.session_bulk_payee_cleared
+import app.tandemforactual.ui.generated.resources.session_bulk_payee_set
+import app.tandemforactual.ui.generated.resources.session_bulk_schedule_linked
+import app.tandemforactual.ui.generated.resources.session_bulk_schedule_unlinked
+import app.tandemforactual.ui.generated.resources.session_bulk_tag_added
+import app.tandemforactual.ui.generated.resources.session_bulk_tag_removed
+import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -43,7 +67,7 @@ internal suspend fun TransactionController.duplicateTransactions(
             val patch = bulkDuplicatePatch(source.body)
             BulkWrite(selection.bulkRequest(budgetId, id, LocalWriteAction.CREATE, null, null, patch, duplicateOptimistic(id, patch), now))
         }
-    return enqueueBulk(budgetId, writes, bulkMessage("Duplicated", writes.size, 0))
+    return enqueueBulk(budgetId, writes, bulkMessage(uiText(Res.string.session_bulk_duplicated), writes.size, 0))
 }
 
 private fun duplicateOptimistic(
@@ -84,38 +108,62 @@ internal suspend fun TransactionController.mergeTransactions(
     val keep = if (plan.keepFields.isEmpty()) null else selection.updateWrite(budgetId, plan.keep.id, plan.keepFields, now)
     val drop = selection.deleteWrite(budgetId, plan.drop.id, now)
     if (waiting || drop == null || (keep == null && plan.keepFields.isNotEmpty())) {
-        host.reportTransactionWriteMessage("Sync these transactions before merging them.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_bulk_merge_sync_first))
         return false
     }
-    return enqueueBulk(budgetId, listOfNotNull(keep, drop), "Merged 2 transactions")
+    return enqueueBulk(budgetId, listOfNotNull(keep, drop), uiText(Res.string.session_bulk_merged))
 }
 
 /** Why two transactions can't merge, or null when they can. */
-internal fun bulkMergeIssueMessage(issue: BulkMergeIssue?): String? =
+internal fun bulkMergeIssueMessage(issue: BulkMergeIssue?): UiText? =
     when (issue) {
-        BulkMergeIssue.NOT_TWO -> "Select exactly 2 transactions to merge."
-        BulkMergeIssue.AMOUNTS_DIFFER -> "Only transactions with the same amount can be merged."
-        BulkMergeIssue.SPLIT -> "Split transactions can’t be merged."
+        BulkMergeIssue.NOT_TWO -> uiText(Res.string.session_bulk_merge_not_two)
+        BulkMergeIssue.AMOUNTS_DIFFER -> uiText(Res.string.session_bulk_merge_amounts_differ)
+        BulkMergeIssue.SPLIT -> uiText(Res.string.session_bulk_merge_split)
         null -> null
     }
 
-internal fun bulkEditVerb(edit: BulkTransactionEdit): String =
+internal fun bulkEditVerb(edit: BulkTransactionEdit): UiText =
     when (edit) {
-        is BulkTransactionEdit.SetCategory -> if (edit.categoryId == null) "Category cleared" else "Category set"
-        is BulkTransactionEdit.AddTag -> "Tag added"
-        is BulkTransactionEdit.RemoveTag -> "Tag removed"
-        is BulkTransactionEdit.SetCleared -> if (edit.cleared) "Marked cleared" else "Marked uncleared"
-        is BulkTransactionEdit.MoveToAccount -> "Moved"
-        is BulkTransactionEdit.SetPayee -> if (edit.payeeId == null) "Payee cleared" else "Payee set"
-        is BulkTransactionEdit.LinkSchedule -> if (edit.scheduleId == null) "Schedule unlinked" else "Linked to schedule"
+        is BulkTransactionEdit.SetCategory -> {
+            uiText(if (edit.categoryId == null) Res.string.session_bulk_category_cleared else Res.string.session_bulk_category_set)
+        }
+
+        is BulkTransactionEdit.AddTag -> {
+            uiText(Res.string.session_bulk_tag_added)
+        }
+
+        is BulkTransactionEdit.RemoveTag -> {
+            uiText(Res.string.session_bulk_tag_removed)
+        }
+
+        is BulkTransactionEdit.SetCleared -> {
+            uiText(if (edit.cleared) Res.string.session_bulk_marked_cleared else Res.string.session_bulk_marked_uncleared)
+        }
+
+        is BulkTransactionEdit.MoveToAccount -> {
+            uiText(Res.string.session_bulk_moved)
+        }
+
+        is BulkTransactionEdit.SetPayee -> {
+            uiText(if (edit.payeeId == null) Res.string.session_bulk_payee_cleared else Res.string.session_bulk_payee_set)
+        }
+
+        is BulkTransactionEdit.LinkSchedule -> {
+            uiText(if (edit.scheduleId == null) Res.string.session_bulk_schedule_unlinked else Res.string.session_bulk_schedule_linked)
+        }
     }
 
 /** "Category set · 3 transactions, 1 unchanged". */
 internal fun bulkMessage(
-    verb: String,
+    verb: UiText,
     changed: Int,
     unchanged: Int,
-): String {
-    val count = if (changed == 1) "1 transaction" else "${formatInteger(changed)} transactions"
-    return if (unchanged > 0) "$verb · $count, ${formatInteger(unchanged)} unchanged" else "$verb · $count"
+): UiText {
+    val count = pluralUiText(Res.plurals.session_bulk_transaction_count, changed, formatInteger(changed))
+    return if (unchanged > 0) {
+        uiText(Res.string.session_bulk_message_unchanged, verb, count, formatInteger(unchanged))
+    } else {
+        uiText(Res.string.session_dot_pair, verb, count)
+    }
 }

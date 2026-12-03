@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
@@ -119,7 +120,7 @@ internal fun budgetMutationReason(
 ): String =
     when {
         operation.status == "rejected" && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind) -> {
-            budgetMutationFailureMessage(operation.lastErrorCode, mutation?.kind, itemName)
+            budgetMutationFailureMessage(operation.lastErrorCode, mutation?.kind, itemName).resolve()
         }
 
         operation.status == "rejected" &&
@@ -129,7 +130,7 @@ internal fun budgetMutationReason(
         }
 
         operation.status == "rejected" -> {
-            budgetMutationFailureMessage(operation.lastErrorCode, mutation?.kind, itemName)
+            budgetMutationFailureMessage(operation.lastErrorCode, mutation?.kind, itemName).resolve()
         }
 
         operation.status == "uncertain" -> {

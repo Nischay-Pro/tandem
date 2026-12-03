@@ -29,6 +29,7 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.formatSignedCurrency
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.ConflictResolutionFeedback
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -142,10 +143,11 @@ internal fun conflictDoneCopy(
             0 -> null
             else -> pluralStringResource(Res.plurals.sync_conflict_remaining, openConflicts, formatInteger(openConflicts))
         }
+    val message = feedback?.message?.resolve()
     if (feedback?.saved == true) {
         return ConflictDoneCopy(
             stringResource(Res.string.sync_conflict_choice_saved),
-            listOfNotNull(feedback.message, remaining).joinToString(" "),
+            listOfNotNull(message, remaining).joinToString(" "),
             saved = true,
         )
     }
@@ -154,7 +156,7 @@ internal fun conflictDoneCopy(
             stringResource(
                 if (remaining == null) Res.string.sync_conflict_nothing_to_review else Res.string.sync_conflict_changes_to_review,
             ),
-        body = feedback?.message ?: remaining ?: stringResource(Res.string.sync_conflict_none_need_review),
+        body = message ?: remaining ?: stringResource(Res.string.sync_conflict_none_need_review),
         saved = false,
     )
 }

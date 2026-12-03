@@ -30,6 +30,7 @@ import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.planning.TaggedPayment
 import app.tandemforactual.ui.core.format.formatShortMonth
 import app.tandemforactual.ui.core.format.formatShortMonthName
+import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -107,7 +108,8 @@ internal fun SharedBillScreen(
                 val removed =
                     mobileSession.untagPayment(state, bill, payment, localPaymentId(payment, liveTransactions))
                 if (!removed) {
-                    message = (mobileSession.transactionWriteMessage ?: "Tandem couldn’t update this payment.") to InlineMessageKind.ERROR
+                    message =
+                        (mobileSession.transactionWriteMessage?.load() ?: "Tandem couldn’t update this payment.") to InlineMessageKind.ERROR
                 }
                 removing = null
             }

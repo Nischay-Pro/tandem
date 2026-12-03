@@ -6,6 +6,16 @@ import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.InvalidLocalWriteException
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_conflict_another_difference
+import app.tandemforactual.ui.generated.resources.session_conflict_changed_again
+import app.tandemforactual.ui.generated.resources.session_conflict_confirmed_deletion
+import app.tandemforactual.ui.generated.resources.session_conflict_confirmed_edit
+import app.tandemforactual.ui.generated.resources.session_conflict_deleted
+import app.tandemforactual.ui.generated.resources.session_conflict_kept_actual
+import app.tandemforactual.ui.generated.resources.session_conflict_no_latest
+import app.tandemforactual.ui.generated.resources.session_conflict_unconfirmed
 import kotlin.random.Random
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -39,7 +49,7 @@ class TransactionConflictResolutionTest {
             assertEquals("discarded", store.writes[CONFLICT_ID]?.status)
             assertTrue(store.requests.isEmpty())
             assertEquals(0, sync.syncCalls)
-            assertEquals("Tandem confirmed Actual’s latest version. Tandem kept that version and removed your edit.", message)
+            assertEquals(uiText(Res.string.session_conflict_kept_actual), message)
         }
 
     @Test
@@ -63,7 +73,7 @@ class TransactionConflictResolutionTest {
 
                 assertEquals("conflict", store.writes[CONFLICT_ID]?.status)
                 assertTrue(store.requests.isEmpty())
-                assertTrue(message.contains("Actual changed again"))
+                assertEquals(uiText(Res.string.session_conflict_changed_again), message)
             }
         }
 
@@ -90,7 +100,7 @@ class TransactionConflictResolutionTest {
 
             assertEquals("conflict", store.writes[CONFLICT_ID]?.status)
             assertTrue(store.requests.isEmpty())
-            assertTrue(message.contains("Actual changed again"))
+            assertEquals(uiText(Res.string.session_conflict_changed_again), message)
         }
 
     @Test
@@ -111,9 +121,7 @@ class TransactionConflictResolutionTest {
             assertEquals("conflict", store.writes[CONFLICT_ID]?.status)
             assertTrue(store.requests.isEmpty())
             assertEquals(0, sync.syncCalls)
-            assertTrue(message.contains("Tandem hasn’t confirmed your choice"))
-            assertTrue(message.contains("Your edit remains on this device"))
-            assertTrue(message.contains("Check the connection and try again"))
+            assertEquals(uiText(Res.string.session_conflict_unconfirmed), message)
         }
 
     @Test
@@ -141,7 +149,7 @@ class TransactionConflictResolutionTest {
             assertEquals(CONFLICT_ID, request.supersedesConflictOperationId)
             assertEquals("superseded", store.writes[CONFLICT_ID]?.status)
             assertEquals("committed", store.writes[REPLACEMENT_ID]?.status)
-            assertEquals("Tandem confirmed your edit in Actual.", message)
+            assertEquals(uiText(Res.string.session_conflict_confirmed_edit), message)
         }
 
     @Test
@@ -247,7 +255,7 @@ class TransactionConflictResolutionTest {
             assertEquals("revision-latest", request.baseRevision)
             assertEquals("{}", request.patchJson)
             assertEquals(store.record.remoteJson, request.optimisticJson)
-            assertEquals("Tandem confirmed the deletion in Actual.", message)
+            assertEquals(uiText(Res.string.session_conflict_confirmed_deletion), message)
         }
 
     @Test
@@ -268,7 +276,7 @@ class TransactionConflictResolutionTest {
             assertEquals("discarded", store.writes[CONFLICT_ID]?.status)
             assertTrue(store.requests.isEmpty())
             assertEquals(0, sync.syncCalls)
-            assertTrue(message.contains("Tandem removed the waiting deletion"))
+            assertEquals(uiText(Res.string.session_conflict_deleted), message)
         }
 
     @Test
@@ -288,7 +296,7 @@ class TransactionConflictResolutionTest {
 
             assertEquals("conflict", store.writes[CONFLICT_ID]?.status)
             assertTrue(store.requests.isEmpty())
-            assertTrue(message.contains("Sync the budget and try again"))
+            assertEquals(uiText(Res.string.session_conflict_no_latest), message)
         }
 
     @Test
@@ -310,7 +318,7 @@ class TransactionConflictResolutionTest {
 
             assertEquals("discarded", store.writes[CONFLICT_ID]?.status)
             assertTrue(store.requests.isEmpty())
-            assertTrue(message.contains("removed your edit"))
+            assertEquals(uiText(Res.string.session_conflict_kept_actual), message)
         }
 
     @Test
@@ -330,7 +338,7 @@ class TransactionConflictResolutionTest {
 
             assertEquals("superseded", store.writes[CONFLICT_ID]?.status)
             assertEquals("conflict", store.writes[REPLACEMENT_ID]?.status)
-            assertTrue(message.contains("Review the versions again"))
+            assertEquals(uiText(Res.string.session_conflict_another_difference), message)
         }
 
     @Test
@@ -350,7 +358,7 @@ class TransactionConflictResolutionTest {
 
             assertEquals("superseded", store.writes[CONFLICT_ID]?.status)
             assertEquals("queued", store.writes[REPLACEMENT_ID]?.status)
-            assertTrue(message.contains("Check the connection and try again"))
+            assertEquals(uiText(Res.string.session_conflict_unconfirmed), message)
         }
 
     private fun workflow(

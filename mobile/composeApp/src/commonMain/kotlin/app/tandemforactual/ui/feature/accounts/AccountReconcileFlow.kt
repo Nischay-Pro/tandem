@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.markTransactionsReconciled
 import app.tandemforactual.ui.core.state.AppState
@@ -84,7 +85,7 @@ internal fun AccountReconcileFlow(
         selectedIds = reconcileTickedIds(reconciliationCandidates, reconcile.clearedChoices),
         statementBalance = reconcile.statementBalance,
         busy = mobileSession.isSavingTransaction,
-        message = mobileSession.transactionWriteMessage,
+        message = mobileSession.transactionWriteMessage?.resolve(),
         onStatementBalanceChange = { reconcile.statementBalance = it },
         onSelectedChange = { id, selected ->
             reconcile.clearedChoices += id to selected

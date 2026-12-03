@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.schedules.components
 
 import androidx.compose.runtime.Composable
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
@@ -17,9 +18,9 @@ internal fun ScheduleDeleteConfirmationDialog(
 ) {
     DestructiveConfirmationDialog(
         title = "Delete schedule?",
-        message = mobileSession.budgetActionMessage ?: "Remove ${selectedSchedule.name} from upcoming bills?",
+        message = mobileSession.budgetActionMessage?.resolve() ?: "Remove ${selectedSchedule.name} from upcoming bills?",
         messageKind = mobileSession.feedback.budgetActionMessageKind.takeIf { mobileSession.budgetActionMessage != null },
-        messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel,
+        messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel?.resolve(),
         onMessageAction =
             if (mobileSession.feedback.budgetActionMessageActionLabel ==
                 null

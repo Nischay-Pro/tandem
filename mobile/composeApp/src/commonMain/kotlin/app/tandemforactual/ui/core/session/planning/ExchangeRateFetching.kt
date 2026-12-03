@@ -7,6 +7,18 @@ import app.tandemforactual.api.client.ExchangeRateSource
 import app.tandemforactual.api.client.FrankfurterRateSource
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.fetchedRateChanges
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_fx_bad_response
+import app.tandemforactual.ui.generated.resources.session_fx_invalid_address
+import app.tandemforactual.ui.generated.resources.session_fx_name_frankfurter
+import app.tandemforactual.ui.generated.resources.session_fx_name_server
+import app.tandemforactual.ui.generated.resources.session_fx_rate_limited
+import app.tandemforactual.ui.generated.resources.session_fx_save_failed
+import app.tandemforactual.ui.generated.resources.session_fx_subject_server
+import app.tandemforactual.ui.generated.resources.session_fx_unknown_currency
+import app.tandemforactual.ui.generated.resources.session_fx_unreachable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 
@@ -19,6 +31,7 @@ data class ExchangeRateFetching(
     val server: String = "",
     val checked: String = "",
     val fetchedOn: String = "",
+    /** Why the last fetch failed, as a short code, or empty when it worked. */
     val error: String = "",
 ) {
     fun toPreferences(): Map<String, String> =
@@ -50,23 +63,24 @@ data class ExchangeRateFetching(
             throw error
         } catch (error: Exception) {
             val transient = error is ExchangeRateException.Unreachable || error is ExchangeRateException.RateLimited
-            copy(checked = if (transient) checked else key, error = failureMessage(error))
+            copy(checked = if (transient) checked else key, error = failureCode(error))
         }
     }
 
-    private fun failureMessage(error: Exception): String {
-        val name = if (server.isBlank()) "Frankfurter" else "your exchange-rate server"
-        val subject = name.replaceFirstChar(Char::uppercase)
-        val problem =
-            when (error) {
-                is ExchangeRateException.Unreachable -> "Couldn’t reach $name."
-                is ExchangeRateException.RateLimited -> "$subject is busy right now."
-                is ExchangeRateException.UnknownCurrency -> "$subject has no rates for one of your currencies."
-                is ExchangeRateException.InvalidAddress -> "The exchange-rate server address isn’t one Tandem can use."
-                is ExchangeRateException.BadResponse -> "$subject sent rates Tandem couldn’t read."
-                else -> "Tandem couldn’t save the new rates."
-            }
-        return "$problem Rates stay as they were."
+    /** What went wrong with the last fetch, in plain words, or null when it worked. */
+    internal fun errorMessage(): UiText? {
+        val custom = server.isNotBlank()
+        val name = uiText(if (custom) Res.string.session_fx_name_server else Res.string.session_fx_name_frankfurter)
+        val subject = uiText(if (custom) Res.string.session_fx_subject_server else Res.string.session_fx_name_frankfurter)
+        return when (error) {
+            "" -> null
+            UNREACHABLE -> uiText(Res.string.session_fx_unreachable, name)
+            RATE_LIMITED -> uiText(Res.string.session_fx_rate_limited, subject)
+            UNKNOWN_CURRENCY -> uiText(Res.string.session_fx_unknown_currency, subject)
+            INVALID_ADDRESS -> uiText(Res.string.session_fx_invalid_address)
+            BAD_RESPONSE -> uiText(Res.string.session_fx_bad_response, subject)
+            else -> uiText(Res.string.session_fx_save_failed)
+        }
     }
 
     companion object {
@@ -76,6 +90,22 @@ data class ExchangeRateFetching(
         const val FETCHED_ON = "exchangeRatesFetchedOn"
         const val ERROR = "exchangeRatesError"
         const val SOURCE = "frankfurter"
+        private const val UNREACHABLE = "unreachable"
+        private const val RATE_LIMITED = "rate_limited"
+        private const val UNKNOWN_CURRENCY = "unknown_currency"
+        private const val INVALID_ADDRESS = "invalid_address"
+        private const val BAD_RESPONSE = "bad_response"
+        private const val SAVE_FAILED = "save_failed"
+
+        private fun failureCode(error: Exception): String =
+            when (error) {
+                is ExchangeRateException.Unreachable -> UNREACHABLE
+                is ExchangeRateException.RateLimited -> RATE_LIMITED
+                is ExchangeRateException.UnknownCurrency -> UNKNOWN_CURRENCY
+                is ExchangeRateException.InvalidAddress -> INVALID_ADDRESS
+                is ExchangeRateException.BadResponse -> BAD_RESPONSE
+                else -> SAVE_FAILED
+            }
 
         fun from(preferences: Map<String, String>) =
             ExchangeRateFetching(

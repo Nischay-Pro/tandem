@@ -11,6 +11,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.LocalLanAccess
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.configureLocalServer
@@ -61,7 +62,7 @@ internal fun LocalServerAddressScreen(
                     ),
             ),
         )
-        FieldErrorMessage(mobileSession.localServerError)
+        FieldErrorMessage(mobileSession.localServerError?.resolve())
         when (checked) {
             true -> {
                 InlineMessage("Your server confirmed this address. Tandem uses it on this network.", InlineMessageKind.SUCCESS)

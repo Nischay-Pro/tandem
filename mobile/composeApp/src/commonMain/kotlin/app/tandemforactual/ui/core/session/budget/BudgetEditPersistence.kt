@@ -5,6 +5,7 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetMutationOutboxItem
 import app.tandemforactual.data.store.recoverInterruptedBudgetMutations
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BUDGET_QUEUE_RESTORE_ERROR
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
@@ -16,6 +17,11 @@ import app.tandemforactual.ui.core.session.encodeBudgetReorderQueueMetadata
 import app.tandemforactual.ui.core.session.enqueue
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.orderBudgetMutationQueueItems
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_category_change_saving
+import app.tandemforactual.ui.generated.resources.session_change_save_failed
+import app.tandemforactual.ui.generated.resources.session_change_storage_unavailable
+import app.tandemforactual.ui.generated.resources.sync_try_again
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.withLock
@@ -90,7 +96,7 @@ internal suspend fun BudgetEditQueue.restoreBudgetReorderQueue(): Boolean =
         } catch (_: Exception) {
             host.feedback.setBudgetActionMessage(
                 text = BUDGET_QUEUE_RESTORE_ERROR,
-                actionLabel = "Try again",
+                actionLabel = uiText(Res.string.sync_try_again),
                 retryAction = {
                     val restored = restoreBudgetReorderQueue()
                     if (restored) host.feedback.clearBudgetActionMessage()
@@ -146,14 +152,14 @@ internal suspend fun BudgetEditQueue.persistBudgetReorderQueueMutation(
     transform: (BudgetReorderQueueState) -> BudgetReorderQueueState,
 ): Boolean {
     if (isPersistingBudgetMutation) {
-        host.feedback.budgetActionMessage = "Saving a category change on this device. Try again in a moment."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_category_change_saving)
         return false
     }
     isPersistingBudgetMutation = true
     try {
         if (!restoreBudgetReorderQueue()) return false
         if (host.budgetMutationQueuePersistence == null) {
-            host.feedback.budgetActionMessage = "Tandem can’t save this change on this device. Restart the app and try again."
+            host.feedback.budgetActionMessage = uiText(Res.string.session_change_storage_unavailable)
             return false
         }
         return budgetQueuePersistenceMutex.withLock {
@@ -164,8 +170,8 @@ internal suspend fun BudgetEditQueue.persistBudgetReorderQueueMutation(
                 throw error
             } catch (error: Exception) {
                 host.feedback.setBudgetActionMessage(
-                    text = localStorageFailureMessage(error, "Couldn’t save this change on this device."),
-                    actionLabel = "Try again",
+                    text = localStorageFailureMessage(error, uiText(Res.string.session_change_save_failed)),
+                    actionLabel = uiText(Res.string.sync_try_again),
                     retryAction = { persistBudgetReorderQueueMutation(transform) },
                 )
                 return@withLock false

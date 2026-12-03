@@ -12,9 +12,12 @@ import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readSyncCheckpoint
 import app.tandemforactual.data.store.returnWriteToQueue
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.blockedTransactionEditMessage
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_transaction_matches_actual
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -291,7 +294,7 @@ class OfflineTransactionEditConsolidationTest {
                 assertEquals(originalTransaction().bodyJson, restored?.remoteJson)
                 assertNull(repository.findRecord(BUDGET_ID, "transaction", TRANSACTION_ID)?.localJson)
                 assertEquals(
-                    "Your transaction matches Actual. Removed the waiting edit.",
+                    uiText(Res.string.session_transaction_matches_actual),
                     session.transactionWriteMessage,
                 )
             } finally {

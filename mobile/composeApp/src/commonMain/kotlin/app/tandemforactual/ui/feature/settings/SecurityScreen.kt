@@ -5,6 +5,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.security.budgetPasswordSecretId
@@ -92,7 +93,7 @@ internal fun SecurityScreen(
                     ),
             )
         }
-        AnimatedPreviewNote(mobileSession.credentialStorageError)
+        AnimatedPreviewNote(mobileSession.credentialStorageError?.resolve())
     }
 }
 

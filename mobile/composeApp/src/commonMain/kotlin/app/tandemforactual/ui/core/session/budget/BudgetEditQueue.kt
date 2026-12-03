@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.session.BUDGET_ORDER_FLUSH_INTERVAL_MS
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
 import app.tandemforactual.ui.core.session.SessionHost
@@ -24,7 +25,7 @@ internal class BudgetEditQueue(
     var isCorrectingBudgetMutation by mutableStateOf(false)
         internal set
 
-    var budgetMutationCorrectionMessage by mutableStateOf<String?>(null)
+    var budgetMutationCorrectionMessage by mutableStateOf<UiText?>(null)
         internal set
 
     internal val budgetReorderQueue: BudgetReorderQueueState

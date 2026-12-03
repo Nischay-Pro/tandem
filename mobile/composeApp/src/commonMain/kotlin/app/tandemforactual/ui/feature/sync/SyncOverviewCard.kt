@@ -138,7 +138,7 @@ internal fun SyncOverviewCard(
         PrimaryButton(
             when {
                 isSyncing -> stringResource(Res.string.sync_syncing)
-                recovers -> syncRecovery.label
+                recovers -> stringResource(syncRecovery.label)
                 !isServerReachable -> stringResource(Res.string.sync_try_connecting_again)
                 syncError != null -> stringResource(Res.string.sync_try_again)
                 waitingCount > 0 -> pluralStringResource(Res.plurals.sync_sync_changes, waitingCount, waitingCount)

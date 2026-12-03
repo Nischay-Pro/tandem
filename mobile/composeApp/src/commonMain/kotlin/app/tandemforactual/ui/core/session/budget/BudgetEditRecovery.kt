@@ -9,6 +9,8 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.retryBudgetMutationAfterReview
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BUDGET_QUEUE_RESTORE_ERROR
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
@@ -36,6 +38,17 @@ import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.budgetMonthCategoryCarryover
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_budget_data_unavailable
+import app.tandemforactual.ui.generated.resources.session_category_name_invalid
+import app.tandemforactual.ui.generated.resources.session_correction_busy
+import app.tandemforactual.ui.generated.resources.session_correction_gone
+import app.tandemforactual.ui.generated.resources.session_correction_same_name
+import app.tandemforactual.ui.generated.resources.session_correction_save_failed
+import app.tandemforactual.ui.generated.resources.session_correction_unreadable
+import app.tandemforactual.ui.generated.resources.session_queue_saved_refreshing_item
+import app.tandemforactual.ui.generated.resources.session_read_only_mode_short
+import app.tandemforactual.ui.generated.resources.session_unlock_encrypted_first
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -236,16 +249,16 @@ internal suspend fun BudgetEditQueue.correctRejectedCategoryRename(
 ): Boolean {
     budgetMutationCorrectionMessage = null
     if (host.refuseWriteInReadOnlyMode()) {
-        budgetMutationCorrectionMessage = host.transactionWriteMessage ?: "Read-only mode is on."
+        budgetMutationCorrectionMessage = host.transactionWriteMessage ?: uiText(Res.string.session_read_only_mode_short)
         return false
     }
     if (isPersistingBudgetMutation || isCorrectingBudgetMutation) {
-        budgetMutationCorrectionMessage = "Another category change is being saved. Try again in a moment."
+        budgetMutationCorrectionMessage = uiText(Res.string.session_correction_busy)
         return false
     }
     val localRepository = host.repository
     if (localRepository == null) {
-        budgetMutationCorrectionMessage = "Budget data isn’t available on this device. Reopen the budget and try again."
+        budgetMutationCorrectionMessage = uiText(Res.string.session_budget_data_unavailable)
         return false
     }
     if (!restoreBudgetReorderQueue()) {
@@ -259,26 +272,26 @@ internal suspend fun BudgetEditQueue.correctRejectedCategoryRename(
         operation.status != "rejected" ||
         operation.action != "RENAME_CATEGORY"
     ) {
-        budgetMutationCorrectionMessage = "This rejected category rename is no longer available. Refresh Pending Changes."
+        budgetMutationCorrectionMessage = uiText(Res.string.session_correction_gone)
         return false
     }
     val request = decodeBudgetReorderQueue(operation.patchJson).moves.singleOrNull()
     if (request == null || request.kind != BudgetReorderKind.RENAME_CATEGORY || request.itemId != operation.recordId) {
-        budgetMutationCorrectionMessage = "Tandem couldn’t read this category rename. The rejected change is still available to review."
+        budgetMutationCorrectionMessage = uiText(Res.string.session_correction_unreadable)
         return false
     }
     val cleanName = correctedName.trim()
     if (cleanName.isBlank() || cleanName.length > 100) {
-        budgetMutationCorrectionMessage = "Enter a category name up to 100 characters."
+        budgetMutationCorrectionMessage = uiText(Res.string.session_category_name_invalid)
         return false
     }
     if (cleanName == request.name) {
-        budgetMutationCorrectionMessage = "Enter a different category name before trying again."
+        budgetMutationCorrectionMessage = uiText(Res.string.session_correction_same_name)
         return false
     }
     val password = encryptionPassword?.takeIf(String::isNotBlank) ?: request.encryptionPassword
     if (request.requiresEncryptionPassword && password.isNullOrBlank()) {
-        budgetMutationCorrectionMessage = "Unlock this encrypted budget before trying again."
+        budgetMutationCorrectionMessage = uiText(Res.string.session_unlock_encrypted_first)
         return false
     }
 
@@ -315,7 +328,7 @@ private suspend fun BudgetEditQueue.saveCorrectedRename(
         budgetMutationCorrectionMessage =
             localStorageFailureMessage(
                 error,
-                "Couldn’t save the corrected rename on this device. The rejected change is still available to review.",
+                uiText(Res.string.session_correction_save_failed),
             )
         false
     } finally {
@@ -362,7 +375,7 @@ internal fun BudgetEditQueue.completeAppliedBudgetMutationAfterRefresh(
     if (createdCategoryId != null) return queue.completeCategoryCreate(request, createdCategoryId)
 
     if (request.kind in setOf(BudgetReorderKind.CREATE_CATEGORY_GROUP, BudgetReorderKind.CREATE_CATEGORY)) {
-        return queue.awaitRefresh(request, "Saved in Actual. Refreshing the new budget item.")
+        return queue.awaitRefresh(request, uiText(Res.string.session_queue_saved_refreshing_item))
     }
     return queue.complete(request, refreshFailed = false, message = null)
 }
@@ -377,7 +390,7 @@ internal fun BudgetEditQueue.clearBudgetReorderMessage(
 internal fun BudgetEditQueue.clearBudgetReorderMessageAfterDelay(
     budgetId: String,
     scopeId: String,
-    message: String,
+    message: UiText,
 ) {
     host.sessionScope.launch {
         delay(6_000)

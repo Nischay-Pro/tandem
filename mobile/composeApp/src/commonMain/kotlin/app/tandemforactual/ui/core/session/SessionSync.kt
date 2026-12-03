@@ -16,10 +16,22 @@ import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.data.store.retryUncertainWrite
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependency
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_budgets_load_failed
+import app.tandemforactual.ui.generated.resources.session_budgets_load_failed_address
+import app.tandemforactual.ui.generated.resources.session_credential_expired
+import app.tandemforactual.ui.generated.resources.session_local_server_invalid
+import app.tandemforactual.ui.generated.resources.session_sync_failed
+import app.tandemforactual.ui.generated.resources.session_sync_failed_saved_copy
+import app.tandemforactual.ui.generated.resources.session_sync_open_budget_first
+import app.tandemforactual.ui.generated.resources.session_sync_other_account
+import app.tandemforactual.ui.generated.resources.session_sync_read_failed
+import app.tandemforactual.ui.generated.resources.session_sync_storage_unavailable
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -36,11 +48,11 @@ internal suspend fun TandemMobileSession.synchronizeSerialized(
     if (encryptedStorageMissing(budgetId)) return null
     val boundStorage = storage
     if (boundStorage == null) {
-        presentSync(background, syncPresentation.failed("Tandem can’t save this budget on your device. Restart the app and try again."))
+        presentSync(background, syncPresentation.failed(uiText(Res.string.session_sync_storage_unavailable)))
         return null
     }
     if (boundStorage.budgetId.let { it != null && it != budgetId }) {
-        presentSync(background, syncPresentation.failed("Open this budget again before syncing it."))
+        presentSync(background, syncPresentation.failed(uiText(Res.string.session_sync_open_budget_first)))
         return null
     }
 
@@ -49,7 +61,7 @@ internal suspend fun TandemMobileSession.synchronizeSerialized(
         presentSync(
             background,
             syncPresentation.failed(
-                "These changes belong to another server or account. Sign in there before syncing them.",
+                uiText(Res.string.session_sync_other_account),
                 IDENTITY_MISMATCH_ERROR_CODE,
             ),
         )
@@ -96,7 +108,7 @@ internal suspend fun TandemMobileSession.synchronizeSerialized(
         return null
     } catch (error: BudgetSyncProtocolException) {
         isServerReachable = true
-        presentSync(background, syncPresentation.failed("Tandem couldn’t read this budget. Try syncing again."))
+        presentSync(background, syncPresentation.failed(uiText(Res.string.session_sync_read_failed)))
         return null
     } catch (error: Exception) {
         reportUnexpectedSyncFailure(background)
@@ -157,7 +169,7 @@ private fun TandemMobileSession.reportRemoteSyncFailure(
                 errorCode = error.errorCode,
                 httpStatus = error.httpStatus,
                 context = ApiFailureContext.SYNC,
-                fallback = "Tandem couldn’t sync this budget. Try again shortly.",
+                fallback = uiText(Res.string.session_sync_failed),
             ),
             error.errorCode,
             error.httpStatus,
@@ -178,7 +190,7 @@ private fun TandemMobileSession.reportApiSyncFailure(
                 error.errorCode,
                 error.httpStatus,
                 ApiFailureContext.SYNC,
-                "Tandem couldn’t sync this budget. Try again shortly.",
+                uiText(Res.string.session_sync_failed),
             ),
             error.errorCode,
             error.httpStatus,
@@ -199,7 +211,7 @@ private fun TandemMobileSession.reportUnexpectedSyncFailure(background: Boolean)
                 errorCode = "sync-request-failed",
                 httpStatus = null,
                 context = ApiFailureContext.SYNC,
-                fallback = "Tandem couldn’t sync this budget. Your saved copy is still available.",
+                fallback = uiText(Res.string.session_sync_failed_saved_copy),
             ),
             "sync-request-failed",
         ),
@@ -256,12 +268,12 @@ internal suspend fun TandemMobileSession.loadBudgets() {
         throw error
     } catch (error: TandemApiException) {
         isServerReachable = error.indicatesTandemReachable()
-        budgetError = error.userFacingMessage("Tandem couldn’t load your budgets. Check the connection.")
+        budgetError = error.userFacingMessage(uiText(Res.string.session_budgets_load_failed))
         if (error.errorCode == "invalid_device_credential") {
             apiClient.forgetSession()
             authenticatedDevice = null
             budgets = emptyList()
-            credentialStorageError = "Your saved sign-in is no longer active. Sign in again."
+            credentialStorageError = uiText(Res.string.session_credential_expired)
             clearStoredCredential()
         }
     } catch (error: Exception) {
@@ -271,7 +283,7 @@ internal suspend fun TandemMobileSession.loadBudgets() {
                 "network-error",
                 null,
                 ApiFailureContext.SIGN_IN,
-                "Tandem couldn’t load your budgets. Check the server address.",
+                uiText(Res.string.session_budgets_load_failed_address),
             )
     } finally {
         isLoadingBudgets = false
@@ -318,7 +330,7 @@ internal suspend fun TandemMobileSession.configureLocalServer(url: String?): Boo
     try {
         apiClient.setLocalServerUrl(url)
     } catch (_: TandemApiException) {
-        localServerError = "Enter a local address like http://192.168.1.10:19753."
+        localServerError = uiText(Res.string.session_local_server_invalid)
         isUsingLocalServer = false
         return false
     }

@@ -4,6 +4,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetActionFeedbackState
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.feedback.BudgetActionRunner
@@ -11,6 +13,13 @@ import app.tandemforactual.ui.core.session.shouldKeepBudgetMutationQueued
 import app.tandemforactual.ui.core.session.userFacingMessage
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_action_refresh
+import app.tandemforactual.ui.generated.resources.session_budget_action_busy
+import app.tandemforactual.ui.generated.resources.session_budget_action_refresh_failed
+import app.tandemforactual.ui.generated.resources.session_budget_action_sign_in_first
+import app.tandemforactual.ui.generated.resources.session_budget_action_wrong_account
+import app.tandemforactual.ui.generated.resources.sync_try_again
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
@@ -56,7 +65,7 @@ internal class BudgetActionRunner(
     internal val currentBudgetActionMessageOwner: AppRouteEntry?
         get() = if (suppressBudgetActionFeedback) null else budgetActionFeedbackState.currentRouteEntry
 
-    var budgetActionMessage: String?
+    var budgetActionMessage: UiText?
         get() = budgetActionFeedbackState.currentRouteEntry?.let { budgetActionFeedbackState.messageFor(it)?.text }
         set(value) {
             if (value == null) {
@@ -74,7 +83,7 @@ internal class BudgetActionRunner(
             return routeEntry?.let { budgetActionFeedbackState.messageFor(it)?.kind } ?: InlineMessageKind.ERROR
         }
 
-    val budgetActionMessageActionLabel: String?
+    val budgetActionMessageActionLabel: UiText?
         get() {
             val routeEntry = budgetActionFeedbackState.currentRouteEntry
             return routeEntry?.let { budgetActionFeedbackState.messageFor(it)?.actionLabel }
@@ -110,10 +119,10 @@ internal class BudgetActionRunner(
     }
 
     internal fun setBudgetActionMessage(
-        text: String,
+        text: UiText,
         kind: InlineMessageKind = InlineMessageKind.ERROR,
         ownerRoute: AppRouteEntry? = currentBudgetActionMessageOwner,
-        actionLabel: String? = null,
+        actionLabel: UiText? = null,
         retryAction: (suspend () -> Boolean)? = null,
     ) {
         budgetActionRetryAction = retryAction
@@ -133,7 +142,7 @@ internal class BudgetActionRunner(
     internal suspend fun performBudgetAction(
         budgetId: String,
         encryptionPassword: String?,
-        failureMessage: String,
+        failureMessage: UiText,
         messageOwner: AppRouteEntry? = currentBudgetActionMessageOwner,
         action: suspend () -> Unit,
     ): Boolean {
@@ -146,7 +155,11 @@ internal class BudgetActionRunner(
         record(notSent)
         if (isPerformingBudgetAction) {
             if (recorder == null) {
-                setBudgetActionMessage(BUSY_MESSAGE, InlineMessageKind.INFO, messageOwner ?: budgetActionFeedbackState.currentRouteEntry)
+                setBudgetActionMessage(
+                    uiText(Res.string.session_budget_action_busy),
+                    InlineMessageKind.INFO,
+                    messageOwner ?: budgetActionFeedbackState.currentRouteEntry,
+                )
             }
             return false
         }
@@ -162,7 +175,12 @@ internal class BudgetActionRunner(
             }
             if (host.synchronize(budgetId, encryptionPassword, background = suppressBudgetActionFeedback) == null) {
                 record(notSent.copy(appliedButRefreshFailed = true, shouldRetry = false))
-                reportAppliedButNotRefreshed(budgetId, encryptionPassword, messageOwner, host.syncError ?: REFRESH_FAILED_MESSAGE)
+                reportAppliedButNotRefreshed(
+                    budgetId,
+                    encryptionPassword,
+                    messageOwner,
+                    host.syncError ?: uiText(Res.string.session_budget_action_refresh_failed),
+                )
                 return false
             }
             record(notSent.copy(shouldRetry = false))
@@ -214,14 +232,11 @@ internal class BudgetActionRunner(
             }
 
             budgetId.isBlank() || !host.apiClient.isAuthenticated -> {
-                setBudgetActionMessage("Sign in and open a budget before changing it.", ownerRoute = messageOwner)
+                setBudgetActionMessage(uiText(Res.string.session_budget_action_sign_in_first), ownerRoute = messageOwner)
             }
 
             !host.isCurrentIdentityCacheOwner() -> {
-                setBudgetActionMessage(
-                    "Sign in to the server and account that own this budget before changing it.",
-                    ownerRoute = messageOwner,
-                )
+                setBudgetActionMessage(uiText(Res.string.session_budget_action_wrong_account), ownerRoute = messageOwner)
             }
 
             else -> {
@@ -235,14 +250,14 @@ internal class BudgetActionRunner(
         budgetId: String,
         encryptionPassword: String?,
         messageOwner: AppRouteEntry?,
-        failureMessage: String,
+        failureMessage: UiText,
     ): Boolean {
         if (host.synchronize(budgetId, encryptionPassword) == null) {
             setBudgetActionMessage(
                 failureMessage,
                 InlineMessageKind.WARNING,
                 messageOwner,
-                actionLabel = "Refresh",
+                actionLabel = uiText(Res.string.session_action_refresh),
                 retryAction = { retryBudgetActionRefresh(budgetId, encryptionPassword, messageOwner, failureMessage) },
             )
             return false
@@ -257,20 +272,20 @@ internal class BudgetActionRunner(
         budgetId: String,
         encryptionPassword: String?,
         messageOwner: AppRouteEntry?,
-        refreshMessage: String,
+        refreshMessage: UiText,
     ) {
         budgetActionWasAppliedButRefreshFailed = true
         setBudgetActionMessage(
             refreshMessage,
             InlineMessageKind.WARNING,
             messageOwner,
-            actionLabel = "Refresh",
+            actionLabel = uiText(Res.string.session_action_refresh),
             retryAction = { retryBudgetActionRefresh(budgetId, encryptionPassword, messageOwner, refreshMessage) },
         )
     }
 
     private class Failure(
-        val message: String,
+        val message: UiText,
         val canRetry: Boolean,
         val showRejection: Boolean = true,
     )
@@ -282,7 +297,7 @@ internal class BudgetActionRunner(
     private fun reportFailure(
         budgetId: String,
         encryptionPassword: String?,
-        failureMessage: String,
+        failureMessage: UiText,
         messageOwner: AppRouteEntry?,
         action: suspend () -> Unit,
         actionApplied: Boolean,
@@ -290,14 +305,19 @@ internal class BudgetActionRunner(
     ) {
         when {
             actionApplied -> {
-                reportAppliedButNotRefreshed(budgetId, encryptionPassword, messageOwner, REFRESH_FAILED_MESSAGE)
+                reportAppliedButNotRefreshed(
+                    budgetId,
+                    encryptionPassword,
+                    messageOwner,
+                    uiText(Res.string.session_budget_action_refresh_failed),
+                )
             }
 
             failure.canRetry -> {
                 setBudgetActionMessage(
                     failure.message,
                     ownerRoute = messageOwner,
-                    actionLabel = "Try again",
+                    actionLabel = uiText(Res.string.sync_try_again),
                     retryAction = { performBudgetAction(budgetId, encryptionPassword, failureMessage, messageOwner, action) },
                 )
             }
@@ -306,11 +326,5 @@ internal class BudgetActionRunner(
                 setBudgetActionMessage(failure.message, ownerRoute = messageOwner)
             }
         }
-    }
-
-    private companion object {
-        const val BUSY_MESSAGE = "Another change is still being saved. Try again when it finishes."
-
-        const val REFRESH_FAILED_MESSAGE = "Actual was updated, but Tandem couldn’t refresh the budget. Sync to load the latest data."
     }
 }

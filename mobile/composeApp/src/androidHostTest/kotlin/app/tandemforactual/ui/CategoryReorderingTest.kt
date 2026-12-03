@@ -1,11 +1,14 @@
 package app.tandemforactual.ui
 
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BUDGET_GROUP_ORDER_SCOPE
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
 import app.tandemforactual.ui.core.session.BudgetReorderStatus
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.awaitRefresh
+import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
 import app.tandemforactual.ui.core.session.budgetOrderForScreen
 import app.tandemforactual.ui.core.session.budgetReorderFailureMessage
 import app.tandemforactual.ui.core.session.categoryNameOverridesFor
@@ -35,6 +38,11 @@ import app.tandemforactual.ui.core.session.statusFor
 import app.tandemforactual.ui.core.session.waitForConnection
 import app.tandemforactual.ui.core.state.itemTargetIdAfterMove
 import app.tandemforactual.ui.core.state.reorderItemToIndex
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_mutation_operation_uncertain
+import app.tandemforactual.ui.generated.resources.session_queue_saved_waiting_refresh
+import app.tandemforactual.ui.generated.resources.session_queue_waiting_connection
+import app.tandemforactual.ui.generated.resources.session_reorder_failed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -64,14 +72,8 @@ class CategoryReorderingTest {
 
     @Test
     fun reorderFailureExplainsThatTheOriginalOrderWasRestored() {
-        assertEquals(
-            "Couldn’t reach the Tandem server. Check the address and connection. The original order was restored.",
-            budgetReorderFailureMessage("Couldn’t reach the Tandem server. Check the address and connection."),
-        )
-        assertEquals(
-            "Couldn’t reorder this item. The original order was restored.",
-            budgetReorderFailureMessage(null),
-        )
+        assertEquals(uiText(Res.string.session_reorder_failed), budgetReorderFailureMessage())
+        assertEquals(uiText(Res.string.session_reorder_failed), budgetMutationFailureMessage(BudgetReorderKind.CATEGORY))
     }
 
     @Test
@@ -154,7 +156,7 @@ class CategoryReorderingTest {
         val failed =
             BudgetReorderQueueState()
                 .enqueue(move)
-                .failAll("Couldn’t reorder this category. The order was restored.")
+                .failAll(uiText(Res.string.session_reorder_failed))
 
         assertEquals(emptyList(), failed.moves)
         assertEquals(
@@ -162,10 +164,7 @@ class CategoryReorderingTest {
             budgetOrderForScreen(originalOrder, failed.statusFor("budget", "housing"), failed.movesFor("budget", "housing")),
         )
         assertEquals(0, failed.statusFor("budget", "housing").pendingCount)
-        assertEquals(
-            "Couldn’t reorder this category. The order was restored.",
-            failed.statusFor("budget", "housing").message,
-        )
+        assertEquals(uiText(Res.string.session_reorder_failed), failed.statusFor("budget", "housing").message)
         assertEquals(null, failed.statusFor("budget", "housing").optimisticOrder)
     }
 
@@ -186,7 +185,7 @@ class CategoryReorderingTest {
         val completed =
             BudgetReorderQueueState()
                 .enqueue(move)
-                .complete(move, refreshFailed = true, "Actual was updated, but this device couldn’t refresh the budget.")
+                .complete(move, refreshFailed = true, "Actual was updated, but this device couldn’t refresh the budget.".asUiText())
 
         assertEquals(emptyList(), completed.moves)
         assertEquals(
@@ -317,7 +316,7 @@ class CategoryReorderingTest {
                 desiredOrder = listOf("internet", "rent", "utilities"),
                 encryptionPassword = null,
             )
-        val waitingMessage = "Saved on this device. Waiting for a connection to Tandem."
+        val waitingMessage = uiText(Res.string.session_queue_waiting_connection)
         val waiting = BudgetReorderQueueState().enqueue(move).waitForConnection(move, waitingMessage)
 
         assertEquals(true, waiting.waitingForConnection)
@@ -347,7 +346,7 @@ class CategoryReorderingTest {
                 desiredOrder = listOf("internet"),
                 encryptionPassword = null,
             )
-        val message = "Tandem couldn’t confirm whether Actual saved this change. Check Actual, then try again."
+        val message = uiText(Res.string.session_mutation_operation_uncertain)
         val held = BudgetReorderQueueState().enqueue(hide).holdForReview(hide, message)
 
         assertEquals(listOf(hide), held.moves)
@@ -376,13 +375,13 @@ class CategoryReorderingTest {
                 desiredOrder = listOf("internet", "rent", "utilities"),
                 encryptionPassword = null,
             )
-        val status = BudgetReorderQueueState().enqueue(move).awaitRefresh(move, "Saved in Actual. Waiting for the budget to refresh.")
+        val status = BudgetReorderQueueState().enqueue(move).awaitRefresh(move, uiText(Res.string.session_queue_saved_waiting_refresh))
 
         assertEquals(true, status.waitingForConnection)
         assertEquals(true, status.moves.single().refreshOnly)
         assertTrue(status.moves.single().operationId != move.operationId)
         assertEquals(true, status.statusFor("budget", "housing").warning)
-        assertEquals("Saved in Actual. Waiting for the budget to refresh.", status.statusFor("budget", "housing").message)
+        assertEquals(uiText(Res.string.session_queue_saved_waiting_refresh), status.statusFor("budget", "housing").message)
         assertEquals(
             move.desiredOrder,
             budgetOrderForScreen(originalOrder, status.statusFor("budget", "housing"), status.movesFor("budget", "housing")),
@@ -404,7 +403,7 @@ class CategoryReorderingTest {
         val waiting =
             BudgetReorderQueueState()
                 .enqueue(hide)
-                .waitForConnection(hide, "Saved on this device. Waiting for a connection to Tandem.")
+                .waitForConnection(hide, uiText(Res.string.session_queue_waiting_connection))
 
         assertEquals(true, waiting.categoryVisibilityOverridesFor("budget")["mobile"])
         assertEquals(listOf(hide), waiting.moves)
@@ -502,7 +501,7 @@ class CategoryReorderingTest {
             )
         val queued = BudgetReorderQueueState().enqueue(rename)
         val request = queued.moves.single()
-        val waiting = queued.waitForConnection(request, "Waiting for a connection to Tandem.")
+        val waiting = queued.waitForConnection(request, uiText(Res.string.session_queue_waiting_connection))
         val restored = decodeBudgetReorderQueue(encodeBudgetReorderQueue(waiting))
 
         assertEquals(true, restored.waitingForConnection)
@@ -546,7 +545,7 @@ class CategoryReorderingTest {
             BudgetReorderQueueState()
                 .enqueue(rejectedRename)
                 .enqueue(laterMove)
-                .failHead(rejectedRename, "Actual rejected the name.")
+                .failHead(rejectedRename, "Actual rejected the name.".asUiText())
         val correction =
             rejectedRename.copy(
                 operationId = "corrected-rename",
@@ -583,7 +582,7 @@ class CategoryReorderingTest {
             BudgetReorderQueueState()
                 .enqueue(rejectedRename)
                 .enqueue(laterRename)
-                .failHead(rejectedRename, "Actual rejected the name.")
+                .failHead(rejectedRename, "Actual rejected the name.".asUiText())
         val correction = rejectedRename.copy(operationId = "corrected-rename", name = "Home", refreshBeforeSend = true)
 
         val updated = afterRejection.replaceRejectedOperation(rejectedRename.operationId, correction, inFlightOperationId = null)
@@ -621,7 +620,7 @@ class CategoryReorderingTest {
             BudgetReorderQueueState()
                 .enqueue(rejectedRename)
                 .enqueue(sending)
-                .failHead(rejectedRename, "Actual rejected the name.")
+                .failHead(rejectedRename, "Actual rejected the name.".asUiText())
         val correction = rejectedRename.copy(operationId = "corrected-rename", name = "Home", refreshBeforeSend = true)
 
         val whileSending = afterRejection.replaceRejectedOperation(rejectedRename.operationId, correction, "sending-move")

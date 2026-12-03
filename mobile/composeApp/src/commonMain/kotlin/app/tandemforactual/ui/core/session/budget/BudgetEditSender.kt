@@ -4,6 +4,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
@@ -19,6 +20,12 @@ import app.tandemforactual.ui.core.session.isWaitingForPassword
 import app.tandemforactual.ui.core.session.resumeAfterConnection
 import app.tandemforactual.ui.core.session.waitForConnection
 import app.tandemforactual.ui.core.session.withSendableBudgetFirst
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_change_no_longer_pending
+import app.tandemforactual.ui.generated.resources.session_queue_refresh_save_failed
+import app.tandemforactual.ui.generated.resources.session_queue_waiting_connection
+import app.tandemforactual.ui.generated.resources.session_queue_waiting_refresh_retry
+import app.tandemforactual.ui.generated.resources.session_queue_waiting_server_update
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -57,14 +64,14 @@ internal suspend fun BudgetEditQueue.processQueuedBudgetReorders() {
             observedRetrySignal = budgetReorderRetrySignal
         }
         if (!host.isServerReachable || !host.apiClient.isAuthenticated) {
-            updateBudgetReorderQueue { it.waitForConnection(request, "Saved on this device. Waiting for a connection to Tandem.") }
+            updateBudgetReorderQueue { it.waitForConnection(request, uiText(Res.string.session_queue_waiting_connection)) }
             observedRetrySignal = snapshotFlow { budgetReorderRetrySignal }.first { it != observedRetrySignal }
             updateBudgetReorderQueue { it.resumeAfterConnection() }
             continue
         }
         if (host.missingServerFeature(request.kind) != null) {
             updateBudgetReorderQueue {
-                it.waitForConnection(request, "Saved on this device. Waiting for your Tandem server to be updated.")
+                it.waitForConnection(request, uiText(Res.string.session_queue_waiting_server_update))
             }
             observedRetrySignal = snapshotFlow { budgetReorderRetrySignal }.first { it != observedRetrySignal }
             updateBudgetReorderQueue { it.resumeAfterConnection() }
@@ -130,7 +137,7 @@ private suspend fun BudgetEditQueue.refreshBeforeSending(request: QueuedBudgetRe
         )
     if (refreshed == null) {
         updateBudgetReorderQueue {
-            it.waitForConnection(request, "Saved on this device. Waiting to refresh Actual before trying again.")
+            it.waitForConnection(request, uiText(Res.string.session_queue_waiting_refresh_retry))
         }
         persistCurrentBudgetReorderQueue()
         return null
@@ -153,7 +160,7 @@ private suspend fun BudgetEditQueue.refreshBeforeSending(request: QueuedBudgetRe
         throw error
     } catch (_: Exception) {
         updateBudgetReorderQueue {
-            it.waitForConnection(request, "Saved on this device. Tandem couldn’t save the refreshed change before retrying.")
+            it.waitForConnection(request, uiText(Res.string.session_queue_refresh_save_failed))
         }
         persistCurrentBudgetReorderQueue()
         return null
@@ -172,7 +179,7 @@ private suspend fun BudgetEditQueue.beginBudgetMutationOrSettle(request: QueuedB
         val stateMessage =
             when (stored?.status) {
                 "uncertain", "conflict", "rejected" -> budgetMutationFailureMessage(stored.lastErrorCode)
-                "discarded", "committed" -> "This change is no longer pending."
+                "discarded", "committed" -> uiText(Res.string.session_change_no_longer_pending)
                 else -> null
             }
         if (stateMessage != null) {

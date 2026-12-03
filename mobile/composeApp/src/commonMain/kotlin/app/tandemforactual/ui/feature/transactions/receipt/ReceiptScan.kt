@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.transactions.receipt
 import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.core.format.SharedTransactionText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.matchAccountByDigits
 import app.tandemforactual.ui.core.format.matchSharedPayee
@@ -195,7 +196,7 @@ internal suspend fun fillFromSharedText(
     findByReference(reference, known)?.let { match ->
         val on = match.date?.let { " on $it" }.orEmpty()
         mobileSession.reportTransactionWriteMessage(
-            "A payment with reference $reference was already added$on. Check this isn’t a duplicate.",
+            "A payment with reference $reference was already added$on. Check this isn’t a duplicate.".asUiText(),
         )
     }
 }

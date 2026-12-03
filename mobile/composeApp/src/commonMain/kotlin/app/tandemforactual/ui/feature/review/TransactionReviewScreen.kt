@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -99,7 +100,7 @@ internal fun TransactionReviewScreen(
             }
             val name = categoryName(categoryId)
             mobileSession.transactions.showUndoNotice(
-                listOfNotNull(item.payee, name).joinToString(" → ").let { "Categorized $it" },
+                listOfNotNull(item.payee, name).joinToString(" → ").let { "Categorized $it" }.asUiText(),
                 budgetId,
             ) {
                 queue = queue.restore(id)
@@ -145,7 +146,7 @@ private fun TandemMobileSession.showCategorizeFailed(
     budgetId: String,
     title: String,
     detail: String,
-) = transactions.showSaveNotice(budgetId, title, transactionWriteMessage ?: detail, InlineMessageKind.ERROR, null)
+) = transactions.showSaveNotice(budgetId, title.asUiText(), transactionWriteMessage ?: detail.asUiText(), InlineMessageKind.ERROR, null)
 
 @Composable
 private fun ReviewButtons(
