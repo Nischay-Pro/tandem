@@ -9,8 +9,6 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import kotlin.time.TimeSource
 
-internal const val APP_LOCK_GRACE_MILLIS = 60_000L
-
 internal const val UNLOCK_ATTEMPTS_BEFORE_WAIT = 5
 
 private val UNLOCK_WAIT_STEPS_MILLIS = listOf(30_000L, 120_000L, 600_000L, 1_800_000L)
@@ -33,10 +31,14 @@ internal class AppLockState(
         private set
     private var backgroundedAt by mutableLongStateOf(-1L)
 
-    fun onForegroundChanged(foreground: Boolean) {
+    /** Locks again on return once the app has been away for [delayMillis]. */
+    fun onForegroundChanged(
+        foreground: Boolean,
+        delayMillis: Long,
+    ) {
         if (!foreground) {
             backgroundedAt = monotonicMillis()
-        } else if (backgroundedAt >= 0 && monotonicMillis() - backgroundedAt >= APP_LOCK_GRACE_MILLIS) {
+        } else if (backgroundedAt >= 0 && monotonicMillis() - backgroundedAt >= delayMillis) {
             unlocked = false
             backgroundedAt = -1L
         }

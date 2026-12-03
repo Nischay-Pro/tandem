@@ -1,8 +1,8 @@
 package app.tandemforactual.ui
 
+import app.tandemforactual.ui.core.security.AppLockDelay
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.feature.auth.APP_LOCK_GRACE_MILLIS
 import app.tandemforactual.ui.feature.auth.AppLockState
 import app.tandemforactual.ui.feature.auth.appContentLocked
 import app.tandemforactual.ui.feature.auth.deviceLockShown
@@ -20,11 +20,36 @@ class AppLockStateTest {
         assertFalse(lock.unlocked)
 
         lock.unlock()
-        lock.onForegroundChanged(false)
-        elapsedMillis += APP_LOCK_GRACE_MILLIS - 1
-        lock.onForegroundChanged(true)
+        lock.onForegroundChanged(false, AppLockDelay.ONE_MINUTE.millis)
+        elapsedMillis += AppLockDelay.ONE_MINUTE.millis - 1
+        lock.onForegroundChanged(true, AppLockDelay.ONE_MINUTE.millis)
 
         assertTrue(lock.unlocked)
+    }
+
+    @Test
+    fun theChosenDelayDecidesWhenItLocksAgain() {
+        var elapsedMillis = 0L
+        val lock = AppLockState { elapsedMillis }
+        lock.unlock()
+        lock.onForegroundChanged(false, AppLockDelay.IMMEDIATELY.millis)
+        lock.onForegroundChanged(true, AppLockDelay.IMMEDIATELY.millis)
+        assertFalse(lock.unlocked)
+
+        lock.unlock()
+        lock.onForegroundChanged(false, AppLockDelay.FIFTEEN_MINUTES.millis)
+        elapsedMillis += AppLockDelay.FIVE_MINUTES.millis
+        lock.onForegroundChanged(true, AppLockDelay.FIFTEEN_MINUTES.millis)
+        assertTrue(lock.unlocked)
+    }
+
+    @Test
+    fun theLockDelayIsKeptWithTheOtherSettings() {
+        val saved = AppState().apply { appLockDelay = AppLockDelay.FIVE_MINUTES }.persistentSettings()
+        val restored = AppState().apply { restorePersistentSettings(saved) }
+        kotlin.test.assertEquals(AppLockDelay.FIVE_MINUTES, restored.appLockDelay)
+        val unknown = AppState().apply { restorePersistentSettings(mapOf("appLockDelay" to "SOON")) }
+        kotlin.test.assertEquals(AppLockDelay.ONE_MINUTE, unknown.appLockDelay)
     }
 
     @Test
@@ -33,9 +58,9 @@ class AppLockStateTest {
         val lock = AppLockState { elapsedMillis }
         lock.unlock()
 
-        lock.onForegroundChanged(false)
-        elapsedMillis += APP_LOCK_GRACE_MILLIS
-        lock.onForegroundChanged(true)
+        lock.onForegroundChanged(false, AppLockDelay.ONE_MINUTE.millis)
+        elapsedMillis += AppLockDelay.ONE_MINUTE.millis
+        lock.onForegroundChanged(true, AppLockDelay.ONE_MINUTE.millis)
 
         assertFalse(lock.unlocked)
     }
