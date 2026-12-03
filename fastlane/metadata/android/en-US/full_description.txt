@@ -1,10 +1,11 @@
-Tandem is a fast, offline-first mobile app for your own Actual Budget server. It keeps a full copy of your budget on your phone, runs every calculation on the device, and syncs straight to your server whenever you're online. Actual stays the source of truth, and there's no account with us and no cloud in between.
+Tandem is a fast, local-first mobile app for your own Actual Budget server. It keeps a full copy of your budget on your phone, runs every calculation on the device, and syncs straight to your server whenever you’re online. Actual stays the source of truth, and there’s no account with us and no cloud in between.
 
 Budget the way you already do
 • Envelope and tracking budgets, goal templates, splits and transfers
 • Schedules, rules, payees and one-tap transaction templates
-• A monthly Budget Checkup that points out what needs attention
-• Custom reports, spending trends, cash flow and net worth
+• Budget Checkup finds things to fix, like uncategorized transactions and overspent categories
+• Net worth on Home, with its monthly change
+• Reports for spending, cash flow, income and net worth: drag across a chart to read any point
 
 Plan ahead
 • Bill calendar and upcoming bills on your home screen
@@ -13,6 +14,7 @@ Plan ahead
 • Shared bills and reimbursements for households
 
 Add transactions your way
+• A quick entry form with Save and add another for a stack of receipts
 • Bank sync through your Actual server: SimpleFIN, GoCardless, Enable Banking, Pluggy.ai and Akahu
 • On-device CSV, OFX, QFX and QIF imports
 • Receipt scanning that reads the receipt on your phone
@@ -26,13 +28,16 @@ Widgets and watches
 
 Private by design
 • End-to-end encrypted budgets with biometric unlock
-• Hide amounts with a tap, a shake or a two-finger double tap
-• Automatic encrypted backups to your device or a WebDAV server
+• Hide budget amounts on every screen with a tap, a shake or a two-finger double tap
+• Automatic backups to your device or a WebDAV server, with optional passphrase encryption
 • No ads, no tracking and no analytics
 
+Stays in step with your server
+Edits are saved on this device first and sent when you’re back online. Sync Center shows what’s waiting and tells you when your Actual server needs an update.
+
 Made for every screen
-Phones, tablets and foldables, with two-pane layouts, hinge awareness and full keyboard shortcuts.
+Phones, tablets and foldables, edge to edge, with two-pane layouts, hinge awareness, gentle haptics and full keyboard shortcuts.
 
-You'll need your own Actual Budget server (actualbudget.org), or you can try Tandem first with the built-in sample budget.
+You’ll need your own Actual Budget server (actualbudget.org), or you can try Tandem first with the built-in sample budget.
 
-Tandem is free and open source under the AGPL-3.0. It's an independent project and isn't affiliated with Actual Budget.
+Tandem is free and open source under the AGPL-3.0. It’s an independent project and isn’t affiliated with Actual Budget.
