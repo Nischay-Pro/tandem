@@ -1,0 +1,104 @@
+{
+  "phone": {
+    "size": [1080, 1920],
+    "shots": [
+      [
+        "android-feature-screenshots-batch-1/feature-light-home.png",
+        "Your Actual budget,",
+        "in your pocket"
+      ],
+      [
+        "android-feature-screenshots-batch-1/feature-light-bill-calendar.png",
+        "See every bill",
+        "before it's due"
+      ],
+      [
+        "android-feature-screenshots-batch-1/feature-light-subscriptions.png",
+        "Catch subscriptions",
+        "that cost more"
+      ],
+      [
+        "android-feature-screenshots-batch-1/feature-light-spending-trends.png",
+        "Know where",
+        "your money goes"
+      ],
+      [
+        "android-feature-screenshots-batch-1/feature-light-budget-checkup.png",
+        "A monthly checkup",
+        "for your budget"
+      ],
+      [
+        "android-feature-screenshots-batch-2/feature-light-debt-payoff.png",
+        "Plan your way",
+        "out of debt"
+      ],
+      [
+        "android-feature-screenshots-batch-1/feature-light-cash-flow.png",
+        "See your balance",
+        "weeks ahead"
+      ],
+      [
+        "android-feature-screenshots-batch-2/feature-light-security.png",
+        "Private by design,",
+        "locked by you"
+      ]
+    ]
+  },
+  "foldable": {
+    "shots": [
+      [
+        [2200, 2200],
+        "android-screenshots-foldable-1-1/screenshots/raw/foldable-1-1-inner-light-activity.png",
+        "List and details, side by side"
+      ],
+      [
+        [2208, 1656],
+        "android-screenshots-foldable-4-3/screenshots/raw/foldable-4-3-inner-light-accounts.png",
+        "All your accounts in one place"
+      ],
+      [
+        [1380, 2208],
+        "android-screenshots-foldable-4-3/screenshots/raw/foldable-4-3-outer-light-budget.png",
+        "Just as handy folded"
+      ],
+      [
+        [2200, 2200],
+        "android-screenshots-foldable-1-1/screenshots/raw/foldable-1-1-inner-light-budget.png",
+        "Your whole month at a glance"
+      ],
+      [
+        [2208, 1656],
+        "android-screenshots-foldable-4-3/screenshots/raw/foldable-4-3-inner-light-category.png",
+        "See how each category is doing"
+      ]
+    ]
+  },
+  "tablet": {
+    "size": [2560, 1600],
+    "folders": ["sevenInchScreenshots", "tenInchScreenshots"],
+    "shots": [
+      [
+        "android-screenshots-tablet/screenshots/play/tablet-10-inch/tablet-light-budget.png",
+        "Your whole month at a glance"
+      ],
+      [
+        "android-screenshots-tablet/screenshots/play/tablet-10-inch/tablet-light-activity.png",
+        "Every transaction, details beside it"
+      ],
+      [
+        "android-screenshots-tablet/screenshots/play/tablet-10-inch/tablet-light-accounts.png",
+        "All your accounts in one place"
+      ],
+      [
+        "android-screenshots-tablet/screenshots/play/tablet-10-inch/tablet-light-category.png",
+        "See how each category is doing"
+      ]
+    ]
+  },
+  "wear": [
+    "wear-screenshots-large-round/wear-large-round-glance.png",
+    "wear-screenshots-large-round/wear-large-round-bills.png",
+    "wear-screenshots-large-round/wear-large-round-add.png",
+    "wear-screenshots-large-round/wear-large-round-tile.png"
+  ]
+}

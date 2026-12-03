@@ -62,6 +62,13 @@ prerelease, publish it as a full release on GitHub.
 - **Google Play:** set the `PLAY_UPLOAD` variable and the
   `PLAY_SERVICE_ACCOUNT_JSON` secret to also upload both bundles to the beta
   tracks.
+- **Store listing:** the text and images live in
+  `fastlane/metadata/android/en-US/`. A release uploads them to Google Play
+  when they changed since the previous release; a failed listing upload
+  doesn't stop the release. On the 2nd of each month the screenshot workflow
+  frames fresh captures with `scripts/screenshots/store-assets.mjs` and opens
+  a pull request when the images changed. Play's API has no foldable
+  screenshots, so upload those in Play Console.
 
 ## Promotion to stable
 
