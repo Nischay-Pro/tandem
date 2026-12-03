@@ -23,17 +23,33 @@ Rules for changes:
 - **Wait, don't fail.** Planning records that need a missing feature wait on the
   device and sync once the service reports it. Budget sync never waits on it.
 
-Release versions (0.1.0, 0.2.0, …) and `apiVersion` are independent. Keep
+Release versions and `apiVersion` are independent. Keep
 `apiVersion` at `1` until the first public release.
 
-## Android releases
+## Version strings
+
+| Build         | Version                    | Used for                                                                         |
+| ------------- | -------------------------- | -------------------------------------------------------------------------------- |
+| Release       | `YYYY.M.N`                 | Git tag, GitHub release, Android and Wear OS `versionName`, extension sync image |
+| Nightly       | `YYYY.MM.DD-nightly.<run>` | Nightly app and the extension sync image built in the same run                   |
+| Local and dev | `dev`                      | Anything built outside the release workflows                                     |
+
+The extension sync image takes its version as the `TANDEM_VERSION`,
+`TANDEM_COMMIT` and `TANDEM_BUILD_DATE` build arguments, which become
+environment variables and the `org.opencontainers.image.version`, `.revision`
+and `.created` labels.
+
+## Releases
 
 Android versions follow the calendar: `YYYY.M.N`, where `N` counts the
 releases in that month from `0`. Every Sunday the prerelease workflow takes
 the newest `main` commit that passed CI and, if it isn't released yet, signs
 the phone and Wear OS apps with the release key and publishes the APKs, App
 Bundles and `SHA256SUMS` as a GitHub prerelease with build provenance
-attestations. Run the workflow by hand for an extra release. To ship a
+attestations. It then builds, tests and pushes the extension sync image from
+the same commit as `tandem-api:YYYY.M.N` and `tandem-api:beta`, with the same
+provenance and signature as the nightly image. Nightly pruning never removes
+release images. Run the workflow by hand for an extra release. To ship a
 prerelease, publish it as a full release on GitHub.
 
 - **Signing:** the key lives only in the `release` environment, which only

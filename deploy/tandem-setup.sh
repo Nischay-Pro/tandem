@@ -71,10 +71,10 @@ write_actual_server_url() {
 }
 
 if [[ ! -e "$environment_file" ]]; then
-  read -r -p 'Tandem API image tag [latest-nightly]: ' api_tag
-  api_tag="${api_tag:-latest-nightly}"
+  read -r -p 'Tandem API image tag [beta]: ' api_tag
+  api_tag="${api_tag:-beta}"
   if [[ ! "$api_tag" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
-    printf 'Enter a Docker image tag, such as latest-nightly.\n' >&2
+    printf 'Enter a Docker image tag, such as beta or latest-nightly.\n' >&2
     exit 1
   fi
   read_actual_server_url

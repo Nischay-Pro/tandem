@@ -23,6 +23,9 @@ jobs:
     outputs:
       eligible: ${{ steps.check.outputs.eligible }}
       source_sha: ${{ steps.check.outputs.source_sha }}
+      version_name: ${{ steps.version.outputs.name }}
+      date_tag: ${{ steps.version.outputs.date_tag }}
+      short_sha: ${{ steps.version.outputs.short_sha }}
     steps:
       - name: Check out the scheduled source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -100,169 +103,37 @@ jobs:
           echo "Timed out waiting for CI to finish for $source_sha, and no newer main commit has passed." >&2
           exit 1
 
-  build_and_smoke_candidate:
-    name: Build and test the API image before publishing
-    needs: require_green_main_ci
-    if: needs.require_green_main_ci.outputs.eligible == 'true'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 45
-    permissions:
-      contents: read
-    steps:
-      - name: Check out the tested source commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.require_green_main_ci.outputs.source_sha }}
-          persist-credentials: false
-
-      - name: Set up Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Build the Linux x86_64 candidate image
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: services/api/Dockerfile
-          platforms: linux/amd64
-          tags: ghcr.io/nischay-pro/tandem-api:candidate-${{ needs.require_green_main_ci.outputs.source_sha }}
-          load: true
-          cache-from: type=gha,scope=tandem-api-nightly
-          cache-to: type=gha,scope=tandem-api-nightly,mode=max
-
-      - name: Exercise the candidate through the production Compose stack
+      - name: Set the nightly version
+        id: version
+        if: steps.check.outputs.eligible == 'true'
         env:
-          TANDEM_API_TAG: candidate-${{ needs.require_green_main_ci.outputs.source_sha }}
-          TANDEM_API_IMAGE_PREBUILT: "true"
-          TANDEM_RELEASE_CHECK_DIRECTORY: ${{ runner.temp }}/tandem-release-check
-        run: ./scripts/test-production-deployment.sh
+          SOURCE_SHA: ${{ steps.check.outputs.source_sha }}
+        run: |
+          {
+            printf 'name=%s-nightly.%s\n' "$(date -u +%Y.%m.%d)" "$GITHUB_RUN_NUMBER"
+            printf 'date_tag=%s\n' "$(date -u +%Y%m%d)"
+            printf 'short_sha=%s\n' "${SOURCE_SHA:0:12}"
+          } >> "$GITHUB_OUTPUT"
 
   publish_api_image:
-    name: Publish multi-architecture API image and provenance
-    needs:
-      - require_green_main_ci
-      - build_and_smoke_candidate
-    if: needs.require_green_main_ci.outputs.eligible == 'true' && needs.build_and_smoke_candidate.result == 'success'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 45
+    name: Build, test and publish the nightly API image
+    needs: require_green_main_ci
+    if: needs.require_green_main_ci.outputs.eligible == 'true'
     permissions:
       attestations: write
       contents: read
       id-token: write
       packages: write
-    outputs:
-      digest: ${{ steps.build.outputs.digest }}
+    uses: ./.github/workflows/api-image.yml
+    with:
       source_sha: ${{ needs.require_green_main_ci.outputs.source_sha }}
-    steps:
-      - name: Check out the tested source commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.require_green_main_ci.outputs.source_sha }}
-          persist-credentials: false
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-
-      - name: Set up Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Sign in to GitHub Container Registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
-
-      - name: Set nightly tag
-        id: date
-        run: echo "value=$(date -u +%Y%m%d)" >> "$GITHUB_OUTPUT"
-
-      - name: Set immutable short-SHA tag
-        id: tags
-        env:
-          SOURCE_SHA: ${{ needs.require_green_main_ci.outputs.source_sha }}
-        run: echo "short_sha=$(git rev-parse --short=12 "$SOURCE_SHA")" >> "$GITHUB_OUTPUT"
-
-      - name: Build and push the API image
-        id: build
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: services/api/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            ghcr.io/nischay-pro/tandem-api:latest-nightly
-            ghcr.io/nischay-pro/tandem-api:nightly
-            ghcr.io/nischay-pro/tandem-api:nightly-${{ steps.date.outputs.value }}
-            ghcr.io/nischay-pro/tandem-api:sha-${{ steps.tags.outputs.short_sha }}
-          labels: |
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ needs.require_green_main_ci.outputs.source_sha }}
-          provenance: mode=max
-          sbom: true
-          cache-from: type=gha,scope=tandem-api-nightly
-          cache-to: type=gha,scope=tandem-api-nightly,mode=max
-
-      - name: Attest the published image digest
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-name: ghcr.io/nischay-pro/tandem-api
-          subject-digest: ${{ steps.build.outputs.digest }}
-          push-to-registry: true
-
-      - name: Install Cosign
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-
-      - name: Sign the published image digest with GitHub OIDC
-        env:
-          COSIGN_YES: "true"
-          IMAGE: ghcr.io/nischay-pro/tandem-api
-          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
-        run: cosign sign "$IMAGE@$IMAGE_DIGEST"
-
-      - name: Verify the image can be pulled anonymously
-        env:
-          IMAGE: ghcr.io/nischay-pro/tandem-api
-          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
-        run: |
-          set -euo pipefail
-          anonymous_config="$(mktemp -d)"
-          trap 'rm -rf "$anonymous_config"' EXIT
-          DOCKER_CONFIG="$anonymous_config" docker pull "$IMAGE@$IMAGE_DIGEST"
-
-      - name: Verify the published build attestation
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: >-
-          gh attestation verify
-          oci://ghcr.io/nischay-pro/tandem-api@${{ steps.build.outputs.digest }}
-          --repo ${{ github.repository }}
-
-      - name: Verify the published Cosign signature
-        env:
-          IMAGE: ghcr.io/nischay-pro/tandem-api
-          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
-        run: |
-          cosign verify \
-            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/nightly-api.yml@refs/heads/main" \
-            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-            "$IMAGE@$IMAGE_DIGEST"
-
-      - name: Retain the fourteen latest dated nightly images
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          versions="$RUNNER_TEMP/tandem-api-versions.json"
-          gh api --paginate --slurp \
-            "users/${GITHUB_REPOSITORY_OWNER}/packages/container/tandem-api/versions?per_page=100" \
-            > "$versions"
-          while IFS= read -r version_id; do
-            [[ -z "$version_id" ]] && continue
-            gh api --method DELETE \
-              "users/${GITHUB_REPOSITORY_OWNER}/packages/container/tandem-api/versions/$version_id" \
-              >/dev/null
-          done < <(node scripts/prune-nightly-api-versions.mjs "$versions")
+      version: ${{ needs.require_green_main_ci.outputs.version_name }}
+      tags: |
+        latest-nightly
+        nightly
+        nightly-${{ needs.require_green_main_ci.outputs.date_tag }}
+        sha-${{ needs.require_green_main_ci.outputs.short_sha }}
+      prune_nightlies: true
 
   nightly_android_and_compose:
     name: Build downloadable Android APK and pinned Compose bundle
@@ -319,10 +190,12 @@ jobs:
 
       - name: Set the nightly Android version
         id: version
+        env:
+          NIGHTLY_VERSION_NAME: ${{ needs.require_green_main_ci.outputs.version_name }}
         run: |
           # Above every earlier date-based code, and one higher with each run, so updates always install.
           printf 'code=%s\n' "$((300000000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
-          printf 'name=%s-nightly.%s\n' "$(date -u +%Y.%m.%d)" "$GITHUB_RUN_NUMBER" >> "$GITHUB_OUTPUT"
+          printf 'name=%s\n' "$NIGHTLY_VERSION_NAME" >> "$GITHUB_OUTPUT"
 
       - name: Assemble and verify signed nightly Android and Wear OS APKs
         working-directory: mobile
@@ -521,14 +394,12 @@ jobs:
     name: Report failed nightly build
     needs:
       - require_green_main_ci
-      - build_and_smoke_candidate
       - publish_api_image
       - nightly_android_and_compose
       - nightly_ios
     if: >-
       always() &&
       (needs.require_green_main_ci.result == 'failure' ||
-       needs.build_and_smoke_candidate.result == 'failure' ||
        needs.publish_api_image.result == 'failure' ||
        needs.nightly_android_and_compose.result == 'failure' ||
        needs.nightly_ios.result == 'failure')
