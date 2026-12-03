@@ -127,7 +127,7 @@ internal fun BudgetScreen(
             isLiveBudget = isLiveBudget,
             isTrackingBudget = isTrackingBudget,
             compact = state.homeLayout == "Compact",
-            billsDueMinor = billsStillDue(liveSchedules, platformTodayIsoDate()),
+            billsDue = billsStillDue(liveSchedules, platformTodayIsoDate()),
         )
     BudgetScrollToSummaryEffect(state)
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -297,7 +297,7 @@ private fun LazyListScope.budgetMonthItems(
     if (context.isTrackingBudget) {
         val summaryKey = "live:${state.selectedBudgetId}:tracking-summary:${state.selectedMonthId}"
         item(key = summaryKey) {
-            TrackingMonthSummaryCard(state, summaryKey, month.groups, context.billsDueMinor, sectionSpacing)
+            TrackingMonthSummaryCard(state, summaryKey, month.groups, context.billsDue, sectionSpacing)
         }
     } else {
         val summaryKey = "live:${state.selectedBudgetId}:summary:${state.selectedMonthId}"
@@ -310,7 +310,7 @@ private fun LazyListScope.budgetMonthItems(
                 heldForNextMonthMinor = month.figures.heldForNextMonthMinor,
                 heldPending = month.figures.heldPending,
                 isLiveBudget = context.isLiveBudget,
-                billsDueMinor = context.billsDueMinor,
+                billsDue = context.billsDue,
                 sectionSpacing = sectionSpacing,
                 onOpenHold = onOpenHold,
                 onAutoAssign = onAutoAssign,

@@ -42,9 +42,15 @@ object CashFlow {
         to: String,
     ): List<String> =
         when {
-            nextDate < today -> listOf(today) + scheduleDates(dateValueJson, Day.parse(today).plus(1).toString(), to)
+            isOverdue(nextDate, today) -> listOf(today) + scheduleDates(dateValueJson, Day.parse(today).plus(1).toString(), to)
             else -> scheduleDates(dateValueJson, nextDate, to)
         }
+
+    /** Whether a schedule's [nextDate] has passed without posting, so its missed payment is still owed today. */
+    fun isOverdue(
+        nextDate: String,
+        today: String,
+    ): Boolean = nextDate < today
 
     /** Starts at [startMinor] today and applies each dated amount in [events] on its day, for [days] days. */
     fun project(

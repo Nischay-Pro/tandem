@@ -79,6 +79,8 @@
         <item quantity="one">%1$d account linked to a bank</item>
         <item quantity="other">%1$d accounts linked to banks</item>
     </plurals>
+    <string name="bills_still_due">%1$s of bills still due</string>
+    <string name="bills_still_due_overdue">%1$s of bills still due, %2$s of it overdue</string>
     <string name="card_network_label">Card network</string>
     <string name="card_network_none">None</string>
     <string name="checkup_delete_payee_confirm">Delete payee</string>

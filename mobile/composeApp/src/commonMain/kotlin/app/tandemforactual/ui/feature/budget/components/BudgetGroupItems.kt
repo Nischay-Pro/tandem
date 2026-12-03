@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.isBudgetSectionCollapsed
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.feature.budget.BillsStillDue
 
 /** What a budget group list section needs from the screen. */
 internal class BudgetGroupListContext(
@@ -31,7 +32,7 @@ internal class BudgetGroupListContext(
     val isTrackingBudget: Boolean,
     val compact: Boolean,
     /** Scheduled bills still due this month, so what's left to spend can say how much is spoken for. */
-    val billsDueMinor: Long = 0,
+    val billsDue: BillsStillDue = BillsStillDue(0, 0),
 )
 
 /** Header card and category rows for one budget category group. */

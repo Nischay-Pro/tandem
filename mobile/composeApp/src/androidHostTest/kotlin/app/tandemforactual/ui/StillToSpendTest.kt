@@ -3,6 +3,7 @@ package app.tandemforactual.ui
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.feature.budget.BillsStillDue
 import app.tandemforactual.ui.feature.budget.StillToSpend
 import app.tandemforactual.ui.feature.budget.billsStillDue
 import app.tandemforactual.ui.feature.budget.canQuickAssign
@@ -44,7 +45,7 @@ class StillToSpendTest {
         fun bill(
             date: String,
             amount: Long?,
-        ) = LiveScheduleSummary("s$date$amount", "Bill", date, "", null, null, null, amount, null, "is", true)
+        ) = LiveScheduleSummary("s$date$amount", "Bill", date, "\"$date\"", null, null, null, amount, null, "is", true)
         val schedules =
             listOf(
                 bill("2026-11-25", -80_00),
@@ -54,8 +55,8 @@ class StillToSpendTest {
                 bill("2026-11-28", 1_000_00),
                 bill("2026-11-29", null),
             )
-        assertEquals(100_00, billsStillDue(schedules, "2026-11-23"))
-        assertEquals(0, billsStillDue(emptyList(), "2026-11-23"))
+        assertEquals(BillsStillDue(600_00, 500_00), billsStillDue(schedules, "2026-11-23"))
+        assertEquals(BillsStillDue(0, 0), billsStillDue(emptyList(), "2026-11-23"))
     }
 
     @Test
@@ -63,12 +64,13 @@ class StillToSpendTest {
         val weekly =
             """{"start":"2026-11-02","frequency":"weekly","interval":1,"patterns":[],""" +
                 """"skipWeekend":false,"weekendSolveMode":"after","endMode":"never"}"""
+        val power = "\"2026-11-26\""
         val schedules =
             listOf(
                 LiveScheduleSummary("gym", "Gym", "2026-11-23", weekly, null, null, null, -100_00, null, "is", true),
                 LiveScheduleSummary("late", "Late", "2026-11-16", weekly, null, null, null, -10_00, null, "is", true),
-                LiveScheduleSummary("power", "Power", "2026-11-26", "", null, null, null, null, -30_00L to -10_00L, "isbetween", true),
+                LiveScheduleSummary("power", "Power", "2026-11-26", power, null, null, null, null, -30_00L to -10_00L, "isbetween", true),
             )
-        assertEquals(200_00 + 20_00 + 30_00, billsStillDue(schedules, "2026-11-23"))
+        assertEquals(BillsStillDue(200_00 + 20_00 + 30_00, 10_00), billsStillDue(schedules, "2026-11-23"))
     }
 }
