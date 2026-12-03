@@ -48,6 +48,9 @@ interface BudgetRecordDao {
     @Query("DELETE FROM budget_records WHERE budgetId = :budgetId")
     suspend fun deleteBudget(budgetId: String): Int
 
+    @Query("DELETE FROM budget_records")
+    suspend fun deleteAll(): Int
+
     @Query(
         """
     SELECT recordId FROM budget_records
@@ -471,7 +474,7 @@ interface BudgetRecordDao {
     ): Int
 
     @Query(
-        "UPDATE budget_records SET remoteDeleted = 1, remoteJson = NULL, remoteRevision = NULL WHERE budgetId = :budgetId AND remoteJson IS NOT NULL AND NOT EXISTS (SELECT 1 FROM budget_snapshot_records AS staged WHERE staged.budgetId = :budgetId AND staged.snapshotKey = :snapshotKey AND staged.recordType = budget_records.recordType AND staged.recordId = budget_records.recordId)",
+        "UPDATE budget_records SET remoteDeleted = 1, remoteJson = NULL, remoteRevision = NULL WHERE budgetId = :budgetId AND remoteJson IS NOT NULL AND recordType != 'budget-settings' AND NOT EXISTS (SELECT 1 FROM budget_snapshot_records AS staged WHERE staged.budgetId = :budgetId AND staged.snapshotKey = :snapshotKey AND staged.recordType = budget_records.recordType AND staged.recordId = budget_records.recordId)",
     )
     suspend fun tombstoneRemoteRecordsMissingFromSnapshot(
         budgetId: String,
@@ -506,4 +509,10 @@ interface BudgetSnapshotDao {
 
     @Query("DELETE FROM budget_snapshot_records WHERE budgetId = :budgetId")
     suspend fun deleteRecords(budgetId: String): Int
+
+    @Query("DELETE FROM budget_snapshot_records")
+    suspend fun deleteAllRecords(): Int
+
+    @Query("DELETE FROM budget_snapshot_progress")
+    suspend fun deleteAllProgress(): Int
 }

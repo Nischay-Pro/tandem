@@ -52,8 +52,19 @@ class ActualChangeHistory(
     fun recent(limit: Int = 50): List<ChangeSet> {
         val scan = limit * SCAN_PER_SET
         val rows = db.query("SELECT timestamp, dataset, row, column, value FROM messages_crdt ORDER BY timestamp DESC LIMIT ?", scan)
+        val oldest = (rows.lastOrNull()?.get("timestamp") as String?)?.let { ActualTimestamp.parse(it) }
+        val rest =
+            if (rows.size < scan || oldest == null) {
+                emptyList()
+            } else {
+                db.query(
+                    "SELECT timestamp, dataset, row, column, value FROM messages_crdt WHERE timestamp >= ? AND timestamp < ? ORDER BY timestamp DESC",
+                    ActualTimestamp.since(isoMillis(oldest.millis)),
+                    oldest.toString(),
+                )
+            }
         val messages =
-            rows.mapNotNull { row ->
+            (rows + rest).mapNotNull { row ->
                 ActualTimestamp.parse(row["timestamp"] as String)?.let { timestamp ->
                     CrdtMessage(
                         timestamp,
@@ -65,8 +76,7 @@ class ActualChangeHistory(
                 }
             }
         val groups = messages.groupBy { it.timestamp.millis to it.timestamp.node }.values.toList()
-        val complete = if (rows.size < scan) groups else groups.dropLast(1)
-        return complete.take(limit).map { group ->
+        return groups.take(limit).map { group ->
             val ordered = group.sortedBy { it.timestamp }
             val tablesByRow = ordered.groupBy({ it.row }, { it.dataset })
             ChangeSet(

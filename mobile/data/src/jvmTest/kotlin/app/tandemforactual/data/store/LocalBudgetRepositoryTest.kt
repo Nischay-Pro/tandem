@@ -10,6 +10,9 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.database.openTandemDatabase
+import app.tandemforactual.data.planning.PlanningCipher
+import app.tandemforactual.data.planning.PlanningStore
+import app.tandemforactual.data.planning.SavingsGoal
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -207,8 +211,13 @@ class LocalBudgetRepositoryTest {
                         AppPreferenceEntity(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "queued-reorders"),
                     ),
                 )
+                repository.applySnapshot(BUDGET, GENERATION, "1", listOf(transaction()))
+                val planning = PlanningStore(database.planningRecordDao(), BUDGET, PlanningCipher(PlanningCipher.newKey())) { 1L }
+                planning.put("goal-1", SavingsGoal.TYPE, JsonObject(emptyMap()))
                 repository.clearAllLocalData()
                 assertEquals(listOf(AppPreferenceEntity("theme", "dark")), preferences.readAll())
+                assertFalse(database.budgetSyncStateDao().hasAnyBudgetData())
+                assertTrue(database.planningRecordDao().all(BUDGET).isEmpty())
             } finally {
                 database.close()
             }
@@ -1371,6 +1380,17 @@ class LocalBudgetRepositoryTest {
                     "1",
                     listOf(transaction(), transaction(recordId = "old-record")),
                 )
+                val settings =
+                    BudgetDisplaySettings(
+                        currencyCode = "JPY",
+                        currencySymbol = "¥",
+                        currencyFractionDigits = 0,
+                        numberFormat = "comma-dot",
+                        hideFraction = false,
+                        currencySymbolPosition = "before",
+                        currencySpaceBetweenAmountAndSymbol = false,
+                    )
+                repository.storeBudgetDisplaySettings(BUDGET, GENERATION, settings)
                 val expectedCheckpoint = assertNotNull(repository.readSyncCheckpoint(BUDGET))
                 val nextGeneration = "bcbf9837-9e95-4c34-86f4-2f90cdce943e"
                 val incoming =
@@ -1388,6 +1408,7 @@ class LocalBudgetRepositoryTest {
                     repository.finishPagedSnapshot(BUDGET, nextGeneration, "9", null),
                 )
                 assertEquals(listOf("new-record", "txn-1"), repository.findRecords(BUDGET, "transaction").map { it.recordId }.sorted())
+                assertEquals(settings, repository.readBudgetDisplaySettings(BUDGET))
                 assertEquals(nextGeneration, repository.readSyncCheckpoint(BUDGET)?.generation)
                 assertNull(database.budgetSnapshotDao().findProgress(BUDGET))
             } finally {

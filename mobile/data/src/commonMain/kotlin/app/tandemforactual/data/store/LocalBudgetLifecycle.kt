@@ -35,12 +35,13 @@ suspend fun LocalBudgetRepository.removeBudget(
 }
 
 suspend fun LocalBudgetRepository.clearAllLocalData() {
-    val preservedPreferences =
-        database.appPreferenceDao().readAll().filterNot {
-            it.name == AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY
-        }
-    database.clearAllTables()
-    if (preservedPreferences.isNotEmpty()) {
-        database.appPreferenceDao().putAll(preservedPreferences)
+    database.withWriteTransaction {
+        database.budgetRecordDao().deleteAll()
+        database.budgetSnapshotDao().deleteAllRecords()
+        database.budgetSnapshotDao().deleteAllProgress()
+        database.budgetSyncStateDao().deleteAll()
+        database.outboxDao().deleteAll()
+        database.planningRecordDao().deleteAll()
+        database.appPreferenceDao().delete(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY)
     }
 }

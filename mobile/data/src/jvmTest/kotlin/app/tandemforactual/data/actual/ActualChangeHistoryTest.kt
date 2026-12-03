@@ -204,6 +204,20 @@ class ActualChangeHistoryTest {
     }
 
     @Test
+    fun anEditLargerThanTheScanWindowIsStillListed() {
+        val writer = writer()
+        val history = ActualChangeHistory(writer)
+        writer.insert("payees", mapOf("name" to "Earlier"))
+        now += 1_000
+        writer.batch { (1..50).forEach { writer.insert("payees", mapOf("name" to "Shop $it")) } }
+
+        val edit = history.recent(limit = 1).single()
+        assertEquals(50, edit.rows.size)
+        assertEquals(now, edit.millis)
+        assertEquals(2, history.recent(limit = 2).size)
+    }
+
+    @Test
     fun aBatchLargerThanOneMillisecondsCounterStillSaves() {
         val writer = writer()
         writer.clock.clock.timestamp =
