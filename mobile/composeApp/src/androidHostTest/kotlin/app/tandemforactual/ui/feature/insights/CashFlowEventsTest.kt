@@ -32,7 +32,7 @@ class CashFlowEventsTest {
                 schedule("save", "2026-12-15", transferTo = "savings"),
                 schedule("card", "2027-01-01", transferTo = "visa"),
                 schedule("brokerage", "2026-12-15", account = "brokerage"),
-                schedule("withdraw", "2026-12-20", account = "brokerage", transferTo = "checking"),
+                schedule("withdraw", "2027-01-01", account = "brokerage", transferTo = "checking"),
             )
 
         val events = cashFlowEvents(schedules, accounts, "2026-12-10", "2027-01-15")
@@ -40,10 +40,10 @@ class CashFlowEventsTest {
         assertEquals(
             listOf(
                 FlowEvent("2026-12-10", "phone", -2_000),
-                FlowEvent("2026-12-20", "withdraw", 1_000),
                 FlowEvent("2027-01-01", "rent", -1_000),
                 FlowEvent("2027-01-01", "phone", -2_000),
                 FlowEvent("2027-01-01", "card", -1_000),
+                FlowEvent("2027-01-01", "withdraw", 1_000),
             ),
             events,
         )
