@@ -2,6 +2,7 @@ package app.tandemforactual.watch
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
@@ -56,15 +57,17 @@ class QuickAddQueueTest {
     }
 
     @Test
-    fun theOldestEntriesGiveWayOnceTheQueueIsFull() {
-        val queue = (0..QuickAddQueue.MAX_ITEMS).fold(QuickAddQueue()) { acc, index -> acc.enqueue(entry("e$index")) }
+    fun aFullQueueKeepsEveryUnsentEntry() {
+        val full = (1..QuickAddQueue.MAX_ITEMS).fold(QuickAddQueue()) { acc, index -> acc.enqueue(entry("e$index")) }
 
-        assertEquals(QuickAddQueue.MAX_ITEMS, queue.items.size)
+        assertTrue(full.isFull)
+        assertEquals(full, full.enqueue(entry("late")))
         assertEquals(
             "e1",
-            queue.items
+            full.items
                 .first()
                 .entry.entryId,
         )
+        assertFalse(full.resolved(WatchQuickAddResult("e1", WatchQuickAddStatus.ADDED)).isFull)
     }
 }

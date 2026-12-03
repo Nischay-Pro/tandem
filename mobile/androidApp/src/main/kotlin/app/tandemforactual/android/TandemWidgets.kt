@@ -33,7 +33,14 @@ import kotlinx.coroutines.launch
 /** Draws every widget that shows budget amounts from the budget on this device; nothing here uses the network. */
 internal object TandemWidgets {
     private const val ACTION_MONTH_CHANGED = "app.tandemforactual.android.WIDGET_MONTH_CHANGED"
-    private val dateActions = setOf(ACTION_MONTH_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)
+    private val dateActions =
+        setOf(
+            ACTION_MONTH_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+        )
     private val budgetProviders = listOf(BudgetWidget::class.java, BudgetCoverWidget::class.java)
     private val categoryProviders = listOf(CategoryWidget::class.java, CategoryCoverWidget::class.java)
     private val netWorthProviders = listOf(NetWorthWidget::class.java)

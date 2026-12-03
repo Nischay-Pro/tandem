@@ -2,12 +2,16 @@ package app.tandemforactual.wear
 
 import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.content.pm.PackageManager
 import android.net.Uri
+import app.tandemforactual.wear.data.QuickAddDelivery
+import app.tandemforactual.wear.data.WatchText
 import app.tandemforactual.wear.tiles.LeftToSpendTileService
 import app.tandemforactual.wear.tiles.NextBillTileService
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -47,5 +51,24 @@ class WearManifestTest {
                 .setPackage(context.packageName)
 
         assertEquals(1, context.packageManager.queryIntentServices(intent, 0).size)
+    }
+
+    @Test
+    fun theTilesAddReachesAnAppThatIsAlreadyOpen() {
+        val activity = context.packageManager.getActivityInfo(ComponentName(context, MainActivity::class.java), 0)
+
+        assertEquals(ActivityInfo.LAUNCH_SINGLE_TOP, activity.launchMode)
+        assertTrue(MainActivity.opensQuickAdd(Intent().putExtra(MainActivity.EXTRA_OPEN, MainActivity.OPEN_QUICK_ADD)))
+        assertFalse(MainActivity.opensQuickAdd(Intent()))
+        assertFalse(MainActivity.opensQuickAdd(null))
+    }
+
+    @Test
+    fun aFullWatchSaysSoInsteadOfClaimingTheEntryWasSaved() {
+        assertEquals("Watch is full", WatchText.deliveryTitle(QuickAddDelivery.FULL))
+        assertTrue(WatchText.deliveryDetail(QuickAddDelivery.FULL).orEmpty().contains("add this again"))
+        assertEquals("Saved on the watch", WatchText.deliveryTitle(QuickAddDelivery.SAVED))
+        assertEquals("Sent to your phone", WatchText.deliveryTitle(QuickAddDelivery.SENT))
+        assertNull(WatchText.deliveryDetail(QuickAddDelivery.SENT))
     }
 }

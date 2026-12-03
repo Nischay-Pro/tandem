@@ -21,6 +21,7 @@ fun receiveSharedFile(
     mimeType: String?,
     scope: CoroutineScope,
 ): Boolean {
+    if (!isSharedFromAnotherApp(uri.scheme, uri.authority, context.packageName)) return false
     val resolver = context.contentResolver
     return when (droppedFileKind(mimeType ?: resolver.getType(uri), resolver.displayName(uri))) {
         DroppedFileKind.IMAGE -> {
@@ -38,3 +39,17 @@ fun receiveSharedFile(
         }
     }
 }
+
+/**
+ * Only another app's content link is read: a file path or a link to one of Tandem's own providers would be opened
+ * with Tandem's access to its private storage.
+ */
+internal fun isSharedFromAnotherApp(
+    scheme: String?,
+    authority: String?,
+    packageName: String,
+): Boolean =
+    scheme == "content" &&
+        authority != null &&
+        authority != packageName &&
+        !authority.startsWith("$packageName.")

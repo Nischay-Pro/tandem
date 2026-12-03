@@ -20,15 +20,19 @@ class TaskerReadBudgetInput
         @field:TaskerInputField("category", labelResIdName = "tasker_category", order = 0) var category: String? = null,
         @field:TaskerInputField("account", labelResIdName = "tasker_account", order = 1) var account: String? = null,
         @field:TaskerInputField("month", labelResIdName = "tasker_month", order = 2) var month: String? = null,
+        @field:TaskerInputField(TASKER_KEY_FIELD, ignoreInStringBlurb = true, order = 3) var key: String? = null,
     ) {
         fun toAutomation() = AutomationReadInput(category, account, month)
 
         fun values(): Map<String, String?> = mapOf("category" to category, "account" to account, "month" to month)
 
         companion object {
-            fun from(values: Map<String, String>): TaskerReadBudgetInput {
-                fun value(key: String) = values[key]?.takeIf(String::isNotBlank)
-                return TaskerReadBudgetInput(value("category"), value("account"), value("month"))
+            fun from(
+                values: Map<String, String>,
+                key: String? = null,
+            ): TaskerReadBudgetInput {
+                fun value(name: String) = values[name]?.takeIf(String::isNotBlank)
+                return TaskerReadBudgetInput(value("category"), value("account"), value("month"), key)
             }
         }
     }
@@ -69,6 +73,7 @@ class TaskerReadBudgetRunner : TaskerPluginRunnerAction<TaskerReadBudgetInput, T
         input: TaskerInput<TaskerReadBudgetInput>,
     ): TaskerPluginResult<TaskerReadBudgetOutput> =
         taskerResult {
+            TaskerKey.check(context, input.regular.key)
             val numbers = runBlocking { AutomationCalls.read(context, input.regular.toAutomation()) }
             TaskerReadBudgetOutput(
                 leftToSpend = numbers.text(numbers.leftToSpendMinor),

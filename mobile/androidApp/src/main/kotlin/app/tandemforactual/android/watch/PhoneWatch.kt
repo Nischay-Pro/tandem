@@ -101,6 +101,11 @@ internal object PhoneWatch {
     suspend fun quickAdd(
         context: Context,
         entry: WatchQuickAdd,
+    ): WatchQuickAddResult = refusedOnFailure(entry) { addEntry(context, entry) }
+
+    private suspend fun addEntry(
+        context: Context,
+        entry: WatchQuickAdd,
     ): WatchQuickAddResult {
         val database = TandemProcess.database(context)
         val preferences = AppPreferencesStore(database).read()
@@ -139,3 +144,18 @@ internal object PhoneWatch {
         return outcome.result
     }
 }
+
+internal const val WATCH_FAILED_MESSAGE = "Tandem couldn’t add it. Open Tandem and try again."
+
+/** Any failure answers the watch with a refusal instead of escaping the listener and taking the app down. */
+internal suspend fun refusedOnFailure(
+    entry: WatchQuickAdd,
+    add: suspend () -> WatchQuickAddResult,
+): WatchQuickAddResult =
+    try {
+        add()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.REFUSED, WATCH_FAILED_MESSAGE)
+    }
