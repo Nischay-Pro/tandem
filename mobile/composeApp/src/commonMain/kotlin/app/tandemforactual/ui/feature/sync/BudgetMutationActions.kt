@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.clearBudgetMutationCorrectionMessage
@@ -142,7 +143,7 @@ private fun CategoryRenameCorrection(
             TextFieldOptions(placeholder = itemName),
         )
         mobileSession.budgetQueue.budgetMutationCorrectionMessage?.let {
-            InlineMessage(it, InlineMessageKind.ERROR)
+            InlineMessage(it.resolve(), InlineMessageKind.ERROR)
         }
         PrimaryButton(
             stringResource(

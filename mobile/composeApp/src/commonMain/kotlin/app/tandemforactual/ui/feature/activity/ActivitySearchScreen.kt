@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.search.ActivitySearchField
@@ -125,7 +126,7 @@ internal fun ActivitySearchScreen(
             ActivitySearchSuggestions(state, search, quickFilters, evaluation.suggestions) { onSearchChange("") }
             ActivitySearchResultsHeader(state, search.isNotBlank() || filters.isNotEmpty(), evaluation.resultIndices.size)
             if (selection.selectionMode) {
-                mobileSession.transactionWriteMessage?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+                mobileSession.transactionWriteMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
             }
             ActivitySearchResults(
                 state,

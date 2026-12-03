@@ -5,6 +5,9 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_sign_out_blocked_locked_vault
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -77,7 +80,7 @@ class VaultUnsentEditsTest {
             try {
                 val session = TandemMobileSession(TandemApiClient(), main, { 1_000L })
                 session.markVaultUnsentEdits("budget-2", unsent = true)
-                assertTrue(session.signOutBlocker().orEmpty().contains("locked encrypted budget"))
+                assertEquals(uiText(Res.string.session_sign_out_blocked_locked_vault), session.signOutBlocker())
                 assertFalse(session.signOutAndClearLocalData())
                 assertEquals(setOf("budget-2"), session.vaultsWithUnsentEdits())
 

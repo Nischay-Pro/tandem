@@ -1,8 +1,10 @@
 package app.tandemforactual.ui.app.shell
 
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.CategoryEntry
 import app.tandemforactual.ui.core.session.transactions.balanceAfterSave
@@ -18,6 +20,9 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_save_in_month
+import app.tandemforactual.ui.generated.resources.session_save_this_month
 import kotlinx.coroutines.CancellationException
 
 /** What the form will save into categories; transfers and off-budget accounts touch none. */
@@ -122,9 +127,10 @@ private suspend fun TandemMobileSession.budgetMonthJson(
         null
     }
 
-private fun monthPhrase(month: String): String {
-    if (month == platformTodayIsoDate().take(7)) return "this month"
-    val year = month.take(4).toIntOrNull() ?: return "this month"
-    val number = month.drop(5).toIntOrNull() ?: return "this month"
-    return "in ${formatMonth(year, number)}"
+private fun monthPhrase(month: String): UiText {
+    val thisMonth = uiText(Res.string.session_save_this_month)
+    if (month == platformTodayIsoDate().take(7)) return thisMonth
+    val year = month.take(4).toIntOrNull() ?: return thisMonth
+    val number = month.drop(5).toIntOrNull() ?: return thisMonth
+    return uiText(Res.string.session_save_in_month, formatMonth(year, number))
 }

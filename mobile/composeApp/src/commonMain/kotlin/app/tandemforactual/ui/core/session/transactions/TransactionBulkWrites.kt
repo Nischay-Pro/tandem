@@ -18,6 +18,8 @@ import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.findRecordsByIds
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
 import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
@@ -27,6 +29,13 @@ import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_budget_data_unavailable
+import app.tandemforactual.ui.generated.resources.session_bulk_change_failed
+import app.tandemforactual.ui.generated.resources.session_bulk_nothing_to_change
+import app.tandemforactual.ui.generated.resources.session_bulk_undo_partial
+import app.tandemforactual.ui.generated.resources.session_bulk_undo_partial_title
+import app.tandemforactual.ui.generated.resources.session_edit_transactions_wrong_account
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
@@ -62,7 +71,7 @@ internal suspend fun TransactionController.canWriteBulk(): Boolean {
     host.reportTransactionWriteMessage(null)
     if (host.refuseWriteInReadOnlyMode()) return false
     if (!host.isCurrentIdentityCacheOwner()) {
-        host.reportTransactionWriteMessage("Sign in to the server and account that own this budget before editing transactions.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_edit_transactions_wrong_account))
         return false
     }
     return true
@@ -75,7 +84,7 @@ internal suspend fun TransactionController.readBulkSelection(
 ): BulkSelection? {
     val repository = host.repository
     if (repository == null) {
-        host.reportTransactionWriteMessage("Budget data isn’t available on this device. Reopen the budget and try again.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_budget_data_unavailable))
         return null
     }
     val order = ids.withIndex().associate { it.value to it.index }
@@ -201,11 +210,11 @@ internal fun BulkSelection.bulkRequest(
 internal suspend fun TransactionController.enqueueBulk(
     budgetId: String,
     writes: List<BulkWrite>,
-    message: String,
+    message: UiText,
 ): Boolean {
     val repository = host.repository ?: return false
     if (writes.isEmpty()) {
-        host.reportTransactionWriteMessage("Nothing to change. These transactions already match, or are waiting to sync.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_bulk_nothing_to_change))
         return false
     }
     host.markSavingTransaction(true)
@@ -220,7 +229,7 @@ internal suspend fun TransactionController.enqueueBulk(
     } catch (_: LocalOperationConflictException) {
         host.reportTransactionWriteMessage(pendingTransactionEditMessage())
     } catch (error: Exception) {
-        host.reportTransactionWriteMessage(localStorageFailureMessage(error, "Tandem couldn’t change these transactions. Try again."))
+        host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_bulk_change_failed)))
     } finally {
         host.markSavingTransaction(false)
     }
@@ -252,7 +261,13 @@ private suspend fun TransactionController.undoBulk(
     }
     host.loadLocalRecords(budgetId)
     if (synced > 0) {
-        showSaveNotice(budgetId, "Some changes already synced", "Undo them from Change History.", InlineMessageKind.WARNING, null)
+        showSaveNotice(
+            budgetId,
+            uiText(Res.string.session_bulk_undo_partial_title),
+            uiText(Res.string.session_bulk_undo_partial),
+            InlineMessageKind.WARNING,
+            null,
+        )
     }
 }
 

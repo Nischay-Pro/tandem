@@ -1,53 +1,81 @@
 package app.tandemforactual.ui.core.session.schedules
 
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_schedule_action_delete
+import app.tandemforactual.ui.generated.resources.session_schedule_action_other
+import app.tandemforactual.ui.generated.resources.session_schedule_status_conflict
+import app.tandemforactual.ui.generated.resources.session_schedule_status_queued
+import app.tandemforactual.ui.generated.resources.session_schedule_status_rejected
+import app.tandemforactual.ui.generated.resources.session_schedule_status_sending
+import app.tandemforactual.ui.generated.resources.session_schedule_status_sign_in
+import app.tandemforactual.ui.generated.resources.session_schedule_status_uncertain
+import app.tandemforactual.ui.generated.resources.session_undo
+import app.tandemforactual.ui.generated.resources.sync_check_status
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_create
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_edit
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_post
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_skip
+import app.tandemforactual.ui.generated.resources.sync_try_again
+import org.jetbrains.compose.resources.StringResource
 
 /** What a queued schedule action's status means, in words the person sees. */
-internal fun scheduleActionStatusText(operation: OutboxOperationEntity): String {
+internal fun scheduleActionStatusText(operation: OutboxOperationEntity): UiText {
     val actionLabel =
         when (operation.action) {
-            "skip" -> "Skip"
-            "post" -> "Post"
-            "edit" -> "Edit"
-            "create" -> "New schedule"
-            "delete" -> "Delete"
-            else -> "Schedule change"
+            "skip" -> uiText(Res.string.sync_schedule_action_skip)
+            "post" -> uiText(Res.string.sync_schedule_action_post)
+            "edit" -> uiText(Res.string.sync_schedule_action_edit)
+            "create" -> uiText(Res.string.sync_schedule_action_create)
+            "delete" -> uiText(Res.string.session_schedule_action_delete)
+            else -> uiText(Res.string.session_schedule_action_other)
         }
     return when (operation.status) {
         "queued" -> {
             if (operation.lastErrorCode in setOf("invalid_device_credential", "sign_in_required", "sign_in_expired")) {
-                "Sign in again to send this scheduled action to Actual."
+                uiText(Res.string.session_schedule_status_sign_in)
             } else {
-                "$actionLabel saved on this device. Waiting for a connection to Tandem."
+                uiText(Res.string.session_schedule_status_queued, actionLabel)
             }
         }
 
         "sending" -> {
-            "$actionLabel is being sent to Actual."
+            uiText(Res.string.session_schedule_status_sending, actionLabel)
         }
 
         "uncertain" -> {
-            "Tandem couldn’t confirm this $actionLabel. Check Actual, then check the status here."
+            uiText(Res.string.session_schedule_status_uncertain, actionLabel)
         }
 
         "conflict" -> {
-            "The schedule changed in Actual. Refresh it before choosing an action."
+            uiText(Res.string.session_schedule_status_conflict)
         }
 
         "rejected" -> {
-            "Actual rejected this $actionLabel. Check the schedule in Actual."
+            uiText(Res.string.session_schedule_status_rejected, actionLabel)
         }
 
         else -> {
-            ""
+            UiText.Plain("")
         }
     }
 }
 
-internal fun scheduleActionStatusAction(operation: OutboxOperationEntity): String? =
+/** The step offered next to a queued schedule action's status. */
+internal enum class ScheduleStatusAction(
+    val label: StringResource,
+) {
+    CHECK_STATUS(Res.string.sync_check_status),
+    UNDO(Res.string.session_undo),
+    RETRY(Res.string.sync_try_again),
+}
+
+internal fun scheduleActionStatusAction(operation: OutboxOperationEntity): ScheduleStatusAction? =
     when {
-        operation.status == "uncertain" -> "Check status"
-        operation.status == "queued" && operation.attemptCount == 0 -> "Undo"
-        operation.status == "queued" -> "Try again"
+        operation.status == "uncertain" -> ScheduleStatusAction.CHECK_STATUS
+        operation.status == "queued" && operation.attemptCount == 0 -> ScheduleStatusAction.UNDO
+        operation.status == "queued" -> ScheduleStatusAction.RETRY
         else -> null
     }

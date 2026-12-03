@@ -2,6 +2,7 @@ package app.tandemforactual.ui.app.shell
 
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.requestBudgetOrderFlush
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
@@ -17,6 +18,8 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_split_account_date_in_actual
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -65,7 +68,7 @@ internal class BudgetActions(
         if (convertingSplitToTransfer &&
             (state.newTransactionAccountId != state.selectedTransactionAccountId || state.transactionDate != state.selectedTransactionDate)
         ) {
-            mobileSession.reportTransactionWriteMessage("Change a split transaction’s account or date in Actual.")
+            mobileSession.reportTransactionWriteMessage(uiText(Res.string.session_split_account_date_in_actual))
             return onComplete(false)
         }
         if (state.transactionType != "Transfer" && (state.transactionSplit != null || state.selectedTransactionSplit != null)) {
@@ -118,7 +121,7 @@ internal class BudgetActions(
         val amount = state.parseAmountMinorUnits(state.transactionAmount)
         if (state.readOnlyMode || originalAmount == null || amount == null || mobileSession.isSavingTransaction) return onComplete(false)
         if (state.newTransactionAccountId != state.selectedTransactionAccountId || state.transactionDate != state.selectedTransactionDate) {
-            mobileSession.reportTransactionWriteMessage("Change a split transaction’s account or date in Actual.")
+            mobileSession.reportTransactionWriteMessage(uiText(Res.string.session_split_account_date_in_actual))
             return onComplete(false)
         }
         val income = state.transactionType == "Income"

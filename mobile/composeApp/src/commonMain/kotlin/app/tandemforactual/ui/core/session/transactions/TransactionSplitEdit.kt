@@ -6,6 +6,7 @@ import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.blockedTransactionEditMessage
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.pendingTransactionEditMessage
@@ -13,6 +14,10 @@ import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.SplitEditLine
 import app.tandemforactual.ui.core.state.unsentWrites
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_edit_transaction_wrong_account
+import app.tandemforactual.ui.generated.resources.session_split_save_failed
+import app.tandemforactual.ui.generated.resources.session_split_stale
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
@@ -46,12 +51,12 @@ internal suspend fun TransactionController.updateSplit(
     host.reportTransactionWriteMessage(null)
     if (host.refuseWriteInReadOnlyMode()) return false
     if (!host.isCurrentIdentityCacheOwner()) {
-        host.reportTransactionWriteMessage("Sign in to the server and account that own this budget before editing a transaction.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_edit_transaction_wrong_account))
         return false
     }
     val localRepository = host.repository
     if (localRepository == null) {
-        host.reportTransactionWriteMessage("This split isn’t up to date. Sync the budget before editing.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_split_stale))
         return false
     }
     val pendingForRecord =
@@ -73,7 +78,7 @@ internal suspend fun TransactionController.updateSplit(
     val baseJson = if (editingLocalCreate) current?.localJson else current?.remoteJson
     val revision = if (editingLocalCreate) null else current?.remoteRevision
     if (current == null || current.remoteDeleted || baseJson == null || (!editingLocalCreate && revision.isNullOrBlank())) {
-        host.reportTransactionWriteMessage("This split isn’t up to date. Sync the budget before editing.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_split_stale))
         return false
     }
     val base = runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull() ?: return false
@@ -106,7 +111,7 @@ internal suspend fun TransactionController.updateSplit(
         host.reportTransactionWriteMessage(pendingTransactionEditMessage())
         return false
     } catch (error: Exception) {
-        host.reportTransactionWriteMessage(localStorageFailureMessage(error, "Tandem couldn’t save this split. Try again."))
+        host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_split_save_failed)))
         return false
     } finally {
         host.markSavingTransaction(false)

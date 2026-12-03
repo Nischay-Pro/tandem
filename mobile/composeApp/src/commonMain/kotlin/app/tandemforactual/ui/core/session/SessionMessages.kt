@@ -3,21 +3,26 @@ package app.tandemforactual.ui.core.session
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_sign_out_revocation_unconfirmed
+import app.tandemforactual.ui.generated.resources.session_sign_out_still_linked
 
-internal fun signOutRevocationNotice(httpStatus: Int?): String =
+internal fun signOutRevocationNotice(httpStatus: Int?): UiText =
     if (httpStatus == null) {
-        "The server still has this device linked. Sign in again to this server and unlink it in Settings."
+        uiText(Res.string.session_sign_out_still_linked)
     } else {
-        "Couldn’t confirm that the server removed this device. Sign in again to this server and check Settings."
+        uiText(Res.string.session_sign_out_revocation_unconfirmed)
     }
 
 internal fun TandemApiException.userFacingMessage(
-    fallback: String,
+    fallback: UiText,
     context: ApiFailureContext = ApiFailureContext.GENERAL,
-): String = apiFailureMessage(errorCode, httpStatus, context, fallback)
+): UiText = apiFailureMessage(errorCode, httpStatus, context, fallback)
 
 internal fun budgetApiErrorMessage(
     errorCode: String,
     httpStatus: Int?,
-    fallback: String,
-): String = apiFailureMessage(errorCode, httpStatus, ApiFailureContext.GENERAL, fallback)
+    fallback: UiText,
+): UiText = apiFailureMessage(errorCode, httpStatus, ApiFailureContext.GENERAL, fallback)

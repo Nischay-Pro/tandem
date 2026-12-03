@@ -30,8 +30,15 @@ import app.tandemforactual.data.regions.global.bank.BrowserBankProvider
 import app.tandemforactual.data.regions.global.bank.BrowserLink
 import app.tandemforactual.data.regions.global.bank.BrowserLinkStatus
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.banking.BankingController
 import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_bank_create_link_failed
+import app.tandemforactual.ui.generated.resources.session_bank_link_failed
+import app.tandemforactual.ui.generated.resources.session_bank_schedule_save_failed
+import app.tandemforactual.ui.generated.resources.session_bank_sync_failed
+import app.tandemforactual.ui.generated.resources.session_bank_unlink_failed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 
@@ -129,7 +136,7 @@ internal class BankingController(
         encryptionPassword: String?,
     ): Boolean {
         val saved =
-            performBudgetAction(budgetId, encryptionPassword, "Couldn’t save the sync schedule. Try again.") {
+            performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_bank_schedule_save_failed)) {
                 apiClient.setBudgetBankSyncInterval(budgetId, minutes, encryptionPassword)
                 syncIntervalState = BudgetScopedValue(budgetId, minutes)
             }
@@ -160,7 +167,7 @@ internal class BankingController(
         account: BankProviderAccount,
         encryptionPassword: String?,
     ): Boolean =
-        performBudgetAction(budgetId, encryptionPassword, "Couldn’t link this account. Try again.") {
+        performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_bank_link_failed)) {
             apiClient.linkBudgetBankAccount(budgetId, accountId, provider, account, encryptionPassword)
         }
 
@@ -171,7 +178,7 @@ internal class BankingController(
         account: BankProviderAccount,
         encryptionPassword: String?,
     ): Boolean =
-        performBudgetAction(budgetId, encryptionPassword, "Couldn’t create and link this account. Try again.") {
+        performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_bank_create_link_failed)) {
             apiClient.linkBudgetBankAccountToNewAccount(budgetId, offBudget, provider, account, encryptionPassword)
         }
 
@@ -180,7 +187,7 @@ internal class BankingController(
         accountId: String,
         encryptionPassword: String?,
     ): Boolean =
-        performBudgetAction(budgetId, encryptionPassword, "Couldn’t unlink this account. Try again.") {
+        performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_bank_unlink_failed)) {
             apiClient.unlinkBudgetBankAccount(budgetId, accountId, encryptionPassword)
         }
 
@@ -191,7 +198,7 @@ internal class BankingController(
         performBudgetAction(
             budgetId,
             encryptionPassword,
-            "Couldn’t sync transactions from Actual. Check the bank connection and try again.",
+            uiText(Res.string.session_bank_sync_failed),
         ) {
             try {
                 apiClient.runBudgetBankSync(budgetId, encryptionPassword)

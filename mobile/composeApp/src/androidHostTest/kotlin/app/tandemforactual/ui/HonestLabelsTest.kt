@@ -2,6 +2,7 @@ package app.tandemforactual.ui
 
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.data.planning.AccountKind
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.importing.StatementApplySummary
 import app.tandemforactual.ui.core.importing.statementApplyLabel
 import app.tandemforactual.ui.core.session.ConflictResolutionFeedback
@@ -48,8 +49,8 @@ class HonestLabelsTest {
                 listOf(
                     conflictDoneCopy(feedback = null, openConflicts = 0),
                     conflictDoneCopy(feedback = null, openConflicts = 2),
-                    conflictDoneCopy(ConflictResolutionFeedback("op", "This change no longer needs review."), openConflicts = 0),
-                    conflictDoneCopy(ConflictResolutionFeedback("op", "Kept your edit.", saved = true), openConflicts = 1),
+                    conflictDoneCopy(ConflictResolutionFeedback("op", "This change no longer needs review.".asUiText()), openConflicts = 0),
+                    conflictDoneCopy(ConflictResolutionFeedback("op", "Kept your edit.".asUiText(), saved = true), openConflicts = 1),
                 )
         }
         composeTestRule.waitForIdle()

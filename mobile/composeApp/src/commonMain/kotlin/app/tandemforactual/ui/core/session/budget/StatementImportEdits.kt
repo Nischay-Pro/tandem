@@ -9,8 +9,11 @@ import app.tandemforactual.api.client.budgetAccountLedger
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.budgetWrites
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_statement_rows_range
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -37,7 +40,7 @@ internal suspend fun BudgetEdits.importStatementTransactions(
     encryptionPassword: String?,
 ): Boolean {
     if (transactions.isEmpty() || transactions.size > 1_000) {
-        host.feedback.budgetActionMessage = "Choose 1 to 1,000 rows to apply."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_statement_rows_range)
         return false
     }
     val payload =

@@ -7,6 +7,7 @@ import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.enqueueWrites
 import app.tandemforactual.data.store.findRecordsByIds
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
@@ -21,6 +22,18 @@ import app.tandemforactual.ui.core.session.rewriteAccountIds
 import app.tandemforactual.ui.core.session.stringValue
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.booleanValue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_account_add_failed
+import app.tandemforactual.ui.generated.resources.session_account_name_required
+import app.tandemforactual.ui.generated.resources.session_account_name_too_long
+import app.tandemforactual.ui.generated.resources.session_budget_action_wrong_account
+import app.tandemforactual.ui.generated.resources.session_reconcile_no_changes
+import app.tandemforactual.ui.generated.resources.session_reconcile_nothing
+import app.tandemforactual.ui.generated.resources.session_reconcile_queue_failed
+import app.tandemforactual.ui.generated.resources.session_reconcile_read_failed
+import app.tandemforactual.ui.generated.resources.session_reconcile_saved
+import app.tandemforactual.ui.generated.resources.session_reconcile_sign_in_first
+import app.tandemforactual.ui.generated.resources.session_reconcile_sync_pending_first
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.withLock
@@ -42,11 +55,11 @@ internal suspend fun BudgetEdits.createBudgetAccount(
 ): Boolean {
     val cleanName = name.trim()
     if (cleanName.isBlank()) {
-        host.feedback.budgetActionMessage = "Enter an account name."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_account_name_required)
         return false
     }
     if (cleanName.length > 100) {
-        host.feedback.budgetActionMessage = "Account names can be up to 100 characters."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_account_name_too_long)
         return false
     }
     val localAccountId = "local-account-${Uuid.random()}"
@@ -97,11 +110,11 @@ internal suspend fun BudgetEdits.renameBudgetAccount(
 ): Boolean {
     val cleanName = name.trim()
     if (cleanName.isBlank()) {
-        host.feedback.budgetActionMessage = "Enter an account name."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_account_name_required)
         return false
     }
     if (cleanName.length > 100) {
-        host.feedback.budgetActionMessage = "Account names can be up to 100 characters."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_account_name_too_long)
         return false
     }
     return queue.enqueueOfflineBudgetMutation(
@@ -150,7 +163,7 @@ internal suspend fun BudgetEdits.moveBudgetAccount(
     }
     if (budgetId.isBlank() || accountId.isBlank() || host.refuseWriteInReadOnlyMode()) return false
     if (!host.isCurrentIdentityCacheOwner()) {
-        host.feedback.budgetActionMessage = "Sign in to the server and account that own this budget before changing it."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_budget_action_wrong_account)
         return false
     }
     return queue
@@ -181,12 +194,12 @@ internal suspend fun BudgetEdits.markTransactionsReconciled(
     if (host.refuseWriteInReadOnlyMode()) return false
     val localRepository = host.repository
     if (localRepository == null || !host.isAuthenticated || budgetId.isBlank()) {
-        host.reportTransactionWriteMessage("Sign in and open a budget before reconciling transactions.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_reconcile_sign_in_first))
         return false
     }
     val ids = transactionIds.filter(String::isNotBlank).distinct()
     if (ids.isEmpty()) {
-        host.reportTransactionWriteMessage("There are no unreconciled transactions to review.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_reconcile_nothing))
         return false
     }
     if (host.isSavingTransaction) return false
@@ -211,12 +224,12 @@ internal suspend fun BudgetEdits.markTransactionsReconciled(
                 revision.isNullOrBlank() ||
                 record.localJson != null
             ) {
-                host.reportTransactionWriteMessage("Sync pending edits before reconciling this account.")
+                host.reportTransactionWriteMessage(uiText(Res.string.session_reconcile_sync_pending_first))
                 return false
             }
             val base = runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull()
             if (base == null) {
-                host.reportTransactionWriteMessage("Couldn’t read this transaction. Sync the budget and try again.")
+                host.reportTransactionWriteMessage(uiText(Res.string.session_reconcile_read_failed))
                 return false
             }
             if (base.booleanValue("reconciled") == true) continue
@@ -226,17 +239,17 @@ internal suspend fun BudgetEdits.markTransactionsReconciled(
             requests += reconcileWriteRequest(budgetId, transactionId, base, revision, baseJson, currentlyCleared, shouldBeCleared)
         }
         if (requests.isEmpty()) {
-            host.reportTransactionWriteMessage("No transaction changes to save.")
+            host.reportTransactionWriteMessage(uiText(Res.string.session_reconcile_no_changes))
             return true
         }
         localRepository.enqueueWrites(requests)
-        host.reportTransactionWriteMessage("Reconciliation saved on this device. Sync when you’re ready.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_reconcile_saved))
         host.loadLocalRecords(budgetId)
         return true
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
-        host.reportTransactionWriteMessage(localStorageFailureMessage(error, "Couldn’t queue reconciliation changes. Try again."))
+        host.reportTransactionWriteMessage(localStorageFailureMessage(error, uiText(Res.string.session_reconcile_queue_failed)))
         return false
     } finally {
         host.markSavingTransaction(false)
@@ -283,7 +296,7 @@ internal suspend fun BudgetEdits.createQueuedBudgetAccount(request: QueuedBudget
         host.feedback.performBudgetAction(
             budgetId = request.budgetId,
             encryptionPassword = request.encryptionPassword,
-            failureMessage = "Couldn’t add this account.",
+            failureMessage = uiText(Res.string.session_account_add_failed),
             messageOwner = null,
         ) {
             createdId =

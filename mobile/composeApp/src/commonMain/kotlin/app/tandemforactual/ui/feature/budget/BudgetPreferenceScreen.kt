@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.format.formatFirstWeekday
 import app.tandemforactual.ui.core.format.platformCurrencyCode
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -31,6 +32,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun BudgetPreferencesScreen(
@@ -115,7 +117,7 @@ internal fun SyncPreferencesScreen(
                 onClick = { navigation.open(AppRoute.SYNC_CENTER) },
             )
         }
-        AnimatedPreviewNote(mobileSession.syncError)
+        AnimatedPreviewNote(mobileSession.syncError?.resolve())
     }
 }
 
@@ -126,7 +128,7 @@ internal fun SyncNetworkChoices(
 ) {
     val order = listOf(SyncNetwork.MOBILE_DATA, SyncNetwork.WIFI, SyncNetwork.ANY)
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        SegmentedSelector(order.map { it.shortLabel to (it == selected) }) { onSelect(order[it]) }
-        Text(selected.detail, color = tandemPalette.muted, fontSize = TandemTypography.caption)
+        SegmentedSelector(order.map { stringResource(it.shortLabel) to (it == selected) }) { onSelect(order[it]) }
+        Text(stringResource(selected.detail), color = tandemPalette.muted, fontSize = TandemTypography.caption)
     }
 }

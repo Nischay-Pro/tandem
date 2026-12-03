@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderStatus
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
@@ -72,7 +73,7 @@ internal fun LazyListScope.budgetOverviewItems(
         groupReorderStatus.message?.let { message ->
             item(key = "budget-group-reorder-message") {
                 InlineMessage(
-                    message,
+                    message.resolve(),
                     if (groupReorderStatus.warning) InlineMessageKind.WARNING else InlineMessageKind.ERROR,
                     actionLabel = "Try again".takeIf { groupReorderStatus.pendingCount > 0 },
                     onAction =

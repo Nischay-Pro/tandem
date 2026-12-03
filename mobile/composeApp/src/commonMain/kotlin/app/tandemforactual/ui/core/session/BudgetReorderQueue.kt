@@ -1,5 +1,61 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_budget_action_refresh_failed
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_apply_budget_template
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_apply_goal_templates
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_category_group_visibility
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_category_visibility
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_close_account
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_copy_budget_month
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_create_account
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_create_category
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_create_category_group
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_create_payee
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_delete_category
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_delete_category_group
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_delete_payee
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_hold_budget_next_month
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_import_statement
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_merge_payee
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_move_account
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_move_budget_money
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_move_category_to_group
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_note
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_refresh_category_group_create
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_rename_account
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_rename_category
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_rename_category_group
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_rename_payee
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_reopen_account
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_reset_budget_hold
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_budget_type
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_category_amount
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_category_carryover
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_order
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_payee_default_category
+import app.tandemforactual.ui.generated.resources.session_mutation_hidden_category_missing
+import app.tandemforactual.ui.generated.resources.session_mutation_idempotency_key_reused
+import app.tandemforactual.ui.generated.resources.session_mutation_invalid_request
+import app.tandemforactual.ui.generated.resources.session_mutation_operation_in_progress
+import app.tandemforactual.ui.generated.resources.session_mutation_operation_rejected
+import app.tandemforactual.ui.generated.resources.session_mutation_operation_uncertain
+import app.tandemforactual.ui.generated.resources.session_mutation_reorder_rejected
+import app.tandemforactual.ui.generated.resources.session_mutation_send_interrupted
+import app.tandemforactual.ui.generated.resources.session_mutation_this_category
+import app.tandemforactual.ui.generated.resources.session_mutation_this_item
+import app.tandemforactual.ui.generated.resources.session_mutation_unexpected
+import app.tandemforactual.ui.generated.resources.session_reorder_failed
+import app.tandemforactual.ui.generated.resources.session_saved_not_refreshed
+import app.tandemforactual.ui.generated.resources.sync_mutation_pending
+import app.tandemforactual.ui.generated.resources.sync_needs_review
+import app.tandemforactual.ui.generated.resources.sync_rejected_title
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_queued
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_sending
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -11,6 +67,7 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.put
+import org.jetbrains.compose.resources.StringResource
 
 internal const val BUDGET_GROUP_ORDER_SCOPE = "category-groups"
 
@@ -55,56 +112,32 @@ internal fun budgetMutationFailureDisposition(errorCode: String?): BudgetMutatio
         else -> BudgetMutationFailureDisposition.REVIEW
     }
 
-internal fun budgetMutationFailureMessage(errorCode: String?): String =
+internal fun budgetMutationFailureMessage(errorCode: String?): UiText =
     when (errorCode) {
-        "idempotency_key_reused" -> {
-            "Tandem matched this change to a different request. Refresh the budget, then try again."
-        }
-
-        "operation_in_progress" -> {
-            "Tandem is still processing this change. Wait a moment, then try again."
-        }
-
-        SEND_INTERRUPTED_ERROR_CODE -> {
-            "Tandem closed before Actual confirmed this change. Try again to resend it. Actual won’t apply it twice."
-        }
-
-        "operation_uncertain" -> {
-            "Tandem couldn’t confirm whether Actual saved this change. " +
-                "Refresh the budget and check Actual before deciding what to do with it."
-        }
-
-        "operation_rejected" -> {
-            "Actual rejected this change earlier. Refresh the budget, then try again."
-        }
-
-        "operation_result_unavailable" -> {
-            "Actual saved this change, but Tandem hasn’t refreshed the budget. Sync the budget to update this device."
-        }
-
-        "invalid_request" -> {
-            "Tandem rejected this budget change because one or more details did not pass validation. Refresh the budget and check Actual before trying again."
-        }
-
-        else -> {
-            "Tandem received an unexpected response. Refresh the budget and check Actual before deciding what to do with this change."
-        }
+        "idempotency_key_reused" -> uiText(Res.string.session_mutation_idempotency_key_reused)
+        "operation_in_progress" -> uiText(Res.string.session_mutation_operation_in_progress)
+        SEND_INTERRUPTED_ERROR_CODE -> uiText(Res.string.session_mutation_send_interrupted)
+        "operation_uncertain" -> uiText(Res.string.session_mutation_operation_uncertain)
+        "operation_rejected" -> uiText(Res.string.session_mutation_operation_rejected)
+        "operation_result_unavailable" -> uiText(Res.string.session_saved_not_refreshed)
+        "invalid_request" -> uiText(Res.string.session_mutation_invalid_request)
+        else -> uiText(Res.string.session_mutation_unexpected)
     }
 
 internal fun budgetMutationFailureMessage(
     errorCode: String?,
     kind: BudgetReorderKind?,
     itemName: String?,
-): String =
+): UiText =
     when {
         errorCode == "invalid_request" && isBudgetOrderMutation(kind) -> {
-            val name = itemName?.takeIf(String::isNotBlank) ?: "this item"
-            "Tandem rejected the reorder for $name before changing Actual. The saved order is unchanged, and this entry does not include the server’s detailed reason."
+            val name = itemName?.takeIf(String::isNotBlank)?.asUiText() ?: uiText(Res.string.session_mutation_this_item)
+            uiText(Res.string.session_mutation_reorder_rejected, name)
         }
 
         errorCode == "invalid_request" && kind == BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
-            val categoryName = itemName?.takeIf(String::isNotBlank) ?: "this category"
-            "Tandem searched only hidden categories, treated $categoryName as missing, and stopped before assigning the amount in Actual."
+            val categoryName = itemName?.takeIf(String::isNotBlank)?.asUiText() ?: uiText(Res.string.session_mutation_this_category)
+            uiText(Res.string.session_mutation_hidden_category_missing, categoryName)
         }
 
         else -> {
@@ -126,14 +159,14 @@ internal fun isRejectedBudgetOrderRequest(
     kind: BudgetReorderKind?,
 ): Boolean = errorCode == "invalid_request" && isBudgetOrderMutation(kind)
 
-internal fun budgetMutationStatusLabel(status: String): String =
+internal fun budgetMutationStatusLabel(status: String): StringResource =
     when (status) {
-        "conflict" -> "Needs review"
-        "uncertain" -> "Status unknown"
-        "rejected" -> "Rejected"
-        "queued" -> "Waiting to sync"
-        "sending" -> "Syncing"
-        else -> "Pending"
+        "conflict" -> Res.string.sync_needs_review
+        "uncertain" -> Res.string.sync_uncertain_heading_unknown
+        "rejected" -> Res.string.sync_rejected_title
+        "queued" -> Res.string.sync_uncertain_heading_queued
+        "sending" -> Res.string.sync_uncertain_heading_sending
+        else -> Res.string.sync_mutation_pending
     }
 
 internal fun budgetMutationRetryNeedsNewKey(errorCode: String?): Boolean =
@@ -269,68 +302,163 @@ internal data class QueuedBudgetReorder(
 
 internal data class BudgetReorderStatus(
     val pendingCount: Int = 0,
-    val message: String? = null,
+    val message: UiText? = null,
     val warning: Boolean = false,
     val optimisticOrder: List<String>? = null,
 )
 
-internal fun budgetReorderFailureMessage(message: String?): String {
-    val detail = message?.trim()?.trimEnd('.', '!', '?')?.takeIf(String::isNotEmpty)
-    return if (detail == null) {
-        "Couldn’t reorder this item. The original order was restored."
-    } else {
-        "$detail. The original order was restored."
-    }
-}
+internal fun budgetReorderFailureMessage(): UiText = uiText(Res.string.session_reorder_failed)
 
-internal fun budgetMutationFailureMessage(
-    kind: BudgetReorderKind,
-    message: String?,
-): String {
-    if (kind == BudgetReorderKind.CATEGORY || kind == BudgetReorderKind.CATEGORY_GROUP) {
-        return budgetReorderFailureMessage(message)
-    }
-    val detail = message?.trim()?.trimEnd('.', '!', '?')?.takeIf(String::isNotEmpty)
-    val fallback =
-        when (kind) {
-            BudgetReorderKind.HIDE_CATEGORY, BudgetReorderKind.SHOW_CATEGORY -> "Couldn’t update this category’s visibility."
-            BudgetReorderKind.CREATE_CATEGORY_GROUP -> "Couldn’t create this category group."
-            BudgetReorderKind.RENAME_CATEGORY_GROUP -> "Couldn’t rename this category group."
-            BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME -> "Couldn’t rename this category group."
-            BudgetReorderKind.CREATE_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_CREATE -> "Couldn’t create this category."
-            BudgetReorderKind.RENAME_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_RENAME -> "Couldn’t rename this category."
-            BudgetReorderKind.MOVE_CATEGORY_TO_GROUP -> "Couldn’t move this category."
-            BudgetReorderKind.DELETE_CATEGORY -> "Couldn’t delete this category."
-            BudgetReorderKind.DELETE_CATEGORY_GROUP -> "Couldn’t delete this category group."
-            BudgetReorderKind.HIDE_CATEGORY_GROUP -> "Couldn’t update this category group’s visibility."
-            BudgetReorderKind.SHOW_CATEGORY_GROUP -> "Couldn’t update this category group’s visibility."
-            BudgetReorderKind.REFRESH_CATEGORY_GROUP_CREATE -> "Couldn’t refresh the new category group."
-            BudgetReorderKind.CREATE_PAYEE -> "Couldn’t add this payee."
-            BudgetReorderKind.SET_CATEGORY_AMOUNT -> "Couldn’t update the assigned amount."
-            BudgetReorderKind.SET_CATEGORY_CARRYOVER -> "Couldn’t update overspending rollover."
-            BudgetReorderKind.COPY_BUDGET_MONTH -> "Couldn’t copy last month’s assignments."
-            BudgetReorderKind.APPLY_BUDGET_TEMPLATE -> "Couldn’t apply this template."
-            BudgetReorderKind.APPLY_GOAL_TEMPLATES -> "Couldn’t apply the budget’s templates."
-            BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> "Couldn’t hold this money for next month."
-            BudgetReorderKind.RESET_BUDGET_HOLD -> "Couldn’t reset the next-month hold."
-            BudgetReorderKind.MOVE_BUDGET_MONEY -> "Couldn’t move money between categories."
-            BudgetReorderKind.CREATE_ACCOUNT -> "Couldn’t add this account."
-            BudgetReorderKind.CLOSE_ACCOUNT -> "Couldn’t close this account."
-            BudgetReorderKind.RENAME_ACCOUNT -> "Couldn’t rename this account."
-            BudgetReorderKind.REOPEN_ACCOUNT -> "Couldn’t reopen this account."
-            BudgetReorderKind.MOVE_ACCOUNT -> "Couldn’t reorder this account."
-            BudgetReorderKind.RENAME_PAYEE -> "Couldn’t rename this payee."
-            BudgetReorderKind.MERGE_PAYEE -> "Couldn’t merge this payee."
-            BudgetReorderKind.DELETE_PAYEE -> "Couldn’t delete this payee."
-            BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY -> "Couldn’t update this payee’s category."
-            BudgetReorderKind.SET_CATEGORY_NOTE, BudgetReorderKind.SET_CATEGORY_GROUP_NOTE -> "Couldn’t save this note."
-            BudgetReorderKind.SET_ACCOUNT_NOTE, BudgetReorderKind.SET_MONTH_NOTE -> "Couldn’t save this note."
-            BudgetReorderKind.IMPORT_STATEMENT -> "Couldn’t import this statement."
-            BudgetReorderKind.SET_BUDGET_TYPE -> "Couldn’t switch the budget type."
-            BudgetReorderKind.SET_ORDER -> "Couldn’t save the new order."
+internal fun budgetMutationFailureMessage(kind: BudgetReorderKind): UiText =
+    when (kind) {
+        BudgetReorderKind.CATEGORY, BudgetReorderKind.CATEGORY_GROUP -> {
+            budgetReorderFailureMessage()
         }
-    return if (detail == null) fallback else "$detail."
-}
+
+        BudgetReorderKind.HIDE_CATEGORY, BudgetReorderKind.SHOW_CATEGORY -> {
+            uiText(Res.string.session_mutation_failed_category_visibility)
+        }
+
+        BudgetReorderKind.CREATE_CATEGORY_GROUP -> {
+            uiText(Res.string.session_mutation_failed_create_category_group)
+        }
+
+        BudgetReorderKind.RENAME_CATEGORY_GROUP -> {
+            uiText(Res.string.session_mutation_failed_rename_category_group)
+        }
+
+        BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME -> {
+            uiText(Res.string.session_mutation_failed_rename_category_group)
+        }
+
+        BudgetReorderKind.CREATE_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_CREATE -> {
+            uiText(
+                Res.string.session_mutation_failed_create_category,
+            )
+        }
+
+        BudgetReorderKind.RENAME_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_RENAME -> {
+            uiText(
+                Res.string.session_mutation_failed_rename_category,
+            )
+        }
+
+        BudgetReorderKind.MOVE_CATEGORY_TO_GROUP -> {
+            uiText(Res.string.session_mutation_failed_move_category_to_group)
+        }
+
+        BudgetReorderKind.DELETE_CATEGORY -> {
+            uiText(Res.string.session_mutation_failed_delete_category)
+        }
+
+        BudgetReorderKind.DELETE_CATEGORY_GROUP -> {
+            uiText(Res.string.session_mutation_failed_delete_category_group)
+        }
+
+        BudgetReorderKind.HIDE_CATEGORY_GROUP -> {
+            uiText(Res.string.session_mutation_failed_category_group_visibility)
+        }
+
+        BudgetReorderKind.SHOW_CATEGORY_GROUP -> {
+            uiText(Res.string.session_mutation_failed_category_group_visibility)
+        }
+
+        BudgetReorderKind.REFRESH_CATEGORY_GROUP_CREATE -> {
+            uiText(Res.string.session_mutation_failed_refresh_category_group_create)
+        }
+
+        BudgetReorderKind.CREATE_PAYEE -> {
+            uiText(Res.string.session_mutation_failed_create_payee)
+        }
+
+        BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
+            uiText(Res.string.session_mutation_failed_set_category_amount)
+        }
+
+        BudgetReorderKind.SET_CATEGORY_CARRYOVER -> {
+            uiText(Res.string.session_mutation_failed_set_category_carryover)
+        }
+
+        BudgetReorderKind.COPY_BUDGET_MONTH -> {
+            uiText(Res.string.session_mutation_failed_copy_budget_month)
+        }
+
+        BudgetReorderKind.APPLY_BUDGET_TEMPLATE -> {
+            uiText(Res.string.session_mutation_failed_apply_budget_template)
+        }
+
+        BudgetReorderKind.APPLY_GOAL_TEMPLATES -> {
+            uiText(Res.string.session_mutation_failed_apply_goal_templates)
+        }
+
+        BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> {
+            uiText(Res.string.session_mutation_failed_hold_budget_next_month)
+        }
+
+        BudgetReorderKind.RESET_BUDGET_HOLD -> {
+            uiText(Res.string.session_mutation_failed_reset_budget_hold)
+        }
+
+        BudgetReorderKind.MOVE_BUDGET_MONEY -> {
+            uiText(Res.string.session_mutation_failed_move_budget_money)
+        }
+
+        BudgetReorderKind.CREATE_ACCOUNT -> {
+            uiText(Res.string.session_mutation_failed_create_account)
+        }
+
+        BudgetReorderKind.CLOSE_ACCOUNT -> {
+            uiText(Res.string.session_mutation_failed_close_account)
+        }
+
+        BudgetReorderKind.RENAME_ACCOUNT -> {
+            uiText(Res.string.session_mutation_failed_rename_account)
+        }
+
+        BudgetReorderKind.REOPEN_ACCOUNT -> {
+            uiText(Res.string.session_mutation_failed_reopen_account)
+        }
+
+        BudgetReorderKind.MOVE_ACCOUNT -> {
+            uiText(Res.string.session_mutation_failed_move_account)
+        }
+
+        BudgetReorderKind.RENAME_PAYEE -> {
+            uiText(Res.string.session_mutation_failed_rename_payee)
+        }
+
+        BudgetReorderKind.MERGE_PAYEE -> {
+            uiText(Res.string.session_mutation_failed_merge_payee)
+        }
+
+        BudgetReorderKind.DELETE_PAYEE -> {
+            uiText(Res.string.session_mutation_failed_delete_payee)
+        }
+
+        BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY -> {
+            uiText(Res.string.session_mutation_failed_set_payee_default_category)
+        }
+
+        BudgetReorderKind.SET_CATEGORY_NOTE, BudgetReorderKind.SET_CATEGORY_GROUP_NOTE -> {
+            uiText(Res.string.session_mutation_failed_note)
+        }
+
+        BudgetReorderKind.SET_ACCOUNT_NOTE, BudgetReorderKind.SET_MONTH_NOTE -> {
+            uiText(Res.string.session_mutation_failed_note)
+        }
+
+        BudgetReorderKind.IMPORT_STATEMENT -> {
+            uiText(Res.string.session_mutation_failed_import_statement)
+        }
+
+        BudgetReorderKind.SET_BUDGET_TYPE -> {
+            uiText(Res.string.session_mutation_failed_set_budget_type)
+        }
+
+        BudgetReorderKind.SET_ORDER -> {
+            uiText(Res.string.session_mutation_failed_set_order)
+        }
+    }
 
 internal fun optimisticBudgetOrder(
     itemIds: List<String>,
@@ -422,8 +550,7 @@ internal const val HIDDEN_CATEGORY_SCOPE_SUFFIX = "::hidden"
 /** Status scope for a batched reorder; the lists it covers are named in its payload. */
 internal const val ORDER_BATCH_SCOPE = "order-batch"
 
-internal const val REFRESH_FAILED_MESSAGE =
-    "Actual was updated, but Tandem couldn’t refresh the budget. Sync to load the latest data."
+internal val REFRESH_FAILED_MESSAGE = uiText(Res.string.session_budget_action_refresh_failed)
 
 /** Reorder kinds that are held on the device and sent together in one request. */
 private val batchableOrderKinds =

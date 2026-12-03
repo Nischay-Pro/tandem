@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetRule
 import app.tandemforactual.ui.core.session.budget.deleteBudgetRule
@@ -179,7 +180,7 @@ private fun RuleEditorContent(
                 RuleActionsCard(draft, choices, { draft = it }, { error = null })
                 RulePreview(state, mobileSession, draft)
                 error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
-                mobileSession.budgetActionMessage?.let { InlineMessage(it, mobileSession.feedback.budgetActionMessageKind) }
+                mobileSession.budgetActionMessage?.let { InlineMessage(it.resolve(), mobileSession.feedback.budgetActionMessageKind) }
                 PrimaryButton(
                     if (ruleId.isBlank()) "Add rule" else "Save rule",
                     enabled = canEdit && !busy,

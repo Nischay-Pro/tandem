@@ -22,7 +22,10 @@ import app.tandemforactual.data.actual.RuleFinding
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.planning.AccountMovement
 import app.tandemforactual.data.planning.TaggedPayment
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.insights.InsightsController
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_undo_change_failed
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 
@@ -165,7 +168,7 @@ internal class InsightsController(
     ): UndoResult? {
         var result: UndoResult? = null
         val done =
-            performBudgetAction(budgetId, encryptionPassword, "Couldn’t undo this change. Try again.") {
+            performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_undo_change_failed)) {
                 result = apiClient.undoBudgetChange(budgetId, changeId, encryptionPassword)
             }
         return result.takeIf { done }

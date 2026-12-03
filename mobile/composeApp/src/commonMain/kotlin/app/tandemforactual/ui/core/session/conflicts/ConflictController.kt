@@ -11,6 +11,8 @@ import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.retryUncertainWrite
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.ApiFailureContext
 import app.tandemforactual.ui.core.session.ConflictResolutionFeedback
 import app.tandemforactual.ui.core.session.SessionHost
@@ -25,6 +27,23 @@ import app.tandemforactual.ui.core.session.conflicts.RepositoryConflictResolutio
 import app.tandemforactual.ui.core.session.conflicts.TransactionConflictResolution
 import app.tandemforactual.ui.core.session.discardOperation
 import app.tandemforactual.ui.core.session.discardedPendingWriteMessage
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_check_change_failed
+import app.tandemforactual.ui.generated.resources.session_check_no_longer_waiting
+import app.tandemforactual.ui.generated.resources.session_check_status_failed
+import app.tandemforactual.ui.generated.resources.session_check_status_local_failed
+import app.tandemforactual.ui.generated.resources.session_conflict_decision_saving
+import app.tandemforactual.ui.generated.resources.session_conflict_no_longer_needs_review
+import app.tandemforactual.ui.generated.resources.session_conflict_storage_unavailable
+import app.tandemforactual.ui.generated.resources.session_conflict_unconfirmed
+import app.tandemforactual.ui.generated.resources.session_discard_no_longer_waiting
+import app.tandemforactual.ui.generated.resources.session_discard_started_syncing
+import app.tandemforactual.ui.generated.resources.session_discard_still_uncertain
+import app.tandemforactual.ui.generated.resources.session_discard_unconfirmed
+import app.tandemforactual.ui.generated.resources.session_discard_unconfirmed_change
+import app.tandemforactual.ui.generated.resources.session_discard_unconfirmed_sign_in
+import app.tandemforactual.ui.generated.resources.session_discard_verify_failed
+import app.tandemforactual.ui.generated.resources.session_read_only_mode_short
 import kotlinx.coroutines.CancellationException
 
 /** Edits that conflict with Actual or whose result is uncertain: resolving, discarding, retrying and checking their status. */
@@ -59,24 +78,24 @@ internal class ConflictController(
     ) {
         host.clearTransactionWriteMessage()
         if (host.refuseWriteInReadOnlyMode()) {
-            reportConflictResolution(operationId, host.transactionWriteMessage ?: "Read-only mode is on.")
+            reportConflictResolution(operationId, host.transactionWriteMessage ?: uiText(Res.string.session_read_only_mode_short))
             return
         }
         if (host.isSavingTransaction) {
             reportConflictResolution(
                 operationId,
-                "A decision is already being saved. Wait for it to finish, then review this change again.",
+                uiText(Res.string.session_conflict_decision_saving),
             )
             return
         }
         val localRepository = host.repository
         if (localRepository == null) {
-            reportConflictResolution(operationId, "Budget data isn’t available on this device. Restart the app and try again.")
+            reportConflictResolution(operationId, uiText(Res.string.session_conflict_storage_unavailable))
             return
         }
         val operation = localRepository.readPendingWrites(budgetId).firstOrNull { it.operationId == operationId }
         if (operation == null || operation.status != "conflict") {
-            reportConflictResolution(operationId, "This change no longer needs review. Sync the budget to refresh its status.")
+            reportConflictResolution(operationId, uiText(Res.string.session_conflict_no_longer_needs_review))
             host.loadLocalRecords(budgetId)
             return
         }
@@ -117,7 +136,7 @@ internal class ConflictController(
         } catch (_: Exception) {
             reportConflictResolution(
                 operationId,
-                "Tandem hasn’t confirmed your choice. Your edit remains on this device. Check the connection and try again.",
+                uiText(Res.string.session_conflict_unconfirmed),
             )
             host.loadLocalRecords(budgetId)
         } finally {
@@ -137,7 +156,7 @@ internal class ConflictController(
         val operation = localRepository.findWrite(operationId)
         if (operation?.status == "uncertain" && operation.recordType != "budget-mutation") {
             if (operation.recordType != "transaction") {
-                uncertainWriteCheckError = "Tandem couldn’t confirm that this change was removed. It remains on this device."
+                uncertainWriteCheckError = uiText(Res.string.session_discard_unconfirmed_change)
                 uncertainWriteCheckErrorOperationId = operationId
                 return
             }
@@ -145,7 +164,7 @@ internal class ConflictController(
             return
         }
         if (operation?.recordType == "budget-mutation" && !host.budgetQueue.restoreBudgetReorderQueue()) {
-            host.reportTransactionWriteMessage("Couldn’t verify this pending change. Try again before removing it.")
+            host.reportTransactionWriteMessage(uiText(Res.string.session_discard_verify_failed))
             return
         }
         val discarded =
@@ -180,7 +199,7 @@ internal class ConflictController(
         val coordinator = host.syncCoordinator
         if (coordinator == null || !host.isCurrentIdentityCacheOwner()) {
             uncertainWriteCheckError =
-                "Tandem couldn’t confirm that this edit was removed. It remains on this device. Sign in to the server and try again."
+                uiText(Res.string.session_discard_unconfirmed_sign_in)
             uncertainWriteCheckErrorOperationId = operationId
             checkedWriteOperation = operation
             checkedWriteOperationId = operationId
@@ -217,11 +236,9 @@ internal class ConflictController(
             if (checkedWriteOperation?.status == "uncertain") {
                 uncertainWriteCheckError =
                     if (summary == null) {
-                        "Tandem couldn’t confirm that this edit was removed. " +
-                            "It remains on this device. Check the connection and try again."
+                        uiText(Res.string.session_discard_unconfirmed)
                     } else {
-                        "Tandem still can’t confirm whether Actual saved this edit. " +
-                            "It remains on this device. Check status before removing it."
+                        uiText(Res.string.session_discard_still_uncertain)
                     }
                 uncertainWriteCheckErrorOperationId = operationId
             }
@@ -231,7 +248,7 @@ internal class ConflictController(
             checkedWriteOperation = localRepository.findWrite(operationId)
             checkedWriteOperationId = operationId
             uncertainWriteCheckError =
-                "Tandem couldn’t confirm that this edit was removed. It remains on this device. Check the connection and try again."
+                uiText(Res.string.session_discard_unconfirmed)
             uncertainWriteCheckErrorOperationId = operationId
             host.loadLocalRecords(budgetId)
         } finally {
@@ -258,7 +275,7 @@ internal class ConflictController(
             }
 
             else -> {
-                host.reportTransactionWriteMessage("This edit is no longer waiting for confirmation. Refresh Pending Changes.")
+                host.reportTransactionWriteMessage(uiText(Res.string.session_discard_no_longer_waiting))
                 host.loadLocalRecords(budgetId)
                 return
             }
@@ -283,7 +300,7 @@ internal class ConflictController(
             )
         if (summary == null) {
             checkedWriteOperationId = operationId
-            uncertainWriteCheckError = host.syncError ?: "Tandem couldn’t check this change. Try again."
+            uncertainWriteCheckError = host.syncError ?: uiText(Res.string.session_check_change_failed)
             uncertainWriteCheckErrorOperationId = operationId
             return
         }
@@ -295,20 +312,20 @@ internal class ConflictController(
                     errorCode = statusErrorCode,
                     httpStatus = apiFailureHttpStatus(statusErrorCode, null),
                     context = ApiFailureContext.SYNC,
-                    fallback = "Tandem couldn’t confirm this change’s status. Check the connection, then try again.",
+                    fallback = uiText(Res.string.session_check_status_failed),
                 )
             uncertainWriteCheckErrorOperationId = operationId
         }
         try {
             checkedWriteOperation = host.repository?.findWrite(operationId)
             if (checkedWriteOperation == null) {
-                uncertainWriteCheckError = "This edit is no longer waiting to sync."
+                uncertainWriteCheckError = uiText(Res.string.session_check_no_longer_waiting)
                 uncertainWriteCheckErrorOperationId = operationId
             }
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            uncertainWriteCheckError = "Couldn’t check this edit’s status on this device."
+            uncertainWriteCheckError = uiText(Res.string.session_check_status_local_failed)
             uncertainWriteCheckErrorOperationId = operationId
         }
     }
@@ -326,7 +343,7 @@ internal class ConflictController(
 
     private fun reportConflictResolution(
         operationId: String,
-        message: String,
+        message: UiText,
         saved: Boolean = false,
     ) {
         host.reportTransactionWriteMessage(message)
@@ -345,7 +362,7 @@ internal class ConflictController(
     var checkedWriteOperationId by mutableStateOf<String?>(null)
         private set
 
-    var uncertainWriteCheckError by mutableStateOf<String?>(null)
+    var uncertainWriteCheckError by mutableStateOf<UiText?>(null)
         private set
 
     var uncertainWriteCheckErrorOperationId by mutableStateOf<String?>(null)
@@ -367,4 +384,4 @@ internal class ConflictController(
     }
 }
 
-private const val DISCARD_STARTED_SYNCING_MESSAGE = "This change started syncing, so it can’t be removed now."
+private val DISCARD_STARTED_SYNCING_MESSAGE = uiText(Res.string.session_discard_started_syncing)

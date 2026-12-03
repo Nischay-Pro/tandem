@@ -3,7 +3,13 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.ui.core.format.displayTransactionDate
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_card_due_many
+import app.tandemforactual.ui.generated.resources.session_card_due_one
+import app.tandemforactual.ui.generated.resources.session_card_due_one_owed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -41,9 +47,12 @@ class CardDueRemindersTest {
         val visa = CardDue("visa", "Visa", "2026-11-30", 45_000)
         val format = { minor: Long -> "$" + minor / 100 }
         val date = displayTransactionDate("2026-11-30")
-        assertEquals("Visa: $450 owed, due $date.", cardDueMessage(listOf(visa), false, format))
-        assertEquals("Visa: due $date.", cardDueMessage(listOf(visa), true, format))
-        assertEquals("Visa and 1 more cards are due soon.", cardDueMessage(listOf(visa, visa.copy(name = "Amex")), false, format))
+        assertEquals(uiText(Res.string.session_card_due_one_owed, "Visa", "$450", date), cardDueMessage(listOf(visa), false, format))
+        assertEquals(uiText(Res.string.session_card_due_one, "Visa", date), cardDueMessage(listOf(visa), true, format))
+        assertEquals(
+            pluralUiText(Res.plurals.session_card_due_many, 1, "Visa", 1),
+            cardDueMessage(listOf(visa, visa.copy(name = "Amex")), false, format),
+        )
         assertNull(cardDueMessage(emptyList(), false, format))
         assertFalse(AppState().cardDueAlerts)
     }

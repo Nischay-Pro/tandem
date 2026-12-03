@@ -13,8 +13,16 @@ import app.tandemforactual.data.store.importBudgetWrites
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.removeBudget
 import app.tandemforactual.data.store.unsentWrites
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationCount
 import app.tandemforactual.ui.core.state.UNSYNCED_TRANSACTION_WRITE_STATUSES
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_delete_budget_failed
+import app.tandemforactual.ui.generated.resources.session_download_again_keep_failed
+import app.tandemforactual.ui.generated.resources.session_download_again_relock_first
+import app.tandemforactual.ui.generated.resources.session_download_again_unlock_first
+import app.tandemforactual.ui.generated.resources.session_remove_budget_blocked
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -66,13 +74,13 @@ internal fun TandemMobileSession.forgetEncryptionPasswords() {
 }
 
 /** Why [budgetId] can't be removed from this device yet, or null when it can. */
-internal suspend fun TandemMobileSession.removeBudgetBlocker(budgetId: String): String? =
-    if (unsentChangeCount(budgetId) > 0) "Sync or resolve this budget’s changes before removing it from this device." else null
+internal suspend fun TandemMobileSession.removeBudgetBlocker(budgetId: String): UiText? =
+    if (unsentChangeCount(budgetId) > 0) uiText(Res.string.session_remove_budget_blocked) else null
 
 internal suspend fun TandemMobileSession.removeBudgetFromDevice(
     budgetId: String,
     vault: EncryptedBudgetVault?,
-): String? {
+): UiText? {
     removeBudgetBlocker(budgetId)?.let { return it }
     listOfNotNull(
         mainStorage?.database,
@@ -97,8 +105,8 @@ internal suspend fun TandemMobileSession.removeBudgetFromDevice(
 internal suspend fun TandemMobileSession.deleteBudgetFromServer(
     budgetId: String,
     vault: EncryptedBudgetVault?,
-): String? {
-    val fallback = "Tandem couldn’t delete this budget. Check your connection and try again."
+): UiText? {
+    val fallback = uiText(Res.string.session_delete_budget_failed)
     try {
         apiClient.deleteBudgetFromServer(budgetId)
     } catch (error: CancellationException) {
@@ -131,16 +139,16 @@ internal suspend fun TandemMobileSession.unsentChangeCount(budgetId: String): In
 internal suspend fun TandemMobileSession.downloadAgainBlocker(
     budgetId: String,
     password: String?,
-): String? =
+): UiText? =
     when {
         encryptedStorageMissing(budgetId) -> {
-            "Unlock this budget first so Tandem can keep the changes Actual doesn’t have yet."
+            uiText(Res.string.session_download_again_unlock_first)
         }
 
         boundEncryptedBudgetId == budgetId &&
             replayPassword(budgetId, password) == null &&
             repository?.unsentWrites(budgetId).orEmpty().isNotEmpty() -> {
-            "Lock and unlock this budget again first so Tandem can keep the changes Actual doesn’t have yet."
+            uiText(Res.string.session_download_again_relock_first)
         }
 
         else -> {
@@ -170,7 +178,7 @@ internal suspend fun TandemMobileSession.downloadBudgetAgain(
     val encrypted = boundEncryptedBudgetId == budgetId
     if (encrypted && !storeReplayInNewVault(budgetId, vault, replayPassword(budgetId, password), replay)) {
         syncPresentation =
-            syncPresentation.failed("Tandem couldn’t keep this budget’s unsent changes, so it wasn’t downloaded again. Try again.")
+            syncPresentation.failed(uiText(Res.string.session_download_again_keep_failed))
         return null
     }
     if (encrypted) unbindEncryptedBudgetDatabase()

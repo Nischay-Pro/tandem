@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.budget
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BUDGET_GROUP_ORDER_SCOPE
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -10,6 +11,16 @@ import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.enqueueIfMissing
 import app.tandemforactual.ui.core.session.resolveCategoryGroupId
 import app.tandemforactual.ui.core.session.resolveCategoryId
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_category_group_name_invalid
+import app.tandemforactual.ui.generated.resources.session_category_name_invalid
+import app.tandemforactual.ui.generated.resources.session_choose_category_group
+import app.tandemforactual.ui.generated.resources.session_open_budget_before_add_category
+import app.tandemforactual.ui.generated.resources.session_open_budget_before_add_group
+import app.tandemforactual.ui.generated.resources.session_open_budget_before_delete_category
+import app.tandemforactual.ui.generated.resources.session_open_budget_before_delete_group
+import app.tandemforactual.ui.generated.resources.session_open_budget_before_rename_category
+import app.tandemforactual.ui.generated.resources.session_open_budget_before_rename_group
 import kotlin.uuid.Uuid
 
 internal suspend fun BudgetEditQueue.enqueueBudgetCategoryVisibilityChange(
@@ -46,11 +57,11 @@ internal suspend fun BudgetEditQueue.enqueueBudgetCategoryGroupCreate(
 ): String? {
     val cleanName = name.trim()
     if (cleanName.isBlank() || cleanName.length > 100) {
-        host.feedback.budgetActionMessage = "Enter a category group name up to 100 characters."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_category_group_name_invalid)
         return null
     }
     if (budgetId.isBlank()) {
-        host.feedback.budgetActionMessage = "Open a budget before adding a category group."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_before_add_group)
         return null
     }
     if (host.refuseWriteInReadOnlyMode()) {
@@ -87,11 +98,11 @@ internal suspend fun BudgetEditQueue.enqueueBudgetCategoryGroupRename(
 ): Boolean {
     val cleanName = name.trim()
     if (cleanName.isBlank() || cleanName.length > 100) {
-        host.feedback.budgetActionMessage = "Enter a category group name up to 100 characters."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_category_group_name_invalid)
         return false
     }
     if (budgetId.isBlank() || groupId.isBlank()) {
-        host.feedback.budgetActionMessage = "Open a budget before renaming this category group."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_before_rename_group)
         return false
     }
     if (host.refuseWriteInReadOnlyMode()) {
@@ -123,7 +134,7 @@ internal suspend fun BudgetEditQueue.enqueueBudgetCategoryGroupDelete(
     encryptionPassword: String?,
 ): Boolean {
     if (budgetId.isBlank() || groupId.isBlank()) {
-        host.feedback.budgetActionMessage = "Open a budget before deleting this category group."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_before_delete_group)
         return false
     }
     if (host.refuseWriteInReadOnlyMode()) return false
@@ -152,11 +163,11 @@ internal suspend fun BudgetEditQueue.enqueueBudgetCategoryCreate(
 ): String? {
     val cleanName = name.trim()
     if (cleanName.isBlank() || cleanName.length > 100) {
-        host.feedback.budgetActionMessage = "Enter a category name up to 100 characters."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_category_name_invalid)
         return null
     }
     if (budgetId.isBlank() || groupId.isBlank()) {
-        host.feedback.budgetActionMessage = "Open a budget before adding a category."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_before_add_category)
         return null
     }
     if (host.refuseWriteInReadOnlyMode()) {
@@ -193,11 +204,11 @@ internal suspend fun BudgetEditQueue.enqueueBudgetCategoryRename(
 ): Boolean {
     val cleanName = name.trim()
     if (cleanName.isBlank() || cleanName.length > 100) {
-        host.feedback.budgetActionMessage = "Enter a category name up to 100 characters."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_category_name_invalid)
         return false
     }
     if (budgetId.isBlank() || categoryId.isBlank()) {
-        host.feedback.budgetActionMessage = "Open a budget before renaming this category."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_before_rename_category)
         return false
     }
     if (host.refuseWriteInReadOnlyMode()) {
@@ -228,7 +239,7 @@ internal suspend fun BudgetEditQueue.enqueueBudgetCategoryMoveToGroup(
     encryptionPassword: String?,
 ): Boolean {
     if (budgetId.isBlank() || categoryId.isBlank() || groupId.isBlank()) {
-        host.feedback.budgetActionMessage = "Choose a category group."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_choose_category_group)
         return false
     }
     if (host.refuseWriteInReadOnlyMode()) {
@@ -259,7 +270,7 @@ internal suspend fun BudgetEditQueue.enqueueBudgetCategoryDelete(
     encryptionPassword: String?,
 ): Boolean {
     if (budgetId.isBlank() || categoryId.isBlank()) {
-        host.feedback.budgetActionMessage = "Open a budget before deleting this category."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_before_delete_category)
         return false
     }
     if (host.refuseWriteInReadOnlyMode()) {

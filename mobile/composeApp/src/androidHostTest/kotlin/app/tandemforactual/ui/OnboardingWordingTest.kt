@@ -13,6 +13,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -81,7 +82,7 @@ class OnboardingWordingTest {
     fun switchBudgetOffersToConnectWhenNoServerIsSignedIn() {
         var openedRoute: AppRoute? = null
         val session = TandemMobileSession(TandemApiClient(), null, { 0L })
-        session.budgetError = "Session expired"
+        session.budgetError = "Session expired".asUiText()
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 SwitchBudgetScreen(
@@ -110,7 +111,7 @@ class OnboardingWordingTest {
         var openedRoute: AppRoute? = null
         val session = TandemMobileSession(TandemApiClient(), null, { 0L })
         session.cachedBudgets = listOf(BudgetCatalogItem("sample", "Sample household", false))
-        session.budgetError = "Session expired"
+        session.budgetError = "Session expired".asUiText()
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 SwitchBudgetScreen(

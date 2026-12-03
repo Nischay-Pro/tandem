@@ -11,12 +11,19 @@ import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.bulkGroupOf
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.applyBulkEdit
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.session.transactions.duplicateTransactions
 import app.tandemforactual.ui.core.session.transactions.mergeTransactions
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_bulk_marked_cleared
+import app.tandemforactual.ui.generated.resources.session_bulk_merge_amounts_differ
+import app.tandemforactual.ui.generated.resources.session_bulk_message_unchanged
+import app.tandemforactual.ui.generated.resources.session_bulk_transaction_count
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -115,7 +122,15 @@ class BulkTransactionEditsTest {
                     ?.jsonPrimitive
                     ?.content,
             )
-            assertEquals("Marked cleared · 2 transactions, 1 unchanged", session.transactions.undoNotice?.message)
+            assertEquals(
+                uiText(
+                    Res.string.session_bulk_message_unchanged,
+                    uiText(Res.string.session_bulk_marked_cleared),
+                    pluralUiText(Res.plurals.session_bulk_transaction_count, 2, "2"),
+                    "1",
+                ),
+                session.transactions.undoNotice?.message,
+            )
 
             undo()
             assertTrue(queued().isEmpty())
@@ -182,7 +197,7 @@ class BulkTransactionEditsTest {
             assertEquals(bulkGroupOf(writes.getValue("t1").idempotencyKey), bulkGroupOf(writes.getValue("t2").idempotencyKey))
 
             assertFalse(session.transactions.mergeTransactions(BUDGET, listOf("t2", "t3")))
-            assertEquals("Only transactions with the same amount can be merged.", session.transactionWriteMessage)
+            assertEquals(uiText(Res.string.session_bulk_merge_amounts_differ), session.transactionWriteMessage)
         }
 
     @Test

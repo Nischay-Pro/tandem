@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.displayTransactionDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.transactionAmountInputError
 import app.tandemforactual.ui.core.format.transactionAmountNeedsFormatConfirmation
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -154,7 +155,7 @@ internal fun TransactionAmountHeader(
         onShowKeypad = onShowKeypad,
     )
     budgetAmountPreview?.let { BodyText("Budget format: $it") }
-    val transactionActionError = mobileSession.transactionWriteMessage
+    val transactionActionError = mobileSession.transactionWriteMessage?.resolve()
     AnimatedReveal(visible = transactionFieldError != null || transactionActionError != null) {
         TransactionFormFeedback(transactionFieldError, transactionActionError)
     }

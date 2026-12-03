@@ -1,5 +1,6 @@
 package app.tandemforactual.ui
 
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BUDGET_GROUP_ORDER_SCOPE
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
@@ -16,6 +17,8 @@ import app.tandemforactual.ui.core.session.isOrderDraft
 import app.tandemforactual.ui.core.session.normalizeOrderChange
 import app.tandemforactual.ui.core.session.orderBatchScopes
 import app.tandemforactual.ui.core.session.statusFor
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_mutation_failed_set_order
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -166,11 +169,11 @@ class BudgetOrderBatchTest {
                 .enqueueOrderDraft(categoryDraft("fashion", base = listOf("a", "b"), order = listOf("b", "a")))
                 .foldOrderDrafts("batch-1")
 
-        val failed = folded.failHead(folded.moves.single(), "Couldn’t save the new order.")
+        val failed = folded.failHead(folded.moves.single(), uiText(Res.string.session_mutation_failed_set_order))
 
         val status = failed.statusFor(budgetId, "fashion")
         assertNull(status.optimisticOrder)
-        assertEquals("Couldn’t save the new order.", status.message)
+        assertEquals(uiText(Res.string.session_mutation_failed_set_order), status.message)
         assertFalse(failed.waitingForConnection)
     }
 

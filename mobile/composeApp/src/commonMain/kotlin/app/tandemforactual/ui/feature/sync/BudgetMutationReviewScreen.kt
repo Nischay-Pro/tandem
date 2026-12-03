@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -68,7 +69,7 @@ internal fun BudgetMutationReviewScreen(
         mutation?.let { budgetMutationChangeTitle(it, itemName, state, mobileSession) }
             ?: operation?.let { budgetMutationTitle(it.action, itemName) }
             ?: stringResource(Res.string.sync_mutation_budget_change)
-    val statusLabel = operation?.let { budgetMutationStatusLabel(it.status) } ?: stringResource(Res.string.sync_mutation_pending)
+    val statusLabel = stringResource(operation?.let { budgetMutationStatusLabel(it.status) } ?: Res.string.sync_mutation_pending)
     val scope = rememberCoroutineScope()
     var confirmDiscard by rememberSaveable(operation?.operationId) { mutableStateOf(false) }
     var requestedDiscardOperationId by rememberSaveable(state.selectedConflictOperationId) { mutableStateOf<String?>(null) }
@@ -85,7 +86,7 @@ internal fun BudgetMutationReviewScreen(
     PageColumn {
         if (operation == null) {
             Heading(stringResource(Res.string.sync_mutation_no_longer_needs_review))
-            InfoBubble(mobileSession.transactionWriteMessage ?: stringResource(Res.string.sync_mutation_already_cleared))
+            InfoBubble(mobileSession.transactionWriteMessage?.resolve() ?: stringResource(Res.string.sync_mutation_already_cleared))
         } else {
             BudgetMutationReviewContent(operation, mutation, itemName, changeTitle, statusLabel, state, mobileSession)
             BudgetMutationActions(operation, mutation, itemName, state, mobileSession, navigation, scope) { confirmDiscard = true }
@@ -162,7 +163,7 @@ private fun BudgetMutationReviewContent(
             explanation = stringResource(Res.string.sync_mutation_unlock_first),
         )
     }
-    mobileSession.transactionWriteMessage?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+    mobileSession.transactionWriteMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
 }
 
 @Composable

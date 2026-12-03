@@ -1,21 +1,48 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_backup_problem_backup
+import app.tandemforactual.ui.generated.resources.session_backup_problem_folder
+import app.tandemforactual.ui.generated.resources.session_backup_problem_needs_passphrase
+import app.tandemforactual.ui.generated.resources.session_backup_problem_no_background_key
+import app.tandemforactual.ui.generated.resources.session_backup_problem_no_budget
+import app.tandemforactual.ui.generated.resources.session_backup_problem_no_device_copy
+import app.tandemforactual.ui.generated.resources.session_backup_problem_signed_out
+import app.tandemforactual.ui.generated.resources.session_backup_problem_webdav
+import app.tandemforactual.ui.generated.resources.session_backup_problem_webdav_password
+import app.tandemforactual.ui.generated.resources.session_backup_stale_note
+import app.tandemforactual.ui.generated.resources.session_backup_summary_choose_destination
+import app.tandemforactual.ui.generated.resources.session_backup_summary_failed
+import app.tandemforactual.ui.generated.resources.session_backup_summary_folder_saved_webdav_failed
+import app.tandemforactual.ui.generated.resources.session_backup_summary_folder_saved_webdav_waiting
+import app.tandemforactual.ui.generated.resources.session_backup_summary_last_run
+import app.tandemforactual.ui.generated.resources.session_backup_summary_off
+import app.tandemforactual.ui.generated.resources.session_backup_summary_skipped
+import app.tandemforactual.ui.generated.resources.session_backup_summary_waiting_first
+import app.tandemforactual.ui.generated.resources.session_backup_summary_webdav_saved_folder_failed
+import app.tandemforactual.ui.generated.resources.session_backup_summary_webdav_waiting
+import app.tandemforactual.ui.generated.resources.session_backup_summary_webdav_waiting_folder_failed
+import app.tandemforactual.ui.generated.resources.session_backup_waiting_for_connection
+import app.tandemforactual.ui.generated.resources.session_backup_waiting_for_wifi
 import kotlinx.coroutines.CancellationException
+import org.jetbrains.compose.resources.StringResource
 
 enum class BackupDestination { FOLDER, WEBDAV }
 
 enum class BackupProblem(
-    val text: String,
+    internal val text: StringResource,
 ) {
-    SIGNED_OUT("sign in to back up"),
-    NO_BUDGET("open a budget to back it up"),
-    NO_DEVICE_COPY("open the budget in Tandem once so there’s a copy to back up"),
-    NO_BACKGROUND_KEY("allow background sync for this encrypted budget"),
-    NEEDS_PASSPHRASE("set a backup passphrase for this encrypted budget"),
-    BACKUP("Tandem couldn’t make the backup"),
-    FOLDER("Tandem can’t reach the backup folder"),
-    WEBDAV("the WebDAV upload failed"),
-    WEBDAV_PASSWORD("Tandem can’t read the WebDAV password. Set up WebDAV again."),
+    SIGNED_OUT(Res.string.session_backup_problem_signed_out),
+    NO_BUDGET(Res.string.session_backup_problem_no_budget),
+    NO_DEVICE_COPY(Res.string.session_backup_problem_no_device_copy),
+    NO_BACKGROUND_KEY(Res.string.session_backup_problem_no_background_key),
+    NEEDS_PASSPHRASE(Res.string.session_backup_problem_needs_passphrase),
+    BACKUP(Res.string.session_backup_problem_backup),
+    FOLDER(Res.string.session_backup_problem_folder),
+    WEBDAV(Res.string.session_backup_problem_webdav),
+    WEBDAV_PASSWORD(Res.string.session_backup_problem_webdav_password),
 }
 
 /** Thrown by a backup step whose failure has a more specific reason than its destination. */
@@ -125,62 +152,78 @@ data class AutomaticBackupResult(
 private fun Set<BackupDestination>.encode() = joinToString(",") { it.name }
 
 /** The card's one-line summary of automatic backups. */
-fun automaticBackupSummary(
+internal fun automaticBackupSummary(
     settings: AutomaticBackupSettings,
     lastRun: String?,
     result: AutomaticBackupResult?,
-): String {
+): UiText {
     val problem = result?.problem
-    val waitingFor = if (settings.network == SyncNetwork.WIFI) "Wi-Fi" else "a connection"
+    val waitingFor =
+        if (settings.network == SyncNetwork.WIFI) {
+            uiText(Res.string.session_backup_waiting_for_wifi)
+        } else {
+            uiText(Res.string.session_backup_waiting_for_connection)
+        }
     return when {
         !settings.enabled -> {
-            "Off"
+            uiText(Res.string.session_backup_summary_off)
         }
 
         settings.folder == null && settings.webDavUrl == null -> {
-            "Choose a folder or WebDAV to start"
+            uiText(Res.string.session_backup_summary_choose_destination)
         }
 
         result?.outcome == AutomaticBackupResult.Outcome.SKIPPED && problem != null -> {
-            "Skipped: ${problem.text}"
+            uiText(Res.string.session_backup_summary_skipped, uiText(problem.text))
         }
 
         result?.outcome == AutomaticBackupResult.Outcome.FAILED && problem != null -> {
-            "Last backup failed: ${problem.text}"
+            uiText(Res.string.session_backup_summary_failed, uiText(problem.text))
         }
 
         result != null && BackupDestination.WEBDAV in result.waiting -> {
             when {
-                BackupDestination.FOLDER in result.savedTo -> "Saved to the folder; WebDAV upload waiting for $waitingFor"
-                problem != null -> "WebDAV upload waiting for $waitingFor; saving to the folder failed"
-                else -> "WebDAV upload waiting for $waitingFor"
+                BackupDestination.FOLDER in result.savedTo -> {
+                    uiText(
+                        Res.string.session_backup_summary_folder_saved_webdav_waiting,
+                        waitingFor,
+                    )
+                }
+
+                problem != null -> {
+                    uiText(Res.string.session_backup_summary_webdav_waiting_folder_failed, waitingFor)
+                }
+
+                else -> {
+                    uiText(Res.string.session_backup_summary_webdav_waiting, waitingFor)
+                }
             }
         }
 
         result?.outcome == AutomaticBackupResult.Outcome.SAVED && problem != null -> {
             if (BackupDestination.FOLDER in result.savedTo) {
-                "Saved to the folder; WebDAV upload failed"
+                uiText(Res.string.session_backup_summary_folder_saved_webdav_failed)
             } else {
-                "Uploaded to WebDAV; saving to the folder failed"
+                uiText(Res.string.session_backup_summary_webdav_saved_folder_failed)
             }
         }
 
         lastRun != null -> {
-            "Last backup $lastRun"
+            uiText(Res.string.session_backup_summary_last_run, lastRun)
         }
 
         else -> {
-            "Waiting for the first backup"
+            uiText(Res.string.session_backup_summary_waiting_first)
         }
     }
 }
 
 /** Says the last backup came from the budget as it last synced, when the device's copy hadn't synced for a while. */
-fun staleBackupNote(
+internal fun staleBackupNote(
     result: AutomaticBackupResult?,
     format: (Long) -> String,
-): String? {
+): UiText? {
     if (result?.outcome != AutomaticBackupResult.Outcome.SAVED) return null
     val syncedAt = result.budgetSyncedAt ?: return null
-    return "Backed up the budget as last synced ${format(syncedAt)}"
+    return uiText(Res.string.session_backup_stale_note, format(syncedAt))
 }

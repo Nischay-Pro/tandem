@@ -38,6 +38,7 @@ import app.tandemforactual.api.client.BudgetChangeHistory
 import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.ui.core.automation.automatedTransactionSources
+import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.platformFormatTimeAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -169,7 +170,7 @@ internal fun ChangeHistoryScreen(
             confirmingUndo = null
             scope.launch {
                 val result = mobileSession.insights.undoChange(state.selectedBudgetId, set.id, password)
-                notice = undoNotice(result, mobileSession.budgetActionMessage, undoTexts)
+                notice = undoNotice(result, mobileSession.budgetActionMessage?.load(), undoTexts)
                 expanded = null
                 reload++
             }
