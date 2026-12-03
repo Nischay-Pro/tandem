@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.settings
 
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
@@ -38,8 +39,8 @@ class EraseDeviceSecretsTest {
 
                 override fun authenticate(
                     title: String,
-                    onResult: (Boolean) -> Unit,
-                ) = onResult(true)
+                    onResult: (DeviceAuthResult) -> Unit,
+                ) = onResult(DeviceAuthResult.SUCCESS)
 
                 override fun deleteAllSecrets() {
                     calls += "secrets and checks"

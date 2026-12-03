@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.auth
 
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -22,8 +23,8 @@ class BiometricUnlockWaitTest {
 
                 override fun authenticate(
                     title: String,
-                    onResult: (Boolean) -> Unit,
-                ) = onResult(true)
+                    onResult: (DeviceAuthResult) -> Unit,
+                ) = onResult(DeviceAuthResult.SUCCESS)
 
                 override fun readSecret(
                     id: String,

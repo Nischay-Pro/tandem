@@ -92,6 +92,11 @@
     </plurals>
     <string name="bills_still_due">%1$s of bills still due</string>
     <string name="bills_still_due_overdue">%1$s of bills still due, %2$s of it overdue</string>
+    <string name="biometric_any">biometrics</string>
+    <string name="biometric_face">your face</string>
+    <string name="biometric_face_id">Face ID</string>
+    <string name="biometric_fingerprint">your fingerprint</string>
+    <string name="biometric_touch_id">Touch ID</string>
     <string name="budget_fill_all_to_budget">All of To budget</string>
     <string name="budget_fill_cover_overspending">Cover overspending</string>
     <string name="budget_fill_last_month">Same as last month</string>
@@ -149,6 +154,9 @@
     <string name="deposit_terms_remove_dismiss">Keep terms</string>
     <string name="deposit_terms_remove_message">The rate, monthly amount and maturity date for this account are removed.</string>
     <string name="deposit_terms_remove_title">Remove deposit terms?</string>
+    <string name="device_auth_locked_out">Too many tries. Unlock your device with its screen lock, then try again.</string>
+    <string name="device_auth_not_recognized">Didn’t recognize you. Try again.</string>
+    <string name="device_auth_unavailable">Biometric unlock isn’t available right now. Check this device’s screen lock settings, then try again.</string>
     <string name="discard_changes_confirm">Discard</string>
     <string name="discard_changes_dismiss">Keep editing</string>
     <string name="discard_changes_message">The changes you made here haven’t been saved and will be lost.</string>
@@ -213,6 +221,9 @@
     <string name="loan_payment_finish">Finish recording a payment</string>
     <string name="loan_payment_finish_detail">Some of it isn’t recorded yet</string>
     <string name="loan_payment_partly_recorded">The transfer into %1$s is recorded. Record again to add the rest.</string>
+    <string name="lock_budget_use_biometrics">%1$s is encrypted. Use %2$s to open it.</string>
+    <string name="lock_unlock_with">Unlock with %1$s.</string>
+    <string name="lock_unlock_with_button">Unlock with %1$s</string>
     <string name="mode_advanced">Advanced</string>
     <string name="mode_advanced_detail">Denser screens with accounts, reports, and more tools one tap away.</string>
     <string name="mode_advanced_short">Compact and detailed</string>
@@ -313,6 +324,11 @@
     <string name="schedule_discovery_approx_amount">About %1$s</string>
     <string name="schedule_overdue">Overdue</string>
     <string name="schedule_overdue_since">Overdue · due %1$s</string>
+    <string name="security_lock_after">Lock after</string>
+    <string name="security_lock_after_1_minute">1 min</string>
+    <string name="security_lock_after_5_minutes">5 min</string>
+    <string name="security_lock_after_15_minutes">15 min</string>
+    <string name="security_lock_after_immediately">Immediately</string>
     <string name="server_actual_password_not_saved">Your Actual password is only used to sign in and isn’t saved on this device.</string>
     <string name="server_check_connection">Check connection</string>
     <string name="server_checked_at">Checked at %1$s</string>
@@ -812,7 +828,7 @@
     <string name="settings_search_keywords_connected">bank icons exchange rates internet network</string>
     <string name="settings_search_keywords_export">backup restore csv passphrase automatic webdav folder</string>
     <string name="settings_search_keywords_local_data">storage cache erase delete offline copy</string>
-    <string name="settings_search_keywords_security">biometric fingerprint face lock passcode hide amounts privacy lock editing read-only encryption</string>
+    <string name="settings_search_keywords_security">biometric fingerprint face lock passcode lock after timeout immediately minutes hide amounts privacy lock editing read-only encryption</string>
     <string name="settings_search_keywords_server">Actual server address url sign out device custom headers local address connection password</string>
     <string name="settings_search_keywords_start">start page default account new transaction month start reports payday</string>
     <string name="settings_search_keywords_sync">background sync wi-fi mobile data network sync over</string>

@@ -1,6 +1,7 @@
 package app.tandemforactual.android
 
 import android.content.Context
+import android.content.pm.PackageManager
 import android.os.Build
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyPermanentlyInvalidatedException
@@ -14,6 +15,8 @@ import androidx.biometric.BiometricPrompt
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.fragment.app.FragmentActivity
+import app.tandemforactual.ui.core.security.BiometricKind
+import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import java.security.KeyStore
 import java.security.MessageDigest
@@ -36,9 +39,16 @@ class AndroidDeviceAuthenticator(
     override fun canStoreSecrets(): Boolean =
         BiometricManager.from(activity).canAuthenticate(BIOMETRIC_STRONG) == BiometricManager.BIOMETRIC_SUCCESS
 
+    override fun biometricKind(): BiometricKind {
+        val packages = activity.packageManager
+        val fingerprint = packages.hasSystemFeature(PackageManager.FEATURE_FINGERPRINT)
+        val face = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && packages.hasSystemFeature(PackageManager.FEATURE_FACE)
+        return biometricKindFor(fingerprint, face)
+    }
+
     override fun authenticate(
         title: String,
-        onResult: (Boolean) -> Unit,
+        onResult: (DeviceAuthResult) -> Unit,
     ) {
         val info =
             BiometricPrompt.PromptInfo
@@ -46,7 +56,10 @@ class AndroidDeviceAuthenticator(
                 .setTitle(title)
                 .setAllowedAuthenticators(APP_LOCK_AUTHENTICATORS)
                 .build()
-        prompt(info, null) { onResult(it != null) }
+        var failure = DeviceAuthResult.CANCELLED
+        prompt(info, null, onError = { failure = biometricPromptFailure(it) }) { result ->
+            onResult(if (result != null) DeviceAuthResult.SUCCESS else failure)
+        }
     }
 
     override fun hasStoredSecret(id: String): Boolean = secrets.contains(dataKey(id))
@@ -163,6 +176,7 @@ class AndroidDeviceAuthenticator(
     private fun prompt(
         info: BiometricPrompt.PromptInfo,
         crypto: BiometricPrompt.CryptoObject?,
+        onError: (Int) -> Unit = {},
         onResult: (BiometricPrompt.AuthenticationResult?) -> Unit,
     ) {
         if (activity.isFinishing || activity.supportFragmentManager.isStateSaved) return onResult(null)
@@ -179,6 +193,7 @@ class AndroidDeviceAuthenticator(
                         errorCode: Int,
                         errString: CharSequence,
                     ) {
+                        onError(errorCode)
                         onResult(null)
                     }
                 },
@@ -241,3 +256,34 @@ class AndroidDeviceAuthenticator(
         const val HASH_BITS = 256
     }
 }
+
+/** The one biometric this device has, or [BiometricKind.ANY] when it has several or none it can name. */
+internal fun biometricKindFor(
+    fingerprint: Boolean,
+    face: Boolean,
+): BiometricKind =
+    when {
+        fingerprint && !face -> BiometricKind.FINGERPRINT
+        face && !fingerprint -> BiometricKind.FACE
+        else -> BiometricKind.ANY
+    }
+
+/** What a prompt error means for the person: dismissed, locked out after too many tries, or not possible right now. */
+internal fun biometricPromptFailure(errorCode: Int): DeviceAuthResult =
+    when (errorCode) {
+        BiometricPrompt.ERROR_CANCELED,
+        BiometricPrompt.ERROR_USER_CANCELED,
+        BiometricPrompt.ERROR_NEGATIVE_BUTTON,
+        BiometricPrompt.ERROR_TIMEOUT,
+        -> {
+            DeviceAuthResult.CANCELLED
+        }
+
+        BiometricPrompt.ERROR_LOCKOUT, BiometricPrompt.ERROR_LOCKOUT_PERMANENT -> {
+            DeviceAuthResult.LOCKED_OUT
+        }
+
+        else -> {
+            DeviceAuthResult.UNAVAILABLE
+        }
+    }

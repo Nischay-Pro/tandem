@@ -3,13 +3,54 @@ package app.tandemforactual.ui.core.security
 import androidx.compose.runtime.staticCompositionLocalOf
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.biometric_any
+import app.tandemforactual.ui.generated.resources.biometric_face
+import app.tandemforactual.ui.generated.resources.biometric_face_id
+import app.tandemforactual.ui.generated.resources.biometric_fingerprint
+import app.tandemforactual.ui.generated.resources.biometric_touch_id
+import app.tandemforactual.ui.generated.resources.device_auth_locked_out
+import app.tandemforactual.ui.generated.resources.device_auth_not_recognized
+import app.tandemforactual.ui.generated.resources.device_auth_unavailable
+import org.jetbrains.compose.resources.StringResource
+
+/** How a device check ended; only a real failure is worth a message. */
+enum class DeviceAuthResult {
+    SUCCESS,
+    CANCELLED,
+    NOT_RECOGNIZED,
+    LOCKED_OUT,
+    UNAVAILABLE,
+}
+
+/** The biometric this device offers, named as its platform names it. */
+enum class BiometricKind(
+    internal val label: StringResource,
+) {
+    FACE_ID(Res.string.biometric_face_id),
+    TOUCH_ID(Res.string.biometric_touch_id),
+    FINGERPRINT(Res.string.biometric_fingerprint),
+    FACE(Res.string.biometric_face),
+    ANY(Res.string.biometric_any),
+}
+
+/** Why a device check failed, or null when it passed or was dismissed. */
+internal fun DeviceAuthResult.failureMessage(): StringResource? =
+    when (this) {
+        DeviceAuthResult.SUCCESS, DeviceAuthResult.CANCELLED -> null
+        DeviceAuthResult.NOT_RECOGNIZED -> Res.string.device_auth_not_recognized
+        DeviceAuthResult.LOCKED_OUT -> Res.string.device_auth_locked_out
+        DeviceAuthResult.UNAVAILABLE -> Res.string.device_auth_unavailable
+    }
 
 interface DeviceAuthenticator {
     fun isAvailable(): Boolean
 
+    fun biometricKind(): BiometricKind = BiometricKind.ANY
+
     fun authenticate(
         title: String,
-        onResult: (Boolean) -> Unit,
+        onResult: (DeviceAuthResult) -> Unit,
     )
 
     fun canStoreSecrets(): Boolean = false

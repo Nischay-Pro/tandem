@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.transactionDateLabels
@@ -205,7 +206,7 @@ private fun ColumnScope.ActivitySearchResults(
     } else if (evaluation.isEvaluatingSearch && evaluation.resultIndices.isEmpty()) {
         SkeletonRows(modifier = Modifier.weight(1f))
     } else if (evaluation.resultIndices.isEmpty()) {
-        ScheduledOccurrencesCard(state, navigation, scheduled)
+        ScheduledOccurrencesCard(state, mobileSession, navigation, scheduled)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             EmptyState(
                 if (filters.isEmpty() &&
@@ -221,6 +222,7 @@ private fun ColumnScope.ActivitySearchResults(
     } else {
         ActivitySearchResultList(
             state,
+            mobileSession,
             navigation,
             merchantIconMatcher,
             evaluation.sortedMatches.indices,
@@ -237,6 +239,7 @@ private fun ColumnScope.ActivitySearchResults(
 @Composable
 private fun ColumnScope.ActivitySearchResultList(
     state: AppState,
+    mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     merchantIconMatcher: MerchantIconMatcherPack?,
     sortedResultIndices: List<Int>,
@@ -263,7 +266,9 @@ private fun ColumnScope.ActivitySearchResultList(
         contentPadding = PaddingValues(bottom = if (selection.selectionMode) 88.dp else 0.dp),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
     ) {
-        if (scheduled.isNotEmpty()) item(key = "register-scheduled") { ScheduledOccurrencesCard(state, navigation, scheduled) }
+        if (scheduled.isNotEmpty()) {
+            item(key = "register-scheduled") { ScheduledOccurrencesCard(state, mobileSession, navigation, scheduled) }
+        }
         itemsIndexed(
             sortedResultIndices,
             key = { _, index ->
@@ -277,39 +282,67 @@ private fun ColumnScope.ActivitySearchResultList(
                         .getOrNull(position - 1)
                         ?.let(searchableRecords::getOrNull)
                         ?.dateIso
-                val transaction =
-                    remember(record, state.budgetDisplaySettings, merchantIconMatcher, todayIso, dateLabels) {
-                        record.toTransactionItem(state.budgetDisplaySettings, merchantIconMatcher, todayIso, dateLabels)
-                    }
-                val transactionId = transaction.recordId
-                TransactionRow(
-                    transaction,
-                    state.privacyModeEnabled,
-                    activityStyle = true,
-                    selectionMode = selection.selectionMode,
-                    selected = transactionId != null && transactionId in selection.selectedTransactionIds,
+                ActivitySearchResultRow(
+                    state,
+                    navigation,
+                    merchantIconMatcher,
+                    record,
+                    selection,
+                    isLiveBudget,
+                    todayIso,
+                    dateLabels,
                     showDateHeader = previousDate != record.dateIso,
-                    showAccount = true,
-                    showDivider = true,
-                    onLongClick =
-                        if (isLiveBudget && !state.readOnlyMode && transactionId != null) {
-                            {
-                                selection.selectionMode = true
-                                selection.selectedTransactionIds = selection.selectedTransactionIds + transactionId
-                            }
-                        } else {
-                            null
-                        },
-                    selectionMenuActions = activitySelectionMenuActions(selection),
-                    runningBalance = balances?.getOrNull(position)?.let { state.formatCurrency(it) },
-                ) {
-                    if (selection.selectionMode && transactionId != null) {
-                        selection.toggle(transactionId)
-                    } else {
-                        openTransaction(state, navigation, transaction, isLive = isLiveBudget)
-                    }
-                }
+                    runningBalance = balances?.getOrNull(position),
+                )
             }
+        }
+    }
+}
+
+/** One matching transaction row, toggling selection or opening it on tap. */
+@Composable
+private fun ActivitySearchResultRow(
+    state: AppState,
+    navigation: AppNavigation,
+    merchantIconMatcher: MerchantIconMatcherPack?,
+    record: ActivitySearchRecord,
+    selection: ActivitySelectionState,
+    isLiveBudget: Boolean,
+    todayIso: String,
+    dateLabels: TransactionDateLabels,
+    showDateHeader: Boolean,
+    runningBalance: Long?,
+) {
+    val transaction =
+        remember(record, state.budgetDisplaySettings, merchantIconMatcher, todayIso, dateLabels) {
+            record.toTransactionItem(state.budgetDisplaySettings, merchantIconMatcher, todayIso, dateLabels)
+        }
+    val transactionId = transaction.recordId
+    TransactionRow(
+        transaction,
+        state.privacyModeEnabled,
+        activityStyle = true,
+        selectionMode = selection.selectionMode,
+        selected = transactionId != null && transactionId in selection.selectedTransactionIds,
+        showDateHeader = showDateHeader,
+        showAccount = true,
+        showDivider = true,
+        onLongClick =
+            if (isLiveBudget && !state.readOnlyMode && transactionId != null) {
+                {
+                    selection.selectionMode = true
+                    selection.selectedTransactionIds = selection.selectedTransactionIds + transactionId
+                }
+            } else {
+                null
+            },
+        selectionMenuActions = activitySelectionMenuActions(selection),
+        runningBalance = runningBalance?.let { state.formatCurrency(it) },
+    ) {
+        if (selection.selectionMode && transactionId != null) {
+            selection.toggle(transactionId)
+        } else {
+            openTransaction(state, navigation, transaction, isLive = isLiveBudget)
         }
     }
 }
