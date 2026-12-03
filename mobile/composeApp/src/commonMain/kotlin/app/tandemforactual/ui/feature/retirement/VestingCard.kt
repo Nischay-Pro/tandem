@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import app.tandemforactual.data.regions.us.retirement.k401.VestingStep
 import app.tandemforactual.ui.core.format.formatShortMonth
@@ -37,6 +36,7 @@ import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -94,12 +94,12 @@ internal fun AdvancedMatchCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
-            Icon(Lucide.Settings, null, Modifier.size(20.dp), tint = palette.muted)
+            Icon(Lucide.Settings, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
             Column(Modifier.weight(1f)) {
                 Text("Advanced", color = palette.text, fontSize = TandemTypography.action, fontWeight = FontWeight.Medium)
                 Text("Vesting schedule", color = palette.muted, fontSize = TandemTypography.compactBody)
             }
-            Icon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, null, Modifier.size(20.dp), tint = palette.muted)
+            Icon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
         }
         AnimatedVisibility(open) {
             Column(

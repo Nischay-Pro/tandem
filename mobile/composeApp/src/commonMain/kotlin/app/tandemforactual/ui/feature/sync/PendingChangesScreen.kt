@@ -50,6 +50,7 @@ import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -274,7 +275,7 @@ private fun PendingChangesFooter(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = tandemPalette.positive)
+            Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(TandemIconSize.small), tint = tandemPalette.positive)
             Text(stringResource(Res.string.sync_pending_all_saved), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
         }
         if (onSyncNow != null) {
@@ -318,7 +319,7 @@ private fun PendingChangeRow(
                     .background(palette.accent.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.accent)
+                Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.accent)
             }
             Column(
                 Modifier.weight(1f),
@@ -348,7 +349,7 @@ private fun PendingChangeRow(
                     }
                 }
             }
-            Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.muted)
+            Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
         }
         if (showDivider) {
             Box(

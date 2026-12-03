@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.state.ReportPeriodMode
@@ -35,6 +34,7 @@ import app.tandemforactual.ui.core.state.ReportRangePreset
 import app.tandemforactual.ui.design.buttons.PeriodStepper
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -142,7 +142,7 @@ internal fun ReportRangePresetDropdown(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(selected.label, modifier = Modifier.weight(1f), color = tandemPalette.text, fontSize = TandemTypography.body)
-            Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.muted)
+            Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             ReportRangePreset.entries.forEach { preset ->

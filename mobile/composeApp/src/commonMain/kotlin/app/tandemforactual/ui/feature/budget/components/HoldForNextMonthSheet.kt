@@ -14,7 +14,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -39,6 +38,7 @@ import app.tandemforactual.ui.design.templates.AmountKeypadActions
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.TransactionAmountField
 import app.tandemforactual.ui.design.templates.TransactionAmountKeypad
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
@@ -110,7 +110,7 @@ private fun HoldSheetHeader(
     onClose: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Icon(Lucide.CalendarDays, contentDescription = null, modifier = Modifier.size(24.dp), tint = tandemPalette.accent)
+        Icon(Lucide.CalendarDays, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
         Text(
             "Hold for next month",
             modifier = Modifier.weight(1f),

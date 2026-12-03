@@ -36,6 +36,7 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.theme.TANDEM_STATUS_CHIP_TINT_ALPHA
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -93,7 +94,7 @@ private fun FieldFeedback(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = kindDescription, modifier = Modifier.size(16.dp), tint = color)
+        Icon(icon, contentDescription = kindDescription, modifier = Modifier.size(TandemIconSize.small), tint = color)
         Text(
             amountAnnotatedString(message.text),
             modifier = textModifier.weight(1f),
@@ -137,7 +138,7 @@ private fun BannerFeedback(
         Icon(
             icon,
             contentDescription = kindDescription,
-            modifier = Modifier.padding(top = if (simple) 0.dp else TandemSpacing.xxSmall).size(20.dp),
+            modifier = Modifier.padding(top = if (simple) 0.dp else TandemSpacing.xxSmall).size(TandemIconSize.medium),
             tint = tone,
         )
         BannerFeedbackText(message, tone, hasAction, simple, textModifier)

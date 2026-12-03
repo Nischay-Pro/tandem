@@ -55,6 +55,7 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
 import app.tandemforactual.ui.design.templates.financeIcon
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
@@ -129,7 +130,7 @@ private fun EditCategoryHeader(
             Modifier.size(42.dp).clip(CircleShape).background(tandemPalette.accentSurface),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Lucide.Pencil, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.accent)
+            Icon(Lucide.Pencil, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.accent)
         }
         Text(
             "Edit category",

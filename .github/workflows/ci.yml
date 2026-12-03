@@ -210,6 +210,9 @@ jobs:
       - name: Check mobile design tokens
         run: python3 scripts/check-mobile-design-tokens.py
 
+      - name: Test mobile design token guard
+        run: python3 -m unittest discover -s scripts/tests -p 'test_mobile_design_tokens.py'
+
       - name: Check mobile UI vocabulary
         run: python3 scripts/check-mobile-ui-vocabulary.py
 

@@ -46,6 +46,7 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageDashboardLazyColumn
 import app.tandemforactual.ui.design.templates.dashboardItems
 import app.tandemforactual.ui.design.templates.financeIcon
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -253,7 +254,7 @@ private fun ReportCardHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        Icon(reportIcon(kind), contentDescription = null, modifier = Modifier.size(24.dp), tint = tandemPalette.accent)
+        Icon(reportIcon(kind), contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
         Text(
             kind.title,
             modifier = Modifier.weight(1f),
@@ -261,7 +262,7 @@ private fun ReportCardHeader(
             fontSize = TandemTypography.cardTitle,
             fontWeight = FontWeight.SemiBold,
         )
-        Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(24.dp), tint = tandemPalette.muted)
+        Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.muted)
     }
 }
 

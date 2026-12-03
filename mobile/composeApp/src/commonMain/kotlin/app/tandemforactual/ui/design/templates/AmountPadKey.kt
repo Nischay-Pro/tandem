@@ -56,7 +56,7 @@ internal fun AmountPadKey(
         }
     val shape =
         when (style) {
-            AmountPadKeyStyle.NUMBER -> RoundedCornerShape(TandemShapes.roomy)
+            AmountPadKeyStyle.NUMBER -> RoundedCornerShape(TandemShapes.medium)
             AmountPadKeyStyle.OPERATOR -> CircleShape
             else -> RoundedCornerShape(TandemShapes.capsule)
         }

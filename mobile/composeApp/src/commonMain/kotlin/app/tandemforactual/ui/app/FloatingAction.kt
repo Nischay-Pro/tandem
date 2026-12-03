@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -97,7 +98,7 @@ internal fun FloatingAction(
         if (loading) {
             CircularProgressIndicator(Modifier.size(22.dp), color = actionColor, strokeWidth = 2.dp)
         } else {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(24.dp), tint = actionColor)
+            Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = actionColor)
         }
         AnimatedVisibility(
             visible = !isCompact,

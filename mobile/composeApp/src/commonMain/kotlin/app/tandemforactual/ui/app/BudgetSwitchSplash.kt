@@ -46,10 +46,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLogoLoader
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -105,7 +105,7 @@ internal fun BudgetSwitchSplash(
                         fontFamily = alloFamily,
                         fontSize = TandemTypography.cardTitle,
                         fontWeight = FontWeight.Normal,
-                        letterSpacing = 3.sp,
+                        letterSpacing = TandemTypography.splashLetterSpacing,
                         textAlign = TextAlign.Center,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
@@ -132,44 +132,8 @@ internal fun BudgetSwitchSplash(
 internal fun AdvancedModeSwitch(
     state: AppState,
     modifier: Modifier = Modifier,
-    labeled: Boolean = true,
 ) {
-    val palette = tandemPalette
     val advanced = (state.modeSwitchTarget ?: state.interfaceMode) == InterfaceMode.ADVANCED
-    val thumbOffset by animateDpAsState(
-        if (advanced) (if (labeled) 16.dp else 22.dp) else 0.dp,
-        tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTROL_MILLIS),
-        label = "advanced-thumb",
-    )
-    val trackColor by animateColorAsState(
-        if (advanced) palette.accent else palette.raised,
-        tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
-        label = "advanced-track",
-    )
-    val thumbColor by animateColorAsState(
-        if (advanced) palette.accentContent else palette.muted,
-        tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
-        label = "advanced-thumb-color",
-    )
-    if (!labeled) {
-        Box(
-            modifier
-                .width(52.dp)
-                .height(30.dp)
-                .clip(CircleShape)
-                .background(trackColor)
-                .padding(3.dp),
-        ) {
-            Box(
-                Modifier
-                    .offset(x = thumbOffset)
-                    .size(24.dp)
-                    .clip(CircleShape)
-                    .background(thumbColor),
-            )
-        }
-        return
-    }
     LabeledModeSwitch(advanced, modifier) {
         state.switchInterfaceMode(if (it) InterfaceMode.ADVANCED else InterfaceMode.MINIMAL)
     }
@@ -221,7 +185,7 @@ private fun LabeledModeSwitch(
                         label = "mode-icon",
                     )
                     Box(Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = tint)
+                        Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tint)
                     }
                 }
             }

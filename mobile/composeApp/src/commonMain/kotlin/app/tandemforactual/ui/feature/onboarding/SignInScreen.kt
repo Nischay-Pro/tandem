@@ -43,6 +43,7 @@ import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.SetupHeadline
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -175,7 +176,7 @@ private fun ServerReachableNote() {
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(20.dp), tint = palette.positive)
+        Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.positive)
         Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             Text(
                 stringResource(Res.string.setup_server_is_reachable),

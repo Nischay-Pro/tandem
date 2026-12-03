@@ -46,6 +46,7 @@ import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalCloseButton
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.inputs.tandemPressable
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -208,7 +209,14 @@ private fun HeaderTitle(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        if (choosesBudget) Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.muted)
+        if (choosesBudget) {
+            Icon(
+                Lucide.ChevronDown,
+                contentDescription = null,
+                modifier = Modifier.size(TandemIconSize.medium),
+                tint = palette.muted,
+            )
+        }
     }
 }
 

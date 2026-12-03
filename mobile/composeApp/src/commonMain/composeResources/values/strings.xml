@@ -126,6 +126,7 @@
     <string name="emphasis_detail">Your other goals stay available.</string>
     <string name="emphasis_recommended">Recommended</string>
     <string name="emphasis_title">What should Tandem focus on first?</string>
+    <string name="error_state_retry">Try again</string>
     <string name="exchange_rate_remove_confirm">Remove rate</string>
     <string name="exchange_rate_remove_dismiss">Keep rate</string>
     <string name="exchange_rate_remove_message">The %1$s rate from %2$s is removed. Earlier rates stay.</string>

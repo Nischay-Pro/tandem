@@ -68,16 +68,23 @@ internal object TandemTypography {
     val amountLineHeight = 36.sp
     val amountFieldLineHeight = 48.sp
     val captionLetterSpacing = 0.2.sp
+    val eyebrowLetterSpacing = 1.sp
+    val splashLetterSpacing = 3.sp
 }
 
 internal object TandemShapes {
     val small = 6.dp
     val control = 12.dp
-    val medium = 14.dp
-    val roomy = 16.dp
-    val large = 18.dp
+    val medium = 16.dp
+    val large = 20.dp
     val capsule = 28.dp
     val pill = 999.dp
+}
+
+internal object TandemIconSize {
+    val small = 16.dp
+    val medium = 20.dp
+    val large = 24.dp
 }
 
 internal val TandemBrandPurple = Color(0xFF805AD5)

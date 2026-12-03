@@ -49,6 +49,7 @@ import app.tandemforactual.ui.design.buttons.TandemBackButton
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.SetupHeadline
 import app.tandemforactual.ui.design.theme.TandemBackHandler
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -366,7 +367,7 @@ private fun ToolsStep(
                     Modifier.size(40.dp).clip(RoundedCornerShape(TandemShapes.control)).background(palette.raised),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Icon(module.icon(), contentDescription = null, modifier = Modifier.size(20.dp), tint = palette.accent)
+                    Icon(module.icon(), contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.accent)
                 }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(

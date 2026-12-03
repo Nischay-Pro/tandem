@@ -25,8 +25,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.EmptyState
-import app.tandemforactual.ui.design.feedback.InlineMessage
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.feedback.ErrorState
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -37,6 +36,7 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedule_discovery_approx_amount
+import com.composables.icons.lucide.CalendarSearch
 import com.composables.icons.lucide.Circle
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
@@ -108,11 +108,10 @@ internal fun ScheduleDiscoverySheet(
             val results = discovery.results
             when {
                 discovery.failed -> {
-                    InlineMessage(
+                    ErrorState(
                         "Couldn’t look through this budget’s transactions.",
-                        InlineMessageKind.ERROR,
-                        actionLabel = "Try again",
-                        onAction = { discovery.open() },
+                        onRetry = { discovery.open() },
+                        modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
                     )
                 }
 
@@ -125,6 +124,8 @@ internal fun ScheduleDiscoverySheet(
                         "No recurring payments found",
                         "Payments to the same payee, for a similar amount, at a regular interval show here.",
                         modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
+                        icon = Lucide.CalendarSearch,
+                        centered = true,
                     )
                 }
 

@@ -29,7 +29,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.session.DragReorderState
 import app.tandemforactual.ui.core.session.dragReorderItemModifier
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -54,6 +53,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.templates.TandemSwitchTrack
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -298,7 +298,7 @@ private fun RowScope.HomeLayoutRowLabel(
                 .background(palette.raised),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(item.module.icon(), contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.accent)
+            Icon(item.module.icon(), contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.accent)
         }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             Text(title, color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)

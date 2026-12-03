@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.LocalInterfaceMode
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -129,7 +130,7 @@ internal fun HeaderMenuAction(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.muted)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
         Text(
             label,
             modifier = Modifier.weight(1f),

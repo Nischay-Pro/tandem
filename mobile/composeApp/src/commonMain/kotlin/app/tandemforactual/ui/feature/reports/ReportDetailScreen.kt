@@ -52,6 +52,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageDashboardLazyColumn
 import app.tandemforactual.ui.design.templates.financeIcon
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -358,11 +359,16 @@ private fun BudgetedSpentTableRow(
                 Icon(
                     Lucide.CircleAlert,
                     contentDescription = "Over budget",
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(TandemIconSize.medium),
                     tint = tandemPalette.warning,
                 )
             }
-            Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.muted)
+            Icon(
+                Lucide.ChevronRight,
+                contentDescription = null,
+                modifier = Modifier.size(TandemIconSize.medium),
+                tint = tandemPalette.muted,
+            )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             Text(

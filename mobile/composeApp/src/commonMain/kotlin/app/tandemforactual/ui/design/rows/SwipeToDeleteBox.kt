@@ -32,9 +32,9 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -80,7 +80,12 @@ internal fun SwipeToDeleteBox(
                 horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(Lucide.Trash2, contentDescription = null, modifier = Modifier.size(20.dp), tint = palette.negativeContent)
+                Icon(
+                    Lucide.Trash2,
+                    contentDescription = null,
+                    modifier = Modifier.size(TandemIconSize.medium),
+                    tint = palette.negativeContent,
+                )
                 Text("Delete", color = palette.negativeContent, fontSize = TandemTypography.compactBody, fontWeight = FontWeight.SemiBold)
             }
         }

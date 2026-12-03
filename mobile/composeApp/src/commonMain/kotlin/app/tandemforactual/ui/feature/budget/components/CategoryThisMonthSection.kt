@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -39,6 +38,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -223,7 +223,7 @@ private fun AssignedAmountRow(
             Icon(
                 Lucide.Pencil,
                 contentDescription = "Edit ${title.lowercase()} amount",
-                modifier = Modifier.size(19.dp),
+                modifier = Modifier.size(TandemIconSize.medium),
                 tint = if (state.readOnlyMode) tandemPalette.muted else tandemPalette.accent,
             )
         }

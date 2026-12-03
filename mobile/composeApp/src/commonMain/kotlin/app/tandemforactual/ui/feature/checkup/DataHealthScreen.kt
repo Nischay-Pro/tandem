@@ -66,6 +66,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemLogoLoader
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -531,7 +532,7 @@ internal fun CheckupRevealToggle(
         Icon(
             Lucide.ChevronDown,
             contentDescription = null,
-            modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = chevronRotation },
+            modifier = Modifier.size(TandemIconSize.small).graphicsLayer { rotationZ = chevronRotation },
             tint = palette.accent,
         )
     }
