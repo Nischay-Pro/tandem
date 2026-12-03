@@ -43,10 +43,27 @@ internal class TransactionReceiptScanState {
     var showReceiptMenu by mutableStateOf(false)
     var receiptMessage by mutableStateOf<Pair<String, InlineMessageKind>?>(null)
     lateinit var receiptScanner: ReceiptScanner
+    private var cancelled = false
 
     fun start() {
         if (receiptScanner.canTakePhoto) showReceiptMenu = true else receiptScanner.choosePhoto()
     }
+
+    fun started(preview: ImageBitmap?) {
+        if (preview != null && cancelled) return
+        if (preview == null) cancelled = false
+        scanningReceipt = true
+        if (preview != null) receiptPreview = preview
+        receiptMessage = null
+    }
+
+    fun cancel() {
+        cancelled = true
+        scanningReceipt = false
+    }
+
+    /** Whether a result that arrives now still belongs to a scan the person is waiting for. */
+    fun wantsResult() = !cancelled
 }
 
 /** Scans a receipt into the new transaction, also when one was asked for, shared or dropped before the form opened. */
@@ -60,12 +77,9 @@ internal fun rememberTransactionReceiptScan(
     val scanScope = rememberCoroutineScope()
     scan.receiptScanner =
         rememberReceiptScanner(
-            onStarted = { preview ->
-                scan.scanningReceipt = true
-                if (preview != null) scan.receiptPreview = preview
-                scan.receiptMessage = null
-            },
+            onStarted = scan::started,
         ) { result ->
+            if (!scan.wantsResult()) return@rememberReceiptScanner
             val lines = result.lines
             if (lines == null) {
                 scan.scanningReceipt = false

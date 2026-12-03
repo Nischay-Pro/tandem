@@ -38,6 +38,7 @@ internal class AppShellState(
     var nextRouteEntryId by nextRouteEntryIdState
     var savedTabBackStacks by savedTabBackStacksState
     var showDiscardTransactionDialog by showDiscardTransactionDialogState
+    var showDiscardChangesDialog by mutableStateOf(false)
     var showShortcuts by mutableStateOf(false)
 
     var merchantIconMatcher by mutableStateOf<MerchantIconMatcherPack?>(null)

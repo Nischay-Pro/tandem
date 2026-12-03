@@ -433,4 +433,21 @@ class AppStateTest {
         assertFalse("faceUnlock" in restored.persistentSettings())
         assertFalse("confirmBeforeDelete" in restored.persistentSettings())
     }
+
+    @Test
+    fun onlyTheEditorWithChangesAsksBeforeBack() {
+        val state = AppState()
+
+        state.markUnsavedChanges(AppRoute.RETIREMENT_MATCH, hasChanges = true)
+
+        assertTrue(routeHasUnsavedChanges(state, AppRoute.RETIREMENT_MATCH))
+        assertFalse(routeHasUnsavedChanges(state, AppRoute.RETIREMENT))
+        assertFalse(routeHasUnsavedChanges(state, null))
+
+        state.markUnsavedChanges(AppRoute.SHARED_BILL_EDIT, hasChanges = false)
+        assertTrue(routeHasUnsavedChanges(state, AppRoute.RETIREMENT_MATCH))
+
+        state.markUnsavedChanges(AppRoute.RETIREMENT_MATCH, hasChanges = false)
+        assertFalse(routeHasUnsavedChanges(state, AppRoute.RETIREMENT_MATCH))
+    }
 }

@@ -26,7 +26,9 @@ import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.FilterPills
@@ -72,6 +74,8 @@ internal fun SharedBillEditScreen(
     var name by remember(existing) { mutableStateOf(existing?.name.orEmpty()) }
     var dueDay by remember(existing) { mutableStateOf(existing?.dueDay?.toString().orEmpty()) }
     val members = remember(existing) { memberDrafts(existing, settings) }
+    val baseline = remember(existing) { billEdits(name, dueDay, members) }
+    UnsavedChangesGuard(state, AppRoute.SHARED_BILL_EDIT, billEdits(name, dueDay, members) != baseline)
     val scope = rememberCoroutineScope()
     var confirmingDelete by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
@@ -105,6 +109,7 @@ internal fun SharedBillEditScreen(
                 try {
                     mobileSession.planning.saveSharedBill(state.selectedBudgetId, bill)
                     state.selectedSharedBillId = bill.id
+                    state.unsavedChangesRoute = null
                     navigation.back()
                 } finally {
                     saving = false
@@ -126,6 +131,7 @@ internal fun SharedBillEditScreen(
             confirmingDelete = false
             scope.launch {
                 mobileSession.planning.deleteSharedBill(state.selectedBudgetId, existing.id)
+                state.unsavedChangesRoute = null
                 navigation.backToList()
             }
         }
@@ -225,6 +231,12 @@ private fun memberDrafts(
     }
     if (isEmpty()) add(MemberDraft())
 }
+
+private fun billEdits(
+    name: String,
+    dueDay: String,
+    members: List<MemberDraft>,
+) = listOf(name, dueDay) + members.flatMap { listOf(it.name, it.share, it.match, it.everyMonths.toString()) }
 
 private fun buildSharedBill(
     existing: SharedBill?,

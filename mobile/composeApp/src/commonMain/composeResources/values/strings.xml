@@ -117,6 +117,10 @@
     <string name="deposit_terms_remove_dismiss">Keep terms</string>
     <string name="deposit_terms_remove_message">The rate, monthly amount and maturity date for this account are removed.</string>
     <string name="deposit_terms_remove_title">Remove deposit terms?</string>
+    <string name="discard_changes_confirm">Discard</string>
+    <string name="discard_changes_dismiss">Keep editing</string>
+    <string name="discard_changes_message">The changes you made here haven’t been saved and will be lost.</string>
+    <string name="discard_changes_title">Discard changes?</string>
     <string name="emphasis_detail">Your other goals stay available.</string>
     <string name="emphasis_recommended">Recommended</string>
     <string name="emphasis_title">What should Tandem focus on first?</string>

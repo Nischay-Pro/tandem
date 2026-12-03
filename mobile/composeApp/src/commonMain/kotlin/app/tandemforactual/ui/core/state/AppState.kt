@@ -98,6 +98,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var selectedTransactionCategoryName by mutableStateOf("")
     var selectedConflictOperationId by mutableStateOf("")
     var ruleEditorRuleId by mutableStateOf<String?>(null)
+    var unsavedChangesRoute by mutableStateOf<AppRoute?>(null)
     var rulesReferenceFilter by mutableStateOf<RulesReferenceFilter?>(null)
     var pointerInputSequence by mutableStateOf(0)
     var serverUrl by mutableStateOf("")

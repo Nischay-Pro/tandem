@@ -38,6 +38,7 @@ import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.formatCurrency
@@ -45,6 +46,7 @@ import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.incomeCategoryIds
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
+import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -86,6 +88,8 @@ internal fun CustomReportScreen(
     var draft by remember(state.selectedCustomReportId) {
         mutableStateOf(customReportDraft(state.selectedCustomReportId, saved, justSaved))
     }
+    val baseline = customReportDraft(state.selectedCustomReportId, saved, justSaved)
+    UnsavedChangesGuard(state, AppRoute.CUSTOM_REPORT, draft != baseline)
     var naming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<ReportFilterKind?>(null) }
@@ -138,6 +142,7 @@ internal fun CustomReportScreen(
         ) {
             confirmDelete = false
             scope.launch { mobileSession.planning.deleteCustomReport(state.selectedBudgetId, saved.id) }
+            state.unsavedChangesRoute = null
             navigation.back()
         }
     }
