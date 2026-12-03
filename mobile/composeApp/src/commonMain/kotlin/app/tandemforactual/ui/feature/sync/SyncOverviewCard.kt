@@ -39,6 +39,39 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_center_not_synced_yet
+import app.tandemforactual.ui.generated.resources.sync_error_details_hide
+import app.tandemforactual.ui.generated.resources.sync_error_details_show
+import app.tandemforactual.ui.generated.resources.sync_error_what_went_wrong
+import app.tandemforactual.ui.generated.resources.sync_last_synced_at
+import app.tandemforactual.ui.generated.resources.sync_needs_review
+import app.tandemforactual.ui.generated.resources.sync_now
+import app.tandemforactual.ui.generated.resources.sync_saved_on_this_device
+import app.tandemforactual.ui.generated.resources.sync_status_error_nothing_waiting
+import app.tandemforactual.ui.generated.resources.sync_status_error_title
+import app.tandemforactual.ui.generated.resources.sync_status_error_waiting
+import app.tandemforactual.ui.generated.resources.sync_status_offline_nothing_waiting
+import app.tandemforactual.ui.generated.resources.sync_status_offline_title
+import app.tandemforactual.ui.generated.resources.sync_status_offline_waiting
+import app.tandemforactual.ui.generated.resources.sync_status_ready_title
+import app.tandemforactual.ui.generated.resources.sync_status_review_detail
+import app.tandemforactual.ui.generated.resources.sync_status_sample_detail
+import app.tandemforactual.ui.generated.resources.sync_status_saved_detail
+import app.tandemforactual.ui.generated.resources.sync_status_syncing_detail
+import app.tandemforactual.ui.generated.resources.sync_status_syncing_title
+import app.tandemforactual.ui.generated.resources.sync_status_up_to_date_detail
+import app.tandemforactual.ui.generated.resources.sync_status_up_to_date_title
+import app.tandemforactual.ui.generated.resources.sync_status_waiting_detail
+import app.tandemforactual.ui.generated.resources.sync_summary_pending
+import app.tandemforactual.ui.generated.resources.sync_summary_pending_detail
+import app.tandemforactual.ui.generated.resources.sync_summary_pending_none
+import app.tandemforactual.ui.generated.resources.sync_summary_review_detail
+import app.tandemforactual.ui.generated.resources.sync_summary_review_none
+import app.tandemforactual.ui.generated.resources.sync_sync_changes
+import app.tandemforactual.ui.generated.resources.sync_syncing
+import app.tandemforactual.ui.generated.resources.sync_try_again
+import app.tandemforactual.ui.generated.resources.sync_try_connecting_again
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Cloud
@@ -50,6 +83,8 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Smartphone
 import com.composables.icons.lucide.TriangleAlert
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Sync status heading and ring, error details, pending and review counts, and the main sync button. */
 @Composable
@@ -87,8 +122,12 @@ internal fun SyncOverviewCard(
             color = status.color,
             active = isSyncing,
             caption =
-                lastSyncedAtEpochMs?.let { "Last synced ${formatMomentAtEpochMilliseconds(it, nowEpochMilliseconds, momentTemplates)}" }
-                    ?: "Not synced yet",
+                lastSyncedAtEpochMs?.let {
+                    stringResource(
+                        Res.string.sync_last_synced_at,
+                        formatMomentAtEpochMilliseconds(it, nowEpochMilliseconds, momentTemplates),
+                    )
+                } ?: stringResource(Res.string.sync_center_not_synced_yet),
         )
         if (syncError != null) {
             SyncErrorDetails(syncError, status.color)
@@ -98,12 +137,12 @@ internal fun SyncOverviewCard(
         val recovers = syncError != null && !isSyncing && syncRecovery != SyncRecovery.RETRY
         PrimaryButton(
             when {
-                isSyncing -> "Syncing…"
+                isSyncing -> stringResource(Res.string.sync_syncing)
                 recovers -> syncRecovery.label
-                !isServerReachable -> "Try connecting again"
-                syncError != null -> "Try again"
-                waitingCount > 0 -> "Sync $waitingCount ${if (waitingCount == 1) "change" else "changes"}"
-                else -> "Sync now"
+                !isServerReachable -> stringResource(Res.string.sync_try_connecting_again)
+                syncError != null -> stringResource(Res.string.sync_try_again)
+                waitingCount > 0 -> pluralStringResource(Res.plurals.sync_sync_changes, waitingCount, waitingCount)
+                else -> stringResource(Res.string.sync_now)
             },
             enabled = recovers || onSyncNow != null,
             loading = isSyncing,
@@ -115,8 +154,8 @@ internal fun SyncOverviewCard(
 @Composable
 private fun sampleStatusPresentation() =
     SyncStatusPresentation(
-        title = "Saved on this device",
-        detail = "The sample budget stays on this device. There’s no server to sync it with.",
+        title = stringResource(Res.string.sync_saved_on_this_device),
+        detail = stringResource(Res.string.sync_status_sample_detail),
         icon = Lucide.Smartphone,
         color = tandemPalette.accent,
     )
@@ -134,8 +173,8 @@ private fun syncStatusPresentation(
     return when {
         isSyncing -> {
             SyncStatusPresentation(
-                title = "Syncing now",
-                detail = "Getting the latest from Actual and sending your changes.",
+                title = stringResource(Res.string.sync_status_syncing_title),
+                detail = stringResource(Res.string.sync_status_syncing_detail),
                 icon = Lucide.CloudSync,
                 color = palette.syncing,
             )
@@ -143,12 +182,11 @@ private fun syncStatusPresentation(
 
         !isServerReachable -> {
             SyncStatusPresentation(
-                title = "You’re offline",
+                title = stringResource(Res.string.sync_status_offline_title),
                 detail =
                     when (waitingCount) {
-                        0 -> "Showing the budget saved on this device. The latest from Actual loads when you reconnect."
-                        1 -> "1 change is saved on this device. It syncs when you reconnect."
-                        else -> "$waitingCount changes are saved on this device. They sync when you reconnect."
+                        0 -> stringResource(Res.string.sync_status_offline_nothing_waiting)
+                        else -> pluralStringResource(Res.plurals.sync_status_offline_waiting, waitingCount, waitingCount)
                     },
                 icon = Lucide.CloudOff,
                 color = palette.warning,
@@ -157,12 +195,11 @@ private fun syncStatusPresentation(
 
         syncError != null -> {
             SyncStatusPresentation(
-                title = "Couldn’t finish syncing",
+                title = stringResource(Res.string.sync_status_error_title),
                 detail =
                     when (waitingCount) {
-                        0 -> "Couldn’t load the latest from Actual. Your saved copy is still here."
-                        1 -> "Your change is saved on this device."
-                        else -> "Your $waitingCount changes are saved on this device."
+                        0 -> stringResource(Res.string.sync_status_error_nothing_waiting)
+                        else -> pluralStringResource(Res.plurals.sync_status_error_waiting, waitingCount, waitingCount)
                     },
                 icon = Lucide.CloudAlert,
                 color = palette.negative,
@@ -171,8 +208,8 @@ private fun syncStatusPresentation(
 
         attentionCount > 0 -> {
             SyncStatusPresentation(
-                title = "Needs review",
-                detail = "$attentionCount ${if (attentionCount == 1) "change needs" else "changes need"} a decision.",
+                title = stringResource(Res.string.sync_needs_review),
+                detail = pluralStringResource(Res.plurals.sync_status_review_detail, attentionCount, attentionCount),
                 icon = Lucide.CircleAlert,
                 color = palette.warning,
             )
@@ -180,8 +217,8 @@ private fun syncStatusPresentation(
 
         waitingCount > 0 -> {
             SyncStatusPresentation(
-                title = "Ready to sync",
-                detail = "$waitingCount ${if (waitingCount == 1) "change is" else "changes are"} waiting.",
+                title = stringResource(Res.string.sync_status_ready_title),
+                detail = pluralStringResource(Res.plurals.sync_status_waiting_detail, waitingCount, waitingCount),
                 icon = Lucide.CloudSync,
                 color = palette.syncing,
             )
@@ -189,8 +226,8 @@ private fun syncStatusPresentation(
 
         lastSyncedAtEpochMs != null -> {
             SyncStatusPresentation(
-                title = "Up to date",
-                detail = "Your budget is in sync.",
+                title = stringResource(Res.string.sync_status_up_to_date_title),
+                detail = stringResource(Res.string.sync_status_up_to_date_detail),
                 icon = Lucide.CloudCheck,
                 color = palette.positive,
             )
@@ -198,8 +235,8 @@ private fun syncStatusPresentation(
 
         else -> {
             SyncStatusPresentation(
-                title = "Ready to sync",
-                detail = "Your budget is saved on this device.",
+                title = stringResource(Res.string.sync_status_ready_title),
+                detail = stringResource(Res.string.sync_status_saved_detail),
                 icon = Lucide.Cloud,
                 color = palette.accent,
             )
@@ -226,7 +263,10 @@ private fun SyncErrorDetails(
                 .fillMaxWidth()
                 .clickable(
                     role = Role.Button,
-                    onClickLabel = if (showErrorDetails) "Hide error details" else "Show error details",
+                    onClickLabel =
+                        stringResource(
+                            if (showErrorDetails) Res.string.sync_error_details_hide else Res.string.sync_error_details_show,
+                        ),
                 ) { showErrorDetails = !showErrorDetails }
                 .animateContentSize(tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTENT_SIZE_MILLIS))
                 .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
@@ -235,7 +275,12 @@ private fun SyncErrorDetails(
         ) {
             Icon(Lucide.CircleAlert, contentDescription = null, modifier = Modifier.size(22.dp), tint = color)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
-                Text("What went wrong", color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
+                Text(
+                    stringResource(Res.string.sync_error_what_went_wrong),
+                    color = palette.text,
+                    fontSize = TandemTypography.body,
+                    fontWeight = FontWeight.SemiBold,
+                )
                 Text(
                     syncError,
                     color = palette.muted,
@@ -268,12 +313,11 @@ private fun SyncSummaryCard(
         SyncSummaryRow(
             icon = Lucide.RefreshCw,
             color = palette.syncing,
-            title = "Pending changes",
+            title = stringResource(Res.string.sync_summary_pending),
             detail =
                 when (waitingCount) {
-                    0 -> "No changes waiting to upload"
-                    1 -> "1 change saved on this device"
-                    else -> "$waitingCount changes saved on this device"
+                    0 -> stringResource(Res.string.sync_summary_pending_none)
+                    else -> pluralStringResource(Res.plurals.sync_summary_pending_detail, waitingCount, waitingCount)
                 },
             count = waitingCount,
             onClick = onPendingClick,
@@ -282,12 +326,11 @@ private fun SyncSummaryCard(
         SyncSummaryRow(
             icon = Lucide.TriangleAlert,
             color = palette.warning,
-            title = "Needs review",
+            title = stringResource(Res.string.sync_needs_review),
             detail =
                 when (attentionCount) {
-                    0 -> "Nothing needs a decision"
-                    1 -> "1 change needs a decision"
-                    else -> "$attentionCount changes need a decision"
+                    0 -> stringResource(Res.string.sync_summary_review_none)
+                    else -> pluralStringResource(Res.plurals.sync_summary_review_detail, attentionCount, attentionCount)
                 },
             count = attentionCount,
             onClick = onReviewClick.takeIf { attentionCount > 0 },

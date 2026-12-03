@@ -218,6 +218,7 @@ internal class BudgetActions(
                             state.transactionSplit
                                 ?.takeIf { state.transactionType != "Transfer" }
                                 ?.signedLines(state::parseAmountMinorUnits, income = state.transactionType == "Income"),
+                        rulesSetCategory = !state.keepCategoryOverRules,
                     )
                 if (created) {
                     haptics.performHapticFeedback(HapticFeedbackType.Confirm)

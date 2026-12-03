@@ -15,13 +15,14 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_conflict_keep_this_version
+import app.tandemforactual.ui.generated.resources.sync_conflict_only_this_replaced
 import app.tandemforactual.ui.generated.resources.sync_review_choose_version
 import app.tandemforactual.ui.generated.resources.sync_review_delete_caption
 import app.tandemforactual.ui.generated.resources.sync_review_delete_confirm
 import app.tandemforactual.ui.generated.resources.sync_review_delete_message
 import app.tandemforactual.ui.generated.resources.sync_review_delete_title
 import app.tandemforactual.ui.generated.resources.sync_review_keep_reviewing
-import app.tandemforactual.ui.generated.resources.sync_review_replace_caption
 import app.tandemforactual.ui.generated.resources.sync_review_replace_confirm
 import app.tandemforactual.ui.generated.resources.sync_review_replace_message
 import app.tandemforactual.ui.generated.resources.sync_review_replace_title
@@ -72,13 +73,14 @@ internal fun ConflictKeepButton(
             when {
                 keepThisDevice == null -> Res.string.sync_review_choose_version
                 deletes -> Res.string.sync_review_delete_caption
-                else -> Res.string.sync_review_replace_caption
+                else -> Res.string.sync_conflict_only_this_replaced
             },
         ),
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
     )
-    PrimaryButton(if (deletes) stringResource(Res.string.sync_review_delete_confirm) else "Keep this version", enabled = enabled) {
+    val label = if (deletes) Res.string.sync_review_delete_confirm else Res.string.sync_conflict_keep_this_version
+    PrimaryButton(stringResource(label), enabled = enabled) {
         confirming = true
     }
     if (!confirming || keepThisDevice == null) return

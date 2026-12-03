@@ -4,6 +4,13 @@ package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_mutation_discard_confirm
+import app.tandemforactual.ui.generated.resources.sync_mutation_discard_dismiss
+import app.tandemforactual.ui.generated.resources.sync_mutation_discard_message
+import app.tandemforactual.ui.generated.resources.sync_mutation_discard_title
+import app.tandemforactual.ui.generated.resources.sync_mutation_discard_uncertain
+import org.jetbrains.compose.resources.stringResource
 
 /** Confirmation dialog for discarding a pending budget change from this device. */
 @Composable
@@ -15,15 +22,15 @@ internal fun DiscardBudgetMutationDialog(
     onConfirm: () -> Unit,
 ) {
     DestructiveConfirmationDialog(
-        title = "Discard this change?",
+        title = stringResource(Res.string.sync_mutation_discard_title),
         message =
             if (operation.status == "uncertain") {
-                "Remove the pending change for $itemName from this device? Actual may already have saved it; this won’t undo a change already stored there."
+                stringResource(Res.string.sync_mutation_discard_uncertain, itemName)
             } else {
-                "Remove this budget change from this device?"
+                stringResource(Res.string.sync_mutation_discard_message)
             },
-        confirmLabel = "Discard change",
-        dismissLabel = "Keep change",
+        confirmLabel = stringResource(Res.string.sync_mutation_discard_confirm),
+        dismissLabel = stringResource(Res.string.sync_mutation_discard_dismiss),
         enabled = enabled,
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,

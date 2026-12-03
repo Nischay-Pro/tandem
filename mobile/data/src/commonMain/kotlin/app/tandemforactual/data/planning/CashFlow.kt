@@ -32,24 +32,19 @@ object CashFlow {
     }
 
     /**
-     * The dates a schedule still has to post from [today] to [to]: its occurrences from [nextDate] on, with any that
-     * were due before [today] but haven't posted counted today.
+     * The dates a schedule still has to post from [today] to [to]: its occurrences from [nextDate] on. When [nextDate]
+     * has passed, the missed occurrences count once today and the schedule resumes after today.
      */
     fun upcomingDates(
         dateValueJson: String,
         nextDate: String,
         today: String,
         to: String,
-    ): List<String> {
-        val missed =
-            if (nextDate < today) {
-                val due = scheduleDates(dateValueJson, nextDate, Day.parse(today).plus(-1).toString())
-                List(due.size.coerceAtLeast(1)) { today }
-            } else {
-                emptyList()
-            }
-        return missed + scheduleDates(dateValueJson, maxOf(nextDate, today), to)
-    }
+    ): List<String> =
+        when {
+            nextDate < today -> listOf(today) + scheduleDates(dateValueJson, Day.parse(today).plus(1).toString(), to)
+            else -> scheduleDates(dateValueJson, nextDate, to)
+        }
 
     /** Starts at [startMinor] today and applies each dated amount in [events] on its day, for [days] days. */
     fun project(

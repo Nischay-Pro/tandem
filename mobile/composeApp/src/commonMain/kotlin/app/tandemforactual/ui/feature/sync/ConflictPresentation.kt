@@ -1,10 +1,56 @@
 package app.tandemforactual.ui.feature.sync
+import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatDate
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_conflict_checking
+import app.tandemforactual.ui.generated.resources.sync_conflict_field_account
+import app.tandemforactual.ui.generated.resources.sync_conflict_field_amount
+import app.tandemforactual.ui.generated.resources.sync_conflict_field_category
+import app.tandemforactual.ui.generated.resources.sync_conflict_field_cleared
+import app.tandemforactual.ui.generated.resources.sync_conflict_field_date
+import app.tandemforactual.ui.generated.resources.sync_conflict_field_notes
+import app.tandemforactual.ui.generated.resources.sync_conflict_field_payee
+import app.tandemforactual.ui.generated.resources.sync_conflict_field_structure
+import app.tandemforactual.ui.generated.resources.sync_conflict_field_transfer
+import app.tandemforactual.ui.generated.resources.sync_conflict_fields_list
+import app.tandemforactual.ui.generated.resources.sync_conflict_fields_pair
+import app.tandemforactual.ui.generated.resources.sync_conflict_not_checked
+import app.tandemforactual.ui.generated.resources.sync_conflict_reason_already_exists
+import app.tandemforactual.ui.generated.resources.sync_conflict_reason_changed_fields
+import app.tandemforactual.ui.generated.resources.sync_conflict_reason_delete_versus_edit
+import app.tandemforactual.ui.generated.resources.sync_conflict_reason_deleted_remotely
+import app.tandemforactual.ui.generated.resources.sync_conflict_reason_same_details
+import app.tandemforactual.ui.generated.resources.sync_conflict_reason_structure_changed
+import app.tandemforactual.ui.generated.resources.sync_conflict_reason_transfer_changed
+import app.tandemforactual.ui.generated.resources.sync_conflict_reason_transfer_incomplete
+import app.tandemforactual.ui.generated.resources.sync_field_account
+import app.tandemforactual.ui.generated.resources.sync_field_amount
+import app.tandemforactual.ui.generated.resources.sync_field_category
+import app.tandemforactual.ui.generated.resources.sync_field_cleared
+import app.tandemforactual.ui.generated.resources.sync_field_date
+import app.tandemforactual.ui.generated.resources.sync_field_notes
+import app.tandemforactual.ui.generated.resources.sync_field_payee
+import app.tandemforactual.ui.generated.resources.sync_rejected_reason_account_closed
+import app.tandemforactual.ui.generated.resources.sync_rejected_reason_account_not_found
+import app.tandemforactual.ui.generated.resources.sync_rejected_reason_category_hidden
+import app.tandemforactual.ui.generated.resources.sync_rejected_reason_category_not_found
+import app.tandemforactual.ui.generated.resources.sync_rejected_reason_default
+import app.tandemforactual.ui.generated.resources.sync_rejected_reason_payee_not_found
+import app.tandemforactual.ui.generated.resources.sync_rejected_reason_split_child
+import app.tandemforactual.ui.generated.resources.sync_value_cleared
+import app.tandemforactual.ui.generated.resources.sync_value_deleted
+import app.tandemforactual.ui.generated.resources.sync_value_no_notes
+import app.tandemforactual.ui.generated.resources.sync_value_no_payee
+import app.tandemforactual.ui.generated.resources.sync_value_reconciled
+import app.tandemforactual.ui.generated.resources.sync_value_unavailable
+import app.tandemforactual.ui.generated.resources.sync_value_uncategorized
+import app.tandemforactual.ui.generated.resources.sync_value_uncleared
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.stringResource
 
 internal data class ConflictFieldComparison(
     val label: String,
@@ -18,6 +64,7 @@ internal data class ConflictFieldNameLookup(
     val categories: Map<String, String> = emptyMap(),
 )
 
+@Composable
 internal fun conflictActualAmountText(
     serverConfirmed: Boolean,
     isSyncing: Boolean,
@@ -26,11 +73,11 @@ internal fun conflictActualAmountText(
     formatAmount: (Long) -> String,
 ): String =
     when {
-        serverConfirmed && actualDeleted -> "Deleted"
-        !serverConfirmed && isSyncing -> "Checking…"
-        !serverConfirmed -> "Not checked"
+        serverConfirmed && actualDeleted -> stringResource(Res.string.sync_value_deleted)
+        !serverConfirmed && isSyncing -> stringResource(Res.string.sync_conflict_checking)
+        !serverConfirmed -> stringResource(Res.string.sync_conflict_not_checked)
         amount != null -> formatAmount(amount)
-        else -> "Unavailable"
+        else -> stringResource(Res.string.sync_value_unavailable)
     }
 
 /** What keeping this device leaves in Actual: the edited fields laid over Actual's latest version. */
@@ -44,11 +91,13 @@ internal fun conflictKeptVersion(
         else -> deviceVersion
     }
 
+@Composable
 internal fun conflictCategoryValue(
     version: JsonObject,
     categories: Map<String, String>,
-): String = conflictNamedValue(version.stringValue("category"), categories, "Uncategorized")
+): String = conflictNamedValue(version.stringValue("category"), categories, stringResource(Res.string.sync_value_uncategorized))
 
+@Composable
 internal fun conflictFieldComparisons(
     edited: JsonObject,
     actual: JsonObject,
@@ -59,7 +108,7 @@ internal fun conflictFieldComparisons(
 ): List<ConflictFieldComparison> {
     val editedValues = conflictFieldValues(edited, names, formatAmount, formatDate)
     val actualFields = conflictFieldValues(actual, names, formatAmount, formatDate)
-    val visibleLabels = userEditedFields?.let(::conflictDisplayLabels)
+    val visibleLabels = userEditedFields?.let { conflictDisplayLabels(it) }
     return editedValues.mapNotNull { (label, editedValue) ->
         if (visibleLabels != null && label !in visibleLabels) return@mapNotNull null
         val actualValue = actualFields.getValue(label)
@@ -71,17 +120,19 @@ internal fun conflictFieldComparisons(
     }
 }
 
+@Composable
 private fun conflictDisplayLabels(fields: Set<String>): Set<String> =
     buildSet {
-        if ("amount" in fields) add("Amount")
-        if (fields.any { it in setOf("payee", "importedPayee", "imported_payee") }) add("Payee")
-        if ("category" in fields) add("Category")
-        if ("date" in fields) add("Date")
-        if ("account" in fields) add("Account")
-        if ("notes" in fields) add("Notes")
-        if (fields.any { it in setOf("cleared", "reconciled") }) add("Cleared")
+        if ("amount" in fields) add(stringResource(Res.string.sync_field_amount))
+        if (fields.any { it in setOf("payee", "importedPayee", "imported_payee") }) add(stringResource(Res.string.sync_field_payee))
+        if ("category" in fields) add(stringResource(Res.string.sync_field_category))
+        if ("date" in fields) add(stringResource(Res.string.sync_field_date))
+        if ("account" in fields) add(stringResource(Res.string.sync_field_account))
+        if ("notes" in fields) add(stringResource(Res.string.sync_field_notes))
+        if (fields.any { it in setOf("cleared", "reconciled") }) add(stringResource(Res.string.sync_field_cleared))
     }
 
+@Composable
 internal fun conflictReasonMessage(
     conflictType: String?,
     conflictingFields: List<String>,
@@ -89,11 +140,11 @@ internal fun conflictReasonMessage(
     actualDeleted: Boolean,
 ): String? {
     if (actualDeleted || conflictType in setOf("deleted-remotely", "deleted-during-write", "delete-not-visible-after-sync")) {
-        return "Actual deleted this transaction while your edit was waiting."
+        return stringResource(Res.string.sync_conflict_reason_deleted_remotely)
     }
     return when (conflictType) {
         "delete-versus-edit" -> {
-            "Actual changed this transaction while you were deleting it."
+            stringResource(Res.string.sync_conflict_reason_delete_versus_edit)
         }
 
         "same-field-edit", "changed-during-write", "stale-conflict" -> {
@@ -101,24 +152,24 @@ internal fun conflictReasonMessage(
         }
 
         "transaction-structure-changed-during-write" -> {
-            "The transaction’s structure changed in Actual while your edit was waiting."
+            stringResource(Res.string.sync_conflict_reason_structure_changed)
         }
 
         "transfer-pair-changed", "transfer-pair-changed-after-write" -> {
-            "The linked transfer changed in Actual while your edit was waiting."
+            stringResource(Res.string.sync_conflict_reason_transfer_changed)
         }
 
         "transfer-pair-incomplete", "transfer-pair-incomplete-after-write" -> {
-            "The other side of this transfer is missing in Actual."
+            stringResource(Res.string.sync_conflict_reason_transfer_incomplete)
         }
 
         "transaction-id-already-exists" -> {
-            "This transaction already exists in Actual."
+            stringResource(Res.string.sync_conflict_reason_already_exists)
         }
 
         else -> {
             if (action == "DELETE" && conflictingFields.isNotEmpty()) {
-                "Actual changed this transaction while you were deleting it."
+                stringResource(Res.string.sync_conflict_reason_delete_versus_edit)
             } else if (conflictingFields.isNotEmpty()) {
                 changedFieldReason(conflictingFields)
             } else {
@@ -128,90 +179,98 @@ internal fun conflictReasonMessage(
     }
 }
 
+@Composable
 internal fun rejectedTransactionReferenceMessage(errorCode: String?): String =
     when (errorCode) {
         "account-not-found" -> {
-            "This account no longer exists in Actual. Choose another account and try again."
+            stringResource(Res.string.sync_rejected_reason_account_not_found)
         }
 
         "account-closed" -> {
-            "This account is closed in Actual. Choose another account and try again."
+            stringResource(Res.string.sync_rejected_reason_account_closed)
         }
 
         "payee-not-found" -> {
-            "This payee no longer exists in Actual. Choose another payee and try again."
+            stringResource(Res.string.sync_rejected_reason_payee_not_found)
         }
 
         "category-not-found" -> {
-            "This category no longer exists in Actual. Choose another category and try again."
+            stringResource(Res.string.sync_rejected_reason_category_not_found)
         }
 
         "category-hidden" -> {
-            "This category is hidden in Actual. Choose another category and try again."
+            stringResource(Res.string.sync_rejected_reason_category_hidden)
         }
 
         "split-child-field-not-editable" -> {
-            "Actual manages this part through the full transaction. Update the full transaction in Actual."
+            stringResource(Res.string.sync_rejected_reason_split_child)
         }
 
         else -> {
-            "Actual kept the previous value. Review the edit and try again."
+            stringResource(Res.string.sync_rejected_reason_default)
         }
     }
 
+@Composable
 private fun changedFieldReason(conflictingFields: List<String>): String {
     val labels =
         conflictingFields
             .mapNotNull { field ->
                 when (field) {
-                    "amount" -> "amount"
-                    "payee" -> "payee"
-                    "category" -> "category"
-                    "date" -> "date"
-                    "account" -> "account"
-                    "notes" -> "notes"
-                    "cleared", "reconciled" -> "cleared status"
-                    "transferId" -> "linked transfer"
-                    "isParent", "isChild", "parentId", "subtransactions" -> "transaction structure"
+                    "amount" -> stringResource(Res.string.sync_conflict_field_amount)
+                    "payee" -> stringResource(Res.string.sync_conflict_field_payee)
+                    "category" -> stringResource(Res.string.sync_conflict_field_category)
+                    "date" -> stringResource(Res.string.sync_conflict_field_date)
+                    "account" -> stringResource(Res.string.sync_conflict_field_account)
+                    "notes" -> stringResource(Res.string.sync_conflict_field_notes)
+                    "cleared", "reconciled" -> stringResource(Res.string.sync_conflict_field_cleared)
+                    "transferId" -> stringResource(Res.string.sync_conflict_field_transfer)
+                    "isParent", "isChild", "parentId", "subtransactions" -> stringResource(Res.string.sync_conflict_field_structure)
                     else -> null
                 }
             }.distinct()
-    if (labels.isEmpty()) return "Actual changed the same details while your edit was waiting."
+    if (labels.isEmpty()) return stringResource(Res.string.sync_conflict_reason_same_details)
     val details =
         when (labels.size) {
             1 -> labels.single()
-            2 -> "${labels[0]} and ${labels[1]}"
-            else -> labels.dropLast(1).joinToString(", ") + ", and ${labels.last()}"
+            2 -> stringResource(Res.string.sync_conflict_fields_pair, labels[0], labels[1])
+            else -> stringResource(Res.string.sync_conflict_fields_list, labels.dropLast(1).joinToString(", "), labels.last())
         }
-    return "Actual changed the $details while your edit was waiting."
+    return stringResource(Res.string.sync_conflict_reason_changed_fields, details)
 }
 
+@Composable
 private fun conflictFieldValues(
     snapshot: JsonObject,
     names: ConflictFieldNameLookup,
     formatAmount: (Long) -> String,
     formatDate: (String) -> String,
-): LinkedHashMap<String, String> =
-    linkedMapOf(
-        "Amount" to (snapshot.longValue("amount")?.let(formatAmount) ?: "Unavailable"),
-        "Payee" to conflictPayeeValue(snapshot, names),
-        "Category" to conflictNamedValue(snapshot.stringValue("category"), names.categories, "Uncategorized"),
-        "Date" to (snapshot.stringValue("date")?.let(formatDate) ?: "Unavailable"),
-        "Account" to conflictNamedValue(snapshot.stringValue("account"), names.accounts, "Unavailable"),
-        "Notes" to (snapshot.stringValue("notes") ?: "No notes"),
-        "Cleared" to conflictClearedValue(snapshot),
+): LinkedHashMap<String, String> {
+    val unavailable = stringResource(Res.string.sync_value_unavailable)
+    return linkedMapOf(
+        stringResource(Res.string.sync_field_amount) to (snapshot.longValue("amount")?.let(formatAmount) ?: unavailable),
+        stringResource(Res.string.sync_field_payee) to conflictPayeeValue(snapshot, names),
+        stringResource(Res.string.sync_field_category) to
+            conflictNamedValue(snapshot.stringValue("category"), names.categories, stringResource(Res.string.sync_value_uncategorized)),
+        stringResource(Res.string.sync_field_date) to (snapshot.stringValue("date")?.let(formatDate) ?: unavailable),
+        stringResource(Res.string.sync_field_account) to conflictNamedValue(snapshot.stringValue("account"), names.accounts, unavailable),
+        stringResource(Res.string.sync_field_notes) to (snapshot.stringValue("notes") ?: stringResource(Res.string.sync_value_no_notes)),
+        stringResource(Res.string.sync_field_cleared) to conflictClearedValue(snapshot),
     )
+}
 
+@Composable
 private fun conflictPayeeValue(
     snapshot: JsonObject,
     names: ConflictFieldNameLookup,
 ): String {
     val importedPayee = snapshot.stringValue("importedPayee") ?: snapshot.stringValue("imported_payee")
     if (importedPayee != null) return importedPayee
-    val payeeId = snapshot.stringValue("payee") ?: return "No payee"
-    return names.payees[payeeId] ?: "Unavailable"
+    val payeeId = snapshot.stringValue("payee") ?: return stringResource(Res.string.sync_value_no_payee)
+    return names.payees[payeeId] ?: stringResource(Res.string.sync_value_unavailable)
 }
 
+@Composable
 private fun conflictNamedValue(
     id: String?,
     names: Map<String, String>,
@@ -219,15 +278,16 @@ private fun conflictNamedValue(
 ): String =
     when {
         id == null -> missingValue
-        else -> names[id] ?: "Unavailable"
+        else -> names[id] ?: stringResource(Res.string.sync_value_unavailable)
     }
 
+@Composable
 private fun conflictClearedValue(snapshot: JsonObject): String {
     val cleared = snapshot.stringValue("cleared")?.lowercase()
     return when {
-        snapshot.booleanValue("reconciled") == true || cleared == "reconciled" -> "Reconciled"
-        snapshot.booleanValue("cleared") == true || cleared == "cleared" -> "Cleared"
-        snapshot.booleanValue("cleared") == false || cleared == "uncleared" -> "Uncleared"
-        else -> "Unavailable"
+        snapshot.booleanValue("reconciled") == true || cleared == "reconciled" -> stringResource(Res.string.sync_value_reconciled)
+        snapshot.booleanValue("cleared") == true || cleared == "cleared" -> stringResource(Res.string.sync_value_cleared)
+        snapshot.booleanValue("cleared") == false || cleared == "uncleared" -> stringResource(Res.string.sync_value_uncleared)
+        else -> stringResource(Res.string.sync_value_unavailable)
     }
 }

@@ -39,7 +39,6 @@ import app.tandemforactual.ui.generated.resources.setup_no_budgets_available
 import app.tandemforactual.ui.generated.resources.setup_on_this_server
 import app.tandemforactual.ui.generated.resources.setup_open
 import app.tandemforactual.ui.generated.resources.setup_saved_on_this_device
-import app.tandemforactual.ui.generated.resources.setup_sign_in
 import app.tandemforactual.ui.generated.resources.setup_sign_in_to_this_server
 import app.tandemforactual.ui.generated.resources.setup_try_again
 import com.composables.icons.lucide.Link
@@ -112,18 +111,16 @@ internal fun SwitchBudgetScreen(
                 it,
                 InlineMessageKind.ERROR,
                 actionLabel =
-                    when {
-                        !mobileSession.isAuthenticated -> stringResource(Res.string.setup_sign_in)
-                        mobileSession.isLoadingBudgets -> null
-                        else -> stringResource(Res.string.setup_try_again)
+                    stringResource(Res.string.setup_try_again).takeIf {
+                        mobileSession.isAuthenticated && !mobileSession.isLoadingBudgets
                     },
-                onAction = { if (mobileSession.isAuthenticated) onRefreshBudgets() else navigation.open(AppRoute.SIGN_IN) },
+                onAction = onRefreshBudgets,
             )
         }
     }
 }
 
-/** Loading, or why there are no budgets to choose, with a way to try again or sign in, or to start one. */
+/** Loading, or why there are no budgets to choose, with a way to try again or connect, or to start one. */
 @Composable
 private fun NoBudgets(
     mobileSession: TandemMobileSession,
@@ -135,13 +132,18 @@ private fun NoBudgets(
         BodyText(stringResource(Res.string.setup_loading_budgets))
         return
     }
+    if (!mobileSession.isAuthenticated) {
+        mobileSession.budgetError?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+        ConnectToActualCard(navigation)
+        return
+    }
     EmptyStateCard(
         stringResource(Res.string.setup_no_budgets_available),
         mobileSession.budgetError ?: stringResource(Res.string.setup_sign_in_to_this_server),
-        actionLabel = stringResource(if (mobileSession.isAuthenticated) Res.string.setup_try_again else Res.string.setup_sign_in),
-        onAction = { if (mobileSession.isAuthenticated) onRefreshBudgets() else navigation.open(AppRoute.SIGN_IN) },
+        actionLabel = stringResource(Res.string.setup_try_again),
+        onAction = onRefreshBudgets,
     )
-    if (mobileSession.isAuthenticated) NewBudgetCard(mobileSession, onCreated) else ConnectToActualCard(navigation)
+    NewBudgetCard(mobileSession, onCreated)
 }
 
 @Composable

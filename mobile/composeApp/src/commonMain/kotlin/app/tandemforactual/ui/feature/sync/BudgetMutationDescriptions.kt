@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.sync
 import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
@@ -17,9 +18,88 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_mutation_another_payee
+import app.tandemforactual.ui.generated.resources.sync_mutation_budget_change
+import app.tandemforactual.ui.generated.resources.sync_mutation_budget_type_envelope
+import app.tandemforactual.ui.generated.resources.sync_mutation_budget_type_tracking
+import app.tandemforactual.ui.generated.resources.sync_mutation_category_fallback
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_add_account
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_add_category
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_add_category_group
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_add_category_to
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_add_payee
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_apply_template
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_apply_template_count
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_apply_templates
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_assign
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_budget_type
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_carry_off
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_carry_on
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_change_order
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_close_account
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_copy
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_copy_into
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_delete_category
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_delete_category_group
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_delete_payee
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_finish_adding
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_hide
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_hold
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_hold_from
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_import
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_merge_payee
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_move_money
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_move_to_group
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_note
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_order
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_overwrite
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_payee_default_category
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_release_hold
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_rename
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_rename_account
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_rename_payee
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_reopen_account
+import app.tandemforactual.ui.generated.resources.sync_mutation_change_show
+import app.tandemforactual.ui.generated.resources.sync_mutation_group_fallback
+import app.tandemforactual.ui.generated.resources.sync_mutation_money_fallback
+import app.tandemforactual.ui.generated.resources.sync_mutation_money_label
+import app.tandemforactual.ui.generated.resources.sync_mutation_new_name_fallback
+import app.tandemforactual.ui.generated.resources.sync_mutation_new_name_short
+import app.tandemforactual.ui.generated.resources.sync_mutation_off
+import app.tandemforactual.ui.generated.resources.sync_mutation_on
+import app.tandemforactual.ui.generated.resources.sync_mutation_rollover_off
+import app.tandemforactual.ui.generated.resources.sync_mutation_rollover_on
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_add_account
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_add_category
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_add_group
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_add_payee
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_apply_template
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_apply_templates
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_change
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_close_account
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_copy_last_month
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_edit_note
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_hide
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_hold
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_import_transactions
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_merge_payee
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_release_hold
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_rename
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_reopen_account
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_reorder
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_set_default_category
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_show
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_switch
+import app.tandemforactual.ui.generated.resources.sync_mutation_transactions_fallback
+import app.tandemforactual.ui.generated.resources.sync_value_delete
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
+@Composable
 internal fun budgetMutationItemName(
     mutation: QueuedBudgetReorder?,
     operation: OutboxOperationEntity?,
@@ -37,9 +117,10 @@ internal fun budgetMutationItemName(
                 group.categories.firstOrNull { it.id == id }?.name
             }
         }
-    return storedName ?: monthName ?: mutation?.name ?: "Budget change"
+    return storedName ?: monthName ?: mutation?.name ?: stringResource(Res.string.sync_mutation_budget_change)
 }
 
+@Composable
 internal fun budgetMutationChangeTitle(
     mutation: QueuedBudgetReorder,
     itemName: String,
@@ -48,68 +129,77 @@ internal fun budgetMutationChangeTitle(
 ): String {
     val payload = mutationPayload(mutation)
     val month = budgetMutationMonthLabel(payload?.stringValue("month"))
+    val monthSuffix = month?.let { " · $it" }.orEmpty()
+    val categoryFallback = stringResource(Res.string.sync_mutation_category_fallback)
     val categoryName: (String?) -> String = { id ->
-        id?.let { key -> mobileSession.categoryRecords.firstOrNull { it.recordId == key }?.recordName() } ?: "category"
+        id?.let { key -> mobileSession.categoryRecords.firstOrNull { it.recordId == key }?.recordName() } ?: categoryFallback
     }
     val target = payload?.longValue("amountMinor")?.let(state::formatCurrency)
+    val money = target ?: stringResource(Res.string.sync_mutation_money_fallback)
+    val newName = payload?.stringValue("name") ?: mutation.name ?: stringResource(Res.string.sync_mutation_new_name_fallback)
     return when (mutation.kind) {
         BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
-            "Assign ${target ?: "money"} to $itemName${month?.let { " · $it" }.orEmpty()}"
+            stringResource(Res.string.sync_mutation_change_assign, money, itemName) + monthSuffix
         }
 
         BudgetReorderKind.SET_CATEGORY_CARRYOVER -> {
-            if (payload?.booleanValue("enabled") == true) {
-                "Carry unused money over · $itemName${month?.let { " · $it" }.orEmpty()}"
-            } else {
-                "Stop carrying unused money over · $itemName${month?.let { " · $it" }.orEmpty()}"
-            }
+            val carry = payload?.booleanValue("enabled") == true
+            stringResource(if (carry) Res.string.sync_mutation_change_carry_on else Res.string.sync_mutation_change_carry_off, itemName) +
+                monthSuffix
         }
 
         BudgetReorderKind.MOVE_BUDGET_MONEY -> {
-            "Move ${target ?: "money"} from ${categoryName(payload?.stringValue("fromCategoryId"))} to " +
-                "${categoryName(payload?.stringValue("toCategoryId"))}${month?.let { " · $it" }.orEmpty()}"
+            stringResource(
+                Res.string.sync_mutation_change_move_money,
+                money,
+                categoryName(payload?.stringValue("fromCategoryId")),
+                categoryName(payload?.stringValue("toCategoryId")),
+            ) + monthSuffix
         }
 
         BudgetReorderKind.COPY_BUDGET_MONTH -> {
-            "Copy last month’s assignments${month?.let { " into $it" }.orEmpty()}"
+            month?.let { stringResource(Res.string.sync_mutation_change_copy_into, it) }
+                ?: stringResource(Res.string.sync_mutation_change_copy)
         }
 
         BudgetReorderKind.APPLY_BUDGET_TEMPLATE -> {
             val count = (payload?.get("assignments") as? kotlinx.serialization.json.JsonArray)?.size
-            "Apply budget template${count?.let { " to $it ${if (it == 1) "category" else "categories"}" }.orEmpty()}" +
-                month?.let { " · $it" }.orEmpty()
+            (
+                count?.let { pluralStringResource(Res.plurals.sync_mutation_change_apply_template_count, it, it) }
+                    ?: stringResource(Res.string.sync_mutation_change_apply_template)
+            ) + monthSuffix
         }
 
         BudgetReorderKind.APPLY_GOAL_TEMPLATES -> {
-            (if (payload?.booleanValue("force") == true) "Overwrite with budget templates" else "Apply budget templates") +
-                month?.let { " · $it" }.orEmpty()
+            val force = payload?.booleanValue("force") == true
+            stringResource(if (force) Res.string.sync_mutation_change_overwrite else Res.string.sync_mutation_change_apply_templates) +
+                monthSuffix
         }
 
         BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> {
-            "Hold ${target ?: "money"} for next month${month?.let { " · from $it" }.orEmpty()}"
+            month?.let { stringResource(Res.string.sync_mutation_change_hold_from, money, it) }
+                ?: stringResource(Res.string.sync_mutation_change_hold, money)
         }
 
         BudgetReorderKind.RESET_BUDGET_HOLD -> {
-            "Release money held for next month${month?.let { " · $it" }.orEmpty()}"
+            stringResource(Res.string.sync_mutation_change_release_hold) + monthSuffix
         }
 
-        BudgetReorderKind.RENAME_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_RENAME -> {
-            "Rename $itemName to ${payload?.stringValue("name") ?: mutation.name ?: "a new name"}"
-        }
-
-        BudgetReorderKind.RENAME_CATEGORY_GROUP, BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME -> {
-            "Rename $itemName to ${payload?.stringValue("name") ?: mutation.name ?: "a new name"}"
+        BudgetReorderKind.RENAME_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_RENAME,
+        BudgetReorderKind.RENAME_CATEGORY_GROUP, BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME,
+        -> {
+            stringResource(Res.string.sync_mutation_change_rename, itemName, newName)
         }
 
         BudgetReorderKind.SET_CATEGORY_NOTE, BudgetReorderKind.SET_CATEGORY_GROUP_NOTE,
         BudgetReorderKind.SET_ACCOUNT_NOTE, BudgetReorderKind.SET_MONTH_NOTE,
         -> {
-            "Update the note for $itemName"
+            stringResource(Res.string.sync_mutation_change_note, itemName)
         }
 
         BudgetReorderKind.SET_ORDER -> {
             val lists = mutation.orderBatchScopes().size
-            "Save the new order of ${if (lists == 1) "1 list" else "$lists lists"}"
+            pluralStringResource(Res.plurals.sync_mutation_change_order, lists, lists)
         }
 
         else -> {
@@ -118,55 +208,142 @@ internal fun budgetMutationChangeTitle(
     }
 }
 
+@Composable
 private fun budgetStructureChangeTitle(
     mutation: QueuedBudgetReorder,
     itemName: String,
     payload: JsonObject?,
     mobileSession: TandemMobileSession,
 ): String {
+    val groupFallback = stringResource(Res.string.sync_mutation_group_fallback)
     val groupName: (String?) -> String = { id ->
-        id?.let { key -> mobileSession.categoryGroupRecords.firstOrNull { it.recordId == key }?.recordName() } ?: "group"
+        id?.let { key -> mobileSession.categoryGroupRecords.firstOrNull { it.recordId == key }?.recordName() } ?: groupFallback
     }
+    val namedTitle = budgetStructureTitleResource(mutation.kind)
+    if (namedTitle != null) return stringResource(namedTitle, itemName)
     return when (mutation.kind) {
-        BudgetReorderKind.CREATE_CATEGORY -> "Add category $itemName${mutation.parentGroupId?.let { " to ${groupName(it)}" }.orEmpty()}"
-        BudgetReorderKind.CREATE_CATEGORY_GROUP -> "Add category group $itemName"
-        BudgetReorderKind.HIDE_CATEGORY, BudgetReorderKind.HIDE_CATEGORY_GROUP -> "Hide $itemName from the budget"
-        BudgetReorderKind.SHOW_CATEGORY, BudgetReorderKind.SHOW_CATEGORY_GROUP -> "Show $itemName in the budget"
-        BudgetReorderKind.MOVE_CATEGORY_TO_GROUP -> "Move $itemName to ${groupName(mutation.targetId ?: mutation.parentGroupId)}"
-        BudgetReorderKind.DELETE_CATEGORY -> "Delete category $itemName"
-        BudgetReorderKind.DELETE_CATEGORY_GROUP -> "Delete category group $itemName"
-        BudgetReorderKind.CREATE_PAYEE -> "Add payee $itemName"
-        BudgetReorderKind.CREATE_ACCOUNT -> "Add account $itemName"
-        BudgetReorderKind.CLOSE_ACCOUNT -> "Close account $itemName"
-        BudgetReorderKind.REOPEN_ACCOUNT -> "Reopen account $itemName"
-        BudgetReorderKind.RENAME_ACCOUNT -> "Rename account to ${payload?.stringValue("name") ?: mutation.name ?: itemName}"
-        BudgetReorderKind.MOVE_ACCOUNT -> "Change the order of $itemName"
-        BudgetReorderKind.RENAME_PAYEE -> "Rename payee to ${payload?.stringValue("name") ?: mutation.name ?: itemName}"
-        BudgetReorderKind.MERGE_PAYEE -> "Merge $itemName into ${payload?.stringValue("targetPayeeId") ?: "another payee"}"
-        BudgetReorderKind.DELETE_PAYEE -> "Delete payee $itemName"
-        BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY -> "Set $itemName’s default category"
-        BudgetReorderKind.IMPORT_STATEMENT -> "Import ${itemName.ifBlank { "transactions" }}"
-        BudgetReorderKind.SET_BUDGET_TYPE -> "Switch to ${budgetTypeName(payload?.stringValue("type"))} budgeting"
-        BudgetReorderKind.CATEGORY, BudgetReorderKind.CATEGORY_GROUP -> "Change the order of $itemName"
-        BudgetReorderKind.REFRESH_CATEGORY_CREATE, BudgetReorderKind.REFRESH_CATEGORY_GROUP_CREATE -> "Finish adding $itemName"
-        else -> "Budget change"
+        BudgetReorderKind.CREATE_CATEGORY -> {
+            mutation.parentGroupId?.let { stringResource(Res.string.sync_mutation_change_add_category_to, itemName, groupName(it)) }
+                ?: stringResource(Res.string.sync_mutation_change_add_category, itemName)
+        }
+
+        BudgetReorderKind.MOVE_CATEGORY_TO_GROUP -> {
+            stringResource(Res.string.sync_mutation_change_move_to_group, itemName, groupName(mutation.targetId ?: mutation.parentGroupId))
+        }
+
+        BudgetReorderKind.RENAME_ACCOUNT -> {
+            stringResource(Res.string.sync_mutation_change_rename_account, payload?.stringValue("name") ?: mutation.name ?: itemName)
+        }
+
+        BudgetReorderKind.RENAME_PAYEE -> {
+            stringResource(Res.string.sync_mutation_change_rename_payee, payload?.stringValue("name") ?: mutation.name ?: itemName)
+        }
+
+        BudgetReorderKind.MERGE_PAYEE -> {
+            stringResource(
+                Res.string.sync_mutation_change_merge_payee,
+                itemName,
+                payload?.stringValue("targetPayeeId") ?: stringResource(Res.string.sync_mutation_another_payee),
+            )
+        }
+
+        BudgetReorderKind.IMPORT_STATEMENT -> {
+            stringResource(
+                Res.string.sync_mutation_change_import,
+                itemName.ifBlank { stringResource(Res.string.sync_mutation_transactions_fallback) },
+            )
+        }
+
+        BudgetReorderKind.SET_BUDGET_TYPE -> {
+            stringResource(Res.string.sync_mutation_change_budget_type, budgetTypeName(payload?.stringValue("type")))
+        }
+
+        else -> {
+            stringResource(Res.string.sync_mutation_budget_change)
+        }
     }
 }
 
+private fun budgetStructureTitleResource(kind: BudgetReorderKind): StringResource? =
+    when (kind) {
+        BudgetReorderKind.CREATE_CATEGORY_GROUP -> {
+            Res.string.sync_mutation_change_add_category_group
+        }
+
+        BudgetReorderKind.HIDE_CATEGORY, BudgetReorderKind.HIDE_CATEGORY_GROUP -> {
+            Res.string.sync_mutation_change_hide
+        }
+
+        BudgetReorderKind.SHOW_CATEGORY, BudgetReorderKind.SHOW_CATEGORY_GROUP -> {
+            Res.string.sync_mutation_change_show
+        }
+
+        BudgetReorderKind.DELETE_CATEGORY -> {
+            Res.string.sync_mutation_change_delete_category
+        }
+
+        BudgetReorderKind.DELETE_CATEGORY_GROUP -> {
+            Res.string.sync_mutation_change_delete_category_group
+        }
+
+        BudgetReorderKind.CREATE_PAYEE -> {
+            Res.string.sync_mutation_change_add_payee
+        }
+
+        BudgetReorderKind.CREATE_ACCOUNT -> {
+            Res.string.sync_mutation_change_add_account
+        }
+
+        BudgetReorderKind.CLOSE_ACCOUNT -> {
+            Res.string.sync_mutation_change_close_account
+        }
+
+        BudgetReorderKind.REOPEN_ACCOUNT -> {
+            Res.string.sync_mutation_change_reopen_account
+        }
+
+        BudgetReorderKind.MOVE_ACCOUNT -> {
+            Res.string.sync_mutation_change_change_order
+        }
+
+        BudgetReorderKind.DELETE_PAYEE -> {
+            Res.string.sync_mutation_change_delete_payee
+        }
+
+        BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY -> {
+            Res.string.sync_mutation_change_payee_default_category
+        }
+
+        BudgetReorderKind.CATEGORY, BudgetReorderKind.CATEGORY_GROUP -> {
+            Res.string.sync_mutation_change_change_order
+        }
+
+        BudgetReorderKind.REFRESH_CATEGORY_CREATE, BudgetReorderKind.REFRESH_CATEGORY_GROUP_CREATE -> {
+            Res.string.sync_mutation_change_finish_adding
+        }
+
+        else -> {
+            null
+        }
+    }
+
 internal fun pendingBudgetMutationTitle(itemName: String): String = itemName
 
+@Composable
 internal fun budgetMutationPendingSummary(
     mutation: QueuedBudgetReorder,
     state: AppState,
     mobileSession: TandemMobileSession,
 ): String {
     val payload = mutationPayload(mutation)
+    val categoryFallback = stringResource(Res.string.sync_mutation_category_fallback)
     val categoryName: (String?) -> String = { id ->
-        id?.let { key -> mobileSession.categoryRecords.firstOrNull { it.recordId == key }?.recordName() } ?: "category"
+        id?.let { key -> mobileSession.categoryRecords.firstOrNull { it.recordId == key }?.recordName() } ?: categoryFallback
     }
     return when (mutation.kind) {
         BudgetReorderKind.MOVE_BUDGET_MONEY -> {
-            val amount = payload?.longValue("amountMinor")?.let(state::formatCurrency) ?: "Money"
+            val amount =
+                payload?.longValue("amountMinor")?.let(state::formatCurrency) ?: stringResource(Res.string.sync_mutation_money_label)
             val from = categoryName(payload?.stringValue("fromCategoryId"))
             val to = categoryName(payload?.stringValue("toCategoryId"))
             "$amount · $from → $to"
@@ -182,7 +359,7 @@ internal fun budgetMutationPendingSummary(
                 if (before != null && target != null) {
                     "${state.formatCurrency(before)} → ${state.formatCurrency(target)}"
                 } else {
-                    "→ ${target?.let(state::formatCurrency) ?: "money"}"
+                    "→ ${target?.let(state::formatCurrency) ?: stringResource(Res.string.sync_mutation_money_fallback)}"
                 }
             change
         }
@@ -193,10 +370,12 @@ internal fun budgetMutationPendingSummary(
                     budgetCategoryCarryoverFromLastSync(mobileSession, mutation.itemId, monthId)
                 }
             val after = payload?.booleanValue("enabled")
+            val on = stringResource(Res.string.sync_mutation_on)
+            val off = stringResource(Res.string.sync_mutation_off)
             if (before != null && after != null) {
-                "${if (before) "On" else "Off"} → ${if (after) "On" else "Off"}"
+                "${if (before) on else off} → ${if (after) on else off}"
             } else {
-                if (after == true) "Overspending rollover on" else "Overspending rollover off"
+                stringResource(if (after == true) Res.string.sync_mutation_rollover_on else Res.string.sync_mutation_rollover_off)
             }
         }
 
@@ -206,7 +385,7 @@ internal fun budgetMutationPendingSummary(
         BudgetReorderKind.MOVE_CATEGORY_TO_GROUP,
         BudgetReorderKind.SET_ORDER,
         -> {
-            "Reorder"
+            stringResource(Res.string.sync_mutation_summary_reorder)
         }
 
         BudgetReorderKind.RENAME_CATEGORY,
@@ -216,7 +395,10 @@ internal fun budgetMutationPendingSummary(
         BudgetReorderKind.REFRESH_CATEGORY_RENAME,
         BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME,
         -> {
-            "Rename → ${payload?.stringValue("name") ?: mutation.name ?: "new name"}"
+            stringResource(
+                Res.string.sync_mutation_summary_rename,
+                payload?.stringValue("name") ?: mutation.name ?: stringResource(Res.string.sync_mutation_new_name_short),
+            )
         }
 
         else -> {
@@ -225,6 +407,7 @@ internal fun budgetMutationPendingSummary(
     }
 }
 
+@Composable
 private fun budgetMutationOtherSummary(
     mutation: QueuedBudgetReorder,
     payload: JsonObject?,
@@ -232,88 +415,93 @@ private fun budgetMutationOtherSummary(
 ): String =
     when (mutation.kind) {
         BudgetReorderKind.CREATE_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_CREATE -> {
-            "Add category"
+            stringResource(Res.string.sync_mutation_summary_add_category)
         }
 
         BudgetReorderKind.CREATE_CATEGORY_GROUP, BudgetReorderKind.REFRESH_CATEGORY_GROUP_CREATE -> {
-            "Add group"
+            stringResource(Res.string.sync_mutation_summary_add_group)
         }
 
         BudgetReorderKind.CREATE_ACCOUNT -> {
-            "Add account"
+            stringResource(Res.string.sync_mutation_summary_add_account)
         }
 
         BudgetReorderKind.CREATE_PAYEE -> {
-            "Add payee"
+            stringResource(Res.string.sync_mutation_summary_add_payee)
         }
 
         BudgetReorderKind.HIDE_CATEGORY, BudgetReorderKind.HIDE_CATEGORY_GROUP -> {
-            "Hide"
+            stringResource(Res.string.sync_mutation_summary_hide)
         }
 
         BudgetReorderKind.SHOW_CATEGORY, BudgetReorderKind.SHOW_CATEGORY_GROUP -> {
-            "Show"
+            stringResource(Res.string.sync_mutation_summary_show)
         }
 
         BudgetReorderKind.DELETE_CATEGORY, BudgetReorderKind.DELETE_CATEGORY_GROUP,
         BudgetReorderKind.DELETE_PAYEE,
         -> {
-            "Delete"
+            stringResource(Res.string.sync_value_delete)
         }
 
         BudgetReorderKind.COPY_BUDGET_MONTH -> {
-            "Copy last month"
+            stringResource(Res.string.sync_mutation_summary_copy_last_month)
         }
 
         BudgetReorderKind.APPLY_BUDGET_TEMPLATE -> {
-            "Apply template"
+            stringResource(Res.string.sync_mutation_summary_apply_template)
         }
 
         BudgetReorderKind.APPLY_GOAL_TEMPLATES -> {
-            "Apply templates"
+            stringResource(Res.string.sync_mutation_summary_apply_templates)
         }
 
         BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> {
-            "Hold ${payload?.longValue("amountMinor")?.let(state::formatCurrency) ?: "money"}"
+            stringResource(
+                Res.string.sync_mutation_summary_hold,
+                payload?.longValue("amountMinor")?.let(state::formatCurrency) ?: stringResource(Res.string.sync_mutation_money_fallback),
+            )
         }
 
         BudgetReorderKind.RESET_BUDGET_HOLD -> {
-            "Release hold"
+            stringResource(Res.string.sync_mutation_summary_release_hold)
         }
 
         BudgetReorderKind.CLOSE_ACCOUNT -> {
-            "Close account"
+            stringResource(Res.string.sync_mutation_summary_close_account)
         }
 
         BudgetReorderKind.REOPEN_ACCOUNT -> {
-            "Reopen account"
+            stringResource(Res.string.sync_mutation_summary_reopen_account)
         }
 
         BudgetReorderKind.MERGE_PAYEE -> {
-            "Merge payee"
+            stringResource(Res.string.sync_mutation_summary_merge_payee)
         }
 
         BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY -> {
-            "Set default category"
+            stringResource(Res.string.sync_mutation_summary_set_default_category)
         }
 
         BudgetReorderKind.SET_CATEGORY_NOTE, BudgetReorderKind.SET_CATEGORY_GROUP_NOTE,
         BudgetReorderKind.SET_ACCOUNT_NOTE, BudgetReorderKind.SET_MONTH_NOTE,
         -> {
-            "Edit note"
+            stringResource(Res.string.sync_mutation_summary_edit_note)
         }
 
         BudgetReorderKind.IMPORT_STATEMENT -> {
-            "Import transactions"
+            stringResource(Res.string.sync_mutation_summary_import_transactions)
         }
 
         BudgetReorderKind.SET_BUDGET_TYPE -> {
-            "Switch to ${budgetTypeName(payload?.stringValue("type"))}"
+            stringResource(Res.string.sync_mutation_summary_switch, budgetTypeName(payload?.stringValue("type")))
         }
 
         else -> {
-            "Change"
+            stringResource(Res.string.sync_mutation_summary_change)
         }
     }
 
-private fun budgetTypeName(type: String?): String = if (type == "tracking") "tracking" else "envelope"
+@Composable
+private fun budgetTypeName(type: String?): String =
+    stringResource(if (type == "tracking") Res.string.sync_mutation_budget_type_tracking else Res.string.sync_mutation_budget_type_envelope)

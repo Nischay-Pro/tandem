@@ -1,28 +1,64 @@
 package app.tandemforactual.ui.feature.sync
 
-import kotlin.test.Test
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import kotlin.test.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
 
+@RunWith(RobolectricTestRunner::class)
 class PendingChangesHeadingTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
     @Test
     fun changesNeedingReviewAreNeverReportedAsInActual() {
-        assertEquals("Nothing waiting to sync.", pendingChangesTitle(pendingCount = 0, reviewCount = 1))
-        assertEquals("One change needs review before it can reach Actual.", pendingChangesDetail(pendingCount = 0, reviewCount = 1))
-        assertEquals("3 changes need review before they can reach Actual.", pendingChangesDetail(pendingCount = 0, reviewCount = 3))
+        var texts = emptyList<String>()
+        composeTestRule.setContent {
+            texts =
+                listOf(
+                    pendingChangesTitle(pendingCount = 0, reviewCount = 1),
+                    pendingChangesDetail(pendingCount = 0, reviewCount = 1),
+                    pendingChangesDetail(pendingCount = 0, reviewCount = 3),
+                )
+        }
+        composeTestRule.waitForIdle()
+
+        assertEquals(
+            listOf(
+                "Nothing waiting to sync.",
+                "One change needs review before it can reach Actual.",
+                "3 changes need review before they can reach Actual.",
+            ),
+            texts,
+        )
     }
 
     @Test
     fun waitingChangesAndAnEmptyQueueKeepTheirMessages() {
-        assertEquals("Pending changes.", pendingChangesTitle(pendingCount = 2, reviewCount = 1))
+        var texts = emptyList<String>()
+        composeTestRule.setContent {
+            texts =
+                listOf(
+                    pendingChangesTitle(pendingCount = 2, reviewCount = 1),
+                    pendingChangesDetail(pendingCount = 1, reviewCount = 0),
+                    pendingChangesDetail(pendingCount = 2, reviewCount = 4),
+                    pendingChangesTitle(pendingCount = 0, reviewCount = 0),
+                    pendingChangesDetail(pendingCount = 0, reviewCount = 0),
+                )
+        }
+        composeTestRule.waitForIdle()
+
         assertEquals(
-            "One change is saved on this device. It syncs within a minute, or now.",
-            pendingChangesDetail(pendingCount = 1, reviewCount = 0),
+            listOf(
+                "Pending changes.",
+                "One change is saved on this device. It syncs within a minute, or now.",
+                "2 changes are saved on this device. They sync within a minute, or now.",
+                "All caught up.",
+                "Every change on this device is in Actual.",
+            ),
+            texts,
         )
-        assertEquals(
-            "2 changes are saved on this device. They sync within a minute, or now.",
-            pendingChangesDetail(pendingCount = 2, reviewCount = 4),
-        )
-        assertEquals("All caught up.", pendingChangesTitle(pendingCount = 0, reviewCount = 0))
-        assertEquals("Every change on this device is in Actual.", pendingChangesDetail(pendingCount = 0, reviewCount = 0))
     }
 }

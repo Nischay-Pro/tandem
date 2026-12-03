@@ -51,11 +51,33 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_back_to_sync_center
+import app.tandemforactual.ui.generated.resources.sync_check_again
+import app.tandemforactual.ui.generated.resources.sync_conflict_actual_changed_again
+import app.tandemforactual.ui.generated.resources.sync_conflict_changed_both_detail
+import app.tandemforactual.ui.generated.resources.sync_conflict_changes_to_review
+import app.tandemforactual.ui.generated.resources.sync_conflict_checking_latest
+import app.tandemforactual.ui.generated.resources.sync_conflict_choice_saved
+import app.tandemforactual.ui.generated.resources.sync_conflict_choose_title
 import app.tandemforactual.ui.generated.resources.sync_conflict_comparison_collapsed
 import app.tandemforactual.ui.generated.resources.sync_conflict_comparison_expanded
 import app.tandemforactual.ui.generated.resources.sync_conflict_comparison_hide
 import app.tandemforactual.ui.generated.resources.sync_conflict_comparison_show
 import app.tandemforactual.ui.generated.resources.sync_conflict_comparison_title
+import app.tandemforactual.ui.generated.resources.sync_conflict_deleted_in_actual_detail
+import app.tandemforactual.ui.generated.resources.sync_conflict_next_up
+import app.tandemforactual.ui.generated.resources.sync_conflict_no_actual_version
+import app.tandemforactual.ui.generated.resources.sync_conflict_none_need_review
+import app.tandemforactual.ui.generated.resources.sync_conflict_nothing_to_review
+import app.tandemforactual.ui.generated.resources.sync_conflict_position
+import app.tandemforactual.ui.generated.resources.sync_conflict_remaining
+import app.tandemforactual.ui.generated.resources.sync_conflict_review_latest
+import app.tandemforactual.ui.generated.resources.sync_conflict_review_latest_detail
+import app.tandemforactual.ui.generated.resources.sync_conflict_review_next
+import app.tandemforactual.ui.generated.resources.sync_conflict_showing_cached
+import app.tandemforactual.ui.generated.resources.sync_eyebrow
+import app.tandemforactual.ui.generated.resources.sync_needs_review
+import app.tandemforactual.ui.generated.resources.sync_transaction_fallback
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
@@ -63,6 +85,7 @@ import com.composables.icons.lucide.TriangleAlert
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Confirmation shown after a conflict is resolved, with a link to the next open conflict. */
@@ -79,7 +102,7 @@ internal fun ConflictChoiceSaved(
         mobileSession.conflicts.conflictResolutionFeedback
             ?.takeIf { it.operationId == state.selectedConflictOperationId }
     val copy = conflictDoneCopy(feedback, openConflicts.size)
-    SyncPageHeading(eyebrow = "Sync", title = copy.title, detail = null)
+    SyncPageHeading(eyebrow = stringResource(Res.string.sync_eyebrow), title = copy.title, detail = null)
     SyncStatusRing(
         icon = if (copy.saved || nextConflict == null) Lucide.Check else Lucide.TriangleAlert,
         color = if (copy.saved || nextConflict == null) tandemPalette.positive else tandemPalette.warning,
@@ -88,13 +111,17 @@ internal fun ConflictChoiceSaved(
     )
     BodyText(copy.body)
     if (nextConflict != null) {
-        val nextTitle = conflictPayeeTitle(nextConflict, liveTransactions, mobileSession) ?: "Transaction"
+        val nextTitle =
+            conflictPayeeTitle(nextConflict, liveTransactions, mobileSession) ?: stringResource(Res.string.sync_transaction_fallback)
         SurfaceCard {
-            ListRow("Next up", nextTitle, onClick = { state.selectedConflictOperationId = nextConflict.operationId })
+            ListRow(stringResource(Res.string.sync_conflict_next_up), nextTitle, onClick = {
+                state.selectedConflictOperationId =
+                    nextConflict.operationId
+            })
         }
-        PrimaryButton("Review next change") { state.selectedConflictOperationId = nextConflict.operationId }
+        PrimaryButton(stringResource(Res.string.sync_conflict_review_next)) { state.selectedConflictOperationId = nextConflict.operationId }
     } else {
-        PrimaryButton("Back to Sync Center") { navigation.open(AppRoute.SYNC_CENTER) }
+        PrimaryButton(stringResource(Res.string.sync_back_to_sync_center)) { navigation.open(AppRoute.SYNC_CENTER) }
     }
 }
 
@@ -105,6 +132,7 @@ internal data class ConflictDoneCopy(
 )
 
 /** What to say once the selected conflict is no longer open: a saved choice only when one was actually saved. */
+@Composable
 internal fun conflictDoneCopy(
     feedback: ConflictResolutionFeedback?,
     openConflicts: Int,
@@ -112,15 +140,21 @@ internal fun conflictDoneCopy(
     val remaining =
         when (openConflicts) {
             0 -> null
-            1 -> "One change needs your review."
-            else -> "${formatInteger(openConflicts)} changes need your review."
+            else -> pluralStringResource(Res.plurals.sync_conflict_remaining, openConflicts, formatInteger(openConflicts))
         }
     if (feedback?.saved == true) {
-        return ConflictDoneCopy("Choice saved.", listOfNotNull(feedback.message, remaining).joinToString(" "), saved = true)
+        return ConflictDoneCopy(
+            stringResource(Res.string.sync_conflict_choice_saved),
+            listOfNotNull(feedback.message, remaining).joinToString(" "),
+            saved = true,
+        )
     }
     return ConflictDoneCopy(
-        title = if (remaining == null) "Nothing to review." else "Changes to review.",
-        body = feedback?.message ?: remaining ?: "No changes need your review right now.",
+        title =
+            stringResource(
+                if (remaining == null) Res.string.sync_conflict_nothing_to_review else Res.string.sync_conflict_changes_to_review,
+            ),
+        body = feedback?.message ?: remaining ?: stringResource(Res.string.sync_conflict_none_need_review),
         saved = false,
     )
 }
@@ -138,14 +172,17 @@ internal fun ConflictReviewSummary(
 ) {
     val position = openConflicts.indexOfFirst { it.operationId == operation.operationId } + 1
     SyncPageHeading(
-        eyebrow = if (position > 0 && openConflicts.size > 1) "Change $position of ${openConflicts.size}" else "Needs review",
-        title = "Choose what to keep.",
-        detail =
-            if (actualDeleted) {
-                "You edited this transaction on this device, but it was deleted in Actual."
+        eyebrow =
+            if (position > 0 && openConflicts.size > 1) {
+                stringResource(Res.string.sync_conflict_position, position, openConflicts.size)
             } else {
-                "This transaction changed on this device and in Actual."
+                stringResource(Res.string.sync_needs_review)
             },
+        title = stringResource(Res.string.sync_conflict_choose_title),
+        detail =
+            stringResource(
+                if (actualDeleted) Res.string.sync_conflict_deleted_in_actual_detail else Res.string.sync_conflict_changed_both_detail,
+            ),
     )
     TransactionDetailsCard(
         rows =
@@ -178,7 +215,7 @@ internal fun ConflictReviewStatus(
 ) {
     when {
         mobileSession.isSyncing -> {
-            BodyText("Checking the latest transaction with Tandem…")
+            BodyText(stringResource(Res.string.sync_conflict_checking_latest))
         }
 
         serverConfirmed -> {
@@ -186,22 +223,26 @@ internal fun ConflictReviewStatus(
         }
 
         hasActualVersion -> {
-            BodyText("Showing the last synced Actual version. Tandem checks it again before applying your choice.")
+            BodyText(stringResource(Res.string.sync_conflict_showing_cached))
         }
 
         else -> {
-            BodyText("No Actual version is saved on this device yet. Connect to Tandem to load it before choosing.")
-            SecondaryButton("Check again", enabled = !mobileSession.isSavingTransaction, onClick = onCheckAgain)
+            BodyText(stringResource(Res.string.sync_conflict_no_actual_version))
+            SecondaryButton(
+                stringResource(Res.string.sync_check_again),
+                enabled = !mobileSession.isSavingTransaction,
+                onClick = onCheckAgain,
+            )
         }
     }
     if (showRevisionNote) {
         ConflictNote(
             icon = Lucide.TriangleAlert,
-            title = "Actual changed again",
-            detail = "Review the latest version before choosing.",
+            title = stringResource(Res.string.sync_conflict_actual_changed_again),
+            detail = stringResource(Res.string.sync_conflict_review_latest_detail),
         )
         if (reviewRevisionChanged) {
-            SecondaryButton("Review latest version", enabled = !latestRevision.isNullOrBlank()) {
+            SecondaryButton(stringResource(Res.string.sync_conflict_review_latest), enabled = !latestRevision.isNullOrBlank()) {
                 mobileSession.conflicts.clearConflictResolutionFeedback()
                 onReviewLatest()
             }

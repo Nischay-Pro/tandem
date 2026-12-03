@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.transactions
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.actual.RULES_SET_CATEGORY
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.BudgetSyncSummary
@@ -48,6 +49,7 @@ internal suspend fun TransactionController.createTransaction(
     isTransfer: Boolean = false,
     confirmedFutureDate: String? = null,
     splitLines: List<Pair<Long, String>>? = null,
+    rulesSetCategory: Boolean = false,
 ): Boolean {
     host.reportTransactionWriteMessage(null)
     if (host.refuseWriteInReadOnlyMode()) return false
@@ -72,7 +74,7 @@ internal suspend fun TransactionController.createTransaction(
             isTransfer,
             splitLines,
         ) ?: return false
-    val writeRequest = prepareNewTransactionWriteRequest(budgetId, target, amount, date, payeeId, notes)
+    val writeRequest = prepareNewTransactionWriteRequest(budgetId, target, amount, date, payeeId, notes, rulesSetCategory)
     return saveNewTransaction(localRepository, budgetId, encryptionPassword, writeRequest)
 }
 
@@ -83,13 +85,16 @@ private fun TransactionController.prepareNewTransactionWriteRequest(
     date: String,
     payeeId: String?,
     notes: String,
+    rulesSetCategory: Boolean,
 ): LocalWriteRequest {
     val transactionId = "tandem:${Uuid.random()}"
     val operationId = Uuid.random().toString()
     val split = target.splitLines?.let(::splitLinesJson)
     val requestedCategoryId = target.categoryId.takeIf { split == null }
     val patch =
-        newTransactionPatch(target.account, amount, date, payeeId, requestedCategoryId, notes).withSplit(split)
+        newTransactionPatch(target.account, amount, date, payeeId, requestedCategoryId, notes)
+            .withSplit(split)
+            .let { if (rulesSetCategory) JsonObject(it + (RULES_SET_CATEGORY to JsonPrimitive(true))) else it }
     val optimistic =
         newTransactionOptimistic(
             transactionId,

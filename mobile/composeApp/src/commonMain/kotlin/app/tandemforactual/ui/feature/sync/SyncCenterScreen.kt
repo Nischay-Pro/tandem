@@ -39,9 +39,25 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_center_choose_budget_detail
+import app.tandemforactual.ui.generated.resources.sync_center_update_app_detail
+import app.tandemforactual.ui.generated.resources.sync_center_update_app_title
+import app.tandemforactual.ui.generated.resources.sync_center_update_server_detail
+import app.tandemforactual.ui.generated.resources.sync_center_update_server_title
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_action
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_title
+import app.tandemforactual.ui.generated.resources.sync_download_again_confirm
+import app.tandemforactual.ui.generated.resources.sync_download_again_dismiss
+import app.tandemforactual.ui.generated.resources.sync_download_again_lead
+import app.tandemforactual.ui.generated.resources.sync_download_again_nothing_unsent
+import app.tandemforactual.ui.generated.resources.sync_download_again_title
+import app.tandemforactual.ui.generated.resources.sync_download_again_unsent
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TriangleAlert
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SyncCenterScreen(
@@ -56,9 +72,9 @@ internal fun SyncCenterScreen(
     if (state.selectedBudgetId.isBlank()) {
         PageColumn {
             EmptyStateCard(
-                "Choose a budget",
-                "Open an Actual budget to see changes waiting to sync.",
-                actionLabel = "Choose budget",
+                stringResource(Res.string.sync_choose_budget_title),
+                stringResource(Res.string.sync_center_choose_budget_detail),
+                actionLabel = stringResource(Res.string.sync_choose_budget_action),
                 onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
             )
         }
@@ -179,8 +195,8 @@ private fun LazyListScope.serverUpdateNoticeItems(mobileSession: TandemMobileSes
             SyncNoticeCard(
                 Lucide.TriangleAlert,
                 tandemPalette.warning,
-                "Update the Tandem app",
-                "Your Tandem server needs a newer version of this app to sync every change.",
+                stringResource(Res.string.sync_center_update_app_title),
+                stringResource(Res.string.sync_center_update_app_detail),
                 onClick = null,
             )
         }
@@ -189,8 +205,8 @@ private fun LazyListScope.serverUpdateNoticeItems(mobileSession: TandemMobileSes
             SyncNoticeCard(
                 Lucide.TriangleAlert,
                 tandemPalette.warning,
-                "Update your Tandem server",
-                "Some changes wait on this device until your server is updated. They sync automatically after that.",
+                stringResource(Res.string.sync_center_update_server_title),
+                stringResource(Res.string.sync_center_update_server_detail),
                 onClick = null,
             )
         }
@@ -236,10 +252,10 @@ private fun DownloadAgainDialog(
     }
     val (count, blocker) = check ?: return
     DestructiveConfirmationDialog(
-        title = "Download this budget again?",
+        title = stringResource(Res.string.sync_download_again_title),
         message = downloadAgainMessage(count, blocked = blocker != null),
-        confirmLabel = "Download again",
-        dismissLabel = "Keep this copy",
+        confirmLabel = stringResource(Res.string.sync_download_again_confirm),
+        dismissLabel = stringResource(Res.string.sync_download_again_dismiss),
         enabled = blocker == null,
         content = blocker?.let { message -> { InlineMessage(message, InlineMessageKind.WARNING) } },
         onDismissRequest = onDismiss,
@@ -247,14 +263,16 @@ private fun DownloadAgainDialog(
     )
 }
 
+@Composable
 internal fun downloadAgainMessage(
     count: Int,
     blocked: Boolean,
 ): String =
-    "Tandem sets this device’s copy aside and downloads a fresh one from Actual." +
+    listOfNotNull(
+        stringResource(Res.string.sync_download_again_lead),
         when {
-            blocked -> ""
-            count == 0 -> " Everything here is already in Actual."
-            count == 1 -> " The 1 change Actual doesn’t have yet will be sent again after the download."
-            else -> " The $count changes Actual doesn’t have yet will be sent again after the download."
-        }
+            blocked -> null
+            count == 0 -> stringResource(Res.string.sync_download_again_nothing_unsent)
+            else -> pluralStringResource(Res.plurals.sync_download_again_unsent, count, count)
+        },
+    ).joinToString(" ")

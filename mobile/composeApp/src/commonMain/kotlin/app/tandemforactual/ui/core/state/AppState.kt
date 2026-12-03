@@ -189,6 +189,9 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
 
     /** Whether saving a transaction shows what's left in its category and the account's balance. */
     var balanceAfterSaveEnabled by mutableStateOf(true)
+
+    /** Whether a category picked for a new transaction stays when the budget's rules would set another. */
+    var keepCategoryOverRules by mutableStateOf(true)
     var exchangeRateFetching by mutableStateOf(ExchangeRateFetching())
     var watchSettings by mutableStateOf(WatchSettings())
 
@@ -342,6 +345,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
             "startPage" to startPageName,
             "defaultTransactionAccountId" to defaultTransactionAccountId,
             "balanceAfterSaveEnabled" to balanceAfterSaveEnabled.toString(),
+            "keepCategoryOverRules" to keepCategoryOverRules.toString(),
             AutomationAccess.WRITES to automationWritesEnabled.toString(),
             AutomationAccess.READS to automationReadsEnabled.toString(),
             AutomationAccess.REVIEW to automationReviewFirst.toString(),
@@ -414,6 +418,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         startPageName = saved["startPage"] ?: startPageName
         defaultTransactionAccountId = saved["defaultTransactionAccountId"] ?: defaultTransactionAccountId
         balanceAfterSaveEnabled = saved["balanceAfterSaveEnabled"]?.toBooleanStrictOrNull() ?: balanceAfterSaveEnabled
+        keepCategoryOverRules = saved["keepCategoryOverRules"]?.toBooleanStrictOrNull() ?: keepCategoryOverRules
         restoreAutomationSettings(saved)
         exchangeRateFetching = ExchangeRateFetching.from(saved)
         watchSettings = WatchSettings.from(saved)

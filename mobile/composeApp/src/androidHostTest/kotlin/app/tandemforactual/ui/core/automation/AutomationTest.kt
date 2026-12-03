@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.automation
 
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import app.tandemforactual.data.actual.RULES_SET_CATEGORY
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -375,6 +376,16 @@ class AutomationTest {
             assertEquals(listOf(AutomationRecord("checking", "Checking"), AutomationRecord("savings", "Savings")), records.accounts)
             assertEquals(listOf(AutomationRecord("groceries", "Groceries")), records.categories)
             assertEquals(listOf(AutomationRecord("cafe", "Corner Café")), records.payees)
+        }
+
+    @Test
+    fun automationKeepsItsCategoryWhateverTheManualEntrySettingSays() =
+        withBudget { database ->
+            AppPreferencesStore(database).putValue("keepCategoryOverRules", "false")
+            add(database, AutomationTransactionInput("-12.40", "corner café", "groceries", "Checking"))
+            val patch = Json.parseToJsonElement(repository(database).readPendingWrites(BUDGET).single().patchJson).jsonObject
+            assertEquals(JsonPrimitive("groceries"), patch["category"])
+            assertFalse(RULES_SET_CATEGORY in patch)
         }
 
     @Test

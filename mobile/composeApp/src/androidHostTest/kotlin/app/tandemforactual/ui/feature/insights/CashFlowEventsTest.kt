@@ -39,7 +39,6 @@ class CashFlowEventsTest {
         assertEquals(
             listOf(
                 FlowEvent("2026-12-10", "phone", -2_000),
-                FlowEvent("2026-12-10", "phone", -2_000),
                 FlowEvent("2027-01-01", "rent", -1_000),
                 FlowEvent("2027-01-01", "phone", -2_000),
                 FlowEvent("2027-01-01", "card", -1_000),

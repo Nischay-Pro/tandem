@@ -57,6 +57,8 @@ import app.tandemforactual.ui.generated.resources.settings_export_backup
 import app.tandemforactual.ui.generated.resources.settings_export_backup_detail
 import app.tandemforactual.ui.generated.resources.settings_getting_started
 import app.tandemforactual.ui.generated.resources.settings_getting_started_detail
+import app.tandemforactual.ui.generated.resources.settings_keep_category_over_rules
+import app.tandemforactual.ui.generated.resources.settings_keep_category_over_rules_detail
 import app.tandemforactual.ui.generated.resources.settings_language
 import app.tandemforactual.ui.generated.resources.settings_language_device
 import app.tandemforactual.ui.generated.resources.settings_local_data
@@ -213,6 +215,13 @@ private fun GeneralSection(
             state.balanceAfterSaveEnabled,
             leadingIcon = Lucide.WalletCards,
         ) { state.balanceAfterSaveEnabled = it }
+        DividerLine()
+        ToggleRow(
+            stringResource(Res.string.settings_keep_category_over_rules),
+            stringResource(Res.string.settings_keep_category_over_rules_detail),
+            state.keepCategoryOverRules,
+            leadingIcon = Lucide.ListChecks,
+        ) { state.keepCategoryOverRules = it }
         if (state.experience != null) {
             DividerLine()
             ResetPersonalizationRow(state)

@@ -11,6 +11,11 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.templates.PageColumn
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_action
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_title
+import app.tandemforactual.ui.generated.resources.sync_uncertain_choose_budget_detail
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun UncertainWriteScreen(
@@ -78,9 +83,9 @@ internal fun UncertainWriteScreen(
     }
     PageColumn {
         EmptyStateCard(
-            "Choose a budget",
-            "Open an Actual budget to check pending changes.",
-            actionLabel = "Choose budget",
+            stringResource(Res.string.sync_choose_budget_title),
+            stringResource(Res.string.sync_uncertain_choose_budget_detail),
+            actionLabel = stringResource(Res.string.sync_choose_budget_action),
             onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
         )
     }
