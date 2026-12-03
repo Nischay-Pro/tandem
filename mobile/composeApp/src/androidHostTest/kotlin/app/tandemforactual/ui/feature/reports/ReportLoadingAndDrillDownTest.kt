@@ -1,8 +1,10 @@
 package app.tandemforactual.ui.feature.reports
 
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.ReportPeriodMode
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.feedback.LoadState
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -59,20 +61,20 @@ class ReportLoadingAndDrillDownTest {
     @Test
     fun hideAmountsMasksSummariesCalloutsAndDescriptions() {
         val data = ReportDataBundle(categories, monthly, monthly, emptyList(), emptyList(), null, hideAmounts = true)
-        assertEquals(REPORT_HIDDEN_AMOUNT, data.money(124_000))
+        assertEquals(HIDDEN_AMOUNT, data.money(124_000))
         assertFalse(reportSummary(ReportKind.SPENDING_BY_CATEGORY, data).contains("2,000"))
-        assertTrue(reportSummary(ReportKind.SPENDING_BY_CATEGORY, data).contains(REPORT_HIDDEN_AMOUNT))
+        assertTrue(reportSummary(ReportKind.SPENDING_BY_CATEGORY, data).contains(HIDDEN_AMOUNT))
         assertFalse(reportChartDescription(ReportKind.INCOME_AND_SPENDING, data).contains("3,000"))
         val callout = reportCallout(ReportKind.SPENDING_OVER_TIME, ReportChartSelection(0), null, monthly, emptyList(), data)
-        assertEquals("${reportMonthLabelShort("2026-02")} · $REPORT_HIDDEN_AMOUNT", callout)
+        assertEquals("${reportMonthLabelShort("2026-02")} · $HIDDEN_AMOUNT", callout)
     }
 
     @Test
     fun customReportAmountsFollowHideAmounts() {
         val state = AppState()
-        assertTrue(state.reportMoney(124_000).any(Char::isDigit))
+        assertTrue(state.maskedCurrency(124_000).any(Char::isDigit))
         state.privacyModeEnabled = true
-        assertEquals(REPORT_HIDDEN_AMOUNT, state.reportMoney(124_000))
+        assertEquals(HIDDEN_AMOUNT, state.maskedCurrency(124_000))
     }
 
     @Test

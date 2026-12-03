@@ -10,14 +10,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.daysInMonth
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryAmount
 import app.tandemforactual.ui.core.session.budgetMonthBody
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -76,7 +75,7 @@ internal fun CategoryInsightsSection(
         pace?.let {
             ListRow(
                 it.status.title,
-                categoryPaceDetail(it, state::formatCurrency),
+                categoryPaceDetail(it, state::maskedCurrency),
                 leading = RowLeading.Icon(if (it.status == CategoryPaceStatus.ON_TRACK) Lucide.Gauge else Lucide.TriangleAlert),
             )
         }
@@ -84,7 +83,7 @@ internal fun CategoryInsightsSection(
         lastMonth?.let {
             ListRow(
                 "Last month",
-                lastMonthSpendingDetail(it, categorySpentMinor(category.activityMinor), monthId < today.take(7), state::formatCurrency),
+                lastMonthSpendingDetail(it, categorySpentMinor(category.activityMinor), monthId < today.take(7), state::maskedCurrency),
                 leading = RowLeading.Icon(Lucide.History),
             )
         }
@@ -96,7 +95,7 @@ internal fun CategoryInsightsSection(
             ListRow(
                 if (isTrackingBudget) "Budget last month’s spending" else "Assign last month’s spending",
                 leading = RowLeading.Icon(Lucide.WalletCards),
-                trailing = state.formatCurrency(lastMonth),
+                trailing = state.maskedCurrency(lastMonth),
                 options = ListRowOptions(trailingColor = tandemPalette.accent, muted = mobileSession.isPerformingBudgetAction),
                 onClick = {
                     if (!mobileSession.isPerformingBudgetAction) {

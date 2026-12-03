@@ -42,6 +42,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.incomeCategoryIds
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
@@ -270,7 +271,7 @@ private fun ReportResult(
             fontSize = TandemTypography.body,
         )
         Text(
-            state.reportMoney(result.totalMinor),
+            state.maskedCurrency(result.totalMinor),
             color = palette.text,
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
@@ -302,7 +303,7 @@ private fun ReportResult(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(state.reportMoney(row.totalMinor), color = palette.text, fontSize = TandemTypography.compactBody)
+                        Text(state.maskedCurrency(row.totalMinor), color = palette.text, fontSize = TandemTypography.compactBody)
                     }
                     ProgressBar(
                         kotlin.math.abs(row.totalMinor).toFloat() / largest,
@@ -341,7 +342,7 @@ private fun CustomReportTrend(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                state.reportMoney(values[shown]),
+                state.maskedCurrency(values[shown]),
                 color = if (values[shown] < 0) palette.negative else palette.text,
                 fontSize = TandemTypography.compactBody,
                 fontWeight = FontWeight.SemiBold,
@@ -356,7 +357,7 @@ private fun CustomReportTrend(
             selected = scrub,
             accessibilityInitialSelection = shown,
             accessibilityPointDescription = { index ->
-                "${reportMonthLabelShort(result.months[index].first)}, ${state.reportMoney(values[index])}"
+                "${reportMonthLabelShort(result.months[index].first)}, ${state.maskedCurrency(values[index])}"
             },
             onScrub = { scrub = it },
         )
@@ -390,7 +391,7 @@ private fun ReportTable(
                     names.group(report.grouping, row.key),
                     row.count.toString(),
                     shares?.rows?.get(index),
-                    state.reportMoney(row.totalMinor),
+                    state.maskedCurrency(row.totalMinor),
                 )
             }
             DividerLine()
@@ -398,7 +399,7 @@ private fun ReportTable(
                 "Total",
                 result.count.toString(),
                 shares?.total,
-                state.reportMoney(result.totalMinor),
+                state.maskedCurrency(result.totalMinor),
                 header = true,
             )
             if (result.rows.size > MAX_TABLE_ROWS) {

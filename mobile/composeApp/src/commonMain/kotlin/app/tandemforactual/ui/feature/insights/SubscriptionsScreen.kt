@@ -18,8 +18,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.RecordNames
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -121,14 +121,14 @@ private fun SubscriptionsHeadline(
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Text("About each month", color = palette.muted, fontSize = TandemTypography.body)
         Text(
-            state.formatCurrency(monthly),
+            state.maskedCurrency(monthly),
             color = palette.text,
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
         )
         Text(
-            "${active.size} active · ${state.formatCurrency(monthly * 12)} a year",
+            "${active.size} active · ${state.maskedCurrency(monthly * 12)} a year",
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
         )
@@ -148,7 +148,7 @@ private fun ChargeRows(
         ListRow(
             name,
             detail(charge),
-            state.formatCurrency(charge.amountMinor),
+            state.maskedCurrency(charge.amountMinor),
             leading = RowLeading.Payee(name),
             options = ListRowOptions(showChevron = false),
         )
@@ -163,7 +163,7 @@ internal fun priceRiseDetail(
     val rise = charge.priceRise ?: return ""
     if (state.privacyModeEnabled) return "Up ${rise.percent}%"
     val yearly = (rise.toMinor - rise.fromMinor) * charge.cadence.perYear
-    return "Up from ${state.formatCurrency(rise.fromMinor)} · +${rise.percent}% · +${state.formatCurrency(yearly)} a year"
+    return "Up from ${state.maskedCurrency(rise.fromMinor)} · +${rise.percent}% · +${state.maskedCurrency(yearly)} a year"
 }
 
 private fun cadenceLabel(cadence: Cadence) =

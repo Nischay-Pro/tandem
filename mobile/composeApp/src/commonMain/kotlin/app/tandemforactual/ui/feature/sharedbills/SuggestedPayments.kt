@@ -17,8 +17,8 @@ import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -73,7 +73,7 @@ private fun SuggestionRow(
     ListRow(
         title = payment.payee.ifBlank { "No payee" },
         subtitle = formatLiveDate(payment.date),
-        trailing = state.formatCurrency(payment.amountMinor),
+        trailing = state.maskedCurrency(payment.amountMinor),
         leading = RowLeading.None,
         options = ListRowOptions(showChevron = false),
     )

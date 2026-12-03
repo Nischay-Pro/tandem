@@ -7,6 +7,7 @@ import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.feature.budget.openCategoryActivity
 import app.tandemforactual.ui.feature.insights.BillCalendarScreen
 import app.tandemforactual.ui.feature.insights.CashFlowScreen
 import app.tandemforactual.ui.feature.insights.MonthlyReviewScreen
@@ -33,13 +34,17 @@ internal val insightsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
         AppRoute.MONTHLY_REVIEW to
             @Composable { ctx ->
                 with(ctx) {
-                    MonthlyReviewScreen(state, mobileSession, liveBudgetMonth)
+                    MonthlyReviewScreen(state, mobileSession, liveBudgetMonth) { categoryId, categoryName ->
+                        openCategoryActivity(state, navigation, categoryId, categoryName)
+                    }
                 }
             },
         AppRoute.SPENDING_TRENDS to
             @Composable { ctx ->
                 with(ctx) {
-                    SpendingTrendsScreen(state, mobileSession)
+                    SpendingTrendsScreen(state, mobileSession) { categoryId, categoryName ->
+                        openCategoryActivity(state, navigation, categoryId, categoryName)
+                    }
                 }
             },
         AppRoute.BILL_CALENDAR to @Composable { ctx -> with(ctx) { BillCalendarScreen(state, liveSchedules) } },

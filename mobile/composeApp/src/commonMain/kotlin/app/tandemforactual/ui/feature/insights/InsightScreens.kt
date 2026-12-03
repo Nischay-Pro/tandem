@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.insights
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,7 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,13 +20,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.planning.CashFlow
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -32,8 +36,8 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthMoneyIn
 import app.tandemforactual.ui.core.state.rememberMonthTransactions
 import app.tandemforactual.ui.core.ui.overdueBadge
@@ -50,13 +54,18 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumns
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.report_view_transactions
 import com.composables.icons.lucide.CalendarClock
+import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 /** Projects the on-budget balance forward from today using the budget's schedules, and warns before it dips below zero. */
 @Composable
@@ -85,14 +94,14 @@ internal fun CashFlowScreen(
                     fontSize = TandemTypography.body,
                 )
                 Text(
-                    state.formatCurrency(projection.daily[point ?: projection.daily.lastIndex]),
+                    state.maskedCurrency(projection.daily[point ?: projection.daily.lastIndex]),
                     color = palette.text,
                     fontSize = TandemTypography.heroTitle,
                     fontWeight = FontWeight.SemiBold,
                     fontFamily = tandemAlloFamily(),
                 )
                 Text(
-                    "Today ${state.formatCurrency(start)} across ${accounts.size} on-budget accounts",
+                    "Today ${state.maskedCurrency(start)} across ${accounts.size} on-budget accounts",
                     color = palette.muted,
                     fontSize = TandemTypography.compactBody,
                 )
@@ -102,14 +111,14 @@ internal fun CashFlowScreen(
                 "Projected balance for the next $horizon days",
                 selected = scrub,
                 accessibilityPointDescription = { index ->
-                    "${formatLiveDate(ActualDates.addDays(today, index))}, ${state.formatCurrency(projection.daily[index])}"
+                    "${formatLiveDate(ActualDates.addDays(today, index))}, ${state.maskedCurrency(projection.daily[index])}"
                 },
                 onScrub = { scrub = it },
             )
             FilterPills(listOf(30 to "30 days", 60 to "60 days", 90 to "90 days"), horizon, { horizon = it })
             if (projection.lowestMinor < 0) {
                 InlineMessage(
-                    "Your balance dips to ${state.formatCurrency(projection.lowestMinor)} on ${formatLiveDate(projection.lowestDate)}.",
+                    "Your balance dips to ${state.maskedCurrency(projection.lowestMinor)} on ${formatLiveDate(projection.lowestDate)}.",
                     InlineMessageKind.WARNING,
                 )
             }
@@ -136,7 +145,7 @@ private fun CashFlowEvents(
                 ListRow(
                     event.name,
                     if (overdueSince != null) overdueSubtitle(overdueSince) else formatLiveDate(event.date),
-                    state.formatCurrency(event.amountMinor),
+                    state.maskedCurrency(event.amountMinor),
                     leading = RowLeading.Payee(event.name, Lucide.CalendarClock),
                     options = ListRowOptions(badge = overdueSince?.let { overdueBadge() }),
                     onClick = event.onTap(navigation.openSchedule),
@@ -159,6 +168,7 @@ internal fun MonthlyReviewScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
     month: LiveBudgetMonthSummary?,
+    onOpenCategoryActivity: (categoryId: String, categoryName: String) -> Unit,
 ) {
     val palette = tandemPalette
     val transactions = rememberMonthTransactions(state, mobileSession)
@@ -179,13 +189,13 @@ internal fun MonthlyReviewScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 StatTile(
                     "Money in",
-                    state.formatCurrency(income),
+                    state.maskedCurrency(income),
                     "${monthTransactions.count { it.amountMinorUnits > 0 }} deposits",
                     Modifier.weight(1f),
                 )
                 StatTile(
                     "Money out",
-                    state.formatCurrency(spent),
+                    state.maskedCurrency(spent),
                     "${monthTransactions.count { it.amountMinorUnits < 0 }} purchases",
                     Modifier.weight(1f),
                 )
@@ -198,7 +208,7 @@ internal fun MonthlyReviewScreen(
                 )
             }
             if (top.isNotEmpty()) {
-                WhereItWentSection(state, top)
+                WhereItWentSection(state, top, onOpenCategoryActivity)
             }
         },
         secondary = {
@@ -209,7 +219,7 @@ internal fun MonthlyReviewScreen(
                         ListRow(
                             item.payee,
                             "${item.category} · ${item.dateLabel}",
-                            state.formatCurrency(item.amountMinorUnits),
+                            state.maskedCurrency(item.amountMinorUnits),
                             options = ListRowOptions(showChevron = false),
                         )
                     }
@@ -239,9 +249,9 @@ private fun MonthReviewHeadline(
             if (income >=
                 spent
             ) {
-                "Saved ${state.formatCurrency(income - spent)}"
+                "Saved ${state.maskedCurrency(income - spent)}"
             } else {
-                "Spent ${state.formatCurrency(spent - income)} more than earned"
+                "Spent ${state.maskedCurrency(spent - income)} more than earned"
             },
             color = palette.text,
             fontSize = TandemTypography.heroTitle,
@@ -257,24 +267,35 @@ private fun MonthReviewHeadline(
 private fun WhereItWentSection(
     state: AppState,
     top: List<LiveCategorySummary>,
+    onOpenCategoryActivity: (categoryId: String, categoryName: String) -> Unit,
 ) {
     val palette = tandemPalette
+    val viewLabel = stringResource(Res.string.report_view_transactions)
     SectionCard("Where it went", "Spending by category against what you budgeted") {
         val largest = -top.first().activityMinor
         top.forEachIndexed { index, category ->
             if (index > 0) DividerLine()
             val used = -category.activityMinor
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
+                Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClickLabel = viewLabel) { onOpenCategoryActivity(category.id, category.name) }
+                    .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Row {
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(category.name, Modifier.weight(1f), color = palette.text, fontSize = TandemTypography.body)
                     Text(
-                        state.formatCurrency(used),
+                        state.maskedCurrency(used),
                         color = palette.text,
                         fontSize = TandemTypography.body,
                         fontWeight = FontWeight.Medium,
+                    )
+                    Icon(
+                        Lucide.ChevronRight,
+                        contentDescription = null,
+                        modifier = Modifier.padding(start = TandemSpacing.extraSmall).size(TandemIconSize.medium),
+                        tint = palette.muted,
                     )
                 }
                 Box(
@@ -296,7 +317,7 @@ private fun WhereItWentSection(
                     if (category.assignedMinor >
                         0
                     ) {
-                        "${state.formatCurrency(category.assignedMinor)} budgeted"
+                        "${state.maskedCurrency(category.assignedMinor)} budgeted"
                     } else {
                         "Nothing budgeted"
                     },

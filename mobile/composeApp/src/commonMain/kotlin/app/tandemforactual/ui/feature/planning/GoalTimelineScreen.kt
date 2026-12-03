@@ -32,7 +32,6 @@ import app.tandemforactual.data.planning.GoalTimelinePlan
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.ui.core.format.formatAmount
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.monthFromNow
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -40,8 +39,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
 import app.tandemforactual.ui.core.ui.saved
@@ -171,7 +170,7 @@ private fun GoalTimelineSummary(
             fontFamily = tandemAlloFamily(),
         )
         Text(
-            "${state.formatCurrency(inputs.sumOf { it.remainingMinor.coerceAtLeast(0) })} to go across $goalCount " +
+            "${state.maskedCurrency(inputs.sumOf { it.remainingMinor.coerceAtLeast(0) })} to go across $goalCount " +
                 if (goalCount == 1) "goal" else "goals",
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
@@ -267,7 +266,7 @@ private fun GoalPriorityList(
             ListRow(
                 if (split == GoalSplit.PRIORITY) "${index + 1}. ${goal.name}" else goal.name,
                 listOfNotNull(
-                    if (remaining == 0L) "Fully saved" else "${state.formatCurrency(remaining)} to go",
+                    if (remaining == 0L) "Fully saved" else "${state.maskedCurrency(remaining)} to go",
                     if (saved(goal) == null) "not linked to a balance" else null,
                     lateness,
                 ).joinToString(" · "),

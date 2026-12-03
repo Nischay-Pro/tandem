@@ -14,6 +14,12 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 
 internal fun AppState.formatCurrency(minorUnits: Long): String = formatCurrency(minorUnits, budgetDisplaySettings)
 
+internal const val HIDDEN_AMOUNT = "•••"
+
+internal fun AppState.maskAmount(formatted: String): String = if (privacyModeEnabled) HIDDEN_AMOUNT else formatted
+
+internal fun AppState.maskedCurrency(minorUnits: Long): String = maskAmount(formatCurrency(minorUnits))
+
 internal val AppState.currencyFractionDigitsForDisplay: Int
     get() =
         budgetDisplaySettings?.let { settings ->

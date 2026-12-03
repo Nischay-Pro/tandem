@@ -7,22 +7,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.formatReportCurrency
-import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.ReportKind
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.theme.tandemPalette
 
 internal fun positiveAmount(value: Long): Long = if (value < 0L) -value else value
 
-internal const val REPORT_HIDDEN_AMOUNT = "•••"
-
-/** An amount on the custom report screens, or a mask while Hide amounts is on. */
-internal fun AppState.reportMoney(amountMinor: Long): String = if (privacyModeEnabled) REPORT_HIDDEN_AMOUNT else formatCurrency(amountMinor)
-
 /** An amount as the reports show it, or a mask while Hide amounts is on. */
 internal fun ReportDataBundle.money(amountMinor: Long): String =
-    if (hideAmounts) REPORT_HIDDEN_AMOUNT else formatReportCurrency(amountMinor, displaySettings)
+    if (hideAmounts) HIDDEN_AMOUNT else formatReportCurrency(amountMinor, displaySettings)
 
 internal fun reportHasNoData(
     kind: ReportKind,
