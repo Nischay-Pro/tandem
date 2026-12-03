@@ -58,6 +58,7 @@ private fun NewTransactionFormContent(
 ) {
     val amountEntry = rememberTransactionAmountEntryState(keypadVisible = !layout.keypadStartsClosed)
     CollapseKeypadWhenShort(layout, amountEntry)
+    ReturnToAmountAfterAddAnother(state, amountEntry)
     var notesFocused by remember { mutableStateOf(false) }
     val compactSave = transactionFormKeyboardHandling(notesFocused, amountEntry.keypadVisible)
     val parsedAmountMinorUnits = state.parseAmountMinorUnits(state.transactionAmount)
@@ -70,10 +71,7 @@ private fun NewTransactionFormContent(
     val save = rememberNewTransactionSave(state, offBudget, budgetAmountPreview, dismissKeypad, onCreateTransaction)
     val saveEnabled =
         !mobileSession.isSavingTransaction &&
-            state.newTransactionAccountId.isNotBlank() &&
-            (transactionTargetIsValid || save.needsCategory) &&
-            amountMinorUnits > 0 &&
-            (parsedAmountMinorUnits ?: 0L) > 0
+            newTransactionCanSave(state, transactionTargetIsValid || save.needsCategory, parsedAmountMinorUnits, amountMinorUnits)
     TransactionFormScaffold(
         layout,
         amountEntry.keypadVisible,
@@ -163,6 +161,13 @@ private fun NewTransactionActionBar(
         )
     }
 }
+
+private fun newTransactionCanSave(
+    state: AppState,
+    targetReady: Boolean,
+    parsedAmountMinorUnits: Long?,
+    amountMinorUnits: Long,
+): Boolean = state.newTransactionAccountId.isNotBlank() && targetReady && amountMinorUnits > 0 && (parsedAmountMinorUnits ?: 0L) > 0
 
 @Composable
 private fun newTransactionTargetIsValid(

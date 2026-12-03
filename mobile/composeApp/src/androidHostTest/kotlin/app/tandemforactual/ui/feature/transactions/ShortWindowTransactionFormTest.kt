@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.feature.transactions
 
+import androidx.compose.foundation.ScrollState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
@@ -21,6 +23,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.core.state.startAnotherTransaction
 import app.tandemforactual.ui.design.templates.AMOUNT_KEYPAD_HEIGHT
 import app.tandemforactual.ui.design.templates.AMOUNT_KEYPAD_TAG
@@ -48,20 +51,23 @@ class ShortWindowTransactionFormTest {
 
     private fun showNewTransaction(
         state: AppState = AppState(),
+        scroll: ScrollState = ScrollState(0),
         onCreateTransaction: (String?, Boolean) -> Unit = { _, _ -> },
     ) {
         val navigation =
             AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                NewTransactionForm(
-                    state,
-                    navigation,
-                    TandemMobileSession(TandemApiClient(), null, { 0L }),
-                    emptyList(),
-                    TransactionFormPickerState(),
-                    onCreateTransaction = onCreateTransaction,
-                )
+                CompositionLocalProvider(LocalRouteScrollState provides scroll) {
+                    NewTransactionForm(
+                        state,
+                        navigation,
+                        TandemMobileSession(TandemApiClient(), null, { 0L }),
+                        emptyList(),
+                        TransactionFormPickerState(),
+                        onCreateTransaction = onCreateTransaction,
+                    )
+                }
             }
         }
     }
@@ -123,7 +129,8 @@ class ShortWindowTransactionFormTest {
                 newTransactionCategoryId = "groceries"
                 transactionAmount = "12.34"
             }
-        showNewTransaction(state) { _, addAnother ->
+        val scroll = ScrollState(0)
+        showNewTransaction(state, scroll) { _, addAnother ->
             saves += addAnother
             startAnotherTransaction(state)
         }
@@ -133,13 +140,40 @@ class ShortWindowTransactionFormTest {
             .performScrollTo()
             .assertIsEnabled()
             .performClick()
+        composeTestRule.waitForIdle()
 
         assertEquals(listOf(true), saves)
+        assertEquals(0, scroll.value)
         assertEquals("checking", state.newTransactionAccountId)
         assertEquals("2026-11-06", state.transactionDate)
         assertEquals("", state.transactionPayee)
         assertEquals("", state.newTransactionCategoryId)
         composeTestRule.onNodeWithText("Save and add another").assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h500dp")
+    fun longPressAddAnotherReturnsToTheTopWithTheKeypadOpen() {
+        val state =
+            AppState().apply {
+                newTransactionAccountId = "checking"
+                transactionAccount = "Checking"
+                transactionCategory = "Groceries"
+                newTransactionCategoryId = "groceries"
+                transactionAmount = "12.34"
+            }
+        val scroll = ScrollState(0)
+        showNewTransaction(state, scroll) { _, _ -> startAnotherTransaction(state) }
+
+        composeTestRule.onNodeWithText("Save and add another").performScrollTo()
+        assertTrue(scroll.value > 0)
+        composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).assertDoesNotExist()
+
+        composeTestRule.onNodeWithContentDescription("Save transaction").performTouchInput { longClick() }
+        composeTestRule.waitForIdle()
+
+        assertEquals(0, scroll.value)
+        composeTestRule.onNodeWithTag(AMOUNT_KEYPAD_TAG).assertIsDisplayed()
     }
 
     @Test
