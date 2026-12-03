@@ -26,6 +26,7 @@ class TaskerAddTransactionInput
         @field:TaskerInputField("cleared", labelResIdName = "tasker_cleared", order = 6) var cleared: String? = null,
         @field:TaskerInputField("external_id", labelResIdName = "tasker_external_id", order = 7) var externalId: String? = null,
         @field:TaskerInputField("transfer_to", labelResIdName = "tasker_transfer_to", order = 8) var transferTo: String? = null,
+        @field:TaskerInputField(TASKER_KEY_FIELD, ignoreInStringBlurb = true, order = 9) var key: String? = null,
     ) {
         fun toAutomation() =
             AutomationTransactionInput(amount, payee, category, account, date, notes, cleared, externalId, transferTo = transferTo)
@@ -44,8 +45,11 @@ class TaskerAddTransactionInput
             )
 
         companion object {
-            fun from(values: Map<String, String>): TaskerAddTransactionInput {
-                fun value(key: String) = values[key]?.takeIf(String::isNotBlank)
+            fun from(
+                values: Map<String, String>,
+                key: String? = null,
+            ): TaskerAddTransactionInput {
+                fun value(name: String) = values[name]?.takeIf(String::isNotBlank)
                 return TaskerAddTransactionInput(
                     value("amount"),
                     value("payee"),
@@ -56,6 +60,7 @@ class TaskerAddTransactionInput
                     value("cleared"),
                     value("external_id"),
                     value("transfer_to"),
+                    key,
                 )
             }
         }
@@ -77,6 +82,7 @@ class TaskerAddTransactionRunner : TaskerPluginRunnerAction<TaskerAddTransaction
         input: TaskerInput<TaskerAddTransactionInput>,
     ): TaskerPluginResult<TaskerAddTransactionOutput> =
         taskerResult {
+            TaskerKey.check(context, input.regular.key)
             val added = runBlocking { AutomationCalls.add(context, input.regular.toAutomation(), TASKER_SOURCE) }
             TaskerAddTransactionOutput(added.transactionId)
         }

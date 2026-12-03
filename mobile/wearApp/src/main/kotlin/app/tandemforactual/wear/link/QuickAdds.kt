@@ -10,6 +10,7 @@ import androidx.work.WorkerParameters
 import app.tandemforactual.watch.WatchQuickAdd
 import app.tandemforactual.watch.WatchQuickAddResult
 import app.tandemforactual.watch.WatchState
+import app.tandemforactual.wear.data.QuickAddDelivery
 import app.tandemforactual.wear.data.WatchStore
 import java.util.UUID
 import java.util.concurrent.TimeUnit
@@ -19,16 +20,17 @@ import kotlinx.coroutines.CancellationException
 object QuickAdds {
     private const val WORK = "tandem-quick-add-send"
 
-    /** Queues a new entry and tries to send it now; true when a phone took it. */
+    /** Queues a new entry and tries to send it now. */
     suspend fun add(
         context: Context,
         amountMinor: Long,
         categoryId: String?,
         payee: String?,
-    ): Boolean {
+    ): QuickAddDelivery {
         val entry = WatchQuickAdd(UUID.randomUUID().toString(), amountMinor, categoryId, payee, System.currentTimeMillis())
-        WatchStore.load(context).updateQueue { it.enqueue(entry) }
-        return send(context) > 0
+        val queue = WatchStore.load(context).updateQueue { it.enqueue(entry) }
+        if (queue.items.none { it.entry.entryId == entry.entryId }) return QuickAddDelivery.FULL
+        return if (send(context) > 0) QuickAddDelivery.SENT else QuickAddDelivery.SAVED
     }
 
     /** Sends every entry that's due, and plans the next attempt for the rest; returns how many a phone took. */

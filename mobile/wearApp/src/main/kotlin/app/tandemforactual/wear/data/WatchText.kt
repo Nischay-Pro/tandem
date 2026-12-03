@@ -21,6 +21,20 @@ object WatchText {
     const val LEFT_TO_SPEND = "Left to spend"
     const val TO_BUDGET = "To budget"
 
+    fun deliveryTitle(delivery: QuickAddDelivery): String =
+        when (delivery) {
+            QuickAddDelivery.SENT -> "Sent to your phone"
+            QuickAddDelivery.SAVED -> "Saved on the watch"
+            QuickAddDelivery.FULL -> "Watch is full"
+        }
+
+    fun deliveryDetail(delivery: QuickAddDelivery): String? =
+        when (delivery) {
+            QuickAddDelivery.SENT -> null
+            QuickAddDelivery.SAVED -> "It goes to Tandem when your phone is near."
+            QuickAddDelivery.FULL -> "Bring your phone near so what’s waiting reaches Tandem, then add this again."
+        }
+
     /** "$93.62 a day · 9 days left", or "$93.62 for today" on the month's last day; null while amounts can't be shown. */
     fun perDay(summary: WatchSummary): String? {
         val minor = summary.perDayMinor?.takeIf { summary.amountsShown } ?: return null

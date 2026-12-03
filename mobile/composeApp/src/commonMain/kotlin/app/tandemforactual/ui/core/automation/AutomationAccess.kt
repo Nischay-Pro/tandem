@@ -42,6 +42,7 @@ object AutomationErrorCode {
     const val SAVE_FAILED = 14
     const val APP_LOCKED = 15
     const val AMOUNTS_HIDDEN = 16
+    const val NOT_SET_UP_IN_TANDEM = 17
 }
 
 enum class AutomationKind { WRITE, READ }

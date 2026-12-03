@@ -26,8 +26,14 @@ class BudgetWidgetMonthTest {
     }
 
     @Test
-    fun monthTimeAndTimezoneChangesRefreshTheWidget() {
-        listOf("app.tandemforactual.android.WIDGET_MONTH_CHANGED", Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED).forEach {
+    fun monthTimeTimezoneRebootAndUpdateRefreshTheWidget() {
+        listOf(
+            "app.tandemforactual.android.WIDGET_MONTH_CHANGED",
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+        ).forEach {
             assertTrue(it, TandemWidgets.refreshesOnAction(it))
         }
         assertFalse(TandemWidgets.refreshesOnAction(null))

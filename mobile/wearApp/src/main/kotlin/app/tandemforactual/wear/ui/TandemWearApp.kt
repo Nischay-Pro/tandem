@@ -17,6 +17,7 @@ import androidx.wear.compose.navigation.rememberSwipeDismissableNavController
 import app.tandemforactual.watch.QuickAddQueue
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.wear.data.AmountEntry
+import app.tandemforactual.wear.data.QuickAddDelivery
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
@@ -38,7 +39,7 @@ class QuickAddDraft {
     var categoryId by mutableStateOf<String?>(null)
     var categoryName by mutableStateOf<String?>(null)
     var payee by mutableStateOf<String?>(null)
-    var delivered by mutableStateOf(false)
+    var delivery by mutableStateOf(QuickAddDelivery.SAVED)
 
     fun reset(fractionDigits: Int) {
         amount = AmountEntry(fractionDigits = fractionDigits)
@@ -53,8 +54,8 @@ fun TandemWearApp(
     summaryFlow: StateFlow<WatchSummary?>,
     queueFlow: StateFlow<QuickAddQueue>,
     phoneFlow: StateFlow<Boolean?>,
-    startOnQuickAdd: Boolean,
-    onAdd: suspend (amountMinor: Long, categoryId: String?, payee: String?) -> Boolean,
+    quickAddRequest: Int,
+    onAdd: suspend (amountMinor: Long, categoryId: String?, payee: String?) -> QuickAddDelivery,
     onRefresh: () -> Unit,
     onInstallOnPhone: () -> Unit,
 ) {
@@ -68,10 +69,11 @@ fun TandemWearApp(
 
     fun startQuickAdd() {
         draft.reset(digits)
-        navController.navigate(Routes.AMOUNT)
+        if (queue.isFull) draft.delivery = QuickAddDelivery.FULL
+        navController.navigate(if (queue.isFull) Routes.SENT else Routes.AMOUNT) { popUpTo(Routes.GLANCE) }
     }
 
-    LaunchedEffect(startOnQuickAdd) { if (startOnQuickAdd && summary?.quickAdd == true) startQuickAdd() }
+    LaunchedEffect(quickAddRequest) { if (quickAddRequest > 0 && summary?.quickAdd == true) startQuickAdd() }
 
     TandemWearTheme {
         AppScaffold {
@@ -110,13 +112,13 @@ fun TandemWearApp(
                 composable(Routes.CONFIRM) {
                     ConfirmScreen(draft, summary) {
                         scope.launch {
-                            draft.delivered = onAdd(draft.amount.signedMinor, draft.categoryId, draft.payee)
+                            draft.delivery = onAdd(draft.amount.signedMinor, draft.categoryId, draft.payee)
                             navController.navigate(Routes.SENT) { popUpTo(Routes.GLANCE) }
                         }
                     }
                 }
                 composable(Routes.SENT) {
-                    SentScreen(draft.delivered) { navController.popBackStack(Routes.GLANCE, inclusive = false) }
+                    SentScreen(draft.delivery) { navController.popBackStack(Routes.GLANCE, inclusive = false) }
                 }
             }
         }

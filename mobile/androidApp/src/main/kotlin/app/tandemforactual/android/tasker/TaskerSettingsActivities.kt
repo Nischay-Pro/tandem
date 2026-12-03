@@ -89,7 +89,7 @@ class TaskerAddTransactionActivity :
     override val helper by lazy { TaskerAddTransactionHelper(this) }
     override var input = TaskerAddTransactionInput()
 
-    override fun inputFrom(values: Map<String, String>) = TaskerAddTransactionInput.from(values)
+    override fun inputFrom(values: Map<String, String>) = TaskerAddTransactionInput.from(values, TaskerKey.get(this))
 
     override fun content(
         preferences: Map<String, String>,
@@ -128,7 +128,7 @@ class TaskerReadBudgetActivity : TaskerSettingsActivity<TaskerReadBudgetInput, T
     override val helper by lazy { TaskerReadBudgetHelper(this) }
     override var input = TaskerReadBudgetInput()
 
-    override fun inputFrom(values: Map<String, String>) = TaskerReadBudgetInput.from(values)
+    override fun inputFrom(values: Map<String, String>) = TaskerReadBudgetInput.from(values, TaskerKey.get(this))
 
     override fun content(
         preferences: Map<String, String>,

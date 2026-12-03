@@ -40,6 +40,8 @@ import app.tandemforactual.watch.WatchMoneyFormat
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.format
 import app.tandemforactual.wear.R
+import app.tandemforactual.wear.data.QuickAddDelivery
+import app.tandemforactual.wear.data.WatchText
 import kotlinx.coroutines.delay
 
 @Composable
@@ -152,14 +154,14 @@ fun ConfirmScreen(
     }
 }
 
-/** A brief word that the entry is on its way, then back to the glance. */
+/** A brief word that the entry is on its way, or that the watch is full, then back to the glance. */
 @Composable
 fun SentScreen(
-    delivered: Boolean,
+    delivery: QuickAddDelivery,
     onDone: () -> Unit,
 ) {
     LaunchedEffect(Unit) {
-        delay(SENT_SHOWN_MS)
+        delay(if (delivery == QuickAddDelivery.FULL) FULL_SHOWN_MS else SENT_SHOWN_MS)
         onDone()
     }
     ScreenScaffold {
@@ -168,20 +170,22 @@ fun SentScreen(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(
-                painterResource(R.drawable.ic_check),
-                contentDescription = null,
-                modifier = Modifier.size(40.dp),
-                tint = WearColors.accent,
-            )
+            if (delivery != QuickAddDelivery.FULL) {
+                Icon(
+                    painterResource(R.drawable.ic_check),
+                    contentDescription = null,
+                    modifier = Modifier.size(40.dp),
+                    tint = WearColors.accent,
+                )
+            }
             Text(
-                if (delivered) "Sent to your phone" else "Saved on the watch",
+                WatchText.deliveryTitle(delivery),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
             )
-            if (!delivered) {
+            WatchText.deliveryDetail(delivery)?.let {
                 Text(
-                    "It goes to Tandem when your phone is near.",
+                    it,
                     style = MaterialTheme.typography.bodySmall,
                     color = WearColors.muted,
                     textAlign = TextAlign.Center,
@@ -192,3 +196,4 @@ fun SentScreen(
 }
 
 private const val SENT_SHOWN_MS = 1_600L
+private const val FULL_SHOWN_MS = 3_200L
