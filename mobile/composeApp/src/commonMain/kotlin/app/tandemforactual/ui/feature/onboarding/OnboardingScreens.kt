@@ -34,6 +34,7 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.format.LanguageButton
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatMonth
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
