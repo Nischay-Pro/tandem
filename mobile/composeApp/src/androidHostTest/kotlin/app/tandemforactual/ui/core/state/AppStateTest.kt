@@ -165,6 +165,7 @@ class AppStateTest {
         startAnotherTransaction(state)
 
         assertFalse(transactionFormHasUnsavedChanges(state, AppRoute.NEW_TRANSACTION))
+        assertEquals(1, state.transactionsAddedInARow)
         assertEquals("card-id", state.newTransactionAccountId)
         assertEquals("Card", state.transactionAccount)
         assertEquals("2026-11-06", state.transactionDate)

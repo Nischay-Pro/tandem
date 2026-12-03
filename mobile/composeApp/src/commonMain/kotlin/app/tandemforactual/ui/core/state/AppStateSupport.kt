@@ -157,6 +157,7 @@ internal fun startAnotherTransaction(state: AppState) {
     state.newTransactionInitialAccountName = state.transactionAccount
     state.newTransactionInitialDate = state.transactionDate
     restoreTransactionFormBaseline(state, AppRoute.NEW_TRANSACTION)
+    state.transactionsAddedInARow += 1
 }
 
 private fun transactionTypeForSelection(

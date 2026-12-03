@@ -120,6 +120,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var newTransactionCategoryId by mutableStateOf("")
     var transactionDate by mutableStateOf(formatLiveDate(platformTodayIsoDate()))
     var newTransactionInitialDate by mutableStateOf("")
+    var transactionsAddedInARow by mutableStateOf(0)
     var transactionType by mutableStateOf("Spending")
     var transactionNotes by mutableStateOf("")
     var transactionSplit by mutableStateOf<TransactionSplitDraft?>(null)
