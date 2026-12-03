@@ -120,8 +120,9 @@ class ActualTransactionOperations(
             throw InvalidTransactionRequestException("transactionId must be a stable Tandem transaction ID")
         }
         val input = parseCreate(patch)
+        val rulesSetCategory = (patch[RULES_SET_CATEGORY] as? JsonPrimitive)?.booleanOrNull == true
         reader.transaction(transactionId)?.let { existing ->
-            val mismatched = createMismatches(existing, input)
+            val mismatched = createMismatches(existing, input, rulesSetCategory)
             return if (mismatched.isEmpty()) {
                 OperationOutcome(operationId, transactionId, OperationStatus.COMMITTED)
             } else {
@@ -163,7 +164,7 @@ class ActualTransactionOperations(
             input["account"] as String,
             listOf(transaction),
             runTransfers = transfer != null,
-            keepCategory = true,
+            keepCategory = !rulesSetCategory,
         )
         return OperationOutcome(operationId, transactionId, OperationStatus.COMMITTED)
     }
@@ -391,9 +392,11 @@ class ActualTransactionOperations(
     private fun createMismatches(
         existing: JsonObject,
         input: Map<String, Any?>,
+        rulesSetCategory: Boolean,
     ): List<String> =
         listOf("account", "amount", "date", "payee", "category", "notes", "cleared")
             .filter { it != "payee" || input["payee_name"] == null }
+            .filter { it != "category" || !rulesSetCategory }
             .filter { !same(it, existing.value(it), input[it]) }
 
     /**
@@ -494,14 +497,14 @@ class ActualTransactionOperations(
 
     private fun parseCreate(patch: JsonObject): Map<String, Any?> {
         val allowed = listOf("account", "amount", "date", "payee", "category", "notes", "cleared")
-        val unsupported = patch.keys - allowed.toSet() - "subtransactions" - "payee_name" - "imported_payee"
+        val unsupported = patch.keys - allowed.toSet() - "subtransactions" - "payee_name" - "imported_payee" - RULES_SET_CATEGORY
         if (unsupported.isNotEmpty()) {
             throw InvalidTransactionRequestException(
                 "transaction create input contains unsupported fields: ${unsupported.joinToString()}",
             )
         }
         allowed.forEach { if (it !in patch) throw InvalidTransactionRequestException("transaction create input is missing $it") }
-        return parseFields(JsonObject(patch - "subtransactions"))
+        return parseFields(JsonObject(patch - "subtransactions" - RULES_SET_CATEGORY))
     }
 
     private fun parsePatch(patch: JsonObject): Map<String, Any?> {
@@ -608,6 +611,9 @@ class ActualTransactionOperations(
         return normal(left) == normal(right)
     }
 }
+
+/** A create field that lets the budget's rules replace the category the transaction was added with. */
+const val RULES_SET_CATEGORY = "rules_set_category"
 
 private val EDIT_FIELDS = listOf("account", "amount", "date", "payee", "category", "notes", "cleared", "reconciled", "schedule")
 private val SPLIT_EDIT_FIELDS = setOf("amount", "payee", "category", "notes")

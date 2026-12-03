@@ -287,6 +287,14 @@ class AppStateTest {
     }
 
     @Test
+    fun keepingTheChosenCategoryOverRulesIsOnByDefaultAndPersists() {
+        assertEquals(true, AppState().keepCategoryOverRules)
+        val off = AppState().apply { keepCategoryOverRules = false }.persistentSettings()
+        assertEquals(false, AppState().apply { restorePersistentSettings(off) }.keepCategoryOverRules)
+        assertEquals(true, AppState().apply { restorePersistentSettings(emptyMap()) }.keepCategoryOverRules)
+    }
+
+    @Test
     fun theOldWifiOnlySwitchCarriesOverToTheNetworkChoice() {
         assertEquals(SyncNetwork.WIFI, AppState().apply { restorePersistentSettings(mapOf("syncOnWifi" to "true")) }.syncNetwork)
         assertEquals(SyncNetwork.ANY, AppState().apply { restorePersistentSettings(mapOf("syncOnWifi" to "false")) }.syncNetwork)
