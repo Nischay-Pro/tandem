@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderStatus
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
@@ -92,7 +93,7 @@ internal fun LazyListScope.categoryGroupHeaderItems(
     }
     categoryMoveStatus.message?.let { message ->
         item(key = "category-group-reorder-message:${group.id}") {
-            CategoryReorderMessage(state, mobileSession, message, categoryMoveStatus)
+            CategoryReorderMessage(state, mobileSession, message.resolve(), categoryMoveStatus)
         }
     }
     item(key = "category-group-summary:${group.id}") {

@@ -2,9 +2,15 @@ package app.tandemforactual.ui.core.session.budget
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_assigned_negative
+import app.tandemforactual.ui.generated.resources.session_assigned_too_large
+import app.tandemforactual.ui.generated.resources.session_move_money_invalid
+import app.tandemforactual.ui.generated.resources.session_template_invalid
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -17,11 +23,11 @@ internal suspend fun BudgetEdits.setBudgetCategoryAmount(
     encryptionPassword: String?,
 ): Boolean {
     if (amountMinor < 0L) {
-        host.feedback.budgetActionMessage = "Assigned amounts can’t be negative."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_assigned_negative)
         return false
     }
     if (amountMinor > 9_007_199_254_740_991L) {
-        host.feedback.budgetActionMessage = "Enter a smaller assigned amount."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_assigned_too_large)
         return false
     }
     return queue.enqueueOfflineBudgetMutation(
@@ -77,7 +83,7 @@ internal suspend fun BudgetEdits.applyBudgetTemplate(
     encryptionPassword: String?,
 ): Boolean {
     if (assignments.isEmpty() || assignments.size > 500 || assignments.any { it.second < 0L }) {
-        host.feedback.budgetActionMessage = "Choose a valid budget template."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_template_invalid)
         return false
     }
     return queue.enqueueOfflineBudgetMutation(
@@ -144,7 +150,7 @@ internal suspend fun BudgetEdits.moveBudgetMoney(
     encryptionPassword: String?,
 ): Boolean {
     if (fromCategoryId == toCategoryId || amountMinor <= 0L) {
-        host.feedback.budgetActionMessage = "Choose two categories and a positive amount."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_move_money_invalid)
         return false
     }
     return queue.enqueueOfflineBudgetMutation(

@@ -14,6 +14,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -22,11 +23,17 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.currency.ExchangeRatesScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_fx_name_frankfurter
+import app.tandemforactual.ui.generated.resources.session_fx_subject_server
+import app.tandemforactual.ui.generated.resources.session_fx_unknown_currency
+import app.tandemforactual.ui.generated.resources.session_fx_unreachable
 import java.util.concurrent.atomic.AtomicReference
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -223,13 +230,18 @@ class ExchangeRateFetchingTest {
             planning.saveExchangeRate(BUDGET, ExchangeRate("EUR", "USD", "1.08", "2026-11-20"))
 
             val offline = fetch(FakeSource(failure = ExchangeRateException.Unreachable()))
-            assertEquals("Couldn’t reach Frankfurter. Rates stay as they were.", offline.error)
+            assertEquals("unreachable", offline.error)
+            assertEquals(uiText(Res.string.session_fx_unreachable, uiText(Res.string.session_fx_name_frankfurter)), offline.errorMessage())
             assertEquals("", offline.checked)
             assertEquals(listOf(ExchangeRate("EUR", "USD", "1.08", "2026-11-20")), stored())
 
             val custom = ExchangeRateFetching(enabled = true, server = "https://fx.home/v2")
             val unknown = fetch(FakeSource(failure = ExchangeRateException.UnknownCurrency()), custom)
-            assertEquals("Your exchange-rate server has no rates for one of your currencies. Rates stay as they were.", unknown.error)
+            assertEquals(
+                uiText(Res.string.session_fx_unknown_currency, uiText(Res.string.session_fx_subject_server)),
+                unknown.errorMessage(),
+            )
+            assertNull(ExchangeRateFetching().errorMessage())
             assertEquals("$BUDGET 2026-11-25", unknown.checked)
 
             val state =

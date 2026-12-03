@@ -1,5 +1,17 @@
 package app.tandemforactual.ui.core.session.transactions
 
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_dot_pair
+import app.tandemforactual.ui.generated.resources.session_save_across_categories
+import app.tandemforactual.ui.generated.resources.session_save_includes_waiting
+import app.tandemforactual.ui.generated.resources.session_save_left
+import app.tandemforactual.ui.generated.resources.session_save_over_budget
+import app.tandemforactual.ui.generated.resources.session_save_over_by
+import app.tandemforactual.ui.generated.resources.session_save_saved
+import app.tandemforactual.ui.generated.resources.session_save_within_budget
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -15,10 +27,10 @@ internal data class CategoryEntry(
 )
 
 internal data class CategorySaveFeedback(
-    val title: String,
-    val text: String,
+    val title: UiText,
+    val text: UiText,
     val over: Boolean,
-    val detail: String?,
+    val detail: UiText?,
 )
 
 /** The category a save is reported against, the one holding the most money, and how many other categories it touched. */
@@ -78,26 +90,32 @@ internal fun categorySaveFeedback(
     balanceMinor: Long,
     estimated: Boolean,
     hideAmounts: Boolean,
-    monthPhrase: String,
+    monthPhrase: UiText,
     format: (Long) -> String,
     account: Pair<String, Long>? = null,
 ): CategorySaveFeedback {
     val over = balanceMinor < 0
     val text =
         when {
-            hideAmounts && over -> "$categoryName is over budget $monthPhrase"
-            hideAmounts -> "$categoryName is within budget $monthPhrase"
-            over -> "$categoryName · over by ${format(-balanceMinor)} $monthPhrase"
-            else -> "$categoryName · ${format(balanceMinor)} left $monthPhrase"
+            hideAmounts && over -> uiText(Res.string.session_save_over_budget, categoryName, monthPhrase)
+            hideAmounts -> uiText(Res.string.session_save_within_budget, categoryName, monthPhrase)
+            over -> uiText(Res.string.session_save_over_by, categoryName, format(-balanceMinor), monthPhrase)
+            else -> uiText(Res.string.session_save_left, categoryName, format(balanceMinor), monthPhrase)
         }
+    val parts =
+        listOfNotNull(
+            account?.takeUnless { hideAmounts }?.let { (name, balance) -> uiText(Res.string.session_dot_pair, name, format(balance)) },
+            uiText(Res.string.session_save_includes_waiting).takeIf { estimated },
+        )
     return CategorySaveFeedback(
-        title = if (otherCategories > 0) "Saved across ${otherCategories + 1} categories" else "Saved",
+        title =
+            if (otherCategories > 0) {
+                pluralUiText(Res.plurals.session_save_across_categories, otherCategories + 1, otherCategories + 1)
+            } else {
+                uiText(Res.string.session_save_saved)
+            },
         text = text,
         over = over,
-        detail =
-            listOfNotNull(
-                account?.takeUnless { hideAmounts }?.let { (name, balance) -> "$name · ${format(balance)}" },
-                "Includes changes waiting to sync".takeIf { estimated },
-            ).joinToString(" · ").ifEmpty { null },
+        detail = parts.reduceOrNull { first, second -> uiText(Res.string.session_dot_pair, first, second) },
     )
 }

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupCreate
 import app.tandemforactual.ui.core.state.AppState
@@ -37,9 +38,9 @@ internal fun CreateCategoryGroupDialog(
         name = name,
         onNameChange = onNameChange,
         busy = isCreatingCategoryGroup || mobileSession.budgetQueue.isPersistingBudgetMutation,
-        message = mobileSession.budgetActionMessage,
+        message = mobileSession.budgetActionMessage?.resolve(),
         messageKind = mobileSession.feedback.budgetActionMessageKind,
-        messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel,
+        messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel?.resolve(),
         onMessageAction =
             if (mobileSession.feedback.budgetActionMessageActionLabel ==
                 null

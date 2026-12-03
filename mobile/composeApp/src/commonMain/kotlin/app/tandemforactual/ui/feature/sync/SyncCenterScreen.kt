@@ -17,7 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.LinkedAccount
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.platformBuildVersionName
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.BudgetSyncOverview
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -261,7 +263,7 @@ private fun DownloadAgainDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    val check by produceState<Pair<Int, String?>?>(null, budgetId, password) {
+    val check by produceState<Pair<Int, UiText?>?>(null, budgetId, password) {
         value = mobileSession.unsentChangeCount(budgetId) to mobileSession.downloadAgainBlocker(budgetId, password)
     }
     val (count, blocker) = check ?: return
@@ -271,7 +273,7 @@ private fun DownloadAgainDialog(
         confirmLabel = stringResource(Res.string.sync_download_again_confirm),
         dismissLabel = stringResource(Res.string.sync_download_again_dismiss),
         enabled = blocker == null,
-        content = blocker?.let { message -> { InlineMessage(message, InlineMessageKind.WARNING) } },
+        content = blocker?.let { message -> { InlineMessage(message.resolve(), InlineMessageKind.WARNING) } },
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
     )

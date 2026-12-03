@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.amountLabel
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -349,9 +350,9 @@ private fun SchedulePendingNotices(
     schedule: LiveScheduleSummary,
 ) {
     mobileSession.schedules.pendingScheduleActionsFor(state.selectedBudgetId, schedule.id).forEach { pendingAction ->
-        val actionLabel = mobileSession.schedules.scheduleActionStatusActionLabel(pendingAction)
+        val actionLabel = mobileSession.schedules.scheduleActionStatusActionLabel(pendingAction)?.resolve()
         InlineMessage(
-            text = mobileSession.schedules.scheduleActionStatusMessage(pendingAction),
+            text = mobileSession.schedules.scheduleActionStatusMessage(pendingAction).resolve(),
             kind =
                 if (pendingAction.status in setOf("uncertain", "conflict", "rejected")) {
                     InlineMessageKind.WARNING

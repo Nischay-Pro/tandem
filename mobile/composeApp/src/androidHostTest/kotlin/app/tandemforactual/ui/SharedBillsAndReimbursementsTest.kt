@@ -4,6 +4,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.planning.Reimbursement
 import app.tandemforactual.data.planning.TaggedPayment
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.PendingBillTags
@@ -83,7 +84,7 @@ class SharedBillsAndReimbursementsTest {
                 assertTrue(session.markReimbursementReceived(state, pending, "2026-11-20", "Dinner marked as paid back"))
                 assertEquals(listOf("2026-11-20"), store.reimbursements().first().map { it.receivedOn })
                 val notice = session.transactions.undoNotice!!
-                assertEquals("Dinner marked as paid back", notice.message)
+                assertEquals("Dinner marked as paid back".asUiText(), notice.message)
                 notice.undo!!.invoke()
                 assertEquals(listOf(pending), store.reimbursements().first())
             } finally {

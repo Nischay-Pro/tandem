@@ -12,12 +12,23 @@ import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.NotificationPolicy
 import app.tandemforactual.data.store.findRecords
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.displayTransactionDate
+import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_card_due_many
+import app.tandemforactual.ui.generated.resources.session_card_due_one
+import app.tandemforactual.ui.generated.resources.session_card_due_one_owed
+import app.tandemforactual.ui.generated.resources.session_card_due_title
+import app.tandemforactual.ui.generated.resources.session_card_due_unnamed
 import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.getString
 
 /** A credit card's next payment: [owedMinor] is what the card owes now. */
 internal data class CardDue(
@@ -72,10 +83,11 @@ object CardDueReminders {
     ): LocalAlert? {
         val key = PlanningKeyring(planningKeys).existingKey(budgetId) ?: return null
         val terms = PlanningStore(database.planningRecordDao(), budgetId, PlanningCipher(key)) { 0L }.debtTerms().first()
+        val unnamed = getString(Res.string.session_card_due_unnamed)
         val accounts =
             repository
                 .findRecords(budgetId, "account")
-                .associate { it.recordId to ((it.recordName() ?: "A card") to it.recordBody()?.longValue("balance_current")) }
+                .associate { it.recordId to ((it.recordName() ?: unnamed) to it.recordBody()?.longValue("balance_current")) }
         val due = cardsDue(terms, accounts, today, policy.billLeadDays)
         val store = AppPreferencesStore(database)
         val announcedKey = "internal:announced-card-due:$budgetId"
@@ -87,7 +99,8 @@ object CardDueReminders {
                 .toSet()
         store.putValue(announcedKey, due.joinToString(",") { it.key })
         val fresh = due.filterNot { it.key in announced }
-        return cardDueMessage(fresh, policy.hideAmounts, formatAmount)?.let { LocalAlert(AlertKind.CARD_DUE, "Card payment due", it) }
+        val message = cardDueMessage(fresh, policy.hideAmounts, formatAmount)?.load() ?: return null
+        return LocalAlert(AlertKind.CARD_DUE, getString(Res.string.session_card_due_title), message)
     }
 }
 
@@ -95,9 +108,13 @@ internal fun cardDueMessage(
     fresh: List<CardDue>,
     hideAmounts: Boolean,
     formatAmount: (Long) -> String,
-): String? {
+): UiText? {
     val first = fresh.firstOrNull() ?: return null
-    if (fresh.size > 1) return "${first.name} and ${fresh.size - 1} more cards are due soon."
-    val owed = if (hideAmounts) "" else " ${formatAmount(first.owedMinor)} owed,"
-    return "${first.name}:$owed due ${displayTransactionDate(first.date)}."
+    if (fresh.size > 1) return pluralUiText(Res.plurals.session_card_due_many, fresh.size - 1, first.name, fresh.size - 1)
+    val date = displayTransactionDate(first.date)
+    return if (hideAmounts) {
+        uiText(Res.string.session_card_due_one, first.name, date)
+    } else {
+        uiText(Res.string.session_card_due_one_owed, first.name, formatAmount(first.owedMinor), date)
+    }
 }

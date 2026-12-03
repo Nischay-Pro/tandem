@@ -1,8 +1,10 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.format.UiText
+
 internal fun BudgetReorderQueueState.waitForConnection(
     move: QueuedBudgetReorder,
-    message: String,
+    message: UiText,
 ): BudgetReorderQueueState {
     if (moves.firstOrNull() != move) return this
     return copy(
@@ -17,7 +19,7 @@ internal fun BudgetReorderQueueState.waitForConnection(
 
 internal fun BudgetReorderQueueState.holdForReview(
     move: QueuedBudgetReorder,
-    message: String,
+    message: UiText,
 ): BudgetReorderQueueState {
     if (moves.firstOrNull() != move) return this
     return copy(
@@ -32,11 +34,11 @@ internal fun BudgetReorderQueueState.holdForReview(
 
 internal fun BudgetReorderQueueState.discardOperation(operationId: String): BudgetReorderQueueState {
     val move = moves.firstOrNull { it.operationId == operationId } ?: return this
-    val discarded = failHead(move, "").copy(waitingForConnection = false)
+    val discarded = failHead(move, null).copy(waitingForConnection = false)
     return discarded.copy(
         statuses =
             discarded.statuses.mapValues { (_, status) ->
-                if (status.message.isNullOrEmpty()) status.copy(message = null, warning = false) else status
+                if (status.message == null) status.copy(message = null, warning = false) else status
             },
     )
 }
@@ -76,7 +78,7 @@ internal fun BudgetReorderQueueState.clearCompletedVisibilityOverrides(budgetId:
     )
 }
 
-internal fun BudgetReorderQueueState.failAll(message: String): BudgetReorderQueueState {
+internal fun BudgetReorderQueueState.failAll(message: UiText): BudgetReorderQueueState {
     val failedKeys = moves.map { budgetReorderStatusKey(it.budgetId, it.scopeId) }.distinct()
     val failedVisibilityKeys =
         moves
@@ -106,14 +108,14 @@ internal fun BudgetReorderQueueState.failAll(message: String): BudgetReorderQueu
 
 internal fun BudgetReorderQueueState.failHead(
     move: QueuedBudgetReorder,
-    message: String,
+    message: UiText?,
 ): BudgetReorderQueueState {
     if (moves.firstOrNull() != move) return this
     if (move.kind == BudgetReorderKind.SET_ORDER) {
         val remainingMoves = moves.drop(1)
         return copy(
             moves = remainingMoves,
-            statuses = statuses + settleOrderBatch(move, remainingMoves, message.ifEmpty { null }, keepOptimisticOrder = false),
+            statuses = statuses + settleOrderBatch(move, remainingMoves, message, keepOptimisticOrder = false),
             waitingForConnection = false,
         )
     }
@@ -146,7 +148,7 @@ private fun BudgetReorderQueueState.failedMovesFor(move: QueuedBudgetReorder): L
 private fun BudgetReorderQueueState.failedStatuses(
     failedMoves: List<QueuedBudgetReorder>,
     remainingMoves: List<QueuedBudgetReorder>,
-    message: String,
+    message: UiText?,
 ): Map<String, BudgetReorderStatus> {
     val affectedKeys = failedMoves.map { budgetReorderStatusKey(it.budgetId, it.scopeId) }.distinct()
     return affectedKeys.associateWith { key ->

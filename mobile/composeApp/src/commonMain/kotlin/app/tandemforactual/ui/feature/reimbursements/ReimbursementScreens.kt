@@ -11,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.planning.Reimbursement
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -120,7 +121,7 @@ internal suspend fun TandemMobileSession.markReimbursementReceived(
 ): Boolean {
     if (state.readOnlyMode) return false
     planning.saveReimbursement(state.selectedBudgetId, item.copy(receivedOn = today))
-    transactions.showUndoNotice(message, state.selectedBudgetId) { planning.saveReimbursement(state.selectedBudgetId, item) }
+    transactions.showUndoNotice(message.asUiText(), state.selectedBudgetId) { planning.saveReimbursement(state.selectedBudgetId, item) }
     return true
 }
 

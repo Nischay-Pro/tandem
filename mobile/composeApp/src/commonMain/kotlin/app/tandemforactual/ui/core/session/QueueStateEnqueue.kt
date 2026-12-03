@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.format.UiText
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonArray
@@ -249,7 +250,7 @@ internal fun BudgetReorderQueueState.statusKeysFor(move: QueuedBudgetReorder): L
 internal fun BudgetReorderQueueState.settleOrderBatch(
     move: QueuedBudgetReorder,
     remainingMoves: List<QueuedBudgetReorder>,
-    message: String?,
+    message: UiText?,
     keepOptimisticOrder: Boolean,
 ): Map<String, BudgetReorderStatus> =
     statusKeysFor(move).associateWith { key ->

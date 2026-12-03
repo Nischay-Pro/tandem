@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BUDGET_ORDER_FLUSH_INTERVAL_MS
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -13,6 +14,10 @@ import app.tandemforactual.ui.core.session.hasOrderDraftsAtHead
 import app.tandemforactual.ui.core.session.hasWorkBehindOrderDrafts
 import app.tandemforactual.ui.core.session.isOrderDraft
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_budget_action_wrong_account
+import app.tandemforactual.ui.generated.resources.session_open_budget_before_change
+import app.tandemforactual.ui.generated.resources.session_saved_will_sync
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
@@ -77,7 +82,7 @@ internal suspend fun BudgetEditQueue.enqueueOfflineBudgetMutation(
     name: String? = null,
 ): Boolean {
     if (budgetId.isBlank() || itemId.isBlank()) {
-        host.feedback.budgetActionMessage = "Open a budget before making this change."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_before_change)
         return false
     }
     if (host.refuseWriteInReadOnlyMode()) {
@@ -85,7 +90,7 @@ internal suspend fun BudgetEditQueue.enqueueOfflineBudgetMutation(
         return false
     }
     if (!host.isCurrentIdentityCacheOwner()) {
-        host.feedback.budgetActionMessage = "Sign in to the server and account that own this budget before changing it."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_budget_action_wrong_account)
         return false
     }
     val queued =
@@ -107,7 +112,7 @@ internal suspend fun BudgetEditQueue.enqueueOfflineBudgetMutation(
     if (queued) {
         if (!host.isServerReachable) {
             host.feedback.setBudgetActionMessage(
-                "Saved on this device. It will sync when Actual is reachable.",
+                uiText(Res.string.session_saved_will_sync),
                 InlineMessageKind.INFO,
             )
         }

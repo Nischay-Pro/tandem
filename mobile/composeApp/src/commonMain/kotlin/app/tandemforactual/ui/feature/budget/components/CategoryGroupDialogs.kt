@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.budget.components
 
 import androidx.compose.runtime.Composable
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryCreate
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupRename
@@ -28,9 +29,9 @@ internal fun EditCategoryGroupDialog(
         name = screen.groupNameDraft,
         onNameChange = { screen.groupNameDraft = it },
         busy = mobileSession.isPerformingBudgetAction || state.readOnlyMode,
-        message = mobileSession.budgetActionMessage,
+        message = mobileSession.budgetActionMessage?.resolve(),
         messageKind = mobileSession.feedback.budgetActionMessageKind,
-        messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel,
+        messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel?.resolve(),
         onMessageAction =
             if (mobileSession.feedback.budgetActionMessageActionLabel ==
                 null
@@ -78,9 +79,9 @@ internal fun AddCategoryDialog(
         name = screen.newCategoryName,
         onNameChange = { screen.newCategoryName = it },
         busy = mobileSession.isPerformingBudgetAction || state.readOnlyMode,
-        message = mobileSession.budgetActionMessage,
+        message = mobileSession.budgetActionMessage?.resolve(),
         messageKind = mobileSession.feedback.budgetActionMessageKind,
-        messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel,
+        messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel?.resolve(),
         onMessageAction =
             if (mobileSession.feedback.budgetActionMessageActionLabel ==
                 null

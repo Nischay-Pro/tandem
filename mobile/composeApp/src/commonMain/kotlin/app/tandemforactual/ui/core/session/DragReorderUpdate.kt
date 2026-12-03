@@ -29,6 +29,9 @@ import app.tandemforactual.ui.core.state.reorderItemToIndex
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_reorder_show_controls
+import org.jetbrains.compose.resources.stringResource
 
 internal data class DragReorderUpdate(
     val itemOrder: List<String>,
@@ -45,19 +48,22 @@ internal data class DragReorderResult(
 
 internal fun reorderModeConsumesItemTap(selectedItemId: String?): Boolean = selectedItemId != null
 
+@Composable
 internal fun Modifier.reorderAccessibilityAction(
     itemName: String,
     onEnableReorder: () -> Unit,
-): Modifier =
-    semantics {
+): Modifier {
+    val label = stringResource(Res.string.session_reorder_show_controls, itemName)
+    return semantics {
         customActions =
             listOf(
-                CustomAccessibilityAction("Show reorder controls for $itemName") {
+                CustomAccessibilityAction(label) {
                     onEnableReorder()
                     true
                 },
             )
     }
+}
 
 internal fun toggleReorderSelection(
     selectedItemId: String?,

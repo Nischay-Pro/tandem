@@ -4,7 +4,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.LocalWriteAction
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.signedAmount
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_edit_discarded
+import app.tandemforactual.ui.generated.resources.session_pending_change_removed_uncertain
+import app.tandemforactual.ui.generated.resources.session_transaction_needs_review
+import app.tandemforactual.ui.generated.resources.session_transaction_status_unknown
+import app.tandemforactual.ui.generated.resources.session_transaction_syncing
+import app.tandemforactual.ui.generated.resources.session_transaction_waiting_to_sync
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -12,13 +21,13 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 
-internal fun pendingTransactionEditMessage(): String = "This transaction is waiting to sync. Try again after it syncs."
+internal fun pendingTransactionEditMessage(): UiText = uiText(Res.string.session_transaction_waiting_to_sync)
 
-internal fun blockedTransactionEditMessage(status: String): String =
+internal fun blockedTransactionEditMessage(status: String): UiText =
     when (status) {
-        "conflict" -> "Review this transaction in Pending Changes before editing it."
-        "uncertain" -> "This transaction’s status is unknown. Check Pending Changes before editing it again."
-        else -> "This transaction is syncing. Wait for it to finish before editing."
+        "conflict" -> uiText(Res.string.session_transaction_needs_review)
+        "uncertain" -> uiText(Res.string.session_transaction_status_unknown)
+        else -> uiText(Res.string.session_transaction_syncing)
     }
 
 internal fun queuedTransactionEditToDiscardForNoOp(
@@ -69,9 +78,9 @@ internal fun buildTransactionEditPatch(
         }
     }
 
-internal fun discardedPendingWriteMessage(operationStatus: String?): String =
+internal fun discardedPendingWriteMessage(operationStatus: String?): UiText =
     if (operationStatus == "uncertain") {
-        "This pending change was removed from this device. Actual may already have saved it; removing it here doesn’t undo it."
+        uiText(Res.string.session_pending_change_removed_uncertain)
     } else {
-        "Your edit was discarded. Actual wasn’t changed."
+        uiText(Res.string.session_edit_discarded)
     }

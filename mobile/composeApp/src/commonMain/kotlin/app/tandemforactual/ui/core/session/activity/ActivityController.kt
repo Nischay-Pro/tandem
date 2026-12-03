@@ -6,12 +6,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshots.Snapshot
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.findTransactionPage
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.ACTIVITY_TRANSACTION_PAGE_SIZE
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.activity.ActivityController
 import app.tandemforactual.ui.core.session.activityTransactionRefreshLimit
 import app.tandemforactual.ui.core.session.mergeRefreshedActivityTransactions
 import app.tandemforactual.ui.core.state.AccountActivitySnapshot
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_activity_older_failed
+import app.tandemforactual.ui.generated.resources.session_activity_refresh_failed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.sync.Mutex
@@ -34,7 +39,7 @@ internal class ActivityController(
     var hasMoreActivityTransactions by mutableStateOf(true)
         private set
 
-    var activityTransactionPageError by mutableStateOf<String?>(null)
+    var activityTransactionPageError by mutableStateOf<UiText?>(null)
         private set
 
     var activityTransactionPageGeneration by mutableStateOf(0)
@@ -98,7 +103,7 @@ internal class ActivityController(
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                activityTransactionPageError = "Couldn’t load older transactions. Try again."
+                activityTransactionPageError = uiText(Res.string.session_activity_older_failed)
             } finally {
                 isLoadingActivityTransactions = false
             }
@@ -138,7 +143,7 @@ internal class ActivityController(
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                activityTransactionPageError = "Couldn’t refresh transactions. Try again."
+                activityTransactionPageError = uiText(Res.string.session_activity_refresh_failed)
             } finally {
                 isLoadingActivityTransactions = false
             }

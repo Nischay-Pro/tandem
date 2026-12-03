@@ -19,6 +19,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.BudgetSwitchSplash
 import app.tandemforactual.ui.app.UNDO_NOTICE_MILLIS
 import app.tandemforactual.ui.app.navigationTabs
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.keyboard.shortcutTable
 import app.tandemforactual.ui.core.session.ForgetBankIconsWhenOff
 import app.tandemforactual.ui.core.session.planning.FetchExchangeRatesWhenOn
@@ -105,7 +106,7 @@ private fun UndoNotice(ctx: ShellContext) {
     val interactions = remember { MutableInteractionSource() }
     val hovered by interactions.collectIsHoveredAsState()
     var focused by remember { mutableStateOf(false) }
-    val actionLabel = undoNotice?.let(::undoNoticeActionLabel)
+    val actionLabel = undoNotice?.let(::undoNoticeActionLabel)?.resolve()
     LaunchedEffect(undoNotice?.id, hovered || focused) {
         val shown = undoNotice ?: return@LaunchedEffect
         if (hovered || focused) return@LaunchedEffect
@@ -128,10 +129,10 @@ private fun UndoNotice(ctx: ShellContext) {
         ) {
             FeedbackMessageView(
                 FeedbackMessage(
-                    text = notice.message,
+                    text = notice.message.resolve(),
                     kind = notice.kind,
-                    title = notice.title,
-                    detail = notice.detail,
+                    title = notice.title?.resolve(),
+                    detail = notice.detail?.resolve(),
                     actionLabel = actionLabel,
                     onAction = {
                         val route = notice.openRoute

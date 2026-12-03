@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.rules
 import androidx.compose.runtime.Composable
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.manageBudgetPayee
 import app.tandemforactual.ui.core.state.AppState
@@ -27,10 +28,10 @@ internal fun DeletePayeeDialog(
     DestructiveConfirmationDialog(
         title = "Delete ${selectedPayee.second}?",
         message =
-            mobileSession.budgetActionMessage
+            mobileSession.budgetActionMessage?.resolve()
                 ?: "Its transactions lose this payee, and rules that name it may stop working.",
         messageKind = mobileSession.feedback.budgetActionMessageKind.takeIf { mobileSession.budgetActionMessage != null },
-        messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel,
+        messageActionLabel = mobileSession.feedback.budgetActionMessageActionLabel?.resolve(),
         onMessageAction =
             if (mobileSession.feedback.budgetActionMessageActionLabel ==
                 null

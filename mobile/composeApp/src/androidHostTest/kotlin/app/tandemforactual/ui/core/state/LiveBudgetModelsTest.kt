@@ -4,6 +4,7 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.CardNetwork
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.BudgetReorderQueueState
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -369,7 +370,7 @@ class LiveBudgetModelsTest {
             queuedMoves.fold(BudgetReorderQueueState()) { queue, move ->
                 queue.enqueue(move)
             }
-        val waitingQueue = offlineQueue.waitForConnection(queuedMoves.first(), "Tandem is unavailable")
+        val waitingQueue = offlineQueue.waitForConnection(queuedMoves.first(), "Tandem is unavailable".asUiText())
 
         val optimistic =
             liveBudgetMonthSummary(

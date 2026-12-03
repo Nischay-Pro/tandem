@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.format.convertedBalance
 import app.tandemforactual.ui.core.format.formatAccountMoney
 import app.tandemforactual.ui.core.format.formatConverted
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.ExchangeRateFetching
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -211,8 +212,9 @@ private fun ForeignCurrencySections(
 /** How the last fetch went: when it worked, or what went wrong in plain words. */
 @Composable
 private fun ExchangeRateFetchStatus(fetching: ExchangeRateFetching) {
+    val error = fetching.errorMessage()
     when {
-        fetching.error.isNotEmpty() -> InlineMessage(fetching.error, InlineMessageKind.WARNING)
+        error != null -> InlineMessage(error.resolve(), InlineMessageKind.WARNING)
         fetching.fetchedOn.isNotEmpty() -> InlineMessage("Last fetched ${formatLiveDate(fetching.fetchedOn)}.", InlineMessageKind.INFO)
         else -> InlineMessage("Tandem fetches rates the next time this budget opens or syncs.", InlineMessageKind.INFO)
     }

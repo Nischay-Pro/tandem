@@ -22,6 +22,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -167,7 +168,7 @@ private fun FirstSyncStatusText(
         )
     }
     if (mobileSession.syncError != null && !mobileSession.isSyncing) {
-        InlineMessage(mobileSession.syncError.orEmpty(), InlineMessageKind.ERROR)
+        InlineMessage(mobileSession.syncError?.resolve().orEmpty(), InlineMessageKind.ERROR)
         if (mobileSession.cachedSnapshotBudgetId == state.selectedBudgetId &&
             mobileSession.hasCachedSnapshot &&
             !state.selectedBudgetEncrypted

@@ -19,6 +19,8 @@ import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.data.store.recoverInterruptedScheduleActions
 import app.tandemforactual.data.store.retryScheduleActionCheck
 import app.tandemforactual.data.store.returnScheduleActionToQueue
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.indicatesTandemReachable
 import app.tandemforactual.ui.core.session.schedules.ScheduleActionController
@@ -83,17 +85,18 @@ internal class ScheduleActionController(
         scheduleId: String,
     ): List<OutboxOperationEntity> = pendingScheduleActions.filter { it.budgetId == budgetId && it.recordId == scheduleId }
 
-    fun scheduleActionStatusMessage(operation: OutboxOperationEntity): String = scheduleActionStatusText(operation)
+    fun scheduleActionStatusMessage(operation: OutboxOperationEntity): UiText = scheduleActionStatusText(operation)
 
-    fun scheduleActionStatusActionLabel(operation: OutboxOperationEntity): String? = scheduleActionStatusAction(operation)
+    fun scheduleActionStatusActionLabel(operation: OutboxOperationEntity): UiText? =
+        scheduleActionStatusAction(operation)?.label?.let(::uiText)
 
     fun performScheduleActionStatusAction(operation: OutboxOperationEntity) {
-        when (scheduleActionStatusActionLabel(operation)) {
-            "Check status" -> {
+        when (scheduleActionStatusAction(operation)) {
+            ScheduleStatusAction.CHECK_STATUS -> {
                 retryScheduleActionStatus(operation.operationId)
             }
 
-            "Undo" -> {
+            ScheduleStatusAction.UNDO -> {
                 host.sessionScope.launch {
                     val localRepository = host.repository ?: return@launch
                     if (localRepository.cancelQueuedScheduleAction(operation.operationId)) {
@@ -103,9 +106,11 @@ internal class ScheduleActionController(
                 }
             }
 
-            "Try again" -> {
+            ScheduleStatusAction.RETRY -> {
                 retryQueuedScheduleActions()
             }
+
+            null -> {}
         }
     }
 

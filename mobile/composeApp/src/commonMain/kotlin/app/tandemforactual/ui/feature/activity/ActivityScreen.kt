@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.navigation.openGeneralActivitySearch
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -150,7 +151,7 @@ internal fun ActivityScreen(
         }
         ActivitySelectionBar(state, mobileSession, scope, isLiveBudget, selection, sortedTransactions)
     }
-    mobileSession.transactionWriteMessage?.takeIf { selection.selectionMode }?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+    mobileSession.transactionWriteMessage?.takeIf { selection.selectionMode }?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
     val selectedIds = selection.selectedTransactionIds
     val bulkItems = remember(selectedIds, sortedTransactions) { activityBulkItems(selectedIds, sortedTransactions) }
     ActivityBulkDeleteEffect(mobileSession, state.selectedBudgetId, selection, bulkItems.count(ActivityBulkItem::reconciled))

@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.feedback.BodyText
@@ -40,7 +41,7 @@ internal fun ConflictResolveActions(
 ) {
     mobileSession.conflicts.conflictResolutionFeedback
         ?.takeIf { it.operationId == operation.operationId }
-        ?.let { feedback -> BodyText(feedback.message) }
+        ?.let { feedback -> BodyText(feedback.message.resolve()) }
     ConflictKeepButton(
         operationId = operation.operationId,
         deleting = operation.action == "DELETE",

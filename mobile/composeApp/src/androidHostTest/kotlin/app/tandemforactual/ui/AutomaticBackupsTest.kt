@@ -1,5 +1,6 @@
 package app.tandemforactual.ui
 
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.AutomaticBackupResult
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.AutomaticBackups
@@ -11,6 +12,21 @@ import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.automaticBackupSummary
 import app.tandemforactual.ui.core.session.staleBackupNote
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_backup_problem_folder
+import app.tandemforactual.ui.generated.resources.session_backup_problem_needs_passphrase
+import app.tandemforactual.ui.generated.resources.session_backup_problem_signed_out
+import app.tandemforactual.ui.generated.resources.session_backup_problem_webdav_password
+import app.tandemforactual.ui.generated.resources.session_backup_stale_note
+import app.tandemforactual.ui.generated.resources.session_backup_summary_failed
+import app.tandemforactual.ui.generated.resources.session_backup_summary_folder_saved_webdav_failed
+import app.tandemforactual.ui.generated.resources.session_backup_summary_folder_saved_webdav_waiting
+import app.tandemforactual.ui.generated.resources.session_backup_summary_last_run
+import app.tandemforactual.ui.generated.resources.session_backup_summary_skipped
+import app.tandemforactual.ui.generated.resources.session_backup_summary_webdav_waiting
+import app.tandemforactual.ui.generated.resources.session_backup_summary_webdav_waiting_folder_failed
+import app.tandemforactual.ui.generated.resources.session_backup_waiting_for_connection
+import app.tandemforactual.ui.generated.resources.session_backup_waiting_for_wifi
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -239,7 +255,7 @@ class AutomaticBackupsTest {
             state.restoreAutomaticBackupStatus(saved)
             assertNull(state.automaticBackupLastRun)
             assertEquals(
-                "Last backup failed: Tandem can’t read the WebDAV password. Set up WebDAV again.",
+                uiText(Res.string.session_backup_summary_failed, uiText(Res.string.session_backup_problem_webdav_password)),
                 automaticBackupSummary(state.automaticBackup, null, state.automaticBackupResult),
             )
         }
@@ -254,26 +270,41 @@ class AutomaticBackupsTest {
             val saved = result.preferences(now = 42)
             assertEquals("42", saved[AutomaticBackupSettings.LAST_RUN])
             assertEquals(result, AutomaticBackupResult.decode(saved[AutomaticBackupResult.KEY]))
-            assertEquals("Saved to the folder; WebDAV upload waiting for Wi-Fi", automaticBackupSummary(settings, "today", result))
             assertEquals(
-                "Saved to the folder; WebDAV upload waiting for a connection",
+                uiText(Res.string.session_backup_summary_folder_saved_webdav_waiting, uiText(Res.string.session_backup_waiting_for_wifi)),
+                automaticBackupSummary(settings, "today", result),
+            )
+            assertEquals(
+                uiText(
+                    Res.string.session_backup_summary_folder_saved_webdav_waiting,
+                    uiText(Res.string.session_backup_waiting_for_connection),
+                ),
                 automaticBackupSummary(settings.copy(network = SyncNetwork.ANY), "today", result),
             )
             val webDavOnly = AutomaticBackupResult.deliver(toFolder = null, queueWebDav = {})
-            assertEquals("WebDAV upload waiting for Wi-Fi", automaticBackupSummary(settings.copy(folder = null), null, webDavOnly))
+            assertEquals(
+                uiText(Res.string.session_backup_summary_webdav_waiting, uiText(Res.string.session_backup_waiting_for_wifi)),
+                automaticBackupSummary(settings.copy(folder = null), null, webDavOnly),
+            )
 
             val failed = result.uploadFailed(BackupProblem.WEBDAV)
-            assertEquals("Saved to the folder; WebDAV upload failed", automaticBackupSummary(settings, "today", failed))
+            assertEquals(
+                uiText(Res.string.session_backup_summary_folder_saved_webdav_failed),
+                automaticBackupSummary(settings, "today", failed),
+            )
             val uploaded = failed.uploaded()
             assertEquals(setOf(BackupDestination.FOLDER, BackupDestination.WEBDAV), uploaded.savedTo)
-            assertEquals("Last backup today", automaticBackupSummary(settings, "today", uploaded))
+            assertEquals(uiText(Res.string.session_backup_summary_last_run, "today"), automaticBackupSummary(settings, "today", uploaded))
             assertEquals("43", uploaded.preferences(now = 43)[AutomaticBackupSettings.LAST_RUN])
 
             val lost = AutomaticBackupResult.deliver(toFolder = { error("permission revoked") }, queueWebDav = null)
-            assertEquals("Last backup failed: Tandem can’t reach the backup folder", automaticBackupSummary(on, "today", lost))
+            assertEquals(
+                uiText(Res.string.session_backup_summary_failed, uiText(Res.string.session_backup_problem_folder)),
+                automaticBackupSummary(on, "today", lost),
+            )
             val lostFolder = AutomaticBackupResult.deliver(toFolder = { error("permission revoked") }, queueWebDav = {})
             assertEquals(
-                "WebDAV upload waiting for Wi-Fi; saving to the folder failed",
+                uiText(Res.string.session_backup_summary_webdav_waiting_folder_failed, uiText(Res.string.session_backup_waiting_for_wifi)),
                 automaticBackupSummary(settings, "today", lostFolder),
             )
         }
@@ -286,7 +317,7 @@ class AutomaticBackupsTest {
             assertEquals(70 * hour, AutomaticBackups.staleSince(70 * hour, 100 * hour))
             val result = AutomaticBackupResult.deliver(toFolder = {}, queueWebDav = null, budgetSyncedAt = 70 * hour)
             assertEquals(result, AutomaticBackupResult.decode(result.encode()))
-            assertEquals("Backed up the budget as last synced Nov 20", staleBackupNote(result) { "Nov 20" })
+            assertEquals(uiText(Res.string.session_backup_stale_note, "Nov 20"), staleBackupNote(result) { "Nov 20" })
             assertNull(staleBackupNote(result.copy(budgetSyncedAt = null)) { "Nov 20" })
             assertNull(staleBackupNote(AutomaticBackupResult.failed(BackupProblem.FOLDER).copy(budgetSyncedAt = 1)) { "Nov 20" })
             assertEquals(
@@ -304,7 +335,10 @@ class AutomaticBackupsTest {
         restored.restorePersistentSettings(on.toPreferences() + saved + (AutomaticBackupSettings.LAST_RUN to "7"))
         assertEquals(skipped, restored.automaticBackupResult)
         assertEquals(7L, restored.automaticBackupLastRun)
-        assertEquals("Skipped: sign in to back up", automaticBackupSummary(on, "today", restored.automaticBackupResult))
+        assertEquals(
+            uiText(Res.string.session_backup_summary_skipped, uiText(Res.string.session_backup_problem_signed_out)),
+            automaticBackupSummary(on, "today", restored.automaticBackupResult),
+        )
         assertNull(AutomaticBackupResult.decode("nonsense"))
     }
 
@@ -320,7 +354,7 @@ class AutomaticBackupsTest {
         assertEquals(skipped, AutomaticBackupResult.decode(skipped.encode()))
         assertNull(skipped.preferences(now = 42)[AutomaticBackupSettings.LAST_RUN])
         assertEquals(
-            "Skipped: set a backup passphrase for this encrypted budget",
+            uiText(Res.string.session_backup_summary_skipped, uiText(Res.string.session_backup_problem_needs_passphrase)),
             automaticBackupSummary(on, "today", skipped),
         )
     }

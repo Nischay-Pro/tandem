@@ -22,14 +22,18 @@ import app.tandemforactual.data.actual.RuleFinding
 import app.tandemforactual.data.actual.UndoResult
 import app.tandemforactual.data.planning.AccountMovement
 import app.tandemforactual.data.planning.TaggedPayment
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.insights.InsightsController
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_undo_change_failed
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
 
 /** Read-only views of the budget: checkup, change history with undo, rule preview, CSV export and account inflows. */
 internal class InsightsController(
     private val apiClient: TandemApiClient,
-    private val performBudgetAction: suspend (String, String?, String, suspend () -> Unit) -> Boolean,
+    private val performBudgetAction: suspend (String, String?, UiText, suspend () -> Unit) -> Boolean,
 ) {
     /** The last budget checkup, kept so returning to the screen shows it at once while it checks again. */
     var dataHealthCache by mutableStateOf<Pair<String, List<HealthIssue>>?>(null)
@@ -165,7 +169,7 @@ internal class InsightsController(
     ): UndoResult? {
         var result: UndoResult? = null
         val done =
-            performBudgetAction(budgetId, encryptionPassword, "Couldn’t undo this change. Try again.") {
+            performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_undo_change_failed)) {
                 result = apiClient.undoBudgetChange(budgetId, changeId, encryptionPassword)
             }
         return result.takeIf { done }

@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.session.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.latestCategoryForPayee
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
@@ -11,6 +12,18 @@ import app.tandemforactual.ui.core.session.enqueueIfMissing
 import app.tandemforactual.ui.core.state.defaultCategoryRulesByPayee
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_budget_action_wrong_account
+import app.tandemforactual.ui.generated.resources.session_open_budget_first
+import app.tandemforactual.ui.generated.resources.session_payee_add_failed
+import app.tandemforactual.ui.generated.resources.session_payee_change_unsupported
+import app.tandemforactual.ui.generated.resources.session_payee_merge_target_required
+import app.tandemforactual.ui.generated.resources.session_payee_name_required
+import app.tandemforactual.ui.generated.resources.session_payee_name_too_long
+import app.tandemforactual.ui.generated.resources.session_rule_add_failed
+import app.tandemforactual.ui.generated.resources.session_rule_delete_failed
+import app.tandemforactual.ui.generated.resources.session_rule_save_failed
+import app.tandemforactual.ui.generated.resources.session_saved_will_sync
 import kotlin.uuid.Uuid
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
@@ -24,11 +37,11 @@ internal suspend fun BudgetEdits.createBudgetPayee(
     val messageOwner = host.feedback.currentBudgetActionMessageOwner
     val cleanName = name.trim()
     if (cleanName.isBlank()) {
-        host.feedback.budgetActionMessage = "Enter a payee name."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_payee_name_required)
         return null
     }
     if (cleanName.length > 100) {
-        host.feedback.budgetActionMessage = "Payee names can be up to 100 characters."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_payee_name_too_long)
         return null
     }
     if (host.refuseWriteInReadOnlyMode()) {
@@ -36,12 +49,12 @@ internal suspend fun BudgetEdits.createBudgetPayee(
         return null
     }
     if (budgetId.isBlank()) {
-        host.feedback.budgetActionMessage = "Open a budget before changing it."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_open_budget_first)
         return null
     }
     if (!host.isCurrentIdentityCacheOwner()) {
         host.feedback.setBudgetActionMessage(
-            "Sign in to the server and account that own this budget before changing it.",
+            uiText(Res.string.session_budget_action_wrong_account),
             ownerRoute = messageOwner,
         )
         return null
@@ -67,7 +80,7 @@ internal suspend fun BudgetEdits.createBudgetPayee(
     host.replacePayeeRecords(queue.payeeRecordsWithPendingCreates(budgetId, host.payeeRecords))
     if (!host.isServerReachable) {
         host.feedback.setBudgetActionMessage(
-            "Saved on this device. It will sync when Actual is reachable.",
+            uiText(Res.string.session_saved_will_sync),
             InlineMessageKind.INFO,
             messageOwner,
         )
@@ -87,15 +100,15 @@ internal suspend fun BudgetEdits.manageBudgetPayee(
 ): Boolean {
     val cleanName = name?.trim()
     if (action == "rename" && cleanName.isNullOrBlank()) {
-        host.feedback.budgetActionMessage = "Enter a payee name."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_payee_name_required)
         return false
     }
     if (cleanName != null && cleanName.length > 100) {
-        host.feedback.budgetActionMessage = "Payee names can be up to 100 characters."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_payee_name_too_long)
         return false
     }
     if (action == "merge" && (targetPayeeId.isNullOrBlank() || targetPayeeId == payeeId)) {
-        host.feedback.budgetActionMessage = "Choose another payee to merge into."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_payee_merge_target_required)
         return false
     }
     val kind =
@@ -117,7 +130,7 @@ internal suspend fun BudgetEdits.manageBudgetPayee(
             }
 
             else -> {
-                host.feedback.budgetActionMessage = "This payee change isn’t supported."
+                host.feedback.budgetActionMessage = uiText(Res.string.session_payee_change_unsupported)
                 return false
             }
         }
@@ -145,7 +158,7 @@ internal suspend fun BudgetEdits.createQueuedBudgetPayee(request: QueuedBudgetRe
         host.feedback.performBudgetAction(
             budgetId = request.budgetId,
             encryptionPassword = request.encryptionPassword,
-            failureMessage = "Couldn’t add this payee. Try again.",
+            failureMessage = uiText(Res.string.session_payee_add_failed),
             messageOwner = null,
         ) {
             createdId =
@@ -174,7 +187,7 @@ internal suspend fun BudgetEdits.createBudgetRule(
     rule: JsonObject,
     encryptionPassword: String?,
 ): Boolean =
-    host.feedback.performBudgetAction(budgetId, encryptionPassword, "Couldn’t add this rule. Try again.") {
+    host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_rule_add_failed)) {
         host.apiClient.createBudgetRule(budgetId, rule, encryptionPassword)
     }
 
@@ -184,7 +197,7 @@ internal suspend fun BudgetEdits.editBudgetRule(
     rule: JsonObject,
     encryptionPassword: String?,
 ): Boolean =
-    host.feedback.performBudgetAction(budgetId, encryptionPassword, "Couldn’t save this rule. Try again.") {
+    host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_rule_save_failed)) {
         host.apiClient.manageBudgetRule(budgetId, ruleId, "edit", rule, encryptionPassword)
     }
 
@@ -193,6 +206,6 @@ internal suspend fun BudgetEdits.deleteBudgetRule(
     ruleId: String,
     encryptionPassword: String?,
 ): Boolean =
-    host.feedback.performBudgetAction(budgetId, encryptionPassword, "Couldn’t delete this rule. Try again.") {
+    host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_rule_delete_failed)) {
         host.apiClient.manageBudgetRule(budgetId, ruleId, "delete", null, encryptionPassword)
     }

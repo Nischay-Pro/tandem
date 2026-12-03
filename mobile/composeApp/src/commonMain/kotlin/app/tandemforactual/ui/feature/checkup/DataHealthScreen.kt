@@ -39,6 +39,7 @@ import app.tandemforactual.data.actual.RuleFinding
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.RuleText
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.ruleNamesByField
 import app.tandemforactual.ui.core.format.ruleText
 import app.tandemforactual.ui.core.navigation.openTransaction
@@ -351,7 +352,7 @@ private fun RuleFindingActions(
                     mobileSession.insights.dropRuleFindings(setOf(shown.key))
                     onChanged()
                 } else {
-                    onFailure(mobileSession.budgetActionMessage ?: "Tandem couldn’t merge these rules. Pull to check again.")
+                    onFailure(mobileSession.budgetActionMessage?.load() ?: "Tandem couldn’t merge these rules. Pull to check again.")
                 }
             }
         },
@@ -411,8 +412,7 @@ private fun CheckupActions(
                 }
                 if (!deleted) {
                     onFailure(
-                        mobileSession.transactionWriteMessage
-                            ?: mobileSession.budgetActionMessage
+                        (mobileSession.transactionWriteMessage ?: mobileSession.budgetActionMessage)?.load()
                             ?: "Tandem couldn’t delete it. Pull to check again.",
                     )
                 }

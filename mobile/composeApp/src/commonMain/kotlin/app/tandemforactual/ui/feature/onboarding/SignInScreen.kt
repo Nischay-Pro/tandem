@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.parseServerHeaders
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.clearActualLoginMethodState
 import app.tandemforactual.ui.core.session.loadActualLoginMethods
@@ -237,8 +238,8 @@ private fun SignInOptions(
                     fontSize = TandemTypography.caption,
                 )
             }
-            mobileSession.signInError?.let { error -> InlineMessage(error, InlineMessageKind.ERROR) }
-            mobileSession.credentialStorageError?.let { error -> InlineMessage(error, InlineMessageKind.ERROR) }
+            mobileSession.signInError?.let { error -> InlineMessage(error.resolve(), InlineMessageKind.ERROR) }
+            mobileSession.credentialStorageError?.let { error -> InlineMessage(error.resolve(), InlineMessageKind.ERROR) }
             if (!passwordActive && !openIdActive) {
                 InlineMessage(
                     stringResource(Res.string.setup_tandem_can_t_use_this),
@@ -248,7 +249,7 @@ private fun SignInOptions(
         }
 
         mobileSession.signInError != null -> {
-            InlineMessage(mobileSession.signInError.orEmpty(), InlineMessageKind.ERROR)
+            InlineMessage(mobileSession.signInError?.resolve().orEmpty(), InlineMessageKind.ERROR)
             UntrustedCertificateCard(state, mobileSession)
         }
 

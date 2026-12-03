@@ -2,6 +2,55 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_api_actual_only
+import app.tandemforactual.ui.generated.resources.session_api_actual_operation_failed
+import app.tandemforactual.ui.generated.resources.session_api_actual_unavailable
+import app.tandemforactual.ui.generated.resources.session_api_address_unreachable
+import app.tandemforactual.ui.generated.resources.session_api_bank_sync_busy
+import app.tandemforactual.ui.generated.resources.session_api_bank_sync_failed
+import app.tandemforactual.ui.generated.resources.session_api_budget_password_attempts_exceeded
+import app.tandemforactual.ui.generated.resources.session_api_budget_password_required
+import app.tandemforactual.ui.generated.resources.session_api_budget_sync_failed
+import app.tandemforactual.ui.generated.resources.session_api_budget_unavailable
+import app.tandemforactual.ui.generated.resources.session_api_certificate_untrusted
+import app.tandemforactual.ui.generated.resources.session_api_duplicate_imported_id
+import app.tandemforactual.ui.generated.resources.session_api_file_has_new_key
+import app.tandemforactual.ui.generated.resources.session_api_idempotency_key_reused
+import app.tandemforactual.ui.generated.resources.session_api_invalid_budget_password
+import app.tandemforactual.ui.generated.resources.session_api_invalid_credentials
+import app.tandemforactual.ui.generated.resources.session_api_invalid_device_credential
+import app.tandemforactual.ui.generated.resources.session_api_invalid_request
+import app.tandemforactual.ui.generated.resources.session_api_invalid_request_sign_in
+import app.tandemforactual.ui.generated.resources.session_api_not_found
+import app.tandemforactual.ui.generated.resources.session_api_not_found_sync
+import app.tandemforactual.ui.generated.resources.session_api_operation_in_progress
+import app.tandemforactual.ui.generated.resources.session_api_operation_not_found
+import app.tandemforactual.ui.generated.resources.session_api_operation_rejected
+import app.tandemforactual.ui.generated.resources.session_api_operation_uncertain
+import app.tandemforactual.ui.generated.resources.session_api_rate_limited
+import app.tandemforactual.ui.generated.resources.session_api_schedule_changed
+import app.tandemforactual.ui.generated.resources.session_api_server_timeout
+import app.tandemforactual.ui.generated.resources.session_api_server_unavailable
+import app.tandemforactual.ui.generated.resources.session_api_sign_in_required
+import app.tandemforactual.ui.generated.resources.session_api_statement_preview_failed
+import app.tandemforactual.ui.generated.resources.session_api_status_bad_request
+import app.tandemforactual.ui.generated.resources.session_api_status_forbidden
+import app.tandemforactual.ui.generated.resources.session_api_status_server_error
+import app.tandemforactual.ui.generated.resources.session_api_status_throttled
+import app.tandemforactual.ui.generated.resources.session_api_status_unauthorized
+import app.tandemforactual.ui.generated.resources.session_api_sync_history_reset
+import app.tandemforactual.ui.generated.resources.session_api_tandem_not_ready
+import app.tandemforactual.ui.generated.resources.session_api_tandem_route_unavailable
+import app.tandemforactual.ui.generated.resources.session_saved_not_refreshed
+import app.tandemforactual.ui.generated.resources.session_sync_recovery_check_server
+import app.tandemforactual.ui.generated.resources.session_sync_recovery_choose_budget
+import app.tandemforactual.ui.generated.resources.session_sync_recovery_download_again
+import app.tandemforactual.ui.generated.resources.session_sync_recovery_sign_in
+import app.tandemforactual.ui.generated.resources.sync_try_again
+import org.jetbrains.compose.resources.StringResource
 
 internal enum class ApiFailureContext {
     SIGN_IN,
@@ -13,79 +62,73 @@ internal fun apiFailureMessage(
     errorCode: String,
     httpStatus: Int?,
     context: ApiFailureContext,
-    fallback: String,
-): String {
+    fallback: UiText,
+): UiText {
     val effectiveStatus = apiFailureHttpStatus(errorCode, httpStatus)
     return when (errorCode) {
-        "actual_only" -> "Actual Budget is responding here, but Tandem isn’t. Check that Tandem is running at this address."
-        "address_unreachable", "network-error" -> "Actual isn’t responding at this address. Check the server address."
-        "certificate_untrusted" -> "This server’s certificate isn’t one this device trusts. Check its fingerprint below before trusting it."
-        "actual_unavailable" -> "Tandem can’t connect to Actual. Check that the Actual server is running."
-        "server_unavailable" -> "The Actual server isn’t responding right now. Try again shortly."
-        "rate_limited" -> "The Actual server is busy. Wait a moment and try again."
-        "tandem_not_ready" -> "Tandem is starting up. Try again in a moment."
-        "server_timeout" -> "The Actual server took too long to answer. Try again."
-        "tandem_route_unavailable" -> "Tandem isn’t available here. Check the server address."
-        "invalid_credentials" -> "That password doesn’t match this Actual server. Check the password."
-        "invalid_budget_password" -> "That password didn’t unlock this encrypted budget. Check the budget password."
-        "invalid_device_credential", "sign_in_expired" -> "Your sign-in is no longer active. Sign in again."
-        "sign_in_required" -> "Sign in to open your budgets."
-        "bank_sync_failed" -> "Actual couldn’t sync bank transactions. Check the bank connection."
-        "bank_sync_busy" -> "Bank sync is already running. Wait a moment."
-        "duplicate_imported_id" -> "Statement rows share a reference. Map a column with unique values."
-        "statement_preview_failed" -> "Tandem couldn’t check which statement rows are already in Actual. Check your connection."
-        "actual_operation_failed" -> "Actual couldn’t save this change. Refresh the budget before trying again."
-        "budget_sync_failed" -> "Tandem couldn’t refresh this budget from Actual. Check the Actual connection."
-        "budget_password_required" -> "This budget is encrypted. Unlock it with its encryption password."
-        "budget_password_incorrect" -> "That password didn’t unlock this encrypted budget. Check the budget password."
-        "budget_password_attempts_exceeded" -> "Too many incorrect budget passwords. Try again in a few minutes."
-        "operation_uncertain" -> "Tandem can’t confirm whether Actual saved this change. Check Actual before changing it again."
-        "operation_in_progress" -> "Tandem is still processing this change. Wait for it to finish."
-        "operation_not_found" -> "Tandem can’t find this edit’s status. Check Actual before removing the edit."
-        "file_has_reset", "out_of_sync" -> SYNC_HISTORY_RESET_MESSAGE
-        "file_has_new_key" -> "This budget’s encryption password changed in Actual. Download it again and unlock it with the new password."
-        "budget_unavailable" -> "This budget is no longer in Actual. Choose another budget."
-        "schedule_changed" -> "This scheduled transaction changed in Actual. Refresh the schedule before trying again."
-        "operation_rejected" -> "Actual rejected this change earlier. Refresh the budget before trying again."
-        "idempotency_key_reused" -> "This change is linked to a different request. Refresh the budget before trying again."
-        "operation_result_unavailable" -> SAVED_NOT_REFRESHED_MESSAGE
+        "actual_only" -> uiText(Res.string.session_api_actual_only)
+        "address_unreachable", "network-error" -> uiText(Res.string.session_api_address_unreachable)
+        "certificate_untrusted" -> uiText(Res.string.session_api_certificate_untrusted)
+        "actual_unavailable" -> uiText(Res.string.session_api_actual_unavailable)
+        "server_unavailable" -> uiText(Res.string.session_api_server_unavailable)
+        "rate_limited" -> uiText(Res.string.session_api_rate_limited)
+        "tandem_not_ready" -> uiText(Res.string.session_api_tandem_not_ready)
+        "server_timeout" -> uiText(Res.string.session_api_server_timeout)
+        "tandem_route_unavailable" -> uiText(Res.string.session_api_tandem_route_unavailable)
+        "invalid_credentials" -> uiText(Res.string.session_api_invalid_credentials)
+        "invalid_budget_password" -> uiText(Res.string.session_api_invalid_budget_password)
+        "invalid_device_credential", "sign_in_expired" -> uiText(Res.string.session_api_invalid_device_credential)
+        "sign_in_required" -> uiText(Res.string.session_api_sign_in_required)
+        "bank_sync_failed" -> uiText(Res.string.session_api_bank_sync_failed)
+        "bank_sync_busy" -> uiText(Res.string.session_api_bank_sync_busy)
+        "duplicate_imported_id" -> uiText(Res.string.session_api_duplicate_imported_id)
+        "statement_preview_failed" -> uiText(Res.string.session_api_statement_preview_failed)
+        "actual_operation_failed" -> uiText(Res.string.session_api_actual_operation_failed)
+        "budget_sync_failed" -> uiText(Res.string.session_api_budget_sync_failed)
+        "budget_password_required" -> uiText(Res.string.session_api_budget_password_required)
+        "budget_password_incorrect" -> uiText(Res.string.session_api_invalid_budget_password)
+        "budget_password_attempts_exceeded" -> uiText(Res.string.session_api_budget_password_attempts_exceeded)
+        "operation_uncertain" -> uiText(Res.string.session_api_operation_uncertain)
+        "operation_in_progress" -> uiText(Res.string.session_api_operation_in_progress)
+        "operation_not_found" -> uiText(Res.string.session_api_operation_not_found)
+        "file_has_reset", "out_of_sync" -> uiText(Res.string.session_api_sync_history_reset)
+        "file_has_new_key" -> uiText(Res.string.session_api_file_has_new_key)
+        "budget_unavailable" -> uiText(Res.string.session_api_budget_unavailable)
+        "schedule_changed" -> uiText(Res.string.session_api_schedule_changed)
+        "operation_rejected" -> uiText(Res.string.session_api_operation_rejected)
+        "idempotency_key_reused" -> uiText(Res.string.session_api_idempotency_key_reused)
+        "operation_result_unavailable" -> uiText(Res.string.session_saved_not_refreshed)
         "invalid_request" -> invalidRequestMessage(context)
         "not_found" -> notFoundMessage(context)
         else -> statusFailureMessage(effectiveStatus, fallback)
     }
 }
 
-private const val SYNC_HISTORY_RESET_MESSAGE =
-    "This budget’s sync history was reset in Actual. Download it again. Tandem keeps a backup of this device’s copy."
-
-private const val SAVED_NOT_REFRESHED_MESSAGE =
-    "Actual saved this change, but Tandem hasn’t refreshed the budget. Sync the budget to update this device."
-
 private fun invalidRequestMessage(context: ApiFailureContext) =
     if (context == ApiFailureContext.SIGN_IN) {
-        "Tandem couldn’t start sign-in. Check the server address and try again."
+        uiText(Res.string.session_api_invalid_request_sign_in)
     } else {
-        "Tandem couldn’t use those details. Check the form."
+        uiText(Res.string.session_api_invalid_request)
     }
 
 private fun notFoundMessage(context: ApiFailureContext) =
     if (context == ApiFailureContext.SYNC) {
-        "This budget is no longer available. Choose another budget."
+        uiText(Res.string.session_api_not_found_sync)
     } else {
-        "This item is no longer available. Refresh the budget."
+        uiText(Res.string.session_api_not_found)
     }
 
 private fun statusFailureMessage(
     effectiveStatus: Int?,
-    fallback: String,
-): String =
+    fallback: UiText,
+): UiText =
     when (effectiveStatus) {
-        400, 422 -> "Tandem couldn’t accept this request. Check the details."
-        401 -> "Tandem can’t verify this device. Sign in again."
-        403 -> "This device doesn’t have access to this budget. Ask the budget owner to grant access."
-        404, 405 -> "Tandem isn’t available here. Check the server address."
-        408, 425, 429 -> "Tandem couldn’t complete the request. Wait a moment before trying again."
-        in 500..599 -> "The Actual server is temporarily unavailable. Try again shortly."
+        400, 422 -> uiText(Res.string.session_api_status_bad_request)
+        401 -> uiText(Res.string.session_api_status_unauthorized)
+        403 -> uiText(Res.string.session_api_status_forbidden)
+        404, 405 -> uiText(Res.string.session_api_tandem_route_unavailable)
+        408, 425, 429 -> uiText(Res.string.session_api_status_throttled)
+        in 500..599 -> uiText(Res.string.session_api_status_server_error)
         else -> fallback
     }
 
@@ -104,13 +147,13 @@ private fun String.indicatesTandemReachable(httpStatus: Int?): Boolean =
 internal const val IDENTITY_MISMATCH_ERROR_CODE = "identity_mismatch"
 
 internal enum class SyncRecovery(
-    val label: String,
+    val label: StringResource,
 ) {
-    RETRY("Try again"),
-    SIGN_IN("Sign in again"),
-    CHECK_SERVER("Check server address"),
-    CHOOSE_BUDGET("Choose another budget"),
-    DOWNLOAD_AGAIN("Download again"),
+    RETRY(Res.string.sync_try_again),
+    SIGN_IN(Res.string.session_sync_recovery_sign_in),
+    CHECK_SERVER(Res.string.session_sync_recovery_check_server),
+    CHOOSE_BUDGET(Res.string.session_sync_recovery_choose_budget),
+    DOWNLOAD_AGAIN(Res.string.session_sync_recovery_download_again),
 }
 
 /** The step that fixes a failed sync; anything not listed is worth simply retrying. */
