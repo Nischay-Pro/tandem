@@ -30,8 +30,17 @@ class MoveMoneyPresetTest {
     }
 
     @Test
-    fun aPlainMoveStartsFromTheCategoryWithNoAmount() {
-        assertEquals(MoveMoneyPreset("car", "food", null), moveMoneyPreset(MoveMoneyRequest(0), car, categories))
+    fun aPlainMoveFromAnOverspentCategoryCoversIt() {
+        assertEquals(MoveMoneyPreset("fun", "car", 13_600), moveMoneyPreset(MoveMoneyRequest(0), car, categories))
+    }
+
+    @Test
+    fun aPlainMoveSendsMoneyToTheMostOverspentCategory() {
+        val food = categories[0]
+        assertEquals(MoveMoneyPreset("food", "car", 4_000), moveMoneyDefaults(food, categories))
+        assertEquals(MoveMoneyPreset("fun", "car", 13_600), moveMoneyDefaults(categories[2], categories))
+        assertEquals(MoveMoneyPreset("food", "", null), moveMoneyDefaults(food, listOf(food, categories[2])))
+        assertEquals(MoveMoneyPreset("empty", "car", null), moveMoneyDefaults(category("empty", 0), categories))
     }
 
     @Test

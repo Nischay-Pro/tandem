@@ -48,8 +48,9 @@ internal class AmountKeypadActions(
     val onEquals: () -> Unit,
     val onDone: () -> Unit,
     val onDecimal: (() -> Unit)? = null,
+    val onClear: (() -> Unit)? = null,
 ) {
-    fun withoutDecimal(): AmountKeypadActions = AmountKeypadActions(onDigit, onDelete, onOperator, onEquals, onDone)
+    fun withoutDecimal(): AmountKeypadActions = AmountKeypadActions(onDigit, onDelete, onOperator, onEquals, onDone, onClear = onClear)
 }
 
 @Composable
@@ -121,7 +122,14 @@ private fun AmountKeypadDigits(
                 Spacer(Modifier.weight(1f).fillMaxSize())
             }
             AmountPadKey("0", Modifier.weight(1f)) { actions.onDigit(0) }
-            AmountPadKey("⌫", Modifier.weight(1f), accessibilityLabel = "Delete last digit", onClick = actions.onDelete)
+            AmountPadKey(
+                "⌫",
+                Modifier.weight(1f),
+                accessibilityLabel = "Delete last digit",
+                onLongClick = actions.onClear,
+                onLongClickLabel = "Clear amount",
+                onClick = actions.onDelete,
+            )
         }
     }
 }
@@ -139,8 +147,8 @@ private fun AmountKeypadOperators(
                 }
             }
         }
-        AmountPadKey("=", Modifier.weight(1f), AmountPadKeyStyle.EQUALS, "Calculate", actions.onEquals)
-        AmountPadKey("Done", Modifier.weight(1f), AmountPadKeyStyle.DONE, "Finish entering amount", actions.onDone)
+        AmountPadKey("=", Modifier.weight(1f), AmountPadKeyStyle.EQUALS, "Calculate", onClick = actions.onEquals)
+        AmountPadKey("Done", Modifier.weight(1f), AmountPadKeyStyle.DONE, "Finish entering amount", onClick = actions.onDone)
     }
 }
 

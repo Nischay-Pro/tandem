@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.holdBudgetForNextMonth
 import app.tandemforactual.ui.core.session.budget.resetBudgetHold
@@ -30,6 +31,8 @@ import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.feedback.TandemHaptics
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -44,6 +47,10 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.holdAmountAllowed
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_undo_held
+import app.tandemforactual.ui.generated.resources.budget_undo_held_hidden
+import app.tandemforactual.ui.generated.resources.budget_undo_released
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
@@ -196,6 +203,7 @@ private fun HoldAmountEntry(
                 onOperator = { hold.chooseOperator(state, it) },
                 onEquals = { hold.calculate(state) },
                 onDone = onHideKeypad,
+                onClear = { hold.clear() },
             ),
         )
     }
@@ -212,6 +220,7 @@ private fun HoldSheetActions(
 ) {
     val heldForNextMonthMinor = figures.heldForNextMonthMinor
     val parsedHoldAmount = hold.amountMinor
+    val haptics = rememberTandemHaptics()
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         TandemActionButton(
             if (heldForNextMonthMinor > 0) "Release all" else "Close",
@@ -223,15 +232,7 @@ private fun HoldSheetActions(
             loading = mobileSession.isPerformingBudgetAction && heldForNextMonthMinor > 0,
         ) {
             if (heldForNextMonthMinor > 0) {
-                scope.launch {
-                    val reset =
-                        mobileSession.budgetEdits.resetBudgetHold(
-                            state.selectedBudgetId,
-                            state.selectedMonthId,
-                            state.encryptedPassword.takeIf { it.isNotBlank() },
-                        )
-                    if (reset) closeHoldDialog()
-                }
+                changeHold(state, mobileSession, scope, haptics, heldForNextMonthMinor, 0L, closeHoldDialog)
             } else {
                 closeHoldDialog()
             }
@@ -250,16 +251,39 @@ private fun HoldSheetActions(
                     holdAmountAllowed(parsedHoldAmount, figures.readyToAssignMinor),
             loading = mobileSession.isPerformingBudgetAction,
         ) {
-            scope.launch {
-                val held =
-                    mobileSession.budgetEdits.holdBudgetForNextMonth(
-                        state.selectedBudgetId,
-                        state.selectedMonthId,
-                        parsedHoldAmount,
-                        state.encryptedPassword.takeIf { it.isNotBlank() },
-                    )
-                if (held) closeHoldDialog()
+            changeHold(state, mobileSession, scope, haptics, heldForNextMonthMinor, parsedHoldAmount, closeHoldDialog)
+        }
+    }
+}
+
+/** Holds [heldMinor] for next month, or releases it all at zero, then offers to put back what was held before. */
+private fun changeHold(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    scope: CoroutineScope,
+    haptics: TandemHaptics,
+    previousMinor: Long,
+    heldMinor: Long,
+    onDone: () -> Unit,
+) {
+    val target = BudgetMonthTarget(state.selectedBudgetId, state.selectedMonthId, state.encryptedPassword.takeIf { it.isNotBlank() })
+    val message =
+        when {
+            heldMinor == 0L -> uiText(Res.string.budget_undo_released)
+            state.privacyModeEnabled -> uiText(Res.string.budget_undo_held_hidden)
+            else -> uiText(Res.string.budget_undo_held, state.formatCurrency(heldMinor))
+        }
+    scope.launch {
+        val changed =
+            if (heldMinor == 0L) {
+                mobileSession.budgetEdits.resetBudgetHold(target.budgetId, target.month, target.encryptionPassword)
+            } else {
+                mobileSession.budgetEdits.holdBudgetForNextMonth(target.budgetId, target.month, heldMinor, target.encryptionPassword)
             }
+        haptics.performResult(changed)
+        if (changed) {
+            onDone()
+            mobileSession.transactions.showUndoNotice(message, target.budgetId) { mobileSession.restoreHeldAmount(target, previousMinor) }
         }
     }
 }

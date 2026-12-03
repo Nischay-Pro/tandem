@@ -35,11 +35,12 @@ internal fun categoryPickerModel(
         return CategoryPickerModel(emptyList(), samples, emptyList(), emptyList())
     }
     val visibleMonthGroups = liveBudgetMonth?.groups?.filter { it.isIncome == income }.orEmpty()
+    val balances = visibleMonthGroups.flatMap { it.categories }.associate { it.id to it.balanceMinor }
+    val monthItems = visibleMonthGroups.flatMap { group -> group.categories.map { SelectorItem(it.id, it.name) } }
     val all =
-        (
-            storedCategoryItems(categoryRecords) +
-                visibleMonthGroups.flatMap { group -> group.categories.map { SelectorItem(it.id, it.name) } }
-        ).distinctBy(SelectorItem::id)
+        (storedCategoryItems(categoryRecords) + monthItems)
+            .distinctBy(SelectorItem::id)
+            .map { item -> item.copy(balanceMinor = if (income) null else balances[item.id]) }
     val byId = all.associateBy(SelectorItem::id)
     val visibleIds = visibleMonthGroups.flatMap { it.categories }.mapTo(mutableSetOf()) { it.id }
     val visible = if (liveBudgetMonth == null) all else all.filter { it.id in visibleIds }
@@ -86,10 +87,10 @@ private fun pickerGroups(
     visible: List<SelectorItem>,
 ): List<SelectorGroup> =
     buildList {
-        if (recent.isNotEmpty()) add(SelectorGroup("Recent", recent, key = "section:recent"))
+        if (recent.isNotEmpty()) add(SelectorGroup("Recent", recent, key = "section:recent", pinned = true))
         monthGroups.forEach { group ->
             val items = group.categories.map { byId[it.id] ?: SelectorItem(it.id, it.name) }.sortedBy { it.label.lowercase() }
-            if (items.isNotEmpty()) add(SelectorGroup(group.name, items, key = "category-group:${group.id}"))
+            if (items.isNotEmpty()) add(SelectorGroup(group.name, items, key = "category-group:${group.id}", searchByTitle = true))
         }
         val grouped = flatMap { it.items }.mapTo(mutableSetOf()) { it.id }
         val ungrouped = visible.filterNot { it.id in grouped }.sortedBy { it.label.lowercase() }

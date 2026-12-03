@@ -89,6 +89,24 @@
     </plurals>
     <string name="bills_still_due">%1$s of bills still due</string>
     <string name="bills_still_due_overdue">%1$s of bills still due, %2$s of it overdue</string>
+    <string name="budget_fill_all_to_budget">All of To budget</string>
+    <string name="budget_fill_cover_overspending">Cover overspending</string>
+    <string name="budget_fill_last_month">Same as last month</string>
+    <string name="budget_fill_last_month_spending">Last month’s spending</string>
+    <string name="budget_move_all">Move all</string>
+    <string name="budget_move_choose_category">Choose category</string>
+    <string name="budget_move_find_category">Find a category</string>
+    <string name="budget_move_no_categories">No categories found</string>
+    <string name="budget_move_search_categories">Search categories</string>
+    <string name="budget_to_budget">To budget</string>
+    <string name="budget_to_budget_left">To budget left: %1$s</string>
+    <string name="budget_undo_held">Held %1$s for next month</string>
+    <string name="budget_undo_held_hidden">Held money for next month</string>
+    <string name="budget_undo_moved">Moved %1$s from %2$s to %3$s</string>
+    <string name="budget_undo_moved_hidden">Moved money from %1$s to %2$s</string>
+    <string name="budget_undo_released">Released the money held for next month</string>
+    <string name="budget_undo_set">Set %1$s to %2$s</string>
+    <string name="budget_undo_set_hidden">Changed %1$s</string>
     <string name="card_network_label">Card network</string>
     <string name="card_network_none">None</string>
     <string name="checkup_delete_payee_confirm">Delete payee</string>
@@ -1505,9 +1523,11 @@
     <string name="tools_detail">Add what helps. You can change Home whenever you like.</string>
     <string name="tools_not_interested">Not interested</string>
     <string name="tools_title">Suggested for you</string>
+    <string name="transaction_category_required">Choose a category to save this transaction.</string>
     <string name="transaction_date_today">Today</string>
     <string name="transaction_date_undated">Undated</string>
     <string name="transaction_date_yesterday">Yesterday</string>
+    <string name="transaction_save_add_another">Save and add another</string>
     <string name="watch_after_unlock">Send summary only after unlock</string>
     <string name="watch_after_unlock_detail">With app lock on, the watch gets new numbers only after you unlock Tandem, and shows Locked until then. Turn this off to let background syncs update it too. An encrypted budget always waits for you to unlock it.</string>
     <string name="watch_bill_on_glance">Next bill on the glance</string>

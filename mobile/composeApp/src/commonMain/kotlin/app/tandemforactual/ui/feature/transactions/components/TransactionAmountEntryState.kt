@@ -296,4 +296,15 @@ internal fun TransactionAmountEntryState.keypadActions(
         onEquals = { calculateAmount(state, editing) },
         onDone = onDone,
         onDecimal = { enterDecimalSeparator(state, editing) },
+        onClear = { clearAmount(state) },
     )
+
+/** Long-pressing delete starts the amount again from zero, dropping any half-finished sum. */
+internal fun TransactionAmountEntryState.clearAmount(state: AppState) {
+    calculatorAccumulator = null
+    calculatorOperator = null
+    fractionDigitsTyped = null
+    amountEntryMessage = null
+    enterNewOperand = false
+    setAmount(state, 0L)
+}

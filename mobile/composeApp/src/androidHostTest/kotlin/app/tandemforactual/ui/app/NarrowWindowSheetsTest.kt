@@ -170,6 +170,6 @@ private fun NewTransaction(session: TandemMobileSession) {
         session,
         emptyList(),
         TransactionFormPickerState(),
-        onCreateTransaction = {},
+        onCreateTransaction = { _, _ -> },
     )
 }
