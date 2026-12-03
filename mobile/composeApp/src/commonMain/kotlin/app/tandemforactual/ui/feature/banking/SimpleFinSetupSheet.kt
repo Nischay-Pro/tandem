@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.api.client.BankCredentialSource
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -31,9 +32,25 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
 import app.tandemforactual.ui.design.theme.tandemRevealExit
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bank_setup_token
+import app.tandemforactual.ui.generated.resources.bank_simplefin_access_check_failed
+import app.tandemforactual.ui.generated.resources.bank_simplefin_budget_only
+import app.tandemforactual.ui.generated.resources.bank_simplefin_checking_access
+import app.tandemforactual.ui.generated.resources.bank_simplefin_intro
+import app.tandemforactual.ui.generated.resources.bank_simplefin_paste
+import app.tandemforactual.ui.generated.resources.bank_simplefin_remove
+import app.tandemforactual.ui.generated.resources.bank_simplefin_remove_detail
+import app.tandemforactual.ui.generated.resources.bank_simplefin_save
+import app.tandemforactual.ui.generated.resources.bank_simplefin_scope_budget
+import app.tandemforactual.ui.generated.resources.bank_simplefin_scope_budget_detail
+import app.tandemforactual.ui.generated.resources.bank_simplefin_scope_server
+import app.tandemforactual.ui.generated.resources.bank_simplefin_scope_server_detail
+import app.tandemforactual.ui.generated.resources.bank_simplefin_title
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
+import org.jetbrains.compose.resources.stringResource
 
 /** Hands a SimpleFIN setup token to the Actual server, for this budget alone or, for admins, every budget on the server. */
 @Composable
@@ -53,10 +70,16 @@ internal fun SimpleFinSetupSheet(
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             spacing = TandemSpacing.medium,
-            header = { TandemModalHeader("Set up SimpleFIN", onClose = onDismiss, leadingIcon = Lucide.KeyRound) },
+            header = {
+                TandemModalHeader(
+                    stringResource(Res.string.bank_simplefin_title),
+                    onClose = onDismiss,
+                    leadingIcon = Lucide.KeyRound,
+                )
+            },
             actions = {
                 TandemActionButton(
-                    "Save token",
+                    stringResource(Res.string.bank_simplefin_save),
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
                     enabled = token.isNotBlank() && !saving && setup?.checkingServerAccess != true,
@@ -65,46 +88,54 @@ internal fun SimpleFinSetupSheet(
             },
         ) {
             Text(
-                "Paste a setup token from SimpleFIN Bridge. Your Actual server claims it and keeps the access; " +
-                    "Tandem doesn’t store it.",
+                stringResource(Res.string.bank_simplefin_intro),
                 color = palette.muted,
                 fontSize = TandemTypography.compactBody,
             )
-            TextFieldCard("Setup token", token, { token = it }, TextFieldOptions(placeholder = "Paste token", isSecret = true))
-            when {
-                setup?.checkingServerAccess == true -> {
-                    Text("Checking server access…", color = palette.muted, fontSize = TandemTypography.caption)
-                }
-
-                setup?.serverAccessCheckFailed == true -> {
-                    Text(
-                        "Couldn’t check your server access. You can still save a token for this budget.",
-                        color = palette.muted,
-                        fontSize = TandemTypography.caption,
-                    )
-                }
-
-                else -> {
-                    CredentialScopeChoice(setup?.allowServer == true, target) { scope = it }
-                }
-            }
+            TextFieldCard(
+                stringResource(Res.string.bank_setup_token),
+                token,
+                { token = it },
+                TextFieldOptions(placeholder = stringResource(Res.string.bank_simplefin_paste), isSecret = true),
+            )
+            CredentialScopeStatus(setup, target) { scope = it }
             AnimatedVisibility(
                 setup?.error != null,
                 enter = tandemRevealEnter(tandemReduceMotion),
                 exit = tandemRevealExit(tandemReduceMotion),
             ) {
-                InlineMessage(setup?.error.orEmpty(), InlineMessageKind.ERROR)
+                InlineMessage(setup?.error?.resolve().orEmpty(), InlineMessageKind.ERROR)
             }
             if (setup?.current == BankCredentialSource.BUDGET) {
                 ListRow(
-                    "Remove this budget’s token",
-                    "The budget goes back to the server’s token, if there is one",
+                    stringResource(Res.string.bank_simplefin_remove),
+                    stringResource(Res.string.bank_simplefin_remove_detail),
                     leading = RowLeading.Icon(Lucide.Trash2),
                     options = ListRowOptions(trailingColor = palette.negative, showChevron = false),
                     onClick = if (saving) null else onRemove,
                 )
             }
         }
+    }
+}
+
+/** Whether the server check is still running or failed, else where the token will be saved. */
+@Composable
+private fun CredentialScopeStatus(
+    setup: SimpleFinSetup?,
+    target: BankCredentialSource,
+    onChoose: (BankCredentialSource) -> Unit,
+) {
+    val note =
+        when {
+            setup?.checkingServerAccess == true -> Res.string.bank_simplefin_checking_access
+            setup?.serverAccessCheckFailed == true -> Res.string.bank_simplefin_access_check_failed
+            else -> null
+        }
+    if (note == null) {
+        CredentialScopeChoice(setup?.allowServer == true, target, onChoose)
+    } else {
+        Text(stringResource(note), color = tandemPalette.muted, fontSize = TandemTypography.caption)
     }
 }
 
@@ -116,18 +147,22 @@ private fun CredentialScopeChoice(
 ) {
     if (!allowServer) {
         Text(
-            "Saved for this budget only. Only a server admin can set a token for every budget.",
+            stringResource(Res.string.bank_simplefin_budget_only),
             color = tandemPalette.muted,
             fontSize = TandemTypography.caption,
         )
         return
     }
-    ChoiceRow("This budget only", "Other budgets keep their own bank access", target == BankCredentialSource.BUDGET) {
+    ChoiceRow(
+        stringResource(Res.string.bank_simplefin_scope_budget),
+        stringResource(Res.string.bank_simplefin_scope_budget_detail),
+        target == BankCredentialSource.BUDGET,
+    ) {
         onChoose(BankCredentialSource.BUDGET)
     }
     ChoiceRow(
-        "All budgets on this server",
-        "Replaces the server’s token for budgets without their own",
+        stringResource(Res.string.bank_simplefin_scope_server),
+        stringResource(Res.string.bank_simplefin_scope_server_detail),
         target == BankCredentialSource.SERVER,
     ) { onChoose(BankCredentialSource.SERVER) }
 }

@@ -1,6 +1,19 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.planning.CustomPaymentFormat
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.payment_problem_empty
+import app.tandemforactual.ui.generated.resources.payment_problem_invalid
+import app.tandemforactual.ui.generated.resources.payment_problem_nested_repeat
+import app.tandemforactual.ui.generated.resources.payment_problem_no_amount
+import app.tandemforactual.ui.generated.resources.payment_problem_no_match
+import app.tandemforactual.ui.generated.resources.payment_problem_too_long
+import app.tandemforactual.ui.generated.resources.payment_read_account
+import app.tandemforactual.ui.generated.resources.payment_read_date
+import app.tandemforactual.ui.generated.resources.payment_read_in
+import app.tandemforactual.ui.generated.resources.payment_read_out
+import app.tandemforactual.ui.generated.resources.payment_read_payee
+import app.tandemforactual.ui.generated.resources.payment_read_reference
 
 /**
  * One way a bank or payment app words a payment. [pattern] names what it reads: `amount` (required), and any of `type`,
@@ -227,31 +240,31 @@ private fun skipQuantifierModifier(
 internal fun paymentFormatProblem(
     pattern: String,
     sample: String,
-): String? {
+): UiText? {
     val regex = runCatching { Regex(pattern, RegexOption.IGNORE_CASE) }.getOrNull()
     return when {
         pattern.isBlank() -> {
-            "Enter a pattern."
+            uiText(Res.string.payment_problem_empty)
         }
 
         pattern.length > MAX_CUSTOM_PATTERN -> {
-            "Keep the pattern under $MAX_CUSTOM_PATTERN characters."
+            uiText(Res.string.payment_problem_too_long, MAX_CUSTOM_PATTERN)
         }
 
         "(?<amount>" !in pattern -> {
-            "Name the amount with (?<amount>…)."
+            uiText(Res.string.payment_problem_no_amount)
         }
 
         hasNestedQuantifier(pattern) -> {
-            "Avoid a repeat inside a repeat, such as (a+)+. It can make matching very slow."
+            uiText(Res.string.payment_problem_nested_repeat)
         }
 
         regex == null -> {
-            "This isn’t a valid regular expression."
+            uiText(Res.string.payment_problem_invalid)
         }
 
         readPaymentText(sample.take(MAX_SHARED_TEXT), listOf(PaymentTextFormat("", regex, emptyList()))) == null -> {
-            "The pattern doesn’t read the sample message."
+            uiText(Res.string.payment_problem_no_match)
         }
 
         else -> {
@@ -270,11 +283,11 @@ internal fun customPaymentFormats(saved: List<CustomPaymentFormat>): List<Paymen
 internal fun describeReadPayment(
     read: ReadPayment,
     format: (Long) -> String,
-): String =
+): List<UiText> =
     listOfNotNull(
-        format(read.amountMinor) + if (read.isIncome) " in" else " out",
-        read.payee?.let { "payee $it" },
-        read.accountDigits?.let { "account …$it" },
-        read.dateText?.let { "date $it" },
-        read.reference?.let { "ref $it" },
-    ).joinToString(" · ")
+        uiText(if (read.isIncome) Res.string.payment_read_in else Res.string.payment_read_out, format(read.amountMinor)),
+        read.payee?.let { uiText(Res.string.payment_read_payee, it) },
+        read.accountDigits?.let { uiText(Res.string.payment_read_account, it) },
+        read.dateText?.let { uiText(Res.string.payment_read_date, it) },
+        read.reference?.let { uiText(Res.string.payment_read_reference, it) },
+    )

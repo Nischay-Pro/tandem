@@ -32,6 +32,9 @@ import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.templates_amount_description
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun TransactionAmountField(
@@ -57,6 +60,7 @@ internal fun TransactionAmountField(
     val display = amount.ifBlank { "0.00" }
     var textLayout by remember { mutableStateOf<TextLayoutResult?>(null) }
     val cursorAlpha by rememberCursorAlpha(blinking = showCursor && !tandemReduceMotion)
+    val description = stringResource(Res.string.templates_amount_description, display)
     AmountFieldShell(
         fill = fill,
         outline = outline,
@@ -67,7 +71,7 @@ internal fun TransactionAmountField(
             modifier =
                 Modifier
                     .fillMaxWidth()
-                    .semantics { contentDescription = "Amount, $display" }
+                    .semantics { contentDescription = description }
                     .drawWithContent {
                         drawContent()
                         val caret = textLayout?.getCursorRect(display.length)

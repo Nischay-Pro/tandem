@@ -1,18 +1,27 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.payment_part_account
+import app.tandemforactual.ui.generated.resources.payment_part_amount
+import app.tandemforactual.ui.generated.resources.payment_part_date
+import app.tandemforactual.ui.generated.resources.payment_part_direction
+import app.tandemforactual.ui.generated.resources.payment_part_payee
+import app.tandemforactual.ui.generated.resources.payment_part_reference
+import org.jetbrains.compose.resources.StringResource
+
 /** A piece of a payment message someone can mark, and the named group it becomes. */
 internal enum class PaymentPart(
     val group: String,
-    val label: String,
+    val label: StringResource,
     /** Its text varies in length, like a name, so it takes as little as it can and the words after it decide where it ends. */
     private val varies: Boolean = false,
 ) {
-    AMOUNT("amount", "Amount"),
-    PAYEE("payee", "Payee", varies = true),
-    ACCOUNT("account", "Account"),
-    DATE("date", "Date", varies = true),
-    REFERENCE("ref", "Reference"),
-    DIRECTION("type", "In or out"),
+    AMOUNT("amount", Res.string.payment_part_amount),
+    PAYEE("payee", Res.string.payment_part_payee, varies = true),
+    ACCOUNT("account", Res.string.payment_part_account),
+    DATE("date", Res.string.payment_part_date, varies = true),
+    REFERENCE("ref", Res.string.payment_part_reference),
+    DIRECTION("type", Res.string.payment_part_direction),
     ;
 
     /** Whether the part marked as [text] varies in length: always for names and dates, and for any mark of several words. */

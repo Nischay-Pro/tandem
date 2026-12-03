@@ -102,18 +102,31 @@ class WebDavClientTest {
     @Test
     fun explainsWhatWentWrong(): Unit =
         runBlocking {
-            assertFailsWith<WebDavException> { WebDavClient(HttpClient(MockEngine { respond("") }), "http://cloud.example/dav", "a", "b") }
+            val insecure =
+                assertFailsWith<WebDavException> {
+                    WebDavClient(
+                        HttpClient(MockEngine { respond("") }),
+                        "http://cloud.example/dav",
+                        "a",
+                        "b",
+                    )
+                }
+            assertEquals(WebDavProblem.INSECURE_ADDRESS, insecure.problem)
             WebDavClient(HttpClient(MockEngine { respond("") }), "http://192.168.1.20/dav", "a", "b")
             WebDavClient.connect("https://cloud.example/dav", "a", "b")
             val dav = FakeDav().apply { rejectSignIn = true }
             val client = WebDavClient(dav.http, "https://cloud.example/dav/backups/", "sam", "wrong")
-            assertEquals("The WebDAV username or password was rejected.", assertFailsWith<WebDavException> { client.check() }.message)
+            val rejected = assertFailsWith<WebDavException> { client.check() }
+            assertEquals(WebDavProblem.SIGN_IN_REJECTED, rejected.problem)
+            assertEquals("WebDAV sign_in_rejected failed with HTTP 401", rejected.message)
             assertEquals(401, assertFailsWith<WebDavException> { client.upload("a", byteArrayOf()) }.status)
             assertFailsWith<WebDavException> { client.list() }
             assertFailsWith<WebDavException> { client.delete("a") }
             val offline =
                 WebDavClient(HttpClient(MockEngine { throw kotlinx.io.IOException("down") }), "https://cloud.example/dav", "a", "b")
-            assertEquals("Couldn’t reach the WebDAV server.", assertFailsWith<WebDavException> { offline.check() }.message)
+            val unreachable = assertFailsWith<WebDavException> { offline.check() }
+            assertEquals(WebDavProblem.UNREACHABLE, unreachable.problem)
+            assertEquals("WebDAV unreachable failed", unreachable.message)
             val broken =
                 WebDavClient(
                     HttpClient(
@@ -134,9 +147,9 @@ class WebDavClientTest {
                     "a",
                     "b",
                 )
-            assertEquals("Couldn’t create the backup folder.", assertFailsWith<WebDavException> { broken.check() }.message)
+            assertEquals(WebDavProblem.CREATE_FOLDER, assertFailsWith<WebDavException> { broken.check() }.problem)
             val locked =
                 WebDavClient(HttpClient(MockEngine { respond("", HttpStatusCode.Forbidden) }), "https://cloud.example/dav", "a", "b")
-            assertEquals("Couldn’t open the backup folder.", assertFailsWith<WebDavException> { locked.check() }.message)
+            assertEquals(WebDavProblem.OPEN_FOLDER, assertFailsWith<WebDavException> { locked.check() }.problem)
         }
 }

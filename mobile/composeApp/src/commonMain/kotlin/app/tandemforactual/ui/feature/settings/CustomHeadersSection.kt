@@ -13,7 +13,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import app.tandemforactual.ui.core.format.formatServerHeaders
+import app.tandemforactual.ui.core.format.headersProblem
 import app.tandemforactual.ui.core.format.parseServerHeaders
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.updateCustomHeaders
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -55,7 +57,7 @@ internal fun CustomHeadersSection(mobileSession: TandemMobileSession) {
                         ),
                 ),
             )
-            parsed.exceptionOrNull()?.message?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+            parsed.headersProblem()?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
             TandemActionButton(
                 stringResource(Res.string.server_save_headers),
                 TandemActionButtonTone.NEUTRAL,

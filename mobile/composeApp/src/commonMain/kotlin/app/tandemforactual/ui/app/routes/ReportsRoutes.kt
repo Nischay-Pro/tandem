@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.feature.reports.CustomReportScreen
@@ -14,6 +15,10 @@ import app.tandemforactual.ui.feature.reports.DashboardsScreen
 import app.tandemforactual.ui.feature.reports.ReportDetailScreen
 import app.tandemforactual.ui.feature.reports.ReportsScreen
 import app.tandemforactual.ui.feature.reports.openReportCategoryActivity
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_custom_reports
+import app.tandemforactual.ui.generated.resources.menu_custom_reports_hint
+import app.tandemforactual.ui.generated.resources.menu_reports
 import com.composables.icons.lucide.ChartBar
 import com.composables.icons.lucide.ChartColumn
 import com.composables.icons.lucide.Lucide
@@ -89,10 +94,16 @@ internal val reportsMenu: List<MenuEntry> =
     listOf(
         MenuEntry(
             110,
-        ) { ctx -> with(ctx) { if (!advanced) AppMenuItem(Lucide.ChartColumn, "Reports") { open(AppRoute.REPORTS) } else null } },
+        ) { ctx ->
+            with(ctx) {
+                if (!advanced) AppMenuItem(Lucide.ChartColumn, uiText(Res.string.menu_reports)) { open(AppRoute.REPORTS) } else null
+            }
+        },
         MenuEntry(120) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.ChartBar, "Custom reports", "Build and save your own") { open(AppRoute.CUSTOM_REPORTS) }
+                AppMenuItem(Lucide.ChartBar, uiText(Res.string.menu_custom_reports), uiText(Res.string.menu_custom_reports_hint)) {
+                    open(AppRoute.CUSTOM_REPORTS)
+                }
             }
         },
     )

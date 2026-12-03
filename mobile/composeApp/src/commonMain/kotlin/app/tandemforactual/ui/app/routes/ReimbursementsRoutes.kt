@@ -6,8 +6,12 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.reimbursements.ReimbursementsScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_reimbursements
+import app.tandemforactual.ui.generated.resources.menu_reimbursements_hint
 import com.composables.icons.lucide.HandCoins
 import com.composables.icons.lucide.Lucide
 
@@ -29,8 +33,8 @@ internal val reimbursementsMenu: List<MenuEntry> =
             with(ctx) {
                 AppMenuItem(
                     Lucide.HandCoins,
-                    "Reimbursements",
-                    reimbursementsOwedMinor.takeIf { it > 0 }?.let { "${formatMoney(it)} owed" },
+                    uiText(Res.string.menu_reimbursements),
+                    reimbursementsOwedMinor.takeIf { it > 0 }?.let { uiText(Res.string.menu_reimbursements_hint, formatMoney(it)) },
                 ) {
                     open(AppRoute.REIMBURSEMENTS)
                 }

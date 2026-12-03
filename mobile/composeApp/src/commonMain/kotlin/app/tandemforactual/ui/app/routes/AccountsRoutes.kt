@@ -25,6 +25,7 @@ import app.tandemforactual.ui.app.accountDetailKey
 import app.tandemforactual.ui.app.closingPane
 import app.tandemforactual.ui.app.openingInPane
 import app.tandemforactual.ui.app.paneStackTransform
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.theme.TandemBackHandler
@@ -37,9 +38,15 @@ import app.tandemforactual.ui.feature.accounts.AccountDetailScreen
 import app.tandemforactual.ui.feature.accounts.AccountOptionsScreen
 import app.tandemforactual.ui.feature.accounts.AccountsScreen
 import app.tandemforactual.ui.feature.transactions.TransactionDetailScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_accounts
+import app.tandemforactual.ui.generated.resources.menu_closed_accounts
+import app.tandemforactual.ui.generated.resources.menu_import_a_statement
+import app.tandemforactual.ui.generated.resources.menu_import_a_statement_hint
 import com.composables.icons.lucide.FileUp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.WalletCards
+import org.jetbrains.compose.resources.stringResource
 
 /** Screens for the accounts routes. */
 internal val accountsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
@@ -83,11 +90,25 @@ internal val accountsMenu: List<MenuEntry> =
     listOf(
         MenuEntry(
             50,
-        ) { ctx -> with(ctx) { if (!advanced) AppMenuItem(Lucide.WalletCards, "Accounts") { open(AppRoute.ACCOUNTS) } else null } },
+        ) { ctx ->
+            with(ctx) {
+                if (!advanced) AppMenuItem(Lucide.WalletCards, uiText(Res.string.menu_accounts)) { open(AppRoute.ACCOUNTS) } else null
+            }
+        },
         MenuEntry(
             70,
-        ) { ctx -> with(ctx) { AppMenuItem(Lucide.FileUp, "Import a statement", "CSV, OFX, QIF") { open(AppRoute.ACCOUNTS) } } },
-        MenuEntry(270) { ctx -> with(ctx) { AppMenuItem(Lucide.WalletCards, "Closed accounts") { open(AppRoute.CLOSED_ACCOUNTS) } } },
+        ) { ctx ->
+            with(ctx) {
+                AppMenuItem(Lucide.FileUp, uiText(Res.string.menu_import_a_statement), uiText(Res.string.menu_import_a_statement_hint)) {
+                    open(AppRoute.ACCOUNTS)
+                }
+            }
+        },
+        MenuEntry(270) { ctx ->
+            with(ctx) {
+                AppMenuItem(Lucide.WalletCards, uiText(Res.string.menu_closed_accounts)) { open(AppRoute.CLOSED_ACCOUNTS) }
+            }
+        },
     )
 
 /** The account beside the list; a transaction opened from it replaces it in the same pane, with back returning to it. */
@@ -109,7 +130,11 @@ private fun AccountDetailPane(ctx: ScreenContext) {
             Box(Modifier.fillMaxSize().background(background)) {
                 if (showTransaction) {
                     Column(Modifier.fillMaxSize().backProgress(back)) {
-                        PaneHeader(state.transactionPayee.ifBlank { AppRoute.TRANSACTION_DETAIL.title }, closeTransaction, back = true)
+                        PaneHeader(
+                            state.transactionPayee.ifBlank { stringResource(AppRoute.TRANSACTION_DETAIL.title) },
+                            closeTransaction,
+                            back = true,
+                        )
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             PaneContent {
                                 TransactionDetailScreen(

@@ -16,8 +16,14 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.household_rename_name
+import app.tandemforactual.ui.generated.resources.household_rename_placeholder
+import app.tandemforactual.ui.generated.resources.household_rename_save
+import app.tandemforactual.ui.generated.resources.household_rename_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Smartphone
+import org.jetbrains.compose.resources.stringResource
 
 /** Renames this device as it appears in change history. */
 @Composable
@@ -31,15 +37,25 @@ internal fun RenameDeviceDialog(
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             header = {
-                TandemModalHeader("Name this device", onClose = onDismiss, leadingIcon = Lucide.Smartphone)
+                TandemModalHeader(stringResource(Res.string.household_rename_title), onClose = onDismiss, leadingIcon = Lucide.Smartphone)
             },
             actions = {
-                TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), enabled = draft.isNotBlank()) {
+                TandemActionButton(
+                    stringResource(Res.string.household_rename_save),
+                    TandemActionButtonTone.PRIMARY,
+                    Modifier.fillMaxWidth(),
+                    enabled = draft.isNotBlank(),
+                ) {
                     onSave(draft)
                 }
             },
         ) {
-            TextFieldCard("Name", draft, { draft = it.take(40) }, TextFieldOptions(placeholder = "Sam’s phone"))
+            TextFieldCard(
+                stringResource(Res.string.household_rename_name),
+                draft,
+                { draft = it.take(40) },
+                TextFieldOptions(placeholder = stringResource(Res.string.household_rename_placeholder)),
+            )
         }
     }
 }

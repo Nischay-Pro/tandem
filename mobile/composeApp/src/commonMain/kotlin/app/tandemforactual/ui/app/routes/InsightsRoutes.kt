@@ -6,6 +6,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.budget.openCategoryActivity
 import app.tandemforactual.ui.feature.insights.BillCalendarScreen
@@ -14,6 +15,19 @@ import app.tandemforactual.ui.feature.insights.MonthlyReviewScreen
 import app.tandemforactual.ui.feature.insights.SpendingForecastScreen
 import app.tandemforactual.ui.feature.insights.SpendingTrendsScreen
 import app.tandemforactual.ui.feature.insights.SubscriptionsScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_bill_calendar
+import app.tandemforactual.ui.generated.resources.menu_bill_calendar_hint
+import app.tandemforactual.ui.generated.resources.menu_cash_flow
+import app.tandemforactual.ui.generated.resources.menu_cash_flow_hint
+import app.tandemforactual.ui.generated.resources.menu_monthly_review
+import app.tandemforactual.ui.generated.resources.menu_monthly_review_hint
+import app.tandemforactual.ui.generated.resources.menu_spending_forecast
+import app.tandemforactual.ui.generated.resources.menu_spending_forecast_hint
+import app.tandemforactual.ui.generated.resources.menu_spending_trends
+import app.tandemforactual.ui.generated.resources.menu_spending_trends_hint
+import app.tandemforactual.ui.generated.resources.menu_subscriptions
+import app.tandemforactual.ui.generated.resources.menu_subscriptions_hint
 import com.composables.icons.lucide.CalendarCheck
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.ChartSpline
@@ -62,30 +76,48 @@ internal val insightsMenu: List<MenuEntry> =
     listOf(
         MenuEntry(130) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.CalendarCheck, "Monthly review", "How this month went") { open(AppRoute.MONTHLY_REVIEW) }
+                AppMenuItem(Lucide.CalendarCheck, uiText(Res.string.menu_monthly_review), uiText(Res.string.menu_monthly_review_hint)) {
+                    open(AppRoute.MONTHLY_REVIEW)
+                }
             }
         },
         MenuEntry(140) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.TrendingUp, "Spending trends", "Compared with past months") { open(AppRoute.SPENDING_TRENDS) }
+                AppMenuItem(Lucide.TrendingUp, uiText(Res.string.menu_spending_trends), uiText(Res.string.menu_spending_trends_hint)) {
+                    open(AppRoute.SPENDING_TRENDS)
+                }
             }
         },
         MenuEntry(150) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.Gauge, "Spending forecast", "Where this month lands") { open(AppRoute.SPENDING_FORECAST) }
+                AppMenuItem(Lucide.Gauge, uiText(Res.string.menu_spending_forecast), uiText(Res.string.menu_spending_forecast_hint)) {
+                    open(AppRoute.SPENDING_FORECAST)
+                }
             }
         },
         MenuEntry(172) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.CalendarDays, "Bill calendar", "Bills and paydays by day") { open(AppRoute.BILL_CALENDAR) }
+                AppMenuItem(Lucide.CalendarDays, uiText(Res.string.menu_bill_calendar), uiText(Res.string.menu_bill_calendar_hint)) {
+                    open(AppRoute.BILL_CALENDAR)
+                }
             }
         },
         MenuEntry(155) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.Repeat, "Subscriptions", "What repeats and what it costs") { open(AppRoute.SUBSCRIPTIONS) }
+                AppMenuItem(Lucide.Repeat, uiText(Res.string.menu_subscriptions), uiText(Res.string.menu_subscriptions_hint)) {
+                    open(AppRoute.SUBSCRIPTIONS)
+                }
             }
         },
         MenuEntry(
             170,
-        ) { ctx -> with(ctx) { AppMenuItem(Lucide.ChartSpline, "Cash flow", "Your balance ahead") { open(AppRoute.CASH_FLOW) } } },
+        ) { ctx ->
+            with(ctx) {
+                AppMenuItem(
+                    Lucide.ChartSpline,
+                    uiText(Res.string.menu_cash_flow),
+                    uiText(Res.string.menu_cash_flow_hint),
+                ) { open(AppRoute.CASH_FLOW) }
+            }
+        },
     )

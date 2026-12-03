@@ -40,8 +40,14 @@ import app.tandemforactual.ui.design.theme.tandemFadeExit
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.templates_save
+import app.tandemforactual.ui.generated.resources.templates_save_transaction
+import app.tandemforactual.ui.generated.resources.templates_saved
+import app.tandemforactual.ui.generated.resources.templates_saved_on_device
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun FloatingTransactionSave(
@@ -55,6 +61,8 @@ internal fun FloatingTransactionSave(
 ) {
     val haptics = rememberTandemHaptics()
     val palette = tandemPalette
+    val description = stringResource(if (saved) Res.string.templates_saved_on_device else Res.string.templates_save_transaction)
+    val saveLabel = stringResource(Res.string.templates_save_transaction)
     RegisterFormSubmit(enabled && !saved, onClick)
     Row(
         modifier =
@@ -71,11 +79,11 @@ internal fun FloatingTransactionSave(
                         palette.raised
                     },
                 ).semantics(mergeDescendants = true) {
-                    contentDescription = if (saved) "Saved on this device" else "Save transaction"
+                    contentDescription = description
                 }.combinedClickable(
                     enabled = enabled && !saved,
                     role = Role.Button,
-                    onClickLabel = "Save transaction",
+                    onClickLabel = saveLabel,
                     onLongClickLabel = onLongClickLabel,
                     hapticFeedbackEnabled = false,
                     onLongClick =
@@ -103,7 +111,7 @@ internal fun FloatingTransactionSave(
         )
         AnimatedVisibility(visible = !compact, enter = tandemFadeEnter(tandemReduceMotion), exit = tandemFadeExit(tandemReduceMotion)) {
             Text(
-                if (saved) "Saved" else "Save",
+                stringResource(if (saved) Res.string.templates_saved else Res.string.templates_save),
                 color = if (saved || enabled) palette.accentContent else palette.muted,
                 fontSize = TandemTypography.action,
                 fontWeight = FontWeight.SemiBold,

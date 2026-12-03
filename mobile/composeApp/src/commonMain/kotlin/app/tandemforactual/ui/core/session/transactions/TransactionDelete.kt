@@ -13,7 +13,6 @@ import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.restoreDiscardedCreate
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -85,7 +84,7 @@ internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNo
 internal fun undoNoticeActionLabel(notice: UndoNotice): UiText? =
     when {
         notice.transactionIds.isNotEmpty() || notice.undo != null -> uiText(Res.string.session_undo)
-        else -> notice.openRoute?.title?.asUiText()
+        else -> notice.openRoute?.title?.let { uiText(it) }
     }
 
 private suspend fun restoreDeletedTransaction(

@@ -45,9 +45,13 @@ import app.tandemforactual.ui.design.theme.TandemRefreshMark
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.templates_pull_to_refresh
+import app.tandemforactual.ui.generated.resources.templates_refreshing
 import kotlin.math.PI
 import kotlin.math.ceil
 import kotlin.math.cos
+import org.jetbrains.compose.resources.stringResource
 
 private const val SPIN_MILLIS = 1_000
 private const val FINISH_MILLIS = 580
@@ -241,7 +245,10 @@ private fun BoxScope.PullRefreshIndicator(
             morph = morph,
             rotation = state.spin.value,
             color = tandemPalette.accent,
-            contentDescription = if (isRefreshing) "Refreshing" else "Pull to refresh",
+            contentDescription =
+                stringResource(
+                    if (isRefreshing) Res.string.templates_refreshing else Res.string.templates_pull_to_refresh,
+                ),
             modifier = Modifier.size(24.dp),
         )
     }

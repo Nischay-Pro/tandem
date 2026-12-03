@@ -33,6 +33,9 @@ import app.tandemforactual.data.regions.global.bank.BankProviderAccount
 import app.tandemforactual.data.regions.global.bank.BrowserBankProvider
 import app.tandemforactual.data.regions.global.bank.BrowserLink
 import app.tandemforactual.data.regions.global.bank.BrowserLinkStatus
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -48,10 +51,34 @@ import app.tandemforactual.ui.design.theme.TandemLogoLoader
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bank_banks_load_failed
+import app.tandemforactual.ui.generated.resources.bank_banks_loading
+import app.tandemforactual.ui.generated.resources.bank_banks_none
+import app.tandemforactual.ui.generated.resources.bank_banks_none_detail
+import app.tandemforactual.ui.generated.resources.bank_choose_another_country
+import app.tandemforactual.ui.generated.resources.bank_country_intro
+import app.tandemforactual.ui.generated.resources.bank_find
+import app.tandemforactual.ui.generated.resources.bank_find_more
+import app.tandemforactual.ui.generated.resources.bank_find_none
+import app.tandemforactual.ui.generated.resources.bank_find_placeholder
+import app.tandemforactual.ui.generated.resources.bank_link
+import app.tandemforactual.ui.generated.resources.bank_link_come_back
+import app.tandemforactual.ui.generated.resources.bank_link_connected
+import app.tandemforactual.ui.generated.resources.bank_link_finish
+import app.tandemforactual.ui.generated.resources.bank_link_no_accounts
+import app.tandemforactual.ui.generated.resources.bank_link_open_again
+import app.tandemforactual.ui.generated.resources.bank_link_opening
+import app.tandemforactual.ui.generated.resources.bank_link_sign_in
+import app.tandemforactual.ui.generated.resources.bank_link_timeout
+import app.tandemforactual.ui.generated.resources.bank_provider_not_configured
+import app.tandemforactual.ui.generated.resources.bank_provider_unreachable_retry
+import app.tandemforactual.ui.generated.resources.bank_server_unreachable
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.MapPin
 import com.composables.icons.lucide.Search
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 private fun StepColumn(content: LazyListScope.() -> Unit) {
@@ -73,17 +100,18 @@ internal fun CountryStep(
     StepColumn {
         item {
             Text(
-                "Where is your bank? You’ll sign in at the bank itself, and your Actual server keeps the connection.",
+                stringResource(Res.string.bank_country_intro),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.compactBody,
             )
         }
         item {
             SurfaceCard {
-                provider.countries.sortedBy(::countryName).forEachIndexed { index, code ->
+                val countries = provider.countries.map { it to countryName(it).resolve() }
+                countries.sortedBy { it.second }.forEachIndexed { index, (code, name) ->
                     if (index > 0) DividerLine()
                     ListRow(
-                        countryName(code),
+                        name,
                         leading = RowLeading.Icon(Lucide.MapPin),
                         options = ListRowOptions(dense = true),
                         onClick = { onPick(code) },
@@ -103,7 +131,7 @@ internal fun BanksStep(
     onPick: (BankInstitution) -> Unit,
 ) {
     var banks by remember(country) { mutableStateOf<List<BankInstitution>?>(null) }
-    var failure by remember(country) { mutableStateOf<String?>(null) }
+    var failure by remember(country) { mutableStateOf<UiText?>(null) }
     var query by remember(country) { mutableStateOf("") }
     LaunchedEffect(provider, country) {
         try {
@@ -116,24 +144,24 @@ internal fun BanksStep(
     when {
         failure != null -> {
             EmptyStateCard(
-                "Couldn’t load banks",
-                failure,
+                stringResource(Res.string.bank_banks_load_failed),
+                failure?.resolve(),
                 Modifier.fillMaxWidth().padding(TandemSpacing.screen),
-                "Choose another country",
+                stringResource(Res.string.bank_choose_another_country),
                 onBack,
             )
         }
 
         list == null -> {
-            CenteredProgress("Loading banks in ${countryName(country)}…")
+            CenteredProgress(stringResource(Res.string.bank_banks_loading, countryName(country).resolve()))
         }
 
         list.isEmpty() -> {
             EmptyStateCard(
-                "No banks found",
-                "${provider.displayName} didn’t list any banks in ${countryName(country)}.",
+                stringResource(Res.string.bank_banks_none),
+                stringResource(Res.string.bank_banks_none_detail, provider.displayName, countryName(country).resolve()),
                 Modifier.fillMaxWidth().padding(TandemSpacing.screen),
-                "Choose another country",
+                stringResource(Res.string.bank_choose_another_country),
                 onBack,
             )
         }
@@ -154,17 +182,17 @@ private fun LazyListScope.bankListItems(
 ) {
     item {
         TextFieldCard(
-            "Find your bank",
+            stringResource(Res.string.bank_find),
             query,
             onQueryChange,
-            TextFieldOptions(placeholder = "Bank name", leadingIcon = Lucide.Search),
+            TextFieldOptions(placeholder = stringResource(Res.string.bank_find_placeholder), leadingIcon = Lucide.Search),
         )
     }
     item {
         SurfaceCard {
             if (shown.isEmpty()) {
                 ListRow(
-                    "No banks match “${query.trim()}”",
+                    stringResource(Res.string.bank_find_none, query.trim()),
                     leading = RowLeading.None,
                     options = ListRowOptions(showChevron = false),
                 )
@@ -183,7 +211,7 @@ private fun LazyListScope.bankListItems(
     if (shown.size > MAX_BANKS_SHOWN) {
         item {
             Text(
-                "Showing ${MAX_BANKS_SHOWN} of ${shown.size}. Type more of the name to narrow it down.",
+                stringResource(Res.string.bank_find_more, MAX_BANKS_SHOWN, shown.size),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.caption,
             )
@@ -198,7 +226,7 @@ internal fun WaitingStep(
     mobileSession: TandemMobileSession,
     onStarted: (BrowserLink) -> Unit,
     onLinked: (List<BankProviderAccount>) -> Unit,
-    onFailed: (String) -> Unit,
+    onFailed: (UiText) -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
     LaunchedEffect(step.institution) {
@@ -223,7 +251,7 @@ internal fun WaitingStep(
             is BrowserLinkStatus.Failed -> {
                 onFailed(
                     if (status.reason == "timeout") {
-                        "The bank sign-in took too long. Try again."
+                        uiText(Res.string.bank_link_timeout)
                     } else {
                         bankLinkFailureMessage(provider, status.reason)
                     },
@@ -242,14 +270,18 @@ internal fun WaitingStep(
     ) {
         TandemLogoLoader(Modifier.size(64.dp))
         Text(
-            if (step.link == null) "Opening ${step.institution.name}…" else "Finish signing in at ${step.institution.name}",
+            if (step.link == null) {
+                stringResource(Res.string.bank_link_opening, step.institution.name)
+            } else {
+                stringResource(Res.string.bank_link_finish, step.institution.name)
+            },
             color = tandemPalette.text,
             fontSize = TandemTypography.sectionTitle,
             fontWeight = FontWeight.SemiBold,
             textAlign = TextAlign.Center,
         )
         Text(
-            "When the bank says you’re done, come back here. Tandem picks up the accounts it shares.",
+            stringResource(Res.string.bank_link_come_back),
             color = tandemPalette.muted,
             fontSize = TandemTypography.compactBody,
             textAlign = TextAlign.Center,
@@ -257,7 +289,7 @@ internal fun WaitingStep(
         )
         step.link?.let { link ->
             TandemActionButton(
-                "Open the bank page again",
+                stringResource(Res.string.bank_link_open_again),
                 TandemActionButtonTone.NEUTRAL,
                 Modifier.widthIn(max = 360.dp).fillMaxWidth(),
                 icon = Lucide.ExternalLink,
@@ -275,9 +307,9 @@ internal fun AccountsStep(
         item {
             Text(
                 if (step.accounts.isEmpty()) {
-                    "${step.institution.name} didn’t share any accounts. Try again and choose at least one account at the bank."
+                    stringResource(Res.string.bank_link_no_accounts, step.institution.name)
                 } else {
-                    "${step.institution.name} is connected. Choose an account to link to your budget."
+                    stringResource(Res.string.bank_link_connected, step.institution.name)
                 },
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.compactBody,
@@ -291,7 +323,7 @@ internal fun AccountsStep(
                         ListRow(
                             account.name,
                             listOfNotNull(account.institution, account.balance).joinToString(" · ").ifBlank { null },
-                            "Link",
+                            stringResource(Res.string.bank_link),
                             leading = RowLeading.Account(account.institution ?: account.name),
                             onClick = { onPick(account) },
                         )
@@ -318,21 +350,21 @@ private const val MAX_BANKS_SHOWN = 60
 private fun bankLinkFailureMessage(
     provider: BrowserBankProvider,
     code: String,
-): String =
+): UiText =
     when {
         code.contains("not_configured") -> {
-            "${provider.displayName} isn’t set up on your Actual server yet. Add it in Actual’s settings."
+            uiText(Res.string.bank_provider_not_configured, provider.displayName)
         }
 
         code in setOf("sign_in_required", "sign_in_expired", "unauthorized") -> {
-            "Sign in to your Actual server again, then try the bank connection."
+            uiText(Res.string.bank_link_sign_in)
         }
 
         code in setOf("address_unreachable", "server_timeout", "server_unavailable") -> {
-            "Couldn’t reach your Actual server. Check your connection and try again."
+            uiText(Res.string.bank_server_unreachable)
         }
 
         else -> {
-            "Couldn’t reach ${provider.displayName} through your Actual server. Try again."
+            uiText(Res.string.bank_provider_unreachable_retry, provider.displayName)
         }
     }

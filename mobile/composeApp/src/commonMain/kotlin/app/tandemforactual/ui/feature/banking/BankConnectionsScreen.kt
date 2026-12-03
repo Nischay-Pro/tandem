@@ -16,10 +16,14 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.regions.global.bank.BankProviders
 import app.tandemforactual.data.regions.global.bank.BrowserBankProvider
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.bankFailureMessage
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.keepTogether
 import app.tandemforactual.ui.core.format.platformFormatDateAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
@@ -45,7 +49,30 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bank_cancel
 import app.tandemforactual.ui.generated.resources.bank_connections_linked_account_count
+import app.tandemforactual.ui.generated.resources.bank_intro
+import app.tandemforactual.ui.generated.resources.bank_last_sync_failed
+import app.tandemforactual.ui.generated.resources.bank_linked_accounts
+import app.tandemforactual.ui.generated.resources.bank_linked_load_failed
+import app.tandemforactual.ui.generated.resources.bank_linked_load_failed_detail
+import app.tandemforactual.ui.generated.resources.bank_linked_loading
+import app.tandemforactual.ui.generated.resources.bank_linked_none
+import app.tandemforactual.ui.generated.resources.bank_linked_refresh_failed
+import app.tandemforactual.ui.generated.resources.bank_linked_refresh_failed_detail
+import app.tandemforactual.ui.generated.resources.bank_linked_refreshing
+import app.tandemforactual.ui.generated.resources.bank_not_synced_yet
+import app.tandemforactual.ui.generated.resources.bank_relink_choose
+import app.tandemforactual.ui.generated.resources.bank_relink_detail
+import app.tandemforactual.ui.generated.resources.bank_relink_other
+import app.tandemforactual.ui.generated.resources.bank_sign_in_again
+import app.tandemforactual.ui.generated.resources.bank_sync_linked
+import app.tandemforactual.ui.generated.resources.bank_synced_at
+import app.tandemforactual.ui.generated.resources.bank_try_again
+import app.tandemforactual.ui.generated.resources.bank_unlink
+import app.tandemforactual.ui.generated.resources.bank_unlink_detail
+import app.tandemforactual.ui.generated.resources.bank_unlink_message
+import app.tandemforactual.ui.generated.resources.bank_unlink_title
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
@@ -54,7 +81,7 @@ import com.composables.icons.lucide.Unlink
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
-import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Links budget accounts to the bank providers set up on the Actual server, grouped by where each provider works. */
 @Composable
@@ -105,7 +132,7 @@ private fun BankConnectionsContent(
 ) {
     PageColumn(verticalSpacing = TandemSpacing.large) {
         IntroCard(
-            "Your Actual server keeps the bank credentials. Link accounts here, then sync them from the device.",
+            stringResource(Res.string.bank_intro),
         )
         budgetActionFeedbackMessage(mobileSession)
         LinkedAccountsSection(
@@ -127,7 +154,7 @@ private fun BankConnectionsContent(
         }
         ui.relinkFor?.let { target ->
             InlineMessage(
-                "Choose the bank account ${target.name} should sync from.",
+                stringResource(Res.string.bank_relink_choose, target.name),
                 InlineMessageKind.INFO,
                 onDismiss = { ui.relinkFor = null },
             )
@@ -156,10 +183,10 @@ private fun BankConnectionsDialogs(
     ManageBankLinkDialog(ui.managing, onDismiss = { ui.managing = null }, onRelink = actions::relink, onUnlink = actions::confirmUnlink)
     ui.unlinking?.let { account ->
         DestructiveConfirmationDialog(
-            title = "Unlink ${account.name}?",
-            message = "It stops syncing with the bank. Transactions already imported stay. You can link it again later.",
-            confirmLabel = "Unlink",
-            dismissLabel = "Cancel",
+            title = stringResource(Res.string.bank_unlink_title, account.name),
+            message = stringResource(Res.string.bank_unlink_message),
+            confirmLabel = stringResource(Res.string.bank_unlink),
+            dismissLabel = stringResource(Res.string.bank_cancel),
             onDismissRequest = { ui.unlinking = null },
         ) { actions.unlink(account) }
     }
@@ -201,25 +228,27 @@ private fun LinkedAccountsSection(
     onSync: () -> Unit,
     onRetry: () -> Unit,
 ) {
+    val lastSyncFailed = stringResource(Res.string.bank_last_sync_failed)
+    val notSynced = stringResource(Res.string.bank_not_synced_yet)
     SectionCard(
-        "Linked accounts",
+        stringResource(Res.string.bank_linked_accounts),
         linkedAccountsSectionDescription(
             linked.size,
             loadState,
-            pluralStringResource(Res.plurals.bank_connections_linked_account_count, linked.size, linked.size),
-        ),
+            pluralUiText(Res.plurals.bank_connections_linked_account_count, linked.size, linked.size),
+        ).resolve(),
     ) {
         if (loadState == BankDataLoadState.FAILED) {
             InlineMessage(
                 if (linked.isEmpty()) {
-                    "Couldn’t load linked accounts from your Actual server. Check your connection and try again."
+                    stringResource(Res.string.bank_linked_load_failed_detail)
                 } else {
-                    "Couldn’t refresh linked accounts. Showing the last list from your Actual server."
+                    stringResource(Res.string.bank_linked_refresh_failed_detail)
                 },
                 InlineMessageKind.ERROR,
             )
             ListRow(
-                "Try again",
+                stringResource(Res.string.bank_try_again),
                 leading = RowLeading.Icon(Lucide.RefreshCw),
                 options = ListRowOptions(showChevron = false),
                 onClick = onRetry,
@@ -236,9 +265,9 @@ private fun LinkedAccountsSection(
                     account.bankName,
                     account.lastSyncMillis.let { last ->
                         when {
-                            account.failure != null -> "Last sync failed"
-                            last == null -> "Not synced yet"
-                            else -> "Synced ${keepTogether(platformFormatDateAtEpochMilliseconds(last))}"
+                            account.failure != null -> lastSyncFailed
+                            last == null -> notSynced
+                            else -> stringResource(Res.string.bank_synced_at, keepTogether(platformFormatDateAtEpochMilliseconds(last)))
                         }
                     },
                 ).distinct().joinToString(" · "),
@@ -249,7 +278,7 @@ private fun LinkedAccountsSection(
         }
         if (linked.isNotEmpty()) {
             TandemActionButton(
-                "Sync linked accounts",
+                stringResource(Res.string.bank_sync_linked),
                 TandemActionButtonTone.PRIMARY,
                 Modifier.fillMaxWidth().padding(TandemSpacing.medium),
                 icon = Lucide.RefreshCw,
@@ -263,14 +292,14 @@ private fun LinkedAccountsSection(
 internal fun linkedAccountsSectionDescription(
     accountCount: Int,
     loadState: BankDataLoadState,
-    linkedAccountStatus: String,
-): String =
+    linkedAccountStatus: UiText,
+): UiText =
     when {
-        loadState == BankDataLoadState.LOADING && accountCount == 0 -> "Loading linked accounts…"
-        loadState == BankDataLoadState.LOADING -> "Refreshing linked accounts…"
-        loadState == BankDataLoadState.FAILED && accountCount == 0 -> "Couldn’t load linked accounts"
-        loadState == BankDataLoadState.FAILED -> "Couldn’t refresh linked accounts"
-        accountCount == 0 -> "No accounts are linked yet"
+        loadState == BankDataLoadState.LOADING && accountCount == 0 -> uiText(Res.string.bank_linked_loading)
+        loadState == BankDataLoadState.LOADING -> uiText(Res.string.bank_linked_refreshing)
+        loadState == BankDataLoadState.FAILED && accountCount == 0 -> uiText(Res.string.bank_linked_load_failed)
+        loadState == BankDataLoadState.FAILED -> uiText(Res.string.bank_linked_refresh_failed)
+        accountCount == 0 -> uiText(Res.string.bank_linked_none)
         else -> linkedAccountStatus
     }
 
@@ -301,11 +330,11 @@ private fun ManageBankLinkDialog(
             }
             ListRow(
                 if (managed != null && BankProviders.forSource(managed.source) is BrowserBankProvider) {
-                    "Sign in at the bank again"
+                    stringResource(Res.string.bank_sign_in_again)
                 } else {
-                    "Link to a different bank account"
+                    stringResource(Res.string.bank_relink_other)
                 },
-                "Keeps this budget account and its history",
+                stringResource(Res.string.bank_relink_detail),
                 leading = RowLeading.Icon(Lucide.Link),
                 onClick = {
                     val account = managed ?: return@ListRow
@@ -313,8 +342,8 @@ private fun ManageBankLinkDialog(
                 },
             )
             ListRow(
-                "Unlink",
-                "Stops syncing. Transactions already imported stay.",
+                stringResource(Res.string.bank_unlink),
+                stringResource(Res.string.bank_unlink_detail),
                 leading = RowLeading.Icon(Lucide.Unlink),
                 options = ListRowOptions(trailingColor = palette.negative),
                 onClick = {

@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -46,11 +47,22 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTextStyles
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_all_features
+import app.tandemforactual.ui.generated.resources.menu_done
+import app.tandemforactual.ui.generated.resources.menu_edit
+import app.tandemforactual.ui.generated.resources.menu_find_feature
+import app.tandemforactual.ui.generated.resources.menu_find_feature_placeholder
+import app.tandemforactual.ui.generated.resources.menu_pin
+import app.tandemforactual.ui.generated.resources.menu_pinned
+import app.tandemforactual.ui.generated.resources.menu_pinned_empty
+import app.tandemforactual.ui.generated.resources.menu_search_none
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pin
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.SearchX
+import org.jetbrains.compose.resources.stringResource
 
 /** Search across every feature, the person's pinned ones, and the rest folded under "All features". */
 @Composable
@@ -61,21 +73,27 @@ internal fun MenuFeatures(
     var query by rememberSaveable { mutableStateOf("") }
     var editing by rememberSaveable { mutableStateOf(false) }
     val pins = decodeMenuPins(state.menuPins)
-    val togglePin: (AppMenuItem) -> Unit = { state.menuPins = toggleMenuPin(state.menuPins, it.label) }
+    val togglePin: (AppMenuItem) -> Unit = { state.menuPins = toggleMenuPin(state.menuPins, it.id) }
     TextFieldCard(
-        "Find a feature",
+        stringResource(Res.string.menu_find_feature),
         query,
         { query = it },
-        TextFieldOptions(placeholder = "Reports, bills, retirement", leadingIcon = Lucide.Search),
+        TextFieldOptions(placeholder = stringResource(Res.string.menu_find_feature_placeholder), leadingIcon = Lucide.Search),
     )
     if (query.isNotBlank()) {
-        MenuSearchResults(searchMenu(items, query), query, pins, togglePin)
+        val texts = items.associateWith { "${it.label.resolve()} ${it.hint?.resolve().orEmpty()}" }
+        MenuSearchResults(searchMenu(items, query) { texts.getValue(it) }, query, pins, togglePin)
         return
     }
     val sections = menuSections(items, state.menuPins)
-    SectionCard("Pinned", actionContent = { MenuEditButton(if (editing) "Done" else "Edit") { editing = !editing } }) {
+    SectionCard(
+        stringResource(Res.string.menu_pinned),
+        actionContent = {
+            MenuEditButton(stringResource(if (editing) Res.string.menu_done else Res.string.menu_edit)) { editing = !editing }
+        },
+    ) {
         if (sections.pinned.isEmpty()) {
-            SectionCardBody { MenuNote("Pin the features you use most. Tap Edit, or search and tap the pin.") }
+            SectionCardBody { MenuNote(stringResource(Res.string.menu_pinned_empty)) }
         }
         MenuRows(sections.pinned, pins, togglePin.takeIf { editing })
     }
@@ -93,7 +111,7 @@ private fun MenuSearchResults(
     SurfaceCard {
         if (results.isEmpty()) {
             EmptyState(
-                "Nothing matches “${query.trim()}”",
+                stringResource(Res.string.menu_search_none, query.trim()),
                 modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
                 icon = Lucide.SearchX,
                 centered = true,
@@ -113,7 +131,7 @@ private fun AllFeatures(
     if (others.isEmpty()) return
     var expanded by rememberSaveable { mutableStateOf(false) }
     CollapsibleSectionCard(
-        "All features",
+        stringResource(Res.string.menu_all_features),
         action = "${others.size}",
         actionColor = tandemPalette.muted,
         expanded = expanded || editing,
@@ -131,7 +149,7 @@ private fun MenuRows(
 ) {
     items.forEachIndexed { index, item ->
         if (index > 0) DividerLine()
-        MenuRow(item, item.label in pins, onPin)
+        MenuRow(item, item.id in pins, onPin)
     }
 }
 
@@ -165,9 +183,10 @@ internal fun MenuRow(
     onPin: ((AppMenuItem) -> Unit)? = null,
 ) {
     val palette = tandemPalette
+    val hint = item.hint?.resolve()
     val alertHint: (@Composable () -> Unit)? =
-        if (item.hint != null && item.hintIsAlert) {
-            { Text(item.hint, color = palette.negative, style = TandemTextStyles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+        if (hint != null && item.hintIsAlert) {
+            { Text(hint, color = palette.negative, style = TandemTextStyles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis) }
         } else {
             null
         }
@@ -178,8 +197,8 @@ internal fun MenuRow(
             null
         }
     ListRow(
-        item.label,
-        subtitle = item.hint,
+        item.label.resolve(),
+        subtitle = hint,
         leading = RowLeading.Icon(item.icon),
         options = ListRowOptions(dense = true, subtitleMaxLines = 1),
         onClick = item.onClick,
@@ -198,7 +217,7 @@ private fun MenuRowTrailing(
         if (item.external) {
             Icon(Lucide.ExternalLink, null, Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
         }
-        if (onPin != null) PinToggle(item.label, pinned) { onPin(item) }
+        if (onPin != null) PinToggle(item.label.resolve(), pinned) { onPin(item) }
     }
 }
 
@@ -209,6 +228,7 @@ private fun PinToggle(
     onToggle: () -> Unit,
 ) {
     val palette = tandemPalette
+    val description = stringResource(Res.string.menu_pin, label)
     Box(
         Modifier
             .padding(start = TandemSpacing.small)
@@ -216,7 +236,7 @@ private fun PinToggle(
             .clip(CircleShape)
             .background(if (pinned) palette.accentSurface else Color.Transparent)
             .toggleable(value = pinned, role = Role.Checkbox) { onToggle() }
-            .semantics { contentDescription = "Pin $label" },
+            .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Icon(Lucide.Pin, null, Modifier.size(TandemIconSize.medium), tint = if (pinned) palette.accent else palette.muted)

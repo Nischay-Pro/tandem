@@ -25,9 +25,19 @@ import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bank_best_match
+import app.tandemforactual.ui.generated.resources.bank_link_account_intro
+import app.tandemforactual.ui.generated.resources.bank_link_account_title
+import app.tandemforactual.ui.generated.resources.bank_new_off_budget
+import app.tandemforactual.ui.generated.resources.bank_new_off_budget_detail
+import app.tandemforactual.ui.generated.resources.bank_new_on_budget
+import app.tandemforactual.ui.generated.resources.bank_off_budget
+import app.tandemforactual.ui.generated.resources.bank_on_budget
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import org.jetbrains.compose.resources.stringResource
 
 /** Picks the unlinked budget account a bank account should sync into. */
 @Composable
@@ -46,11 +56,15 @@ internal fun LinkBankAccountDialog(
             maxWidth = 480.dp,
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader("Link ${target?.second?.name.orEmpty()}", onClose = onDismiss, leadingIcon = Lucide.Landmark)
+                TandemModalHeader(
+                    stringResource(Res.string.bank_link_account_title, target?.second?.name.orEmpty()),
+                    onClose = onDismiss,
+                    leadingIcon = Lucide.Landmark,
+                )
             },
         ) {
             Text(
-                "Choose the budget account it should sync into, or create one.",
+                stringResource(Res.string.bank_link_account_intro),
                 color = palette.muted,
                 fontSize = TandemTypography.compactBody,
             )
@@ -62,11 +76,12 @@ internal fun LinkBankAccountDialog(
             Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 candidates.forEach { candidate ->
                     val account = candidate.account
+                    val bestMatch = stringResource(Res.string.bank_best_match)
                     ListRow(
                         account.name,
                         listOfNotNull(
-                            "Best match".takeIf { isBestMatch(candidates, candidate) },
-                            if (account.offBudget) "Off budget" else "On budget",
+                            bestMatch.takeIf { isBestMatch(candidates, candidate) },
+                            stringResource(if (account.offBudget) Res.string.bank_off_budget else Res.string.bank_on_budget),
                         ).joinToString(" · "),
                         leading = RowLeading.Account(account.name, fallback = accountTypeIcon(account.name, account.kind)),
                         onClick = { onPick(account) },
@@ -86,14 +101,14 @@ private fun NewLinkedAccountRows(
     onCreate: (offBudget: Boolean) -> Unit,
 ) {
     ListRow(
-        "New on-budget account",
+        stringResource(Res.string.bank_new_on_budget),
         name.ifBlank { null },
         leading = RowLeading.Icon(Lucide.Plus),
         onClick = { onCreate(false) },
     )
     ListRow(
-        "New off-budget account",
-        "For accounts you track but don’t budget, such as investments",
+        stringResource(Res.string.bank_new_off_budget),
+        stringResource(Res.string.bank_new_off_budget_detail),
         leading = RowLeading.Icon(Lucide.Plus),
         onClick = { onCreate(true) },
     )

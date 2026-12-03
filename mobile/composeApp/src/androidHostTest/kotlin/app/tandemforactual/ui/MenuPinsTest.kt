@@ -7,20 +7,26 @@ import app.tandemforactual.ui.app.defaultMenuPins
 import app.tandemforactual.ui.app.menuSections
 import app.tandemforactual.ui.app.searchMenu
 import app.tandemforactual.ui.app.toggleMenuPin
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.MENU_PINS_UNSET
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_add_transaction
+import app.tandemforactual.ui.generated.resources.menu_bill_calendar
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pin
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertTrue
 
 class MenuPinsTest {
     private fun item(
         label: String,
         hint: String? = null,
         alert: Boolean = false,
-    ) = AppMenuItem(Lucide.Pin, label, hint, alert) {}
+    ) = AppMenuItem(Lucide.Pin, label.asUiText(), hint?.asUiText(), alert) {}
 
     private val items =
         listOf(
@@ -34,6 +40,7 @@ class MenuPinsTest {
     @Test
     fun startsWithTheDefaultPinsAndKeepsAnEmptyChoice() {
         assertEquals(defaultMenuPins, decodeMenuPins(MENU_PINS_UNSET))
+        assertEquals(Res.string.menu_add_transaction.key, defaultMenuPins.first())
         val none = defaultMenuPins.fold(MENU_PINS_UNSET) { raw, label -> toggleMenuPin(raw, label) }
         assertEquals(emptyList(), decodeMenuPins(none))
     }
@@ -42,18 +49,20 @@ class MenuPinsTest {
     fun pinnedFeaturesComeFirstInPinOrderWithAlertsAlwaysShown() {
         val raw = toggleMenuPin(toggleMenuPin("", "Change history"), "Add transaction")
         val sections = menuSections(items, raw)
-        assertEquals(listOf("Sync Center", "Change history", "Add transaction"), sections.pinned.map { it.label })
-        assertEquals(listOf("Bill calendar", "Where you’ve lived"), sections.others.map { it.label })
+        assertEquals(listOf("Sync Center", "Change history", "Add transaction"), sections.pinned.map { it.id })
+        assertEquals(listOf("Bill calendar", "Where you’ve lived"), sections.others.map { it.id })
         assertEquals(listOf("Add transaction"), decodeMenuPins(toggleMenuPin(raw, "Change history")))
     }
 
     @Test
     fun searchMatchesEveryWordInTheNameOrDescription() {
-        assertEquals(listOf("Bill calendar"), searchMenu(items, "  paydays  BILLS ").map { it.label })
-        assertEquals(listOf("Where you’ve lived"), searchMenu(items, "you've").map { it.label })
-        assertEquals(listOf("Change history"), searchMenu(items, "undo").map { it.label })
-        assertEquals(emptyList(), searchMenu(items, "   ").map { it.label })
-        assertEquals(emptyList(), searchMenu(items, "retirement").map { it.label })
+        fun search(query: String) =
+            searchMenu(items, query) { "${(it.label as UiText.Plain).text} ${(it.hint as? UiText.Plain)?.text.orEmpty()}" }.map { it.id }
+        assertEquals(listOf("Bill calendar"), search("  paydays  BILLS "))
+        assertEquals(listOf("Where you’ve lived"), search("you've"))
+        assertEquals(listOf("Change history"), search("undo"))
+        assertEquals(emptyList(), search("   "))
+        assertEquals(emptyList(), search("retirement"))
     }
 
     @Test
@@ -76,7 +85,8 @@ class MenuPinsTest {
                 onFeedback = {},
             )
         menu.forEach { it.onClick() }
-        assertFalse(menu.any { it.label == "Export & backup" })
+        assertFalse(menu.any { it.id == "menu_export_backup" })
+        assertTrue(menu.any { it.id == Res.string.menu_bill_calendar.key })
         assertFalse(AppRoute.EXPORT in opened)
     }
 }

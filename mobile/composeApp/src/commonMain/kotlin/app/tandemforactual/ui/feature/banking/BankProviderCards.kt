@@ -19,6 +19,9 @@ import app.tandemforactual.data.regions.global.bank.BankProvider
 import app.tandemforactual.data.regions.global.bank.BankProviderAccount
 import app.tandemforactual.data.regions.global.bank.BankProviders
 import app.tandemforactual.data.regions.us.bank.simplefin.SimpleFin
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -33,12 +36,39 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
 import app.tandemforactual.ui.design.theme.tandemRevealExit
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bank_change
+import app.tandemforactual.ui.generated.resources.bank_check_again
+import app.tandemforactual.ui.generated.resources.bank_hide
+import app.tandemforactual.ui.generated.resources.bank_link
+import app.tandemforactual.ui.generated.resources.bank_link_a_bank
+import app.tandemforactual.ui.generated.resources.bank_linked_to
+import app.tandemforactual.ui.generated.resources.bank_loading
+import app.tandemforactual.ui.generated.resources.bank_no_accounts_found
+import app.tandemforactual.ui.generated.resources.bank_other_countries
+import app.tandemforactual.ui.generated.resources.bank_provider_browser_detail
+import app.tandemforactual.ui.generated.resources.bank_provider_budget_accounts
+import app.tandemforactual.ui.generated.resources.bank_provider_budget_credentials_broken
+import app.tandemforactual.ui.generated.resources.bank_provider_not_set_up_budget
+import app.tandemforactual.ui.generated.resources.bank_provider_not_set_up_server
+import app.tandemforactual.ui.generated.resources.bank_provider_server_accounts
+import app.tandemforactual.ui.generated.resources.bank_refresh_accounts
+import app.tandemforactual.ui.generated.resources.bank_set_up
+import app.tandemforactual.ui.generated.resources.bank_setup_token
+import app.tandemforactual.ui.generated.resources.bank_show
+import app.tandemforactual.ui.generated.resources.bank_show_accounts
+import app.tandemforactual.ui.generated.resources.bank_sign_in_again_short
+import app.tandemforactual.ui.generated.resources.bank_token_budget
+import app.tandemforactual.ui.generated.resources.bank_token_replace
+import app.tandemforactual.ui.generated.resources.bank_token_server
+import app.tandemforactual.ui.generated.resources.bank_use_this
 import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Unlink
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Bank providers for the budget's country first, grouped by the regions they serve; providers elsewhere wait under
@@ -72,9 +102,9 @@ internal fun BankProviderSections(
     if (elsewhere.isEmpty()) return
     SurfaceCard {
         ListRow(
-            "Other countries",
+            stringResource(Res.string.bank_other_countries),
             elsewhere.flatMap { it.regions }.distinct().joinToString(", ") { it.displayName },
-            if (showOthers) "Hide" else "Show",
+            stringResource(if (showOthers) Res.string.bank_hide else Res.string.bank_show),
             leading = RowLeading.Icon(Lucide.Globe),
             options = ListRowOptions(showChevron = false),
             onClick = { showOthers = !showOthers },
@@ -126,19 +156,25 @@ private fun ProviderCard(
         }
     SectionCard(
         provider.displayName,
-        providerDetail(provider, providerState, setsUpHere = onSetUp != null),
+        providerDetail(provider, providerState, setsUpHere = onSetUp != null).resolve(),
         when {
-            browser -> if (relinking) "Sign in again" else "Link a bank"
-            settingUp -> "Set up"
+            browser -> if (relinking) Res.string.bank_sign_in_again_short else Res.string.bank_link_a_bank
+            settingUp -> Res.string.bank_set_up
             providerState is BankProviderState.Ready -> null
-            providerState is BankProviderState.Loading -> "Loading…"
-            providerState is BankProviderState.Idle -> "Show accounts"
-            else -> "Check again"
-        },
+            providerState is BankProviderState.Loading -> Res.string.bank_loading
+            providerState is BankProviderState.Idle -> Res.string.bank_show_accounts
+            else -> Res.string.bank_check_again
+        }?.let { stringResource(it) },
         onClick = onCardClick,
         actionContent =
             if (!browser && providerState is BankProviderState.Ready) {
-                { TandemIconButton(Lucide.RefreshCw, "Refresh ${provider.displayName} accounts", onClick = onLoad) }
+                {
+                    TandemIconButton(
+                        Lucide.RefreshCw,
+                        stringResource(Res.string.bank_refresh_accounts, provider.displayName),
+                        onClick = onLoad,
+                    )
+                }
             } else {
                 null
             },
@@ -155,22 +191,22 @@ internal fun providerDetail(
     provider: BankProvider,
     providerState: BankProviderState,
     setsUpHere: Boolean,
-): String =
+): UiText =
     when {
         provider.linkMethod == BankLinkMethod.BROWSER -> {
-            "Sign in at your bank in the browser, then choose which accounts to link."
+            uiText(Res.string.bank_provider_browser_detail)
         }
 
         providerState is BankProviderState.NotSetUp && providerState.source == BankCredentialSource.BUDGET -> {
-            "This budget’s own ${provider.displayName} credentials aren’t working. Set them up again."
+            uiText(Res.string.bank_provider_budget_credentials_broken, provider.displayName)
         }
 
         providerState is BankProviderState.NotSetUp && setsUpHere -> {
-            "Not set up for this budget yet. Paste a setup token to start."
+            uiText(Res.string.bank_provider_not_set_up_budget)
         }
 
         providerState is BankProviderState.NotSetUp -> {
-            "Not set up on your Actual server yet. Add it in Actual’s settings."
+            uiText(Res.string.bank_provider_not_set_up_server)
         }
 
         providerState is BankProviderState.Failed -> {
@@ -178,11 +214,11 @@ internal fun providerDetail(
         }
 
         providerState is BankProviderState.Ready && providerState.source == BankCredentialSource.BUDGET -> {
-            "Accounts from this budget’s own credentials"
+            uiText(Res.string.bank_provider_budget_accounts)
         }
 
         else -> {
-            "Accounts your Actual server can see"
+            uiText(Res.string.bank_provider_server_accounts)
         }
     }
 
@@ -206,13 +242,15 @@ private fun CredentialRow(
             else -> return
         }
     ListRow(
-        "Setup token",
-        when (source) {
-            BankCredentialSource.BUDGET -> "This budget’s own"
-            BankCredentialSource.SERVER -> "Your Actual server’s, shared by every budget"
-            null -> "Paste a new one if SimpleFIN stopped working"
-        },
-        "Change",
+        stringResource(Res.string.bank_setup_token),
+        stringResource(
+            when (source) {
+                BankCredentialSource.BUDGET -> Res.string.bank_token_budget
+                BankCredentialSource.SERVER -> Res.string.bank_token_server
+                null -> Res.string.bank_token_replace
+            },
+        ),
+        stringResource(Res.string.bank_change),
         leading = RowLeading.Icon(Lucide.KeyRound),
         onClick = { onSetUp(source) },
     )
@@ -229,7 +267,7 @@ private fun ProviderAccountRows(
     onLink: (BankProviderAccount) -> Unit,
 ) {
     if (accounts.isEmpty()) {
-        ListRow("No accounts found", options = ListRowOptions(showChevron = false), leading = RowLeading.None)
+        ListRow(stringResource(Res.string.bank_no_accounts_found), options = ListRowOptions(showChevron = false), leading = RowLeading.None)
     }
     accounts.forEachIndexed { index, account ->
         if (index > 0) DividerLine()
@@ -240,7 +278,8 @@ private fun ProviderAccountRows(
         ListRow(
             account.name,
             listOfNotNull(account.institution, account.balance).joinToString(" · ").ifBlank { null },
-            linkedTo?.let { "Linked to $it" } ?: if (relinking) "Use this" else "Link",
+            linkedTo?.let { stringResource(Res.string.bank_linked_to, it) }
+                ?: stringResource(if (relinking) Res.string.bank_use_this else Res.string.bank_link),
             leading = RowLeading.Icon(if (linkedTo != null) Lucide.Link else Lucide.Unlink),
             options = ListRowOptions(showChevron = linkedTo == null),
             onClick = if (linkedTo == null) ({ onLink(account) }) else null,

@@ -6,6 +6,8 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.sync.BudgetMutationReviewScreen
 import app.tandemforactual.ui.feature.sync.ChangeHistoryScreen
@@ -15,6 +17,13 @@ import app.tandemforactual.ui.feature.sync.PendingChangesScreen
 import app.tandemforactual.ui.feature.sync.RejectedWriteScreen
 import app.tandemforactual.ui.feature.sync.SyncCenterScreen
 import app.tandemforactual.ui.feature.sync.UncertainWriteScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_change_history
+import app.tandemforactual.ui.generated.resources.menu_change_history_hint
+import app.tandemforactual.ui.generated.resources.menu_needs_review
+import app.tandemforactual.ui.generated.resources.menu_needs_review_hint
+import app.tandemforactual.ui.generated.resources.menu_sync_center
+import app.tandemforactual.ui.generated.resources.menu_sync_center_hint
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.GitMerge
 import com.composables.icons.lucide.History
@@ -102,8 +111,8 @@ internal val syncMenu: List<MenuEntry> =
                 if (conflictCount > 0) {
                     AppMenuItem(
                         Lucide.GitMerge,
-                        "Review conflicts",
-                        "$conflictCount to review",
+                        uiText(Res.string.menu_needs_review),
+                        pluralUiText(Res.plurals.menu_needs_review_hint, conflictCount, conflictCount),
                         hintIsAlert = true,
                     ) { open(AppRoute.CONFLICT_INBOX) }
                 } else {
@@ -113,10 +122,20 @@ internal val syncMenu: List<MenuEntry> =
         },
         MenuEntry(40) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.CloudSync, "Sync Center", "Sync, bank links and fixes") { open(AppRoute.SYNC_CENTER) }
+                AppMenuItem(
+                    Lucide.CloudSync,
+                    uiText(Res.string.menu_sync_center),
+                    uiText(Res.string.menu_sync_center_hint),
+                ) { open(AppRoute.SYNC_CENTER) }
             }
         },
         MenuEntry(
             240,
-        ) { ctx -> with(ctx) { AppMenuItem(Lucide.History, "Change history", "Undo any edit") { open(AppRoute.CHANGE_HISTORY) } } },
+        ) { ctx ->
+            with(ctx) {
+                AppMenuItem(Lucide.History, uiText(Res.string.menu_change_history), uiText(Res.string.menu_change_history_hint)) {
+                    open(AppRoute.CHANGE_HISTORY)
+                }
+            }
+        },
     )

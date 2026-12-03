@@ -6,8 +6,12 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.AppMenuItem
 import app.tandemforactual.ui.app.MenuEntry
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.banking.BankConnectionsScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_bank_connections
+import app.tandemforactual.ui.generated.resources.menu_bank_connections_hint
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 
@@ -27,7 +31,9 @@ internal val bankingMenu: List<MenuEntry> =
     listOf(
         MenuEntry(60) { ctx ->
             with(ctx) {
-                AppMenuItem(Lucide.Landmark, "Bank connections", "Link and sync") { open(AppRoute.BANK_CONNECTIONS) }
+                AppMenuItem(Lucide.Landmark, uiText(Res.string.menu_bank_connections), uiText(Res.string.menu_bank_connections_hint)) {
+                    open(AppRoute.BANK_CONNECTIONS)
+                }
             }
         },
     )

@@ -2,8 +2,13 @@ package app.tandemforactual.ui
 
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.app.appMenuItems
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.state.transactionConflicts
 import app.tandemforactual.ui.core.state.unsentWrites
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_needs_review
+import app.tandemforactual.ui.generated.resources.menu_needs_review_hint
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -33,11 +38,11 @@ class PendingWriteCountsTest {
     @Test
     fun conflictCountsOnlyIncludeTransactionsTheReviewScreenResolves() {
         assertEquals(listOf("transaction-conflict"), writes.transactionConflicts().map { it.operationId })
-        assertEquals("1 to review", reviewConflictsHint(writes.transactionConflicts().size))
+        assertEquals(pluralUiText(Res.plurals.menu_needs_review_hint, 1, 1), reviewConflictsHint(writes.transactionConflicts().size))
         assertNull(reviewConflictsHint(writes.filter { it.recordType != "transaction" }.transactionConflicts().size))
     }
 
-    private fun reviewConflictsHint(conflictCount: Int): String? {
+    private fun reviewConflictsHint(conflictCount: Int): UiText? {
         val menu =
             appMenuItems(
                 advanced = true,
@@ -54,7 +59,7 @@ class PendingWriteCountsTest {
                 onManageBanks = {},
                 onFeedback = {},
             )
-        return menu.firstOrNull { it.label == "Review conflicts" }?.hint
+        return menu.firstOrNull { it.id == Res.string.menu_needs_review.key }?.hint
     }
 
     private fun operation(

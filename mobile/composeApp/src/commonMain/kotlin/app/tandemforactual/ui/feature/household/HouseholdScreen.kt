@@ -12,6 +12,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.LocalShareText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.loadActualLoginMethods
@@ -28,12 +32,49 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.household_another_device
+import app.tandemforactual.ui.generated.resources.household_devices
+import app.tandemforactual.ui.generated.resources.household_devices_detail
+import app.tandemforactual.ui.generated.resources.household_intro
+import app.tandemforactual.ui.generated.resources.household_invite
+import app.tandemforactual.ui.generated.resources.household_invite_default_budget
+import app.tandemforactual.ui.generated.resources.household_invite_default_server
+import app.tandemforactual.ui.generated.resources.household_private_count
+import app.tandemforactual.ui.generated.resources.household_private_detail
+import app.tandemforactual.ui.generated.resources.household_share_invite
+import app.tandemforactual.ui.generated.resources.household_share_openid
+import app.tandemforactual.ui.generated.resources.household_share_password
+import app.tandemforactual.ui.generated.resources.household_share_title
+import app.tandemforactual.ui.generated.resources.household_shared_count
+import app.tandemforactual.ui.generated.resources.household_shared_everywhere
+import app.tandemforactual.ui.generated.resources.household_shared_local
+import app.tandemforactual.ui.generated.resources.household_shared_private
+import app.tandemforactual.ui.generated.resources.household_shared_private_detail
+import app.tandemforactual.ui.generated.resources.household_step_access
+import app.tandemforactual.ui.generated.resources.household_step_access_detail
+import app.tandemforactual.ui.generated.resources.household_step_add
+import app.tandemforactual.ui.generated.resources.household_step_add_detail
+import app.tandemforactual.ui.generated.resources.household_step_openid
+import app.tandemforactual.ui.generated.resources.household_step_openid_detail
+import app.tandemforactual.ui.generated.resources.household_step_password
+import app.tandemforactual.ui.generated.resources.household_step_password_detail
+import app.tandemforactual.ui.generated.resources.household_step_planning
+import app.tandemforactual.ui.generated.resources.household_step_planning_detail
+import app.tandemforactual.ui.generated.resources.household_step_sign_in
+import app.tandemforactual.ui.generated.resources.household_step_sign_in_detail
+import app.tandemforactual.ui.generated.resources.household_this_budget
+import app.tandemforactual.ui.generated.resources.household_this_device_named
+import app.tandemforactual.ui.generated.resources.household_this_device_unnamed
+import app.tandemforactual.ui.generated.resources.household_your_server_address
 import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Share2
 import com.composables.icons.lucide.Smartphone
 import com.composables.icons.lucide.Users
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Sharing a budget with the people you live with. Actual decides who can open a budget; Tandem explains the steps,
@@ -62,8 +103,7 @@ internal fun HouseholdScreen(
             ?.any { it.method == "openid" && it.active }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         IntroCard(
-            "Actual decides who can open this budget. Everyone who can sees the same accounts and transactions, and their " +
-                "changes sync to you.",
+            stringResource(Res.string.household_intro),
         )
         ShareBudgetSection(state, householdShareSteps(state, mobileSession, openId), openId, share)
         DevicesSection(mobileSession.planning.deviceNames, thisNode, deviceName) { renaming = true }
@@ -85,33 +125,21 @@ private fun householdShareSteps(
     state: AppState,
     mobileSession: TandemMobileSession,
     openId: Boolean?,
-): List<Pair<String, String>> =
+): List<Pair<UiText, UiText>> =
     buildList {
         if (openId != true) {
-            add(
-                "Turn on OpenID in Actual" to
-                    "An admin sets up OpenID sign-in in Actual’s settings. Actual shares budgets per person only with OpenID.",
-            )
+            add(uiText(Res.string.household_step_openid) to uiText(Res.string.household_step_openid_detail))
         }
-        add("Add them in Actual" to "In Actual’s settings, open the user directory and add the person.")
-        add("Give them this budget" to "Under User access for ${state.selectedBudget.ifBlank { "this budget" }}, add them.")
-        add(
-            "They sign in with Tandem" to
-                "They enter ${state.serverUrl.ifBlank {
-                    "your server address"
-                }} and sign in. The budget then shows up in their list.",
-        )
+        add(uiText(Res.string.household_step_add) to uiText(Res.string.household_step_add_detail))
+        val budget = state.selectedBudget.ifBlank { null }?.asUiText() ?: uiText(Res.string.household_this_budget)
+        add(uiText(Res.string.household_step_access) to uiText(Res.string.household_step_access_detail, budget))
+        val server = state.serverUrl.ifBlank { null }?.asUiText() ?: uiText(Res.string.household_your_server_address)
+        add(uiText(Res.string.household_step_sign_in) to uiText(Res.string.household_step_sign_in_detail, server))
         if (state.selectedBudgetEncrypted) {
-            add(
-                "Share the encryption password" to
-                    "This budget is encrypted. Tell them its password in person, never in the invite.",
-            )
+            add(uiText(Res.string.household_step_password) to uiText(Res.string.household_step_password_detail))
         }
         if (mobileSession.planning.syncStatus != PlanningSyncStatus.OFF) {
-            add(
-                "Share planning details" to
-                    "Shared goals and debt details reach their device once it has the planning recovery key from Settings.",
-            )
+            add(uiText(Res.string.household_step_planning) to uiText(Res.string.household_step_planning_detail))
         }
     }
 
@@ -119,34 +147,35 @@ private fun householdShareSteps(
 @Composable
 private fun ShareBudgetSection(
     state: AppState,
-    steps: List<Pair<String, String>>,
+    steps: List<Pair<UiText, UiText>>,
     openId: Boolean?,
     share: ((String) -> Unit)?,
 ) {
     SectionCard(
-        "Share this budget",
+        stringResource(Res.string.household_share_title),
         when (openId) {
-            true -> "Your server uses OpenID, so each person gets their own sign-in"
-            false -> "Your server uses one shared password. Switch it to OpenID to give each person their own sign-in."
+            true -> Res.string.household_share_openid
+            false -> Res.string.household_share_password
             null -> null
-        },
+        }?.let { stringResource(it) },
     ) {
         steps.forEachIndexed { index, (title, detail) ->
             if (index > 0) DividerLine()
             ListRow(
-                title,
-                detail,
+                title.resolve(),
+                detail.resolve(),
                 leading = RowLeading.Letter("${index + 1}"),
                 options = ListRowOptions(showChevron = false, subtitleMaxLines = 4),
             )
         }
         if (share != null) {
+            val invite = householdInvite(state.selectedBudget, state.serverUrl).resolve()
             TandemActionButton(
-                "Share an invite",
+                stringResource(Res.string.household_share_invite),
                 TandemActionButtonTone.PRIMARY,
                 Modifier.fillMaxWidth().padding(TandemSpacing.medium),
                 icon = Lucide.Share2,
-            ) { share(householdInvite(state.selectedBudget, state.serverUrl)) }
+            ) { share(invite) }
         }
     }
 }
@@ -159,18 +188,19 @@ private fun DevicesSection(
     deviceName: String,
     onRename: () -> Unit,
 ) {
-    SectionCard("Devices", "Names show in change history. They come from each device and aren’t verified by Actual.") {
+    SectionCard(stringResource(Res.string.household_devices), stringResource(Res.string.household_devices_detail)) {
         val node = thisNode
         val named = node != null && node in names
         ListRow(
             node?.let { names[it] } ?: deviceName,
-            if (named) "This device · Tap to rename" else "This device · Not named yet · Tap to name it",
+            stringResource(if (named) Res.string.household_this_device_named else Res.string.household_this_device_unnamed),
             leading = RowLeading.Icon(Lucide.Smartphone),
             onClick = onRename.takeIf { node != null },
         )
+        val another = stringResource(Res.string.household_another_device)
         names.filterKeys { it != node }.entries.sortedBy { it.value.lowercase() }.forEach { (_, name) ->
             DividerLine()
-            ListRow(name, "Another device", leading = RowLeading.Icon(Lucide.Users), options = ListRowOptions(showChevron = false))
+            ListRow(name, another, leading = RowLeading.Icon(Lucide.Users), options = ListRowOptions(showChevron = false))
         }
     }
 }
@@ -182,21 +212,23 @@ private fun SharedAndPrivateSection(mobileSession: TandemMobileSession) {
     val debts = mobileSession.planning.debtTerms
     val privateCount = goals.count { !it.shared } + debts.count { !it.shared }
     val sharedCount = goals.size + debts.size - privateCount
-    SectionCard("Shared and private", "Savings goals and debt details") {
+    SectionCard(stringResource(Res.string.household_shared_private), stringResource(Res.string.household_shared_private_detail)) {
         ListRow(
-            "$sharedCount shared",
-            if (mobileSession.planning.syncStatus == PlanningSyncStatus.OFF) {
-                "Stay on this device until your server runs Tandem’s extension service"
-            } else {
-                "Reach every device on this budget"
-            },
+            pluralStringResource(Res.plurals.household_shared_count, sharedCount, sharedCount),
+            stringResource(
+                if (mobileSession.planning.syncStatus == PlanningSyncStatus.OFF) {
+                    Res.string.household_shared_local
+                } else {
+                    Res.string.household_shared_everywhere
+                },
+            ),
             leading = RowLeading.Icon(Lucide.Users),
             options = ListRowOptions(showChevron = false),
         )
         DividerLine()
         ListRow(
-            "$privateCount private",
-            "Stay on this device. New goals and debts start private; turn off Keep private to share one.",
+            pluralStringResource(Res.plurals.household_private_count, privateCount, privateCount),
+            stringResource(Res.string.household_private_detail),
             leading = RowLeading.Icon(Lucide.Lock),
             options = ListRowOptions(showChevron = false),
         )
@@ -207,6 +239,9 @@ private fun SharedAndPrivateSection(mobileSession: TandemMobileSession) {
 internal fun householdInvite(
     budgetName: String,
     serverUrl: String,
-): String =
-    "Join our budget “${budgetName.ifBlank { "Budget" }}” in Tandem. Install Tandem, enter the server address " +
-        "${serverUrl.ifBlank { "our Actual server" }} and sign in with the account our Actual admin made for you."
+): UiText =
+    uiText(
+        Res.string.household_invite,
+        budgetName.ifBlank { null }?.asUiText() ?: uiText(Res.string.household_invite_default_budget),
+        serverUrl.ifBlank { null }?.asUiText() ?: uiText(Res.string.household_invite_default_server),
+    )

@@ -13,10 +13,18 @@ import app.tandemforactual.data.regions.global.bank.BankProviderAccount
 import app.tandemforactual.data.regions.global.bank.BankProviders
 import app.tandemforactual.data.regions.global.bank.BrowserBankProvider
 import app.tandemforactual.data.regions.us.bank.simplefin.SimpleFin
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bank_credentials_not_admin
+import app.tandemforactual.ui.generated.resources.bank_credentials_not_owner
+import app.tandemforactual.ui.generated.resources.bank_provider_unreachable
+import app.tandemforactual.ui.generated.resources.bank_server_unreachable_retry
+import app.tandemforactual.ui.generated.resources.bank_simplefin_token_rejected
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -32,7 +40,7 @@ internal sealed interface BankProviderState {
     ) : BankProviderState
 
     data class Failed(
-        val message: String,
+        val message: UiText,
     ) : BankProviderState
 
     data class Ready(
@@ -228,22 +236,22 @@ internal data class SimpleFinSetup(
     val checkingServerAccess: Boolean = false,
     val serverAccessCheckFailed: Boolean = false,
     val saving: Boolean = false,
-    val error: String? = null,
+    val error: UiText? = null,
 )
 
 internal fun providerFailure(
     provider: BankProvider,
     error: Throwable,
-): String =
+): UiText =
     if (provider == SimpleFin && (error as? TandemApiException)?.errorCode == "bank_sync_failed") {
-        "SimpleFIN didn’t accept the token. Get a new setup token and set it up again."
+        uiText(Res.string.bank_simplefin_token_rejected)
     } else {
-        "Couldn’t reach ${provider.displayName} through your Actual server."
+        uiText(Res.string.bank_provider_unreachable, provider.displayName)
     }
 
-internal fun credentialFailure(error: Throwable): String =
+internal fun credentialFailure(error: Throwable): UiText =
     when ((error as? TandemApiException)?.errorCode) {
-        "not_admin" -> "Only an Actual server admin can set a token for every budget."
-        "file_access_denied" -> "Only this budget’s owner or a server admin can change its bank credentials."
-        else -> "Couldn’t reach your Actual server. Try again."
+        "not_admin" -> uiText(Res.string.bank_credentials_not_admin)
+        "file_access_denied" -> uiText(Res.string.bank_credentials_not_owner)
+        else -> uiText(Res.string.bank_server_unreachable_retry)
     }
