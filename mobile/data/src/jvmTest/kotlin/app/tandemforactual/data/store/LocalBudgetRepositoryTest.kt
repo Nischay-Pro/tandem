@@ -2342,6 +2342,7 @@ class LocalBudgetRepositoryTest {
                 val update = repository.enqueueWrite(updateRequest()).operation
                 repository.discardWrite(update.operationId)
                 assertFailsWith<InvalidLocalWriteException> { repository.restoreDiscardedCreate(update.operationId) }
+                Unit
             } finally {
                 database.close()
             }
