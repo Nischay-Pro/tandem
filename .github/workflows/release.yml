@@ -37,8 +37,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          sha="$(gh run list --workflow ci.yml --branch main --status success --limit 1 \
-            --json headSha --jq '.[0].headSha // ""')"
+          sha=""
+          while read -r candidate; do
+            if [[ -n "$candidate" ]] && git merge-base --is-ancestor "$candidate" HEAD 2>/dev/null; then
+              sha="$candidate"
+              break
+            fi
+          done < <(gh run list --workflow ci.yml --branch main --status success --limit 50 --json headSha,event \
+            --jq '.[] | select(.event == "push" or .event == "workflow_dispatch") | .headSha')
           if [[ -z "$sha" ]]; then
             echo "No main commit has passed CI yet." >&2
             exit 1

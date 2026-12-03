@@ -21,6 +21,9 @@ jobs:
     name: Classify changes
     runs-on: ubuntu-26.04
     timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
     outputs:
       docs_only: ${{ steps.scope.outputs.docs_only }}
       ios: ${{ steps.scope.outputs.ios }}
@@ -34,10 +37,17 @@ jobs:
       - name: Check whether only Markdown changed
         id: scope
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           BUILD_SHA: ${{ github.sha }}
         run: |
+          set -euo pipefail
           bash scripts/test-ci-ios-needed.sh
+          bash scripts/test-ci-last-full-green.sh
+          if [[ "$EVENT_NAME" == push || "$EVENT_NAME" == workflow_dispatch ]]; then
+            BASE_SHA="$(bash scripts/ci-last-full-green.sh "$BUILD_SHA")"
+          fi
           docs_only="$(bash scripts/ci-docs-only.sh "$BASE_SHA" "$BUILD_SHA")"
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
           echo "ios=$(bash scripts/ci-ios-needed.sh "$BASE_SHA" "$BUILD_SHA")" >> "$GITHUB_OUTPUT"
