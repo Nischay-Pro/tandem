@@ -85,6 +85,7 @@
                   "type": "object",
                   "properties": {
                     "apiVersion": { "type": "integer" },
+                    "version": { "type": "string" },
                     "features": {
                       "type": "array",
                       "items": { "type": "string" }
