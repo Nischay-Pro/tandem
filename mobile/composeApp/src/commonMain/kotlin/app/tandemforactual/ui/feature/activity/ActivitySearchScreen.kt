@@ -51,6 +51,7 @@ import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.SkeletonRows
+import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemFloatingEnter
 import app.tandemforactual.ui.design.theme.tandemFloatingExit
@@ -327,7 +328,7 @@ private fun BoxScope.ActivitySearchSelectionBar(
         }
     AnimatedVisibility(
         visible = isLiveBudget && selection.selectionMode,
-        modifier = Modifier.align(Alignment.BottomStart),
+        modifier = Modifier.align(Alignment.BottomStart).padding(bottom = bottomBarOverlap()),
         enter = tandemFloatingEnter(tandemReduceMotion),
         exit = tandemFloatingExit(tandemReduceMotion),
     ) {

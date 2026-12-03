@@ -44,7 +44,6 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemBackButton
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalCloseButton
-import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.inputs.tandemPressable
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -342,13 +341,7 @@ private fun AppHeaderActions(
 
         AppRoute.SWITCH_BUDGET -> {
             if (onRefreshBudgets != null) {
-                if (refreshingBudgets) {
-                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                        TandemLoadingIndicator(Modifier.size(20.dp), palette.accent, 2.dp)
-                    }
-                } else {
-                    TandemIconButton(Lucide.RefreshCw, "Refresh budgets", onClick = onRefreshBudgets)
-                }
+                TandemIconButton(Lucide.RefreshCw, "Refresh budgets", loading = refreshingBudgets, onClick = onRefreshBudgets)
             }
         }
 

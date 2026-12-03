@@ -48,6 +48,8 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.WorkspaceLayout
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -77,6 +79,7 @@ internal fun SideNavigationRail(
 ) {
     val palette = tandemPalette
     val items = navigationTabs()
+    val haptics = rememberTandemHaptics()
     val railWidth =
         maxOf(
             TandemLayout.railWidth,
@@ -113,7 +116,10 @@ internal fun SideNavigationRail(
                         active = route == selected,
                         role = Role.Tab,
                         contentDescription = label,
-                        onClick = { selectTab(route) },
+                        onClick = {
+                            haptics.perform(HapticEvent.SELECTION)
+                            selectTab(route)
+                        },
                         colorLabel = "rail-tab-color-${route.name.lowercase()}",
                     ) { color, scale -> NavigationGlyph(route, color, scale) }
                 }
@@ -176,7 +182,7 @@ private fun RailItem(
         Text(
             label,
             color = tint,
-            fontSize = TandemTypography.micro,
+            fontSize = TandemTypography.label,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1,
             softWrap = false,

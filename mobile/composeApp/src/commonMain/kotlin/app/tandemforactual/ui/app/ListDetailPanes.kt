@@ -38,6 +38,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.feedback.EmptyState
+import app.tandemforactual.ui.design.templates.LocalBottomBarSpace
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.WindowWidthClass
 import app.tandemforactual.ui.design.theme.tandemFadeThroughEnter
@@ -185,20 +186,22 @@ internal fun ListDetailPanes(
             list(false)
             return@BoxWithConstraints
         }
-        Row(Modifier.fillMaxSize()) {
-            Box(Modifier.width(split?.first?.dp ?: listPaneWidth(width)).fillMaxHeight()) { list(true) }
-            if (split != null) {
-                Box(Modifier.width(split.second.dp).fillMaxHeight())
-            } else {
-                Box(Modifier.width(1.dp).fillMaxHeight().background(tandemPalette.border))
-            }
-            Box(Modifier.weight(1f).fillMaxHeight()) {
-                key(detailKey) {
-                    FadeThroughIn {
-                        if (detailKey == null) {
-                            EmptyState(emptyTitle, emptyMessage)
-                        } else {
-                            CompositionLocalProvider(LocalRouteScrollState provides rememberScrollState()) { detail() }
+        CompositionLocalProvider(LocalBottomBarSpace provides null) {
+            Row(Modifier.fillMaxSize()) {
+                Box(Modifier.width(split?.first?.dp ?: listPaneWidth(width)).fillMaxHeight()) { list(true) }
+                if (split != null) {
+                    Box(Modifier.width(split.second.dp).fillMaxHeight())
+                } else {
+                    Box(Modifier.width(1.dp).fillMaxHeight().background(tandemPalette.border))
+                }
+                Box(Modifier.weight(1f).fillMaxHeight()) {
+                    key(detailKey) {
+                        FadeThroughIn {
+                            if (detailKey == null) {
+                                EmptyState(emptyTitle, emptyMessage)
+                            } else {
+                                CompositionLocalProvider(LocalRouteScrollState provides rememberScrollState()) { detail() }
+                            }
                         }
                     }
                 }

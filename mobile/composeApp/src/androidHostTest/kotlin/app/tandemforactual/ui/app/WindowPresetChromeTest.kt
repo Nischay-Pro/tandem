@@ -8,10 +8,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
@@ -25,7 +23,6 @@ import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.theme.AccentChoice
-import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.WindowSizeInfo
@@ -184,9 +181,7 @@ internal fun PresetChrome(
             )
             Box(Modifier.weight(1f).fillMaxWidth()) { content() }
             if (!window.usesRail) {
-                Box(Modifier.fillMaxWidth().height(TandemLayout.bottomBarHeight), contentAlignment = Alignment.BottomCenter) {
-                    BottomNavigation(route, {})
-                }
+                BottomNavigation(route, {})
             }
         }
     }

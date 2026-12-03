@@ -167,6 +167,7 @@ internal fun mainCloudStatus(ctx: ShellContext): MainCloudStatus {
 internal fun ShellHeader(
     chrome: ShellChromeState,
     headerRoute: AppRoute,
+    scrolled: Boolean = false,
 ) {
     if (headerRoute == AppRoute.WELCOME || headerRoute == AppRoute.STARTUP) return
     val ctx = chrome.ctx
@@ -181,7 +182,7 @@ internal fun ShellHeader(
             null
         }
     val conflictTitle = conflictPayeeTitle(conflictOperation, ctx.shell.liveTransactions, mobileSession)
-    Box(Modifier.windowControlsPadding().reservesNoticeSpace(NoticeEdge.TOP)) {
+    Box(Modifier.scrolledHeaderSurface(scrolled, hairline = true).windowControlsPadding().reservesNoticeSpace(NoticeEdge.TOP)) {
         AppHeader(
             route = headerRoute,
             state = state,
