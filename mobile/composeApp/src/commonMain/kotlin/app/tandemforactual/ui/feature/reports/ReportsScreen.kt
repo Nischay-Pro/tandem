@@ -107,9 +107,7 @@ internal fun ReportsScreen(
         PageColumn { EmptyStateCard("Choose a report period", "Choose a month to see your reports.") }
         return
     }
-    val netWorthMonthIds = mobileSession.budgetMonthIds
-    val netWorthWindow =
-        remember(netWorthMonthIds, today) { createReportHistoryWindow(netWorthMonthIds, today) } ?: window
+    val netWorthWindow = rememberNetWorthWindow(state, mobileSession.budgetMonthIds, today) ?: window
     val load = rememberReportData(state, mobileSession, accounts, window, netWorthWindow, reportsDataCache)
     val cards =
         listOf(
@@ -204,10 +202,9 @@ internal fun ReportsPeriodItem(
         rangePreset = rangePreset,
         availableMonthIds = availableMonthIds,
         onMonthChange = { state.reportsMonthId = it },
-        onModeChange = { state.reportsPeriodMode = it.name },
-        onRangePresetChange = {
-            state.reportsRangePreset = it.name
-            it.monthCount?.let { months -> state.reportsRangeMonths = months }
+        onPeriodChange = { mode, preset ->
+            state.reportsPeriodMode = mode.name
+            state.reportsRangePreset = preset.name
         },
     )
 }
@@ -309,3 +306,16 @@ private fun reportIcon(kind: ReportKind): ImageVector =
         ReportKind.BUDGETED_AND_SPENT -> Lucide.ChartColumn
         ReportKind.NET_WORTH -> Lucide.Landmark
     }
+
+internal fun reportNetWorthRange(state: AppState): ReportRangePreset =
+    ReportRangePreset.entries.firstOrNull { it.name == state.reportsNetWorthRange } ?: ReportRangePreset.ALL_TIME
+
+@Composable
+internal fun rememberNetWorthWindow(
+    state: AppState,
+    monthIds: List<String>,
+    today: String,
+): ReportWindow? {
+    val range = reportNetWorthRange(state)
+    return remember(range, monthIds, today) { netWorthReportWindow(range, today, monthIds) }
+}

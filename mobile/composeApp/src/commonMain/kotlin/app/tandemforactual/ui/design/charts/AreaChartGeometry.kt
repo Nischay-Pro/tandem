@@ -35,3 +35,10 @@ internal fun areaChartY(
     val span = (maximum - minimum).toFloat().coerceAtLeast(1f)
     return bottom - (bottom - top) * ((value - minimum) / span)
 }
+
+/** Where a label of [labelWidth] starts so it sits centred under [pointX] without running past either edge. */
+internal fun areaChartLabelX(
+    pointX: Float,
+    labelWidth: Float,
+    width: Float,
+): Float = (pointX - labelWidth / 2f).coerceIn(0f, (width - labelWidth).coerceAtLeast(0f))

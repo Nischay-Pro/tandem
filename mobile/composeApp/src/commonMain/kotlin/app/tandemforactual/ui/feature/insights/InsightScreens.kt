@@ -117,6 +117,8 @@ internal fun CashFlowScreen(
                 accessibilityPointDescription = { index ->
                     "${formatLiveDate(ActualDates.addDays(today, index))}, ${state.maskedCurrency(projection.daily[index])}"
                 },
+                valueLabel = { state.maskedCurrency(it) },
+                edgeLabels = formatLiveDate(today) to formatLiveDate(end),
                 onScrub = { scrub = it },
             )
             FilterPills(listOf(30 to "30 days", 60 to "60 days", 90 to "90 days"), horizon, { horizon = it })
