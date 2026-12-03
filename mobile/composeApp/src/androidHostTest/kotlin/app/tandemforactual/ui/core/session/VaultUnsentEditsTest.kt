@@ -124,7 +124,7 @@ class VaultUnsentEditsTest {
             try {
                 val vault = FakeVault(fresh, hasStore = false)
                 val session = TandemMobileSession(TandemApiClient(), main, { 1_000L })
-                session.syncComplete = true
+                session.syncCompleteBudgetId = "budget-1"
 
                 val result = session.unlockEncryptedBudget(vault, "budget-1", "password")
 

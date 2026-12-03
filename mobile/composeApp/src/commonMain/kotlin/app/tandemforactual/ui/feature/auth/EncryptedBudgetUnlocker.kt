@@ -58,7 +58,7 @@ internal class EncryptedBudgetUnlocker(
         fromBiometrics: Boolean,
         vaultKey: ByteArray? = null,
     ) {
-        if (candidate.isBlank() || progress.checking || mobileSession.nowEpochMillis() < retryAtMillis) return
+        if (candidate.isBlank() || progress.checking || waitingToRetry()) return
         progress.checking = true
         form.error = null
         scope.launch {
@@ -74,7 +74,7 @@ internal class EncryptedBudgetUnlocker(
     }
 
     fun unlockWithBiometrics() {
-        if (authenticator != null && !progress.prompting && !progress.checking) {
+        if (authenticator != null && !progress.prompting && !progress.checking && !waitingToRetry()) {
             progress.prompting = true
             authenticator.readSecret(secretId, "Unlock ${state.selectedBudget}") { secret ->
                 progress.prompting = false
@@ -90,6 +90,8 @@ internal class EncryptedBudgetUnlocker(
             }
         }
     }
+
+    private fun waitingToRetry(): Boolean = mobileSession.nowEpochMillis() < retryAtMillis
 
     /** Saves the vault's key with a password kept before keys were saved, so later biometric unlocks open faster. */
     private fun keepVaultKey(password: String) {

@@ -94,7 +94,10 @@ internal class SignInActions(
                 isEncrypted = state.selectedBudgetEncrypted,
             )
         val switchingBudget = state.selectedBudgetId != selected.budgetId
-        if (switchingBudget) state.budgetDisplaySettings = null
+        if (switchingBudget) {
+            state.budgetDisplaySettings = null
+            state.encryptedPassword = ""
+        }
         state.selectedBudget = selected.name
         state.selectedBudgetId = selected.budgetId
         state.selectedBudgetEncrypted = selected.isEncrypted

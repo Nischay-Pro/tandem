@@ -25,12 +25,14 @@ import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.home.PersonalizeScreen
+import app.tandemforactual.ui.feature.onboarding.BudgetChooserScreen
 import app.tandemforactual.ui.feature.onboarding.FirstSyncCompletionAction
 import app.tandemforactual.ui.feature.onboarding.ServerAddressScreen
 import app.tandemforactual.ui.feature.onboarding.SwitchBudgetScreen
 import app.tandemforactual.ui.feature.onboarding.WelcomeScreen
 import app.tandemforactual.ui.feature.onboarding.budgetOpenButtonEnabled
 import app.tandemforactual.ui.feature.onboarding.budgetPasswordRequired
+import app.tandemforactual.ui.feature.onboarding.changeServerAddress
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
 import app.tandemforactual.ui.feature.onboarding.shouldCheckActualLoginMethods
 import org.junit.Assert.assertEquals
@@ -132,6 +134,80 @@ class OnboardingWordingTest {
             .performScrollTo()
             .performClick()
         assertEquals(AppRoute.SERVER_ADDRESS, openedRoute)
+    }
+
+    @Test
+    fun choosingAnotherBudgetRowKeepsTheOpenBudgetUnlocked() {
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        session.budgets = listOf(BudgetCatalogItem("home", "Household fund", true), BudgetCatalogItem("trip", "Travel fund", false))
+        session.budgetCatalogLoaded = true
+        val state =
+            AppState().apply {
+                selectedBudgetId = "home"
+                selectedBudget = "Household fund"
+                selectedBudgetEncrypted = true
+                encryptedPassword = "budget password"
+            }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                BudgetChooserScreen(
+                    state,
+                    session,
+                    noOpNavigation(),
+                    onRefreshBudgets = {},
+                    onPrepareBudgetUnlock = {},
+                    onOpenSelectedBudget = {},
+                )
+            }
+        }
+
+        composeTestRule
+            .onNodeWithText("Travel fund")
+            .performScrollTo()
+            .performClick()
+        composeTestRule
+            .onNodeWithText("Household fund")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitForIdle()
+        assertEquals("budget password", state.encryptedPassword)
+    }
+
+    @Test
+    fun turningCustomHeadersOffForgetsThem() {
+        val state =
+            AppState().apply {
+                serverUrl = "https://budget.example.com"
+                serverHeaders = "X-Proxy: secret"
+            }
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                ServerAddressScreen(state, noOpNavigation())
+            }
+        }
+
+        composeTestRule
+            .onNodeWithText("Custom headers")
+            .performScrollTo()
+            .performClick()
+        composeTestRule.waitForIdle()
+        assertEquals("", state.serverHeaders)
+    }
+
+    @Test
+    fun customHeadersStayWithTheHostTheyWereTypedFor() {
+        val state =
+            AppState().apply {
+                serverUrl = "budget.example.com"
+                serverHeaders = "X-Proxy: secret"
+            }
+
+        changeServerAddress(state, "https://budget.example.com/")
+        assertEquals("X-Proxy: secret", state.serverHeaders)
+
+        changeServerAddress(state, "https://other.example.com")
+        assertEquals("", state.serverHeaders)
+        assertEquals("https://other.example.com", state.serverUrl)
     }
 
     @Test

@@ -8,6 +8,7 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.clearAllLocalData
 import app.tandemforactual.data.store.hasAnyLocalBudgetData
 import app.tandemforactual.data.store.hasUnresolvedWrites
+import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import kotlinx.coroutines.CancellationException
@@ -58,12 +59,15 @@ internal suspend fun TandemMobileSession.restoreStoredSession(): String? {
     }
 }
 
-/** Reads the server's sign-in options, first switching to [headers] when given, as typed on the server address step. */
+/**
+ * Reads the server's sign-in options with the headers typed on the server address step. With none typed, the signed-in
+ * server keeps its own headers and any other server gets none.
+ */
 internal suspend fun TandemMobileSession.loadActualLoginMethods(
     serverUrl: String,
-    headers: Map<String, String>? = null,
+    typedHeaders: Map<String, String> = emptyMap(),
 ) {
-    headers?.let { apiClient.customHeaders = it }
+    apiClient.customHeaders = typedHeaders.ifEmpty { connectedServerHeadersFor(serverUrl) }
     actualLoginMethods = null
     isLoadingLoginMethods = true
     signInError = null
@@ -91,6 +95,16 @@ internal suspend fun TandemMobileSession.loadActualLoginMethods(
     } finally {
         isLoadingLoginMethods = false
     }
+}
+
+private fun TandemMobileSession.connectedServerHeadersFor(serverUrl: String): Map<String, String> {
+    val connected = apiClient.currentServerUrl?.takeIf { isAuthenticated } ?: return emptyMap()
+    return if (serverAddressHost(connected) == serverAddressHost(serverUrl)) connectedServerHeaders else emptyMap()
+}
+
+/** Puts the signed-in server's own headers back after another server's sign-in options were checked. */
+internal fun TandemMobileSession.restoreConnectedServerHeaders() {
+    if (isAuthenticated) apiClient.customHeaders = connectedServerHeaders
 }
 
 internal fun TandemMobileSession.clearActualLoginMethodState() {
@@ -270,7 +284,11 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
     restoringSavedSession: Boolean = false,
 ): Boolean {
     authenticatedDevice = device
-    val store = preferencesStore ?: return true
+    val store = preferencesStore
+    if (store == null) {
+        connectedServerHeaders = apiClient.customHeaders
+        return true
+    }
     val serverUrl = apiClient.currentServerUrl
     if (serverUrl.isNullOrBlank() || !apiClient.isAuthenticated) {
         restorePreviousSessionAfterSignIn(previousSession)
@@ -314,6 +332,7 @@ internal suspend fun TandemMobileSession.acceptAuthenticatedIdentity(
         clearCachedBudgetPresentation()
     }
     store.putValue(BUDGET_CACHE_OWNER_KEY, owner)
+    connectedServerHeaders = apiClient.customHeaders
     clearSignInFailures()
     return true
 }
@@ -342,6 +361,7 @@ internal suspend fun TandemMobileSession.restorePreviousSessionAfterSignIn(previ
 /** Switches the headers sent to the signed-in server and keeps them with the saved sign-in. */
 internal suspend fun TandemMobileSession.updateCustomHeaders(headers: Map<String, String>) {
     apiClient.customHeaders = headers
+    connectedServerHeaders = headers
     persistCurrentSession()
 }
 

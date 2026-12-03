@@ -32,6 +32,16 @@ internal fun parseServerHeaders(text: String): Result<Map<String, String>> {
     return Result.success(headers)
 }
 
+/** The host of a server address, with any port; custom headers typed for one host never go to another. */
+internal fun serverAddressHost(address: String): String =
+    address
+        .trim()
+        .substringAfter("://")
+        .substringBefore('/')
+        .substringBefore('?')
+        .substringBefore('#')
+        .lowercase()
+
 /** [headers] written back one per line as `Name: value`, the way [parseServerHeaders] reads them. */
 internal fun formatServerHeaders(headers: Map<String, String>): String =
     headers.entries.joinToString("\n") { (name, value) -> "$name: $value" }

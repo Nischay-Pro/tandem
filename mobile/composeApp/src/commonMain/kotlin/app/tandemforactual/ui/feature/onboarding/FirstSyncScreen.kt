@@ -76,7 +76,7 @@ internal fun FirstSyncScreen(
         content = {
             SetupStepHeader(step = 4, navigation = navigation)
             SetupHeadline(stringResource(Res.string.setup_making_it_yours), stringResource(Res.string.setup_downloading_a_local_copy_so))
-            FirstSyncStatusBadge(mobileSession)
+            FirstSyncStatusBadge(mobileSession.syncComplete(state.selectedBudgetId), mobileSession)
             FirstSyncStatusText(state, mobileSession, navigation)
             ExternalConnectionsSection(state)
             notifications?.let { SetupAlertsSection(state, it) }
@@ -88,7 +88,10 @@ internal fun FirstSyncScreen(
 
 /** A check, warning or spinner showing where the first sync is. */
 @Composable
-private fun ColumnScope.FirstSyncStatusBadge(mobileSession: TandemMobileSession) {
+private fun ColumnScope.FirstSyncStatusBadge(
+    syncComplete: Boolean,
+    mobileSession: TandemMobileSession,
+) {
     val palette = tandemPalette
     Box(
         Modifier
@@ -100,7 +103,7 @@ private fun ColumnScope.FirstSyncStatusBadge(mobileSession: TandemMobileSession)
         contentAlignment = Alignment.Center,
     ) {
         when {
-            mobileSession.syncComplete -> {
+            syncComplete -> {
                 Icon(
                     Lucide.Check,
                     contentDescription = stringResource(Res.string.setup_first_sync_complete),
@@ -133,10 +136,11 @@ private fun FirstSyncStatusText(
     navigation: AppNavigation,
 ) {
     val palette = tandemPalette
+    val syncComplete = mobileSession.syncComplete(state.selectedBudgetId)
     val syncMessage =
         when {
             mobileSession.isSyncing -> stringResource(Res.string.setup_saving_your_budget_for_offline)
-            mobileSession.syncComplete -> stringResource(Res.string.setup_complete_offline_copy_saved)
+            syncComplete -> stringResource(Res.string.setup_complete_offline_copy_saved)
             mobileSession.syncError != null -> stringResource(Res.string.setup_couldn_t_save_a_complete)
             else -> stringResource(Res.string.setup_preparing_your_offline_copy)
         }
@@ -153,7 +157,7 @@ private fun FirstSyncStatusText(
         lineHeight = TandemTypography.bodyLineHeight,
         animateSizeChanges = true,
     )
-    if (mobileSession.syncComplete) {
+    if (syncComplete) {
         BodyText(
             pluralStringResource(
                 Res.plurals.setup_transactions_saved,
@@ -188,7 +192,7 @@ private fun FirstSyncActions(
 ) {
     val palette = tandemPalette
     when {
-        mobileSession.syncComplete -> {
+        mobileSession.syncComplete(state.selectedBudgetId) -> {
             FirstSyncCompletionAction(
                 state = state,
                 navigation = navigation,

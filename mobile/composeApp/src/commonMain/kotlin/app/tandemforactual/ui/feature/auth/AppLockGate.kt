@@ -193,7 +193,7 @@ private fun EncryptedBudgetUnlock(
                 unlocker.submit(form.password, fromBiometrics = false)
             }
         } else {
-            BiometricUnlockForm(form, progress.checking, onUnlock = unlocker::unlockWithBiometrics)
+            BiometricUnlockForm(form, progress.checking, waitSeconds, onUnlock = unlocker::unlockWithBiometrics)
         }
         LockTextAction("Choose another budget", onClick = onChooseBudget)
     }
@@ -238,12 +238,17 @@ private fun PasswordUnlockForm(
 private fun BiometricUnlockForm(
     form: EncryptedBudgetUnlockForm,
     checking: Boolean,
+    waitSeconds: Long,
     onUnlock: () -> Unit,
 ) {
     FieldErrorMessage(form.error)
     PrimaryButton(
-        if (checking) "Unlocking…" else "Unlock with biometrics",
-        enabled = !checking,
+        when {
+            checking -> "Unlocking…"
+            waitSeconds > 0 -> "Try again in ${waitSeconds}s"
+            else -> "Unlock with biometrics"
+        },
+        enabled = !checking && waitSeconds == 0L,
         loading = checking,
         onClick = onUnlock,
     )

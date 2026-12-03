@@ -83,7 +83,7 @@ private fun FirstSyncEffect(ctx: ShellContext) {
                 encryptionPassword = state.encryptedPassword.takeIf { it.isNotBlank() },
             )
             val unlockedPassword = state.encryptedPassword
-            if (mobileSession.syncComplete && state.selectedBudgetEncrypted && unlockedPassword.isNotBlank()) {
+            if (mobileSession.syncComplete(state.selectedBudgetId) && state.selectedBudgetEncrypted && unlockedPassword.isNotBlank()) {
                 val secretId = budgetPasswordSecretId(state.selectedBudgetId)
                 withContext(Dispatchers.Default) { deviceAuthenticator?.rememberPasswordCheck(secretId, unlockedPassword) }
                 if (state.rememberBudgetPasswordWithBiometrics && deviceAuthenticator?.canStoreSecrets() == true) {

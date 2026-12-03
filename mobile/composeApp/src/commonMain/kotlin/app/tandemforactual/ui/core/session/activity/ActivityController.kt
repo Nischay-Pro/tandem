@@ -181,5 +181,6 @@ internal class ActivityController(
         activityTransactionPageBudgetId = ""
         activityTransactionPageError = null
         hasMoreActivityTransactions = false
+        accountActivitySnapshots.clear()
     }
 }

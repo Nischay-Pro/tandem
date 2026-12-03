@@ -89,7 +89,6 @@ internal fun BudgetChooserScreen(
         )
 
     fun chooseBudget(budget: BudgetCatalogItem) {
-        if (chooserSelectedBudgetId != budget.budgetId) state.encryptedPassword = ""
         chooserSelectedBudgetId = budget.budgetId
     }
 

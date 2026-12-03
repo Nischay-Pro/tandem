@@ -52,6 +52,15 @@ internal fun TandemMobileSession.observeClearedAccountBalance(
 ): Flow<Long>? = repository?.observeClearedAccountBalance(budgetId, accountId)
 
 internal suspend fun TandemMobileSession.observeLocalRecords(budgetId: String) {
+    observedBudgetId = budgetId
+    try {
+        observeLocalRecordsOf(budgetId)
+    } finally {
+        if (observedBudgetId == budgetId) observedBudgetId = ""
+    }
+}
+
+private suspend fun TandemMobileSession.observeLocalRecordsOf(budgetId: String) {
     val localRepository = repository ?: return
     if (!isCurrentIdentityCacheOwner()) {
         clearCachedBudgetPresentation()

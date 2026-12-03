@@ -10,6 +10,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import app.tandemforactual.ui.core.format.parseServerHeaders
+import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -22,7 +23,10 @@ import app.tandemforactual.ui.design.templates.ToggleRow
 @Composable
 internal fun ServerHeadersField(state: AppState) {
     var open by rememberSaveable { mutableStateOf(state.serverHeaders.isNotBlank()) }
-    ToggleRow("Custom headers", "For servers behind an access proxy that needs its own headers", open) { open = it }
+    ToggleRow("Custom headers", "For servers behind an access proxy that needs its own headers", open) {
+        open = it
+        if (!it) state.serverHeaders = ""
+    }
     AnimatedReveal(visible = open) {
         TextFieldCard(
             "Headers, one per line",
@@ -41,4 +45,13 @@ internal fun ServerHeadersField(state: AppState) {
         )
     }
     parseServerHeaders(state.serverHeaders).exceptionOrNull()?.message?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+}
+
+/** Changes the typed server address, dropping headers typed for another host so they're never sent to this one. */
+internal fun changeServerAddress(
+    state: AppState,
+    address: String,
+) {
+    if (serverAddressHost(address) != serverAddressHost(state.serverUrl)) state.serverHeaders = ""
+    state.serverUrl = address
 }
