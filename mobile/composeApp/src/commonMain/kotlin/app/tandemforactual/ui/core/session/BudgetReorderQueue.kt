@@ -309,155 +309,46 @@ internal data class BudgetReorderStatus(
 
 internal fun budgetReorderFailureMessage(): UiText = uiText(Res.string.session_reorder_failed)
 
-internal fun budgetMutationFailureMessage(kind: BudgetReorderKind): UiText =
+internal fun budgetMutationFailureMessage(kind: BudgetReorderKind): UiText = uiText(budgetMutationFailureResource(kind))
+
+private fun budgetMutationFailureResource(kind: BudgetReorderKind): StringResource =
     when (kind) {
-        BudgetReorderKind.CATEGORY, BudgetReorderKind.CATEGORY_GROUP -> {
-            budgetReorderFailureMessage()
-        }
-
-        BudgetReorderKind.HIDE_CATEGORY, BudgetReorderKind.SHOW_CATEGORY -> {
-            uiText(Res.string.session_mutation_failed_category_visibility)
-        }
-
-        BudgetReorderKind.CREATE_CATEGORY_GROUP -> {
-            uiText(Res.string.session_mutation_failed_create_category_group)
-        }
-
-        BudgetReorderKind.RENAME_CATEGORY_GROUP -> {
-            uiText(Res.string.session_mutation_failed_rename_category_group)
-        }
-
-        BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME -> {
-            uiText(Res.string.session_mutation_failed_rename_category_group)
-        }
-
-        BudgetReorderKind.CREATE_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_CREATE -> {
-            uiText(
-                Res.string.session_mutation_failed_create_category,
-            )
-        }
-
-        BudgetReorderKind.RENAME_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_RENAME -> {
-            uiText(
-                Res.string.session_mutation_failed_rename_category,
-            )
-        }
-
-        BudgetReorderKind.MOVE_CATEGORY_TO_GROUP -> {
-            uiText(Res.string.session_mutation_failed_move_category_to_group)
-        }
-
-        BudgetReorderKind.DELETE_CATEGORY -> {
-            uiText(Res.string.session_mutation_failed_delete_category)
-        }
-
-        BudgetReorderKind.DELETE_CATEGORY_GROUP -> {
-            uiText(Res.string.session_mutation_failed_delete_category_group)
-        }
-
-        BudgetReorderKind.HIDE_CATEGORY_GROUP -> {
-            uiText(Res.string.session_mutation_failed_category_group_visibility)
-        }
-
-        BudgetReorderKind.SHOW_CATEGORY_GROUP -> {
-            uiText(Res.string.session_mutation_failed_category_group_visibility)
-        }
-
-        BudgetReorderKind.REFRESH_CATEGORY_GROUP_CREATE -> {
-            uiText(Res.string.session_mutation_failed_refresh_category_group_create)
-        }
-
-        BudgetReorderKind.CREATE_PAYEE -> {
-            uiText(Res.string.session_mutation_failed_create_payee)
-        }
-
-        BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
-            uiText(Res.string.session_mutation_failed_set_category_amount)
-        }
-
-        BudgetReorderKind.SET_CATEGORY_CARRYOVER -> {
-            uiText(Res.string.session_mutation_failed_set_category_carryover)
-        }
-
-        BudgetReorderKind.COPY_BUDGET_MONTH -> {
-            uiText(Res.string.session_mutation_failed_copy_budget_month)
-        }
-
-        BudgetReorderKind.APPLY_BUDGET_TEMPLATE -> {
-            uiText(Res.string.session_mutation_failed_apply_budget_template)
-        }
-
-        BudgetReorderKind.APPLY_GOAL_TEMPLATES -> {
-            uiText(Res.string.session_mutation_failed_apply_goal_templates)
-        }
-
-        BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> {
-            uiText(Res.string.session_mutation_failed_hold_budget_next_month)
-        }
-
-        BudgetReorderKind.RESET_BUDGET_HOLD -> {
-            uiText(Res.string.session_mutation_failed_reset_budget_hold)
-        }
-
-        BudgetReorderKind.MOVE_BUDGET_MONEY -> {
-            uiText(Res.string.session_mutation_failed_move_budget_money)
-        }
-
-        BudgetReorderKind.CREATE_ACCOUNT -> {
-            uiText(Res.string.session_mutation_failed_create_account)
-        }
-
-        BudgetReorderKind.CLOSE_ACCOUNT -> {
-            uiText(Res.string.session_mutation_failed_close_account)
-        }
-
-        BudgetReorderKind.RENAME_ACCOUNT -> {
-            uiText(Res.string.session_mutation_failed_rename_account)
-        }
-
-        BudgetReorderKind.REOPEN_ACCOUNT -> {
-            uiText(Res.string.session_mutation_failed_reopen_account)
-        }
-
-        BudgetReorderKind.MOVE_ACCOUNT -> {
-            uiText(Res.string.session_mutation_failed_move_account)
-        }
-
-        BudgetReorderKind.RENAME_PAYEE -> {
-            uiText(Res.string.session_mutation_failed_rename_payee)
-        }
-
-        BudgetReorderKind.MERGE_PAYEE -> {
-            uiText(Res.string.session_mutation_failed_merge_payee)
-        }
-
-        BudgetReorderKind.DELETE_PAYEE -> {
-            uiText(Res.string.session_mutation_failed_delete_payee)
-        }
-
-        BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY -> {
-            uiText(Res.string.session_mutation_failed_set_payee_default_category)
-        }
-
-        BudgetReorderKind.SET_CATEGORY_NOTE, BudgetReorderKind.SET_CATEGORY_GROUP_NOTE -> {
-            uiText(Res.string.session_mutation_failed_note)
-        }
-
-        BudgetReorderKind.SET_ACCOUNT_NOTE, BudgetReorderKind.SET_MONTH_NOTE -> {
-            uiText(Res.string.session_mutation_failed_note)
-        }
-
-        BudgetReorderKind.IMPORT_STATEMENT -> {
-            uiText(Res.string.session_mutation_failed_import_statement)
-        }
-
-        BudgetReorderKind.SET_BUDGET_TYPE -> {
-            uiText(Res.string.session_mutation_failed_set_budget_type)
-        }
-
-        BudgetReorderKind.SET_ORDER -> {
-            uiText(Res.string.session_mutation_failed_set_order)
-        }
+        BudgetReorderKind.CATEGORY, BudgetReorderKind.CATEGORY_GROUP -> Res.string.session_reorder_failed
+        BudgetReorderKind.HIDE_CATEGORY, BudgetReorderKind.SHOW_CATEGORY -> Res.string.session_mutation_failed_category_visibility
+        BudgetReorderKind.CREATE_CATEGORY_GROUP -> Res.string.session_mutation_failed_create_category_group
+        BudgetReorderKind.RENAME_CATEGORY_GROUP -> Res.string.session_mutation_failed_rename_category_group
+        BudgetReorderKind.REFRESH_CATEGORY_GROUP_RENAME -> Res.string.session_mutation_failed_rename_category_group
+        BudgetReorderKind.CREATE_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_CREATE -> Res.string.session_mutation_failed_create_category
+        BudgetReorderKind.RENAME_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_RENAME -> Res.string.session_mutation_failed_rename_category
+        BudgetReorderKind.MOVE_CATEGORY_TO_GROUP -> Res.string.session_mutation_failed_move_category_to_group
+        BudgetReorderKind.DELETE_CATEGORY -> Res.string.session_mutation_failed_delete_category
+        BudgetReorderKind.DELETE_CATEGORY_GROUP -> Res.string.session_mutation_failed_delete_category_group
+        BudgetReorderKind.HIDE_CATEGORY_GROUP -> Res.string.session_mutation_failed_category_group_visibility
+        BudgetReorderKind.SHOW_CATEGORY_GROUP -> Res.string.session_mutation_failed_category_group_visibility
+        BudgetReorderKind.REFRESH_CATEGORY_GROUP_CREATE -> Res.string.session_mutation_failed_refresh_category_group_create
+        BudgetReorderKind.CREATE_PAYEE -> Res.string.session_mutation_failed_create_payee
+        BudgetReorderKind.SET_CATEGORY_AMOUNT -> Res.string.session_mutation_failed_set_category_amount
+        BudgetReorderKind.SET_CATEGORY_CARRYOVER -> Res.string.session_mutation_failed_set_category_carryover
+        BudgetReorderKind.COPY_BUDGET_MONTH -> Res.string.session_mutation_failed_copy_budget_month
+        BudgetReorderKind.APPLY_BUDGET_TEMPLATE -> Res.string.session_mutation_failed_apply_budget_template
+        BudgetReorderKind.APPLY_GOAL_TEMPLATES -> Res.string.session_mutation_failed_apply_goal_templates
+        BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> Res.string.session_mutation_failed_hold_budget_next_month
+        BudgetReorderKind.RESET_BUDGET_HOLD -> Res.string.session_mutation_failed_reset_budget_hold
+        BudgetReorderKind.MOVE_BUDGET_MONEY -> Res.string.session_mutation_failed_move_budget_money
+        BudgetReorderKind.CREATE_ACCOUNT -> Res.string.session_mutation_failed_create_account
+        BudgetReorderKind.CLOSE_ACCOUNT -> Res.string.session_mutation_failed_close_account
+        BudgetReorderKind.RENAME_ACCOUNT -> Res.string.session_mutation_failed_rename_account
+        BudgetReorderKind.REOPEN_ACCOUNT -> Res.string.session_mutation_failed_reopen_account
+        BudgetReorderKind.MOVE_ACCOUNT -> Res.string.session_mutation_failed_move_account
+        BudgetReorderKind.RENAME_PAYEE -> Res.string.session_mutation_failed_rename_payee
+        BudgetReorderKind.MERGE_PAYEE -> Res.string.session_mutation_failed_merge_payee
+        BudgetReorderKind.DELETE_PAYEE -> Res.string.session_mutation_failed_delete_payee
+        BudgetReorderKind.SET_PAYEE_DEFAULT_CATEGORY -> Res.string.session_mutation_failed_set_payee_default_category
+        BudgetReorderKind.SET_CATEGORY_NOTE, BudgetReorderKind.SET_CATEGORY_GROUP_NOTE -> Res.string.session_mutation_failed_note
+        BudgetReorderKind.SET_ACCOUNT_NOTE, BudgetReorderKind.SET_MONTH_NOTE -> Res.string.session_mutation_failed_note
+        BudgetReorderKind.IMPORT_STATEMENT -> Res.string.session_mutation_failed_import_statement
+        BudgetReorderKind.SET_BUDGET_TYPE -> Res.string.session_mutation_failed_set_budget_type
+        BudgetReorderKind.SET_ORDER -> Res.string.session_mutation_failed_set_order
     }
 
 internal fun optimisticBudgetOrder(

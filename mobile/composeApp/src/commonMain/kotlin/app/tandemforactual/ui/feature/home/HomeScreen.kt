@@ -141,17 +141,7 @@ internal fun HomeScreen(
                         ReviewInboxCard(HomeModule.REVIEW_INBOX, state, navigation, uncategorized, money)
                     }.takeIf { showReview },
                     DashboardCard("home-sync", fullWidth = true) {
-                        SyncNoticeCard(
-                            Lucide.CircleAlert,
-                            tandemPalette.warning,
-                            "Needs attention",
-                            mobileSession.syncError
-                                ?.resolve()
-                                .orEmpty(),
-                            {
-                                navigation.open(AppRoute.SYNC_CENTER)
-                            },
-                        )
+                        HomeSyncNotice(mobileSession, navigation)
                     }.takeIf { mobileSession.syncError != null && !mobileSession.isSyncing },
                 ),
             plan = plan,
@@ -172,6 +162,24 @@ internal fun pinReviewInbox(plan: HomePlan): HomePlan =
         plan.prominent.filterNot { it.module == HomeModule.REVIEW_INBOX },
         plan.more.filterNot { it.module == HomeModule.REVIEW_INBOX },
     )
+
+@Composable
+private fun HomeSyncNotice(
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+) {
+    SyncNoticeCard(
+        Lucide.CircleAlert,
+        tandemPalette.warning,
+        "Needs attention",
+        mobileSession.syncError
+            ?.resolve()
+            .orEmpty(),
+        {
+            navigation.open(AppRoute.SYNC_CENTER)
+        },
+    )
+}
 
 @Composable
 private fun rememberHomeData(
