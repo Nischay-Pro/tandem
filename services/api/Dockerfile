@@ -13,9 +13,12 @@ RUN pnpm --filter @tandem-for-actual/api build \
 
 FROM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS runtime
 
+ARG TANDEM_VERSION=dev
+LABEL org.opencontainers.image.version=$TANDEM_VERSION
 ENV NODE_ENV=production \
     HOST=0.0.0.0 \
-    PORT=19753
+    PORT=19753 \
+    TANDEM_VERSION=$TANDEM_VERSION
 
 WORKDIR /app
 COPY --from=build --chown=node:node /production/api ./

@@ -40,6 +40,10 @@ internal data class CalendarDate(
 @Composable
 internal expect fun platformAppVersionName(): String
 
+/** This app's version when it's a store release, which Tandem gateway versions are compared with; null otherwise. */
+@Composable
+internal expect fun platformReleaseVersionName(): String?
+
 internal expect fun platformFormatCurrency(
     minorUnits: Long,
     displaySettings: BudgetDisplaySettings?,

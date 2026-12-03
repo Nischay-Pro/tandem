@@ -110,6 +110,8 @@ export interface AppOptions {
   unverifiedRequestsPerMinute?: number;
   /** Proxies whose X-Forwarded-For is trusted, so limits apply to the real client address. */
   trustProxy?: boolean | string;
+  /** The release this build came from, such as 2026.12.4; "dev" for local builds. */
+  version?: string;
   logger?: FastifyServerOptions["logger"];
 }
 
@@ -239,6 +241,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
             type: "object",
             properties: {
               apiVersion: { type: "integer" },
+              version: { type: "string" },
               features: { type: "array", items: { type: "string" } },
             },
           },
@@ -247,6 +250,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     },
     async () => ({
       apiVersion: API_VERSION,
+      version: options.version ?? "dev",
       features: ["planning-records", "planning-key"],
     }),
   );

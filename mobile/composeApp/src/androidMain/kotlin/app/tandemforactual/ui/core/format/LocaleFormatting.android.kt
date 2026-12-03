@@ -44,6 +44,9 @@ internal actual fun platformAppVersionName(): String {
     return packageInfo.versionName ?: "0.1.0"
 }
 
+@Composable
+internal actual fun platformReleaseVersionName(): String? = platformAppVersionName()
+
 internal actual fun platformFormatCurrency(
     minorUnits: Long,
     displaySettings: BudgetDisplaySettings?,

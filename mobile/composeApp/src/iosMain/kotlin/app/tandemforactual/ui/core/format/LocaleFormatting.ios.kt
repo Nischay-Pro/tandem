@@ -16,6 +16,7 @@ import platform.Foundation.NSDateComponents
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateFormatterMediumStyle
 import platform.Foundation.NSDateFormatterShortStyle
+import platform.Foundation.NSFileManager
 import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleCurrencyCode
 import platform.Foundation.NSNumber
@@ -31,6 +32,15 @@ private const val APPLE_REFERENCE_DATE_UNIX_SECONDS = 978_307_200.0
 @Composable
 internal actual fun platformAppVersionName(): String =
     NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "0.1.0"
+
+// Sideloaded nightlies carry a date as their version and have no store receipt.
+@Composable
+internal actual fun platformReleaseVersionName(): String? =
+    platformAppVersionName().takeIf {
+        NSBundle.mainBundle.appStoreReceiptURL
+            ?.path
+            ?.let { path -> NSFileManager.defaultManager.fileExistsAtPath(path) } == true
+    }
 
 internal actual fun platformFormatCurrency(
     minorUnits: Long,

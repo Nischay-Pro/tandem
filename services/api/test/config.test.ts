@@ -14,7 +14,12 @@ describe("config", () => {
       databaseUrl: "postgresql://db",
       actualServerUrl: "https://actual.example",
       trustProxy: false,
+      version: "dev",
     });
+    expect(
+      parseConfig({ ...base, TANDEM_VERSION: " 2026.12.4 " }).version,
+    ).toBe("2026.12.4");
+    expect(parseConfig({ ...base, TANDEM_VERSION: " " }).version).toBe("dev");
     expect(parseConfig({ ...base, TRUST_PROXY: " true " }).trustProxy).toBe(
       true,
     );

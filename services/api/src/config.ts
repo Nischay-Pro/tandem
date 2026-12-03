@@ -6,6 +6,7 @@ export interface ExtensionConfig {
   databaseUrl: string;
   actualServerUrl: string;
   trustProxy: boolean | string;
+  version: string;
 }
 
 export class ConfigError extends Error {}
@@ -40,6 +41,7 @@ export function parseConfig(environment: Environment): ExtensionConfig {
     databaseUrl,
     actualServerUrl: `${origin.origin}${origin.pathname.replace(/\/+$/, "")}`,
     trustProxy: parseTrustProxy(environment.TRUST_PROXY),
+    version: environment.TANDEM_VERSION?.trim() || "dev",
   };
 }
 

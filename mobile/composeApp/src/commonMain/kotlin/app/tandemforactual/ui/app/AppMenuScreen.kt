@@ -46,6 +46,7 @@ import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemBrandMark
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -56,6 +57,8 @@ import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_center_server_update_badge
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CloudAlert
@@ -65,6 +68,7 @@ import com.composables.icons.lucide.CloudUpload
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PanelsTopLeft
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Full-screen menu behind the header's menu button: the budget and its sync state at the top, then everything else
@@ -76,6 +80,7 @@ internal fun AppMenu(
     state: AppState,
     syncStatus: MainCloudStatus,
     syncCaption: String?,
+    syncUpdateAvailable: Boolean,
     items: List<AppMenuItem>,
     onClose: () -> Unit,
     onBudgetSettings: () -> Unit,
@@ -113,7 +118,7 @@ internal fun AppMenu(
                         .padding(horizontal = TandemSpacing.large),
                 ) {
                     BudgetIdentity(state.selectedBudget.ifBlank { "Budget" }, onBudgetSettings)
-                    SyncStrip(syncStatus, syncCaption, onSyncCenter)
+                    SyncStrip(syncStatus, syncCaption, syncUpdateAvailable, onSyncCenter)
                     MenuFeatures(state, items)
                     MenuFooter(onAbout, onLicenses)
                 }
@@ -228,6 +233,7 @@ private fun BudgetIdentity(
 private fun SyncStrip(
     status: MainCloudStatus,
     caption: String?,
+    updateAvailable: Boolean,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -262,6 +268,11 @@ private fun SyncStrip(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
+        if (updateAvailable) {
+            Box(Modifier.padding(end = TandemSpacing.small)) {
+                Badge(stringResource(Res.string.sync_center_server_update_badge), palette.warning)
+            }
+        }
         Text("Sync Center", color = palette.muted, fontSize = TandemTypography.compactBody)
         Icon(Lucide.ChevronRight, null, Modifier.size(16.dp), tint = palette.muted)
     }

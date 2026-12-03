@@ -1,0 +1,73 @@
+package app.tandemforactual.api.client
+
+import io.ktor.client.HttpClient
+import io.ktor.client.engine.mock.MockEngine
+import io.ktor.client.engine.mock.respond
+import io.ktor.http.HttpStatusCode
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertNull
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.runBlocking
+
+class ServerVersionsTest {
+    private fun server(
+        info: String,
+        capabilities: String,
+        status: HttpStatusCode = HttpStatusCode.OK,
+    ) = HttpClient(
+        MockEngine { request ->
+            when (request.url.encodedPath) {
+                "/actual/info" -> respond(info, status)
+                else -> respond(capabilities, status)
+            }
+        },
+    )
+
+    @Test
+    fun readsBothVersionsFromTheServer(): Unit =
+        runBlocking {
+            assertEquals(
+                ServerVersions("26.11.0", "2026.12.4"),
+                fetchServerVersions(
+                    server("""{"build":{"version":"26.11.0"}}""", """{"apiVersion":1,"version":"2026.12.4"}"""),
+                    "https://budget.example/actual/",
+                ),
+            )
+        }
+
+    @Test
+    fun missingOrMalformedVersionsAreUnknown(): Unit =
+        runBlocking {
+            val unknown = ServerVersions(null, null)
+            assertEquals(unknown, fetchServerVersions(server("""{"build":{}}""", """{"apiVersion":1}"""), "https://b/actual"))
+            assertEquals(unknown, fetchServerVersions(server("""{"build":"x"}""", """{"version":4}"""), "https://b/actual"))
+            assertEquals(unknown, fetchServerVersions(server("not json", "[]"), "https://b/actual"))
+            assertEquals(unknown, fetchServerVersions(server("{}", "{}", HttpStatusCode.NotFound), "https://b/actual"))
+            assertEquals(
+                unknown,
+                fetchServerVersions(HttpClient(MockEngine { throw kotlinx.io.IOException("offline") }), "https://b/actual"),
+            )
+        }
+
+    @Test
+    fun cancellationIsNotSwallowed(): Unit =
+        runBlocking {
+            assertFailsWith<CancellationException> {
+                fetchServerVersions(HttpClient(MockEngine { throw CancellationException("stop") }), "https://b")
+            }
+        }
+
+    @Test
+    fun theClientAsksOnlyTheSignedInServer(): Unit =
+        runBlocking {
+            val server = FakeActualServer()
+            val client = TandemApiClient(http = server.http, budgetFiles = TempBudgetFiles())
+            assertNull(client.readServerVersions())
+            client.signInWithPassword("https://budget.example", "test", "Phone")
+            assertEquals(ServerVersions("26.11.0", null), client.readServerVersions())
+            server.extension = true
+            assertEquals(ServerVersions("26.11.0", "2026.12.4"), client.readServerVersions())
+        }
+}

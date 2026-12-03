@@ -142,8 +142,19 @@ describe("extension sync", () => {
       (await server.inject({ url: "/extension/v1/capabilities" })).json(),
     ).toEqual({
       apiVersion: 1,
+      version: "dev",
       features: ["planning-records", "planning-key"],
     });
+    const released = await buildApp({
+      store: new InMemoryExtensionStore(),
+      access: allow(),
+      actualServerUrl: "https://actual.example",
+      version: "2026.12.4",
+    });
+    expect(
+      (await released.inject({ url: "/extension/v1/capabilities" })).json()
+        .version,
+    ).toBe("2026.12.4");
     const broken = await app({
       ...new InMemoryExtensionStore(),
       ping: async () => Promise.reject(new Error("down")),
