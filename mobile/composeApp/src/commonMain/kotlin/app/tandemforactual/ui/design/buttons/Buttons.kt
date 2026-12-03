@@ -4,9 +4,11 @@ package app.tandemforactual.ui.design.buttons
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -21,6 +23,7 @@ import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,8 +42,11 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
+import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.pointerHighlight
+import app.tandemforactual.ui.design.inputs.tandemPressable
 import app.tandemforactual.ui.design.sheets.RegisterFormSubmit
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -215,6 +221,7 @@ internal fun SelectableTile(
             label = "selectable-tile-background",
         )
     val border = if (selected) selectedBorder else unselectedBorder
+    val haptics = rememberTandemHaptics()
     Box(
         modifier =
             modifier
@@ -224,7 +231,10 @@ internal fun SelectableTile(
                 .then(border?.let { Modifier.border(1.dp, it, shape) } ?: Modifier)
                 .semantics { this.contentDescription = contentDescription }
                 .pointerHighlight(tandemPalette.text, shape, tandemReduceMotion)
-                .selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
+                .selectable(selected = selected, role = Role.RadioButton) {
+                    haptics.perform(HapticEvent.SELECTION)
+                    onSelect()
+                },
         contentAlignment = Alignment.Center,
         content = content,
     )
@@ -271,11 +281,13 @@ private fun TandemButton(
             animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
             label = "tandem-button-text",
         )
+    val interactions = remember { MutableInteractionSource() }
     Box(
         modifier =
             modifier
                 .fillMaxWidth()
                 .heightIn(min = 52.dp)
+                .tandemPressable(interactions)
                 .clip(shape)
                 .then(
                     if (primary) {
@@ -284,8 +296,14 @@ private fun TandemButton(
                         Modifier.background(palette.surface).border(1.dp, borderColor, shape)
                     },
                 ).pointerHighlight(palette.text, shape, tandemReduceMotion, enabled && !loading)
-                .clickable(enabled = enabled && !loading, role = Role.Button, onClickLabel = label, onClick = onClick)
-                .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.medium),
+                .clickable(
+                    interactionSource = interactions,
+                    indication = LocalIndication.current,
+                    enabled = enabled && !loading,
+                    role = Role.Button,
+                    onClickLabel = label,
+                    onClick = onClick,
+                ).padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.medium),
         contentAlignment = Alignment.Center,
     ) {
         TandemButtonLabel(primary, loading, label, textColor)

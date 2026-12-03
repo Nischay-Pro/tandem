@@ -194,6 +194,7 @@ private fun SummaryAmount(
         state.formatCurrency(amountMinor),
         privacyModeEnabled = state.privacyModeEnabled,
         fractionDigits = state.currencyFractionDigitsForDisplay,
+        animateChanges = true,
         color = color,
         fontSize = fontSize,
         fontWeight = FontWeight.SemiBold,

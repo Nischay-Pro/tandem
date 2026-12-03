@@ -17,6 +17,7 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.format.AppLanguageController
 import app.tandemforactual.ui.core.format.ProvideTodayIsoDate
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.theme.SystemReduceMotionEnabled
 import app.tandemforactual.ui.design.theme.TandemTheme
 
@@ -46,7 +47,7 @@ internal fun AppShell(env: ShellEnvironment) {
             navigator,
             saveableStateHolder,
             LocalUriHandler.current,
-            LocalHapticFeedback.current,
+            TandemHaptics(LocalHapticFeedback.current, enabled = !reduceMotion),
         )
     NavigationEffects(ctx)
     RouteEntryEffects(ctx)

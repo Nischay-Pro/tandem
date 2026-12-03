@@ -1,11 +1,11 @@
 package app.tandemforactual.ui.app.shell
 
 import androidx.compose.runtime.saveable.SaveableStateHolder
-import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.platform.UriHandler
 import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.feature.auth.appContentLocked
 
 /** Everything one composition of the app shell shares, rebuilt on every composition. */
@@ -18,7 +18,7 @@ internal class ShellContext(
     val navigator: ShellNavigator,
     val saveableStateHolder: SaveableStateHolder,
     val uriHandler: UriHandler,
-    haptics: HapticFeedback,
+    haptics: TandemHaptics,
 ) {
     val coroutineScope = navigator.coroutineScope
     val reduceMotion = navigator.reduceMotion

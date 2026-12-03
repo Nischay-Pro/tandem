@@ -27,6 +27,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
@@ -138,6 +139,7 @@ private fun MoveMoneyActions(
     parsedMoveAmount: Long?,
     scope: CoroutineScope,
 ) {
+    val haptics = rememberTandemHaptics()
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         TandemActionButton(
             "Cancel",
@@ -170,6 +172,7 @@ private fun MoveMoneyActions(
                         parsedMoveAmount ?: 0L,
                         state.encryptedPassword.takeIf { it.isNotBlank() },
                     )
+                haptics.performResult(moved)
                 if (moved) sheets.showMoveMoneyDialog = false
             }
         }

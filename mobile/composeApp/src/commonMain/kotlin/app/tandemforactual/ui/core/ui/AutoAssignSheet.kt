@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.state.planAutoAssign
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -66,6 +67,7 @@ internal fun AutoAssignSheet(
     }
     val changes = remember(rule, month, history, available) { month?.let { planAutoAssign(rule, it, history, available) }.orEmpty() }
     val scope = rememberCoroutineScope()
+    val haptics = rememberTandemHaptics()
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             maxWidth = 460.dp,
@@ -89,6 +91,7 @@ internal fun AutoAssignSheet(
                                 changes.map { it.categoryId to it.toMinor },
                                 state.encryptedPassword.takeIf { it.isNotBlank() },
                             )
+                        haptics.performResult(applied)
                         if (applied) onDismiss()
                     }
                 }

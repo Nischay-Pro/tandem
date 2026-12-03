@@ -44,6 +44,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.icons.LogoPainter
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
@@ -80,6 +82,7 @@ internal fun ListRow(
     val titleColor = if (options.muted) palette.muted else palette.text
     val rowMinHeight = if (options.dense) TandemLayout.compactListRowMinHeight else TandemLayout.listRowMinHeight
     val stackTrailing = LocalDensity.current.fontScale >= 1.5f
+    val haptics = rememberTandemHaptics()
     Row(
         modifier =
             modifier
@@ -94,8 +97,15 @@ internal fun ListRow(
                                 role = Role.Button,
                                 onClickLabel = title,
                                 onLongClickLabel = "Select $title",
+                                hapticFeedbackEnabled = false,
                                 onClick = onClick ?: {},
-                                onLongClick = onLongClick,
+                                onLongClick =
+                                    onLongClick?.let { longClick ->
+                                        {
+                                            haptics.perform(HapticEvent.LONG_PRESS)
+                                            longClick()
+                                        }
+                                    },
                             )
                     } else {
                         Modifier

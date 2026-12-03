@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
@@ -51,6 +52,7 @@ internal fun AssignedAmountSheet(
     scope: CoroutineScope,
     title: String = "Assigned",
 ) {
+    val haptics = rememberTandemHaptics()
     TandemTaskSheet(
         visible = visible,
         onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) sheets.showAssignedAmountDialog = false },
@@ -90,6 +92,7 @@ internal fun AssignedAmountSheet(
                                         parsedAmount ?: 0L,
                                         state.encryptedPassword.takeIf { it.isNotBlank() },
                                     )
+                                haptics.performResult(saved)
                                 if (saved) sheets.showAssignedAmountDialog = false
                             }
                         }

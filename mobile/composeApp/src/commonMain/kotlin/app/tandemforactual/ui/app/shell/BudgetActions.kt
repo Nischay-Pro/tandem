@@ -1,7 +1,5 @@
 package app.tandemforactual.ui.app.shell
 
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.requestBudgetOrderFlush
@@ -18,6 +16,7 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
+import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_split_account_date_in_actual
 import kotlinx.coroutines.CoroutineScope
@@ -29,7 +28,7 @@ internal class BudgetActions(
     private val mobileSession: TandemMobileSession,
     private val navigation: AppNavigation,
     private val coroutineScope: CoroutineScope,
-    private val haptics: HapticFeedback,
+    private val haptics: TandemHaptics,
 ) {
     private val encryptionPassword get() = state.encryptedPassword.takeIf { it.isNotBlank() }
 
@@ -96,8 +95,8 @@ internal class BudgetActions(
                         confirmedFutureDate = confirmedFutureDate,
                         removeSplit = convertingSplitToTransfer,
                     )
+                haptics.performResult(saved)
                 if (saved) {
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     if (convertingSplitToTransfer) {
                         state.transactionSplit = null
                         state.selectedTransactionSplit = null
@@ -139,8 +138,8 @@ internal class BudgetActions(
         launchSave {
             val notice = CategorySaveNotice.prepare(state.selectedBudgetId, mobileSession, before, after)
             val saved = mobileSession.transactions.updateSplit(state.selectedBudgetId, edit)
+            haptics.performResult(saved)
             if (saved) {
-                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 rememberSavedTransaction(originalAmount)
                 state.selectedTransactionSplit = state.transactionSplit
                 notice?.show(state, mobileSession)
@@ -223,8 +222,8 @@ internal class BudgetActions(
                                 ?.signedLines(state::parseAmountMinorUnits, income = state.transactionType == "Income"),
                         rulesSetCategory = !state.keepCategoryOverRules,
                     )
+                haptics.performResult(created)
                 if (created) {
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     state.lastTransactionAccountId = state.newTransactionAccountId
                     restoreTransactionFormBaseline(state, AppRoute.NEW_TRANSACTION)
                     navigation.back()

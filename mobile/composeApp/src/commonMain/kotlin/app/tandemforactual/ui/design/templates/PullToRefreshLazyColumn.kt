@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemRefreshMark
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
@@ -119,6 +121,7 @@ private fun rememberPullRefreshConnection(
 ): NestedScrollConnection {
     val latestIsRefreshing by rememberUpdatedState(isRefreshing)
     val latestOnRefresh by rememberUpdatedState(onRefresh)
+    val haptics by rememberUpdatedState(rememberTandemHaptics())
     return remember(routeListState, refreshThresholdPx) {
         object : NestedScrollConnection {
             override fun onPostScroll(
@@ -131,6 +134,9 @@ private fun rememberPullRefreshConnection(
                 if (available.y <= 0f || !atTop || latestIsRefreshing) return Offset.Zero
                 val remainingPull = (refreshThresholdPx * 1.5f - state.pullDistancePx).coerceAtLeast(0f)
                 val acceptedPull = available.y.coerceAtMost(remainingPull)
+                if (state.pullDistancePx < refreshThresholdPx && state.pullDistancePx + acceptedPull >= refreshThresholdPx) {
+                    haptics.perform(HapticEvent.THRESHOLD)
+                }
                 state.pullDistancePx += acceptedPull
                 if (acceptedPull > 0f) state.cancelledPullPx = 0f
                 return Offset(x = 0f, y = acceptedPull)

@@ -17,6 +17,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -55,9 +56,47 @@ internal fun PrivacyAmountText(
     maxLines: Int = 1,
     overflow: TextOverflow = TextOverflow.Clip,
     fractionDigits: Int = 2,
+    animateChanges: Boolean = false,
 ) {
     val resolvedColor = if (color == Color.Unspecified) tandemPalette.text else color
-    if (!privacyModeEnabled && maxLines == 1 && fontSize.isSp) {
+    when {
+        privacyModeEnabled -> {
+            MaskedAmountText(text, modifier, resolvedColor, fontSize, fontWeight, textAlign, maxLines, overflow, fractionDigits)
+        }
+
+        animateChanges -> {
+            RollingAmount(text, modifier, rollAlignment(textAlign)) { shown ->
+                PlainAmountText(shown, Modifier, resolvedColor, fontSize, fontWeight, textAlign, maxLines, overflow, fractionDigits)
+            }
+        }
+
+        else -> {
+            PlainAmountText(text, modifier, resolvedColor, fontSize, fontWeight, textAlign, maxLines, overflow, fractionDigits)
+        }
+    }
+}
+
+private fun rollAlignment(textAlign: TextAlign?): Alignment =
+    when (textAlign) {
+        TextAlign.End, TextAlign.Right -> Alignment.CenterEnd
+        TextAlign.Center -> Alignment.Center
+        else -> Alignment.CenterStart
+    }
+
+/** An amount in full, its fraction digits styled by [amountAnnotatedString]; one line shrinks to fit before it's cut. */
+@Composable
+private fun PlainAmountText(
+    text: String,
+    modifier: Modifier,
+    resolvedColor: Color,
+    fontSize: TextUnit,
+    fontWeight: FontWeight?,
+    textAlign: TextAlign?,
+    maxLines: Int,
+    overflow: TextOverflow,
+    fractionDigits: Int,
+) {
+    if (maxLines == 1 && fontSize.isSp) {
         BasicText(
             amountAnnotatedString(text, fractionDigits),
             modifier,
@@ -74,7 +113,7 @@ internal fun PrivacyAmountText(
             maxLines = 1,
             autoSize = TextAutoSize.StepBased(minFontSize = fontSize * AMOUNT_MIN_SCALE, maxFontSize = fontSize, stepSize = 0.5.sp),
         )
-    } else if (!privacyModeEnabled) {
+    } else {
         Text(
             text = amountAnnotatedString(text, fractionDigits),
             modifier = modifier,
@@ -85,8 +124,6 @@ internal fun PrivacyAmountText(
             maxLines = maxLines,
             overflow = overflow,
         )
-    } else {
-        MaskedAmountText(text, modifier, resolvedColor, fontSize, fontWeight, textAlign, maxLines, overflow, fractionDigits)
     }
 }
 

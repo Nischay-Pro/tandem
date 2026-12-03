@@ -308,6 +308,7 @@ private fun AccountBalanceText(
         account.balance,
         privacyModeEnabled = privacyModeEnabled,
         fractionDigits = fractionDigits,
+        animateChanges = true,
         modifier =
             if (privacyModeEnabled) {
                 modifier
