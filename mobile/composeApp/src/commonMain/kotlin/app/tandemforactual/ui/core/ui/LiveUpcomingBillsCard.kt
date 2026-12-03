@@ -10,12 +10,12 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
-import app.tandemforactual.ui.core.state.formatTransactionListDate
 import app.tandemforactual.ui.core.state.isBudgetSectionCollapsed
 import app.tandemforactual.ui.core.state.toggleBudgetSection
 import app.tandemforactual.ui.design.rows.CollapsibleSectionCard
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
@@ -41,12 +41,10 @@ internal fun LiveUpcomingBillsCard(
             if (index > 0) DividerLine()
             ListRow(
                 schedule.name,
-                listOfNotNull(
-                    formatTransactionListDate(schedule.nextDate, labels = dateLabels),
-                    schedule.accountName,
-                ).joinToString(" · "),
+                scheduleRowSubtitle(schedule, dateLabels),
                 schedule.amountLabel(state),
                 leading = RowLeading.Icon(Lucide.CalendarDays),
+                options = ListRowOptions(badge = scheduleRowBadge(schedule)),
                 onClick = { navigation.openSchedule(schedule.id) },
             )
         }

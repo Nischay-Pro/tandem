@@ -262,6 +262,8 @@
     <string name="savings_goal_delete_shared">Its target and date are removed for everyone on this budget. Transactions and categories stay.</string>
     <string name="savings_goal_delete_title">Delete savings goal?</string>
     <string name="schedule_discovery_approx_amount">About %1$s</string>
+    <string name="schedule_overdue">Overdue</string>
+    <string name="schedule_overdue_since">Overdue · due %1$s</string>
     <string name="session_account_add_failed">Couldn’t add this account.</string>
     <string name="session_account_name_required">Enter an account name.</string>
     <string name="session_account_name_too_long">Account names can be up to 100 characters.</string>

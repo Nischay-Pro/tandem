@@ -27,7 +27,7 @@ internal val insightsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
         AppRoute.CASH_FLOW to
             @Composable { ctx ->
                 with(ctx) {
-                    CashFlowScreen(state, liveAccounts, liveSchedules)
+                    CashFlowScreen(state, navigation, liveAccounts, liveSchedules)
                 }
             },
         AppRoute.MONTHLY_REVIEW to

@@ -26,6 +26,7 @@ import app.tandemforactual.data.planning.CashFlow
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -35,6 +36,8 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.monthMoneyIn
 import app.tandemforactual.ui.core.state.rememberMonthTransactions
+import app.tandemforactual.ui.core.ui.overdueBadge
+import app.tandemforactual.ui.core.ui.overdueSubtitle
 import app.tandemforactual.ui.design.cards.StatTile
 import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -59,6 +62,7 @@ import com.composables.icons.lucide.Lucide
 @Composable
 internal fun CashFlowScreen(
     state: AppState,
+    navigation: AppNavigation,
     liveAccounts: List<LiveAccountSummary>,
     schedules: List<LiveScheduleSummary>,
 ) {
@@ -110,7 +114,7 @@ internal fun CashFlowScreen(
                 )
             }
         },
-        secondary = { CashFlowEvents(state, events, horizon) },
+        secondary = { CashFlowEvents(state, navigation, events, horizon) },
     )
 }
 
@@ -118,6 +122,7 @@ internal fun CashFlowScreen(
 @Composable
 private fun CashFlowEvents(
     state: AppState,
+    navigation: AppNavigation,
     events: List<FlowEvent>,
     horizon: Int,
 ) {
@@ -127,12 +132,14 @@ private fun CashFlowEvents(
         SectionCard("Coming up", "${events.size} scheduled in the next $horizon days") {
             events.take(MAX_FLOW_ROWS).forEachIndexed { index, event ->
                 if (index > 0) DividerLine()
+                val overdueSince = event.overdueSince
                 ListRow(
                     event.name,
-                    formatLiveDate(event.date),
+                    if (overdueSince != null) overdueSubtitle(overdueSince) else formatLiveDate(event.date),
                     state.formatCurrency(event.amountMinor),
                     leading = RowLeading.Payee(event.name, Lucide.CalendarClock),
-                    options = ListRowOptions(showChevron = false),
+                    options = ListRowOptions(badge = overdueSince?.let { overdueBadge() }),
+                    onClick = event.onTap(navigation.openSchedule),
                 )
             }
         }
