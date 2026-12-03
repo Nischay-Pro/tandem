@@ -1,0 +1,213 @@
+name: Publish API image
+
+on:
+  workflow_call:
+    inputs:
+      source_sha:
+        description: Tested commit to build.
+        required: true
+        type: string
+      version:
+        description: Version baked into the image as TANDEM_VERSION.
+        required: true
+        type: string
+      tags:
+        description: Newline-separated tags to push.
+        required: true
+        type: string
+      prune_nightlies:
+        description: Delete dated nightly images beyond the retention window.
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      digest:
+        description: Digest of the published multi-architecture image.
+        value: ${{ jobs.publish.outputs.digest }}
+      source_sha:
+        description: Commit the image was built from.
+        value: ${{ inputs.source_sha }}
+
+permissions:
+  contents: read
+
+env:
+  IMAGE: ghcr.io/nischay-pro/tandem-api
+
+jobs:
+  build_and_smoke_candidate:
+    name: Build and test the API image before publishing
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    outputs:
+      build_date: ${{ steps.build_date.outputs.value }}
+    steps:
+      - name: Check out the workflow's own scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set the build date
+        id: build_date
+        run: echo "value=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Build the Linux x86_64 candidate image
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ github.server_url }}/${{ github.repository }}.git#${{ inputs.source_sha }}
+          file: services/api/Dockerfile
+          platforms: linux/amd64
+          tags: ${{ env.IMAGE }}:candidate-${{ inputs.source_sha }}
+          build-args: |
+            TANDEM_VERSION=${{ inputs.version }}
+            TANDEM_COMMIT=${{ inputs.source_sha }}
+            TANDEM_BUILD_DATE=${{ steps.build_date.outputs.value }}
+          load: true
+          cache-from: type=gha,scope=tandem-api-nightly
+          cache-to: type=gha,scope=tandem-api-nightly,mode=max
+
+      - name: Check the candidate carries its version
+        env:
+          CANDIDATE: ${{ env.IMAGE }}:candidate-${{ inputs.source_sha }}
+          VERSION: ${{ inputs.version }}
+          SOURCE_SHA: ${{ inputs.source_sha }}
+        run: |
+          set -euo pipefail
+          environment="$(docker image inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$CANDIDATE")"
+          grep -Fqx "TANDEM_VERSION=$VERSION" <<<"$environment"
+          grep -Fqx "TANDEM_COMMIT=$SOURCE_SHA" <<<"$environment"
+          test "$(docker image inspect --format '{{index .Config.Labels "org.opencontainers.image.version"}}' "$CANDIDATE")" = "$VERSION"
+
+      - name: Exercise the candidate through the production Compose stack
+        env:
+          TANDEM_API_TAG: candidate-${{ inputs.source_sha }}
+          TANDEM_API_IMAGE_PREBUILT: "true"
+          TANDEM_RELEASE_CHECK_DIRECTORY: ${{ runner.temp }}/tandem-release-check
+        run: ./scripts/test-production-deployment.sh
+
+  publish:
+    name: Publish multi-architecture API image and provenance
+    needs: build_and_smoke_candidate
+    runs-on: ubuntu-26.04
+    timeout-minutes: 45
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
+      packages: write
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - name: Check out the workflow's own scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up QEMU
+        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Sign in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Expand the image tags
+        id: tags
+        env:
+          TAGS: ${{ inputs.tags }}
+        run: |
+          set -euo pipefail
+          {
+            echo "list<<EOF"
+            while IFS= read -r tag; do
+              [[ -n "$tag" ]] && echo "$IMAGE:$tag"
+            done <<<"$TAGS"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build and push the API image
+        id: build
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ${{ github.server_url }}/${{ github.repository }}.git#${{ inputs.source_sha }}
+          file: services/api/Dockerfile
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.tags.outputs.list }}
+          build-args: |
+            TANDEM_VERSION=${{ inputs.version }}
+            TANDEM_COMMIT=${{ inputs.source_sha }}
+            TANDEM_BUILD_DATE=${{ needs.build_and_smoke_candidate.outputs.build_date }}
+          labels: |
+            org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha,scope=tandem-api-nightly
+          cache-to: type=gha,scope=tandem-api-nightly,mode=max
+
+      - name: Attest the published image digest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-name: ${{ env.IMAGE }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Sign the published image digest with GitHub OIDC
+        env:
+          COSIGN_YES: "true"
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: cosign sign "$IMAGE@$IMAGE_DIGEST"
+
+      - name: Verify the image can be pulled anonymously
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          set -euo pipefail
+          anonymous_config="$(mktemp -d)"
+          trap 'rm -rf "$anonymous_config"' EXIT
+          DOCKER_CONFIG="$anonymous_config" docker pull "$IMAGE@$IMAGE_DIGEST"
+
+      - name: Verify the published build attestation
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: gh attestation verify "oci://$IMAGE@$IMAGE_DIGEST" --repo "$GITHUB_REPOSITORY"
+
+      - name: Verify the published Cosign signature
+        env:
+          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
+        run: |
+          cosign verify \
+            --certificate-identity "https://github.com/${GITHUB_REPOSITORY}/.github/workflows/api-image.yml@refs/heads/main" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$IMAGE@$IMAGE_DIGEST"
+
+      - name: Retain the fourteen latest dated nightly images
+        if: inputs.prune_nightlies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          versions="$RUNNER_TEMP/tandem-api-versions.json"
+          gh api --paginate --slurp \
+            "users/${GITHUB_REPOSITORY_OWNER}/packages/container/tandem-api/versions?per_page=100" \
+            > "$versions"
+          while IFS= read -r version_id; do
+            [[ -z "$version_id" ]] && continue
+            gh api --method DELETE \
+              "users/${GITHUB_REPOSITORY_OWNER}/packages/container/tandem-api/versions/$version_id" \
+              >/dev/null
+          done < <(node scripts/prune-nightly-api-versions.mjs "$versions")

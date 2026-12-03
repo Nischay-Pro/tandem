@@ -19,6 +19,17 @@ ENV NODE_ENV=production \
 
 WORKDIR /app
 COPY --from=build --chown=node:node /production/api ./
+
+ARG TANDEM_VERSION=dev
+ARG TANDEM_COMMIT=""
+ARG TANDEM_BUILD_DATE=""
+ENV TANDEM_VERSION=$TANDEM_VERSION \
+    TANDEM_COMMIT=$TANDEM_COMMIT \
+    TANDEM_BUILD_DATE=$TANDEM_BUILD_DATE
+LABEL org.opencontainers.image.version=$TANDEM_VERSION \
+      org.opencontainers.image.revision=$TANDEM_COMMIT \
+      org.opencontainers.image.created=$TANDEM_BUILD_DATE
+
 USER node
 EXPOSE 19753
 HEALTHCHECK --interval=15s --timeout=3s --start-period=30s --retries=3 \
