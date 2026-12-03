@@ -81,7 +81,7 @@ internal fun UpcomingSchedulesScreen(
     // navigation stack. Persisting this transient visibility state can reopen the sheet
     // after Back returns to an earlier Upcoming bills route entry.
     val selection = remember(state.selectedBudgetId) { ScheduleSelectionState() }
-    val dialog = remember(state.selectedBudgetId, selection.selectedScheduleId) { ScheduleDialogState() }
+    val dialog = remember(state.selectedBudgetId, selection.selectedScheduleId) { ScheduleDialogState(selection.selectedScheduleId) }
     val discovery = remember(state.selectedBudgetId) { ScheduleDiscoveryState() }
     ScheduleOpenRequests(state, schedules, selection, dialog)
     val selectedSchedule = schedules.firstOrNull { it.id == selection.selectedScheduleId }
@@ -207,7 +207,7 @@ private fun ScheduleOpenRequests(
         }
     }
     LaunchedEffect(dialog, selection.editOnOpen) {
-        if (selection.editOnOpen) {
+        if (selection.editOnOpen && dialog.scheduleId == selection.selectedScheduleId) {
             selection.editOnOpen = false
             selection.startEditing(dialog)
         }

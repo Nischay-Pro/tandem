@@ -34,8 +34,10 @@ internal class ScheduleSelectionState {
     }
 }
 
-/** The open sheet's mode ("menu", "edit" or "delete") and whether the delete alert shows. */
-internal class ScheduleDialogState {
+/** The open sheet's mode ("menu", "edit" or "delete") for one schedule, and whether the delete alert shows. */
+internal class ScheduleDialogState(
+    val scheduleId: String?,
+) {
     var showDeleteScheduleConfirmation by mutableStateOf(false)
     var dialogMode by mutableStateOf("menu")
 }
