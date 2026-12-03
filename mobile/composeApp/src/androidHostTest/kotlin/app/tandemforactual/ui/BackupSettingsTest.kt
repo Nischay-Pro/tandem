@@ -85,8 +85,8 @@ class BackupSettingsTest {
         assertNull(store.value)
 
         chooseSchedule("Weekly")
-        composeTestRule.onNodeWithContentDescription("Passphrase").performTextInput("correct horse")
-        composeTestRule.onNodeWithContentDescription("Confirm passphrase").performTextInput("correct horse")
+        composeTestRule.onNodeWithContentDescription("Backup passphrase").performTextInput("correct horse")
+        composeTestRule.onNodeWithContentDescription("Confirm backup passphrase").performTextInput("correct horse")
         composeTestRule.onNodeWithText("Save").performClick()
         composeTestRule.waitForIdle()
         assertEquals("correct horse", store.value)
