@@ -185,7 +185,7 @@ class CategoryReorderingTest {
         val completed =
             BudgetReorderQueueState()
                 .enqueue(move)
-                .complete(move, refreshFailed = true, "Actual was updated, but this device couldn’t refresh the budget.")
+                .complete(move, refreshFailed = true, "Actual was updated, but this device couldn’t refresh the budget.".asUiText())
 
         assertEquals(emptyList(), completed.moves)
         assertEquals(

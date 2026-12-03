@@ -138,6 +138,7 @@ import app.tandemforactual.ui.generated.resources.session_mutation_operation_unc
 import app.tandemforactual.ui.generated.resources.session_mutation_reorder_rejected
 import app.tandemforactual.ui.generated.resources.session_mutation_unexpected
 import app.tandemforactual.ui.generated.resources.session_pending_change_removed_uncertain
+import app.tandemforactual.ui.generated.resources.session_pending_device_change_notice
 import app.tandemforactual.ui.generated.resources.session_read_only_mode
 import app.tandemforactual.ui.generated.resources.session_saved_not_refreshed
 import app.tandemforactual.ui.generated.resources.session_sign_in_pending_other_account
@@ -2793,8 +2794,7 @@ class TandemMobileSessionTest {
                 assertFalse(apiClient.isAuthenticated)
                 assertTrue(repository.hasUnresolvedWrites())
                 assertNotNull(repository.findRecord("budget-1", "transaction", "txn-1"))
-                assertTrue(pendingDeviceChangeNotice().contains("stay on this device"))
-                assertTrue(pendingDeviceChangeNotice().contains("same server and account"))
+                assertEquals(uiText(Res.string.session_pending_device_change_notice), pendingDeviceChangeNotice())
             } finally {
                 database.close()
             }
