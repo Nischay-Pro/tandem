@@ -63,15 +63,17 @@ internal fun ScheduledOccurrence.statusLabel(labels: TransactionDateLabels = ENG
     return if (schedule.postsTransaction) "$date · Adds automatically" else date
 }
 
-/** An account's missed, due and coming scheduled transactions, each opening its schedule to post or skip it. */
+/** An account's missed, due and coming scheduled transactions; tapping one posts, skips or changes it right here. */
 @Composable
 internal fun ScheduledOccurrencesCard(
     state: AppState,
+    mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     occurrences: List<ScheduledOccurrence>,
 ) {
     if (occurrences.isEmpty()) return
     val dateLabels = transactionDateLabels()
+    val sheet = rememberScheduleActionsSheetState(state.selectedBudgetId)
     val missed = occurrences.count { it.status == OccurrenceStatus.MISSED }
     SectionCard(
         "Scheduled",
@@ -91,8 +93,9 @@ internal fun ScheduledOccurrencesCard(
                         trailingColor = tandemPalette.muted,
                         badge = if (occurrence.status == OccurrenceStatus.MISSED) RowBadge(null, tandemPalette.warning, "Missed") else null,
                     ),
-                onClick = { navigation.openSchedule(occurrence.schedule.id) },
+                onClick = { sheet.open(occurrence.schedule.id) },
             )
         }
     }
+    ScheduleActionsSheet(state, mobileSession, navigation, occurrences.map { it.schedule }.distinctBy { it.id }, sheet)
 }

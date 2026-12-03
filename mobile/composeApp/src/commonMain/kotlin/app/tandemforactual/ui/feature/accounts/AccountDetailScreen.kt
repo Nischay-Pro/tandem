@@ -93,7 +93,7 @@ internal fun AccountDetailScreen(
                 onUpdateBalance = { balanceUpdate.value = true },
             )
             if (!statementImport.showDialog) budgetActionFeedbackMessage(mobileSession)
-            ScheduledOccurrencesCard(state, navigation, rememberRegisterOccurrences(mobileSession, liveAccount.id))
+            ScheduledOccurrencesCard(state, mobileSession, navigation, rememberRegisterOccurrences(mobileSession, liveAccount.id))
             ImportApprovalCard(review, activity.activity.filter { it.recordId in review.waiting }, state, navigation, mobileSession)
             val activityLoadState = accountActivityLoadState(activity.loaded, shownAccountActivity)
             AccountRecentActivity(activityLoadState, state, navigation, liveAccount, entry) {
