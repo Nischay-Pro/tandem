@@ -147,8 +147,8 @@ private fun AmountKeypadOperators(
                 }
             }
         }
-        AmountPadKey("=", Modifier.weight(1f), AmountPadKeyStyle.EQUALS, "Calculate", actions.onEquals)
-        AmountPadKey("Done", Modifier.weight(1f), AmountPadKeyStyle.DONE, "Finish entering amount", actions.onDone)
+        AmountPadKey("=", Modifier.weight(1f), AmountPadKeyStyle.EQUALS, "Calculate", onClick = actions.onEquals)
+        AmountPadKey("Done", Modifier.weight(1f), AmountPadKeyStyle.DONE, "Finish entering amount", onClick = actions.onDone)
     }
 }
 
