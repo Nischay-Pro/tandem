@@ -35,8 +35,6 @@
     <string name="automation_encrypted_shortcuts">Kan inte användas med Genvägar</string>
     <string name="automation_encrypted_tasker">Fungerar bara när Schemalägg bakgrundssynkning sparar lösenordet på den här enheten</string>
     <string name="automation_exposed">Vad appar kan lägga till och se</string>
-    <string name="automation_intro">Låt appar som Tasker lägga till transaktioner eller läsa din budget. Båda är avstängda som standard.</string>
-    <string name="automation_intro_assistants">Låt Tasker och assistenter lägga till transaktioner eller läsa din budget. Båda är avstängda som standard.</string>
     <string name="automation_intro_shortcuts">Låt Genvägar och Siri lägga till transaktioner eller läsa din budget. Båda är avstängda som standard.</string>
     <string name="automation_needs_background_key">Krypterad budget: kräver Schemalägg bakgrundssynkning</string>
     <string name="automation_no_encrypted">Inte tillgängligt för krypterade budgetar</string>
