@@ -11,14 +11,24 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_conflict_keep_this_version
 import app.tandemforactual.ui.generated.resources.sync_conflict_only_this_replaced
+import app.tandemforactual.ui.generated.resources.sync_review_choose_version
+import app.tandemforactual.ui.generated.resources.sync_review_delete_caption
+import app.tandemforactual.ui.generated.resources.sync_review_delete_confirm
+import app.tandemforactual.ui.generated.resources.sync_review_delete_message
+import app.tandemforactual.ui.generated.resources.sync_review_delete_title
+import app.tandemforactual.ui.generated.resources.sync_review_keep_reviewing
+import app.tandemforactual.ui.generated.resources.sync_review_replace_confirm
+import app.tandemforactual.ui.generated.resources.sync_review_replace_message
+import app.tandemforactual.ui.generated.resources.sync_review_replace_title
 import org.jetbrains.compose.resources.stringResource
 
-/** Resolution feedback and the button that keeps the chosen version, confirming before discarding the edit. */
+/** Resolution feedback and the button that keeps the chosen version. */
 @Composable
 internal fun ConflictResolveActions(
     operation: OutboxOperationEntity,
@@ -28,33 +38,80 @@ internal fun ConflictResolveActions(
     mobileSession: TandemMobileSession,
     onResolveConflict: (String, Boolean, String) -> Unit,
 ) {
-    var confirmKeepActual by rememberSaveable(operation.operationId) { mutableStateOf(false) }
     mobileSession.conflicts.conflictResolutionFeedback
         ?.takeIf { it.operationId == operation.operationId }
         ?.let { feedback -> BodyText(feedback.message) }
+    ConflictKeepButton(
+        operationId = operation.operationId,
+        deleting = operation.action == "DELETE",
+        keepThisDevice = review.keepThisDevice,
+        enabled =
+            when (review.keepThisDevice) {
+                true -> keepThisDeviceEnabled
+                false -> keepActualEnabled
+                null -> false
+            },
+    ) { keepThisDevice -> onResolveConflict(operation.operationId, keepThisDevice, review.reviewedRevision.orEmpty()) }
+}
+
+/**
+ * Keeps the chosen version once the person confirms, since either choice drops the other edit. Nothing is chosen at
+ * first, and keeping a deletion says so on the button.
+ */
+@Composable
+internal fun ConflictKeepButton(
+    operationId: String,
+    deleting: Boolean,
+    keepThisDevice: Boolean?,
+    enabled: Boolean,
+    onKeep: (Boolean) -> Unit,
+) {
+    var confirming by rememberSaveable(operationId) { mutableStateOf(false) }
+    val deletes = deleting && keepThisDevice == true
     Text(
-        stringResource(Res.string.sync_conflict_only_this_replaced),
+        stringResource(
+            when {
+                keepThisDevice == null -> Res.string.sync_review_choose_version
+                deletes -> Res.string.sync_review_delete_caption
+                else -> Res.string.sync_conflict_only_this_replaced
+            },
+        ),
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
     )
-    PrimaryButton(
-        stringResource(Res.string.sync_conflict_keep_this_version),
-        enabled = if (review.keepThisDevice) keepThisDeviceEnabled else keepActualEnabled,
-    ) {
-        if (review.keepThisDevice) {
-            onResolveConflict(operation.operationId, true, review.reviewedRevision.orEmpty())
-        } else {
-            confirmKeepActual = true
+    val label = if (deletes) Res.string.sync_review_delete_confirm else Res.string.sync_conflict_keep_this_version
+    PrimaryButton(stringResource(label), enabled = enabled) {
+        confirming = true
+    }
+    if (!confirming || keepThisDevice == null) return
+    val dismiss = { confirming = false }
+    val confirm = {
+        if (confirming) {
+            confirming = false
+            onKeep(keepThisDevice)
         }
     }
-    if (confirmKeepActual) {
-        DiscardConflictEditDialog(
-            enabled = keepActualEnabled,
-            onDismiss = { confirmKeepActual = false },
-            onConfirm = {
-                confirmKeepActual = false
-                onResolveConflict(operation.operationId, false, review.reviewedRevision.orEmpty())
-            },
-        )
+    if (keepThisDevice) {
+        KeepDeviceVersionDialog(deletes, enabled, dismiss, confirm)
+    } else {
+        DiscardConflictEditDialog(enabled, dismiss, confirm)
     }
+}
+
+@Composable
+private fun KeepDeviceVersionDialog(
+    deleting: Boolean,
+    enabled: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    DestructiveConfirmationDialog(
+        title = stringResource(if (deleting) Res.string.sync_review_delete_title else Res.string.sync_review_replace_title),
+        message = stringResource(if (deleting) Res.string.sync_review_delete_message else Res.string.sync_review_replace_message),
+        confirmLabel = stringResource(if (deleting) Res.string.sync_review_delete_confirm else Res.string.sync_review_replace_confirm),
+        dismissLabel = stringResource(Res.string.sync_review_keep_reviewing),
+        enabled = enabled,
+        onDismissRequest = onDismiss,
+        onConfirm = onConfirm,
+    )
 }

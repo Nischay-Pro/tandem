@@ -79,7 +79,7 @@ internal fun ConflictVersionChoice(
                     stringResource(Res.string.sync_conflict_category_value, keptCategoryName)
                 }
             },
-        selected = review.keepThisDevice,
+        selected = review.keepThisDevice == true,
         enabled = keepThisDeviceEnabled,
     ) { review.keepThisDevice = true }
     ConflictVersionCard(
@@ -91,7 +91,7 @@ internal fun ConflictVersionChoice(
                 actualVersion == null -> stringResource(Res.string.sync_conflict_not_loaded)
                 else -> stringResource(Res.string.sync_conflict_category_value, actualCategoryName)
             },
-        selected = !review.keepThisDevice,
+        selected = review.keepThisDevice == false,
         enabled = keepActualEnabled,
     ) { review.keepThisDevice = false }
 }

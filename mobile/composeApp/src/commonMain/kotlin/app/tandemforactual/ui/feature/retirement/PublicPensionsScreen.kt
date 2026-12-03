@@ -11,7 +11,6 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.planning.PensionEstimate
@@ -21,6 +20,7 @@ import app.tandemforactual.data.regions.global.pension.PublicPensions
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -37,7 +37,6 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
-import kotlinx.coroutines.launch
 
 /** Monthly estimates for the public pensions where you've lived, as income to expect rather than money you hold. */
 @Composable
@@ -46,7 +45,7 @@ internal fun PublicPensionsScreen(
     navigation: AppNavigation,
     mobileSession: TandemMobileSession,
 ) {
-    val scope = rememberCoroutineScope()
+    val submit = rememberSubmitOnce()
     val palette = tandemPalette
     val saved = mobileSession.planning.pensionEstimates.associateBy { it.pensionId }
     val regions =
@@ -73,8 +72,8 @@ internal fun PublicPensionsScreen(
                 ages[pension.id] = it
             }
         }
-        TandemActionButton("Save estimates", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
-            scope.launch {
+        TandemActionButton("Save estimates", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), loading = submit.running) {
+            submit.launch {
                 pensions.forEach { pension ->
                     val monthly = amounts[pension.id]?.toLongOrNull()?.takeIf { it > 0 }?.times(100)
                     val estimate = monthly?.let { PensionEstimate(pension.id, it, ages[pension.id] ?: pension.standardAge) }

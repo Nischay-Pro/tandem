@@ -37,18 +37,31 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemBreathing
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.payee_cleanup_merge_confirm
+import app.tandemforactual.ui.generated.resources.payee_cleanup_merge_dismiss
+import app.tandemforactual.ui.generated.resources.payee_cleanup_merge_many_title
+import app.tandemforactual.ui.generated.resources.payee_cleanup_merge_message
+import app.tandemforactual.ui.generated.resources.payee_cleanup_merge_one_title
+import app.tandemforactual.ui.generated.resources.payee_cleanup_remove_unused_confirm
+import app.tandemforactual.ui.generated.resources.payee_cleanup_remove_unused_dismiss
+import app.tandemforactual.ui.generated.resources.payee_cleanup_remove_unused_message
+import app.tandemforactual.ui.generated.resources.payee_cleanup_remove_unused_title
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Merge
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** One change a duplicate group makes: a payee merged into the one kept, or the kept payee given the tidy name. */
 internal sealed interface PayeeCleanupStep {
@@ -117,6 +130,7 @@ internal fun PayeeCleanupSheet(
         }
     val busy = mobileSession.isPerformingBudgetAction
     val enabled = !state.readOnlyMode && !busy
+    var confirmMerge by remember(budgetId) { mutableStateOf<List<PayeeDuplicateGroup>?>(null) }
     val saveHidden: (Set<String>) -> Unit = { kept ->
         dismissed = kept
         scope.launch { mobileSession.preferencesStore?.putValue(notDuplicatesKey(budgetId), encodePayeeGroupKeys(kept)) }
@@ -137,20 +151,8 @@ internal fun PayeeCleanupSheet(
                 }
 
                 else -> {
-                    val safe = groups.filter { it.safe }
-                    if (safe.size > 1) {
-                        TandemActionButton(
-                            "Merge all ${safe.size} that differ only by bank detail",
-                            TandemActionButtonTone.PRIMARY,
-                            icon = Lucide.Merge,
-                            enabled = enabled,
-                            onClick = { merge(safe, state, mobileSession, scope) },
-                        )
-                    }
-                    groups.forEach { group ->
-                        PayeeGroupCard(group, usages.orEmpty(), enabled, { merge(listOf(it), state, mobileSession, scope) }) {
-                            saveHidden((dismissed ?: emptySet()) + payeeGroupKey(group))
-                        }
+                    DuplicateGroups(groups, usages.orEmpty(), enabled, { confirmMerge = it }) { group ->
+                        saveHidden((dismissed ?: emptySet()) + payeeGroupKey(group))
                     }
                 }
             }
@@ -159,11 +161,68 @@ internal fun PayeeCleanupSheet(
                     saveHidden(emptySet())
                 }
             }
-            counts?.let { used -> UnusedPayeesCard(unusedPayees(payees, used, inRules), enabled, state, mobileSession, scope) }
+            counts?.let { used ->
+                UnusedPayeesCard(unusedPayees(payees, used, inRules), enabled) { unused ->
+                    runSteps(unused.map { PayeeCleanupStep.Delete(it.first) }, state, mobileSession, scope)
+                }
+            }
             PayeeRuleSuggestionsCard(payees, inRules, enabled, state, mobileSession, scope)
             budgetActionFeedbackMessage(mobileSession)
         }
     }
+    confirmMerge?.let { chosen ->
+        MergeGroupsDialog(chosen, enabled, onDismiss = { confirmMerge = null }) {
+            if (confirmMerge != null) {
+                confirmMerge = null
+                merge(chosen, state, mobileSession, scope)
+            }
+        }
+    }
+}
+
+@Composable
+private fun DuplicateGroups(
+    groups: List<PayeeDuplicateGroup>,
+    usages: List<PayeeUsage>,
+    enabled: Boolean,
+    onMerge: (List<PayeeDuplicateGroup>) -> Unit,
+    onNotDuplicates: (PayeeDuplicateGroup) -> Unit,
+) {
+    val safe = groups.filter { it.safe }
+    if (safe.size > 1) {
+        TandemActionButton(
+            "Merge all ${safe.size} that differ only by bank detail",
+            TandemActionButtonTone.PRIMARY,
+            icon = Lucide.Merge,
+            enabled = enabled,
+            onClick = { onMerge(safe) },
+        )
+    }
+    groups.forEach { group ->
+        PayeeGroupCard(group, usages, enabled, { onMerge(listOf(it)) }) { onNotDuplicates(group) }
+    }
+}
+
+/** Asks before merging payee groups. */
+@Composable
+internal fun MergeGroupsDialog(
+    groups: List<PayeeDuplicateGroup>,
+    enabled: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    val merged = groups.sumOf { it.members.size - 1 }
+    DestructiveConfirmationDialog(
+        title =
+            groups.singleOrNull()?.let { stringResource(Res.string.payee_cleanup_merge_one_title, it.name) }
+                ?: stringResource(Res.string.payee_cleanup_merge_many_title, groups.size),
+        message = pluralStringResource(Res.plurals.payee_cleanup_merge_message, merged, merged),
+        confirmLabel = stringResource(Res.string.payee_cleanup_merge_confirm),
+        dismissLabel = stringResource(Res.string.payee_cleanup_merge_dismiss),
+        enabled = enabled,
+        onDismissRequest = onDismiss,
+        onConfirm = onConfirm,
+    )
 }
 
 @Composable
@@ -203,12 +262,10 @@ internal fun unusedPayees(
 ): List<Pair<String, String>> = payees.filter { (id, _) -> (counts[id] ?: 0L) == 0L && id !in inRules }
 
 @Composable
-private fun UnusedPayeesCard(
+internal fun UnusedPayeesCard(
     unused: List<Pair<String, String>>,
     enabled: Boolean,
-    state: AppState,
-    mobileSession: TandemMobileSession,
-    scope: CoroutineScope,
+    onRemove: (List<Pair<String, String>>) -> Unit,
 ) {
     if (unused.isEmpty()) return
     var confirming by remember(unused) { mutableStateOf(false) }
@@ -217,18 +274,26 @@ private fun UnusedPayeesCard(
     SectionCard("No transactions", detail = "$names$more") {
         SectionCardBody {
             TandemActionButton(
-                if (confirming) "Remove ${unused.size} for good?" else "Remove ${payeeCount(unused.size)} with no transactions",
+                "Remove ${payeeCount(unused.size)} with no transactions",
                 TandemActionButtonTone.DESTRUCTIVE,
                 Modifier.fillMaxWidth(),
                 icon = Lucide.Trash2,
                 enabled = enabled,
-            ) {
-                if (!confirming) {
-                    confirming = true
-                } else {
-                    confirming = false
-                    runSteps(unused.map { PayeeCleanupStep.Delete(it.first) }, state, mobileSession, scope)
-                }
+            ) { confirming = true }
+        }
+    }
+    if (confirming) {
+        DestructiveConfirmationDialog(
+            title = pluralStringResource(Res.plurals.payee_cleanup_remove_unused_title, unused.size, unused.size),
+            message = stringResource(Res.string.payee_cleanup_remove_unused_message),
+            confirmLabel = stringResource(Res.string.payee_cleanup_remove_unused_confirm),
+            dismissLabel = stringResource(Res.string.payee_cleanup_remove_unused_dismiss),
+            enabled = enabled,
+            onDismissRequest = { confirming = false },
+        ) {
+            if (confirming) {
+                confirming = false
+                onRemove(unused)
             }
         }
     }

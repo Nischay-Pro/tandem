@@ -29,12 +29,20 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.deposit_terms_remove_confirm
+import app.tandemforactual.ui.generated.resources.deposit_terms_remove_dismiss
+import app.tandemforactual.ui.generated.resources.deposit_terms_remove_message
+import app.tandemforactual.ui.generated.resources.deposit_terms_remove_title
 import kotlin.uuid.Uuid
+import org.jetbrains.compose.resources.stringResource
 
 private val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
 
@@ -88,7 +96,16 @@ internal fun DepositTermsSheet(
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     if (terms != null) {
-                        TandemActionButton("Remove", TandemActionButtonTone.DESTRUCTIVE, Modifier.weight(1f)) { onSave(null) }
+                        ConfirmedDestructiveButton(
+                            "Remove",
+                            DestructiveConfirmation(
+                                stringResource(Res.string.deposit_terms_remove_title),
+                                stringResource(Res.string.deposit_terms_remove_message),
+                                stringResource(Res.string.deposit_terms_remove_confirm),
+                                stringResource(Res.string.deposit_terms_remove_dismiss),
+                            ),
+                            Modifier.weight(1f),
+                        ) { onSave(null) }
                     }
                     TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.weight(1f)) {
                         val id = terms?.id ?: Uuid.random().toString()

@@ -9,7 +9,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -24,6 +23,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -33,7 +33,6 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
-import kotlinx.coroutines.launch
 
 private val dollars = TextFieldOptions(placeholder = "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
 
@@ -44,7 +43,7 @@ internal fun RrspRoomScreen(
     navigation: AppNavigation,
     mobileSession: TandemMobileSession,
 ) {
-    val scope = rememberCoroutineScope()
+    val submit = rememberSubmitOnce()
     val profiles = mobileSession.planning.retirementProfiles
     val year = platformTodayIsoDate().take(4).toInt()
     val rrsp = profiles.firstOrNull { it.planId == Rrsp.id }
@@ -81,8 +80,8 @@ internal fun RrspRoomScreen(
                 fontSize = TandemTypography.label,
             )
         }
-        TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
-            scope.launch {
+        TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), loading = submit.running) {
+            submit.launch {
                 val planning = mobileSession.planning
                 if (rrsp != null || carried.isEmpty()) {
                     planning.saveRetirementProfile(
@@ -104,8 +103,8 @@ internal fun RrspRoomScreen(
             }
         }
         if (rrsp?.rrspInputs != null || carried.any { it.roomStart != null }) {
-            SecondaryButton("Use the yearly limits instead", Modifier.fillMaxWidth()) {
-                scope.launch {
+            SecondaryButton("Use the yearly limits instead", Modifier.fillMaxWidth(), enabled = !submit.running) {
+                submit.launch {
                     rrsp?.let { mobileSession.planning.saveRetirementProfile(state.selectedBudgetId, it.copy(rrspInputs = null)) }
                     carried.forEach { mobileSession.planning.saveRetirementProfile(state.selectedBudgetId, it.copy(roomStart = null)) }
                     navigation.back()

@@ -41,6 +41,8 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -49,6 +51,11 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.exchange_rate_remove_confirm
+import app.tandemforactual.ui.generated.resources.exchange_rate_remove_dismiss
+import app.tandemforactual.ui.generated.resources.exchange_rate_remove_message
+import app.tandemforactual.ui.generated.resources.exchange_rate_remove_title
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
@@ -57,6 +64,7 @@ import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.round
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 internal val COMMON_CURRENCIES =
     listOf(
@@ -269,9 +277,16 @@ private fun ExchangeRateDialog(
                     }
                 }
                 if (existing != null && currency != null) {
-                    TandemActionButton("Remove rate", TandemActionButtonTone.DESTRUCTIVE, Modifier.fillMaxWidth()) {
-                        onSave(existing, true)
-                    }
+                    ConfirmedDestructiveButton(
+                        "Remove rate",
+                        DestructiveConfirmation(
+                            stringResource(Res.string.exchange_rate_remove_title),
+                            stringResource(Res.string.exchange_rate_remove_message, currency, formatLiveDate(existing.asOf)),
+                            stringResource(Res.string.exchange_rate_remove_confirm),
+                            stringResource(Res.string.exchange_rate_remove_dismiss),
+                        ),
+                        Modifier.fillMaxWidth(),
+                    ) { onSave(existing, true) }
                 }
             },
         ) {
