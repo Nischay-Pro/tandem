@@ -258,6 +258,7 @@ internal fun TimeSeriesReportChart(
                     onNetWorthSelectionChange = onNetWorthSelectionChange,
                     calloutViewportStart = { scrollState.value.toFloat() },
                     calloutViewportWidthPx = viewportWidthPx,
+                    holdToScrub = chartWidth > viewportWidth,
                 )
                 ReportMonthAxis(monthIds, chartWidth, chartWidth / monthIds.size.coerceAtLeast(1))
             }

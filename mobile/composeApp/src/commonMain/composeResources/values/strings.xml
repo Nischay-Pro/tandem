@@ -91,6 +91,7 @@
     <string name="bills_still_due_overdue">%1$s of bills still due, %2$s of it overdue</string>
     <string name="card_network_label">Card network</string>
     <string name="card_network_none">None</string>
+    <string name="chart_show_lowest_point">Show the lowest point</string>
     <string name="checkup_delete_payee_confirm">Delete payee</string>
     <string name="checkup_delete_payee_dismiss">Keep payee</string>
     <string name="checkup_delete_payee_message">No transactions or rules use it. It’s removed from your payee list.</string>
@@ -262,6 +263,12 @@
     <string name="reimbursement_amount_invalid">Enter how much you’re owed</string>
     <string name="reimbursement_marked_received">%1$s marked as paid back</string>
     <string name="report_load_failed">Couldn’t load this report</string>
+    <string name="report_range_1y">1Y</string>
+    <string name="report_range_3m">3M</string>
+    <string name="report_range_3y">3Y</string>
+    <string name="report_range_6m">6M</string>
+    <string name="report_range_all">All</string>
+    <string name="report_range_month">Month</string>
     <string name="report_view_transactions">View transactions</string>
     <string name="residence_period_delete_confirm">Delete period</string>
     <string name="residence_period_delete_dismiss">Keep period</string>

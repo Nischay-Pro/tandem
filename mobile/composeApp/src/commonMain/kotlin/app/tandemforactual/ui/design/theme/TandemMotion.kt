@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 /** Shared timing for app transitions so navigation and state changes feel like one system. */
 internal object TandemMotion {
     const val ROUTE_MILLIS = 340
+    const val CHART_REVEAL_MILLIS = 900
     const val SHEET_MILLIS = 360
     const val COLOR_MILLIS = 200
     const val CONTROL_MILLIS = 180
