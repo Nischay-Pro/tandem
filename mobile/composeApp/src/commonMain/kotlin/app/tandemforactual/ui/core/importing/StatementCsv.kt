@@ -94,8 +94,12 @@ internal fun parseCsvRows(
                 index++
             }
 
-            char == '"' -> {
-                quoted = !quoted
+            char == '"' && quoted -> {
+                quoted = false
+            }
+
+            char == '"' && cell.isBlank() -> {
+                quoted = true
             }
 
             char == delimiter && !quoted -> {
@@ -137,7 +141,7 @@ internal fun parseCsv(
     val ids = StatementImportIds()
     val dataRows = structure.dataRows
     val fileDateOrder = statementDateOrderFor(dataRows.map { it.value.cell(columns.date) }, dateOrder)
-    val transactions =
+    val parsed =
         dataRows.mapNotNull { (index, row) ->
             val rowNumber = index + 1
             try {
@@ -164,6 +168,8 @@ internal fun parseCsv(
                 null
             }
         }
+    val bankIds = parsed.mapNotNull { it.bankId }
+    val transactions = if (bankIds.size == bankIds.toSet().size) parsed else parsed.map { it.copy(bankId = null) }
     return StatementParseResult(transactions, skipped, firstSkippedReason)
 }
 
@@ -196,7 +202,6 @@ private fun resolveCsvColumns(
         throw StatementImportParseException("The CSV needs an Amount, Debit, or Credit column.")
     }
     val normalizedColumns = header.map(::normalizeColumn)
-    val detectedIdColumn = normalizedColumns.indexOfFirst { it in CSV_REFERENCE_COLUMNS }.takeIf { it >= 0 }
     return CsvColumns(
         date = dateColumn,
         amount = amountColumn,
@@ -204,7 +209,7 @@ private fun resolveCsvColumns(
         credit = creditColumn,
         payee = validColumn(mapping.payeeColumn),
         notes = validColumn(mapping.notesColumn),
-        id = validColumn(mapping.referenceColumn) ?: detectedIdColumn,
+        id = validColumn(mapping.referenceColumn),
         type = normalizedColumns.indexOfFirst { it in CSV_TYPE_COLUMNS }.takeIf { it >= 0 },
     )
 }

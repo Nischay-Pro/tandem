@@ -95,7 +95,7 @@ internal fun parseStatementImport(
     val parsed =
         when (detectStatementFormat(content)) {
             StatementFormat.QIF -> parseQif(content, dateOrder, currencyFractionDigits, numberFormat)
-            StatementFormat.OFX -> parseOfx(content, currencyFractionDigits, numberFormat)
+            StatementFormat.OFX -> parseOfx(content, currencyFractionDigits)
             StatementFormat.DELIMITED -> parseCsv(content, dateOrder, currencyFractionDigits, numberFormat, csvMapping)
         }
     if (parsed.transactions.isEmpty()) {

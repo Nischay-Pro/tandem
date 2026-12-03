@@ -8,17 +8,21 @@ internal fun parseQif(
 ): StatementParseResult {
     val records = mutableListOf<Map<Char, String>>()
     var current = mutableMapOf<Char, String>()
-    var inAccountList = false
+    var inTransactions = true
     content.lineSequence().forEach { rawLine ->
         val line = rawLine.trim().removeSuffix("\r")
         when {
-            line.startsWith('!') -> {
-                if (inAccountList) current = mutableMapOf()
-                inAccountList = line.startsWith("!Account", ignoreCase = true)
+            line.startsWith("!Account", ignoreCase = true) -> {
+                inTransactions = false
+            }
+
+            line.startsWith("!Type:", ignoreCase = true) -> {
+                if (!inTransactions) current = mutableMapOf()
+                inTransactions = line.substringAfter(':').trim().lowercase() in QIF_TRANSACTION_TYPES
             }
 
             line == "^" -> {
-                if (current.isNotEmpty() && !inAccountList) records += current
+                if (current.isNotEmpty() && inTransactions) records += current
                 current = mutableMapOf()
             }
 
@@ -27,7 +31,7 @@ internal fun parseQif(
             }
         }
     }
-    if (current.isNotEmpty() && !inAccountList) records += current
+    if (current.isNotEmpty() && inTransactions) records += current
     var skipped = 0
     var firstSkippedReason: String? = null
     val ids = StatementImportIds()
@@ -62,10 +66,11 @@ internal fun parseQif(
     return StatementParseResult(transactions, skipped, firstSkippedReason)
 }
 
+private val QIF_TRANSACTION_TYPES = setOf("bank", "cash", "ccard", "oth a", "oth l", "invst")
+
 internal fun parseOfx(
     content: String,
     currencyFractionDigits: Int,
-    numberFormat: String?,
 ): StatementParseResult {
     val records =
         Regex("(?is)<STMTTRN>(.*?)(?=<STMTTRN>|</BANKTRANLIST>|</STMTRS>|$)")
@@ -80,7 +85,7 @@ internal fun parseOfx(
             val rowNumber = index + 1
             try {
                 val date = parseStatementDate(ofxField(record, "DTPOSTED"), StatementDateOrder.MONTH_DAY_YEAR)
-                val amount = parseMoney(ofxField(record, "TRNAMT"), currencyFractionDigits, numberFormat)
+                val amount = parseOfxAmount(ofxField(record, "TRNAMT"), currencyFractionDigits)
                 if (amount == 0L) {
                     skipped++
                     if (firstSkippedReason == null) firstSkippedReason = "Row $rowNumber: Zero-value transactions are skipped."
