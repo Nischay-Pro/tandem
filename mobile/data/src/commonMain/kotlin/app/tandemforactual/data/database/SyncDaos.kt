@@ -59,6 +59,15 @@ interface OutboxDao {
     ): OutboxOperationEntity?
 
     @Query(
+        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND recordId = :recordId AND status IN ('queued', 'sending', 'uncertain', 'conflict') ORDER BY createdAtEpochMs DESC, operationId DESC LIMIT 1",
+    )
+    suspend fun findNewestUnresolvedForRecord(
+        budgetId: String,
+        recordType: String,
+        recordId: String,
+    ): OutboxOperationEntity?
+
+    @Query(
         """
     SELECT queued.* FROM sync_outbox AS queued
     WHERE queued.budgetId = :budgetId

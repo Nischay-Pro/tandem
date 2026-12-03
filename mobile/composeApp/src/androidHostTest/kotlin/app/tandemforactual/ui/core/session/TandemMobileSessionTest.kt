@@ -22,6 +22,7 @@ import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.budgetWrites
+import app.tandemforactual.data.store.claimNextWrite
 import app.tandemforactual.data.store.clearAllLocalData
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
@@ -68,6 +69,7 @@ import app.tandemforactual.ui.core.session.budget.setBudgetCategoryGroupNote
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
 import app.tandemforactual.ui.core.session.budget.setBudgetMonthNote
 import app.tandemforactual.ui.core.session.budget.statementLedger
+import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.createTransaction
@@ -91,7 +93,11 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -1571,6 +1577,93 @@ class TandemMobileSessionTest {
         }
 
     @Test
+    fun removingAPendingChangeThatStartedSyncingReportsItInsteadOfCrashing() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.enqueueWrite(
+                    LocalWriteRequest(
+                        operationId = "create-1",
+                        idempotencyKey = "create-key-1",
+                        budgetId = "budget-1",
+                        recordType = "transaction",
+                        recordId = "txn-new",
+                        action = LocalWriteAction.CREATE,
+                        baseRevision = null,
+                        baseSnapshotJson = null,
+                        patchJson = """{"id":"txn-new","amount":500}""",
+                        optimisticJson = """{"id":"txn-new","amount":500}""",
+                        createdAtEpochMs = 100L,
+                        optimisticProjection = LocalRecordProjection("2026-11-01", "checking", null, null, 500L, null),
+                    ),
+                )
+                assertEquals("create-1", repository.claimNextWrite("budget-1")?.operationId)
+                val session = TandemMobileSession(TandemApiClient(), database, { 200L })
+                val startedSyncing = "This change started syncing, so it can’t be removed now."
+
+                session.conflicts.discardWrite("budget-1", "create-1")
+
+                assertEquals("sending", repository.findWrite("create-1")?.status)
+                assertEquals(startedSyncing, session.transactionWriteMessage)
+
+                session.conflicts.discardWrite("budget-1", "missing-operation")
+
+                assertEquals(startedSyncing, session.transactionWriteMessage)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun queueUpdatesWaitForAnEnqueueThatIsStillBeingSaved() =
+        runBlocking {
+            val persistence = InMemoryBudgetMutationQueuePersistence()
+            val session =
+                TandemMobileSession(
+                    apiClient = TandemApiClient(),
+                    database = null,
+                    nowEpochMillis = { 10L },
+                    budgetMutationQueuePersistenceOverride = persistence,
+                )
+            assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+            val otherMove =
+                QueuedBudgetReorder(
+                    budgetId = "budget-1",
+                    scopeId = "group-1",
+                    kind = BudgetReorderKind.HIDE_CATEGORY,
+                    itemId = "category-1",
+                    targetId = null,
+                    desiredOrder = listOf("category-1"),
+                    encryptionPassword = null,
+                    operationId = "other-move",
+                )
+            val gate = CompletableDeferred<Unit>()
+            persistence.replaceGate = gate
+
+            val enqueue =
+                async(Dispatchers.Default) {
+                    session.budgetQueue.enqueueBudgetCategoryGroupCreate("budget-1", "Travel", false, emptyList(), null)
+                }
+            persistence.replaceStarted.await()
+            val update =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    session.budgetQueue.updateBudgetReorderQueue { it.enqueue(otherMove) }
+                }
+
+            val queue = session.budgetQueue
+            assertTrue(queue.budgetReorderQueue.moves.isEmpty())
+            gate.complete(Unit)
+            assertNotNull(enqueue.await())
+            update.join()
+
+            assertEquals(
+                listOf("CREATE_CATEGORY_GROUP", "HIDE_CATEGORY"),
+                queue.budgetReorderQueue.moves.map { it.kind.name },
+            )
+        }
+
+    @Test
     fun budgetQueueReadFailureAgainstRoomDoesNotOverwriteSavedChangesAndCanRetry() =
         runBlocking {
             val savedMove =
@@ -2868,6 +2961,10 @@ class TandemMobileSessionTest {
         var replaceCount = 0
             private set
 
+        var replaceGate: CompletableDeferred<Unit>? = null
+
+        val replaceStarted = CompletableDeferred<Unit>()
+
         override suspend fun read(): LocalBudgetMutationQueueSnapshot {
             if (readFailuresRemaining > 0) {
                 readFailuresRemaining -= 1
@@ -2881,6 +2978,11 @@ class TandemMobileSessionTest {
             metadataJson: String,
             supersededOperationIds: Set<String>,
         ) {
+            replaceStarted.complete(Unit)
+            replaceGate?.let { gate ->
+                replaceGate = null
+                gate.await()
+            }
             replaceCount += 1
             this.items = items
             this.metadataJson = metadataJson

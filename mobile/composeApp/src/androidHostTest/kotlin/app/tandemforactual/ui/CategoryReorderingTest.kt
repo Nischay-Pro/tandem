@@ -554,7 +554,7 @@ class CategoryReorderingTest {
                 refreshBeforeSend = true,
             )
 
-        val updated = afterRejection.replaceRejectedOperation(rejectedRename.operationId, correction)
+        val updated = afterRejection.replaceRejectedOperation(rejectedRename.operationId, correction, inFlightOperationId = null)
         val restored = decodeBudgetReorderQueue(encodeBudgetReorderQueue(updated))
 
         assertEquals(listOf("corrected-rename", "later-move"), updated.moves.map { it.operationId })
@@ -586,9 +586,50 @@ class CategoryReorderingTest {
                 .failHead(rejectedRename, "Actual rejected the name.")
         val correction = rejectedRename.copy(operationId = "corrected-rename", name = "Home", refreshBeforeSend = true)
 
-        val updated = afterRejection.replaceRejectedOperation(rejectedRename.operationId, correction)
+        val updated = afterRejection.replaceRejectedOperation(rejectedRename.operationId, correction, inFlightOperationId = null)
 
         assertEquals(listOf("corrected-rename", "later-rename"), updated.moves.map { it.operationId })
         assertEquals("Groceries & Household", updated.categoryNameOverridesFor("budget")["groceries"])
+    }
+
+    @Test
+    fun correctedRejectedRenameWaitsBehindTheEditThatIsBeingSent() {
+        val rejectedRename =
+            QueuedBudgetReorder(
+                budgetId = "budget",
+                scopeId = "category-groceries",
+                kind = BudgetReorderKind.RENAME_CATEGORY,
+                itemId = "groceries",
+                targetId = null,
+                desiredOrder = emptyList(),
+                encryptionPassword = null,
+                name = "Household",
+                operationId = "rejected-rename",
+            )
+        val sending =
+            QueuedBudgetReorder(
+                budgetId = "budget",
+                scopeId = "category-groups",
+                kind = BudgetReorderKind.CATEGORY_GROUP,
+                itemId = "group-2",
+                targetId = null,
+                desiredOrder = listOf("group-1", "group-2"),
+                encryptionPassword = null,
+                operationId = "sending-move",
+            )
+        val afterRejection =
+            BudgetReorderQueueState()
+                .enqueue(rejectedRename)
+                .enqueue(sending)
+                .failHead(rejectedRename, "Actual rejected the name.")
+        val correction = rejectedRename.copy(operationId = "corrected-rename", name = "Home", refreshBeforeSend = true)
+
+        val whileSending = afterRejection.replaceRejectedOperation(rejectedRename.operationId, correction, "sending-move")
+        val afterSend = whileSending.complete(sending, refreshFailed = false, message = null)
+        val idle = afterRejection.replaceRejectedOperation(rejectedRename.operationId, correction, "finished-move")
+
+        assertEquals(listOf("sending-move", "corrected-rename"), whileSending.moves.map { it.operationId })
+        assertEquals(listOf("corrected-rename"), afterSend.moves.map { it.operationId })
+        assertEquals(listOf("corrected-rename", "sending-move"), idle.moves.map { it.operationId })
     }
 }

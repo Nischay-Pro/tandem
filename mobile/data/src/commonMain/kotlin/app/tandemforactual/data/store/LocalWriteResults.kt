@@ -28,6 +28,7 @@ suspend fun LocalBudgetRepository.markWriteRejected(
             )
         outbox.put(rejected)
         restoreRemoteOverlay(operation)
+        reapplyNewestUnresolvedWrite(operation)
         rejected
     }
 
@@ -105,7 +106,7 @@ suspend fun LocalBudgetRepository.markWriteCommitted(
             if (remoteRecord.recordType != operation.recordType || remoteRecord.recordId != operation.recordId) {
                 throw InvalidLocalWriteException("A committed write returned a different record")
             }
-            applyRemoteUpsert(remoteRecord, preserveLocalProjection = false)
+            database.budgetRecordDao().put(remoteRecord.toEntity(localJson = null, localDeleted = false))
         }
         database.budgetRecordDao().clearLocalOverlay(
             operation.budgetId,
@@ -120,8 +121,18 @@ suspend fun LocalBudgetRepository.markWriteCommitted(
                 updatedAtEpochMs = now(),
             )
         outbox.put(updated)
+        reapplyNewestUnresolvedWrite(operation)
         updated
     }
+
+private suspend fun LocalBudgetRepository.reapplyNewestUnresolvedWrite(operation: OutboxOperationEntity) {
+    val newer =
+        database.outboxDao().findNewestUnresolvedForRecord(operation.budgetId, operation.recordType, operation.recordId)
+            ?: return
+    val records = database.budgetRecordDao()
+    val current = records.find(operation.budgetId, operation.recordType, operation.recordId) ?: return
+    applyLocalOverlay(records, current, newer.toWriteRequest())
+}
 
 private suspend fun LocalBudgetRepository.updateOperationStatus(
     operationId: String,

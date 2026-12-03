@@ -33,54 +33,56 @@ internal suspend fun BudgetEditQueue.restoreBudgetReorderQueue(): Boolean =
             // Runs once per session, before this queue sends anything, so any `sending` row
             // left behind belongs to a request from an earlier process.
             host.repository?.recoverInterruptedBudgetMutations()
-            val pendingBeforeRestore = budgetReorderQueueState.moves
-            val restoredFromRoom = persistence.read()
-            val hasStoredRoomQueue = restoredFromRoom.items.isNotEmpty() || restoredFromRoom.metadataJson != null
-            val restored =
-                if (hasStoredRoomQueue) {
-                    val metadata = decodeBudgetReorderQueue(restoredFromRoom.metadataJson)
-                    val orderedItems =
-                        orderBudgetMutationQueueItems(
-                            items = restoredFromRoom.items,
-                            operationOrder = decodeBudgetReorderQueueOperationOrder(restoredFromRoom.metadataJson),
-                            operationId = OutboxOperationEntity::operationId,
-                            createdAtEpochMs = OutboxOperationEntity::createdAtEpochMs,
+            budgetQueuePersistenceMutex.withLock {
+                val pendingBeforeRestore = budgetReorderQueueState.moves
+                val restoredFromRoom = persistence.read()
+                val hasStoredRoomQueue = restoredFromRoom.items.isNotEmpty() || restoredFromRoom.metadataJson != null
+                val restored =
+                    if (hasStoredRoomQueue) {
+                        val metadata = decodeBudgetReorderQueue(restoredFromRoom.metadataJson)
+                        val orderedItems =
+                            orderBudgetMutationQueueItems(
+                                items = restoredFromRoom.items,
+                                operationOrder = decodeBudgetReorderQueueOperationOrder(restoredFromRoom.metadataJson),
+                                operationId = OutboxOperationEntity::operationId,
+                                createdAtEpochMs = OutboxOperationEntity::createdAtEpochMs,
+                            )
+                        val moves =
+                            orderedItems.map { operation ->
+                                decodeBudgetReorderQueue(
+                                    operation.patchJson,
+                                ).moves.singleOrNull()?.copy(operationId = operation.operationId)
+                                    ?: error("A saved budget change could not be read.")
+                            }
+                        moves.fold(BudgetReorderQueueState()) { current, move -> current.enqueue(move) }.copy(
+                            categoryGroupIdAliases = metadata.categoryGroupIdAliases,
+                            categoryIdAliases = metadata.categoryIdAliases,
+                            waitingForConnection =
+                                moves.isNotEmpty() &&
+                                    (
+                                        metadata.waitingForConnection ||
+                                            restoredFromRoom.items.any { it.status in setOf("uncertain", "conflict") }
+                                    ),
                         )
-                    val moves =
-                        orderedItems.map { operation ->
-                            decodeBudgetReorderQueue(
-                                operation.patchJson,
-                            ).moves.singleOrNull()?.copy(operationId = operation.operationId)
-                                ?: error("A saved budget change could not be read.")
-                        }
-                    moves.fold(BudgetReorderQueueState()) { current, move -> current.enqueue(move) }.copy(
-                        categoryGroupIdAliases = metadata.categoryGroupIdAliases,
-                        categoryIdAliases = metadata.categoryIdAliases,
-                        waitingForConnection =
-                            moves.isNotEmpty() &&
-                                (
-                                    metadata.waitingForConnection ||
-                                        restoredFromRoom.items.any { it.status in setOf("uncertain", "conflict") }
-                                ),
-                    )
-                } else {
-                    val saved = host.preferencesStore?.read()?.get(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY)
-                    decodeBudgetReorderQueue(saved)
+                    } else {
+                        val saved = host.preferencesStore?.read()?.get(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY)
+                        decodeBudgetReorderQueue(saved)
+                    }
+                val restoredState =
+                    pendingBeforeRestore.fold(restored) { current, move ->
+                        if (move in current.moves) current else current.enqueue(move)
+                    }
+                val hasUnpersistedMoves =
+                    restoredState.moves.any { move ->
+                        restoredFromRoom.items.none { it.operationId == move.operationId }
+                    }
+                if (hasUnpersistedMoves || (!hasStoredRoomQueue && restoredState.moves.isNotEmpty())) {
+                    persistBudgetReorderQueueNow(restoredState)
+                    host.preferencesStore?.putValue(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "")
                 }
-            val restoredState =
-                pendingBeforeRestore.fold(restored) { current, move ->
-                    if (move in current.moves) current else current.enqueue(move)
-                }
-            val hasUnpersistedMoves =
-                restoredState.moves.any { move ->
-                    restoredFromRoom.items.none { it.operationId == move.operationId }
-                }
-            if (hasUnpersistedMoves || (!hasStoredRoomQueue && restoredState.moves.isNotEmpty())) {
-                persistBudgetReorderQueueNow(restoredState)
-                host.preferencesStore?.putValue(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "")
+                budgetReorderQueueState = restoredState
+                budgetQueueLoaded = true
             }
-            budgetReorderQueueState = restoredState
-            budgetQueueLoaded = true
             if (host.budgetActionMessage == BUDGET_QUEUE_RESTORE_ERROR) host.feedback.clearBudgetActionMessage()
             true
         } catch (error: CancellationException) {
@@ -98,6 +100,11 @@ internal suspend fun BudgetEditQueue.restoreBudgetReorderQueue(): Boolean =
             false
         }
     }
+
+internal suspend fun BudgetEditQueue.updateBudgetReorderQueue(transform: (BudgetReorderQueueState) -> BudgetReorderQueueState) {
+    budgetQueuePersistenceMutex.withLock { budgetReorderQueueState = transform(budgetReorderQueueState) }
+    persistBudgetReorderQueue()
+}
 
 internal fun BudgetEditQueue.persistBudgetReorderQueue() {
     if (host.isSigningOut) return
