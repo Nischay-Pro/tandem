@@ -5,8 +5,6 @@ services:
       POSTGRES_DB: tandem
       POSTGRES_USER: tandem
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-development-only-password}
-    ports:
-      - "127.0.0.1:${POSTGRES_HOST_PORT:-55432}:5432"
     volumes:
       - type: bind
         source: ${POSTGRES_DATA_DIR:-./.dev-tmp/postgres}
@@ -27,14 +25,17 @@ services:
       DATABASE_URL: postgresql://tandem:${POSTGRES_PASSWORD:-development-only-password}@postgres:5432/tandem
       HOST: 0.0.0.0
       PORT: 19753
-      ACTUAL_SERVER_URL: ${ACTUAL_SERVER_URL:-http://actual-compat-server:5006}
+      ACTUAL_SERVER_URL: ${ACTUAL_SERVER_URL:-http://demo-actual:5006}
     depends_on:
       postgres:
+        condition: service_healthy
+      demo-actual:
         condition: service_healthy
     ports:
       - "127.0.0.1:19753:19753"
     networks:
       - tandem-private
+      - demo
 
   integration-tests:
     profiles: ["test"]
@@ -73,7 +74,7 @@ services:
       timeout: 2s
       retries: 30
     networks:
-      - tandem-private
+      - demo
 
   demo-actual:
     image: ghcr.io/actualbudget/actual:26.11.0@sha256:06cf186569cf58d93e12659ff1a517b65b5b0ebee7050a3991d4bd8a1d398da6

@@ -390,7 +390,6 @@ else
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
-        add_header Cache-Control "no-store" always;
     }
     # END TANDEM-SETUP-MANAGED-ROUTES
 NGINX
@@ -573,11 +572,30 @@ if ! jq -e --arg network "$network_name" 'has($network)' <<< "$network_json" >/d
 fi
 
 proxy_ip="$(docker inspect "$nginx_container" | jq -r --arg network "$network_name" '.[0].NetworkSettings.Networks[$network].IPAddress // empty')"
+trusted_proxy="${proxy_ip:+$proxy_ip/32}"
 network_subnet="$(docker network inspect "$network_name" | jq -r '
   [.[0].IPAM.Config[]? | select((.Subnet // "") | test("^[0-9.]+/[0-9]+$")) | .Subnet][0] // empty
 ')"
-trusted_proxy="${network_subnet:-$proxy_ip}"
-if [[ -n "$trusted_proxy" && -z "$requested_trust_proxy" && -f "$environment_file" ]]; then
+trust_proxy_managed=0
+if [[ -z "$requested_trust_proxy" ]]; then
+  trust_proxy_managed=1
+elif [[ -n "$network_subnet" && "$requested_trust_proxy" != "$trusted_proxy" ]] &&
+  python3 - "$requested_trust_proxy" "$network_subnet" <<'PY'
+import ipaddress
+import sys
+
+try:
+    value = ipaddress.ip_network(sys.argv[1])
+    subnet = ipaddress.ip_network(sys.argv[2])
+    on_edge = value == subnet or (value.prefixlen == value.max_prefixlen and value.subnet_of(subnet))
+except (TypeError, ValueError):
+    on_edge = False
+sys.exit(0 if on_edge else 1)
+PY
+then
+  trust_proxy_managed=1
+fi
+if [[ -n "$trusted_proxy" && "$trust_proxy_managed" == 1 && -f "$environment_file" ]]; then
   temporary_environment="$temporary_directory/.env"
   TRUST_PROXY_DETECTED="$trusted_proxy" awk '
     BEGIN { updated = 0 }
@@ -591,7 +609,7 @@ if [[ -n "$trusted_proxy" && -z "$requested_trust_proxy" && -f "$environment_fil
   ' "$environment_file" > "$temporary_environment"
   chmod 600 "$temporary_environment"
   mv -- "$temporary_environment" "$environment_file"
-  printf 'Set Tandem proxy trust to the %s network %s.\n' "$network_name" "$trusted_proxy"
+  printf 'Set Tandem proxy trust to the Nginx address %s on %s.\n' "$trusted_proxy" "$network_name"
 fi
 
 compose_directory="$(docker inspect "$nginx_container" | jq -r '.[0].Config.Labels["com.docker.compose.project.working_dir"] // empty')"

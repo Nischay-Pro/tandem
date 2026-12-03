@@ -125,7 +125,11 @@ printf 'y\n' | TANDEM_NGINX_TEST_CONFIG="$tls_root/nginx.conf" \
 grep -Fq '# TANDEM-SETUP-MANAGED-ROUTES' "$tls_root/nginx.conf"
 grep -Fq 'location ^~ /extension/v1/' "$tls_root/nginx.conf"
 grep -Fq 'limit_req_zone $binary_remote_addr zone=tandem_setup_api:10m rate=600r/m;' "$tls_root/nginx.conf"
-grep -Fq 'TRUST_PROXY=172.30.0.0/16' "$tls_root/install/.env"
+grep -Fxq 'TRUST_PROXY=172.30.0.10/32' "$tls_root/install/.env"
+if grep -Fq 'add_header' "$tls_root/nginx.conf"; then
+  echo "The managed route overrides the server's security headers." >&2
+  exit 1
+fi
 "$real_docker" compose --project-directory "$tls_root/actual-budget" config --format json > "$tls_root/nginx-compose.json"
 jq -e '.services.nginx.networks | keys == ["default", "tandem-edge"]' "$tls_root/nginx-compose.json" >/dev/null
 jq -e '.services.nginx.networks["tandem-edge"].ipv4_address == null' "$tls_root/nginx-compose.json" >/dev/null
@@ -141,6 +145,24 @@ TANDEM_NGINX_TEST_CONFIG="$tls_root/nginx.conf" \
     > "$tls_root/second-run.log"
 grep -Fq 'Tandem routes are already present' "$tls_root/second-run.log"
 test "$(find "$tls_root" -name 'nginx.conf.tandem-setup-*.bak' -type f | wc -l)" -eq 0
+
+rerun_tls() {
+  TANDEM_NGINX_TEST_CONFIG="$tls_root/nginx.conf" \
+    TANDEM_NGINX_TEST_COMPOSE_DIRECTORY="$tls_root/actual-budget" \
+    TANDEM_NGINX_TEST_NETWORK_STATE="$tls_root/network-attached" \
+    PATH="$fake_bin:$PATH" \
+    bash "$project_root/deploy/configure-docker-nginx.sh" "$tls_root/install" > /dev/null
+}
+for stale in 172.30.0.0/16 172.30.0.99/32; do
+  sed -i "s|^TRUST_PROXY=.*|TRUST_PROXY=$stale|" "$tls_root/install/.env"
+  rerun_tls
+  grep -Fxq 'TRUST_PROXY=172.30.0.10/32' "$tls_root/install/.env"
+done
+for own in 10.0.0.0/8 loopback; do
+  sed -i "s|^TRUST_PROXY=.*|TRUST_PROXY=$own|" "$tls_root/install/.env"
+  rerun_tls
+  grep -Fxq "TRUST_PROXY=$own" "$tls_root/install/.env"
+done
 
 custom_root="$test_root/custom-network"
 make_install_tree "$custom_root"
@@ -164,7 +186,7 @@ printf 'y\n' | TANDEM_NGINX_TEST_CONFIG="$custom_root/nginx.conf" \
 "$real_docker" compose --project-directory "$custom_root/actual-budget" config --format json > "$custom_root/nginx-compose.json"
 jq -e '.services.nginx.networks | keys == ["proxy", "tandem-edge"]' "$custom_root/nginx-compose.json" >/dev/null
 jq -e '.networks["tandem-edge"].name == "custom-edge"' "$custom_root/nginx-compose.json" >/dev/null
-grep -Fq 'custom-edge network' "$custom_root/run.log"
+grep -Fq 'on custom-edge' "$custom_root/run.log"
 
 http_root="$test_root/http-only"
 make_install_tree "$http_root"

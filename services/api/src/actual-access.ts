@@ -4,8 +4,9 @@ const CACHE_MS = 15_000;
 const DENIED_MS = 5_000;
 const MISS_RECHECK_MS = 2_000;
 const MAX_CACHED = 10_000;
+const MAX_REJECTED = 1_000;
 
-export type Access = "allowed" | "denied" | "unavailable";
+export type Access = "allowed" | "denied" | "unauthenticated" | "unavailable";
 
 export interface BudgetAccess {
   check(token: string, budgetId: string): Promise<Access>;
@@ -22,16 +23,17 @@ type Fetch = (
   json(): Promise<unknown>;
 }>;
 
+type Entry = { budgets: Set<string>; fetchedAt: number; until: number };
+
 /**
  * Asks the Actual server whether a session can see a budget. The service never trusts a budget id on its own: the
  * caller's Actual token has to list it. Token answers are cached briefly; a budget missing from the cached list is
- * rechecked so a newly created budget isn't refused until the cache expires.
+ * rechecked so a newly created budget isn't refused until the cache expires. Rejected tokens live in their own smaller
+ * cache, so a flood of made-up tokens can't push accepted sessions out.
  */
 export class ActualBudgetAccess implements BudgetAccess {
-  private readonly cache = new Map<
-    string,
-    { budgets: Set<string> | null; fetchedAt: number; until: number }
-  >();
+  private readonly cache = new Map<string, Entry>();
+  private readonly rejected = new Map<string, number>();
   private readonly pending = new Map<string, Promise<Access>>();
 
   constructor(
@@ -42,10 +44,10 @@ export class ActualBudgetAccess implements BudgetAccess {
 
   async check(token: string, budgetId: string): Promise<Access> {
     const cacheKey = hash(token);
-    const cached = this.cache.get(cacheKey);
     const now = this.now();
+    if ((this.rejected.get(cacheKey) ?? 0) > now) return "unauthenticated";
+    const cached = this.cache.get(cacheKey);
     if (cached && cached.until > now) {
-      if (cached.budgets === null) return "denied";
       if (cached.budgets.has(budgetId)) return "allowed";
       if (now - cached.fetchedAt < MISS_RECHECK_MS) return "denied";
     }
@@ -78,8 +80,9 @@ export class ActualBudgetAccess implements BudgetAccess {
       return "unavailable";
     }
     if (response.status === 401 || response.status === 403) {
-      this.remember(cacheKey, null, DENIED_MS);
-      return "denied";
+      this.cache.delete(cacheKey);
+      remember(this.rejected, MAX_REJECTED, cacheKey, this.now() + DENIED_MS);
+      return "unauthenticated";
     }
     if (!response.ok) return "unavailable";
     const body = (await response.json().catch(() => undefined)) as
@@ -90,28 +93,26 @@ export class ActualBudgetAccess implements BudgetAccess {
         .filter((file) => !file.deleted && typeof file.groupId === "string")
         .map((file) => file.groupId as string),
     );
-    this.remember(cacheKey, budgets, CACHE_MS);
+    const now = this.now();
+    this.rejected.delete(cacheKey);
+    remember(this.cache, MAX_CACHED, cacheKey, {
+      budgets,
+      fetchedAt: now,
+      until: now + CACHE_MS,
+    });
     return "allowed";
   }
 
   isKnown(token: string): boolean {
     const cached = this.cache.get(hash(token));
-    return !!cached?.budgets && cached.until > this.now();
+    return !!cached && cached.until > this.now();
   }
+}
 
-  private remember(key: string, budgets: Set<string> | null, ttl: number) {
-    const now = this.now();
-    if (this.cache.size >= MAX_CACHED) {
-      for (const [stale, entry] of this.cache) {
-        if (entry.until <= now) this.cache.delete(stale);
-      }
-    }
-    while (this.cache.size >= MAX_CACHED) {
-      this.cache.delete(this.cache.keys().next().value!);
-    }
-    this.cache.delete(key);
-    this.cache.set(key, { budgets, fetchedAt: now, until: now + ttl });
-  }
+function remember<T>(map: Map<string, T>, max: number, key: string, value: T) {
+  map.delete(key);
+  while (map.size >= max) map.delete(map.keys().next().value!);
+  map.set(key, value);
 }
 
 const hash = (token: string) =>
