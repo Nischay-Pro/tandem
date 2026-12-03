@@ -5,6 +5,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class CashFlowEventsTest {
     private val monthly =
@@ -39,11 +40,11 @@ class CashFlowEventsTest {
 
         assertEquals(
             listOf(
-                FlowEvent("2026-12-10", "phone", -2_000, overdueSince = "2026-11-01"),
-                FlowEvent("2027-01-01", "rent", -1_000),
-                FlowEvent("2027-01-01", "phone", -2_000),
-                FlowEvent("2027-01-01", "card", -1_000),
-                FlowEvent("2027-01-01", "withdraw", 1_000),
+                FlowEvent("2026-12-10", "phone", "phone", -2_000, overdueSince = "2026-11-01"),
+                FlowEvent("2027-01-01", "rent", "rent", -1_000),
+                FlowEvent("2027-01-01", "phone", "phone", -2_000),
+                FlowEvent("2027-01-01", "card", "card", -1_000),
+                FlowEvent("2027-01-01", "withdraw", "withdraw", 1_000),
             ),
             events,
         )
@@ -57,11 +58,22 @@ class CashFlowEventsTest {
 
         assertEquals(
             listOf(
-                FlowEvent("2026-12-10", "rent", -1_000, overdueSince = "2026-11-01"),
-                FlowEvent("2027-01-01", "rent", -1_000),
-                FlowEvent("2027-01-01", "phone", -1_000),
+                FlowEvent("2026-12-10", "rent", "rent", -1_000, overdueSince = "2026-11-01"),
+                FlowEvent("2027-01-01", "rent", "rent", -1_000),
+                FlowEvent("2027-01-01", "phone", "phone", -1_000),
             ),
             events,
         )
+    }
+
+    @Test
+    fun onlyAnOverduePaymentOpensItsScheduleWhenTapped() {
+        val opened = mutableListOf<String>()
+        val open = { id: String -> opened.add(id) }
+
+        FlowEvent("2026-12-10", "rent", "Rent", -1_000, overdueSince = "2026-11-01").onTap(open)?.invoke()
+
+        assertEquals(listOf("rent"), opened)
+        assertNull(FlowEvent("2027-01-01", "rent", "Rent", -1_000).onTap(open))
     }
 }

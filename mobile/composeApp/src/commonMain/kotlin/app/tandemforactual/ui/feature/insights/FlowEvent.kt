@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.state.LiveScheduleSummary
 /** A scheduled amount on [date]; [overdueSince] is the missed due date when it is an overdue payment counted today. */
 internal data class FlowEvent(
     val date: String,
+    val scheduleId: String,
     val name: String,
     val amountMinor: Long,
     val overdueSince: String? = null,
@@ -31,9 +32,19 @@ internal fun cashFlowEvents(
             val overdueSince = schedule.nextDate.takeIf { CashFlow.isOverdue(it, today) }
             CashFlow
                 .upcomingDates(schedule.dateValueJson, schedule.nextDate, today, end)
-                .mapIndexed { index, date -> FlowEvent(date, schedule.name, amount * sign, overdueSince.takeIf { index == 0 }) }
+                .mapIndexed { index, date ->
+                    FlowEvent(date, schedule.id, schedule.name, amount * sign, overdueSince.takeIf { index == 0 })
+                }
         }.sortedBy { it.date }
 }
+
+/** Tapping an overdue payment opens its schedule's actions so it can be posted or skipped; other rows do nothing. */
+internal fun FlowEvent.onTap(openSchedule: (String) -> Boolean): (() -> Unit)? =
+    if (overdueSince != null) {
+        { openSchedule(scheduleId) }
+    } else {
+        null
+    }
 
 private fun flowSign(
     schedule: LiveScheduleSummary,

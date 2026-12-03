@@ -26,6 +26,7 @@ import app.tandemforactual.data.planning.CashFlow
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -61,6 +62,7 @@ import com.composables.icons.lucide.Lucide
 @Composable
 internal fun CashFlowScreen(
     state: AppState,
+    navigation: AppNavigation,
     liveAccounts: List<LiveAccountSummary>,
     schedules: List<LiveScheduleSummary>,
 ) {
@@ -112,7 +114,7 @@ internal fun CashFlowScreen(
                 )
             }
         },
-        secondary = { CashFlowEvents(state, events, horizon) },
+        secondary = { CashFlowEvents(state, navigation, events, horizon) },
     )
 }
 
@@ -120,6 +122,7 @@ internal fun CashFlowScreen(
 @Composable
 private fun CashFlowEvents(
     state: AppState,
+    navigation: AppNavigation,
     events: List<FlowEvent>,
     horizon: Int,
 ) {
@@ -135,7 +138,8 @@ private fun CashFlowEvents(
                     if (overdueSince != null) overdueSubtitle(overdueSince) else formatLiveDate(event.date),
                     state.formatCurrency(event.amountMinor),
                     leading = RowLeading.Payee(event.name, Lucide.CalendarClock),
-                    options = ListRowOptions(showChevron = false, badge = overdueSince?.let { overdueBadge() }),
+                    options = ListRowOptions(badge = overdueSince?.let { overdueBadge() }),
+                    onClick = event.onTap(navigation.openSchedule),
                 )
             }
         }
