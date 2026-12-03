@@ -262,6 +262,8 @@
     <string name="savings_goal_delete_shared">Its target and date are removed for everyone on this budget. Transactions and categories stay.</string>
     <string name="savings_goal_delete_title">Delete savings goal?</string>
     <string name="schedule_discovery_approx_amount">About %1$s</string>
+    <string name="schedule_overdue">Overdue</string>
+    <string name="schedule_overdue_since">Overdue · due %1$s</string>
     <string name="settings_about">About, help, and licenses</string>
     <string name="settings_about_detail">Version and open-source licenses</string>
     <string name="settings_appearance">Appearance</string>

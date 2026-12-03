@@ -35,6 +35,8 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.monthMoneyIn
 import app.tandemforactual.ui.core.state.rememberMonthTransactions
+import app.tandemforactual.ui.core.ui.overdueBadge
+import app.tandemforactual.ui.core.ui.overdueSubtitle
 import app.tandemforactual.ui.design.cards.StatTile
 import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -127,12 +129,13 @@ private fun CashFlowEvents(
         SectionCard("Coming up", "${events.size} scheduled in the next $horizon days") {
             events.take(MAX_FLOW_ROWS).forEachIndexed { index, event ->
                 if (index > 0) DividerLine()
+                val overdueSince = event.overdueSince
                 ListRow(
                     event.name,
-                    formatLiveDate(event.date),
+                    if (overdueSince != null) overdueSubtitle(overdueSince) else formatLiveDate(event.date),
                     state.formatCurrency(event.amountMinor),
                     leading = RowLeading.Payee(event.name, Lucide.CalendarClock),
-                    options = ListRowOptions(showChevron = false),
+                    options = ListRowOptions(showChevron = false, badge = overdueSince?.let { overdueBadge() }),
                 )
             }
         }

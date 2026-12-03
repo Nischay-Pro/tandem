@@ -39,11 +39,27 @@ class CashFlowEventsTest {
 
         assertEquals(
             listOf(
-                FlowEvent("2026-12-10", "phone", -2_000),
+                FlowEvent("2026-12-10", "phone", -2_000, overdueSince = "2026-11-01"),
                 FlowEvent("2027-01-01", "rent", -1_000),
                 FlowEvent("2027-01-01", "phone", -2_000),
                 FlowEvent("2027-01-01", "card", -1_000),
                 FlowEvent("2027-01-01", "withdraw", 1_000),
+            ),
+            events,
+        )
+    }
+
+    @Test
+    fun onlyTheMissedPaymentOfAnOverdueScheduleIsMarkedWithItsDueDate() {
+        val schedules = listOf(schedule("rent", "2026-11-01"), schedule("phone", "2027-01-01"))
+
+        val events = cashFlowEvents(schedules, listOf(account("checking")), "2026-12-10", "2027-01-15")
+
+        assertEquals(
+            listOf(
+                FlowEvent("2026-12-10", "rent", -1_000, overdueSince = "2026-11-01"),
+                FlowEvent("2027-01-01", "rent", -1_000),
+                FlowEvent("2027-01-01", "phone", -1_000),
             ),
             events,
         )
