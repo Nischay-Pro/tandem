@@ -2314,6 +2314,40 @@ class LocalBudgetRepositoryTest {
         }
 
     @Test
+    fun aDiscardedNewTransactionCanBeRestoredUntilSomethingElseClaimsItsRecord() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                val created = repository.enqueueWrite(createRequest()).operation
+                repository.discardWrite(created.operationId)
+                assertNull(repository.findRecord(BUDGET, "transaction", "txn-local")?.localJson)
+
+                val restored = repository.restoreDiscardedCreate(created.operationId)
+                val record = assertNotNull(repository.findRecord(BUDGET, "transaction", "txn-local"))
+
+                assertEquals("queued", restored.status)
+                assertNull(restored.lastErrorCode)
+                assertEquals(created.optimisticJson, record.localJson)
+                assertEquals(1200L, record.amountMinor)
+                assertEquals("checking", record.accountId)
+                assertFailsWith<InvalidLocalWriteException> { repository.restoreDiscardedCreate(created.operationId) }
+                assertFailsWith<NoSuchElementException> { repository.restoreDiscardedCreate("missing") }
+
+                repository.discardWrite(created.operationId)
+                repository.enqueueWrite(createRequest(operationId = "create-op-2", idempotencyKey = "create-key-2"))
+                assertFailsWith<LocalOperationConflictException> { repository.restoreDiscardedCreate(created.operationId) }
+
+                val update = repository.enqueueWrite(updateRequest()).operation
+                repository.discardWrite(update.operationId)
+                assertFailsWith<InvalidLocalWriteException> { repository.restoreDiscardedCreate(update.operationId) }
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun editAfterRemotePullRebasesTheQueuedWriteOnTheNewRevision() =
         runBlocking {
             val database = newDatabase()
