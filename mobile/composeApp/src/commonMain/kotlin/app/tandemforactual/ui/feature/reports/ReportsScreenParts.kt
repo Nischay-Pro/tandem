@@ -7,10 +7,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.formatReportCurrency
+import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.ReportKind
+import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.theme.tandemPalette
 
 internal fun positiveAmount(value: Long): Long = if (value < 0L) -value else value
+
+internal const val REPORT_HIDDEN_AMOUNT = "•••"
+
+/** An amount on the custom report screens, or a mask while Hide amounts is on. */
+internal fun AppState.reportMoney(amountMinor: Long): String = if (privacyModeEnabled) REPORT_HIDDEN_AMOUNT else formatCurrency(amountMinor)
+
+/** An amount as the reports show it, or a mask while Hide amounts is on. */
+internal fun ReportDataBundle.money(amountMinor: Long): String =
+    if (hideAmounts) REPORT_HIDDEN_AMOUNT else formatReportCurrency(amountMinor, displaySettings)
 
 internal fun reportHasNoData(
     kind: ReportKind,
@@ -36,6 +48,12 @@ internal fun reportHasNoData(
     }
 }
 
+/** [state] for one report: empty once loaded when that report has nothing to show. */
+internal fun reportKindState(
+    kind: ReportKind,
+    state: LoadState<ReportDataBundle>,
+): LoadState<ReportDataBundle> = if (state is LoadState.Ready && reportHasNoData(kind, state.value)) LoadState.Empty else state
+
 internal fun monthlyPoints(
     kind: ReportKind,
     data: ReportDataBundle,
@@ -44,9 +62,8 @@ internal fun monthlyPoints(
 internal fun reportSummary(
     kind: ReportKind,
     data: ReportDataBundle,
-    netWorthScope: String,
 ): String {
-    val format: (Long) -> String = { amount -> formatReportCurrency(amount, data.displaySettings) }
+    val format: (Long) -> String = data::money
     val monthly = monthlyPoints(kind, data)
     return when (kind) {
         ReportKind.SPENDING_BY_CATEGORY -> {
@@ -79,7 +96,7 @@ internal fun reportSummary(
             if (point == null) {
                 "Net worth is unavailable for this period."
             } else {
-                netWorthSummary(if (netWorthScope == "On budget") point.onBudgetMinor else point.allAccountsMinor, point.month, format)
+                netWorthSummary(point.allAccountsMinor, point.month, format)
             }
         }
     }
@@ -103,52 +120,39 @@ internal fun reportSummaryColor(
 internal fun reportChartDescription(
     kind: ReportKind,
     data: ReportDataBundle,
-    netWorthScope: String,
 ): String =
-    "${kind.title}. ${reportSummary(kind, data, netWorthScope)} " +
+    "${kind.title}. ${reportSummary(kind, data)} " +
         when (kind) {
             ReportKind.SPENDING_BY_CATEGORY -> {
                 data.categories.joinToString {
-                    "${it.category}: ${formatReportCurrency(it.spendingMinor, data.displaySettings)}"
+                    "${it.category}: ${data.money(it.spendingMinor)}"
                 }
             }
 
             ReportKind.SPENDING_OVER_TIME -> {
                 monthlyPoints(kind, data).joinToString {
-                    "${it.month}: ${formatReportCurrency(it.spendingMinor, data.displaySettings)}"
+                    "${it.month}: ${data.money(it.spendingMinor)}"
                 }
             }
 
             ReportKind.INCOME_AND_SPENDING -> {
                 monthlyPoints(kind, data).joinToString {
-                    "${it.month}: income ${formatReportCurrency(
-                        it.incomeMinor,
-                        data.displaySettings,
-                    )}, spending ${formatReportCurrency(it.spendingMinor, data.displaySettings)}"
+                    "${it.month}: income ${data.money(it.incomeMinor)}, spending ${data.money(it.spendingMinor)}"
                 }
             }
 
             ReportKind.BUDGETED_AND_SPENT -> {
                 data.budgetedSpent.joinToString {
-                    "${it.category}: budgeted ${formatReportCurrency(
-                        it.budgetedMinor,
-                        data.displaySettings,
-                    )}, spent ${formatReportCurrency(it.spentMinor, data.displaySettings)}"
+                    "${it.category}: budgeted ${data.money(it.budgetedMinor)}, spent ${data.money(it.spentMinor)}"
                 }
             }
 
             ReportKind.NET_WORTH -> {
                 data.netWorth.joinToString { point ->
-                    val assets = if (netWorthScope == "On budget") point.onBudgetAssetsMinor else point.allAccountsAssetsMinor
-                    val debts = if (netWorthScope == "On budget") point.onBudgetDebtsMinor else point.allAccountsDebtsMinor
+                    val assets = point.allAccountsAssetsMinor
+                    val debts = point.allAccountsDebtsMinor
                     val value = assets - debts
-                    "${point.month}: net worth ${formatReportCurrency(
-                        value,
-                        data.displaySettings,
-                    )}, assets ${formatReportCurrency(
-                        assets,
-                        data.displaySettings,
-                    )}, debts ${formatReportCurrency(debts, data.displaySettings)}"
+                    "${point.month}: net worth ${data.money(value)}, assets ${data.money(assets)}, debts ${data.money(debts)}"
                 }
             }
         }

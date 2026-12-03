@@ -6,6 +6,7 @@ import androidx.compose.ui.unit.dp
 
 internal val ReportChartInset = 8.dp
 internal val ReportMonthSlotWidth = 64.dp
+internal val ReportMaxBarWidth = 28.dp
 internal const val REPORT_MIN_VISIBLE_MONTHS = 6
 internal const val REPORT_MAX_VISIBLE_MONTHS = 24
 
@@ -75,4 +76,28 @@ internal fun reportAxisLabelTop(
             inset + (height - inset * 2f).coerceAtLeast(0f) * index / (count - 1).toFloat()
         }
     return (gridY - labelHeight / 2f).coerceIn(0f, (height - labelHeight).coerceAtLeast(0f))
+}
+
+/** A spending bar half its slot wide, but never wider than [ReportMaxBarWidth] so a single month doesn't fill the card. */
+internal fun reportSpendingBarWidth(
+    slotWidth: Float,
+    density: Float,
+): Float = minOf(slotWidth * 0.5f, ReportMaxBarWidth.value * density)
+
+/** Where one month's income and spending bars sit: a centred pair, each bar capped like a spending bar. */
+internal class ReportBarPair(
+    val incomeLeft: Float,
+    val spendingLeft: Float,
+    val width: Float,
+)
+
+internal fun reportIncomeSpendingBars(
+    index: Int,
+    slotWidth: Float,
+    density: Float,
+): ReportBarPair {
+    val width = minOf(slotWidth * 0.28f, ReportMaxBarWidth.value * density)
+    val gap = minOf(slotWidth * 0.08f, width * 0.3f)
+    val left = index * slotWidth + (slotWidth - (width * 2f + gap)) / 2f
+    return ReportBarPair(left, left + width + gap, width)
 }
