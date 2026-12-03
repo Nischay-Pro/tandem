@@ -18,6 +18,8 @@ internal class ActivitySelectionState {
     var confirmingBulkAction by mutableStateOf<ActivityBulkAction?>(null)
     var runningBulkAction by mutableStateOf<ActivityBulkAction?>(null)
     var reconciledDeleteId by mutableStateOf<String?>(null)
+        private set
+    private var confirmedDeleteId by mutableStateOf<String?>(null)
 
     fun toggle(transactionId: String) {
         selectedTransactionIds =
@@ -35,7 +37,23 @@ internal class ActivitySelectionState {
         reconciled: Boolean,
         delete: () -> Unit,
     ) {
+        confirmedDeleteId = null
         if (reconciled) reconciledDeleteId = transactionId else delete()
+    }
+
+    /** Whether a swiped row should stay off-screen: while its delete is asked about, and after it's confirmed. */
+    fun holdsSwipe(transactionId: String): Boolean = transactionId == reconciledDeleteId || transactionId == confirmedDeleteId
+
+    fun keepReconciled() {
+        reconciledDeleteId = null
+    }
+
+    /** Confirms the asked-about delete; if [delete] fails, the row is let go so it slides back. */
+    suspend fun confirmReconciled(delete: suspend (String) -> Boolean) {
+        val transactionId = reconciledDeleteId ?: return
+        confirmedDeleteId = transactionId
+        reconciledDeleteId = null
+        if (!delete(transactionId) && confirmedDeleteId == transactionId) confirmedDeleteId = null
     }
 
     fun clear() {

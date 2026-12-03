@@ -21,7 +21,9 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -39,18 +41,23 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import kotlin.math.roundToInt
-import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 private const val DELETE_THRESHOLD = 0.4f
 private const val FLING_VELOCITY = 1_800f
 private const val FLING_MIN_DISTANCE = 0.2f
 private const val RESTORE_AFTER_MILLIS = 4_000L
 
-/** Swipe the row left to delete it; screen readers get the same action as a custom action. */
+/**
+ * Swipe the row left to delete it; screen readers get the same action as a custom action. While [held] the swiped row
+ * stays off-screen, and it slides back as soon as [held] turns false.
+ */
 @Composable
 internal fun SwipeToDeleteBox(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
+    held: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val palette = tandemPalette
@@ -59,6 +66,7 @@ internal fun SwipeToDeleteBox(
     var dragOffset by remember { mutableFloatStateOf(0f) }
     var settling by remember { mutableStateOf(false) }
     var width by remember { mutableIntStateOf(0) }
+    val currentHeld by rememberUpdatedState(held)
     val past = { value: Float -> width > 0 && -value > width * DELETE_THRESHOLD }
     val shown = if (settling) settle.value else dragOffset
     Box(
@@ -104,7 +112,7 @@ internal fun SwipeToDeleteBox(
                             if (swipeDeletes(dragOffset, velocity, width)) {
                                 settle.animateTo(-width.toFloat())
                                 onDelete()
-                                delay(RESTORE_AFTER_MILLIS)
+                                awaitDeleteAnswer { currentHeld }
                             }
                             settle.animateTo(0f)
                             dragOffset = 0f
@@ -115,6 +123,12 @@ internal fun SwipeToDeleteBox(
                 ),
         ) { content() }
     }
+}
+
+/** Holds while the screen asks before deleting; when it doesn't ask, the row comes back after a pause. */
+private suspend fun awaitDeleteAnswer(held: () -> Boolean) {
+    val asked = withTimeoutOrNull(RESTORE_AFTER_MILLIS) { snapshotFlow(held).first { it } } != null
+    if (asked) snapshotFlow(held).first { !it }
 }
 
 /** A drag past the threshold deletes, and so does a fast fling, but only once it has also moved a fifth of the row. */
