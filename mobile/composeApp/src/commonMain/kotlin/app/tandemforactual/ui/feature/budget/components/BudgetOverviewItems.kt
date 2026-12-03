@@ -32,8 +32,12 @@ import app.tandemforactual.ui.design.templates.AttentionBanner
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.feature.budget.budgetPendingChangeBannerItems
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_loading_month
+import app.tandemforactual.ui.generated.resources.budget_try_again
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 /** Alerts, overview heading, hints and month actions at the top of the budget list. */
 internal fun LazyListScope.budgetOverviewItems(
@@ -76,7 +80,7 @@ internal fun LazyListScope.budgetOverviewItems(
                 InlineMessage(
                     message.resolve(),
                     if (groupReorderStatus.warning) InlineMessageKind.WARNING else InlineMessageKind.ERROR,
-                    actionLabel = "Try again".takeIf { groupReorderStatus.pendingCount > 0 },
+                    actionLabel = stringResource(Res.string.budget_try_again).takeIf { groupReorderStatus.pendingCount > 0 },
                     onAction =
                         {
                             mobileSession.budgetQueue.retryQueuedBudgetReorders(
@@ -146,7 +150,8 @@ internal fun BudgetMonthEmptyCard() {
 /** Card shown while the selected month's plan loads. */
 @Composable
 internal fun BudgetMonthLoadingCard(selectedMonth: String) {
-    SurfaceCard(Modifier.clearAndSetSemantics { contentDescription = "Loading $selectedMonth" }) {
+    val description = stringResource(Res.string.budget_loading_month, selectedMonth)
+    SurfaceCard(Modifier.clearAndSetSemantics { contentDescription = description }) {
         SkeletonRows(count = 3)
     }
 }

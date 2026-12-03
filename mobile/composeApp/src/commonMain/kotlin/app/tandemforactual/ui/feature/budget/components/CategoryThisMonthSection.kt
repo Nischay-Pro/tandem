@@ -44,6 +44,8 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.openCategoryActivity
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_edit_amount
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Receipt
@@ -51,6 +53,7 @@ import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.WalletCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** "This month" card with the category's planned amount, activity, rollover and icon. */
 @Composable
@@ -170,6 +173,7 @@ private fun AssignedAmountRow(
     title: String,
     onClick: () -> Unit,
 ) {
+    val editLabel = stringResource(Res.string.budget_edit_amount, title.lowercase())
     Row(
         Modifier
             .fillMaxWidth()
@@ -177,7 +181,7 @@ private fun AssignedAmountRow(
             .clickable(
                 enabled = isLiveBudget && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
                 role = Role.Button,
-                onClickLabel = "Edit ${title.lowercase()} amount",
+                onClickLabel = editLabel,
                 onClick = onClick,
             ).padding(
                 horizontal = TandemLayout.listRowHorizontalInset,
@@ -218,7 +222,7 @@ private fun AssignedAmountRow(
         if (isLiveBudget) {
             Icon(
                 Lucide.Pencil,
-                contentDescription = "Edit ${title.lowercase()} amount",
+                contentDescription = editLabel,
                 modifier = Modifier.size(TandemIconSize.medium),
                 tint = if (state.readOnlyMode) tandemPalette.muted else tandemPalette.accent,
             )

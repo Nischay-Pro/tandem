@@ -1,25 +1,32 @@
 package app.tandemforactual.ui.core.state
 
 import androidx.compose.ui.graphics.vector.ImageVector
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.layout_four
+import app.tandemforactual.ui.generated.resources.layout_grid
+import app.tandemforactual.ui.generated.resources.layout_single
+import app.tandemforactual.ui.generated.resources.layout_three
+import app.tandemforactual.ui.generated.resources.layout_two
 import com.composables.icons.lucide.Columns2
 import com.composables.icons.lucide.Columns3
 import com.composables.icons.lucide.Columns4
 import com.composables.icons.lucide.Grid2x2
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Square
+import org.jetbrains.compose.resources.StringResource
 
 /** How many screens sit side by side on a wide window, and the room each arrangement needs. */
 internal enum class WorkspaceLayout(
     val paneCount: Int,
     val minWidthDp: Float,
     val minHeightDp: Float = 0f,
-    val label: String,
+    val label: StringResource,
 ) {
-    SINGLE(1, 0f, label = "One screen"),
-    TWO(2, 760f, label = "Two side by side"),
-    THREE(3, 1_080f, label = "Three side by side"),
-    FOUR(4, 1_360f, label = "Four side by side"),
-    GRID(4, 760f, 700f, "Four in a grid"),
+    SINGLE(1, 0f, label = Res.string.layout_single),
+    TWO(2, 760f, label = Res.string.layout_two),
+    THREE(3, 1_080f, label = Res.string.layout_three),
+    FOUR(4, 1_360f, label = Res.string.layout_four),
+    GRID(4, 760f, 700f, Res.string.layout_grid),
     ;
 
     fun fits(

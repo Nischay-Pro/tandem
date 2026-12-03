@@ -49,9 +49,13 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_filter_click_label
+import app.tandemforactual.ui.generated.resources.accounts_search
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 /** Horizontally scrolling row of account type filter chips. */
 @Composable
@@ -119,6 +123,7 @@ internal fun AccountSearchField(
     val palette = tandemPalette
     val focusRequester = remember { FocusRequester() }
     val keyboardController = LocalSoftwareKeyboardController.current
+    val searchLabel = stringResource(Res.string.accounts_search)
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
         keyboardController?.show()
@@ -138,7 +143,7 @@ internal fun AccountSearchField(
                         .weight(1f)
                         .heightIn(min = 48.dp)
                         .focusRequester(focusRequester)
-                        .semantics { contentDescription = "Search accounts" },
+                        .semantics { contentDescription = searchLabel },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
                 textStyle =
@@ -155,7 +160,7 @@ internal fun AccountSearchField(
                     ) {
                         if (value.isEmpty()) {
                             Text(
-                                "Search accounts",
+                                searchLabel,
                                 color = palette.muted,
                                 fontSize = TandemTypography.body,
                                 lineHeight = TandemTypography.bodyLineHeight,
@@ -188,10 +193,11 @@ private fun AccountFilterChip(
     val palette = tandemPalette
     val shape = CircleShape
     val interactions = remember { MutableInteractionSource() }
+    val clickLabel = stringResource(Res.string.accounts_filter_click_label, label)
     Box(
         Modifier
             .heightIn(min = MIN_TOUCH_TARGET)
-            .clickable(interactions, null, role = Role.Button, onClickLabel = "$label accounts", onClick = onClick)
+            .clickable(interactions, null, role = Role.Button, onClickLabel = clickLabel, onClick = onClick)
             .semantics { this.selected = selected },
         contentAlignment = Alignment.Center,
     ) {

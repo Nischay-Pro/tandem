@@ -77,6 +77,10 @@ import app.tandemforactual.ui.design.theme.tandemBreathing
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.checkup_checked_now
+import app.tandemforactual.ui.generated.resources.checkup_checking
+import app.tandemforactual.ui.generated.resources.checkup_checking_progress
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.CircleCheck
@@ -88,6 +92,7 @@ import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.UserX
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 private fun HealthIssueKind.icon(): ImageVector =
     when (this) {
@@ -231,8 +236,8 @@ internal fun DataHealthCheckingState() {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
-        TandemLogoLoader(Modifier.size(72.dp), contentDescription = "Checking your budget")
-        Text("Checking your budget…", color = palette.muted, fontSize = TandemTypography.compactBody)
+        TandemLogoLoader(Modifier.size(72.dp), contentDescription = stringResource(Res.string.checkup_checking))
+        Text(stringResource(Res.string.checkup_checking_progress), color = palette.muted, fontSize = TandemTypography.compactBody)
     }
 }
 
@@ -267,7 +272,12 @@ internal fun DataHealthAllClearCard() {
                     tint = palette.positive,
                 )
             }
-            Text("Checked just now", color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.Medium)
+            Text(
+                stringResource(Res.string.checkup_checked_now),
+                color = palette.text,
+                fontSize = TandemTypography.body,
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }

@@ -28,6 +28,9 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_limits_intro
+import org.jetbrains.compose.resources.stringResource
 
 /** Lets the person enter a year's limit themselves when the rules change before Tandem's published figures do. */
 @Composable
@@ -48,7 +51,7 @@ internal fun PlanLimitsScreen(
     val drafts = remember(year) { mutableStateMapOf<String, String>() }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         Text(
-            "Limits come from each country’s published figures. If a rule changes before Tandem is updated, enter the new limit here. Leave it blank to use the published one.",
+            stringResource(Res.string.retirement_limits_intro),
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
         )

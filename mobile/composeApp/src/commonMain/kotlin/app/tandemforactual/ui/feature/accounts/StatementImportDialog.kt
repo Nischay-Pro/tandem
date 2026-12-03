@@ -48,10 +48,15 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_date_format
+import app.tandemforactual.ui.generated.resources.accounts_import_not_used
+import app.tandemforactual.ui.generated.resources.accounts_import_statement
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 /** What the statement import sheet shows: the file, how it was read, and the row-by-row review. */
 internal data class StatementImportContent(
@@ -214,7 +219,7 @@ private fun StatementImportHeader(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Icon(Lucide.Receipt, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
         Text(
-            "Import statement",
+            stringResource(Res.string.accounts_import_statement),
             modifier = Modifier.weight(1f),
             color = tandemPalette.text,
             fontSize = TandemTypography.sectionTitle,
@@ -268,7 +273,12 @@ private fun StatementDateOrderPicker(
     enabled: Boolean,
     onDateOrderChange: (StatementDateOrder) -> Unit,
 ) {
-    Text("Date format", color = tandemPalette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
+    Text(
+        stringResource(Res.string.accounts_import_date_format),
+        color = tandemPalette.text,
+        fontSize = TandemTypography.body,
+        fontWeight = FontWeight.SemiBold,
+    )
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         StatementDateOrder.entries.forEach { option ->
             TandemActionButton(
@@ -306,7 +316,11 @@ private fun StatementCsvColumnPicker(
                 expanded = false
                 onSelect(null)
             }) {
-                Text("Not used", color = tandemPalette.text, fontSize = TandemTypography.compactBody)
+                Text(
+                    stringResource(Res.string.accounts_import_not_used),
+                    color = tandemPalette.text,
+                    fontSize = TandemTypography.compactBody,
+                )
             }
             columns.forEach { column ->
                 DropdownMenuItem(onClick = {

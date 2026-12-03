@@ -38,8 +38,21 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.sheets.DiscardChangesDialog
 import app.tandemforactual.ui.feature.auth.AppLockGate
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transaction_discard_amount_at_payee
+import app.tandemforactual.ui.generated.resources.transaction_discard_changes_message
+import app.tandemforactual.ui.generated.resources.transaction_discard_changes_message_amount
+import app.tandemforactual.ui.generated.resources.transaction_discard_changes_title
+import app.tandemforactual.ui.generated.resources.transaction_discard_confirm
+import app.tandemforactual.ui.generated.resources.transaction_discard_current_amount
+import app.tandemforactual.ui.generated.resources.transaction_discard_keep_editing
+import app.tandemforactual.ui.generated.resources.transaction_discard_new_message
+import app.tandemforactual.ui.generated.resources.transaction_discard_new_title
+import app.tandemforactual.ui.generated.resources.transaction_discard_this_transaction
+import app.tandemforactual.ui.generated.resources.transaction_discard_transaction_at_payee
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** The layers above the scaffold: undo notice, discard dialog, menu and shortcut sheet while unlocked, then the switch cover and lock. */
 @Composable
@@ -175,26 +188,28 @@ private fun DiscardTransactionDialog(ctx: ShellContext) {
             null
         } else {
             state.parseAmountMinorUnits(state.transactionAmount)?.let { state.formatCurrency(kotlin.math.abs(it)) }
-                ?: "the current amount"
+                ?: stringResource(Res.string.transaction_discard_current_amount)
         }
+    val thisTransaction = stringResource(Res.string.transaction_discard_this_transaction)
     val transactionSummary =
         when {
-            amount != null && payee != null -> "$amount at $payee"
+            amount != null && payee != null -> stringResource(Res.string.transaction_discard_amount_at_payee, amount, payee)
             amount != null -> amount
-            payee != null -> "the transaction at $payee"
-            else -> "this transaction"
+            payee != null -> stringResource(Res.string.transaction_discard_transaction_at_payee, payee)
+            else -> thisTransaction
         }
+    val changed = payee ?: thisTransaction
+    val title = if (isNewTransaction) Res.string.transaction_discard_new_title else Res.string.transaction_discard_changes_title
     DestructiveConfirmationDialog(
-        title = if (isNewTransaction) "Discard this transaction?" else "Discard changes?",
+        title = stringResource(title),
         message =
-            if (isNewTransaction) {
-                "Discard $transactionSummary? The transaction and its notes will be lost."
-            } else {
-                "Discard your changes to ${payee ?: "this transaction"}${amount?.let { " ($it)" }.orEmpty()}? " +
-                    "The current transaction will stay as it is."
+            when {
+                isNewTransaction -> stringResource(Res.string.transaction_discard_new_message, transactionSummary)
+                amount != null -> stringResource(Res.string.transaction_discard_changes_message_amount, changed, amount)
+                else -> stringResource(Res.string.transaction_discard_changes_message, changed)
             },
-        confirmLabel = "Discard",
-        dismissLabel = "Keep editing",
+        confirmLabel = stringResource(Res.string.transaction_discard_confirm),
+        dismissLabel = stringResource(Res.string.transaction_discard_keep_editing),
         onDismissRequest = { shell.showDiscardTransactionDialog = false },
         onConfirm = {
             restoreTransactionFormBaseline(state, formRoute)

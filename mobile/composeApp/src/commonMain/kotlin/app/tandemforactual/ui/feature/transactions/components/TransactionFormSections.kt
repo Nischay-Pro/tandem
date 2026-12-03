@@ -58,6 +58,7 @@ import app.tandemforactual.ui.feature.transactions.TransactionTypePicker
 import app.tandemforactual.ui.feature.transactions.selectTransactionType
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transaction_category_required
+import app.tandemforactual.ui.generated.resources.transactions_add_note
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
@@ -268,7 +269,7 @@ internal fun TransactionNotesField(
         state.transactionNotes,
         { state.transactionNotes = it },
         TextFieldOptions(
-            placeholder = "Add a note",
+            placeholder = stringResource(Res.string.transactions_add_note),
             singleLine = false,
             onFocusedChange = onFocusedChange,
         ),

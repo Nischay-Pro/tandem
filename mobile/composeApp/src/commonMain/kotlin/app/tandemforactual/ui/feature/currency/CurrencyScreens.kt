@@ -53,6 +53,11 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.exchange_rate_as_of
+import app.tandemforactual.ui.generated.resources.exchange_rate_choose_date
+import app.tandemforactual.ui.generated.resources.exchange_rate_earlier
+import app.tandemforactual.ui.generated.resources.exchange_rate_explainer
+import app.tandemforactual.ui.generated.resources.exchange_rate_field
 import app.tandemforactual.ui.generated.resources.exchange_rate_remove_confirm
 import app.tandemforactual.ui.generated.resources.exchange_rate_remove_dismiss
 import app.tandemforactual.ui.generated.resources.exchange_rate_remove_message
@@ -293,20 +298,24 @@ private fun ExchangeRateDialog(
             },
         ) {
             Text(
-                "How many $budgetCurrency one $currency is worth, from your bank or a rate site, and the day you checked.",
+                stringResource(Res.string.exchange_rate_explainer, budgetCurrency, currency),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.compactBody,
             )
             TextFieldCard(
-                "1 $currency in $budgetCurrency",
+                stringResource(Res.string.exchange_rate_field, currency, budgetCurrency),
                 rate,
                 { rate = it.take(14) },
                 TextFieldOptions(placeholder = "1.08", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
             )
-            DateField("As of", date.ifBlank { null }, "Choose date") { date = it.orEmpty() }
+            DateField(
+                stringResource(Res.string.exchange_rate_as_of),
+                date.ifBlank { null },
+                stringResource(Res.string.exchange_rate_choose_date),
+            ) { date = it.orEmpty() }
             if (history.size > 1) {
                 Text(
-                    "Earlier rates\n" +
+                    stringResource(Res.string.exchange_rate_earlier) + "\n" +
                         history.dropLast(1).takeLast(5).asReversed().joinToString("\n") {
                             "${formatRate(it.value!!)} $budgetCurrency · ${formatLiveDate(it.asOf)}"
                         },

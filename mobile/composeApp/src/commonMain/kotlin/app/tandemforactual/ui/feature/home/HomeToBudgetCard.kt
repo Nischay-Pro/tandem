@@ -23,8 +23,11 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.home_open_budget
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Sparkles
+import org.jetbrains.compose.resources.stringResource
 
 /** This month's money left to budget, or how far it is overbudgeted, at the top of Home; tapping opens the budget. */
 @Composable
@@ -43,13 +46,13 @@ internal fun HomeToBudgetCard(
             BudgetAssignmentKind.TO_BUDGET -> palette.positive
             BudgetAssignmentKind.ALL_ASSIGNED -> palette.muted
         }
-    SurfaceCard(onClick = onOpenBudget, onClickLabel = "Open budget") {
+    SurfaceCard(onClick = onOpenBudget, onClickLabel = stringResource(Res.string.home_open_budget)) {
         Row(
             Modifier.fillMaxWidth().padding(TandemSpacing.large),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(assignment.label, color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
+            Text(stringResource(assignment.label), color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
             if (assignment.kind != BudgetAssignmentKind.ALL_ASSIGNED) {
                 PrivacyAmountText(
                     formatCurrency(assignment.amountMinor, settings),

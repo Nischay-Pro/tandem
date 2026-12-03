@@ -54,6 +54,7 @@ import app.tandemforactual.ui.generated.resources.payee_cleanup_remove_unused_co
 import app.tandemforactual.ui.generated.resources.payee_cleanup_remove_unused_dismiss
 import app.tandemforactual.ui.generated.resources.payee_cleanup_remove_unused_message
 import app.tandemforactual.ui.generated.resources.payee_cleanup_remove_unused_title
+import app.tandemforactual.ui.generated.resources.rules_clean_up_payees
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Merge
@@ -135,10 +136,11 @@ internal fun PayeeCleanupSheet(
         dismissed = kept
         scope.launch { mobileSession.preferencesStore?.putValue(notDuplicatesKey(budgetId), encodePayeeGroupKeys(kept)) }
     }
+    val title = stringResource(Res.string.rules_clean_up_payees)
     TandemTaskSheet(visible = visible, onDismissRequest = { if (!busy) onClose() }, onDismissed = {}) {
         SheetCard(
             maxWidth = 560.dp,
-            header = { TandemModalHeader(title = "Clean up payees", enabled = !busy, onClose = { if (!busy) onClose() }) },
+            header = { TandemModalHeader(title = title, enabled = !busy, onClose = { if (!busy) onClose() }) },
         ) {
             BodyText("Payees that look like the same merchant once dates, card numbers and store numbers are set aside.")
             when {

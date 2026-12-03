@@ -12,6 +12,12 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reconciled_edit_cancel
+import app.tandemforactual.ui.generated.resources.reconciled_edit_confirm
+import app.tandemforactual.ui.generated.resources.reconciled_edit_message
+import app.tandemforactual.ui.generated.resources.reconciled_edit_title
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ReconciledEditConfirmationDialog(
@@ -24,19 +30,19 @@ internal fun ReconciledEditConfirmationDialog(
             spacing = TandemSpacing.small,
             header = {
                 TandemModalHeader(
-                    title = "Edit a reconciled transaction?",
+                    title = stringResource(Res.string.reconciled_edit_title),
                     titleSize = TandemTypography.cardTitle,
                     onClose = onDismissRequest,
                 )
             },
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    SecondaryButton("Cancel", Modifier.weight(1f), onClick = onDismissRequest)
-                    PrimaryButton("Edit anyway", modifier = Modifier.weight(1f), onClick = onConfirm)
+                    SecondaryButton(stringResource(Res.string.reconciled_edit_cancel), Modifier.weight(1f), onClick = onDismissRequest)
+                    PrimaryButton(stringResource(Res.string.reconciled_edit_confirm), modifier = Modifier.weight(1f), onClick = onConfirm)
                 }
             },
         ) {
-            BodyText("This transaction was reconciled against a statement. Changing it can make the account stop matching that statement.")
+            BodyText(stringResource(Res.string.reconciled_edit_message))
         }
     }
 }

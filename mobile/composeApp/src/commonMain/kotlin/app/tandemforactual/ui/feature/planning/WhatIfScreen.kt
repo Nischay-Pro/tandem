@@ -43,9 +43,14 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.planning_what_if_in_out
+import app.tandemforactual.ui.generated.resources.planning_what_if_left_over
+import app.tandemforactual.ui.generated.resources.planning_what_if_put_toward
 import com.composables.icons.lucide.CreditCard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Tries out changes to monthly income and spending and how the leftover is split, then shows when debts are paid off and
@@ -140,7 +145,7 @@ private fun WhatIfSummary(
 ) {
     val palette = tandemPalette
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        Text("Left over each month", color = palette.muted, fontSize = TandemTypography.body)
+        Text(stringResource(Res.string.planning_what_if_left_over), color = palette.muted, fontSize = TandemTypography.body)
         Text(
             state.maskedCurrency(leftover),
             color = if (leftover < 0) palette.negative else palette.text,
@@ -149,7 +154,7 @@ private fun WhatIfSummary(
             fontFamily = tandemAlloFamily(),
         )
         Text(
-            "$source: ${state.maskedCurrency(income)} in, ${state.maskedCurrency(spending)} out",
+            stringResource(Res.string.planning_what_if_in_out, source, state.maskedCurrency(income), state.maskedCurrency(spending)),
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
         )
@@ -173,7 +178,12 @@ private fun WhatIfControls(
     WhatIfStepRow("If I earned each month", state, steps, incomeChange, onIncomeChange) { custom = WhatIfRow.INCOME to it }
     WhatIfStepRow("If I spent each month", state, steps, spendingChange, onSpendingChange) { custom = WhatIfRow.SPENDING to it }
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Text("And put what’s left toward", color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.Medium)
+        Text(
+            stringResource(Res.string.planning_what_if_put_toward),
+            color = palette.text,
+            fontSize = TandemTypography.body,
+            fontWeight = FontWeight.Medium,
+        )
         FilterPills(
             listOf(100 to "All to debt", 75 to "Mostly debt", 50 to "Half and half", 25 to "Mostly goals", 0 to "All to goals"),
             toDebt,

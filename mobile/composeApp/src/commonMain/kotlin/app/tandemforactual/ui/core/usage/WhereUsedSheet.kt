@@ -14,8 +14,11 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.usage_intro
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 internal const val WHERE_USED_TITLE = "Where is this used?"
 
@@ -82,7 +85,7 @@ internal fun WhereUsedBody(
     links: UsageLinks,
 ) {
     Text(
-        "Everything in this budget that uses $name.",
+        stringResource(Res.string.usage_intro, name),
         color = tandemPalette.muted,
         fontSize = TandemTypography.body,
     )

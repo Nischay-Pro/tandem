@@ -70,9 +70,15 @@ import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_custom_more_in_table
+import app.tandemforactual.ui.generated.resources.reports_custom_showing_top
+import app.tandemforactual.ui.generated.resources.reports_custom_summary
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Builds a report from a period, a grouping and filters, shows it as a chart and a table, and saves it by name. */
 @OptIn(ExperimentalUuidApi::class)
@@ -278,8 +284,13 @@ private fun ReportResult(
             fontFamily = tandemAlloFamily(),
         )
         Text(
-            "${result.count} ${if (result.count == 1) "transaction" else "transactions"} across ${result.rows.size} " +
+            pluralStringResource(
+                Res.plurals.reports_custom_summary,
+                result.count,
+                result.count,
+                result.rows.size,
                 groupNoun(report.grouping, result.rows.size),
+            ),
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
         )
@@ -312,7 +323,11 @@ private fun ReportResult(
                 }
             }
             if (result.rows.size > top.size) {
-                Text("${result.rows.size - top.size} more in the table", color = palette.muted, fontSize = TandemTypography.caption)
+                Text(
+                    stringResource(Res.string.reports_custom_more_in_table, result.rows.size - top.size),
+                    color = palette.muted,
+                    fontSize = TandemTypography.caption,
+                )
             }
         }
     }
@@ -404,7 +419,7 @@ private fun ReportTable(
             )
             if (result.rows.size > MAX_TABLE_ROWS) {
                 Text(
-                    "Showing the top $MAX_TABLE_ROWS of ${result.rows.size}.",
+                    stringResource(Res.string.reports_custom_showing_top, MAX_TABLE_ROWS, result.rows.size),
                     Modifier.padding(TandemSpacing.large),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,

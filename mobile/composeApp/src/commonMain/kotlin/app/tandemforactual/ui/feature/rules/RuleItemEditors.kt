@@ -25,8 +25,11 @@ import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_amount_sign_hint
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 private fun RuleItemHeader(
@@ -140,7 +143,7 @@ private fun RuleAmountFields(
     }
     if (condition.field == RuleConditionField.AMOUNT) {
         Text(
-            "Use a minus sign for money out, or choose Money out as the field.",
+            stringResource(Res.string.rules_amount_sign_hint),
             color = tandemPalette.muted,
             fontSize = TandemTypography.caption,
         )

@@ -40,11 +40,36 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.shared_bills_bill
+import app.tandemforactual.ui.generated.resources.shared_bills_bill_detail
+import app.tandemforactual.ui.generated.resources.shared_bills_bill_name_placeholder
+import app.tandemforactual.ui.generated.resources.shared_bills_cancel
+import app.tandemforactual.ui.generated.resources.shared_bills_delete
+import app.tandemforactual.ui.generated.resources.shared_bills_delete_message
+import app.tandemforactual.ui.generated.resources.shared_bills_delete_title
+import app.tandemforactual.ui.generated.resources.shared_bills_due_day
+import app.tandemforactual.ui.generated.resources.shared_bills_due_day_placeholder
+import app.tandemforactual.ui.generated.resources.shared_bills_every_2_months
+import app.tandemforactual.ui.generated.resources.shared_bills_every_3_months
+import app.tandemforactual.ui.generated.resources.shared_bills_every_month
+import app.tandemforactual.ui.generated.resources.shared_bills_how_often
+import app.tandemforactual.ui.generated.resources.shared_bills_member_name_placeholder
+import app.tandemforactual.ui.generated.resources.shared_bills_monthly_share
+import app.tandemforactual.ui.generated.resources.shared_bills_name
+import app.tandemforactual.ui.generated.resources.shared_bills_payment_text
+import app.tandemforactual.ui.generated.resources.shared_bills_payment_text_placeholder
+import app.tandemforactual.ui.generated.resources.shared_bills_person
+import app.tandemforactual.ui.generated.resources.shared_bills_person_detail
+import app.tandemforactual.ui.generated.resources.shared_bills_remove
+import app.tandemforactual.ui.generated.resources.shared_bills_twice_a_year
+import app.tandemforactual.ui.generated.resources.shared_bills_yearly
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.UserPlus
 import kotlin.random.Random
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 private class MemberDraft(
     name: String = "",
@@ -145,10 +170,10 @@ private fun DeleteSharedBillDialog(
     onConfirm: () -> Unit,
 ) {
     DestructiveConfirmationDialog(
-        title = "Delete ${bill.name}?",
-        message = "The bill and its people are removed from Tandem. Payments stay in your accounts.",
-        confirmLabel = "Delete",
-        dismissLabel = "Cancel",
+        title = stringResource(Res.string.shared_bills_delete_title, bill.name),
+        message = stringResource(Res.string.shared_bills_delete_message),
+        confirmLabel = stringResource(Res.string.shared_bills_delete),
+        dismissLabel = stringResource(Res.string.shared_bills_cancel),
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
     )
@@ -162,25 +187,36 @@ private fun MemberEditor(
     removable: Boolean,
     onRemove: () -> Unit,
 ) {
-    SectionCard("Person ${index + 1}", "Their share and how their payments look in your bank") {
+    SectionCard(stringResource(Res.string.shared_bills_person, index + 1), stringResource(Res.string.shared_bills_person_detail)) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-            TextFieldCard("Name", member.name, { member.name = it.take(30) }, TextFieldOptions(placeholder = "Their name"))
-            TextFieldCard("Monthly share", member.share, { member.share = it }, amountOptions)
             TextFieldCard(
-                "Payment text",
+                stringResource(Res.string.shared_bills_name),
+                member.name,
+                { member.name = it.take(30) },
+                TextFieldOptions(placeholder = stringResource(Res.string.shared_bills_member_name_placeholder)),
+            )
+            TextFieldCard(stringResource(Res.string.shared_bills_monthly_share), member.share, { member.share = it }, amountOptions)
+            TextFieldCard(
+                stringResource(Res.string.shared_bills_payment_text),
                 member.match,
                 { member.match = it.take(60) },
-                TextFieldOptions(placeholder = "As it appears in your bank, e.g. Zelle from…"),
+                TextFieldOptions(placeholder = stringResource(Res.string.shared_bills_payment_text_placeholder)),
             )
-            Text("How often they pay", color = tandemPalette.muted, fontSize = TandemTypography.label)
+            Text(stringResource(Res.string.shared_bills_how_often), color = tandemPalette.muted, fontSize = TandemTypography.label)
             FilterPills(
-                listOf(1 to "Monthly", 2 to "Every 2 months", 3 to "Every 3 months", 6 to "Twice a year", 12 to "Yearly"),
+                listOf(
+                    1 to stringResource(Res.string.shared_bills_every_month),
+                    2 to stringResource(Res.string.shared_bills_every_2_months),
+                    3 to stringResource(Res.string.shared_bills_every_3_months),
+                    6 to stringResource(Res.string.shared_bills_twice_a_year),
+                    12 to stringResource(Res.string.shared_bills_yearly),
+                ),
                 member.everyMonths,
                 { member.everyMonths = it },
             )
             if (removable) {
                 TandemActionButton(
-                    "Remove",
+                    stringResource(Res.string.shared_bills_remove),
                     TandemActionButtonTone.NEUTRAL,
                     Modifier.fillMaxWidth(),
                     icon = Lucide.Trash2,
@@ -198,14 +234,22 @@ private fun BillDetailsCard(
     onName: (String) -> Unit,
     onDueDay: (String) -> Unit,
 ) {
-    SectionCard("Bill", "The bill you pay in full each month") {
+    SectionCard(stringResource(Res.string.shared_bills_bill), stringResource(Res.string.shared_bills_bill_detail)) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-            TextFieldCard("Name", name, onName, TextFieldOptions(placeholder = "e.g. Phone plan"))
             TextFieldCard(
-                "Shares due by day",
+                stringResource(Res.string.shared_bills_name),
+                name,
+                onName,
+                TextFieldOptions(placeholder = stringResource(Res.string.shared_bills_bill_name_placeholder)),
+            )
+            TextFieldCard(
+                stringResource(Res.string.shared_bills_due_day),
                 dueDay,
                 onDueDay,
-                TextFieldOptions(placeholder = "1 to 28, optional", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
+                TextFieldOptions(
+                    placeholder = stringResource(Res.string.shared_bills_due_day_placeholder),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                ),
             )
         }
     }

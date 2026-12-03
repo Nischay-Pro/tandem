@@ -49,6 +49,9 @@ import app.tandemforactual.ui.feature.budget.categoryActivityShownMinor
 import app.tandemforactual.ui.feature.budget.categoryFundsMinor
 import app.tandemforactual.ui.feature.budget.categoryProgress
 import app.tandemforactual.ui.feature.budget.categorySpentMinor
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_spent_of
+import org.jetbrains.compose.resources.stringResource
 
 /** Reorder callbacks shared by both budget category card styles. */
 internal class BudgetCategoryReorder(
@@ -308,7 +311,7 @@ private fun RowScope.CategoryProgressDetails(
                 color = palette.muted,
                 fontSize = TandemTypography.caption,
             )
-            Text("spent of", color = palette.muted, fontSize = TandemTypography.caption)
+            Text(stringResource(Res.string.budget_spent_of), color = palette.muted, fontSize = TandemTypography.caption)
             PrivacyAmountText(
                 state.formatCurrency(categoryFundsMinor(category.balanceMinor, category.activityMinor)),
                 privacyModeEnabled = state.privacyModeEnabled,

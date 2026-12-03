@@ -48,6 +48,7 @@ import app.tandemforactual.ui.feature.budget.categoryAssignedInMonth
 import app.tandemforactual.ui.feature.budget.categorySpendingInMonth
 import app.tandemforactual.ui.feature.budget.previousMonthId
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_amount
 import app.tandemforactual.ui.generated.resources.budget_fill_all_to_budget
 import app.tandemforactual.ui.generated.resources.budget_fill_cover_overspending
 import app.tandemforactual.ui.generated.resources.budget_fill_last_month
@@ -103,7 +104,7 @@ internal fun AssignedAmountSheet(
             ) {
                 Text("${category.name} · ${state.selectedMonth}", color = tandemPalette.muted, fontSize = TandemTypography.caption)
                 MoneyAmountInput(
-                    label = "Amount",
+                    label = stringResource(Res.string.budget_amount),
                     value = sheets.assignedAmountDraft,
                     placeholder = state.formatAmount(0),
                     onValueChange = { sheets.assignedAmountDraft = it },

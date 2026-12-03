@@ -10,8 +10,13 @@ import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupRena
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.feature.budget.CategoryGroupNameDialog
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_add_category
+import app.tandemforactual.ui.generated.resources.budget_category_placeholder
+import app.tandemforactual.ui.generated.resources.budget_edit_category_group
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Dialog that renames a category group, with a way into deleting it. */
 @Composable
@@ -25,7 +30,7 @@ internal fun EditCategoryGroupDialog(
 ) {
     CategoryGroupNameDialog(
         visible = screen.showGroupDialog,
-        title = "Edit category group",
+        title = stringResource(Res.string.budget_edit_category_group),
         name = screen.groupNameDraft,
         onNameChange = { screen.groupNameDraft = it },
         busy = mobileSession.isPerformingBudgetAction || state.readOnlyMode,
@@ -75,7 +80,7 @@ internal fun AddCategoryDialog(
 ) {
     CategoryGroupNameDialog(
         visible = screen.showCreateCategoryDialog,
-        title = "Add category",
+        title = stringResource(Res.string.budget_add_category),
         name = screen.newCategoryName,
         onNameChange = { screen.newCategoryName = it },
         busy = mobileSession.isPerformingBudgetAction || state.readOnlyMode,
@@ -90,7 +95,7 @@ internal fun AddCategoryDialog(
             } else {
                 mobileSession.feedback::retryBudgetAction
             },
-        placeholder = "Groceries",
+        placeholder = stringResource(Res.string.budget_category_placeholder),
         onDismiss = { screen.showCreateCategoryDialog = false },
         onSave = {
             scope.launch {

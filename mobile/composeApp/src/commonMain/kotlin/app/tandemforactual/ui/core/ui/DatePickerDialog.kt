@@ -59,6 +59,7 @@ import app.tandemforactual.ui.generated.resources.date_picker_choose_date
 import app.tandemforactual.ui.generated.resources.date_picker_next_month
 import app.tandemforactual.ui.generated.resources.date_picker_previous_month
 import app.tandemforactual.ui.generated.resources.date_picker_today
+import app.tandemforactual.ui.generated.resources.field_choose
 import com.composables.icons.lucide.Calendar
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
@@ -225,7 +226,7 @@ internal fun DateField(
     onDateChange: (String?) -> Unit,
 ) {
     var picking by rememberSaveable { mutableStateOf(false) }
-    FieldFrame(label, onClickLabel = "Choose $label", onClick = { picking = true }) {
+    FieldFrame(label, onClickLabel = stringResource(Res.string.field_choose, label), onClick = { picking = true }) {
         Text(
             date?.let(::formatLiveDate) ?: emptyLabel,
             Modifier.weight(1f),

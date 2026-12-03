@@ -15,6 +15,9 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_name_placeholder
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ReportNameSheet(
@@ -35,7 +38,12 @@ internal fun ReportNameSheet(
                 }
             },
         ) {
-            TextFieldCard("Name", name, { name = it.take(60) }, TextFieldOptions(placeholder = "Dining out this year"))
+            TextFieldCard(
+                "Name",
+                name,
+                { name = it.take(60) },
+                TextFieldOptions(placeholder = stringResource(Res.string.reports_name_placeholder)),
+            )
         }
     }
 }

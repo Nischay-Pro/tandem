@@ -58,6 +58,10 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_budgeted_amount
+import app.tandemforactual.ui.generated.resources.budget_waiting_to_sync
+import org.jetbrains.compose.resources.stringResource
 
 internal val GridCellMinHeight = TandemLayout.compactListRowMinHeight
 internal const val GRID_EDITOR_TAG = "budget-grid-editor"
@@ -75,6 +79,7 @@ internal fun BudgetGridEditor(
     val palette = tandemPalette
     val requester = remember { FocusRequester() }
     val hadFocus = remember { mutableStateOf(false) }
+    val budgetedAmount = stringResource(Res.string.budget_budgeted_amount)
     LaunchedEffect(requester) { runCatching { requester.requestFocus() } }
     val outline by animateColorAsState(
         if (grid.draftInvalid) palette.negative else palette.accent,
@@ -92,7 +97,7 @@ internal fun BudgetGridEditor(
                     if (it.isFocused) hadFocus.value = true
                     if (!it.isFocused && hadFocus.value && grid.editing) grid.finishEditing(context.data, context.io)
                 }.onPreviewKeyEvent { grid.onEditorKey(it.keyPress(), context.data, context.io) }
-                .semantics { contentDescription = "Budgeted amount" }
+                .semantics { contentDescription = budgetedAmount }
                 .background(palette.surface, RoundedCornerShape(TandemShapes.small))
                 .drawBehind {
                     val stroke = 1.5.dp.toPx()
@@ -122,6 +127,7 @@ internal fun RowScope.GridAmountText(
     bold: Boolean = false,
     pending: Boolean = false,
 ) {
+    val waiting = stringResource(Res.string.budget_waiting_to_sync)
     Row(Modifier.weight(1f), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
         if (pending) {
             Box(
@@ -129,7 +135,7 @@ internal fun RowScope.GridAmountText(
                     .padding(end = TandemSpacing.extraSmall)
                     .size(PENDING_DOT)
                     .background(tandemPalette.syncing, CircleShape)
-                    .semantics { contentDescription = "Waiting to sync" },
+                    .semantics { contentDescription = waiting },
             )
         }
         if (amountMinor == null) {

@@ -78,7 +78,7 @@ internal fun BudgetMonthSummaryCard(
     Column {
         CollapsibleSectionCard(
             "${state.selectedMonth} summary",
-            "${categoryCountLabel(groups.sumOf { it.categories.size })} · ${assignmentPresentation.label}",
+            "${categoryCountLabel(groups.sumOf { it.categories.size })} · ${stringResource(assignmentPresentation.label)}",
             actionContent = {
                 PrivacyAmountText(
                     state.formatCurrency(displayedAssignmentMinor),
@@ -132,7 +132,7 @@ private fun BudgetAssignmentRow(
     isLiveBudget: Boolean,
 ) {
     ListRow(
-        assignmentPresentation.label,
+        stringResource(assignmentPresentation.label),
         if (isLiveBudget) state.selectedMonth else "On track",
         leading = RowLeading.Icon(Lucide.WalletCards),
         options = ListRowOptions(trailingColor = readyToAssignColor),

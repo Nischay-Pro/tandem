@@ -34,6 +34,7 @@ import app.tandemforactual.ui.design.templates.PageDashboardLazyColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.report_load_failed
+import app.tandemforactual.ui.generated.resources.reports_choose_budget
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -57,7 +58,7 @@ internal fun ReportDetailScreen(
             EmptyStateCard(
                 "Choose a budget",
                 "Open an Actual budget to view this report.",
-                actionLabel = "Choose budget",
+                actionLabel = stringResource(Res.string.reports_choose_budget),
                 onAction = onEmptyAction,
             )
         }

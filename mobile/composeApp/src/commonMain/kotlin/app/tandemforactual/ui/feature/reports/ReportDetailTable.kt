@@ -37,9 +37,12 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_over_budget
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ReportDataTable(
@@ -225,7 +228,7 @@ private fun BudgetedSpentTableRow(
             if (point.isOverBudget) {
                 Icon(
                     Lucide.CircleAlert,
-                    contentDescription = "Over budget",
+                    contentDescription = stringResource(Res.string.reports_over_budget),
                     modifier = Modifier.size(TandemIconSize.medium),
                     tint = tandemPalette.warning,
                 )
@@ -233,7 +236,7 @@ private fun BudgetedSpentTableRow(
         }
         TableAmountPair("Budgeted ${data.money(point.budgetedMinor)}", "Spent ${data.money(point.spentMinor)}", digits)
         if (point.isOverBudget) {
-            Text("Over budget", color = tandemPalette.warning, fontSize = TandemTypography.caption)
+            Text(stringResource(Res.string.reports_over_budget), color = tandemPalette.warning, fontSize = TandemTypography.caption)
         }
     }
 }

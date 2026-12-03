@@ -37,11 +37,14 @@ import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_find_rule
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun BudgetRulesScreen(
@@ -74,7 +77,7 @@ internal fun BudgetRulesScreen(
         }
     PageLazyColumn {
         item(key = "budget-rules-search") {
-            ActivitySearchInput(searchQuery, onValueChange = { searchQuery = it }, placeholder = "Find a rule")
+            ActivitySearchInput(searchQuery, onValueChange = { searchQuery = it }, placeholder = stringResource(Res.string.rules_find_rule))
         }
         referenceFilter?.let { filter ->
             item(key = "budget-rules-reference") { RulesReferenceRow(filter, onClearReferenceFilter) }

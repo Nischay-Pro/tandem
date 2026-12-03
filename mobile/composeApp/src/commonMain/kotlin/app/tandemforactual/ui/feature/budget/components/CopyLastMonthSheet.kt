@@ -21,9 +21,13 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_copy_last_month
+import app.tandemforactual.ui.generated.resources.budget_copy_last_month_question
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Confirmation sheet that replaces this month's amounts with last month's. */
 @Composable
@@ -42,7 +46,7 @@ internal fun CopyLastMonthSheet(
         SheetCard(
             header = {
                 TandemModalHeader(
-                    title = "Copy last month",
+                    title = stringResource(Res.string.budget_copy_last_month),
                     leadingIcon = Lucide.CalendarDays,
                     enabled = !mobileSession.isPerformingBudgetAction,
                     onClose = { if (!mobileSession.isPerformingBudgetAction) onDismiss() },
@@ -77,7 +81,7 @@ internal fun CopyLastMonthSheet(
             },
         ) {
             Text(
-                "Replace ${state.selectedMonth} amounts with last month’s?",
+                stringResource(Res.string.budget_copy_last_month_question, state.selectedMonth),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.body,
             )

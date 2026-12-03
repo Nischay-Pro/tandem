@@ -39,12 +39,15 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.reports.shiftReportMonthId
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.header_choose_month
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.EllipsisVertical
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import org.jetbrains.compose.resources.stringResource
 
 /** Budget tab header: budget name, sync caption, add and sync buttons, options menu, and the month switcher. */
 @Composable
@@ -149,7 +152,7 @@ private fun BudgetMonthSwitcher(state: AppState) {
                 .heightIn(min = MIN_TOUCH_TARGET)
                 .clickable(
                     role = Role.Button,
-                    onClickLabel = "Choose month",
+                    onClickLabel = stringResource(Res.string.header_choose_month),
                     onClick = { state.isBudgetMonthPickerOpen = true },
                 ),
             verticalAlignment = Alignment.CenterVertically,
@@ -163,7 +166,7 @@ private fun BudgetMonthSwitcher(state: AppState) {
             )
             Icon(
                 Lucide.ChevronDown,
-                contentDescription = "Choose month",
+                contentDescription = stringResource(Res.string.header_choose_month),
                 modifier = Modifier.size(TandemIconSize.medium),
                 tint = palette.muted,
             )

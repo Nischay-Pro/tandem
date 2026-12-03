@@ -34,11 +34,14 @@ import app.tandemforactual.ui.feature.budget.grid.bulkAmount
 import app.tandemforactual.ui.feature.budget.grid.bulkHistoryMonths
 import app.tandemforactual.ui.feature.budget.grid.bulkTarget
 import app.tandemforactual.ui.feature.budget.grid.gridChanges
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_fill_cells
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.pluralStringResource
 
 /** Fills the selected cells from one rule, with every new amount shown and editable before anything is saved. */
 @Composable
@@ -76,7 +79,12 @@ internal fun BudgetGridBulkSheet(
     TandemTaskSheet(visible = open, onDismissRequest = ::close, onDismissed = {}) {
         SheetCard(
             maxWidth = 560.dp,
-            header = { TandemModalHeader(title = "Fill ${cellCount(keys.size)}", onClose = ::close) },
+            header = {
+                TandemModalHeader(
+                    title = pluralStringResource(Res.plurals.budget_fill_cells, keys.size, keys.size),
+                    onClose = ::close,
+                )
+            },
             actions = {
                 TandemActionButton("Fill", TandemActionButtonTone.PRIMARY, icon = Lucide.Check, enabled = !state.readOnlyMode) {
                     val targets =
@@ -146,7 +154,5 @@ private fun rememberBulkHistory(
                 }.toMap()
         }
 }
-
-private fun cellCount(count: Int): String = if (count == 1) "1 cell" else "$count cells"
 
 private const val FILLS_PER_ROW = 3

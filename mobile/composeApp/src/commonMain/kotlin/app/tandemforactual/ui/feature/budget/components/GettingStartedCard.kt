@@ -24,8 +24,13 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_getting_started
+import app.tandemforactual.ui.generated.resources.budget_getting_started_dismiss
+import app.tandemforactual.ui.generated.resources.budget_got_it
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 /** Dismissible card with first-run tips for the budget screen. */
 @Composable
@@ -38,17 +43,23 @@ internal fun GettingStartedCard(onDismiss: () -> Unit) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Getting started",
+                    stringResource(Res.string.budget_getting_started),
                     Modifier.weight(1f),
                     color = palette.text,
                     fontSize = TandemTypography.action,
                     fontWeight = FontWeight.SemiBold,
                 )
-                TandemIconButton(Lucide.X, "Dismiss getting started", sizeDp = 36, iconSizeDp = 16, onClick = onDismiss)
+                TandemIconButton(
+                    Lucide.X,
+                    stringResource(Res.string.budget_getting_started_dismiss),
+                    sizeDp = 36,
+                    iconSizeDp = 16,
+                    onClick = onDismiss,
+                )
             }
             GettingStartedTips()
             Text(
-                "Got it",
+                stringResource(Res.string.budget_got_it),
                 Modifier
                     .align(Alignment.End)
                     .clip(RoundedCornerShape(TandemShapes.capsule))

@@ -13,9 +13,15 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupCreate
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.feature.budget.CategoryGroupNameDialog
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_group_description
+import app.tandemforactual.ui.generated.resources.budget_group_name
+import app.tandemforactual.ui.generated.resources.budget_group_placeholder
+import app.tandemforactual.ui.generated.resources.budget_new_category_group
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Tags
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Dialog that names a new category group and queues its creation. */
 @Composable
@@ -34,7 +40,7 @@ internal fun CreateCategoryGroupDialog(
     var isCreatingCategoryGroup by rememberSaveable(state.selectedBudgetId) { mutableStateOf(false) }
     CategoryGroupNameDialog(
         visible = visible,
-        title = "New category group",
+        title = stringResource(Res.string.budget_new_category_group),
         name = name,
         onNameChange = onNameChange,
         busy = isCreatingCategoryGroup || mobileSession.budgetQueue.isPersistingBudgetMutation,
@@ -49,9 +55,9 @@ internal fun CreateCategoryGroupDialog(
             } else {
                 mobileSession.feedback::retryBudgetAction
             },
-        placeholder = "Travel & Leisure",
-        nameLabel = "Group name",
-        description = "Keep related categories together under one heading.",
+        placeholder = stringResource(Res.string.budget_group_placeholder),
+        nameLabel = stringResource(Res.string.budget_group_name),
+        description = stringResource(Res.string.budget_group_description),
         leadingIcon = Lucide.Tags,
         isIncome = isIncome,
         onIncomeChange = onIncomeChange,

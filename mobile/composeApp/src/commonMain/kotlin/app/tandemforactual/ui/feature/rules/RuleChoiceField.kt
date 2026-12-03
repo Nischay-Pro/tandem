@@ -26,8 +26,13 @@ import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_choose_field
+import app.tandemforactual.ui.generated.resources.rules_find_field
+import app.tandemforactual.ui.generated.resources.rules_selected
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun RuleChoiceField(
@@ -41,6 +46,9 @@ internal fun RuleChoiceField(
     var expanded by rememberSaveable(label) { mutableStateOf(false) }
     var query by rememberSaveable(label) { mutableStateOf("") }
     var picked by remember(expanded, selectedIds) { mutableStateOf(selectedIds) }
+    val chooseTitle = stringResource(Res.string.rules_choose_field, label.lowercase())
+    val findHint = stringResource(Res.string.rules_find_field, label.lowercase())
+    val selectedDescription = stringResource(Res.string.rules_selected)
     ListRow(
         label,
         trailing = selectedLabel,
@@ -58,7 +66,7 @@ internal fun RuleChoiceField(
             maxWidth = 420.dp,
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader(title = "Choose ${label.lowercase()}", titleSize = TandemTypography.cardTitle, onClose = close)
+                TandemModalHeader(title = chooseTitle, titleSize = TandemTypography.cardTitle, onClose = close)
             },
             actions = {
                 if (multiple) {
@@ -70,7 +78,7 @@ internal fun RuleChoiceField(
             },
         ) {
             if (options.size > SEARCH_THRESHOLD) {
-                ActivitySearchInput(query, onValueChange = { query = it }, placeholder = "Find ${label.lowercase()}")
+                ActivitySearchInput(query, onValueChange = { query = it }, placeholder = findHint)
             }
             val shown =
                 remember(options, query) {
@@ -86,7 +94,7 @@ internal fun RuleChoiceField(
                         options = ListRowOptions(dense = true),
                         trailingContent =
                             if (selected) {
-                                { Icon(Lucide.Check, contentDescription = "Selected", tint = tandemPalette.accent) }
+                                { Icon(Lucide.Check, contentDescription = selectedDescription, tint = tandemPalette.accent) }
                             } else {
                                 null
                             },

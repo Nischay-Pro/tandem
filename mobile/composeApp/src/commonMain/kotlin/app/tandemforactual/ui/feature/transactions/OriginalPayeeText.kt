@@ -18,9 +18,13 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_payee_came_in_as
+import app.tandemforactual.ui.generated.resources.transactions_payee_text
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Undo2
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** The text a payee was cleaned from, when it differs from the payee, with a way to use that text as the payee instead. */
 internal fun originalPayeeText(
@@ -46,7 +50,10 @@ internal fun OriginalPayeeText(
     val transactionId = state.selectedTransactionRecordId
     val record = mobileSession.transactionRecords.firstOrNull { it.recordId == transactionId } ?: return
     val original = originalPayeeText(record.recordBody()?.stringValue("importedPayee"), state.selectedTransactionPayeeName) ?: return
-    SectionCard("Payee text", detail = "Came in as “$original”") {
+    SectionCard(
+        stringResource(Res.string.transactions_payee_text),
+        detail = stringResource(Res.string.transactions_payee_came_in_as, original),
+    ) {
         SectionCardBody {
             UsePayeeTextButton(original, transactionId, state, mobileSession)
         }

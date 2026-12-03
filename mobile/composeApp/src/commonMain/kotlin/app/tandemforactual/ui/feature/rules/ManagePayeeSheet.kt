@@ -48,6 +48,10 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_choose_payee_to_keep
+import app.tandemforactual.ui.generated.resources.rules_confirm_delete_in_alert
+import app.tandemforactual.ui.generated.resources.rules_confirm_merge_in_alert
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
@@ -58,6 +62,7 @@ import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Selected payee, sheet visibility, sheet mode and the drafts edited in the manage-payee sheet. */
 internal class ManagePayeeState(
@@ -135,11 +140,19 @@ internal fun ManagePayeeSheet(
                     }
 
                     "confirm-merge" -> {
-                        Text("Confirm the merge in the alert.", color = tandemPalette.muted, fontSize = TandemTypography.body)
+                        Text(
+                            stringResource(Res.string.rules_confirm_merge_in_alert),
+                            color = tandemPalette.muted,
+                            fontSize = TandemTypography.body,
+                        )
                     }
 
                     "delete" -> {
-                        Text("Confirm deletion in the alert.", color = tandemPalette.muted, fontSize = TandemTypography.body)
+                        Text(
+                            stringResource(Res.string.rules_confirm_delete_in_alert),
+                            color = tandemPalette.muted,
+                            fontSize = TandemTypography.body,
+                        )
                     }
 
                     "usage" -> {
@@ -262,7 +275,7 @@ private fun MergePayeeSection(
     payees: List<Pair<String, String>>,
     mobileSession: TandemMobileSession,
 ) {
-    Text("Choose the payee to keep.", color = tandemPalette.muted, fontSize = TandemTypography.body)
+    Text(stringResource(Res.string.rules_choose_payee_to_keep), color = tandemPalette.muted, fontSize = TandemTypography.body)
     budgetActionFeedbackMessage(mobileSession)
     payees.filterNot { it.first == selectedPayee.first }.forEach { target ->
         SurfaceCard {

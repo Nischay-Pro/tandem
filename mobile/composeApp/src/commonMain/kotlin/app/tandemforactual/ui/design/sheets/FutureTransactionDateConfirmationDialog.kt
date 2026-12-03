@@ -12,6 +12,12 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.future_date_change
+import app.tandemforactual.ui.generated.resources.future_date_message
+import app.tandemforactual.ui.generated.resources.future_date_save
+import app.tandemforactual.ui.generated.resources.future_date_title
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun FutureTransactionDateConfirmationDialog(
@@ -25,19 +31,19 @@ internal fun FutureTransactionDateConfirmationDialog(
             spacing = TandemSpacing.small,
             header = {
                 TandemModalHeader(
-                    title = "Confirm future date",
+                    title = stringResource(Res.string.future_date_title),
                     titleSize = TandemTypography.cardTitle,
                     onClose = onDismissRequest,
                 )
             },
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    SecondaryButton("Change date", Modifier.weight(1f), onClick = onDismissRequest)
-                    PrimaryButton("Save date", modifier = Modifier.weight(1f), onClick = onConfirm)
+                    SecondaryButton(stringResource(Res.string.future_date_change), Modifier.weight(1f), onClick = onDismissRequest)
+                    PrimaryButton(stringResource(Res.string.future_date_save), modifier = Modifier.weight(1f), onClick = onConfirm)
                 }
             },
         ) {
-            BodyText("$formattedDate is more than 10 years away. Save this transaction for that date?")
+            BodyText(stringResource(Res.string.future_date_message, formattedDate))
         }
     }
 }

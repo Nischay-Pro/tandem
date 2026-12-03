@@ -27,9 +27,14 @@ import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.review_choose_category
+import app.tandemforactual.ui.generated.resources.review_search
+import app.tandemforactual.ui.generated.resources.review_search_placeholder
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Tags
 import kotlin.math.abs
+import org.jetbrains.compose.resources.stringResource
 
 /** Sets or clears a reviewed transaction's category through the regular edit path, so it queues offline like any edit. */
 internal suspend fun TandemMobileSession.setReviewCategory(
@@ -74,10 +79,15 @@ internal fun ReviewCategoryPicker(
             maxWidth = 480.dp,
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader("Choose category", onClose = onDismiss, leadingIcon = Lucide.Tags)
+                TandemModalHeader(stringResource(Res.string.review_choose_category), onClose = onDismiss, leadingIcon = Lucide.Tags)
             },
         ) {
-            TextFieldCard("Search", query, { query = it }, TextFieldOptions(placeholder = "Groceries"))
+            TextFieldCard(
+                stringResource(Res.string.review_search),
+                query,
+                { query = it },
+                TextFieldOptions(placeholder = stringResource(Res.string.review_search_placeholder)),
+            )
             Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 shown.forEachIndexed { index, (id, name) ->
                     if (index > 0) DividerLine()

@@ -61,6 +61,7 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.layout_description
 import app.tandemforactual.ui.generated.resources.nav_layout
 import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.Lucide
@@ -206,7 +207,7 @@ private fun WorkspaceLayoutItem(
             label = stringResource(Res.string.nav_layout),
             active = layout != WorkspaceLayout.SINGLE,
             role = Role.Button,
-            contentDescription = "Screen layout: ${layout.label}",
+            contentDescription = stringResource(Res.string.layout_description, stringResource(layout.label)),
             onClick = { expanded = true },
             colorLabel = "rail-layout-color",
         ) { tint, scale ->
@@ -234,7 +235,7 @@ private fun WorkspaceLayoutItem(
                         modifier = Modifier.size(TandemIconSize.medium),
                     )
                     Text(
-                        option.label,
+                        stringResource(option.label),
                         color = if (option == layout) palette.accent else palette.text,
                         fontSize = TandemTypography.compactBody,
                         fontWeight = if (option == layout) FontWeight.SemiBold else FontWeight.Normal,

@@ -35,8 +35,15 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.relocation_moving_to
+import app.tandemforactual.ui.generated.resources.relocation_new_job
+import app.tandemforactual.ui.generated.resources.relocation_new_job_no
+import app.tandemforactual.ui.generated.resources.relocation_new_job_yes
+import app.tandemforactual.ui.generated.resources.relocation_tax_note
 import kotlin.random.Random
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Records a move to another country and lists what to look at: plans you hold there and here, plans you could add, the
@@ -69,11 +76,18 @@ internal fun RelocationScreen(
         }
         SectionCard("The move", from?.let { "From ${it.displayName}" } ?: "Add where you live now to compare plans") {
             Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-                Text("Moving to", color = tandemPalette.muted, fontSize = TandemTypography.label)
+                Text(stringResource(Res.string.relocation_moving_to), color = tandemPalette.muted, fontSize = TandemTypography.label)
                 PillGrid(countries.filter { it != from }.map { it.name to it.displayName }, to, { to = it }, columns = 2)
                 MonthField("Starting", year, month, { year = it }, { month = it })
-                Text("New job there too?", color = tandemPalette.muted, fontSize = TandemTypography.label)
-                FilterPills(listOf(true to "Yes", false to "No, same employer"), newJob, { newJob = it })
+                Text(stringResource(Res.string.relocation_new_job), color = tandemPalette.muted, fontSize = TandemTypography.label)
+                FilterPills(
+                    listOf(
+                        true to stringResource(Res.string.relocation_new_job_yes),
+                        false to stringResource(Res.string.relocation_new_job_no),
+                    ),
+                    newJob,
+                    { newJob = it },
+                )
             }
         }
         RelocationChecklist(steps, destination) { step ->
@@ -108,7 +122,7 @@ internal fun RelocationScreen(
             }
         }
         Text(
-            "Tax residence isn’t changed for you; update it when you know where you’ll be taxed.",
+            stringResource(Res.string.relocation_tax_note),
             color = tandemPalette.muted,
             fontSize = TandemTypography.label,
         )

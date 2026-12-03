@@ -27,6 +27,8 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_loan
+import app.tandemforactual.ui.generated.resources.accounts_loan_detail
 import app.tandemforactual.ui.generated.resources.loan_payment_finish
 import app.tandemforactual.ui.generated.resources.loan_payment_finish_detail
 import org.jetbrains.compose.resources.stringResource
@@ -77,7 +79,7 @@ internal fun LoanCard(
     val base = remember(owed, apr, payment) { PlanningMath.amortisation(owed, apr, payment) }
     val faster = remember(owed, apr, payment, extra) { PlanningMath.amortisation(owed, apr, payment + extra).takeIf { extra > 0 } }
     val money = { minor: Long -> if (state.privacyModeEnabled) "•••" else state.formatCurrency(minor) }
-    SectionCard("Loan", detail = "From its APR and monthly payment") {
+    SectionCard(stringResource(Res.string.accounts_loan), detail = stringResource(Res.string.accounts_loan_detail)) {
         if (base == null) {
             SectionCardBody { BodyText("The monthly payment doesn’t cover the interest, so this loan wouldn’t be paid off.") }
             return@SectionCard

@@ -36,8 +36,13 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_optional
+import app.tandemforactual.ui.generated.resources.retirement_pensions_find_in
+import app.tandemforactual.ui.generated.resources.retirement_pensions_intro
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 /** Monthly estimates for the public pensions where you've lived, as income to expect rather than money you hold. */
 @Composable
@@ -64,7 +69,7 @@ internal fun PublicPensionsScreen(
     val ages = remember { mutableStateMapOf<String, Int>().apply { saved.forEach { (id, e) -> put(id, e.startAge) } } }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         Text(
-            "Enter the monthly amount from your latest statement. These are income to expect later, so they aren’t added to your savings.",
+            stringResource(Res.string.retirement_pensions_intro),
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
         )
@@ -106,9 +111,16 @@ private fun PensionCard(
                 "Monthly estimate at $age",
                 amount,
                 { onAmountChange(it.filter(Char::isDigit).take(7)) },
-                TextFieldOptions(placeholder = "Optional", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
+                TextFieldOptions(
+                    placeholder = stringResource(Res.string.retirement_optional),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                ),
             )
-            Text("Find it in ${pension.source}.", color = palette.muted, fontSize = TandemTypography.label)
+            Text(
+                stringResource(Res.string.retirement_pensions_find_in, pension.source),
+                color = palette.muted,
+                fontSize = TandemTypography.label,
+            )
         }
     }
 }

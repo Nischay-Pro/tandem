@@ -60,8 +60,13 @@ import app.tandemforactual.ui.design.theme.rememberBackProgress
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_receipt_finding
+import app.tandemforactual.ui.generated.resources.transactions_receipt_reading
+import app.tandemforactual.ui.generated.resources.transactions_receipt_reading_progress
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.ReceiptText
+import org.jetbrains.compose.resources.stringResource
 
 /** Covers the form while a receipt is read: the photo with a light sweeping down it, like a scanner bar, and a way to stop. */
 @Composable
@@ -81,6 +86,9 @@ internal fun ReceiptScanOverlay(
         exit = fadeOut(tandemMotionSpec(reduceMotion, TandemMotion.ROUTE_MILLIS)),
     ) {
         val palette = tandemPalette
+        val reading = stringResource(Res.string.transactions_receipt_reading)
+        val readingProgress = stringResource(Res.string.transactions_receipt_reading_progress)
+        val finding = stringResource(Res.string.transactions_receipt_finding)
         Box(
             Modifier
                 .fillMaxSize()
@@ -89,7 +97,7 @@ internal fun ReceiptScanOverlay(
                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
                 .semantics {
                     liveRegion = LiveRegionMode.Polite
-                    contentDescription = "Reading receipt"
+                    contentDescription = reading
                 },
             contentAlignment = Alignment.Center,
         ) {
@@ -130,8 +138,8 @@ internal fun ReceiptScanOverlay(
                         if (!reduceMotion) ScanLine(accent, progress)
                     }
                 }
-                Text("Reading receipt…", color = palette.text, fontSize = TandemTypography.cardTitle, fontWeight = FontWeight.SemiBold)
-                Text("Finding the total, store and date on this device", color = palette.muted, fontSize = TandemTypography.compactBody)
+                Text(readingProgress, color = palette.text, fontSize = TandemTypography.cardTitle, fontWeight = FontWeight.SemiBold)
+                Text(finding, color = palette.muted, fontSize = TandemTypography.compactBody)
                 TandemActionButton("Cancel", TandemActionButtonTone.NEUTRAL, onClick = onCancel)
             }
         }

@@ -26,6 +26,9 @@ import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_choose_month
+import org.jetbrains.compose.resources.stringResource
 
 /** Year stepper and month grid for choosing the budget month. */
 @Composable
@@ -44,7 +47,7 @@ internal fun MonthPickerDialog(
             spacing = TandemSpacing.small,
             header = {
                 TandemModalHeader(
-                    title = "Choose month",
+                    title = stringResource(Res.string.budget_choose_month),
                     titleSize = TandemTypography.cardTitle,
                     onClose = onDismiss,
                 )

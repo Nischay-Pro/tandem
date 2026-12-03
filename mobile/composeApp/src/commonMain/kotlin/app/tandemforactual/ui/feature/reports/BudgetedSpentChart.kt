@@ -37,9 +37,13 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_over_budget
+import app.tandemforactual.ui.generated.resources.reports_view_category_activity
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun BudgetedSpentChart(
@@ -57,7 +61,7 @@ internal fun BudgetedSpentChart(
                     .clip(RoundedCornerShape(TandemShapes.control))
                     .clickable(
                         role = Role.Button,
-                        onClickLabel = "View ${point.category} activity",
+                        onClickLabel = stringResource(Res.string.reports_view_category_activity, point.category),
                         onClick = { onOpenCategoryActivity(point.categoryId, point.category) },
                     ).padding(vertical = TandemSpacing.extraSmall),
                 verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
@@ -79,7 +83,7 @@ internal fun BudgetedSpentChart(
                     if (point.isOverBudget) {
                         Icon(
                             Lucide.CircleAlert,
-                            contentDescription = "Over budget",
+                            contentDescription = stringResource(Res.string.reports_over_budget),
                             modifier = Modifier.size(TandemIconSize.medium),
                             tint = tandemPalette.warning,
                         )

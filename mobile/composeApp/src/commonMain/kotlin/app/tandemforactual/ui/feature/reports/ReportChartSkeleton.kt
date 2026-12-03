@@ -32,6 +32,9 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_loading
+import org.jetbrains.compose.resources.stringResource
 
 private val skeletonBarHeights = listOf(0.45f, 0.7f, 0.55f, 0.85f, 0.6f, 0.75f)
 
@@ -52,11 +55,12 @@ internal fun ReportChartSkeleton(chartHeight: Dp) {
                 )
         }
     val shape = RoundedCornerShape(TandemShapes.small)
+    val loading = stringResource(Res.string.reports_loading)
     Column(
         Modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = pulse.value }
-            .semantics { contentDescription = "Loading" },
+            .semantics { contentDescription = loading },
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
         Column(

@@ -40,10 +40,14 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.auto_assign_left
+import app.tandemforactual.ui.generated.resources.auto_assign_nothing
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Sparkles
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Shares out the money left to budget this month by the chosen rule. Every change is previewed first and applied as
@@ -97,7 +101,11 @@ internal fun AutoAssignSheet(
                 }
             },
         ) {
-            Text("${state.formatCurrency(available)} left to budget", color = tandemPalette.muted, fontSize = TandemTypography.label)
+            Text(
+                stringResource(Res.string.auto_assign_left, state.formatCurrency(available)),
+                color = tandemPalette.muted,
+                fontSize = TandemTypography.label,
+            )
             FilterPills(AutoAssignRule.entries.map { it to it.label }, rule, { rule = it })
             Text(rule.detail, color = tandemPalette.muted, fontSize = TandemTypography.label)
             AutoAssignPreview(state, changes.map { it.name to it.addedMinor })
@@ -113,7 +121,7 @@ private fun AutoAssignPreview(
     lines: List<Pair<String, Long>>,
 ) {
     if (lines.isEmpty()) {
-        Text("This rule has nothing to add this month.", color = tandemPalette.muted, fontSize = TandemTypography.body)
+        Text(stringResource(Res.string.auto_assign_nothing), color = tandemPalette.muted, fontSize = TandemTypography.body)
         return
     }
     Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {

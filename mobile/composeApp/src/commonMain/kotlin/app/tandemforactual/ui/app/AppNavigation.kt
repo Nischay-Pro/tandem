@@ -41,10 +41,13 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.nav_accounts
 import app.tandemforactual.ui.generated.resources.nav_activity
+import app.tandemforactual.ui.generated.resources.nav_add_transaction
 import app.tandemforactual.ui.generated.resources.nav_budget
 import app.tandemforactual.ui.generated.resources.nav_home
+import app.tandemforactual.ui.generated.resources.nav_read_only_on
 import app.tandemforactual.ui.generated.resources.nav_reports
 import app.tandemforactual.ui.generated.resources.nav_settings
+import app.tandemforactual.ui.generated.resources.nav_sync
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
@@ -60,8 +63,8 @@ internal fun FloatingTransactionAction(
     FloatingAction(
         compact = compact,
         enabled = enabled,
-        label = "Add transaction",
-        contentDescription = if (enabled) "Add transaction" else "Read-only mode is on",
+        label = stringResource(Res.string.nav_add_transaction),
+        contentDescription = stringResource(if (enabled) Res.string.nav_add_transaction else Res.string.nav_read_only_on),
         icon = Lucide.Plus,
         onClick = onClick,
         modifier = modifier,
@@ -79,8 +82,8 @@ internal fun FloatingSyncAction(
     FloatingAction(
         compact = compact,
         enabled = enabled,
-        label = "Sync",
-        contentDescription = "Sync",
+        label = stringResource(Res.string.nav_sync),
+        contentDescription = stringResource(Res.string.nav_sync),
         icon = Lucide.CloudSync,
         loading = syncing,
         onClick = onClick,

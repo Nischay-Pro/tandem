@@ -61,6 +61,10 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_reconcile
+import app.tandemforactual.ui.generated.resources.accounts_reconcile_enter_balance
+import app.tandemforactual.ui.generated.resources.accounts_reconcile_select_items
+import app.tandemforactual.ui.generated.resources.accounts_reconcile_transactions
 import app.tandemforactual.ui.generated.resources.reconcile_difference_matched
 import app.tandemforactual.ui.generated.resources.reconcile_difference_unmatched
 import app.tandemforactual.ui.generated.resources.reconcile_sign_make_negative
@@ -168,16 +172,16 @@ private fun ReconcileIntro(
         BodyText(accountName)
         StatementBalanceField(state, statementBalance, busy, onStatementBalanceChange)
         if (missingStatement) {
-            InlineMessage("Enter your statement balance", InlineMessageKind.INFO)
+            InlineMessage(stringResource(Res.string.accounts_reconcile_enter_balance), InlineMessageKind.INFO)
         }
         Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
             Text(
-                "Transactions",
+                stringResource(Res.string.accounts_reconcile_transactions),
                 modifier = Modifier.semantics { heading() },
                 color = tandemPalette.text,
                 style = TandemTextStyles.title,
             )
-            Text("Select the items on this statement", color = tandemPalette.muted, style = TandemTextStyles.caption)
+            Text(stringResource(Res.string.accounts_reconcile_select_items), color = tandemPalette.muted, style = TandemTextStyles.caption)
         }
     }
 }
@@ -244,7 +248,7 @@ private fun ReconcileHeader(
     ) {
         Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
         Text(
-            "Reconcile",
+            stringResource(Res.string.accounts_reconcile),
             modifier = Modifier.weight(1f),
             color = tandemPalette.text,
             fontSize = TandemTypography.sectionTitle,

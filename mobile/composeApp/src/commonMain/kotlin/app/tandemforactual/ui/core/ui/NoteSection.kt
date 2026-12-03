@@ -45,10 +45,14 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.note_edit
+import app.tandemforactual.ui.generated.resources.note_empty_removes
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.NotebookPen
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** A record's note from Actual, with an edit still waiting to sync shown in its place. */
 internal fun noteWithPendingEdit(
@@ -116,11 +120,11 @@ internal fun NoteEditAction(onClick: () -> Unit) {
         Modifier
             .sizeIn(minWidth = MIN_TOUCH_TARGET, minHeight = MIN_TOUCH_TARGET)
             .clip(RoundedCornerShape(TandemShapes.small))
-            .clickable(role = Role.Button, onClickLabel = "Edit", onClick = onClick),
+            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.note_edit), onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            "Edit",
+            stringResource(Res.string.note_edit),
             color = tandemPalette.accent,
             fontSize = TandemTypography.label,
             fontWeight = FontWeight.SemiBold,
@@ -168,7 +172,7 @@ private fun NoteEditSheet(
                 TextFieldOptions(placeholder = editor.placeholder, singleLine = false),
             )
             if (draft.isBlank() && !unchanged) {
-                Text("Saving an empty note removes it.", color = tandemPalette.muted, fontSize = TandemTypography.caption)
+                Text(stringResource(Res.string.note_empty_removes), color = tandemPalette.muted, fontSize = TandemTypography.caption)
             }
             budgetActionFeedbackMessage(mobileSession)
         }

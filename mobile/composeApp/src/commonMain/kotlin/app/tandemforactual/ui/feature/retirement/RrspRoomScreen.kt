@@ -33,6 +33,12 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_assessment_note
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_carried_note
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_intro
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_room_for
+import org.jetbrains.compose.resources.stringResource
 
 private val dollars = TextFieldOptions(placeholder = "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
 
@@ -75,7 +81,7 @@ internal fun RrspRoomScreen(
         }
         if (carried.isNotEmpty()) {
             Text(
-                "CRA My Account shows these. Tandem carries them forward each year from what goes in and out of the linked accounts.",
+                stringResource(Res.string.retirement_rrsp_carried_note),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.label,
             )
@@ -145,7 +151,7 @@ private fun RrspFields(
 ) {
     val palette = tandemPalette
     Text(
-        "Your RRSP room is 18% of last year’s earned income up to the yearly limit, less any pension adjustment from a workplace plan, plus room you didn’t use before.",
+        stringResource(Res.string.retirement_rrsp_intro),
         color = palette.muted,
         fontSize = TandemTypography.compactBody,
     )
@@ -154,17 +160,21 @@ private fun RrspFields(
     TextFieldCard("Unused room carried forward", draft.carried, { draft.carried = it.filter(Char::isDigit).take(9) }, dollars)
     draft.inputs()?.let { entered ->
         Text(
-            "RRSP room for $year: ${planMoney(
-                Rrsp.personalRoom(year, entered.earnedIncomeMinor, entered.pensionAdjustmentMinor, entered.carryForwardMinor),
-                Rrsp.currency,
-            )}",
+            stringResource(
+                Res.string.retirement_rrsp_room_for,
+                year.toString(),
+                planMoney(
+                    Rrsp.personalRoom(year, entered.earnedIncomeMinor, entered.pensionAdjustmentMinor, entered.carryForwardMinor),
+                    Rrsp.currency,
+                ),
+            ),
             color = palette.text,
             fontSize = TandemTypography.cardTitle,
             fontWeight = FontWeight.SemiBold,
         )
     }
     Text(
-        "Your notice of assessment lists the same figure as your RRSP deduction limit. Group RRSP deposits count against it too.",
+        stringResource(Res.string.retirement_rrsp_assessment_note),
         color = palette.muted,
         fontSize = TandemTypography.label,
     )

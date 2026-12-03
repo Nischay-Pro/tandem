@@ -54,7 +54,13 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.shared_bills_cancel
+import app.tandemforactual.ui.generated.resources.shared_bills_remove
+import app.tandemforactual.ui.generated.resources.shared_bills_remove_payment_message
+import app.tandemforactual.ui.generated.resources.shared_bills_remove_payment_title
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** One shared bill: each person's last six months, their streak, and the rules that tag their payments. */
 @Composable
@@ -96,10 +102,10 @@ internal fun SharedBillScreen(
     }
     removing?.let { payment ->
         DestructiveConfirmationDialog(
-            title = "Remove from ${bill.name}?",
-            message = "Its tags come off, so it no longer counts toward anyone’s share. The payment stays in your account.",
-            confirmLabel = "Remove",
-            dismissLabel = "Cancel",
+            title = stringResource(Res.string.shared_bills_remove_payment_title, bill.name),
+            message = stringResource(Res.string.shared_bills_remove_payment_message),
+            confirmLabel = stringResource(Res.string.shared_bills_remove),
+            dismissLabel = stringResource(Res.string.shared_bills_cancel),
             enabled = !mobileSession.isSavingTransaction,
             dismissEnabled = !mobileSession.isSavingTransaction,
             onDismissRequest = { removing = null },

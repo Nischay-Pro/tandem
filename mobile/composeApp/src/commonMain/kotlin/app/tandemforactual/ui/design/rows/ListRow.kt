@@ -59,12 +59,15 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.row_select
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CircleDot
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ListRow(
@@ -84,6 +87,7 @@ internal fun ListRow(
     val rowMinHeight = if (options.dense) TandemLayout.compactListRowMinHeight else TandemLayout.listRowMinHeight
     val stackTrailing = LocalDensity.current.fontScale >= 1.5f
     val haptics = rememberTandemHaptics()
+    val selectLabel = stringResource(Res.string.row_select, title)
     Row(
         modifier =
             modifier
@@ -97,7 +101,7 @@ internal fun ListRow(
                             .combinedClickable(
                                 role = Role.Button,
                                 onClickLabel = title,
-                                onLongClickLabel = "Select $title",
+                                onLongClickLabel = selectLabel,
                                 hapticFeedbackEnabled = false,
                                 onClick = onClick ?: {},
                                 onLongClick =

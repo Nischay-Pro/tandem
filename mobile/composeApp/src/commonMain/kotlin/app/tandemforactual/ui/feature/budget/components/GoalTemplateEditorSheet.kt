@@ -48,6 +48,10 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.GoalTemplateDraft
 import app.tandemforactual.ui.feature.budget.GoalTemplateKind
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_adds_to_note
+import app.tandemforactual.ui.generated.resources.budget_fill_fields_preview
+import app.tandemforactual.ui.generated.resources.budget_no_named_schedules
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Wand
@@ -55,6 +59,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import org.jetbrains.compose.resources.stringResource
 
 /** Builds one template from plain fields and adds its line to the category's note, in Actual's own syntax. */
 @Composable
@@ -155,7 +160,7 @@ private fun GoalTemplateFields(
                     .distinct()
                     .sorted()
             if (names.isEmpty()) {
-                Text("This budget has no named schedules yet.", color = tandemPalette.muted, fontSize = TandemTypography.body)
+                Text(stringResource(Res.string.budget_no_named_schedules), color = tandemPalette.muted, fontSize = TandemTypography.body)
             }
             if (names.isNotEmpty()) PillGrid(names.map { it to it }, draft.schedule, { onChange(draft.copy(schedule = it)) }, columns = 2)
             ToggleRow("Budget the full amount when it’s due", checked = draft.full) { onChange(draft.copy(full = it)) }
@@ -235,9 +240,9 @@ private fun TemplateLinePreview(line: String?) {
             .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
     ) {
-        Text("Adds to the note", color = tandemPalette.muted, fontSize = TandemTypography.caption)
+        Text(stringResource(Res.string.budget_adds_to_note), color = tandemPalette.muted, fontSize = TandemTypography.caption)
         Text(
-            line ?: "Fill in the fields to see it.",
+            line ?: stringResource(Res.string.budget_fill_fields_preview),
             color = if (line == null) tandemPalette.muted else tandemPalette.text,
             fontSize = TandemTypography.compactBody,
             fontFamily = if (line == null) null else FontFamily.Monospace,

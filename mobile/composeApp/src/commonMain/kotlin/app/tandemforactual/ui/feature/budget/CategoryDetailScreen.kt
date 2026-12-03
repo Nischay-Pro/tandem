@@ -56,9 +56,14 @@ import app.tandemforactual.ui.feature.budget.components.MoveMoneySheet
 import app.tandemforactual.ui.feature.budget.components.categoryPlanTitle
 import app.tandemforactual.ui.feature.budget.components.moveMoneyPreset
 import app.tandemforactual.ui.feature.budget.components.rememberCategoryDetailSheetState
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_choose_a_budget
+import app.tandemforactual.ui.generated.resources.budget_choose_budget
+import app.tandemforactual.ui.generated.resources.budget_choose_categories_detail
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import kotlinx.coroutines.CoroutineScope
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun CategoryDetailScreen(
@@ -71,9 +76,9 @@ internal fun CategoryDetailScreen(
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     if (!isLiveBudget) {
         EmptyStateCard(
-            "Choose a budget",
-            "Open an Actual budget to view its categories.",
-            actionLabel = "Choose budget",
+            stringResource(Res.string.budget_choose_a_budget),
+            stringResource(Res.string.budget_choose_categories_detail),
+            actionLabel = stringResource(Res.string.budget_choose_budget),
             onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
         )
         return

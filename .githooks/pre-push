@@ -25,6 +25,7 @@ fi
 python3 scripts/check-mobile-ui-apostrophes.py
 python3 scripts/check-mobile-design-tokens.py
 python3 scripts/check-mobile-ui-vocabulary.py
+python3 scripts/check-mobile-ui-literals.py
 node scripts/check-docs.mjs
 node --test scripts/check-docs.test.mjs
 if command -v go >/dev/null 2>&1; then

@@ -21,8 +21,27 @@ import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_locked_allow
+import app.tandemforactual.ui.generated.resources.budget_locked_keep_off
+import app.tandemforactual.ui.generated.resources.budget_locked_risk
+import app.tandemforactual.ui.generated.resources.budget_locked_sync_unavailable
+import app.tandemforactual.ui.generated.resources.budget_read_locked_keeps
+import app.tandemforactual.ui.generated.resources.budget_read_locked_needs_unlock
+import app.tandemforactual.ui.generated.resources.budget_read_locked_off
+import app.tandemforactual.ui.generated.resources.budget_read_locked_on
+import app.tandemforactual.ui.generated.resources.budget_read_locked_question
+import app.tandemforactual.ui.generated.resources.budget_read_locked_title
+import app.tandemforactual.ui.generated.resources.budget_sync_locked_keeps
+import app.tandemforactual.ui.generated.resources.budget_sync_locked_needs_unlock
+import app.tandemforactual.ui.generated.resources.budget_sync_locked_off
+import app.tandemforactual.ui.generated.resources.budget_sync_locked_on
+import app.tandemforactual.ui.generated.resources.budget_sync_locked_question
+import app.tandemforactual.ui.generated.resources.budget_sync_locked_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.ShieldAlert
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Background sync for an encrypted budget: off means it syncs only while unlocked; on keeps its password in this device's
@@ -38,13 +57,15 @@ internal fun EncryptedBackgroundSyncToggle(state: AppState) {
     val unlocked = state.encryptedPassword.isNotBlank()
     val copy = if (automationViaShortcuts) READ_WHILE_LOCKED else SYNC_WHILE_LOCKED
     ToggleRow(
-        copy.title,
-        when {
-            store == null -> "Encrypted budgets sync only while unlocked."
-            allowed -> copy.on
-            !unlocked -> copy.needsUnlock
-            else -> copy.off
-        },
+        stringResource(copy.title),
+        stringResource(
+            when {
+                store == null -> Res.string.budget_locked_sync_unavailable
+                allowed -> copy.on
+                !unlocked -> copy.needsUnlock
+                else -> copy.off
+            },
+        ),
         allowed && state.backgroundSyncEnabled,
         enabled = store != null && (allowed || unlocked),
     ) { enable ->
@@ -59,18 +80,15 @@ internal fun EncryptedBackgroundSyncToggle(state: AppState) {
     TandemChoiceDialog(visible = confirming, onDismissRequest = { confirming = false }) {
         SheetCard(
             header = {
-                TandemModalHeader(copy.question, onClose = { confirming = false }, leadingIcon = Lucide.ShieldAlert)
+                TandemModalHeader(stringResource(copy.question), onClose = { confirming = false }, leadingIcon = Lucide.ShieldAlert)
             },
             actions = {
-                SecondaryButton("Keep it off", Modifier.fillMaxWidth()) { confirming = false }
+                SecondaryButton(stringResource(Res.string.budget_locked_keep_off), Modifier.fillMaxWidth()) { confirming = false }
             },
         ) {
-            BodyText(copy.keeps)
-            BodyText(
-                "Your budget stays encrypted on the server, but anyone who gets into this device and its apps could open it. " +
-                    "Leave this off to keep the password only in your head and sync while unlocked.",
-            )
-            TandemActionButton("Allow on this device", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
+            BodyText(stringResource(copy.keeps))
+            BodyText(stringResource(Res.string.budget_locked_risk))
+            TandemActionButton(stringResource(Res.string.budget_locked_allow), TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
                 val saved =
                     runCatching { store?.write(BackgroundBudgetKey.encode(state.selectedBudgetId, state.encryptedPassword)) }.isSuccess
                 allowed = saved && store != null
@@ -82,34 +100,30 @@ internal fun EncryptedBackgroundSyncToggle(state: AppState) {
 }
 
 private class LockedAccessCopy(
-    val title: String,
-    val on: String,
-    val off: String,
-    val needsUnlock: String,
-    val question: String,
-    val keeps: String,
+    val title: StringResource,
+    val on: StringResource,
+    val off: StringResource,
+    val needsUnlock: StringResource,
+    val question: StringResource,
+    val keeps: StringResource,
 )
 
 private val SYNC_WHILE_LOCKED =
     LockedAccessCopy(
-        title = "Schedule background sync",
-        on = "Keeps the password on this device so syncs run while locked",
-        off = "Off: syncs only while unlocked",
-        needsUnlock = "Unlock the budget to allow syncing while locked",
-        question = "Sync while locked?",
-        keeps =
-            "To sync in the background, Tandem keeps this budget’s password in this device’s protected storage, " +
-                "where it can be used without your fingerprint or the password.",
+        title = Res.string.budget_sync_locked_title,
+        on = Res.string.budget_sync_locked_on,
+        off = Res.string.budget_sync_locked_off,
+        needsUnlock = Res.string.budget_sync_locked_needs_unlock,
+        question = Res.string.budget_sync_locked_question,
+        keeps = Res.string.budget_sync_locked_keeps,
     )
 
 private val READ_WHILE_LOCKED =
     LockedAccessCopy(
-        title = "Read while locked",
-        on = "Widgets, Siri, Shortcuts and background sync can read it",
-        off = "Off: open Tandem to unlock it",
-        needsUnlock = "Unlock the budget to allow reading while locked",
-        question = "Read while locked?",
-        keeps =
-            "To let widgets, Siri and Shortcuts read this budget while it’s locked, and sync it in the background, " +
-                "Tandem keeps its password in this device’s Keychain, usable after the first unlock since restart.",
+        title = Res.string.budget_read_locked_title,
+        on = Res.string.budget_read_locked_on,
+        off = Res.string.budget_read_locked_off,
+        needsUnlock = Res.string.budget_read_locked_needs_unlock,
+        question = Res.string.budget_read_locked_question,
+        keeps = Res.string.budget_read_locked_keeps,
     )

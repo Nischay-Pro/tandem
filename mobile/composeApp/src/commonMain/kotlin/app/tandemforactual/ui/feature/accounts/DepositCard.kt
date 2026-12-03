@@ -27,9 +27,15 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_deposit
+import app.tandemforactual.ui.generated.resources.accounts_deposit_rate_monthly
+import app.tandemforactual.ui.generated.resources.accounts_deposit_rate_quarterly
+import app.tandemforactual.ui.generated.resources.accounts_deposit_rate_yearly
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Whole months from [today]'s month to the month of [date], at least one. */
 internal fun monthsUntil(
@@ -98,8 +104,16 @@ private fun DepositGrowth(
     val money = { minor: Long -> if (state.privacyModeEnabled) "•••" else state.formatCurrency(minor) }
     val final = growth.lastOrNull() ?: balance
     val added = terms.monthlyContributionMinor * months
-    val compounding = terms.compounding.name.lowercase()
-    SectionCard("Deposit", detail = "${formatRateBasisPoints(terms.rateBasisPoints)} a year, compounded $compounding") {
+    val rateDetail =
+        when (terms.compounding) {
+            Compounding.MONTHLY -> Res.string.accounts_deposit_rate_monthly
+            Compounding.QUARTERLY -> Res.string.accounts_deposit_rate_quarterly
+            Compounding.YEARLY -> Res.string.accounts_deposit_rate_yearly
+        }
+    SectionCard(
+        stringResource(Res.string.accounts_deposit),
+        detail = stringResource(rateDetail, formatRateBasisPoints(terms.rateBasisPoints)),
+    ) {
         ListRow(
             terms.maturesOn?.let { "At maturity, ${displayTransactionDate(it)}" } ?: "In a year",
             "${money(final - balance - added)} interest" + if (added > 0) " · ${money(added)} added" else "",

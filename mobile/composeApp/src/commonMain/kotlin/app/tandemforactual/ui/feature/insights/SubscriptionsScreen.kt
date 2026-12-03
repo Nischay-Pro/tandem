@@ -37,6 +37,12 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_active
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_monthly
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_note
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Subscriptions and other charges that repeat, what they cost each month, and which have gone up or stopped. */
 @Composable
@@ -102,8 +108,7 @@ private fun SubscriptionsPage(
                 }
             }
             Text(
-                "Found on this device from your transactions. Amounts are the latest charge; the monthly total spreads weekly, " +
-                    "quarterly and yearly charges across months.",
+                stringResource(Res.string.insights_subscriptions_note),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.label,
             )
@@ -119,7 +124,7 @@ private fun SubscriptionsHeadline(
     val palette = tandemPalette
     val monthly = active.sumOf { it.monthlyMinor }
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        Text("About each month", color = palette.muted, fontSize = TandemTypography.body)
+        Text(stringResource(Res.string.insights_subscriptions_monthly), color = palette.muted, fontSize = TandemTypography.body)
         Text(
             state.maskedCurrency(monthly),
             color = palette.text,
@@ -128,7 +133,7 @@ private fun SubscriptionsHeadline(
             fontFamily = tandemAlloFamily(),
         )
         Text(
-            "${active.size} active · ${state.maskedCurrency(monthly * 12)} a year",
+            pluralStringResource(Res.plurals.insights_subscriptions_active, active.size, active.size, state.maskedCurrency(monthly * 12)),
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
         )

@@ -19,10 +19,13 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_add_payee
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Task sheet for adding a new payee by name. */
 @Composable
@@ -47,7 +50,7 @@ internal fun AddPayeeSheet(
             maxWidth = 480.dp,
             header = {
                 TandemModalHeader(
-                    title = "Add payee",
+                    title = stringResource(Res.string.rules_add_payee),
                     enabled = !mobileSession.isPerformingBudgetAction,
                     onClose = { if (!mobileSession.isPerformingBudgetAction) onClose() },
                 )

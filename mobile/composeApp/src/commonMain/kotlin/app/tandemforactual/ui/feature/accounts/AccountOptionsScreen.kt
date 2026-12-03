@@ -24,7 +24,12 @@ import app.tandemforactual.ui.core.usage.WhereUsedSheet
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.templates.PageColumn
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_choose_a_budget
+import app.tandemforactual.ui.generated.resources.accounts_choose_budget
+import app.tandemforactual.ui.generated.resources.accounts_open_budget_to_manage
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AccountOptionsScreen(
@@ -37,9 +42,9 @@ internal fun AccountOptionsScreen(
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     if (!isLiveBudget) {
         EmptyStateCard(
-            "Choose a budget",
-            "Open an Actual budget to manage its accounts.",
-            actionLabel = "Choose budget",
+            stringResource(Res.string.accounts_choose_a_budget),
+            stringResource(Res.string.accounts_open_budget_to_manage),
+            actionLabel = stringResource(Res.string.accounts_choose_budget),
             onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
         )
         return

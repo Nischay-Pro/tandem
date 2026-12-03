@@ -22,6 +22,13 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_save_search
+import app.tandemforactual.ui.generated.resources.activity_save_search_cancel
+import app.tandemforactual.ui.generated.resources.activity_save_search_name
+import app.tandemforactual.ui.generated.resources.activity_save_search_placeholder
+import app.tandemforactual.ui.generated.resources.activity_save_search_save
+import org.jetbrains.compose.resources.stringResource
 
 /** Whether the save-search sheet is open and the name typed so far, kept across recreation. */
 internal class SaveActivitySearchState(
@@ -59,7 +66,7 @@ internal fun SaveActivitySearchSheet(
             maxWidth = 400.dp,
             header = {
                 TandemModalHeader(
-                    title = "Save search",
+                    title = stringResource(Res.string.activity_save_search),
                     onClose = { saveState.showSaveSearchDialog = false },
                 )
             },
@@ -69,13 +76,13 @@ internal fun SaveActivitySearchSheet(
                     horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
                 ) {
                     TandemActionButton(
-                        "Cancel",
+                        stringResource(Res.string.activity_save_search_cancel),
                         TandemActionButtonTone.NEUTRAL,
                         modifier = Modifier.weight(1f),
                         onClick = { saveState.showSaveSearchDialog = false },
                     )
                     TandemActionButton(
-                        "Save",
+                        stringResource(Res.string.activity_save_search_save),
                         TandemActionButtonTone.PRIMARY,
                         modifier = Modifier.weight(1f),
                         enabled = saveState.savedSearchNameDraft.isNotBlank(),
@@ -88,10 +95,10 @@ internal fun SaveActivitySearchSheet(
             },
         ) {
             TextFieldCard(
-                "Name",
+                stringResource(Res.string.activity_save_search_name),
                 saveState.savedSearchNameDraft,
                 { saveState.savedSearchNameDraft = it.take(80) },
-                TextFieldOptions(placeholder = "Name this search"),
+                TextFieldOptions(placeholder = stringResource(Res.string.activity_save_search_placeholder)),
             )
         }
     }

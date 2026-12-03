@@ -45,6 +45,12 @@ import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_in_actual
+import app.tandemforactual.ui.generated.resources.accounts_import_no_rows
+import app.tandemforactual.ui.generated.resources.accounts_import_transactions_in_actual
+import app.tandemforactual.ui.generated.resources.accounts_no_payee
+import org.jetbrains.compose.resources.stringResource
 
 private enum class StatementReviewFilter {
     REVIEW,
@@ -106,7 +112,7 @@ internal fun StatementReviewSection(
     )
     val shown = review.rows.filter { filter.includes(it, actions.getValue(it.index)) }
     if (shown.isEmpty()) {
-        Text("No rows here.", color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
+        Text(stringResource(Res.string.accounts_import_no_rows), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
     }
     shown.take(limit).forEach { row ->
         StatementReviewRow(
@@ -231,13 +237,22 @@ private fun StatementRowChoices(
         Text(review.explanation(row, settings), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
         row.existing?.let { existing ->
             Text(
-                "In Actual: ${existing.payeeName ?: existing.importedPayee ?: "No payee"} on ${displayTransactionDate(existing.date)}",
+                stringResource(
+                    Res.string.accounts_import_in_actual,
+                    existing.payeeName ?: existing.importedPayee ?: stringResource(Res.string.accounts_no_payee),
+                    displayTransactionDate(existing.date),
+                ),
                 color = tandemPalette.text,
                 fontSize = TandemTypography.compactBody,
             )
         }
         if (row.candidates.isNotEmpty()) {
-            Text("Transactions in Actual", color = tandemPalette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
+            Text(
+                stringResource(Res.string.accounts_import_transactions_in_actual),
+                color = tandemPalette.text,
+                fontSize = TandemTypography.body,
+                fontWeight = FontWeight.SemiBold,
+            )
             row.candidates.forEach { candidate ->
                 ChoiceRow(
                     title = "${candidateName(candidate)} · ${formatCurrency(candidate.transaction.amountMinor, settings)}",

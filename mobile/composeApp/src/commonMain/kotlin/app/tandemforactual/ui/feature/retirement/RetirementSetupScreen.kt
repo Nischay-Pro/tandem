@@ -65,12 +65,26 @@ import app.tandemforactual.ui.design.theme.tandemFadeEnter
 import app.tandemforactual.ui.design.theme.tandemFadeExit
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_advanced
+import app.tandemforactual.ui.generated.resources.retirement_optional
+import app.tandemforactual.ui.generated.resources.retirement_setup_birth_year
+import app.tandemforactual.ui.generated.resources.retirement_setup_connect_bank_sync
+import app.tandemforactual.ui.generated.resources.retirement_setup_family
+import app.tandemforactual.ui.generated.resources.retirement_setup_find_country
+import app.tandemforactual.ui.generated.resources.retirement_setup_find_country_placeholder
+import app.tandemforactual.ui.generated.resources.retirement_setup_health_coverage
+import app.tandemforactual.ui.generated.resources.retirement_setup_just_me
+import app.tandemforactual.ui.generated.resources.retirement_setup_not_in_actual
+import app.tandemforactual.ui.generated.resources.retirement_setup_step
+import app.tandemforactual.ui.generated.resources.retirement_setup_tracked_as
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Settings2
+import org.jetbrains.compose.resources.stringResource
 
 private sealed interface SetupStep {
     data object Countries : SetupStep
@@ -113,9 +127,10 @@ internal fun RetirementSetupScreen(
             .map { it.region }
     val accounts = liveAccounts.filter { !it.closed }.sortedByDescending { it.offBudget }
     val palette = tandemPalette
+    val stepLabel = stringResource(Res.string.retirement_setup_step, stepIndex + 1, steps.size)
     OnboardingLayout(
         content = {
-            Text("Step ${stepIndex + 1} of ${steps.size}", color = palette.muted, fontSize = TandemTypography.label)
+            Text(stepLabel, color = palette.muted, fontSize = TandemTypography.label)
             val reduce = tandemReduceMotion
             AnimatedContent(step, transitionSpec = {
                 tandemFadeEnter(reduce) togetherWith tandemFadeExit(reduce)
@@ -230,10 +245,10 @@ private fun CountriesStep(
     BodyText("Pick every country you have retirement or tax-advantaged accounts in. Each has its own accounts and limits.")
     regions.forEach { CountryCard(it, true, toggle) }
     TextFieldCard(
-        "Find a country",
+        stringResource(Res.string.retirement_setup_find_country),
         query,
         { query = it },
-        TextFieldOptions(placeholder = "Country or account, like RRSP", leadingIcon = Lucide.Search),
+        TextFieldOptions(placeholder = stringResource(Res.string.retirement_setup_find_country_placeholder), leadingIcon = Lucide.Search),
     )
     if (query.isNotBlank()) {
         val found = searchRegions(available, query)
@@ -346,7 +361,12 @@ private fun AdvancedToggle(
     ) {
         Icon(Lucide.Settings2, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
         Column(Modifier.weight(1f)) {
-            Text("Advanced", color = palette.text, fontSize = TandemTypography.action, fontWeight = FontWeight.Medium)
+            Text(
+                stringResource(Res.string.retirement_advanced),
+                color = palette.text,
+                fontSize = TandemTypography.action,
+                fontWeight = FontWeight.Medium,
+            )
             Text(names, color = palette.muted, fontSize = TandemTypography.compactBody)
         }
         Icon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
@@ -366,15 +386,16 @@ private fun TrackedAccountPicker(
         Modifier.padding(start = TandemSpacing.large),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
-        Text("Tracked in Actual as", color = palette.muted, fontSize = TandemTypography.label)
+        Text(stringResource(Res.string.retirement_setup_tracked_as), color = palette.muted, fontSize = TandemTypography.label)
         FilterPills(
-            listOf<Pair<String?, String>>(null to "Not in Actual") + accounts.map { it.id to it.name },
+            listOf<Pair<String?, String>>(null to stringResource(Res.string.retirement_setup_not_in_actual)) +
+                accounts.map { it.id to it.name },
             chosen[planId],
             { chosen[planId] = it },
         )
         if (chosen[planId] == null) {
             Text(
-                "Connect it through bank sync so Tandem can read your contributions and the years you saved.",
+                stringResource(Res.string.retirement_setup_connect_bank_sync),
                 color = palette.muted,
                 fontSize = TandemTypography.label,
             )
@@ -396,11 +417,11 @@ private fun AboutYouStep(
     Heading("A little about you")
     BodyText("The year you were born sets catch-up limits as you get older. It stays in this budget’s encrypted planning data.")
     TextFieldCard(
-        "Year you were born",
+        stringResource(Res.string.retirement_setup_birth_year),
         birthYear,
         { onBirthYearChange(it.filter(Char::isDigit).take(4)) },
         TextFieldOptions(
-            placeholder = "Optional",
+            placeholder = stringResource(Res.string.retirement_optional),
             keyboardOptions =
                 androidx.compose.foundation.text.KeyboardOptions(
                     keyboardType = androidx.compose.ui.text.input.KeyboardType.Number,
@@ -408,8 +429,15 @@ private fun AboutYouStep(
         ),
     )
     if (showFamily) {
-        Text("Health coverage", color = palette.muted, fontSize = TandemTypography.label)
-        FilterPills(listOf(false to "Just me", true to "Family"), family, onFamilyChange)
+        Text(stringResource(Res.string.retirement_setup_health_coverage), color = palette.muted, fontSize = TandemTypography.label)
+        FilterPills(
+            listOf(
+                false to stringResource(Res.string.retirement_setup_just_me),
+                true to stringResource(Res.string.retirement_setup_family),
+            ),
+            family,
+            onFamilyChange,
+        )
     }
 }
 

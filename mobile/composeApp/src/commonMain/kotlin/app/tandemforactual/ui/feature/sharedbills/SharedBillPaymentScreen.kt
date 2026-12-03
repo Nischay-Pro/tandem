@@ -48,7 +48,14 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.shared_bills_account
+import app.tandemforactual.ui.generated.resources.shared_bills_add_account_first
+import app.tandemforactual.ui.generated.resources.shared_bills_payment_intro
+import app.tandemforactual.ui.generated.resources.shared_bills_source_account
+import app.tandemforactual.ui.generated.resources.shared_bills_source_cash
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 private enum class PaymentSource { ACCOUNTS, CASH }
 
@@ -75,11 +82,18 @@ internal fun SharedBillPaymentScreen(
     val error = mobileSession.transactionWriteMessage?.resolve()
     PageColumn(verticalSpacing = TandemSpacing.large) {
         Text(
-            "Use this when ${member.name}’s payment wasn’t tagged by a rule, or they paid in cash.",
+            stringResource(Res.string.shared_bills_payment_intro, member.name),
             color = tandemPalette.muted,
             fontSize = TandemTypography.compactBody,
         )
-        FilterPills(listOf(PaymentSource.ACCOUNTS to "In an account", PaymentSource.CASH to "Cash or other"), source, { source = it })
+        FilterPills(
+            listOf(
+                PaymentSource.ACCOUNTS to stringResource(Res.string.shared_bills_source_account),
+                PaymentSource.CASH to stringResource(Res.string.shared_bills_source_cash),
+            ),
+            source,
+            { source = it },
+        )
         error?.let { InlineMessage(it, InlineMessageKind.ERROR, onDismiss = { mobileSession.reportTransactionWriteMessage(null) }) }
         when (source) {
             PaymentSource.ACCOUNTS -> PickPayment(state, mobileSession, navigation, bill, member, liveTransactions)
@@ -168,9 +182,13 @@ private fun RecordPayment(
             )
             DateField("Date", date.ifBlank { null }, "Choose date") { date = it.orEmpty() }
             if (accounts.isEmpty()) {
-                Text("Add an on-budget account first.", color = tandemPalette.muted, fontSize = TandemTypography.label)
+                Text(
+                    stringResource(Res.string.shared_bills_add_account_first),
+                    color = tandemPalette.muted,
+                    fontSize = TandemTypography.label,
+                )
             } else {
-                Text("Account", color = tandemPalette.muted, fontSize = TandemTypography.label)
+                Text(stringResource(Res.string.shared_bills_account), color = tandemPalette.muted, fontSize = TandemTypography.label)
                 FilterPills(accounts.map { it.id to it.name }, accountId, { accountId = it })
             }
         }

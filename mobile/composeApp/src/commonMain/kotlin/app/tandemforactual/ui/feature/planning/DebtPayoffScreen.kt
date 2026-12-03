@@ -46,6 +46,10 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.planning_debt_extra_each_month
+import app.tandemforactual.ui.generated.resources.planning_debt_note
+import org.jetbrains.compose.resources.stringResource
 
 /** Plans paying off every debt with a known APR and minimum, comparing highest-interest-first with smallest-balance-first. */
 @Composable
@@ -106,7 +110,7 @@ internal fun DebtPayoffScreen(
             }
             YourDebts(debts, ::termsFor, state) { editors.debtAccount = it }
             Text(
-                "Estimates use the APR and minimums you entered, compounded monthly. Promotional rates and fees aren’t included.",
+                stringResource(Res.string.planning_debt_note),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.label,
             )
@@ -171,7 +175,12 @@ private fun DebtPayoffControls(
         onStrategyChange,
     )
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Text("Extra each month", color = palette.muted, fontSize = TandemTypography.label, fontWeight = FontWeight.SemiBold)
+        Text(
+            stringResource(Res.string.planning_debt_extra_each_month),
+            color = palette.muted,
+            fontSize = TandemTypography.label,
+            fontWeight = FontWeight.SemiBold,
+        )
         FilterPills(extraSteps.map { it to if (it == 0L) "None" else "+${state.formatCurrency(it)}" }, extra, onExtraChange)
     }
 }

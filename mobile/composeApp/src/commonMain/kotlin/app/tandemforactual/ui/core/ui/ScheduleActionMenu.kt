@@ -29,6 +29,8 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.schedule_delete_hint
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
@@ -36,6 +38,7 @@ import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** A schedule sheet's title row: the schedule's name (or "Edit schedule" while [editing]) and a close button. */
 @Composable
@@ -78,7 +81,7 @@ internal fun ScheduleSheetHeader(
 @Composable
 internal fun ScheduleDeleteHint() {
     Text(
-        "Confirm deleting this schedule in the alert.",
+        stringResource(Res.string.schedule_delete_hint),
         color = tandemPalette.muted,
         fontSize = TandemTypography.body,
     )

@@ -47,6 +47,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemBreathing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.review_all_caught_up
 import app.tandemforactual.ui.generated.resources.review_categorize_failed
 import app.tandemforactual.ui.generated.resources.review_categorize_failed_detail
 import app.tandemforactual.ui.generated.resources.review_undo_failed
@@ -220,7 +221,7 @@ private fun AllCaughtUp(
             }
         }
         Text(
-            "All caught up",
+            stringResource(Res.string.review_all_caught_up),
             Modifier.fillMaxWidth(),
             color = palette.text,
             fontSize = TandemTypography.pageTitle,
