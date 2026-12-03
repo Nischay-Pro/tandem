@@ -272,7 +272,11 @@ private fun HomeEntryCard(
             ) { editors.debtAccount = it }
         }
 
-        HomeModule.ACCOUNTS, HomeModule.NET_WORTH -> {
+        HomeModule.NET_WORTH -> {
+            HomeNetWorthEntry(state, mobileSession, navigation, open, settings)
+        }
+
+        HomeModule.ACCOUNTS -> {
             AccountsSummaryCard(
                 module,
                 state,

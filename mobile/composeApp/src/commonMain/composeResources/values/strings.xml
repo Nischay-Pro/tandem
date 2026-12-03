@@ -191,6 +191,8 @@
     <string name="home_month_income">Income</string>
     <string name="home_month_spent">Spent</string>
     <string name="home_more">More for you</string>
+    <string name="home_net_worth_change">%1$s vs last month</string>
+    <string name="home_net_worth_open">Open the net worth report</string>
     <string name="home_set_up">Set up</string>
     <string name="home_total">Total</string>
     <string name="icon_picker_automatic">Automatic</string>
