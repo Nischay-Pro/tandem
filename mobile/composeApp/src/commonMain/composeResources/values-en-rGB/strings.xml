@@ -1,8 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="automation_encrypted_tasker">Only work while Schedule background sync keeps the password on this device</string>
-    <string name="automation_intro">Let apps like Tasker add transactions or read your budget. Both are off by default.</string>
-    <string name="automation_intro_assistants">Let Tasker and assistants add transactions or read your budget. Both are off by default.</string>
     <string name="automation_intro_shortcuts">Let Shortcuts and Siri add transactions or read your budget. Both are off by default.</string>
     <string name="decide_connect_detail">Start with a simple Home. Personalise any time in Settings.</string>
     <string name="decide_personalize">Personalise Tandem</string>
