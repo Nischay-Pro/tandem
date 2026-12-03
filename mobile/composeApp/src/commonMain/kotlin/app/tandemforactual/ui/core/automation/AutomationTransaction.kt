@@ -29,12 +29,16 @@ import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+
+private val automationWrites = Mutex()
 
 /** What an automation app sends to add a transaction; every field is text as the app typed it or filled it from variables. */
 data class AutomationTransactionInput(
@@ -123,52 +127,66 @@ suspend fun addAutomatedTransaction(
     nowEpochMs: Long,
     transactionId: String = "tandem:${Uuid.random()}",
     reviewFirst: Boolean = false,
-): AutomatedTransaction {
-    val repository = LocalBudgetRepository(database) { nowEpochMs }
-    val log = AutomationLog(database, budgetId)
-    val settings = repository.readBudgetDisplaySettings(budgetId)
-    val externalId = automationInput(input.externalId)
-    externalId?.let { log.repeatOf(it, nowEpochMs) }?.let { earlier ->
-        return AutomatedTransaction(earlier.transactionId, earlier.operationId, 0, null, null, repeated = true, settings)
-    }
-    val resolved = resolveTransaction(repository, budgetId, input.signedForTransfer(), settings, todayIso)
-    val operationId = Uuid.random().toString()
-    try {
-        repository.enqueueWrite(writeRequest(operationId, budgetId, transactionId, resolved, nowEpochMs))
-    } catch (error: CancellationException) {
-        throw error
-    } catch (error: Exception) {
-        throw AutomationException(
-            AutomationErrorCode.SAVE_FAILED,
-            "Tandem couldn’t save the transaction on this device. Open Tandem and try again.",
+): AutomatedTransaction =
+    automationWrites.withLock {
+        val repository = LocalBudgetRepository(database) { nowEpochMs }
+        val log = AutomationLog(database, budgetId)
+        val settings = repository.readBudgetDisplaySettings(budgetId)
+        val externalId = automationInput(input.externalId)
+        externalId?.let { log.repeatOf(it, nowEpochMs) }?.let { earlier ->
+            return AutomatedTransaction(earlier.transactionId, earlier.operationId, 0, null, null, repeated = true, settings)
+        }
+        val resolved = resolveTransaction(repository, budgetId, input.signedForTransfer(), settings, todayIso)
+        val operationId = Uuid.random().toString()
+        try {
+            repository.enqueueWrite(writeRequest(operationId, budgetId, transactionId, resolved, nowEpochMs))
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            throw AutomationException(
+                AutomationErrorCode.SAVE_FAILED,
+                "Tandem couldn’t save the transaction on this device. Open Tandem and try again.",
+            )
+        }
+        log.add(AutomatedWrite(transactionId, operationId, externalId, source, nowEpochMs))
+        if (reviewFirst) holdForReview(database, budgetId, transactionId)
+        AutomatedTransaction(
+            transactionId,
+            operationId,
+            resolved.amountMinor,
+            resolved.transferLabel ?: resolved.payee?.recordName() ?: resolved.newPayeeName,
+            resolved.category?.recordName(),
+            repeated = false,
+            displaySettings = settings,
+            held = reviewFirst,
         )
     }
-    log.add(AutomatedWrite(transactionId, operationId, externalId, source, nowEpochMs))
-    if (reviewFirst) holdForReview(database, budgetId, transactionId)
-    return AutomatedTransaction(
-        transactionId,
-        operationId,
-        resolved.amountMinor,
-        resolved.transferLabel ?: resolved.payee?.recordName() ?: resolved.newPayeeName,
-        resolved.category?.recordName(),
-        repeated = false,
-        displaySettings = settings,
-        held = reviewFirst,
-    )
-}
 
 /** Lets a held automation add into the register, as Approve under To approve does; false when it wasn't held. */
 suspend fun approveHeldTransaction(
     database: TandemDatabase,
     budgetId: String,
     transactionId: String,
-): Boolean {
-    val store = AppPreferencesStore(database)
-    val key = automationReviewKey(budgetId)
-    val held = decodeHeldTransactions(store.read()[key])
-    if (transactionId !in held) return false
-    store.putValue(key, encodeHeldTransactions(held - transactionId))
-    return true
+): Boolean =
+    automationWrites.withLock {
+        val store = AppPreferencesStore(database)
+        val key = automationReviewKey(budgetId)
+        val held = decodeHeldTransactions(store.read()[key])
+        if (transactionId !in held) return false
+        store.putValue(key, encodeHeldTransactions(held - transactionId))
+        true
+    }
+
+/** Takes [ids] off To approve in [store], in step with automations adding and approving held transactions. */
+internal suspend fun releaseHeldTransactions(
+    store: AppPreferencesStore,
+    budgetId: String,
+    ids: Set<String>,
+) {
+    automationWrites.withLock {
+        val key = automationReviewKey(budgetId)
+        store.putValue(key, encodeHeldTransactions(decodeHeldTransactions(store.read()[key]) - ids))
+    }
 }
 
 private suspend fun holdForReview(
