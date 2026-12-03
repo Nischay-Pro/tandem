@@ -27,7 +27,9 @@ import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -109,6 +111,9 @@ internal fun MatchEditorScreen(
             joinedMonth?.takeIf { vesting != Vesting.IMMEDIATE },
         )
     val salaryMinor = salary.toLongOrNull()?.times(100)
+    val edits = Triple(match, salaryMinor, percent)
+    val baseline = remember { edits }
+    UnsavedChangesGuard(state, AppRoute.RETIREMENT_MATCH, edits != baseline)
     val palette = tandemPalette
     val year = platformTodayIsoDate().take(4).toInt()
     PageColumn(verticalSpacing = TandemSpacing.large) {
@@ -134,6 +139,7 @@ internal fun MatchEditorScreen(
                         contributionBasisPoints = percent.toIntOrNull()?.times(100),
                     ),
                 )
+                state.unsavedChangesRoute = null
                 navigation.back()
             }
         }

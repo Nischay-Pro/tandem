@@ -48,6 +48,9 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -58,15 +61,17 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.ReceiptText
 
-/** Covers the form while a receipt is read: the photo with a light sweeping down it, like a scanner bar. */
+/** Covers the form while a receipt is read: the photo with a light sweeping down it, like a scanner bar, and a way to stop. */
 @Composable
 internal fun ReceiptScanOverlay(
     visible: Boolean,
     preview: ImageBitmap?,
+    onCancel: () -> Unit,
 ) {
     var shown by remember { mutableStateOf(preview) }
     if (preview != null) shown = preview
     val reduceMotion = tandemReduceMotion
+    TandemBackHandler(enabled = visible, onBack = onCancel, onBackProgress = { _, _ -> })
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tandemMotionSpec(reduceMotion, TandemMotion.CONTROL_MILLIS)),
@@ -123,6 +128,7 @@ internal fun ReceiptScanOverlay(
                 }
                 Text("Reading receipt…", color = palette.text, fontSize = TandemTypography.cardTitle, fontWeight = FontWeight.SemiBold)
                 Text("Finding the total, store and date on this device", color = palette.muted, fontSize = TandemTypography.compactBody)
+                TandemActionButton("Cancel", TandemActionButtonTone.NEUTRAL, onClick = onCancel)
             }
         }
     }

@@ -112,7 +112,7 @@ private fun NewTransactionFormContent(
             },
         )
     }
-    ReceiptScanOverlay(receiptScan.scanningReceipt, receiptScan.receiptPreview)
+    ReceiptScanOverlay(receiptScan.scanningReceipt, receiptScan.receiptPreview, receiptScan::cancel)
     NewTransactionAccountPicker(state, liveAccounts, pickers)
     TransactionFormDatePicker(state, pickers)
     TransactionSaveConfirmationDialogs(confirmations, budgetAmountPreview, onCreateTransaction)

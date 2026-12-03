@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.state.backRequestDisposition
 import app.tandemforactual.ui.core.state.defaultNewTransactionAccount
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.restorePendingBudgetSelectionOrigin
+import app.tandemforactual.ui.core.state.routeHasUnsavedChanges
 import app.tandemforactual.ui.core.state.selectAppTabNavigation
 import app.tandemforactual.ui.core.state.selectAppTabRootNavigation
 import app.tandemforactual.ui.core.state.transactionFormHasUnsavedChanges
@@ -172,19 +173,26 @@ internal class ShellNavigator(
         }
     }
 
+    private fun cancelBackGesture() {
+        shell.backGestureCancelJob?.cancel()
+        shell.backGestureCancelJob = null
+        shell.backGestureCommitPending = false
+        shell.backButtonTransitionRunning = false
+        shell.backGestureProgress = 0f
+        shell.backGestureOutgoingEntry = null
+        shell.backPreviewRoute = null
+        shell.queuedBackPresses = 0
+    }
+
     fun handleBack() {
         val currentRoute = backStack.lastOrNull()?.route
         if (currentRoute == AppRoute.SCHEDULES) state.pendingScheduleToOpenId = null
         if (transactionFormHasUnsavedChanges(state, currentRoute)) {
-            shell.backGestureCancelJob?.cancel()
-            shell.backGestureCancelJob = null
-            shell.backGestureCommitPending = false
-            shell.backButtonTransitionRunning = false
-            shell.backGestureProgress = 0f
-            shell.backGestureOutgoingEntry = null
-            shell.backPreviewRoute = null
-            shell.queuedBackPresses = 0
+            cancelBackGesture()
             shell.showDiscardTransactionDialog = true
+        } else if (routeHasUnsavedChanges(state, currentRoute)) {
+            cancelBackGesture()
+            shell.showDiscardChangesDialog = true
         } else if (backStack.any { it.route.isTransactionForm() }) {
             val formIndex = backStack.indexOfLast { it.route.isTransactionForm() }
             if (backStack.lastIndex > formIndex) {

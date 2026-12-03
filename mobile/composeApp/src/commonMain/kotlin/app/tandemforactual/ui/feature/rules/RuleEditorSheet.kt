@@ -15,6 +15,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -59,7 +60,9 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.readablePadding
+import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -88,13 +91,16 @@ internal fun RuleEditorPane(
     mobileSession: TandemMobileSession,
 ) {
     val ruleId = state.ruleEditorRuleId ?: return
+    var hasChanges by remember { mutableStateOf(false) }
+    val close = rememberDiscardChangesGuard(hasChanges) { closeRuleEditor(state, mobileSession) }
+    TandemBackHandler(enabled = true, onBack = close, onBackProgress = { _, _ -> })
     Column(Modifier.fillMaxSize()) {
         TandemModalHeader(
             title = ruleEditorTitle(ruleId),
-            onClose = { closeRuleEditor(state, mobileSession) },
+            onClose = close,
             modifier = Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
         )
-        RuleEditorContent(state, mobileSession, ruleId, onDone = { state.ruleEditorRuleId = null })
+        RuleEditorContent(state, mobileSession, ruleId, { hasChanges = it }, onDone = { state.ruleEditorRuleId = null })
     }
 }
 
@@ -106,7 +112,8 @@ internal fun RuleEditorSheet(
     val target = state.ruleEditorRuleId
     var shownRuleId by remember { mutableStateOf("") }
     if (target != null) shownRuleId = target
-    val close = { closeRuleEditor(state, mobileSession) }
+    var hasChanges by remember { mutableStateOf(false) }
+    val close = rememberDiscardChangesGuard(hasChanges) { closeRuleEditor(state, mobileSession) }
     TandemTaskSheet(
         visible = target != null,
         onDismissRequest = close,
@@ -119,7 +126,7 @@ internal fun RuleEditorSheet(
                 onClose = close,
                 modifier = Modifier.padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
             )
-            RuleEditorContent(state, mobileSession, shownRuleId, onDone = { state.ruleEditorRuleId = null })
+            RuleEditorContent(state, mobileSession, shownRuleId, { hasChanges = it }, onDone = { state.ruleEditorRuleId = null })
         }
     }
 }
@@ -129,6 +136,7 @@ private fun RuleEditorContent(
     state: AppState,
     mobileSession: TandemMobileSession,
     ruleId: String,
+    onHasChanges: (Boolean) -> Unit,
     onDone: () -> Unit,
 ) {
     val record = mobileSession.ruleRecords.firstOrNull { it.recordId == ruleId }
@@ -136,6 +144,7 @@ private fun RuleEditorContent(
     val existing = remember(record) { record?.recordBody()?.toRuleDraftOrNull(formatAmount) }
     val unsupported = ruleId.isNotBlank() && record != null && existing == null
     var draft by remember(ruleId, existing) { mutableStateOf(existing ?: RuleDraft()) }
+    SideEffect { onHasChanges(!unsupported && draft != (existing ?: RuleDraft())) }
     var error by remember(ruleId) { mutableStateOf<String?>(null) }
     var confirmDelete by remember(ruleId) { mutableStateOf(false) }
     val canEdit = mobileSession.canEditRules && !state.readOnlyMode

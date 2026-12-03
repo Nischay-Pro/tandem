@@ -50,6 +50,22 @@ internal data class BudgetSelectionSnapshot(
     val isEncrypted: Boolean,
 )
 
+/** Records whether the editor at [route] holds edits that back would lose. */
+internal fun AppState.markUnsavedChanges(
+    route: AppRoute,
+    hasChanges: Boolean,
+) {
+    when {
+        hasChanges -> unsavedChangesRoute = route
+        unsavedChangesRoute == route -> unsavedChangesRoute = null
+    }
+}
+
+internal fun routeHasUnsavedChanges(
+    state: AppState,
+    route: AppRoute?,
+): Boolean = route != null && state.unsavedChangesRoute == route
+
 internal fun transactionFormHasUnsavedChanges(
     state: AppState,
     route: AppRoute?,

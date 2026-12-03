@@ -44,6 +44,7 @@ import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemBrandMark
@@ -279,13 +280,16 @@ private fun ColumnScope.MenuFooter(
     ) {
         TandemBrandMark(Modifier.size(40.dp))
         listOf("About Tandem" to onAbout, "Licenses" to onLicenses).forEach { (label, onClick) ->
-            Text(
-                label,
-                Modifier.clip(RoundedCornerShape(TandemShapes.control)).clickable(role = Role.Button, onClick = onClick).padding(4.dp),
-                color = palette.muted,
-                fontSize = TandemTypography.compactBody,
-                textDecoration = TextDecoration.Underline,
-            )
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(TandemShapes.control))
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .heightIn(min = MIN_TOUCH_TARGET)
+                    .padding(horizontal = TandemSpacing.medium),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, color = palette.muted, fontSize = TandemTypography.compactBody, textDecoration = TextDecoration.Underline)
+            }
         }
         Text("Version ${platformAppVersionName()}", color = palette.muted, fontSize = TandemTypography.caption)
     }

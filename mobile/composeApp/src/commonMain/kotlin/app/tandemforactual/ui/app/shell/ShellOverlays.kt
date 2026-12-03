@@ -34,6 +34,7 @@ import app.tandemforactual.ui.design.feedback.FeedbackMessageView
 import app.tandemforactual.ui.design.feedback.FeedbackPresentation
 import app.tandemforactual.ui.design.feedback.NoticeHost
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.design.sheets.DiscardChangesDialog
 import app.tandemforactual.ui.feature.auth.AppLockGate
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
 import kotlinx.coroutines.delay
@@ -54,6 +55,13 @@ internal fun ShellOverlays(
     if (!ctx.contentLocked) {
         UndoNotice(ctx)
         if (shell.showDiscardTransactionDialog) DiscardTransactionDialog(ctx)
+        if (shell.showDiscardChangesDialog) {
+            DiscardChangesDialog(onKeepEditing = { shell.showDiscardChangesDialog = false }) {
+                shell.showDiscardChangesDialog = false
+                state.unsavedChangesRoute = null
+                ctx.navigator.handleBack()
+            }
+        }
         ShellMenu(chrome)
         ShortcutSheet(
             visible = shell.showShortcuts,
