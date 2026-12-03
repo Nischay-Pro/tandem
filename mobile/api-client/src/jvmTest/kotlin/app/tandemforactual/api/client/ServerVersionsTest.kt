@@ -29,9 +29,9 @@ class ServerVersionsTest {
     fun readsBothVersionsFromTheServer(): Unit =
         runBlocking {
             assertEquals(
-                ServerVersions("26.11.0", "2026.12.4"),
+                ServerVersions("26.11.0", "2026.12.4", "2026-12-06"),
                 fetchServerVersions(
-                    server("""{"build":{"version":"26.11.0"}}""", """{"apiVersion":1,"version":"2026.12.4"}"""),
+                    server("""{"build":{"version":"26.11.0"}}""", """{"apiVersion":1,"version":"2026.12.4","buildDate":"2026-12-06"}"""),
                     "https://budget.example/actual/",
                 ),
             )
@@ -42,7 +42,10 @@ class ServerVersionsTest {
         runBlocking {
             val unknown = ServerVersions(null, null)
             assertEquals(unknown, fetchServerVersions(server("""{"build":{}}""", """{"apiVersion":1}"""), "https://b/actual"))
-            assertEquals(unknown, fetchServerVersions(server("""{"build":"x"}""", """{"version":4}"""), "https://b/actual"))
+            assertEquals(
+                unknown,
+                fetchServerVersions(server("""{"build":"x"}""", """{"version":4,"buildDate":null}"""), "https://b/actual"),
+            )
             assertEquals(unknown, fetchServerVersions(server("not json", "[]"), "https://b/actual"))
             assertEquals(unknown, fetchServerVersions(server("{}", "{}", HttpStatusCode.NotFound), "https://b/actual"))
             assertEquals(
@@ -68,6 +71,6 @@ class ServerVersionsTest {
             client.signInWithPassword("https://budget.example", "test", "Phone")
             assertEquals(ServerVersions("26.11.0", null), client.readServerVersions())
             server.extension = true
-            assertEquals(ServerVersions("26.11.0", "2026.12.4"), client.readServerVersions())
+            assertEquals(ServerVersions("26.11.0", "2026.12.4", "2026-12-06"), client.readServerVersions())
         }
 }

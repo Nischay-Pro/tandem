@@ -9,12 +9,12 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
 
 /** What the signed-in server reports about itself: Actual's version and, when it runs one, the Tandem gateway's. */
 data class ServerVersions(
     val actual: String?,
     val gateway: String?,
+    val gatewayBuildDate: String? = null,
 )
 
 internal suspend fun fetchServerVersions(
@@ -22,26 +22,26 @@ internal suspend fun fetchServerVersions(
     serverUrl: String,
 ): ServerVersions {
     val base = serverUrl.trimEnd('/')
+    val gateway = jsonAt(http, "$base/extension/v1/capabilities")
     return ServerVersions(
-        actual = versionAt(http, "$base/info") { it["build"]?.jsonObject?.get("version") },
-        gateway = versionAt(http, "$base/extension/v1/capabilities") { it["version"] },
+        actual = jsonAt(http, "$base/info")?.get("build")?.text("version"),
+        gateway = gateway?.text("version"),
+        gatewayBuildDate = gateway?.text("buildDate"),
     )
 }
 
-private suspend fun versionAt(
+private fun JsonElement.text(name: String): String? =
+    ((this as? JsonObject)?.get(name) as? JsonPrimitive)
+        ?.takeIf { it.isString }
+        ?.content
+
+private suspend fun jsonAt(
     http: HttpClient,
     url: String,
-    pick: (JsonObject) -> JsonElement?,
-): String? =
+): JsonObject? =
     try {
         val response = http.get(url)
-        if (response.status.isSuccess()) {
-            (pick(Json.parseToJsonElement(response.bodyAsText()).jsonObject) as? JsonPrimitive)
-                ?.takeIf { it.isString }
-                ?.content
-        } else {
-            null
-        }
+        if (response.status.isSuccess()) Json.parseToJsonElement(response.bodyAsText()) as? JsonObject else null
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {

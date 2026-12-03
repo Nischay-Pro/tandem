@@ -18,7 +18,7 @@ describe("startup", () => {
         ACTUAL_SERVER_URL: "https://actual.example",
         HOST: "127.0.0.1",
         PORT: "39847",
-        TANDEM_VERSION: "2026.12.4-nightly.20261203+0123456789ab",
+        TANDEM_VERSION: "2026.12.03-nightly.412",
       },
       (signal, handler) => handlers.set(signal, handler),
       () => ({ query, end }) as never,
@@ -33,7 +33,7 @@ describe("startup", () => {
     expect([...handlers.keys()]).toEqual(["SIGINT", "SIGTERM"]);
     expect(
       (await app.inject({ url: "/extension/v1/capabilities" })).json().version,
-    ).toBe("2026.12.4-nightly.20261203+0123456789ab");
+    ).toBe("2026.12.03-nightly.412");
     handlers.get("SIGTERM")!();
     await vi.waitFor(() => expect(end).toHaveBeenCalled());
     await expect(run({}, () => undefined)).rejects.toThrow("DATABASE_URL");

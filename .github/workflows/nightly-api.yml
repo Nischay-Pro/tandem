@@ -153,11 +153,10 @@ jobs:
       digest: ${{ steps.build.outputs.digest }}
       source_sha: ${{ needs.require_green_main_ci.outputs.source_sha }}
     steps:
-      - name: Check out the tested source commit and its release tags
+      - name: Check out the tested source commit
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.require_green_main_ci.outputs.source_sha }}
-          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up QEMU
@@ -181,13 +180,7 @@ jobs:
         id: tags
         env:
           SOURCE_SHA: ${{ needs.require_green_main_ci.outputs.source_sha }}
-        run: |
-          set -euo pipefail
-          short_sha="$(git rev-parse --short=12 "$SOURCE_SHA")"
-          # The app compares the newest release this build contains with its own version.
-          release="$(git describe --tags --abbrev=0 --match '[0-9][0-9][0-9][0-9].*' "$SOURCE_SHA" 2>/dev/null || true)"
-          echo "short_sha=$short_sha" >> "$GITHUB_OUTPUT"
-          echo "version=${release:+$release-}nightly.$(date -u +%Y%m%d)+$short_sha" >> "$GITHUB_OUTPUT"
+        run: echo "short_sha=$(git rev-parse --short=12 "$SOURCE_SHA")" >> "$GITHUB_OUTPUT"
 
       - name: Build and push the API image
         id: build
@@ -202,12 +195,9 @@ jobs:
             ghcr.io/nischay-pro/tandem-api:nightly
             ghcr.io/nischay-pro/tandem-api:nightly-${{ steps.date.outputs.value }}
             ghcr.io/nischay-pro/tandem-api:sha-${{ steps.tags.outputs.short_sha }}
-          build-args: |
-            TANDEM_VERSION=${{ steps.tags.outputs.version }}
           labels: |
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ needs.require_green_main_ci.outputs.source_sha }}
-            org.opencontainers.image.version=${{ steps.tags.outputs.version }}
           provenance: mode=max
           sbom: true
           cache-from: type=gha,scope=tandem-api-nightly

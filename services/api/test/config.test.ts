@@ -14,12 +14,23 @@ describe("config", () => {
       databaseUrl: "postgresql://db",
       actualServerUrl: "https://actual.example",
       trustProxy: false,
-      version: "dev",
+      build: { version: "dev", commit: null, buildDate: null },
     });
     expect(
-      parseConfig({ ...base, TANDEM_VERSION: " 2026.12.4 " }).version,
-    ).toBe("2026.12.4");
-    expect(parseConfig({ ...base, TANDEM_VERSION: " " }).version).toBe("dev");
+      parseConfig({
+        ...base,
+        TANDEM_VERSION: " 2026.12.4 ",
+        TANDEM_COMMIT: "0123456789ab",
+        TANDEM_BUILD_DATE: "2026-12-06",
+      }).build,
+    ).toEqual({
+      version: "2026.12.4",
+      commit: "0123456789ab",
+      buildDate: "2026-12-06",
+    });
+    expect(
+      parseConfig({ ...base, TANDEM_VERSION: " ", TANDEM_COMMIT: "" }).build,
+    ).toEqual({ version: "dev", commit: null, buildDate: null });
     expect(parseConfig({ ...base, TRUST_PROXY: " true " }).trustProxy).toBe(
       true,
     );

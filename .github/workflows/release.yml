@@ -24,10 +24,6 @@ jobs:
       attestations: write
       contents: write
       id-token: write
-    outputs:
-      skip: ${{ steps.version.outputs.skip }}
-      sha: ${{ steps.version.outputs.sha }}
-      name: ${{ steps.version.outputs.name }}
     steps:
       - name: Check out main and its tags
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -195,74 +191,3 @@ jobs:
           releaseName: ${{ steps.version.outputs.name }}
           whatsNewDirectory: ${{ runner.temp }}/whatsnew
           track: wear:${{ vars.PLAY_TRACK || 'alpha' }}
-
-  publish_api_image:
-    name: Publish the API image for this release
-    needs: prerelease_android
-    if: needs.prerelease_android.outputs.skip == 'false'
-    runs-on: ubuntu-26.04
-    timeout-minutes: 45
-    permissions:
-      attestations: write
-      contents: read
-      id-token: write
-      packages: write
-    steps:
-      - name: Check out the released commit
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          ref: ${{ needs.prerelease_android.outputs.sha }}
-          persist-credentials: false
-
-      - name: Set up QEMU
-        uses: docker/setup-qemu-action@99012661954931238ded8c8b007157a8430204e1 # v4.4.0
-
-      - name: Set up Buildx
-        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-
-      - name: Sign in to GitHub Container Registry
-        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
-
-      # The rolling nightly tags move too, so the default install never reports itself older than this release.
-      - name: Build and push the API image
-        id: build
-        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
-        with:
-          context: .
-          file: services/api/Dockerfile
-          platforms: linux/amd64,linux/arm64
-          push: true
-          tags: |
-            ghcr.io/nischay-pro/tandem-api:${{ needs.prerelease_android.outputs.name }}
-            ghcr.io/nischay-pro/tandem-api:latest
-            ghcr.io/nischay-pro/tandem-api:latest-nightly
-            ghcr.io/nischay-pro/tandem-api:nightly
-          build-args: |
-            TANDEM_VERSION=${{ needs.prerelease_android.outputs.name }}
-          labels: |
-            org.opencontainers.image.source=https://github.com/${{ github.repository }}
-            org.opencontainers.image.revision=${{ needs.prerelease_android.outputs.sha }}
-            org.opencontainers.image.version=${{ needs.prerelease_android.outputs.name }}
-          provenance: mode=max
-          sbom: true
-
-      - name: Attest the published image digest
-        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        with:
-          subject-name: ghcr.io/nischay-pro/tandem-api
-          subject-digest: ${{ steps.build.outputs.digest }}
-          push-to-registry: true
-
-      - name: Install Cosign
-        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
-
-      - name: Sign the published image digest with GitHub OIDC
-        env:
-          COSIGN_YES: "true"
-          IMAGE: ghcr.io/nischay-pro/tandem-api
-          IMAGE_DIGEST: ${{ steps.build.outputs.digest }}
-        run: cosign sign "$IMAGE@$IMAGE_DIGEST"

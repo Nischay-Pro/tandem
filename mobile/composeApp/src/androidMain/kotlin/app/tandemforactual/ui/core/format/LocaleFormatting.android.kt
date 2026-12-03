@@ -45,7 +45,7 @@ internal actual fun platformAppVersionName(): String {
 }
 
 @Composable
-internal actual fun platformReleaseVersionName(): String? = platformAppVersionName()
+internal actual fun platformBuildVersionName(): String = platformAppVersionName()
 
 internal actual fun platformFormatCurrency(
     minorUnits: Long,

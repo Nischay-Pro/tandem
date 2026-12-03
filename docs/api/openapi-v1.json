@@ -86,6 +86,8 @@
                   "properties": {
                     "apiVersion": { "type": "integer" },
                     "version": { "type": "string" },
+                    "commit": { "type": "string", "nullable": true },
+                    "buildDate": { "type": "string", "nullable": true },
                     "features": {
                       "type": "array",
                       "items": { "type": "string" }

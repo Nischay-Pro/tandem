@@ -33,14 +33,16 @@ private const val APPLE_REFERENCE_DATE_UNIX_SECONDS = 978_307_200.0
 internal actual fun platformAppVersionName(): String =
     NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "0.1.0"
 
-// Sideloaded nightlies carry a date as their version and have no store receipt.
+// Sideloaded nightlies have no store receipt and carry their build date, such as 2026.12.3, as their version.
 @Composable
-internal actual fun platformReleaseVersionName(): String? =
-    platformAppVersionName().takeIf {
+internal actual fun platformBuildVersionName(): String {
+    val version = platformAppVersionName()
+    val fromStore =
         NSBundle.mainBundle.appStoreReceiptURL
             ?.path
             ?.let { path -> NSFileManager.defaultManager.fileExistsAtPath(path) } == true
-    }
+    return if (fromStore) version else "$version-nightly"
+}
 
 internal actual fun platformFormatCurrency(
     minorUnits: Long,

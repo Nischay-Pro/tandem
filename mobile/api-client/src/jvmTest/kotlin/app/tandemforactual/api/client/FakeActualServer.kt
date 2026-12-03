@@ -88,7 +88,7 @@ internal class FakeActualServer {
                     "/extension/v1/capabilities" -> {
                         if (extension) {
                             respond(
-                                """{"apiVersion":1,"version":"2026.12.4","features":["planning-records"]}""",
+                                """{"apiVersion":1,"version":"2026.12.4","buildDate":"2026-12-06","features":["planning-records"]}""",
                             )
                         } else {
                             respond("", HttpStatusCode.NotFound)

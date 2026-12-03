@@ -1,4 +1,5 @@
 import type { BudgetAccess } from "./actual-access.js";
+import type { BuildInfo } from "./config.js";
 import type { ExtensionStore, RecordWrite, WrappedKey } from "./store.js";
 import rateLimit from "@fastify/rate-limit";
 import swagger from "@fastify/swagger";
@@ -15,6 +16,7 @@ import { createHash } from "node:crypto";
 const RECORD_ID = "^[A-Za-z0-9:._-]{1,100}$";
 
 export const API_VERSION = 1;
+const DEV_BUILD: BuildInfo = { version: "dev", commit: null, buildDate: null };
 const MAX_CIPHERTEXT = 65_536;
 const MAX_INT = 2_147_483_647;
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
@@ -110,8 +112,8 @@ export interface AppOptions {
   unverifiedRequestsPerMinute?: number;
   /** Proxies whose X-Forwarded-For is trusted, so limits apply to the real client address. */
   trustProxy?: boolean | string;
-  /** The release this build came from, such as 2026.12.4; "dev" for local builds. */
-  version?: string;
+  /** The release this build came from, reported so apps can tell an outdated gateway. */
+  build?: BuildInfo;
   logger?: FastifyServerOptions["logger"];
 }
 
@@ -242,6 +244,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
             properties: {
               apiVersion: { type: "integer" },
               version: { type: "string" },
+              commit: { type: ["string", "null"] },
+              buildDate: { type: ["string", "null"] },
               features: { type: "array", items: { type: "string" } },
             },
           },
@@ -250,7 +254,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     },
     async () => ({
       apiVersion: API_VERSION,
-      version: options.version ?? "dev",
+      ...(options.build ?? DEV_BUILD),
       features: ["planning-records", "planning-key"],
     }),
   );

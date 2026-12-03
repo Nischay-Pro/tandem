@@ -143,18 +143,27 @@ describe("extension sync", () => {
     ).toEqual({
       apiVersion: 1,
       version: "dev",
+      commit: null,
+      buildDate: null,
       features: ["planning-records", "planning-key"],
     });
     const released = await buildApp({
       store: new InMemoryExtensionStore(),
       access: allow(),
       actualServerUrl: "https://actual.example",
-      version: "2026.12.4",
+      build: {
+        version: "2026.12.4",
+        commit: "0123456789ab",
+        buildDate: "2026-12-06",
+      },
     });
     expect(
-      (await released.inject({ url: "/extension/v1/capabilities" })).json()
-        .version,
-    ).toBe("2026.12.4");
+      (await released.inject({ url: "/extension/v1/capabilities" })).json(),
+    ).toMatchObject({
+      version: "2026.12.4",
+      commit: "0123456789ab",
+      buildDate: "2026-12-06",
+    });
     const broken = await app({
       ...new InMemoryExtensionStore(),
       ping: async () => Promise.reject(new Error("down")),

@@ -6,7 +6,14 @@ export interface ExtensionConfig {
   databaseUrl: string;
   actualServerUrl: string;
   trustProxy: boolean | string;
+  build: BuildInfo;
+}
+
+/** The release this build came from; "dev" with no commit or date for local builds. */
+export interface BuildInfo {
   version: string;
+  commit: string | null;
+  buildDate: string | null;
 }
 
 export class ConfigError extends Error {}
@@ -41,7 +48,11 @@ export function parseConfig(environment: Environment): ExtensionConfig {
     databaseUrl,
     actualServerUrl: `${origin.origin}${origin.pathname.replace(/\/+$/, "")}`,
     trustProxy: parseTrustProxy(environment.TRUST_PROXY),
-    version: environment.TANDEM_VERSION?.trim() || "dev",
+    build: {
+      version: environment.TANDEM_VERSION?.trim() || "dev",
+      commit: environment.TANDEM_COMMIT?.trim() || null,
+      buildDate: environment.TANDEM_BUILD_DATE?.trim() || null,
+    },
   };
 }
 
