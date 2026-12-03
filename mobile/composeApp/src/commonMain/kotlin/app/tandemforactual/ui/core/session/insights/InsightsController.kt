@@ -103,13 +103,13 @@ internal class InsightsController(
         from: String,
         to: String,
         encryptionPassword: String?,
-    ): String? =
+    ): Result<String> =
         try {
-            apiClient.exportBudgetTransactions(budgetId, from, to, encryptionPassword)
+            Result.success(apiClient.exportBudgetTransactions(budgetId, from, to, encryptionPassword))
         } catch (error: CancellationException) {
             throw error
-        } catch (_: Exception) {
-            null
+        } catch (error: Exception) {
+            Result.failure(error)
         }
 
     /** Recurring payments that could become schedules, or null when the budget couldn't be read. */

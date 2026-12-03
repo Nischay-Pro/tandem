@@ -83,7 +83,7 @@ class PlanningBackupRestoreTest {
                 flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", extras, "correct horse"))
                 assertTrue(flow.askingPassphrase)
                 flow.submit("wrong horse")
-                assertEquals("That passphrase doesn’t open this backup.", flow.error)
+                assertEquals("That backup passphrase doesn’t open this backup.", flow.error)
                 flow.submit("correct horse")
                 assertFalse(flow.askingPassphrase)
                 val pending = assertNotNull(flow.pendingRestore)
@@ -174,7 +174,7 @@ class PlanningBackupRestoreTest {
             flow.confirmRestore()
             flow.settle()
             assertTrue(flow.needsBudgetPassword)
-            assertEquals("This budget is end-to-end encrypted. Enter the password you set for it in Actual.", flow.restoreError)
+            assertEquals("This budget is end-to-end encrypted. Enter its budget encryption password.", flow.restoreError)
             val failures =
                 listOf("nope", "offline", "expired", "damaged").map {
                     flow.confirmRestore(it)
@@ -183,7 +183,7 @@ class PlanningBackupRestoreTest {
                 }
             assertEquals(
                 listOf(
-                    "That password doesn’t open this budget.",
+                    "That budget encryption password doesn’t open this budget.",
                     "Couldn’t restore. Nothing changed. Check the connection and try again.",
                     "Sign in to your Actual server, then try again.",
                     "The budget in this backup can’t be read.",

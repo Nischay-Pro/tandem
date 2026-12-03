@@ -31,8 +31,11 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.setup_budget_encryption_password
 import com.composables.icons.lucide.ArchiveRestore
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 /** Shows what an opened backup holds and where it can go, and restores it only when its button is pressed. */
 @Composable
@@ -88,7 +91,7 @@ internal fun RestoreBackupSheet(
             }
             if (newBudget && flow.needsBudgetPassword) {
                 TextFieldCard(
-                    "Actual encryption password",
+                    stringResource(Res.string.setup_budget_encryption_password),
                     password,
                     { password = it },
                     TextFieldOptions(isSecret = true, onSubmit = { if (canRestore && !flow.restoring) flow.confirmRestore(password) }),

@@ -18,8 +18,11 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_passphrase
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 /** Asks for the passphrase an encrypted backup file was made with, to open it. */
 @Composable
@@ -44,7 +47,7 @@ internal fun BackupPassphraseDialog(
         ) {
             BodyText("This backup is encrypted. Enter the passphrase it was made with.")
             TextFieldCard(
-                "Passphrase",
+                stringResource(Res.string.backup_passphrase),
                 passphrase,
                 { passphrase = it },
                 TextFieldOptions(isSecret = true, onSubmit = { if (passphrase.isNotEmpty()) onSubmit(passphrase) }),

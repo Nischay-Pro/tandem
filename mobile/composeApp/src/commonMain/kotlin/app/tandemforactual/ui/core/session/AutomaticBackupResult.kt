@@ -18,6 +18,7 @@ import app.tandemforactual.ui.generated.resources.session_backup_summary_failed
 import app.tandemforactual.ui.generated.resources.session_backup_summary_folder_saved_webdav_failed
 import app.tandemforactual.ui.generated.resources.session_backup_summary_folder_saved_webdav_waiting
 import app.tandemforactual.ui.generated.resources.session_backup_summary_last_run
+import app.tandemforactual.ui.generated.resources.session_backup_summary_last_run_in
 import app.tandemforactual.ui.generated.resources.session_backup_summary_off
 import app.tandemforactual.ui.generated.resources.session_backup_summary_skipped
 import app.tandemforactual.ui.generated.resources.session_backup_summary_waiting_first
@@ -209,11 +210,36 @@ internal fun automaticBackupSummary(
         }
 
         lastRun != null -> {
-            uiText(Res.string.session_backup_summary_last_run, lastRun)
+            savedPlace(settings, result)?.let { uiText(Res.string.session_backup_summary_last_run_in, lastRun, it) }
+                ?: uiText(Res.string.session_backup_summary_last_run, lastRun)
         }
 
         else -> {
             uiText(Res.string.session_backup_summary_waiting_first)
+        }
+    }
+}
+
+/** Where the last backup went, by the folder's name or the WebDAV server's host, when it's known. */
+internal fun savedPlace(
+    settings: AutomaticBackupSettings,
+    result: AutomaticBackupResult?,
+): String? {
+    val saved = result?.savedTo.orEmpty()
+    return when {
+        BackupDestination.FOLDER in saved -> {
+            settings.folderLabel?.takeIf { it.isNotBlank() }
+        }
+
+        BackupDestination.WEBDAV in saved -> {
+            settings.webDavUrl
+                ?.substringAfter("://")
+                ?.substringBefore('/')
+                ?.takeIf { it.isNotBlank() }
+        }
+
+        else -> {
+            null
         }
     }
 }

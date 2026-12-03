@@ -18,6 +18,8 @@ import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.platform.rememberStatementFilePicker
 import app.tandemforactual.ui.core.session.AutomaticBackups
+import app.tandemforactual.ui.core.session.BackupProblem
+import app.tandemforactual.ui.core.session.BackupProblemException
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.loadBudgets
 import app.tandemforactual.ui.core.state.AppState
@@ -89,7 +91,13 @@ internal class BackupFlow(
                     }
                 val bytes = build(passphrase)
                 val sealed = BudgetBackupFile.isSealed(bytes)
-                check(AutomaticBackups.mayWrite(state.selectedBudgetEncrypted, sealed))
+                if (!AutomaticBackups.mayWrite(
+                        state.selectedBudgetEncrypted,
+                        sealed,
+                    )
+                ) {
+                    throw BackupProblemException(BackupProblem.NEEDS_PASSPHRASE)
+                }
                 val today = platformTodayIsoDate()
                 share(
                     AutomaticBackups.fileName(state.selectedBudget, state.selectedBudgetId, today, sealed),
@@ -99,8 +107,8 @@ internal class BackupFlow(
                 state.updateBackupLog { it.copy(sharedOn = today) }
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
-                report("Couldn’t back up. Open the budget and try again." to InlineMessageKind.ERROR)
+            } catch (error: Exception) {
+                report(backupFailure(error, "Couldn’t back up. Open the budget and try again.") to InlineMessageKind.ERROR)
             } finally {
                 backingUp = false
             }
@@ -131,7 +139,7 @@ internal class BackupFlow(
     fun submit(passphrase: String) {
         when (val opened = BackupArchive.open(picked ?: return, passphrase)) {
             OpenedBackup.WrongPassphrase -> {
-                error = "That passphrase doesn’t open this backup."
+                error = "That backup passphrase doesn’t open this backup."
             }
 
             else -> {
@@ -277,8 +285,8 @@ internal class BackupFlow(
 
     private fun restoreFailure(code: String?): String =
         when (code) {
-            "budget_password_required" -> "This budget is end-to-end encrypted. Enter the password you set for it in Actual."
-            "budget_password_incorrect" -> "That password doesn’t open this budget."
+            "budget_password_required" -> "This budget is end-to-end encrypted. Enter its budget encryption password."
+            "budget_password_incorrect" -> "That budget encryption password doesn’t open this budget."
             "backup_unreadable" -> "The budget in this backup can’t be read."
             "sign_in_required", "sign_in_expired" -> "Sign in to your Actual server, then try again."
             else -> "Couldn’t restore. Nothing changed. Check the connection and try again."
@@ -287,6 +295,35 @@ internal class BackupFlow(
     private companion object {
         const val PASSPHRASE_UNREADABLE = "Couldn’t read the backup passphrase, so nothing was backed up. Set it again and try again."
         val PASSWORD_ERRORS = setOf("budget_password_required", "budget_password_incorrect")
+    }
+}
+
+/** Why a backup or export couldn't be made, with the step that fixes it, or [fallback] when the cause is unknown. */
+internal fun backupFailure(
+    error: Throwable,
+    fallback: String,
+): String {
+    val code = (error as? TandemApiException)?.errorCode
+    return when {
+        (error as? BackupProblemException)?.problem == BackupProblem.NEEDS_PASSPHRASE -> {
+            "Backups of an encrypted budget must be encrypted too. Set a backup passphrase, then try again."
+        }
+
+        code == "budget_password_required" || code == "budget_password_incorrect" -> {
+            "The budget is locked. Unlock it with its budget encryption password, then try again."
+        }
+
+        code == "network-error" || code == "address_unreachable" -> {
+            "Tandem couldn’t reach the Actual server to download the budget. Check the connection and try again."
+        }
+
+        code == "sign_in_required" || code == "sign_in_expired" || code == "invalid_device_credential" -> {
+            "This device isn’t signed in to the Actual server. Sign in, then try again."
+        }
+
+        else -> {
+            fallback
+        }
     }
 }
 

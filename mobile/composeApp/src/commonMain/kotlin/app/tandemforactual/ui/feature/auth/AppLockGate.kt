@@ -61,6 +61,8 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.lock_budget_use_biometrics
 import app.tandemforactual.ui.generated.resources.lock_unlock_with
 import app.tandemforactual.ui.generated.resources.lock_unlock_with_button
+import app.tandemforactual.ui.generated.resources.setup_budget_encryption_password
+import app.tandemforactual.ui.generated.resources.unlock_budget_password_rejected
 import com.composables.icons.lucide.FingerprintPattern
 import com.composables.icons.lucide.LockKeyhole
 import com.composables.icons.lucide.Lucide
@@ -153,6 +155,7 @@ private fun EncryptedBudgetUnlock(
     val budgetId = state.selectedBudgetId
     val secretId = budgetPasswordSecretId(budgetId)
     val canUseBiometrics = remember(authenticator) { authenticator?.canStoreSecrets() == true }
+    val rejectedPassword = stringResource(Res.string.unlock_budget_password_rejected)
     val biometric = biometricName(authenticator)
     val form =
         remember(budgetId) {
@@ -162,22 +165,14 @@ private fun EncryptedBudgetUnlock(
                 rememberWithBiometrics = hasStoredPassword || state.biometricLockEnabled,
                 error =
                     when (mobileSession.budgetPasswordRejection) {
-                        "budget_password_incorrect" -> "That password didn’t unlock this budget. It may have changed in Actual."
+                        "budget_password_incorrect" -> rejectedPassword
                         else -> null
                     },
             )
         }
     val progress = remember { EncryptedBudgetUnlockProgress() }
     val retryAtMillis = state.unlockRetryAtEpochMillis
-    var nowMillis by remember { mutableStateOf(mobileSession.nowEpochMillis()) }
-    LaunchedEffect(retryAtMillis) {
-        while (mobileSession.nowEpochMillis() < retryAtMillis) {
-            nowMillis = mobileSession.nowEpochMillis()
-            delay(1_000)
-        }
-        nowMillis = mobileSession.nowEpochMillis()
-    }
-    val waitSeconds = ((retryAtMillis - nowMillis + 999) / 1_000).coerceAtLeast(0)
+    val waitSeconds = rememberRetryWaitSeconds(mobileSession, retryAtMillis)
     val unlocker =
         EncryptedBudgetUnlocker(
             state,
@@ -216,6 +211,22 @@ private fun EncryptedBudgetUnlock(
     }
 }
 
+@Composable
+private fun rememberRetryWaitSeconds(
+    mobileSession: TandemMobileSession,
+    retryAtMillis: Long,
+): Long {
+    var nowMillis by remember { mutableStateOf(mobileSession.nowEpochMillis()) }
+    LaunchedEffect(retryAtMillis) {
+        while (mobileSession.nowEpochMillis() < retryAtMillis) {
+            nowMillis = mobileSession.nowEpochMillis()
+            delay(1_000)
+        }
+        nowMillis = mobileSession.nowEpochMillis()
+    }
+    return ((retryAtMillis - nowMillis + 999) / 1_000).coerceAtLeast(0)
+}
+
 /** Password field, biometrics opt-in and unlock button. */
 @Composable
 private fun PasswordUnlockForm(
@@ -226,7 +237,7 @@ private fun PasswordUnlockForm(
     onSubmit: () -> Unit,
 ) {
     TextFieldCard(
-        "Budget encryption password",
+        stringResource(Res.string.setup_budget_encryption_password),
         form.password,
         {
             form.password = it

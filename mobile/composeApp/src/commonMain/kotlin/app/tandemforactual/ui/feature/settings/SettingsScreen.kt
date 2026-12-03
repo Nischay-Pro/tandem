@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.store.isDemoBudgetId
@@ -118,6 +119,8 @@ internal fun SettingsScreen(
     mobileSession: TandemMobileSession,
 ) {
     val sample = isDemoBudgetId(state.selectedBudgetId)
+    var query by rememberSaveable { mutableStateOf("") }
+    val searching = query.isNotBlank()
     PageGrid(
         listOfNotNull(
             DashboardCard("settings-storage-error", fullWidth = true) {
@@ -128,19 +131,32 @@ internal fun SettingsScreen(
                     }
                 }
             },
-            DashboardCard("settings-sample", fullWidth = true) { SampleBudgetCard(state, navigation, mobileSession) }
-                .takeIf { sample },
-            DashboardCard("settings-general") { GeneralSection(state, navigation) },
-            DashboardCard("settings-start") { StartPreferencesSection(state, mobileSession) },
-            DashboardCard("settings-month-start") { MonthStartSection(state) },
-            DashboardCard("settings-budget") { BudgetSyncSection(state, navigation) }.takeUnless { sample },
-            DashboardCard("settings-privacy") { PrivacySection(state, navigation, mobileSession) },
-            DashboardCard("settings-data") { YourDataSection(navigation) },
-            DashboardCard("settings-automation") { AutomationConnectionsSection(state, navigation) },
-            DashboardCard("settings-support") { SupportSection(navigation) },
-        ),
+            DashboardCard("settings-search", fullWidth = true) { SettingsSearchField(query) { query = it } },
+            DashboardCard("settings-search-results", fullWidth = true) {
+                SettingsSearchResults(query, watchPaired(), !sample, navigation) { query = "" }
+            }.takeIf { searching },
+        ) + if (searching) emptyList() else settingsCards(state, navigation, mobileSession, sample),
     )
 }
+
+private fun settingsCards(
+    state: AppState,
+    navigation: AppNavigation,
+    mobileSession: TandemMobileSession,
+    sample: Boolean,
+): List<DashboardCard> =
+    listOfNotNull(
+        DashboardCard("settings-sample", fullWidth = true) { SampleBudgetCard(state, navigation, mobileSession) }
+            .takeIf { sample },
+        DashboardCard("settings-general") { GeneralSection(state, navigation) },
+        DashboardCard("settings-start") { StartPreferencesSection(state, mobileSession) },
+        DashboardCard("settings-month-start") { MonthStartSection(state) },
+        DashboardCard("settings-budget") { BudgetSyncSection(state, navigation) }.takeUnless { sample },
+        DashboardCard("settings-privacy") { PrivacySection(state, navigation, mobileSession) },
+        DashboardCard("settings-data") { YourDataSection(navigation) },
+        DashboardCard("settings-automation") { AutomationConnectionsSection(state, navigation) },
+        DashboardCard("settings-support") { SupportSection(navigation) },
+    )
 
 /** A row that opens a settings page, marked while that page shows in the pane beside the list. */
 @Composable
