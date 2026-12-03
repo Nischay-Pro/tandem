@@ -5,6 +5,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -46,5 +47,17 @@ class TextFieldCardSubmitTest {
         assertEquals(KeyboardOptions.Default, textFieldKeyboardOptions(TextFieldOptions()))
         val own = KeyboardOptions(keyboardType = KeyboardType.Uri)
         assertEquals(own, textFieldKeyboardOptions(TextFieldOptions(keyboardOptions = own, onSubmit = {})))
+    }
+
+    @Test
+    fun theRevealButtonNamesTheSecretItShows() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                TextFieldCard("Backup passphrase", "secret", {}, TextFieldOptions(isSecret = true))
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Show Backup passphrase").performClick()
+        composeTestRule.onNodeWithContentDescription("Hide Backup passphrase").assertExists()
     }
 }

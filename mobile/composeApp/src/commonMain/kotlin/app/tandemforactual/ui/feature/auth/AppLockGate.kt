@@ -54,10 +54,14 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.setup_budget_encryption_password
+import app.tandemforactual.ui.generated.resources.unlock_budget_password_rejected
 import com.composables.icons.lucide.FingerprintPattern
 import com.composables.icons.lucide.LockKeyhole
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AppLockGate(
@@ -140,6 +144,7 @@ private fun EncryptedBudgetUnlock(
     val budgetId = state.selectedBudgetId
     val secretId = budgetPasswordSecretId(budgetId)
     val canUseBiometrics = remember(authenticator) { authenticator?.canStoreSecrets() == true }
+    val rejectedPassword = stringResource(Res.string.unlock_budget_password_rejected)
     val form =
         remember(budgetId) {
             val hasStoredPassword = canUseBiometrics && authenticator?.hasStoredSecret(secretId) == true
@@ -148,7 +153,7 @@ private fun EncryptedBudgetUnlock(
                 rememberWithBiometrics = hasStoredPassword || state.biometricLockEnabled,
                 error =
                     when (mobileSession.budgetPasswordRejection) {
-                        "budget_password_incorrect" -> "That password didn’t unlock this budget. It may have changed in Actual."
+                        "budget_password_incorrect" -> rejectedPassword
                         else -> null
                     },
             )
@@ -209,7 +214,7 @@ private fun PasswordUnlockForm(
     onSubmit: () -> Unit,
 ) {
     TextFieldCard(
-        "Budget encryption password",
+        stringResource(Res.string.setup_budget_encryption_password),
         form.password,
         {
             form.password = it

@@ -39,9 +39,13 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.field_hide_secret
+import app.tandemforactual.ui.generated.resources.field_show_secret
 import com.composables.icons.lucide.Eye
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun TextFieldCard(
@@ -85,7 +89,7 @@ internal fun TextFieldCard(
                     .onFocusChanged { focusState -> options.onFocusedChange?.invoke(focusState.isFocused) }
                     .semantics { contentDescription = label },
             decorationBox = { innerTextField ->
-                TextFieldDecoration(value, options, secretRevealed, { secretRevealed = !secretRevealed }, innerTextField)
+                TextFieldDecoration(value, label, options, secretRevealed, { secretRevealed = !secretRevealed }, innerTextField)
             },
         )
     }
@@ -146,6 +150,7 @@ private fun textFieldVisualTransformation(
 @Composable
 private fun TextFieldDecoration(
     value: String,
+    label: String,
     options: TextFieldOptions,
     secretRevealed: Boolean,
     onToggleSecret: () -> Unit,
@@ -177,7 +182,7 @@ private fun TextFieldDecoration(
         if (options.isSecret) {
             TandemIconButton(
                 if (secretRevealed) Lucide.EyeOff else Lucide.Eye,
-                if (secretRevealed) "Hide password" else "Show password",
+                stringResource(if (secretRevealed) Res.string.field_hide_secret else Res.string.field_show_secret, label),
                 sizeDp = 32,
                 iconSizeDp = 18,
                 tint = palette.muted,

@@ -25,9 +25,13 @@ import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_passphrase
+import app.tandemforactual.ui.generated.resources.backup_passphrase_confirm
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 internal const val MIN_PASSPHRASE = 8
 internal const val ENCRYPTED_BUDGET_REASON = "This budget is end-to-end encrypted, so its backups are always encrypted."
@@ -162,9 +166,9 @@ internal fun PassphraseSetupDialog(
         ) {
             reason?.let { BodyText(it) }
             BodyText("Backups made from now on are encrypted with this passphrase. Tandem can’t recover it, so keep it somewhere safe.")
-            TextFieldCard("Passphrase", passphrase, { passphrase = it }, TextFieldOptions(isSecret = true))
+            TextFieldCard(stringResource(Res.string.backup_passphrase), passphrase, { passphrase = it }, TextFieldOptions(isSecret = true))
             TextFieldCard(
-                "Confirm passphrase",
+                stringResource(Res.string.backup_passphrase_confirm),
                 confirmation,
                 { confirmation = it },
                 TextFieldOptions(isSecret = true, onSubmit = { if (ready) onClose(passphrase) }),

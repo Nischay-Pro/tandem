@@ -1,0 +1,81 @@
+package app.tandemforactual.ui.feature.settings
+
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.server_checked_at
+import app.tandemforactual.ui.generated.resources.server_checked_just_now
+import app.tandemforactual.ui.generated.resources.server_checking
+import app.tandemforactual.ui.generated.resources.settings_section_budget_sync
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class SettingsSearchTest {
+    private fun entry(
+        title: String,
+        section: String,
+        keywords: String = "",
+    ): ResolvedSettingsEntry {
+        val index = settingsIndex(includeWatch = false)
+        return ResolvedSettingsEntry(index.first(), title, section, keywords)
+    }
+
+    private val entries =
+        listOf(
+            entry("Appearance", "General", "theme dark light"),
+            entry("Security and privacy", "Privacy & security", "biometric fingerprint face lock"),
+            entry("Export & backup", "Your data", "backup restore csv passphrase"),
+            entry("Sync preferences", "Budget & sync", "background sync wi-fi"),
+        )
+
+    @Test
+    fun everyWordHasToMatchTitleSectionOrKeywords() {
+        assertEquals(listOf("Security and privacy"), matchSettings(entries, "fingerprint").map { it.title })
+        assertEquals(listOf("Security and privacy"), matchSettings(entries, "  Face   LOCK ").map { it.title })
+        assertEquals(listOf("Appearance"), matchSettings(entries, "general dark").map { it.title })
+        assertTrue(matchSettings(entries, "fingerprint csv").isEmpty())
+        assertTrue(matchSettings(entries, "   ").isEmpty())
+    }
+
+    @Test
+    fun titlesThatStartWithTheQueryComeFirst() {
+        val results = matchSettings(listOf(entries[2], entries[3]), "s")
+        assertEquals(listOf("Sync preferences", "Export & backup"), results.map { it.title })
+    }
+
+    @Test
+    fun theIndexCoversEverySettingsPageAndHidesWhatTheBudgetCantUse() {
+        val all = settingsIndex(includeWatch = true)
+        val routes = all.mapNotNull { it.route }.toSet()
+        assertTrue(
+            routes.containsAll(
+                setOf(
+                    AppRoute.APPEARANCE,
+                    AppRoute.NOTIFICATIONS,
+                    AppRoute.SERVER_DEVICE,
+                    AppRoute.SECURITY_PRIVACY,
+                    AppRoute.EXPORT,
+                    AppRoute.AUTOMATION,
+                    AppRoute.WATCH,
+                    AppRoute.ABOUT,
+                ),
+            ),
+        )
+        assertFalse(AppRoute.WATCH in settingsIndex(includeWatch = false).mapNotNull { it.route })
+        val sample = settingsIndex(includeWatch = false, includeBudget = false)
+        assertTrue(sample.none { it.section == Res.string.settings_section_budget_sync })
+        assertTrue(sample.isNotEmpty())
+    }
+
+    @Test
+    fun aConnectionCheckSaysJustNowForAMinuteThenTheTime() {
+        val format = { millis: Long -> "at $millis" }
+        assertEquals(uiText(Res.string.server_checking), connectionCheckedLabel(true, 0L, 0L, format))
+        assertNull(connectionCheckedLabel(false, null, 0L, format))
+        assertEquals(uiText(Res.string.server_checked_just_now), connectionCheckedLabel(false, 1_000L, 60_999L, format))
+        assertEquals(uiText(Res.string.server_checked_at, "at 1000"), connectionCheckedLabel(false, 1_000L, 61_000L, format))
+    }
+}

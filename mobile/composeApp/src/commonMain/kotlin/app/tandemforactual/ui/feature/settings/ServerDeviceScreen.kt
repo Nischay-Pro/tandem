@@ -41,6 +41,8 @@ import app.tandemforactual.ui.design.templates.AttentionBanner
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.server_actual_password_not_saved
 import com.composables.icons.lucide.FolderKey
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.KeyRound
@@ -50,8 +52,8 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Server
 import com.composables.icons.lucide.Smartphone
 import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.Wifi
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ServerDeviceScreen(
@@ -72,7 +74,7 @@ internal fun ServerDeviceScreen(
         ServerSection(state, mobileSession, navigation)
         CustomHeadersSection(mobileSession)
         ThisDeviceSection(mobileSession, device, deviceName)
-        InfoBubble("Passwords are used to sign in and aren’t saved on this device.")
+        InfoBubble(stringResource(Res.string.server_actual_password_not_saved))
         if (mobileSession.signOutError != null) {
             InfoBubble(mobileSession.signOutError?.resolve().orEmpty())
         }
@@ -151,17 +153,10 @@ private fun ServerSection(
                 ),
             onClick = { navigation.open(AppRoute.LOCAL_SERVER_ADDRESS) },
         )
-        DividerLine()
-        ListRow(
-            "Connection status",
-            if (mobileSession.isServerReachable) "Server is reachable" else "Server can’t be reached",
-            if (mobileSession.isServerReachable) "Connected" else "Disconnected",
-            leading = RowLeading.Icon(Lucide.Wifi),
-            options =
-                ListRowOptions(
-                    trailingColor = if (mobileSession.isServerReachable) tandemPalette.positive else tandemPalette.negative,
-                ),
-        )
+        if (mobileSession.isAuthenticated) {
+            DividerLine()
+            CheckConnectionRow(mobileSession)
+        }
     }
 }
 

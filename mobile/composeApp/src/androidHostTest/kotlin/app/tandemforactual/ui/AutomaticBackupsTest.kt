@@ -22,6 +22,7 @@ import app.tandemforactual.ui.generated.resources.session_backup_summary_failed
 import app.tandemforactual.ui.generated.resources.session_backup_summary_folder_saved_webdav_failed
 import app.tandemforactual.ui.generated.resources.session_backup_summary_folder_saved_webdav_waiting
 import app.tandemforactual.ui.generated.resources.session_backup_summary_last_run
+import app.tandemforactual.ui.generated.resources.session_backup_summary_last_run_in
 import app.tandemforactual.ui.generated.resources.session_backup_summary_skipped
 import app.tandemforactual.ui.generated.resources.session_backup_summary_webdav_waiting
 import app.tandemforactual.ui.generated.resources.session_backup_summary_webdav_waiting_folder_failed
@@ -295,6 +296,18 @@ class AutomaticBackupsTest {
             val uploaded = failed.uploaded()
             assertEquals(setOf(BackupDestination.FOLDER, BackupDestination.WEBDAV), uploaded.savedTo)
             assertEquals(uiText(Res.string.session_backup_summary_last_run, "today"), automaticBackupSummary(settings, "today", uploaded))
+            assertEquals(
+                uiText(Res.string.session_backup_summary_last_run_in, "today", "Documents"),
+                automaticBackupSummary(settings.copy(folderLabel = "Documents"), "today", uploaded),
+            )
+            assertEquals(
+                uiText(Res.string.session_backup_summary_last_run_in, "today", "dav.example.com"),
+                automaticBackupSummary(
+                    settings.copy(webDavUrl = "https://dav.example.com/backups"),
+                    "today",
+                    AutomaticBackupResult(AutomaticBackupResult.Outcome.SAVED, savedTo = setOf(BackupDestination.WEBDAV)),
+                ),
+            )
             assertEquals("43", uploaded.preferences(now = 43)[AutomaticBackupSettings.LAST_RUN])
 
             val lost = AutomaticBackupResult.deliver(toFolder = { error("permission revoked") }, queueWebDav = null)

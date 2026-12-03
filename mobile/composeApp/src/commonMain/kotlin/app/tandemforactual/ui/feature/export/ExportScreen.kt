@@ -112,11 +112,9 @@ private fun ExportCsvDialog(
                         val csv = mobileSession.insights.exportTransactions(state.selectedBudgetId, from, to, password)
                         working = false
                         onDone()
-                        if (csv == null) {
-                            report("Couldn’t export. Open the budget and try again." to InlineMessageKind.ERROR)
-                        } else {
-                            share(exportFileName(state.selectedBudget, range, today), "text/csv", csv.encodeToByteArray())
-                        }
+                        csv
+                            .onSuccess { share(exportFileName(state.selectedBudget, range, today), "text/csv", it.encodeToByteArray()) }
+                            .onFailure { report(csvExportFailure(it) to InlineMessageKind.ERROR) }
                     }
                 }
             },
@@ -126,6 +124,8 @@ private fun ExportCsvDialog(
         }
     }
 }
+
+private fun csvExportFailure(error: Throwable): String = backupFailure(error, "Couldn’t export. Open the budget and try again.")
 
 /** The first and last day [range] covers, counted from [today] rather than the month open in Budget. */
 internal fun exportRangeDates(
