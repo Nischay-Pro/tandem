@@ -3043,6 +3043,93 @@ class LocalBudgetRepositoryTest {
         }
 
     @Test
+    fun committedWritesTakeTheServerProjectionInsteadOfTheOptimisticOne() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                val update =
+                    repository.enqueueWrite(
+                        updateRequest(optimistic = """{"id":"txn-1","amount":1200,"notes":"draft","cleared":false}"""),
+                    )
+                repository.claimNextWrite(BUDGET)
+                repository.markWriteCommitted(
+                    update.operation.operationId,
+                    transaction(
+                        revision = "revision-2",
+                        bodyJson = """{"id":"txn-1","amount":1200,"notes":"set by rule","cleared":true}""",
+                    ),
+                )
+
+                val record = assertNotNull(repository.findRecord(BUDGET, "transaction", "txn-1"))
+                assertNull(record.localJson)
+                assertEquals("set by rule", record.notes)
+                assertEquals(true, record.cleared)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun resolvingAWriteKeepsTheOverlayOfANewerQueuedWrite() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                val newerOptimistic = """{"id":"txn-1","amount":1500,"notes":"newer"}"""
+                val newerProjection = LocalRecordProjection("2026-10-02", "checking", "food", "market", 1500L, null)
+
+                val first = repository.enqueueWrite(updateRequest())
+                repository.claimNextWrite(BUDGET)
+                repository.returnWriteToQueue(first.operation.operationId, "network", appliedLocally = true)
+                repository.enqueueWrite(
+                    updateRequest(
+                        operationId = "op-2",
+                        idempotencyKey = "key-2",
+                        patch = "{\"amount\":1500}",
+                        optimistic = newerOptimistic,
+                        projection = newerProjection,
+                    ),
+                )
+                assertEquals(first.operation.operationId, repository.claimNextWrite(BUDGET)?.operationId)
+                repository.markWriteCommitted(
+                    first.operation.operationId,
+                    transaction(revision = "revision-2", bodyJson = """{"id":"txn-1","amount":1200}""", amountMinor = 1200L),
+                )
+
+                val afterCommit = assertNotNull(repository.findRecord(BUDGET, "transaction", "txn-1"))
+                assertEquals(newerOptimistic, afterCommit.localJson)
+                assertEquals(1500L, afterCommit.amountMinor)
+                assertEquals("2026-10-02", afterCommit.recordDate)
+                assertEquals("newer", afterCommit.notes)
+
+                assertEquals("op-2", repository.claimNextWrite(BUDGET)?.operationId)
+                repository.returnWriteToQueue("op-2", "network", appliedLocally = true)
+                repository.enqueueWrite(
+                    updateRequest(
+                        operationId = "op-3",
+                        idempotencyKey = "key-3",
+                        baseRevision = "revision-2",
+                        baseSnapshot = """{"id":"txn-1","amount":1200}""",
+                        patch = "{\"amount\":1700}",
+                        optimistic = """{"id":"txn-1","amount":1700}""",
+                        projection = LocalRecordProjection("2026-10-01", "checking", "food", "market", 1700L, null),
+                    ),
+                )
+                assertEquals("op-2", repository.claimNextWrite(BUDGET)?.operationId)
+                repository.markWriteRejected("op-2", "validation-rejected")
+
+                val afterReject = assertNotNull(repository.findRecord(BUDGET, "transaction", "txn-1"))
+                assertEquals("""{"id":"txn-1","amount":1700}""", afterReject.localJson)
+                assertEquals(1700L, afterReject.amountMinor)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun cursorAndGenerationDivergenceRequireAFullSnapshotWithoutApplyingChanges() =
         runBlocking {
             val database = newDatabase()

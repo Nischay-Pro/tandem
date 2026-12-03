@@ -28,7 +28,7 @@ internal suspend fun BudgetEditQueue.processQueuedBudgetReorders() {
     if (host.isSigningOut) return
     var observedRetrySignal = budgetReorderRetrySignal
     while (true) {
-        var request = snapshotFlow { budgetReorderQueue.moves.firstOrNull() }.first { it != null } ?: continue
+        val request = snapshotFlow { budgetReorderQueue.moves.firstOrNull() }.first { it != null } ?: continue
         snapshotFlow { isCorrectingBudgetMutation }.first { !it }
         if (budgetReorderQueue.moves.firstOrNull() != request) continue
         if (request.isOrderDraft()) {
@@ -42,40 +42,40 @@ internal suspend fun BudgetEditQueue.processQueuedBudgetReorders() {
         }
         if (budgetReorderQueue.waitingForConnection) {
             observedRetrySignal = snapshotFlow { budgetReorderRetrySignal }.first { it != observedRetrySignal }
-            budgetReorderQueue = budgetReorderQueue.resumeAfterConnection()
+            updateBudgetReorderQueue { it.resumeAfterConnection() }
         } else {
             observedRetrySignal = budgetReorderRetrySignal
         }
         if (!host.isServerReachable || !host.apiClient.isAuthenticated) {
-            budgetReorderQueue =
-                budgetReorderQueue.waitForConnection(
-                    request,
-                    "Saved on this device. Waiting for a connection to Tandem.",
-                )
+            updateBudgetReorderQueue { it.waitForConnection(request, "Saved on this device. Waiting for a connection to Tandem.") }
             observedRetrySignal = snapshotFlow { budgetReorderRetrySignal }.first { it != observedRetrySignal }
-            budgetReorderQueue = budgetReorderQueue.resumeAfterConnection()
+            updateBudgetReorderQueue { it.resumeAfterConnection() }
             continue
         }
         if (host.missingServerFeature(request.kind) != null) {
-            budgetReorderQueue =
-                budgetReorderQueue.waitForConnection(
-                    request,
-                    "Saved on this device. Waiting for your Tandem server to be updated.",
-                )
+            updateBudgetReorderQueue {
+                it.waitForConnection(request, "Saved on this device. Waiting for your Tandem server to be updated.")
+            }
             observedRetrySignal = snapshotFlow { budgetReorderRetrySignal }.first { it != observedRetrySignal }
-            budgetReorderQueue = budgetReorderQueue.resumeAfterConnection()
+            updateBudgetReorderQueue { it.resumeAfterConnection() }
             continue
         }
         snapshotFlow { isCorrectingBudgetMutation || host.isPerformingBudgetAction || host.isSyncing }.first { !it }
-        if (budgetReorderQueue.moves.firstOrNull() != request) continue
+        sendHeadIfStillFirst(request)
+    }
+}
 
-        if (request.refreshBeforeSend) {
-            request = refreshBeforeSending(request) ?: continue
-        }
-
-        if (!beginBudgetMutationOrSettle(request)) continue
-
+private suspend fun BudgetEditQueue.sendHeadIfStillFirst(queuedRequest: QueuedBudgetReorder) {
+    budgetQueuePersistenceMutex.withLock {
+        if (budgetReorderQueueState.moves.firstOrNull() != queuedRequest) return
+        sendingBudgetMutationOperationId = queuedRequest.operationId
+    }
+    try {
+        val request = if (queuedRequest.refreshBeforeSend) refreshBeforeSending(queuedRequest) ?: return else queuedRequest
+        if (!beginBudgetMutationOrSettle(request)) return
         sendBudgetMutation(request)
+    } finally {
+        sendingBudgetMutationOperationId = null
     }
 }
 
@@ -109,11 +109,9 @@ private suspend fun BudgetEditQueue.refreshBeforeSending(request: QueuedBudgetRe
             background = true,
         )
     if (refreshed == null) {
-        budgetReorderQueue =
-            budgetReorderQueue.waitForConnection(
-                request,
-                "Saved on this device. Waiting to refresh Actual before trying again.",
-            )
+        updateBudgetReorderQueue {
+            it.waitForConnection(request, "Saved on this device. Waiting to refresh Actual before trying again.")
+        }
         persistCurrentBudgetReorderQueue()
         return null
     }
@@ -134,11 +132,9 @@ private suspend fun BudgetEditQueue.refreshBeforeSending(request: QueuedBudgetRe
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
-        budgetReorderQueue =
-            budgetReorderQueue.waitForConnection(
-                request,
-                "Saved on this device. Tandem couldn’t save the refreshed change before retrying.",
-            )
+        updateBudgetReorderQueue {
+            it.waitForConnection(request, "Saved on this device. Tandem couldn’t save the refreshed change before retrying.")
+        }
         persistCurrentBudgetReorderQueue()
         return null
     }
@@ -160,12 +156,13 @@ private suspend fun BudgetEditQueue.beginBudgetMutationOrSettle(request: QueuedB
                 else -> null
             }
         if (stateMessage != null) {
-            budgetReorderQueue =
+            updateBudgetReorderQueue { queue ->
                 if (stored?.status in setOf("uncertain", "conflict")) {
-                    budgetReorderQueue.holdForReview(request, stateMessage)
+                    queue.holdForReview(request, stateMessage)
                 } else {
-                    budgetReorderQueue.failHead(request, stateMessage)
+                    queue.failHead(request, stateMessage)
                 }
+            }
             persistCurrentBudgetReorderQueue()
         } else {
             delay(100)

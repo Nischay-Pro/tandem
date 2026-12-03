@@ -16,11 +16,13 @@ internal fun BudgetReorderQueueState.replaceOperationId(
 internal fun BudgetReorderQueueState.replaceRejectedOperation(
     rejectedOperationId: String,
     replacement: QueuedBudgetReorder,
+    inFlightOperationId: String?,
 ): BudgetReorderQueueState {
     val rejectedIndex = moves.indexOfFirst { it.operationId == rejectedOperationId }
     val next =
         if (rejectedIndex < 0) {
-            enqueue(replacement).copy(moves = listOf(replacement) + moves)
+            val insertAt = if (inFlightOperationId != null && moves.firstOrNull()?.operationId == inFlightOperationId) 1 else 0
+            enqueue(replacement).copy(moves = moves.take(insertAt) + replacement + moves.drop(insertAt))
         } else {
             val rejected = moves[rejectedIndex]
             val key = budgetReorderStatusKey(rejected.budgetId, rejected.scopeId)

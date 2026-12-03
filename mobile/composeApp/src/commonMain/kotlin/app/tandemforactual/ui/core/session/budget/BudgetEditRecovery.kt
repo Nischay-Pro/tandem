@@ -46,11 +46,15 @@ internal fun BudgetEditQueue.retryQueuedBudgetReorders(
     budgetId: String? = null,
     encryptionPassword: String? = null,
 ) {
-    if (!budgetId.isNullOrBlank() && !encryptionPassword.isNullOrBlank()) {
-        budgetReorderQueue =
-            budgetReorderQueue.copy(
+    if (budgetId.isNullOrBlank() || encryptionPassword.isNullOrBlank()) {
+        budgetReorderRetrySignal += 1
+        return
+    }
+    host.sessionScope.launch {
+        updateBudgetReorderQueue { queue ->
+            queue.copy(
                 moves =
-                    budgetReorderQueue.moves.map { move ->
+                    queue.moves.map { move ->
                         if (move.budgetId == budgetId && move.requiresEncryptionPassword) {
                             move.copy(encryptionPassword = encryptionPassword)
                         } else {
@@ -58,8 +62,9 @@ internal fun BudgetEditQueue.retryQueuedBudgetReorders(
                         }
                     },
             )
+        }
+        budgetReorderRetrySignal += 1
     }
-    budgetReorderRetrySignal += 1
 }
 
 internal fun BudgetEditQueue.retryBudgetMutation(operationId: String) {
@@ -119,10 +124,7 @@ private suspend fun BudgetEditQueue.completeAfterRefresh(
     if (refreshed == null) return
     runCatching { localRepository.completeBudgetMutationAfterConfirmation(operation.operationId) }
         .getOrNull() ?: return
-    if (budgetReorderQueue.moves.none { it.operationId == operation.operationId }) {
-        budgetReorderQueue = budgetReorderQueue.enqueue(request.copy(operationId = operation.operationId))
-    }
-    budgetReorderQueue = completeAppliedBudgetMutationAfterRefresh(request.copy(operationId = operation.operationId))
+    completeAppliedMutationInQueue(request.copy(operationId = operation.operationId))
     persistCurrentBudgetReorderQueue()
     host.replacePendingWrites(localRepository.readPendingWrites(operation.budgetId))
     retryQueuedBudgetReorders()
@@ -154,10 +156,7 @@ private suspend fun BudgetEditQueue.confirmWithActual(
                         localRepository.completeBudgetMutationAfterConfirmation(operation.operationId)
                     }.isSuccess
                 if (confirmed) {
-                    if (budgetReorderQueue.moves.none { it.operationId == operation.operationId }) {
-                        budgetReorderQueue = budgetReorderQueue.enqueue(confirmedRequest)
-                    }
-                    budgetReorderQueue = completeAppliedBudgetMutationAfterRefresh(confirmedRequest)
+                    completeAppliedMutationInQueue(confirmedRequest)
                     persistCurrentBudgetReorderQueue()
                     host.replacePendingWrites(localRepository.readPendingWrites(operation.budgetId))
                     retryQueuedBudgetReorders()
@@ -188,15 +187,16 @@ private suspend fun BudgetEditQueue.requeueWithNewKey(
             operation.lastErrorCode,
             replacementOperationId,
         ) ?: return false
-    val nextQueue =
-        if (budgetReorderQueue.moves.any { it.operationId == operation.operationId }) {
-            budgetReorderQueue.replaceOperationId(operation.operationId, replacementOperationId)
-        } else {
-            budgetReorderQueue.enqueue(replacement)
-        }
     budgetQueuePersistenceMutex.withLock {
+        val current = budgetReorderQueueState
+        val nextQueue =
+            if (current.moves.any { it.operationId == operation.operationId }) {
+                current.replaceOperationId(operation.operationId, replacementOperationId)
+            } else {
+                current.enqueue(replacement)
+            }
         persistBudgetReorderQueueNow(nextQueue, setOf(operation.operationId))
-        budgetReorderQueue = nextQueue
+        budgetReorderQueueState = nextQueue
     }
     return true
 }
@@ -217,10 +217,12 @@ private suspend fun BudgetEditQueue.resumeAfterReview(
         runCatching { localRepository.retryBudgetMutationAfterReview(operationId) }
             .getOrNull() ?: return false
     val resumedRequest = retryRequest.copy(operationId = retried.operationId)
-    if (budgetReorderQueue.moves.none { it.operationId == retried.operationId }) {
-        budgetReorderQueue = budgetReorderQueue.enqueue(resumedRequest)
-    } else {
-        budgetReorderQueue = budgetReorderQueue.resumeAfterConnection()
+    updateBudgetReorderQueue { queue ->
+        if (queue.moves.none { it.operationId == retried.operationId }) {
+            queue.enqueue(resumedRequest)
+        } else {
+            queue.resumeAfterConnection()
+        }
     }
     persistCurrentBudgetReorderQueue()
     return true
@@ -300,7 +302,7 @@ private suspend fun BudgetEditQueue.saveCorrectedRename(
     isPersistingBudgetMutation = true
     return try {
         budgetQueuePersistenceMutex.withLock {
-            val next = budgetReorderQueueState.replaceRejectedOperation(operationId, replacement)
+            val next = budgetReorderQueueState.replaceRejectedOperation(operationId, replacement, sendingBudgetMutationOperationId)
             persistBudgetReorderQueueNow(next, setOf(operationId))
             budgetReorderQueueState = next
         }
@@ -326,14 +328,24 @@ internal fun BudgetEditQueue.clearBudgetMutationCorrectionMessage() {
     budgetMutationCorrectionMessage = null
 }
 
-internal fun BudgetEditQueue.completeAppliedBudgetMutationAfterRefresh(request: QueuedBudgetReorder): BudgetReorderQueueState {
+private suspend fun BudgetEditQueue.completeAppliedMutationInQueue(request: QueuedBudgetReorder) {
+    updateBudgetReorderQueue { queue ->
+        val withRequest = if (queue.moves.none { it.operationId == request.operationId }) queue.enqueue(request) else queue
+        completeAppliedBudgetMutationAfterRefresh(withRequest, request)
+    }
+}
+
+internal fun BudgetEditQueue.completeAppliedBudgetMutationAfterRefresh(
+    queue: BudgetReorderQueueState,
+    request: QueuedBudgetReorder,
+): BudgetReorderQueueState {
     val createdGroupId =
         if (request.kind == BudgetReorderKind.CREATE_CATEGORY_GROUP) {
             host.categoryGroupRecords.firstOrNull { it.displayName == request.name }?.recordId
         } else {
             null
         }
-    if (createdGroupId != null) return budgetReorderQueue.completeCategoryGroupCreate(request, createdGroupId)
+    if (createdGroupId != null) return queue.completeCategoryGroupCreate(request, createdGroupId)
 
     val createdCategoryId =
         if (request.kind == BudgetReorderKind.CREATE_CATEGORY) {
@@ -347,19 +359,19 @@ internal fun BudgetEditQueue.completeAppliedBudgetMutationAfterRefresh(request: 
         } else {
             null
         }
-    if (createdCategoryId != null) return budgetReorderQueue.completeCategoryCreate(request, createdCategoryId)
+    if (createdCategoryId != null) return queue.completeCategoryCreate(request, createdCategoryId)
 
     if (request.kind in setOf(BudgetReorderKind.CREATE_CATEGORY_GROUP, BudgetReorderKind.CREATE_CATEGORY)) {
-        return budgetReorderQueue.awaitRefresh(request, "Saved in Actual. Refreshing the new budget item.")
+        return queue.awaitRefresh(request, "Saved in Actual. Refreshing the new budget item.")
     }
-    return budgetReorderQueue.complete(request, refreshFailed = false, message = null)
+    return queue.complete(request, refreshFailed = false, message = null)
 }
 
 internal fun BudgetEditQueue.clearBudgetReorderMessage(
     budgetId: String,
     scopeId: String,
 ) {
-    budgetReorderQueue = budgetReorderQueue.clearMessage(budgetId, scopeId)
+    host.sessionScope.launch { updateBudgetReorderQueue { it.clearMessage(budgetId, scopeId) } }
 }
 
 internal fun BudgetEditQueue.clearBudgetReorderMessageAfterDelay(
@@ -369,9 +381,12 @@ internal fun BudgetEditQueue.clearBudgetReorderMessageAfterDelay(
 ) {
     host.sessionScope.launch {
         delay(6_000)
-        val current = budgetReorderQueue.statusFor(budgetId, scopeId)
-        if (current.message == message && !budgetReorderQueue.waitingForConnection) {
-            budgetReorderQueue = budgetReorderQueue.clearMessage(budgetId, scopeId)
+        updateBudgetReorderQueue { queue ->
+            if (queue.statusFor(budgetId, scopeId).message == message && !queue.waitingForConnection) {
+                queue.clearMessage(budgetId, scopeId)
+            } else {
+                queue
+            }
         }
     }
 }

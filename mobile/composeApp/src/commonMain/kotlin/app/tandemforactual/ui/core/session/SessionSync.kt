@@ -19,6 +19,7 @@ import app.tandemforactual.data.store.retryUncertainWrite
 import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependency
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
+import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -136,7 +137,7 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
     budgetPasswordRejection = null
     presentSync(background, syncPresentation.succeeded())
     if (budgetQueueRestored) {
-        budgetQueue.budgetReorderQueue = budgetQueue.budgetReorderQueue.clearCompletedVisibilityOverrides(budgetId)
+        budgetQueue.updateBudgetReorderQueue { it.clearCompletedVisibilityOverrides(budgetId) }
         if (retryQueuedBudgetMutations) budgetQueue.retryQueuedBudgetReorders(budgetId, encryptionPassword)
     }
     planning.sync(budgetId)

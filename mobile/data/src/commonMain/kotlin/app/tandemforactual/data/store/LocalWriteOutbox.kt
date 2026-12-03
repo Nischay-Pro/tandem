@@ -211,7 +211,7 @@ suspend fun LocalBudgetRepository.restoreDiscardedCreate(operationId: String): O
         }
         val records = database.budgetRecordDao()
         val current = records.find(operation.budgetId, operation.recordType, operation.recordId)
-        val request = operation.toCreateRequest()
+        val request = operation.toWriteRequest()
         validateWriteBase(request, current)
         val restored =
             operation.copy(
@@ -224,16 +224,16 @@ suspend fun LocalBudgetRepository.restoreDiscardedCreate(operationId: String): O
         restored
     }
 
-private fun OutboxOperationEntity.toCreateRequest(): LocalWriteRequest =
+internal fun OutboxOperationEntity.toWriteRequest(): LocalWriteRequest =
     LocalWriteRequest(
         operationId = operationId,
         idempotencyKey = idempotencyKey,
         budgetId = budgetId,
         recordType = recordType,
         recordId = recordId,
-        action = LocalWriteAction.CREATE,
-        baseRevision = null,
-        baseSnapshotJson = null,
+        action = LocalWriteAction.valueOf(action),
+        baseRevision = baseRevision,
+        baseSnapshotJson = baseSnapshotJson,
         patchJson = patchJson,
         optimisticJson = optimisticJson,
         createdAtEpochMs = createdAtEpochMs,
@@ -245,5 +245,5 @@ private fun OutboxOperationEntity.toCreateRequest(): LocalWriteRequest =
                 payeeId = optimisticPayeeId,
                 amountMinor = optimisticAmountMinor,
                 budgetMonth = optimisticBudgetMonth,
-            ),
+            ).takeUnless { it == LocalRecordProjection(null, null, null, null, null, null) },
     )

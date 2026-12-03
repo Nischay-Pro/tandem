@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.BudgetSyncSummary
+import app.tandemforactual.data.store.InvalidLocalWriteException
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.findWrite
@@ -17,6 +18,7 @@ import app.tandemforactual.ui.core.session.apiFailureHttpStatus
 import app.tandemforactual.ui.core.session.apiFailureMessage
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
+import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
 import app.tandemforactual.ui.core.session.conflicts.ConflictController
 import app.tandemforactual.ui.core.session.conflicts.ConflictResolutionSync
 import app.tandemforactual.ui.core.session.conflicts.RepositoryConflictResolutionStore
@@ -146,9 +148,22 @@ internal class ConflictController(
             host.reportTransactionWriteMessage("Couldn’t verify this pending change. Try again before removing it.")
             return
         }
-        localRepository.discardWrite(operationId)
+        val discarded =
+            try {
+                localRepository.discardWrite(operationId)
+                true
+            } catch (_: NoSuchElementException) {
+                false
+            } catch (_: InvalidLocalWriteException) {
+                false
+            }
+        if (!discarded) {
+            host.loadLocalRecords(budgetId)
+            host.reportTransactionWriteMessage(DISCARD_STARTED_SYNCING_MESSAGE)
+            return
+        }
         if (operation?.recordType == "budget-mutation") {
-            host.budgetQueue.budgetReorderQueue = host.budgetQueue.budgetReorderQueue.discardOperation(operationId)
+            host.budgetQueue.updateBudgetReorderQueue { it.discardOperation(operationId) }
             if (operation.status != "uncertain") host.budgetQueue.retryQueuedBudgetReorders()
         }
         host.loadLocalRecords(budgetId)
@@ -351,3 +366,5 @@ internal class ConflictController(
         conflictResolutionFeedback = null
     }
 }
+
+private const val DISCARD_STARTED_SYNCING_MESSAGE = "This change started syncing, so it can’t be removed now."

@@ -50,13 +50,10 @@ suspend fun LocalBudgetRepository.applyChangePage(page: BudgetChangePage): Chang
     }
 }
 
-internal suspend fun LocalBudgetRepository.applyRemoteUpsert(
-    record: RemoteBudgetRecord,
-    preserveLocalProjection: Boolean = true,
-) {
+internal suspend fun LocalBudgetRepository.applyRemoteUpsert(record: RemoteBudgetRecord) {
     val dao = database.budgetRecordDao()
     val current = dao.find(record.budgetId, record.recordType, record.recordId)
-    dao.put(record.toEntity(current, preserveLocalProjection))
+    dao.put(record.toEntity(current))
 }
 
 internal suspend fun LocalBudgetRepository.applyRemoteDelete(
@@ -174,12 +171,9 @@ internal fun RemoteBudgetRecord.toEntity(
     )
 }
 
-internal fun RemoteBudgetRecord.toEntity(
-    current: BudgetRecordEntity?,
-    preserveLocalProjection: Boolean = true,
-): BudgetRecordEntity {
+internal fun RemoteBudgetRecord.toEntity(current: BudgetRecordEntity?): BudgetRecordEntity {
     val remoteEntity = toEntity(localJson = current?.localJson, localDeleted = current?.localDeleted ?: false)
-    if (!preserveLocalProjection || current?.localJson == null) return remoteEntity
+    if (current?.localJson == null) return remoteEntity
     return remoteEntity.copy(
         recordDate = current.recordDate,
         accountId = current.accountId,

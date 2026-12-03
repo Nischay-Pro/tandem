@@ -27,12 +27,10 @@ internal class BudgetEditQueue(
     var budgetMutationCorrectionMessage by mutableStateOf<String?>(null)
         internal set
 
-    internal var budgetReorderQueue: BudgetReorderQueueState
+    internal val budgetReorderQueue: BudgetReorderQueueState
         get() = budgetReorderQueueState
-        set(value) {
-            budgetReorderQueueState = value
-            persistBudgetReorderQueue()
-        }
+
+    internal var sendingBudgetMutationOperationId: String? = null
 
     internal var budgetReorderRetrySignal by mutableStateOf(0)
 
