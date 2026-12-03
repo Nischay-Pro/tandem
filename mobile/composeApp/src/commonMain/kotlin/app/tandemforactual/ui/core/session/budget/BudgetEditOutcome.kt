@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.session.complete
 import app.tandemforactual.ui.core.session.completeCategoryCreate
 import app.tandemforactual.ui.core.session.completeCategoryGroupCreate
 import app.tandemforactual.ui.core.session.failHead
+import app.tandemforactual.ui.core.session.feedback.BudgetActionOutcome
 import app.tandemforactual.ui.core.session.holdForReview
 import app.tandemforactual.ui.core.session.isSignInFailureStatus
 import app.tandemforactual.ui.core.session.shouldCompleteBudgetMutationAfterOutcome
@@ -46,13 +47,14 @@ internal suspend fun BudgetEditQueue.settleAfterSend(
     request: QueuedBudgetReorder,
     moved: Boolean,
     isRefreshOnlyRequest: Boolean,
+    actionOutcome: BudgetActionOutcome,
     createdCategoryGroupId: String?,
     createdCategoryId: String?,
     createdPayeeId: String?,
     createdAccountId: String?,
 ) {
     remapCreatedIds(request, createdCategoryId, createdPayeeId, createdAccountId)
-    val outcome = recordStoredOutcome(request, moved, isRefreshOnlyRequest)
+    val outcome = recordStoredOutcome(request, moved, isRefreshOnlyRequest, actionOutcome)
     var settledAsCreatedRecord = false
     updateBudgetReorderQueue { queue ->
         createdRecordQueue(
@@ -66,7 +68,7 @@ internal suspend fun BudgetEditQueue.settleAfterSend(
             createdAccountId,
         )?.also { settledAsCreatedRecord = true } ?: queue
     }
-    if (!settledAsCreatedRecord) advanceQueueAfterSend(request, moved, outcome)
+    if (!settledAsCreatedRecord) advanceQueueAfterSend(request, moved, outcome, actionOutcome)
     if (moved &&
         request.kind in
         setOf(
@@ -105,18 +107,19 @@ private suspend fun BudgetEditQueue.recordStoredOutcome(
     request: QueuedBudgetReorder,
     moved: Boolean,
     isRefreshOnlyRequest: Boolean,
+    actionOutcome: BudgetActionOutcome,
 ): BudgetSendOutcome {
-    val refreshFailed = host.feedback.budgetActionWasAppliedButRefreshFailed
-    val failureDisposition = budgetMutationFailureDisposition(host.feedback.lastBudgetActionErrorCode)
+    val refreshFailed = actionOutcome.appliedButRefreshFailed
+    val failureDisposition = budgetMutationFailureDisposition(actionOutcome.errorCode)
     val operationOutcomeUncertain =
         failureDisposition in
             setOf(
                 BudgetMutationFailureDisposition.OPERATION_IN_PROGRESS,
                 BudgetMutationFailureDisposition.OPERATION_UNCERTAIN,
             ) ||
-            host.feedback.lastBudgetActionHttpStatus == 408 ||
-            host.feedback.lastBudgetActionHttpStatus in 500..599
-    val operationResultUnavailable = budgetMutationNeedsRefresh(host.feedback.lastBudgetActionErrorCode)
+            actionOutcome.httpStatus == 408 ||
+            actionOutcome.httpStatus in 500..599
+    val operationResultUnavailable = budgetMutationNeedsRefresh(actionOutcome.errorCode)
     val resultRefreshSucceeded =
         operationResultUnavailable &&
             host.withoutBudgetActionFeedback {
@@ -139,22 +142,22 @@ private suspend fun BudgetEditQueue.recordStoredOutcome(
     } else if (operationOutcomeUncertain) {
         host.repository?.markBudgetMutationUncertain(
             request.operationId,
-            host.feedback.lastBudgetActionErrorCode ?: "http-${host.feedback.lastBudgetActionHttpStatus}",
+            actionOutcome.errorCode ?: "http-${actionOutcome.httpStatus}",
         )
     } else if (isRefreshOnlyRequest) {
         host.repository?.returnBudgetMutationToQueue(request.operationId, "refresh-unavailable")
-    } else if (isSignInFailureStatus(host.feedback.lastBudgetActionHttpStatus)) {
+    } else if (isSignInFailureStatus(actionOutcome.httpStatus)) {
         host.repository?.returnBudgetMutationToQueue(request.operationId, "sign-in-required")
-    } else if (host.feedback.lastBudgetActionErrorCode == "operation_rejected") {
-        host.repository?.markBudgetMutationRejected(request.operationId, host.feedback.lastBudgetActionErrorCode!!)
-    } else if (host.feedback.lastBudgetActionHttpStatus == 409) {
-        host.repository?.markBudgetMutationConflict(request.operationId, host.feedback.lastBudgetActionErrorCode ?: "http-409")
-    } else if (host.feedback.budgetActionShouldRetry) {
-        host.repository?.returnBudgetMutationToQueue(request.operationId, host.feedback.lastBudgetActionErrorCode ?: "retry-later")
+    } else if (actionOutcome.errorCode == "operation_rejected") {
+        host.repository?.markBudgetMutationRejected(request.operationId, "operation_rejected")
+    } else if (actionOutcome.httpStatus == 409) {
+        host.repository?.markBudgetMutationConflict(request.operationId, actionOutcome.errorCode ?: "http-409")
+    } else if (actionOutcome.shouldRetry) {
+        host.repository?.returnBudgetMutationToQueue(request.operationId, actionOutcome.errorCode ?: "retry-later")
     } else {
         host.repository?.markBudgetMutationRejected(
             request.operationId,
-            host.feedback.lastBudgetActionErrorCode ?: "local-validation",
+            actionOutcome.errorCode ?: "local-validation",
         )
     }
     return BudgetSendOutcome(refreshFailed, operationOutcomeUncertain, operationResultUnavailable, resultRefreshSucceeded)
@@ -244,6 +247,7 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
     request: QueuedBudgetReorder,
     moved: Boolean,
     outcome: BudgetSendOutcome,
+    actionOutcome: BudgetActionOutcome,
 ) {
     val (refreshFailed, operationOutcomeUncertain, operationResultUnavailable, resultRefreshSucceeded) = outcome
     if (refreshFailed) {
@@ -260,9 +264,9 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
             }
         }
     } else if (operationOutcomeUncertain) {
-        val message = budgetMutationFailureMessage(host.feedback.lastBudgetActionErrorCode)
+        val message = budgetMutationFailureMessage(actionOutcome.errorCode)
         updateBudgetReorderQueue { it.holdForReview(request, message) }
-    } else if (host.feedback.lastBudgetActionHttpStatus == 409) {
+    } else if (actionOutcome.httpStatus == 409) {
         host.withoutBudgetActionFeedback {
             host.synchronize(
                 request.budgetId,
@@ -271,7 +275,7 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
                 background = true,
             )
         }
-        val message = budgetMutationFailureMessage(host.feedback.lastBudgetActionErrorCode)
+        val message = budgetMutationFailureMessage(actionOutcome.errorCode)
         updateBudgetReorderQueue { it.failHead(request, message) }
     } else if ((
             request.refreshOnly ||
@@ -288,9 +292,9 @@ private suspend fun BudgetEditQueue.advanceQueueAfterSend(
         updateBudgetReorderQueue { it.waitForConnection(request, "Waiting for a connection to refresh this category group.") }
     } else if (moved) {
         updateBudgetReorderQueue { it.complete(request, refreshFailed, null) }
-    } else if (isSignInFailureStatus(host.feedback.lastBudgetActionHttpStatus)) {
+    } else if (isSignInFailureStatus(actionOutcome.httpStatus)) {
         updateBudgetReorderQueue { it.waitForConnection(request, "Saved on this device. Sign in again to send it.") }
-    } else if (host.feedback.budgetActionShouldRetry || !host.isServerReachable || !host.apiClient.isAuthenticated) {
+    } else if (actionOutcome.shouldRetry || !host.isServerReachable || !host.apiClient.isAuthenticated) {
         updateBudgetReorderQueue { it.waitForConnection(request, "Saved on this device. Waiting for Tandem to recover.") }
     } else {
         val failure = budgetMutationFailureMessage(request.kind, null)

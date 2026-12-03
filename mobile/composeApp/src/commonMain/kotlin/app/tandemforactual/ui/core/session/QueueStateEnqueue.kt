@@ -141,6 +141,20 @@ internal fun BudgetReorderQueueState.enqueueOrderDraft(move: QueuedBudgetReorder
 /** True when the queue starts with reorder drafts that [foldOrderDrafts] can send together. */
 internal fun BudgetReorderQueueState.hasOrderDraftsAtHead(): Boolean = moves.firstOrNull()?.isOrderDraft() == true
 
+internal fun QueuedBudgetReorder.isWaitingForPassword(): Boolean = requiresEncryptionPassword && encryptionPassword.isNullOrBlank()
+
+/**
+ * When the head budget is locked, puts the first other budget whose next edit can be sent ahead of it, keeping each
+ * budget's own order; null when no other budget can go first.
+ */
+internal fun BudgetReorderQueueState.withSendableBudgetFirst(): BudgetReorderQueueState? {
+    val budgetHeads = moves.distinctBy { it.budgetId }
+    if (budgetHeads.firstOrNull()?.isWaitingForPassword() != true) return null
+    val ready = budgetHeads.drop(1).firstOrNull { !it.isWaitingForPassword() } ?: return null
+    val (readyMoves, otherMoves) = moves.partition { it.budgetId == ready.budgetId }
+    return copy(moves = readyMoves + otherMoves)
+}
+
 /** True when something other than a reorder draft is waiting behind the leading drafts. */
 internal fun BudgetReorderQueueState.hasWorkBehindOrderDrafts(): Boolean {
     val head = moves.firstOrNull() ?: return false
