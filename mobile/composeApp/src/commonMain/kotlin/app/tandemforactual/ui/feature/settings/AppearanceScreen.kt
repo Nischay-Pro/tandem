@@ -53,6 +53,30 @@ import app.tandemforactual.ui.generated.resources.accent_rose
 import app.tandemforactual.ui.generated.resources.accent_saffron
 import app.tandemforactual.ui.generated.resources.accent_tandem_violet
 import app.tandemforactual.ui.generated.resources.accent_warm_terracotta
+import app.tandemforactual.ui.generated.resources.appearance_background_and_motion
+import app.tandemforactual.ui.generated.resources.appearance_background_low_motion_glow
+import app.tandemforactual.ui.generated.resources.appearance_background_soft_gradient
+import app.tandemforactual.ui.generated.resources.appearance_background_solid_surface
+import app.tandemforactual.ui.generated.resources.appearance_budget_layout
+import app.tandemforactual.ui.generated.resources.appearance_color_theme
+import app.tandemforactual.ui.generated.resources.appearance_color_theme_description
+import app.tandemforactual.ui.generated.resources.appearance_color_theme_detail
+import app.tandemforactual.ui.generated.resources.appearance_layout_comfortable
+import app.tandemforactual.ui.generated.resources.appearance_layout_compact
+import app.tandemforactual.ui.generated.resources.appearance_layout_essentials
+import app.tandemforactual.ui.generated.resources.appearance_more_accents
+import app.tandemforactual.ui.generated.resources.appearance_more_accents_detail
+import app.tandemforactual.ui.generated.resources.appearance_palette_clarity
+import app.tandemforactual.ui.generated.resources.appearance_palette_clarity_detail
+import app.tandemforactual.ui.generated.resources.appearance_palette_modern
+import app.tandemforactual.ui.generated.resources.appearance_palette_modern_detail
+import app.tandemforactual.ui.generated.resources.appearance_palette_warm
+import app.tandemforactual.ui.generated.resources.appearance_palette_warm_detail
+import app.tandemforactual.ui.generated.resources.appearance_reduce_motion
+import app.tandemforactual.ui.generated.resources.appearance_reduced_motion_off
+import app.tandemforactual.ui.generated.resources.appearance_reduced_motion_on
+import app.tandemforactual.ui.generated.resources.appearance_theme
+import app.tandemforactual.ui.generated.resources.appearance_use_device_setting
 import app.tandemforactual.ui.generated.resources.theme_mode_dark
 import app.tandemforactual.ui.generated.resources.theme_mode_light
 import app.tandemforactual.ui.generated.resources.theme_mode_pure_black
@@ -64,7 +88,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun AppearanceScreen(state: AppState) {
     val systemIsDark = isSystemInDarkTheme()
     PageColumn {
-        SectionCard("Theme") {
+        SectionCard(stringResource(Res.string.appearance_theme)) {
             ThemeMode.entries.forEachIndexed { index, mode ->
                 if (index > 0) DividerLine()
                 AppearanceChoiceRow(
@@ -74,12 +98,12 @@ internal fun AppearanceScreen(state: AppState) {
                 )
             }
         }
-        SectionCard("Color theme", "Choose the palette used across Tandem.") {
+        SectionCard(stringResource(Res.string.appearance_color_theme), stringResource(Res.string.appearance_color_theme_detail)) {
             appearancePalettePresets.forEachIndexed { index, preset ->
                 if (index > 0) DividerLine()
                 AccentChoiceRow(
-                    title = preset.title,
-                    description = preset.description,
+                    title = stringResource(preset.title),
+                    description = stringResource(preset.description),
                     accent = preset.accent,
                     theme = state.theme,
                     systemIsDark = systemIsDark,
@@ -89,7 +113,7 @@ internal fun AppearanceScreen(state: AppState) {
         }
         val presetAccents = appearancePalettePresets.mapTo(mutableSetOf()) { it.accent }
         val additionalAccents = AccentChoice.entries.filterNot { it in presetAccents }
-        SectionCard("More accent colors", "Use a different accent with the Modern surfaces.") {
+        SectionCard(stringResource(Res.string.appearance_more_accents), stringResource(Res.string.appearance_more_accents_detail)) {
             additionalAccents.forEachIndexed { index, accent ->
                 if (index > 0) DividerLine()
                 AccentChoiceRow(
@@ -102,38 +126,48 @@ internal fun AppearanceScreen(state: AppState) {
                 ) { state.accent = accent }
             }
         }
-        SectionCard("Background and motion") {
-            listOf("Soft gradient", "Solid surface", "Low-motion glow").forEachIndexed { index, style ->
+        BackgroundAndMotionSection(state)
+        SectionCard(stringResource(Res.string.appearance_budget_layout)) {
+            homeLayouts.forEachIndexed { index, (layout, label) ->
                 if (index > 0) DividerLine()
                 AppearanceChoiceRow(
-                    style,
-                    selected = state.backgroundStyle == style,
-                    onClick = { state.backgroundStyle = style },
-                )
-            }
-            DividerLine()
-            ToggleRow(
-                "Reduce motion",
-                checked = state.reduceMotion,
-            ) { state.reduceMotionOverride = it }
-            if (state.reduceMotionOverride != null) {
-                DividerLine()
-                ListRow(
-                    "Use device setting",
-                    if (state.systemReduceMotionEnabled) "Reduced motion is on" else "Reduced motion is off",
-                    onClick = { state.reduceMotionOverride = null },
-                )
-            }
-        }
-        SectionCard("Budget layout") {
-            listOf("Comfortable", "Compact", "Essentials").forEachIndexed { index, layout ->
-                if (index > 0) DividerLine()
-                AppearanceChoiceRow(
-                    layout,
+                    stringResource(label),
                     selected = state.homeLayout == layout,
                     onClick = { state.homeLayout = layout },
                 )
             }
+        }
+    }
+}
+
+/** Background style, the reduce-motion switch and a way back to the device's motion setting. */
+@Composable
+private fun BackgroundAndMotionSection(state: AppState) {
+    SectionCard(stringResource(Res.string.appearance_background_and_motion)) {
+        backgroundStyles.forEachIndexed { index, (style, label) ->
+            if (index > 0) DividerLine()
+            AppearanceChoiceRow(
+                stringResource(label),
+                selected = state.backgroundStyle == style,
+                onClick = { state.backgroundStyle = style },
+            )
+        }
+        DividerLine()
+        ToggleRow(
+            stringResource(Res.string.appearance_reduce_motion),
+            checked = state.reduceMotion,
+        ) { state.reduceMotionOverride = it }
+        if (state.reduceMotionOverride != null) {
+            DividerLine()
+            ListRow(
+                stringResource(Res.string.appearance_use_device_setting),
+                if (state.systemReduceMotionEnabled) {
+                    stringResource(Res.string.appearance_reduced_motion_on)
+                } else {
+                    stringResource(Res.string.appearance_reduced_motion_off)
+                },
+                onClick = { state.reduceMotionOverride = null },
+            )
         }
     }
 }
@@ -161,16 +195,38 @@ internal val AccentChoice.labelRes: StringResource
         }
 
 private data class AppearancePalettePreset(
-    val title: String,
-    val description: String,
+    val title: StringResource,
+    val description: StringResource,
     val accent: AccentChoice,
 )
 
 private val appearancePalettePresets =
     listOf(
-        AppearancePalettePreset("Modern", "Tandem violet with soft lavender surfaces.", AccentChoice.ACTUAL_PURPLE),
-        AppearancePalettePreset("Clarity", "Calm green for everyday budgeting.", AccentChoice.CLARITY),
-        AppearancePalettePreset("Warm", "Terracotta tones with a softer feel.", AccentChoice.WARM),
+        AppearancePalettePreset(
+            Res.string.appearance_palette_modern,
+            Res.string.appearance_palette_modern_detail,
+            AccentChoice.ACTUAL_PURPLE,
+        ),
+        AppearancePalettePreset(
+            Res.string.appearance_palette_clarity,
+            Res.string.appearance_palette_clarity_detail,
+            AccentChoice.CLARITY,
+        ),
+        AppearancePalettePreset(Res.string.appearance_palette_warm, Res.string.appearance_palette_warm_detail, AccentChoice.WARM),
+    )
+
+private val backgroundStyles =
+    listOf(
+        "Soft gradient" to Res.string.appearance_background_soft_gradient,
+        "Solid surface" to Res.string.appearance_background_solid_surface,
+        "Low-motion glow" to Res.string.appearance_background_low_motion_glow,
+    )
+
+private val homeLayouts =
+    listOf(
+        "Comfortable" to Res.string.appearance_layout_comfortable,
+        "Compact" to Res.string.appearance_layout_compact,
+        "Essentials" to Res.string.appearance_layout_essentials,
     )
 
 @Composable
@@ -232,13 +288,14 @@ private fun AccentChoiceRow(
     val palette = tandemPalette
     val previewPalette = tandemPaletteFor(theme, systemIsDark, accent)
     val rowShape = RoundedCornerShape(TandemShapes.medium)
+    val accentDescription = stringResource(Res.string.appearance_color_theme_description, title)
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = if (description == null) TandemLayout.listRowMinHeight else 76.dp)
             .clip(rowShape)
             .background(if (selected) previewPalette.accentSurface else Color.Transparent)
-            .semantics(mergeDescendants = true) { contentDescription = "$title color theme" }
+            .semantics(mergeDescendants = true) { contentDescription = accentDescription }
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemLayout.listRowVerticalInset),
         verticalAlignment = Alignment.CenterVertically,

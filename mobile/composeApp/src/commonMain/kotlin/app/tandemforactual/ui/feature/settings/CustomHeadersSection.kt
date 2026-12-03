@@ -24,7 +24,13 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.server_custom_headers
+import app.tandemforactual.ui.generated.resources.server_custom_headers_detail
+import app.tandemforactual.ui.generated.resources.server_headers_one_per_line
+import app.tandemforactual.ui.generated.resources.server_save_headers
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** The headers sent with every request to this server, editable after signing in. */
 @Composable
@@ -33,10 +39,10 @@ internal fun CustomHeadersSection(mobileSession: TandemMobileSession) {
     var text by remember(current) { mutableStateOf(current) }
     val parsed = parseServerHeaders(text)
     val scope = rememberCoroutineScope()
-    SectionCard("Custom headers", "Sent with every request to this server, for servers behind an access proxy.") {
+    SectionCard(stringResource(Res.string.server_custom_headers), stringResource(Res.string.server_custom_headers_detail)) {
         SectionCardBody {
             TextFieldCard(
-                "Headers, one per line",
+                stringResource(Res.string.server_headers_one_per_line),
                 text,
                 { text = it },
                 TextFieldOptions(
@@ -51,7 +57,7 @@ internal fun CustomHeadersSection(mobileSession: TandemMobileSession) {
             )
             parsed.exceptionOrNull()?.message?.let { InlineMessage(it, InlineMessageKind.ERROR) }
             TandemActionButton(
-                "Save headers",
+                stringResource(Res.string.server_save_headers),
                 TandemActionButtonTone.NEUTRAL,
                 Modifier.fillMaxWidth(),
                 enabled = text != current && parsed.isSuccess,

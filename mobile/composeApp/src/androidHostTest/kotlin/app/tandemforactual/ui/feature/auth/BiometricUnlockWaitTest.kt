@@ -59,6 +59,7 @@ class BiometricUnlockWaitTest {
             scope = CoroutineScope(Dispatchers.Unconfined),
             canUseBiometrics = true,
             retryAtMillis = retryAtMillis,
+            prompts = UnlockPromptTitles("Unlock", "Speed up", "Remember"),
         )
     }
 }

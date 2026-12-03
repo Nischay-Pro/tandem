@@ -38,6 +38,50 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.nav_settings
+import app.tandemforactual.ui.generated.resources.notifications_allow
+import app.tandemforactual.ui.generated.resources.notifications_allowed_off
+import app.tandemforactual.ui.generated.resources.notifications_allowed_on
+import app.tandemforactual.ui.generated.resources.notifications_app_icon_badge
+import app.tandemforactual.ui.generated.resources.notifications_app_icon_badge_detail
+import app.tandemforactual.ui.generated.resources.notifications_bank_sync
+import app.tandemforactual.ui.generated.resources.notifications_bank_sync_detail
+import app.tandemforactual.ui.generated.resources.notifications_bills_detail
+import app.tandemforactual.ui.generated.resources.notifications_break_through_focus
+import app.tandemforactual.ui.generated.resources.notifications_break_through_focus_detail
+import app.tandemforactual.ui.generated.resources.notifications_card_payments
+import app.tandemforactual.ui.generated.resources.notifications_card_payments_detail
+import app.tandemforactual.ui.generated.resources.notifications_days_ahead
+import app.tandemforactual.ui.generated.resources.notifications_encrypted_details
+import app.tandemforactual.ui.generated.resources.notifications_encrypted_details_off
+import app.tandemforactual.ui.generated.resources.notifications_encrypted_details_on
+import app.tandemforactual.ui.generated.resources.notifications_hide_amounts_note
+import app.tandemforactual.ui.generated.resources.notifications_in_app_banners_note
+import app.tandemforactual.ui.generated.resources.notifications_large_transactions
+import app.tandemforactual.ui.generated.resources.notifications_large_transactions_detail
+import app.tandemforactual.ui.generated.resources.notifications_money
+import app.tandemforactual.ui.generated.resources.notifications_needs_review
+import app.tandemforactual.ui.generated.resources.notifications_needs_review_detail
+import app.tandemforactual.ui.generated.resources.notifications_overspending
+import app.tandemforactual.ui.generated.resources.notifications_price_rise
+import app.tandemforactual.ui.generated.resources.notifications_price_rise_detail
+import app.tandemforactual.ui.generated.resources.notifications_quiet_hours
+import app.tandemforactual.ui.generated.resources.notifications_quiet_hours_off
+import app.tandemforactual.ui.generated.resources.notifications_quiet_hours_on
+import app.tandemforactual.ui.generated.resources.notifications_rejected_edits
+import app.tandemforactual.ui.generated.resources.notifications_rejected_edits_detail
+import app.tandemforactual.ui.generated.resources.notifications_sync_and_safety
+import app.tandemforactual.ui.generated.resources.notifications_sync_reminders
+import app.tandemforactual.ui.generated.resources.notifications_sync_reminders_detail
+import app.tandemforactual.ui.generated.resources.notifications_turn_on
+import app.tandemforactual.ui.generated.resources.settings_notifications
+import app.tandemforactual.ui.generated.resources.setup_alerts_bills
+import app.tandemforactual.ui.generated.resources.setup_alerts_overspending_detail
+import app.tandemforactual.ui.generated.resources.setup_alerts_uncategorized
+import app.tandemforactual.ui.generated.resources.setup_alerts_uncategorized_detail
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun NotificationsScreen(
@@ -57,31 +101,47 @@ internal fun NotificationsScreen(
         val askOnEnable: (Boolean) -> Unit = { on ->
             if (on && notificationPermissionEnabled != true) onRequestNotificationPermission?.invoke()
         }
-        SectionCard("Sync and safety") {
-            ToggleRow("Sync reminders", "When background sync fails", state.syncReminders) {
+        SectionCard(stringResource(Res.string.notifications_sync_and_safety)) {
+            ToggleRow(
+                stringResource(Res.string.notifications_sync_reminders),
+                stringResource(Res.string.notifications_sync_reminders_detail),
+                state.syncReminders,
+            ) {
                 state.syncReminders = it
                 askOnEnable(it)
             }
             DividerLine()
-            ToggleRow("Needs review alerts", "When a change needs review", state.conflictReviewAlerts) {
+            ToggleRow(
+                stringResource(Res.string.notifications_needs_review),
+                stringResource(Res.string.notifications_needs_review_detail),
+                state.conflictReviewAlerts,
+            ) {
                 state.conflictReviewAlerts = it
                 askOnEnable(it)
             }
             DividerLine()
-            ToggleRow("Rejected edit alerts", "When Actual rejects an edit", state.rejectedEditAlerts) {
+            ToggleRow(
+                stringResource(Res.string.notifications_rejected_edits),
+                stringResource(Res.string.notifications_rejected_edits_detail),
+                state.rejectedEditAlerts,
+            ) {
                 state.rejectedEditAlerts = it
                 askOnEnable(it)
             }
             DividerLine()
-            ToggleRow("Bank sync failures", "When a linked account can’t sync with its bank", state.bankSyncAlerts) {
+            ToggleRow(
+                stringResource(Res.string.notifications_bank_sync),
+                stringResource(Res.string.notifications_bank_sync_detail),
+                state.bankSyncAlerts,
+            ) {
                 state.bankSyncAlerts = it
                 askOnEnable(it)
             }
         }
         MoneyAlertsSection(state, askOnEnable)
         QuietHoursSection(state)
-        if (state.privacyModeEnabled) InfoBubble("Hide amounts is on, so notifications leave amounts out.")
-        InfoBubble("In-app banners always show, even when phone notifications are off.")
+        if (state.privacyModeEnabled) InfoBubble(stringResource(Res.string.notifications_hide_amounts_note))
+        InfoBubble(stringResource(Res.string.notifications_in_app_banners_note))
     }
 }
 
@@ -96,11 +156,11 @@ private fun NotificationPermissionCard(
     SurfaceCard {
         if (notificationPermissionEnabled != null && onToggleNotificationPermission != null) {
             ToggleRow(
-                "Allow notifications",
+                stringResource(Res.string.notifications_allow),
                 if (notificationPermissionEnabled) {
-                    "On · Turn off in notification settings"
+                    stringResource(Res.string.notifications_allowed_on)
                 } else {
-                    "Off · Turn on in notification settings"
+                    stringResource(Res.string.notifications_allowed_off)
                 },
                 notificationPermissionEnabled,
                 onChange = onToggleNotificationPermission,
@@ -112,17 +172,21 @@ private fun NotificationPermissionCard(
                 horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
             ) {
                 Text(
-                    "Notifications",
+                    stringResource(Res.string.settings_notifications),
                     modifier = Modifier.weight(1f),
                     color = tandemPalette.text,
                     fontSize = TandemTypography.compactBody,
                     fontWeight = FontWeight.Medium,
                 )
                 if (onRequestNotificationPermission != null && onOpenNotificationSettings == null) {
-                    CompactActionButton("Turn on", Modifier.weight(1f), onRequestNotificationPermission)
+                    CompactActionButton(
+                        stringResource(Res.string.notifications_turn_on),
+                        Modifier.weight(1f),
+                        onRequestNotificationPermission,
+                    )
                 }
                 if (onOpenNotificationSettings != null) {
-                    CompactActionButton("Settings", Modifier.weight(1f), onOpenNotificationSettings)
+                    CompactActionButton(stringResource(Res.string.nav_settings), Modifier.weight(1f), onOpenNotificationSettings)
                 }
             }
         }
@@ -135,34 +199,50 @@ private fun MoneyAlertsSection(
     state: AppState,
     askOnEnable: (Boolean) -> Unit,
 ) {
-    SectionCard("Money") {
+    SectionCard(stringResource(Res.string.notifications_money)) {
         BillAlertOptions(state, askOnEnable)
         DividerLine()
-        ToggleRow("Overspending alerts", "When a category goes over budget this month", state.overspendingAlerts) {
+        ToggleRow(
+            stringResource(Res.string.notifications_overspending),
+            stringResource(Res.string.setup_alerts_overspending_detail),
+            state.overspendingAlerts,
+        ) {
             state.overspendingAlerts = it
             askOnEnable(it)
         }
         DividerLine()
-        ToggleRow("Subscription price went up", "When a subscription charges more than before", state.priceRiseAlerts) {
+        ToggleRow(
+            stringResource(Res.string.notifications_price_rise),
+            stringResource(Res.string.notifications_price_rise_detail),
+            state.priceRiseAlerts,
+        ) {
             state.priceRiseAlerts = it
             askOnEnable(it)
         }
         DividerLine()
-        ToggleRow("New transactions to categorize", "When new transactions come in without a category", state.uncategorizedAlerts) {
+        ToggleRow(
+            stringResource(Res.string.setup_alerts_uncategorized),
+            stringResource(Res.string.setup_alerts_uncategorized_detail),
+            state.uncategorizedAlerts,
+        ) {
             state.uncategorizedAlerts = it
             askOnEnable(it)
         }
         if (appIconBadgeSupported) {
             DividerLine()
-            ToggleRow("Count on the app icon", "How many transactions need a category or approval", state.appIconBadge) {
+            ToggleRow(
+                stringResource(Res.string.notifications_app_icon_badge),
+                stringResource(Res.string.notifications_app_icon_badge_detail),
+                state.appIconBadge,
+            ) {
                 state.appIconBadge = it
                 askOnEnable(it)
             }
         }
         DividerLine()
         ToggleRow(
-            "Large transactions",
-            "Spending of ${state.formatCurrency(state.largeTransactionMinor)} or more",
+            stringResource(Res.string.notifications_large_transactions),
+            stringResource(Res.string.notifications_large_transactions_detail, state.formatCurrency(state.largeTransactionMinor)),
             state.largeTransactionAlerts,
         ) {
             state.largeTransactionAlerts = it
@@ -178,11 +258,11 @@ private fun MoneyAlertsSection(
         if (state.selectedBudgetEncrypted) {
             DividerLine()
             ToggleRow(
-                "Show details on all encrypted budgets",
+                stringResource(Res.string.notifications_encrypted_details),
                 if (state.encryptedAlertDetails) {
-                    "Alerts from every encrypted budget can show names and amounts; your device controls lock-screen visibility"
+                    stringResource(Res.string.notifications_encrypted_details_on)
                 } else {
-                    "Alerts from every encrypted budget hide names and amounts"
+                    stringResource(Res.string.notifications_encrypted_details_off)
                 },
                 state.encryptedAlertDetails,
             ) { state.encryptedAlertDetails = it }
@@ -197,8 +277,8 @@ private fun BillAlertOptions(
     askOnEnable: (Boolean) -> Unit,
 ) {
     ToggleRow(
-        "Upcoming bills",
-        "From your schedules, ${billLeadLabel(state.billLeadDays)}",
+        stringResource(Res.string.setup_alerts_bills),
+        stringResource(Res.string.notifications_bills_detail, billLeadLabel(state.billLeadDays)),
         state.upcomingBillAlerts,
     ) {
         state.upcomingBillAlerts = it
@@ -209,15 +289,15 @@ private fun BillAlertOptions(
     }
     RevealedOption(state.upcomingBillAlerts && timeSensitiveAlertsSupported) {
         ToggleRow(
-            "Break through Focus",
-            "Bills due today arrive as time-sensitive notifications",
+            stringResource(Res.string.notifications_break_through_focus),
+            stringResource(Res.string.notifications_break_through_focus_detail),
             state.timeSensitiveBillAlerts,
         ) { state.timeSensitiveBillAlerts = it }
     }
     DividerLine()
     ToggleRow(
-        "Card payments due",
-        "Credit cards with a due day and a balance owed, ${billLeadLabel(state.billLeadDays)}",
+        stringResource(Res.string.notifications_card_payments),
+        stringResource(Res.string.notifications_card_payments_detail, billLeadLabel(state.billLeadDays)),
         state.cardDueAlerts,
     ) {
         state.cardDueAlerts = it
@@ -229,10 +309,15 @@ private fun BillAlertOptions(
 @Composable
 private fun QuietHoursSection(state: AppState) {
     val quiet = QuietHours.parse(state.quietHours)
-    SectionCard("Quiet hours") {
+    val quietSubtitle =
+        when (quiet) {
+            null -> stringResource(Res.string.notifications_quiet_hours_off)
+            else -> stringResource(Res.string.notifications_quiet_hours_on, quietHoursLabel(quiet))
+        }
+    SectionCard(stringResource(Res.string.notifications_quiet_hours)) {
         ToggleRow(
-            "Quiet hours",
-            quiet?.let { "Silent ${quietHoursLabel(it)}" } ?: "Notifications can arrive at any time",
+            stringResource(Res.string.notifications_quiet_hours),
+            quietSubtitle,
             quiet != null,
         ) { state.quietHours = if (it) QUIET_HOURS_PRESETS.first().encode() else "" }
         RevealedOption(quiet != null) {
@@ -247,7 +332,8 @@ private val LARGE_TRANSACTION_STEPS = listOf(10_000L, 25_000L, 50_000L, 100_000L
 
 private val QUIET_HOURS_PRESETS = listOf(QuietHours(22 * 60, 7 * 60), QuietHours(23 * 60, 6 * 60), QuietHours(21 * 60, 8 * 60))
 
-private fun billLeadLabel(days: Int): String = if (days == 1) "1 day ahead" else "$days days ahead"
+@Composable
+private fun billLeadLabel(days: Int): String = pluralStringResource(Res.plurals.notifications_days_ahead, days, days)
 
 @Composable
 private fun RevealedOption(

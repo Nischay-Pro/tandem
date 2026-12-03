@@ -51,6 +51,7 @@ import app.tandemforactual.ui.generated.resources.sync_saved_on_this_device
 import app.tandemforactual.ui.generated.resources.sync_status_error_nothing_waiting
 import app.tandemforactual.ui.generated.resources.sync_status_error_title
 import app.tandemforactual.ui.generated.resources.sync_status_error_waiting
+import app.tandemforactual.ui.generated.resources.sync_status_heading
 import app.tandemforactual.ui.generated.resources.sync_status_offline_nothing_waiting
 import app.tandemforactual.ui.generated.resources.sync_status_offline_title
 import app.tandemforactual.ui.generated.resources.sync_status_offline_waiting
@@ -116,7 +117,7 @@ internal fun SyncOverviewCard(
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
         SyncPageHeading(
             eyebrow = budgetName,
-            title = "${status.title}.",
+            title = stringResource(Res.string.sync_status_heading, status.title),
             detail = status.detail,
         )
         SyncStatusRing(

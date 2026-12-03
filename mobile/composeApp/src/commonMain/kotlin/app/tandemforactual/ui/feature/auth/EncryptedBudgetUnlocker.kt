@@ -3,6 +3,8 @@ package app.tandemforactual.ui.feature.auth
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.budgetPasswordSecretId
 import app.tandemforactual.ui.core.session.EncryptedBudgetUnlockResult
@@ -12,6 +14,13 @@ import app.tandemforactual.ui.core.session.UnlockSecret
 import app.tandemforactual.ui.core.session.unlockEncryptedBudget
 import app.tandemforactual.ui.core.session.unlockSecret
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.auth_password_check_failed
+import app.tandemforactual.ui.generated.resources.auth_password_kept_for_unsent_edits
+import app.tandemforactual.ui.generated.resources.auth_saved_password_stopped_working
+import app.tandemforactual.ui.generated.resources.auth_too_many_attempts
+import app.tandemforactual.ui.generated.resources.auth_unlock_needs_connection
+import app.tandemforactual.ui.generated.resources.unlock_budget_password_rejected
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -21,7 +30,7 @@ import kotlinx.coroutines.withContext
 internal class EncryptedBudgetUnlockForm(
     hasStoredPassword: Boolean,
     rememberWithBiometrics: Boolean,
-    error: String?,
+    error: UiText?,
 ) {
     var hasStoredPassword by mutableStateOf(hasStoredPassword)
     var rememberWithBiometrics by mutableStateOf(rememberWithBiometrics)
@@ -29,6 +38,13 @@ internal class EncryptedBudgetUnlockForm(
     var password by mutableStateOf("")
     var error by mutableStateOf(error)
 }
+
+/** The system prompt titles for reading, re-saving and first saving a budget's password behind biometrics. */
+internal class UnlockPromptTitles(
+    val unlock: String,
+    val speedUp: String,
+    val remember: String,
+)
 
 /** Whether an unlock check or a biometric prompt is in flight. */
 internal class EncryptedBudgetUnlockProgress {
@@ -49,6 +65,7 @@ internal class EncryptedBudgetUnlocker(
     private val scope: CoroutineScope,
     private val canUseBiometrics: Boolean,
     private val retryAtMillis: Long,
+    private val prompts: UnlockPromptTitles,
 ) {
     private val budgetId = state.selectedBudgetId
     private val secretId = budgetPasswordSecretId(budgetId)
@@ -76,7 +93,7 @@ internal class EncryptedBudgetUnlocker(
     fun unlockWithBiometrics() {
         if (authenticator != null && !progress.prompting && !progress.checking && !waitingToRetry()) {
             progress.prompting = true
-            authenticator.readSecret(secretId, "Unlock ${state.selectedBudget}") { secret ->
+            authenticator.readSecret(secretId, prompts.unlock) { secret ->
                 progress.prompting = false
                 if (secret == null) {
                     if (authenticator.hasStoredSecret(secretId).not()) {
@@ -96,7 +113,7 @@ internal class EncryptedBudgetUnlocker(
     /** Saves the vault's key with a password kept before keys were saved, so later biometric unlocks open faster. */
     private fun keepVaultKey(password: String) {
         if (vault?.openedKey(budgetId) == null || !canUseBiometrics) return
-        authenticator?.storeSecret(secretId, unlockSecret(vault, budgetId, password), "Speed up unlocking ${state.selectedBudget}") {}
+        authenticator?.storeSecret(secretId, unlockSecret(vault, budgetId, password), prompts.speedUp) {}
     }
 
     private fun applyVaultResult(
@@ -136,7 +153,7 @@ internal class EncryptedBudgetUnlocker(
                 return
             }
             rejectStoredPassword(fromBiometrics)
-            form.error = "That password didn’t unlock this budget. It may have changed in Actual."
+            form.error = uiText(Res.string.unlock_budget_password_rejected)
             return
         }
         rememberChoice(candidate, fromBiometrics)
@@ -164,7 +181,7 @@ internal class EncryptedBudgetUnlocker(
                 authenticator.storeSecret(
                     secretId,
                     unlockSecret(vault, budgetId, candidate),
-                    "Use biometrics for ${state.selectedBudget}",
+                    prompts.remember,
                 ) { stored ->
                     state.biometricLockEnabled = biometricUnlockAfterUnlock(state.biometricLockEnabled, false, kept = stored.takeIf { it })
                     unlockWith(candidate)
@@ -226,7 +243,7 @@ internal fun EncryptedBudgetUnlockResult.rejectsPassword(): Boolean =
 internal fun vaultUnlockError(
     result: EncryptedBudgetUnlockResult,
     fromBiometrics: Boolean,
-): String? =
+): UiText? =
     when (result) {
         EncryptedBudgetUnlockResult.UNLOCKED -> {
             null
@@ -234,26 +251,25 @@ internal fun vaultUnlockError(
 
         EncryptedBudgetUnlockResult.WRONG_PASSWORD -> {
             if (fromBiometrics) {
-                "Your saved password no longer works. It may have changed in Actual. Enter the current password."
+                uiText(Res.string.auth_saved_password_stopped_working)
             } else {
-                "That password didn’t unlock this budget. It may have changed in Actual."
+                uiText(Res.string.unlock_budget_password_rejected)
             }
         }
 
         EncryptedBudgetUnlockResult.VAULT_KEPT_FOR_UNSENT_EDITS -> {
-            "That password doesn’t open this device’s copy, which has changes Actual doesn’t have yet. " +
-                "If the password changed in Actual, enter the one this budget had before."
+            uiText(Res.string.auth_password_kept_for_unsent_edits)
         }
 
         EncryptedBudgetUnlockResult.TOO_MANY_ATTEMPTS -> {
-            "Too many incorrect passwords. Try again in a few minutes."
+            uiText(Res.string.auth_too_many_attempts)
         }
 
         EncryptedBudgetUnlockResult.NEEDS_CONNECTION -> {
-            "Connect to the internet to unlock this budget for the first time."
+            uiText(Res.string.auth_unlock_needs_connection)
         }
 
         EncryptedBudgetUnlockResult.FAILED -> {
-            "Tandem couldn’t check that password with Actual. Try again."
+            uiText(Res.string.auth_password_check_failed)
         }
     }

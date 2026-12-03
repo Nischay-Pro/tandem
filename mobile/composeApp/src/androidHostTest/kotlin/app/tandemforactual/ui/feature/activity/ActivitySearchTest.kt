@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.activity
 
 import androidx.compose.ui.unit.em
 import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
@@ -23,6 +24,8 @@ import app.tandemforactual.ui.feature.onboarding.cleanServerAddress
 import app.tandemforactual.ui.feature.onboarding.serverAddressIsValid
 import app.tandemforactual.ui.feature.onboarding.serverAddressMayBeInsecure
 import app.tandemforactual.ui.feature.onboarding.signInHttpTransportWarning
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.setup_public_http_warning
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Lucide
 import kotlin.test.Test
@@ -550,7 +553,7 @@ class ActivitySearchTest {
 
     @Test
     fun signInTransportWarningMatchesThePublicHostPolicy() {
-        val warning = "Data may not be secure over this public HTTP connection. Use HTTPS."
+        val warning = uiText(Res.string.setup_public_http_warning)
 
         assertEquals(null, signInHttpTransportWarning("http://192.168.1.40:5006"))
         assertEquals(null, signInHttpTransportWarning("http://10.0.0.12"))

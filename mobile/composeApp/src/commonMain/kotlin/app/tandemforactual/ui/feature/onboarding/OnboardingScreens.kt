@@ -32,7 +32,10 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.isLocalHttpHost
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.format.LanguageButton
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatMonth
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -47,6 +50,8 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.settings_section_budget
+import app.tandemforactual.ui.generated.resources.setup_address_home_network
+import app.tandemforactual.ui.generated.resources.setup_address_used_before
 import app.tandemforactual.ui.generated.resources.setup_back
 import app.tandemforactual.ui.generated.resources.setup_back_to_previous_setup_step
 import app.tandemforactual.ui.generated.resources.setup_done
@@ -54,11 +59,14 @@ import app.tandemforactual.ui.generated.resources.setup_first_sync
 import app.tandemforactual.ui.generated.resources.setup_opening_your_budget
 import app.tandemforactual.ui.generated.resources.setup_optional
 import app.tandemforactual.ui.generated.resources.setup_progress_step
+import app.tandemforactual.ui.generated.resources.setup_public_http_warning
+import app.tandemforactual.ui.generated.resources.setup_secure_connection
 import app.tandemforactual.ui.generated.resources.setup_server
 import app.tandemforactual.ui.generated.resources.setup_sign_in
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -145,7 +153,7 @@ internal fun SetupStepHeader(
 
 internal data class ServerAddressSuggestion(
     val address: String,
-    val detail: String,
+    val detail: StringResource,
     val recent: Boolean,
 )
 
@@ -181,13 +189,13 @@ internal fun serverAddressSuggestions(
     val recentMatches =
         recent
             .filter { !it.equals(typed, ignoreCase = true) && it.substringAfter("://").lowercase().contains(needle) }
-            .map { ServerAddressSuggestion(it, "Used before", recent = true) }
+            .map { ServerAddressSuggestion(it, Res.string.setup_address_used_before, recent = true) }
     val completed = completeServerAddress(typed)
     val completion =
         if (typed.isNotEmpty() && "://" !in typed && serverAddressIsValid(completed)) {
             ServerAddressSuggestion(
                 completed,
-                if (completed.startsWith("http://")) "Home network address" else "Secure connection",
+                if (completed.startsWith("http://")) Res.string.setup_address_home_network else Res.string.setup_secure_connection,
                 recent = false,
             )
         } else {
@@ -276,9 +284,9 @@ internal fun serverAddressMayBeInsecure(value: String): Boolean {
     return true
 }
 
-internal fun signInHttpTransportWarning(serverUrl: String): String? =
+internal fun signInHttpTransportWarning(serverUrl: String): UiText? =
     if (serverAddressMayBeInsecure(serverUrl)) {
-        "Data may not be secure over this public HTTP connection. Use HTTPS."
+        uiText(Res.string.setup_public_http_warning)
     } else {
         null
     }
@@ -286,7 +294,7 @@ internal fun signInHttpTransportWarning(serverUrl: String): String? =
 @Composable
 internal fun SignInTransportWarning(serverUrl: String) {
     signInHttpTransportWarning(serverUrl)?.let { warning ->
-        InlineMessage(warning, InlineMessageKind.WARNING)
+        InlineMessage(warning.resolve(), InlineMessageKind.WARNING)
     }
 }
 

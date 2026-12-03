@@ -26,6 +26,17 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.recovery_key_detail
+import app.tandemforactual.ui.generated.resources.recovery_key_from_other_device
+import app.tandemforactual.ui.generated.resources.recovery_key_incomplete
+import app.tandemforactual.ui.generated.resources.recovery_key_lost_device
+import app.tandemforactual.ui.generated.resources.recovery_key_placeholder
+import app.tandemforactual.ui.generated.resources.recovery_key_replace
+import app.tandemforactual.ui.generated.resources.recovery_key_replace_warning
+import app.tandemforactual.ui.generated.resources.recovery_key_title
+import app.tandemforactual.ui.generated.resources.recovery_key_use
+import org.jetbrains.compose.resources.stringResource
 
 /** Shows this device's planning recovery key, or takes the one from a device that already shares planning records. */
 @Composable
@@ -40,24 +51,25 @@ internal fun RecoveryKeySheet(
     val palette = tandemPalette
     var entered by remember(visible) { mutableStateOf("") }
     var error by remember(visible) { mutableStateOf<String?>(null) }
+    val incompleteKey = stringResource(Res.string.recovery_key_incomplete)
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}, secure = true) {
         SheetCard(
             header = {
-                TandemModalHeader("Planning recovery key", onClose = onDismiss)
+                TandemModalHeader(stringResource(Res.string.recovery_key_title), onClose = onDismiss)
             },
         ) {
             Text(
-                "Planning details like savings goals are encrypted before they sync. To add a device, enter this key there. Keep it somewhere safe.",
+                stringResource(Res.string.recovery_key_detail),
                 color = palette.muted,
                 fontSize = TandemTypography.compactBody,
             )
             Text(recoveryKey, color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.Medium)
             TextFieldCard(
-                "Key from another device",
+                stringResource(Res.string.recovery_key_from_other_device),
                 entered,
                 { entered = it.take(80) },
                 TextFieldOptions(
-                    placeholder = "8 groups of 8 characters",
+                    placeholder = stringResource(Res.string.recovery_key_placeholder),
                     keyboardOptions =
                         KeyboardOptions(
                             capitalization = KeyboardCapitalization.None,
@@ -67,13 +79,13 @@ internal fun RecoveryKeySheet(
             )
             error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
             TandemActionButton(
-                "Use this key",
+                stringResource(Res.string.recovery_key_use),
                 TandemActionButtonTone.PRIMARY,
                 Modifier.fillMaxWidth(),
                 enabled = entered.isNotBlank(),
             ) {
                 val key = parseRecoveryKey(entered)
-                if (key == null) error = "Enter all 64 characters of the key." else onUseKey(key)
+                if (key == null) error = incompleteKey else onUseKey(key)
             }
             ReplaceKeyAction(confirmingReplace, { confirmingReplace = true }, onReplaceKey)
         }
@@ -88,12 +100,17 @@ private fun ReplaceKeyAction(
     onReplace: () -> Unit,
 ) {
     if (!confirming) {
-        SecondaryButton("Lost a device? Replace this key", Modifier.fillMaxWidth(), onClick = onAsk)
+        SecondaryButton(stringResource(Res.string.recovery_key_lost_device), Modifier.fillMaxWidth(), onClick = onAsk)
         return
     }
     InlineMessage(
-        "A new key locks out the lost device from anything synced from now on. Enter the new key on each device you still use.",
+        stringResource(Res.string.recovery_key_replace_warning),
         InlineMessageKind.WARNING,
     )
-    TandemActionButton("Replace the key", TandemActionButtonTone.DESTRUCTIVE, Modifier.fillMaxWidth(), onClick = onReplace)
+    TandemActionButton(
+        stringResource(Res.string.recovery_key_replace),
+        TandemActionButtonTone.DESTRUCTIVE,
+        Modifier.fillMaxWidth(),
+        onClick = onReplace,
+    )
 }
