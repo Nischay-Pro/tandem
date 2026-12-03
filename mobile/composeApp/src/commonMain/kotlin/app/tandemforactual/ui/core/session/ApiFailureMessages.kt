@@ -4,6 +4,7 @@ import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_api_actual_only
 import app.tandemforactual.ui.generated.resources.session_api_actual_operation_failed
@@ -16,8 +17,10 @@ import app.tandemforactual.ui.generated.resources.session_api_budget_password_re
 import app.tandemforactual.ui.generated.resources.session_api_budget_sync_failed
 import app.tandemforactual.ui.generated.resources.session_api_budget_unavailable
 import app.tandemforactual.ui.generated.resources.session_api_certificate_untrusted
+import app.tandemforactual.ui.generated.resources.session_api_device_offline
 import app.tandemforactual.ui.generated.resources.session_api_duplicate_imported_id
 import app.tandemforactual.ui.generated.resources.session_api_file_has_new_key
+import app.tandemforactual.ui.generated.resources.session_api_host_unreachable
 import app.tandemforactual.ui.generated.resources.session_api_idempotency_key_reused
 import app.tandemforactual.ui.generated.resources.session_api_invalid_budget_password
 import app.tandemforactual.ui.generated.resources.session_api_invalid_credentials
@@ -63,11 +66,13 @@ internal fun apiFailureMessage(
     httpStatus: Int?,
     context: ApiFailureContext,
     fallback: UiText,
+    host: String? = null,
+    deviceOffline: Boolean = DeviceConnectivity.isOffline,
 ): UiText {
     val effectiveStatus = apiFailureHttpStatus(errorCode, httpStatus)
     return when (errorCode) {
         "actual_only" -> uiText(Res.string.session_api_actual_only)
-        "address_unreachable", "network-error" -> uiText(Res.string.session_api_address_unreachable)
+        "address_unreachable", "network-error" -> unreachableMessage(host, deviceOffline)
         "certificate_untrusted" -> uiText(Res.string.session_api_certificate_untrusted)
         "actual_unavailable" -> uiText(Res.string.session_api_actual_unavailable)
         "server_unavailable" -> uiText(Res.string.session_api_server_unavailable)
@@ -103,6 +108,17 @@ internal fun apiFailureMessage(
         else -> statusFailureMessage(effectiveStatus, fallback)
     }
 }
+
+/** Tells a device with no network apart from a server that doesn't answer. */
+internal fun unreachableMessage(
+    host: String?,
+    deviceOffline: Boolean,
+): UiText =
+    when {
+        deviceOffline -> uiText(Res.string.session_api_device_offline)
+        host.isNullOrBlank() -> uiText(Res.string.session_api_address_unreachable)
+        else -> uiText(Res.string.session_api_host_unreachable, host)
+    }
 
 private fun invalidRequestMessage(context: ApiFailureContext) =
     if (context == ApiFailureContext.SIGN_IN) {

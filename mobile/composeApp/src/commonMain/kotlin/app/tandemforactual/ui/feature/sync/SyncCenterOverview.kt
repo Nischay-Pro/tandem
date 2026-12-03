@@ -2,9 +2,13 @@
 
 package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.navigation.openNeedsReview
+import app.tandemforactual.ui.core.platform.DeviceConnectivity
 import app.tandemforactual.ui.core.session.SyncRecovery
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.syncRecovery
@@ -23,13 +27,19 @@ internal fun SyncCenterOverview(
     onSyncNow: () -> Unit,
     onDownloadAgain: () -> Unit,
 ) {
+    val deviceOnline by DeviceConnectivity.online.collectAsState()
     SyncOverviewCard(
         budgetName = budgetDisplayNameForHeader(state.selectedBudget),
         sample = isDemoBudgetId(state.selectedBudgetId),
         attentionCount = work.attentionCount,
         waitingCount = work.waitingCount,
         isSyncing = mobileSession.isSyncing,
-        isServerReachable = mobileSession.isServerReachable,
+        connection =
+            SyncConnection(
+                serverReachable = mobileSession.isServerReachable,
+                deviceOnline = deviceOnline,
+                serverHost = serverAddressHost(state.serverUrl).takeIf { it.isNotBlank() },
+            ),
         syncError = mobileSession.syncError?.resolve(),
         syncRecovery = mobileSession.syncRecovery,
         onRecover = {

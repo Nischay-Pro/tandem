@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.settings
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
@@ -101,5 +102,25 @@ class AutomationScreenTest {
 
         composeTestRule.onAllNodesWithText("Encrypted budget: needs Schedule background sync").assertCountEquals(2)
         composeTestRule.onNodeWithText("Log new transactions from other apps").assertDoesNotExist()
+    }
+
+    @Test
+    @Config(sdk = [35])
+    fun sampleBudgetKeepsBothSwitchesOffAndSaysWhy() {
+        val state =
+            AppState().apply {
+                selectedBudgetId = "demo-envelope"
+                automationWritesEnabled = true
+            }
+        show(state)
+
+        composeTestRule.onAllNodesWithText("Not available with sample data").assertCountEquals(2)
+        composeTestRule
+            .onNodeWithText("Add transactions")
+            .assertIsOff()
+            .assertIsNotEnabled()
+            .performClick()
+        composeTestRule.onNodeWithText("Read balances").assertIsOff().assertIsNotEnabled()
+        assertFalse(state.automationReadsEnabled)
     }
 }
