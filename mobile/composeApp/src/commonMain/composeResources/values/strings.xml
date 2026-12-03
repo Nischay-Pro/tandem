@@ -223,6 +223,8 @@
     <string name="settings_export_backup_detail">Backups, restore and exports</string>
     <string name="settings_getting_started">Getting started</string>
     <string name="settings_getting_started_detail">Tips for using Tandem</string>
+    <string name="settings_keep_category_over_rules">Keep my category over rules</string>
+    <string name="settings_keep_category_over_rules_detail">When off, Actual’s rules can change the category you pick</string>
     <string name="settings_language">Language</string>
     <string name="settings_language_device">Device language</string>
     <string name="settings_local_data">Local data and storage</string>

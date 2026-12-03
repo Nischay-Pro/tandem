@@ -4,6 +4,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.StatementImportItem
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.data.actual.RULES_SET_CATEGORY
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
@@ -94,6 +95,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.runner.RunWith
@@ -272,6 +274,78 @@ class TandemMobileSessionTest {
                 assertTrue(""""category":null""" in queued.optimisticJson.orEmpty())
                 assertNull(queued.optimisticCategoryId)
                 assertFalse("subtransactions" in queued.patchJson)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aNewTransactionLetsRulesChangeItsCategoryOnlyWhenAsked() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                repository.applyFullSnapshot(
+                    budgetId = "budget-1",
+                    generation = "generation-1",
+                    cursor = "cursor-1",
+                    expectedCheckpoint = null,
+                    records =
+                        listOf(
+                            RemoteBudgetRecord(
+                                budgetId = "budget-1",
+                                recordType = "account",
+                                recordId = "checking",
+                                revision = "checking-revision-1",
+                                bodyJson = """{"id":"checking","name":"Checking","offbudget":false}""",
+                                generation = "generation-1",
+                            ),
+                            RemoteBudgetRecord(
+                                budgetId = "budget-1",
+                                recordType = "category",
+                                recordId = "food",
+                                revision = "food-revision-1",
+                                bodyJson = """{"id":"food","name":"Food"}""",
+                                generation = "generation-1",
+                            ),
+                        ),
+                )
+                preferences.putValue("internal:budget-cache-owner-v1", cacheOwner("http://127.0.0.1:1", "principal-old"))
+                val session =
+                    TandemMobileSession(
+                        TandemApiClient(allowInsecurePrivateNetwork = true),
+                        database,
+                        { 1_000L },
+                        currentDateIso = { "2026-11-12" },
+                    )
+                session.loadLocalRecords("budget-1")
+
+                for ((note, rulesSetCategory) in listOf("kept" to false, "ruled" to true)) {
+                    assertTrue(
+                        session.transactions.createTransaction(
+                            budgetId = "budget-1",
+                            accountId = "checking",
+                            payeeId = null,
+                            categoryId = "food",
+                            amountText = "-10.00",
+                            dateText = "2026-11-12",
+                            notes = note,
+                            encryptionPassword = null,
+                            rulesSetCategory = rulesSetCategory,
+                        ),
+                        session.transactionWriteMessage,
+                    )
+                }
+                val patches =
+                    repository
+                        .readPendingWrites("budget-1")
+                        .filter { it.recordType == "transaction" }
+                        .map { Json.parseToJsonElement(it.patchJson).jsonObject }
+                        .associateBy { it.getValue("notes").jsonPrimitive.content }
+                assertFalse(RULES_SET_CATEGORY in patches.getValue("kept"))
+                assertEquals(JsonPrimitive(true), patches.getValue("ruled")[RULES_SET_CATEGORY])
+                assertEquals(JsonPrimitive("food"), patches.getValue("ruled")["category"])
             } finally {
                 database.close()
             }
