@@ -3,13 +3,27 @@ package app.tandemforactual.ui.feature.export
 import app.tandemforactual.api.client.budgetBackup
 import app.tandemforactual.data.planning.OpenedBackup
 import app.tandemforactual.data.planning.PlanningStore
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.platformFormatDateAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.PlanningBackupSource
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planningBackupJson
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_check_budget
+import app.tandemforactual.ui.generated.resources.backup_check_budget_and
+import app.tandemforactual.ui.generated.resources.backup_check_extras
+import app.tandemforactual.ui.generated.resources.backup_check_from_named
+import app.tandemforactual.ui.generated.resources.backup_check_from_other
+import app.tandemforactual.ui.generated.resources.backup_check_holds
+import app.tandemforactual.ui.generated.resources.backup_check_holds_from
+import app.tandemforactual.ui.generated.resources.backup_check_holds_made
+import app.tandemforactual.ui.generated.resources.backup_check_holds_made_from
+import app.tandemforactual.ui.generated.resources.backup_check_nothing
 
 /**
  * A backup of the open budget: Actual's database with the Tandem extras inside, encrypted with [passphrase] when one
@@ -40,24 +54,30 @@ internal val OpenedBackup.Contents.extras: List<Triple<String, String, kotlinx.s
 internal fun describeBackup(
     backup: OpenedBackup.Contents,
     selectedBudgetId: String,
-): String {
+): UiText {
+    val extras =
+        backup.extras.size
+            .takeIf { it > 0 }
+            ?.let { pluralUiText(Res.plurals.backup_check_extras, it, formatInteger(it)) }
     val parts =
-        listOfNotNull(
-            "your Actual budget".takeIf { backup.database != null },
-            backup.extras.takeIf { it.isNotEmpty() }?.let {
-                "Tandem extras (${formatInteger(
-                    it.size,
-                )} ${if (it.size == 1) "item" else "items"})"
-            },
-        ).joinToString(" and ").ifEmpty { "nothing Tandem can restore" }
-    val made =
-        (backup.createdOn?.let(::formatLiveDate) ?: backup.exportedAt?.let(::platformFormatDateAtEpochMilliseconds))
-            ?.let { ", made on $it" }
-            .orEmpty()
+        when {
+            backup.database != null && extras != null -> uiText(Res.string.backup_check_budget_and, extras)
+            backup.database != null -> uiText(Res.string.backup_check_budget)
+            extras != null -> extras
+            else -> uiText(Res.string.backup_check_nothing)
+        }
+    val made = backup.createdOn?.let(::formatLiveDate) ?: backup.exportedAt?.let(::platformFormatDateAtEpochMilliseconds)
     val from =
         backup.budgetId
             ?.takeIf { it != selectedBudgetId }
-            ?.let { " from ${backup.budgetName?.let { name -> "“$name”" } ?: "a different budget"}" }
-            .orEmpty()
-    return "This backup opens correctly. It holds $parts$made$from."
+            ?.let {
+                backup.budgetName?.let { name -> uiText(Res.string.backup_check_from_named, name) }
+                    ?: uiText(Res.string.backup_check_from_other)
+            }
+    return when {
+        made != null && from != null -> uiText(Res.string.backup_check_holds_made_from, parts, made, from)
+        made != null -> uiText(Res.string.backup_check_holds_made, parts, made)
+        from != null -> uiText(Res.string.backup_check_holds_from, parts, from)
+        else -> uiText(Res.string.backup_check_holds, parts)
+    }
 }

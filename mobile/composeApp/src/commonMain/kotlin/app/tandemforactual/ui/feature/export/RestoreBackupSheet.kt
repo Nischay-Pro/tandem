@@ -15,8 +15,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.OpenedBackup
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.platformFormatDateAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -32,7 +35,25 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_fact_budget_size
+import app.tandemforactual.ui.generated.resources.backup_fact_extras
+import app.tandemforactual.ui.generated.resources.backup_fact_file
+import app.tandemforactual.ui.generated.resources.backup_fact_made_on
+import app.tandemforactual.ui.generated.resources.backup_fact_not_named
+import app.tandemforactual.ui.generated.resources.backup_not_encrypted
+import app.tandemforactual.ui.generated.resources.backup_restore_as_new
+import app.tandemforactual.ui.generated.resources.backup_restore_as_new_action
+import app.tandemforactual.ui.generated.resources.backup_restore_as_new_detail
+import app.tandemforactual.ui.generated.resources.backup_restore_extras_action
+import app.tandemforactual.ui.generated.resources.backup_restore_extras_only
+import app.tandemforactual.ui.generated.resources.backup_restore_extras_only_detail
+import app.tandemforactual.ui.generated.resources.backup_restore_no_local_replace
+import app.tandemforactual.ui.generated.resources.backup_restore_title
+import app.tandemforactual.ui.generated.resources.backup_size_kb
+import app.tandemforactual.ui.generated.resources.backup_size_mb
+import app.tandemforactual.ui.generated.resources.nav_budget
 import app.tandemforactual.ui.generated.resources.setup_budget_encryption_password
+import app.tandemforactual.ui.generated.resources.setup_encrypted
 import com.composables.icons.lucide.ArchiveRestore
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
@@ -54,16 +75,16 @@ internal fun RestoreBackupSheet(
         SheetCard(
             header = {
                 TandemModalHeader(
-                    "Restore backup",
+                    stringResource(Res.string.backup_restore_title),
                     onClose = flow::cancelRestore,
                     enabled = !flow.restoring,
                     leadingIcon = Lucide.ArchiveRestore,
                 )
             },
             actions = {
-                BodyText(flow.restoreMessage(backup))
+                BodyText(flow.restoreMessage(backup).resolve())
                 TandemActionButton(
-                    if (newBudget) "Restore as new budget" else "Restore extras",
+                    stringResource(if (newBudget) Res.string.backup_restore_as_new_action else Res.string.backup_restore_extras_action),
                     if (newBudget) TandemActionButtonTone.PRIMARY else TandemActionButtonTone.DESTRUCTIVE,
                     Modifier.fillMaxWidth(),
                     enabled = canRestore,
@@ -74,20 +95,20 @@ internal fun RestoreBackupSheet(
             BackupFacts(backup, flow.openedWithPassphrase)
             if (backup.database != null) {
                 ChoiceRow(
-                    "Restore as a new budget",
-                    "Uploads a copy to your Actual server and opens it here",
+                    stringResource(Res.string.backup_restore_as_new),
+                    stringResource(Res.string.backup_restore_as_new_detail),
                     selected = flow.restoreTarget == RestoreTarget.NEW_BUDGET,
                 ) { if (!flow.restoring) flow.restoreTarget = RestoreTarget.NEW_BUDGET }
             }
             if (backup.extras.isNotEmpty()) {
                 ChoiceRow(
-                    "Restore only the Tandem extras",
-                    "Into “$currentBudget”, leaving the budget as it is",
+                    stringResource(Res.string.backup_restore_extras_only),
+                    stringResource(Res.string.backup_restore_extras_only_detail, currentBudget),
                     selected = flow.restoreTarget == RestoreTarget.EXTRAS_ONLY,
                 ) { if (!flow.restoring) flow.restoreTarget = RestoreTarget.EXTRAS_ONLY }
             }
             if (backup.database != null) {
-                BodyText("Tandem doesn’t replace a budget on this device only, because the next sync with Actual would undo it.")
+                BodyText(stringResource(Res.string.backup_restore_no_local_replace))
             }
             if (newBudget && flow.needsBudgetPassword) {
                 TextFieldCard(
@@ -97,7 +118,7 @@ internal fun RestoreBackupSheet(
                     TextFieldOptions(isSecret = true, onSubmit = { if (canRestore && !flow.restoring) flow.confirmRestore(password) }),
                 )
             }
-            FieldErrorMessage(flow.restoreError)
+            FieldErrorMessage(flow.restoreError?.resolve())
         }
     }
 }
@@ -110,12 +131,15 @@ private fun BackupFacts(
     val made = backup.createdOn?.let(::formatLiveDate) ?: backup.exportedAt?.let(::platformFormatDateAtEpochMilliseconds)
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         backup.database?.let {
-            Fact("Budget", backup.budgetName ?: "Not named")
-            Fact("Budget size", fileSize(it.size))
+            Fact(stringResource(Res.string.nav_budget), backup.budgetName ?: stringResource(Res.string.backup_fact_not_named))
+            Fact(stringResource(Res.string.backup_fact_budget_size), fileSize(it.size).resolve())
         }
-        made?.let { Fact("Made on", it) }
-        Fact("Tandem extras", formatInteger(backup.extras.size))
-        Fact("Backup file", if (encryptedFile) "Encrypted" else "Not encrypted")
+        made?.let { Fact(stringResource(Res.string.backup_fact_made_on), it) }
+        Fact(stringResource(Res.string.backup_fact_extras), formatInteger(backup.extras.size))
+        Fact(
+            stringResource(Res.string.backup_fact_file),
+            stringResource(if (encryptedFile) Res.string.setup_encrypted else Res.string.backup_not_encrypted),
+        )
     }
 }
 
@@ -132,10 +156,10 @@ private fun Fact(
 }
 
 /** A file size in KB below a megabyte, otherwise in MB to one decimal place. */
-internal fun fileSize(bytes: Int): String {
-    if (bytes < MEGABYTE) return "${formatInteger((bytes + KILOBYTE - 1) / KILOBYTE)} KB"
+internal fun fileSize(bytes: Int): UiText {
+    if (bytes < MEGABYTE) return uiText(Res.string.backup_size_kb, formatInteger((bytes + KILOBYTE - 1) / KILOBYTE))
     val tenths = bytes.toLong() * 10 / MEGABYTE
-    return "${tenths / 10}.${tenths % 10} MB"
+    return uiText(Res.string.backup_size_mb, "${tenths / 10}.${tenths % 10}")
 }
 
 private const val KILOBYTE = 1024

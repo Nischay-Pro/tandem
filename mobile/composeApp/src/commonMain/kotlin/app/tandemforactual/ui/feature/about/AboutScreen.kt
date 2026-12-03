@@ -39,11 +39,34 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.about_app_icon
+import app.tandemforactual.ui.generated.resources.about_crash_reports
+import app.tandemforactual.ui.generated.resources.about_crash_reports_delete
+import app.tandemforactual.ui.generated.resources.about_crash_reports_detail
+import app.tandemforactual.ui.generated.resources.about_crash_reports_none
+import app.tandemforactual.ui.generated.resources.about_crash_reports_none_detail
+import app.tandemforactual.ui.generated.resources.about_crash_reports_saved
+import app.tandemforactual.ui.generated.resources.about_crash_reports_share
+import app.tandemforactual.ui.generated.resources.about_disclaimer
+import app.tandemforactual.ui.generated.resources.about_licenses
+import app.tandemforactual.ui.generated.resources.about_licenses_detail
+import app.tandemforactual.ui.generated.resources.about_offline_note
+import app.tandemforactual.ui.generated.resources.about_project
+import app.tandemforactual.ui.generated.resources.about_project_license
+import app.tandemforactual.ui.generated.resources.about_supported_server
+import app.tandemforactual.ui.generated.resources.about_supported_server_detail
+import app.tandemforactual.ui.generated.resources.about_tagline
+import app.tandemforactual.ui.generated.resources.about_title
+import app.tandemforactual.ui.generated.resources.about_version
+import app.tandemforactual.ui.generated.resources.setup_tandem
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Share2
 import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Trash2
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AboutScreen(
@@ -51,48 +74,52 @@ internal fun AboutScreen(
     navigation: AppNavigation,
 ) {
     PageColumn {
-        Heading("About Tandem", "A local-first app for Actual Budget.")
+        Heading(stringResource(Res.string.about_title), stringResource(Res.string.about_tagline))
         SurfaceCard {
             Column(
                 Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.extraLarge, vertical = TandemSpacing.extraLarge),
                 verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                TandemBrandMark(Modifier.size(84.dp), contentDescription = "Tandem app icon")
+                TandemBrandMark(Modifier.size(84.dp), contentDescription = stringResource(Res.string.about_app_icon))
                 Text(
-                    "Tandem",
+                    stringResource(Res.string.setup_tandem),
                     color = tandemPalette.text,
                     fontSize = TandemTypography.pageTitle,
                     fontWeight = FontWeight.Bold,
                     fontFamily = tandemAlloFamily(),
                 )
-                Badge("Version ${platformAppVersionName()}")
+                Badge(stringResource(Res.string.about_version, platformAppVersionName()))
                 Text(
-                    "Your budget stays on this device and remains available when Tandem is offline.",
+                    stringResource(Res.string.about_offline_note),
                     color = tandemPalette.muted,
                     fontSize = TandemTypography.compactBody,
                     lineHeight = TandemTypography.bodyLineHeight,
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    "Not affiliated with, endorsed by, or supported by Actual Budget.",
+                    stringResource(Res.string.about_disclaimer),
                     color = tandemPalette.muted,
                     fontSize = TandemTypography.caption,
                     textAlign = TextAlign.Center,
                 )
             }
         }
-        SectionCard("Project") {
-            ListRow("Supported Actual server", "Required by this Tandem release", SUPPORTED_ACTUAL_SERVER_VERSION)
+        SectionCard(stringResource(Res.string.about_project)) {
+            ListRow(
+                stringResource(Res.string.about_supported_server),
+                stringResource(Res.string.about_supported_server_detail),
+                SUPPORTED_ACTUAL_SERVER_VERSION,
+            )
             DividerLine()
-            ListRow("Open-source license", "GNU AGPL-3.0-or-later")
+            ListRow(stringResource(Res.string.about_project_license), "GNU AGPL-3.0-or-later")
         }
         ConnectedServicesSection()
         CrashReportsSection()
         SurfaceCard {
             ListRow(
-                "Open-source licenses",
-                "Libraries, models and icons",
+                stringResource(Res.string.about_licenses),
+                stringResource(Res.string.about_licenses_detail),
                 leading = RowLeading.Icon(Lucide.Info),
                 onClick = { navigation.open(AppRoute.MERCHANT_ICON_LICENSES) },
             )
@@ -106,19 +133,23 @@ private fun CrashReportsSection() {
     val reports = LocalCrashReports.current ?: return
     val share = LocalShareText.current
     var count by remember { mutableStateOf(reports.count()) }
-    SectionCard("Crash reports", "Saved only on this device. Nothing is sent unless you share it.") {
+    SectionCard(stringResource(Res.string.about_crash_reports), stringResource(Res.string.about_crash_reports_detail)) {
         if (count == 0) {
-            ListRow("No crash reports", "If Tandem ever crashes, a report is saved here.", leading = RowLeading.Icon(Lucide.ShieldCheck))
+            ListRow(
+                stringResource(Res.string.about_crash_reports_none),
+                stringResource(Res.string.about_crash_reports_none_detail),
+                leading = RowLeading.Icon(Lucide.ShieldCheck),
+            )
         } else {
             ListRow(
-                "Share latest crash report",
-                if (count == 1) "1 report saved" else "$count reports saved",
+                stringResource(Res.string.about_crash_reports_share),
+                pluralStringResource(Res.plurals.about_crash_reports_saved, count, count),
                 leading = RowLeading.Icon(Lucide.Share2),
                 onClick = share?.let { send -> { reports.latest()?.let(send) } },
             )
             DividerLine()
             ListRow(
-                "Delete crash reports",
+                stringResource(Res.string.about_crash_reports_delete),
                 leading = RowLeading.Icon(Lucide.Trash2),
                 onClick = {
                     reports.clear()

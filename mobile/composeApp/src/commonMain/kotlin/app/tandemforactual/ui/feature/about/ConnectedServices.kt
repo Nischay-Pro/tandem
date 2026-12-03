@@ -9,66 +9,82 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.about_service_actual
+import app.tandemforactual.ui.generated.resources.about_service_actual_detail
+import app.tandemforactual.ui.generated.resources.about_service_always
+import app.tandemforactual.ui.generated.resources.about_service_banks
+import app.tandemforactual.ui.generated.resources.about_service_banks_detail
+import app.tandemforactual.ui.generated.resources.about_service_browser
+import app.tandemforactual.ui.generated.resources.about_service_browser_detail
+import app.tandemforactual.ui.generated.resources.about_service_frankfurter
+import app.tandemforactual.ui.generated.resources.about_service_frankfurter_detail
+import app.tandemforactual.ui.generated.resources.about_service_if_set_up
+import app.tandemforactual.ui.generated.resources.about_service_if_turned_on
+import app.tandemforactual.ui.generated.resources.about_service_webdav
+import app.tandemforactual.ui.generated.resources.about_service_webdav_detail
+import app.tandemforactual.ui.generated.resources.about_service_when_tapped
+import app.tandemforactual.ui.generated.resources.about_services
+import app.tandemforactual.ui.generated.resources.about_services_detail
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Cloud
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Server
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 internal class ConnectedService(
-    val name: String,
-    val detail: String,
+    val name: StringResource,
+    val detail: StringResource,
     val icon: ImageVector,
-    val whenContacted: String,
+    val whenContacted: StringResource,
 )
 
 internal val connectedServices =
     listOf(
         ConnectedService(
-            "Your Actual server",
-            "The server you signed in to. Tandem syncs your budget with it, and bank syncing goes through it too.",
+            Res.string.about_service_actual,
+            Res.string.about_service_actual_detail,
             Lucide.Server,
-            "Always",
+            Res.string.about_service_always,
         ),
         ConnectedService(
-            "Frankfurter",
-            "Exchange rates, only if you turn on Fetch exchange rates. Only currency codes and dates are sent, " +
-                "to the public server or your own if you enter one.",
+            Res.string.about_service_frankfurter,
+            Res.string.about_service_frankfurter_detail,
             Lucide.ArrowLeftRight,
-            "If turned on",
+            Res.string.about_service_if_turned_on,
         ),
         ConnectedService(
-            "Bank websites",
-            "Bank logos, only if you turn on Show bank logos. Each linked bank can see that your device asked, " +
-                "but nothing about your budget.",
+            Res.string.about_service_banks,
+            Res.string.about_service_banks_detail,
             Lucide.Landmark,
-            "If turned on",
+            Res.string.about_service_if_turned_on,
         ),
         ConnectedService(
-            "Your WebDAV server",
-            "Copies of automatic backups, only if you set up Upload to WebDAV. They’re encrypted if you set up Encrypt backups.",
+            Res.string.about_service_webdav,
+            Res.string.about_service_webdav_detail,
             Lucide.Cloud,
-            "If set up",
+            Res.string.about_service_if_set_up,
         ),
         ConnectedService(
-            "Pages in your browser",
-            "Signing in with OpenID, linking a bank and links like Share feedback open in your browser. " +
-                "Tandem doesn’t contact those sites itself.",
+            Res.string.about_service_browser,
+            Res.string.about_service_browser_detail,
             Lucide.ExternalLink,
-            "When you tap",
+            Res.string.about_service_when_tapped,
         ),
     )
 
 @Composable
 internal fun ConnectedServicesSection() {
-    SectionCard("Services Tandem connects to", "Nothing else is contacted. There’s no tracking or analytics.") {
+    SectionCard(stringResource(Res.string.about_services), stringResource(Res.string.about_services_detail)) {
         connectedServices.forEachIndexed { index, service ->
             if (index > 0) DividerLine()
             ListRow(
-                service.name,
-                service.detail,
-                service.whenContacted,
+                stringResource(service.name),
+                stringResource(service.detail),
+                stringResource(service.whenContacted),
                 leading = RowLeading.Icon(service.icon),
                 options = ListRowOptions(showChevron = false, subtitleMaxLines = 6),
             )

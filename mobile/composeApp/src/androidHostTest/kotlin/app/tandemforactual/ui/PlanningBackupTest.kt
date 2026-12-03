@@ -1,13 +1,26 @@
 package app.tandemforactual.ui
 
 import app.tandemforactual.data.planning.OpenedBackup
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.BackupLog
 import app.tandemforactual.ui.core.state.decodeBackupLogs
 import app.tandemforactual.ui.core.state.encodeBackupLogs
+import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.feature.export.describeBackup
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_check_budget
+import app.tandemforactual.ui.generated.resources.backup_check_budget_and
+import app.tandemforactual.ui.generated.resources.backup_check_extras
+import app.tandemforactual.ui.generated.resources.backup_check_from_named
+import app.tandemforactual.ui.generated.resources.backup_check_from_other
+import app.tandemforactual.ui.generated.resources.backup_check_holds
+import app.tandemforactual.ui.generated.resources.backup_check_holds_from
+import app.tandemforactual.ui.generated.resources.backup_check_holds_made
+import app.tandemforactual.ui.generated.resources.backup_check_holds_made_from
+import app.tandemforactual.ui.generated.resources.backup_check_nothing
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 import kotlinx.serialization.json.JsonObject
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -23,10 +36,33 @@ class PlanningBackupTest {
     @Test
     fun saysWhatABackupHolds() {
         val goal = Triple("g1", "planning.savings_goal", JsonObject(emptyMap()))
-        assertTrue(describeBackup(contents(byteArrayOf(1), listOf(goal)), "b1").contains("your Actual budget and Tandem extras (1 item)"))
-        assertTrue(describeBackup(contents(null, listOf(goal, goal)), "b1").contains("holds Tandem extras (2 items)"))
-        assertTrue(describeBackup(contents(byteArrayOf(1), null), "b1").contains("holds your Actual budget,"))
-        assertTrue(describeBackup(contents(null, listOf(goal), "b2"), "b1").endsWith("from “Cabin”."))
+        val made = formatLiveDate("2026-11-20")
+        val one = pluralUiText(Res.plurals.backup_check_extras, 1, "1")
+        assertEquals(
+            uiText(Res.string.backup_check_holds_made, uiText(Res.string.backup_check_budget_and, one), made),
+            describeBackup(contents(byteArrayOf(1), listOf(goal)), "b1"),
+        )
+        assertEquals(
+            uiText(Res.string.backup_check_holds_made, pluralUiText(Res.plurals.backup_check_extras, 2, "2"), made),
+            describeBackup(contents(null, listOf(goal, goal)), "b1"),
+        )
+        assertEquals(
+            uiText(Res.string.backup_check_holds_made, uiText(Res.string.backup_check_budget), made),
+            describeBackup(contents(byteArrayOf(1), null), "b1"),
+        )
+        assertEquals(
+            uiText(Res.string.backup_check_holds_made_from, one, made, uiText(Res.string.backup_check_from_named, "Cabin")),
+            describeBackup(contents(null, listOf(goal), "b2"), "b1"),
+        )
+        val undated = OpenedBackup.Contents(byteArrayOf(1), null, null, "b2", null, null, null)
+        assertEquals(
+            uiText(Res.string.backup_check_holds_from, uiText(Res.string.backup_check_budget), uiText(Res.string.backup_check_from_other)),
+            describeBackup(undated, "b1"),
+        )
+        assertEquals(
+            uiText(Res.string.backup_check_holds, uiText(Res.string.backup_check_nothing)),
+            describeBackup(OpenedBackup.Contents(null, null, null, null, null, null, null), "b1"),
+        )
     }
 
     @Test

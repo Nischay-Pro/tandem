@@ -47,12 +47,43 @@ import app.tandemforactual.ui.design.templates.AnimatedPreviewNote
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.local_data_available_offline
+import app.tandemforactual.ui.generated.resources.local_data_cached_records
+import app.tandemforactual.ui.generated.resources.local_data_choose_budget
+import app.tandemforactual.ui.generated.resources.local_data_detail
+import app.tandemforactual.ui.generated.resources.local_data_needs_review_detail
+import app.tandemforactual.ui.generated.resources.local_data_no_budget
+import app.tandemforactual.ui.generated.resources.local_data_not_synced
+import app.tandemforactual.ui.generated.resources.local_data_on_device
+import app.tandemforactual.ui.generated.resources.local_data_other_attention
+import app.tandemforactual.ui.generated.resources.local_data_other_attention_detail
+import app.tandemforactual.ui.generated.resources.local_data_pending_note
+import app.tandemforactual.ui.generated.resources.local_data_ready
+import app.tandemforactual.ui.generated.resources.local_data_remove
+import app.tandemforactual.ui.generated.resources.local_data_remove_detail
+import app.tandemforactual.ui.generated.resources.local_data_remove_message
+import app.tandemforactual.ui.generated.resources.local_data_remove_title
+import app.tandemforactual.ui.generated.resources.local_data_storage
+import app.tandemforactual.ui.generated.resources.local_data_this_budget
+import app.tandemforactual.ui.generated.resources.local_data_title
+import app.tandemforactual.ui.generated.resources.nav_accounts
+import app.tandemforactual.ui.generated.resources.payee_cleanup_remove_unused_confirm
+import app.tandemforactual.ui.generated.resources.server_back_up_first
+import app.tandemforactual.ui.generated.resources.setup_cancel
+import app.tandemforactual.ui.generated.resources.sync_history_filter_transactions
+import app.tandemforactual.ui.generated.resources.sync_needs_attention
+import app.tandemforactual.ui.generated.resources.sync_needs_review
+import app.tandemforactual.ui.generated.resources.sync_summary_pending
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_sending
 import com.composables.icons.lucide.CloudAlert
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun LocalDataScreen(
@@ -77,28 +108,28 @@ internal fun LocalDataScreen(
     val attentionCount = mobileSession.pendingWrites.count { it.status == "uncertain" || it.status == "rejected" }
     val syncStatus =
         when {
-            !hasSelectedBudget -> "No budget selected"
-            mobileSession.isSyncing -> "Syncing"
-            mobileSession.syncError != null -> "Needs attention"
-            mobileSession.localSyncState?.lastSyncedAtEpochMs != null -> "Ready"
-            else -> "Not synced"
+            !hasSelectedBudget -> Res.string.local_data_no_budget
+            mobileSession.isSyncing -> Res.string.sync_uncertain_heading_sending
+            mobileSession.syncError != null -> Res.string.sync_needs_attention
+            mobileSession.localSyncState?.lastSyncedAtEpochMs != null -> Res.string.local_data_ready
+            else -> Res.string.local_data_not_synced
         }
     PageColumn {
         Heading(
-            "Local copy",
-            if (hasSelectedBudget) "Cached records and sync status." else "Choose a budget to view the cache.",
+            stringResource(Res.string.local_data_title),
+            stringResource(if (hasSelectedBudget) Res.string.local_data_detail else Res.string.local_data_choose_budget),
         )
         AmountHero(
-            "Cached records",
+            stringResource(Res.string.local_data_cached_records),
             formatInteger(recordCount),
-            if (hasSelectedBudget) "Available offline" else null,
+            if (hasSelectedBudget) stringResource(Res.string.local_data_available_offline) else null,
         )
         LocalDataDeviceSection(mobileSession, syncStatus, queuedCount, conflictCount, attentionCount)
         if (hasSelectedBudget) {
-            SectionCard("Storage") {
+            SectionCard(stringResource(Res.string.local_data_storage)) {
                 ListRow(
-                    "Remove from this device",
-                    "Deletes the copy saved here. Your budget in Actual isn’t changed.",
+                    stringResource(Res.string.local_data_remove),
+                    stringResource(Res.string.local_data_remove_detail),
                     leading = RowLeading.Icon(Lucide.Trash2),
                     onClick = {
                         if (!removing) {
@@ -112,7 +143,7 @@ internal fun LocalDataScreen(
             removeError?.let { InlineMessage(it, InlineMessageKind.ERROR) }
         }
         AnimatedPreviewNote(mobileSession.syncError?.resolve())
-        if (mobileSession.pendingWrites.unsentWrites().isNotEmpty()) InfoBubble("Pending edits stay on this device.")
+        if (mobileSession.pendingWrites.unsentWrites().isNotEmpty()) InfoBubble(stringResource(Res.string.local_data_pending_note))
     }
     if (confirmRemove) {
         RemoveBudgetFromDeviceDialog(
@@ -132,35 +163,39 @@ internal fun LocalDataScreen(
 @Composable
 private fun LocalDataDeviceSection(
     mobileSession: TandemMobileSession,
-    syncStatus: String,
+    syncStatus: StringResource,
     queuedCount: Int,
     conflictCount: Int,
     attentionCount: Int,
 ) {
-    SectionCard("On this device", syncStatus, animateDetail = true) {
+    SectionCard(stringResource(Res.string.local_data_on_device), stringResource(syncStatus), animateDetail = true) {
         ListRow(
-            "Transactions",
+            stringResource(Res.string.sync_history_filter_transactions),
             trailing = formatInteger(mobileSession.cachedTransactionCount),
         )
         DividerLine()
-        ListRow("Accounts", trailing = formatInteger(mobileSession.accountRecords.size))
+        ListRow(stringResource(Res.string.nav_accounts), trailing = formatInteger(mobileSession.accountRecords.size))
         DividerLine()
         ListRow(
-            "Pending changes",
+            stringResource(Res.string.sync_summary_pending),
             leading = RowLeading.Icon(Lucide.CloudSync),
             trailing = formatInteger(queuedCount),
         )
         DividerLine()
         ListRow(
-            "Needs review",
-            "Changes waiting for your decision",
+            stringResource(Res.string.sync_needs_review),
+            stringResource(Res.string.local_data_needs_review_detail),
             formatInteger(conflictCount),
             leading = RowLeading.Icon(Lucide.CloudAlert),
         )
         AnimatedReveal(visible = attentionCount > 0, animateHeight = false) {
             Column {
                 DividerLine()
-                ListRow("Other changes needing attention", "Review locally", formatInteger(attentionCount))
+                ListRow(
+                    stringResource(Res.string.local_data_other_attention),
+                    stringResource(Res.string.local_data_other_attention_detail),
+                    formatInteger(attentionCount),
+                )
             }
         }
     }
@@ -180,7 +215,7 @@ private fun RemoveBudgetFromDeviceDialog(
 ) {
     val vault = LocalEncryptedBudgetVault.current
     val authenticator = LocalDeviceAuthenticator.current
-    val budgetName = state.selectedBudget.ifBlank { "this budget" }
+    val budgetName = state.selectedBudget.ifBlank { stringResource(Res.string.local_data_this_budget) }
     val keyStore = LocalBackgroundBudgetKeyStore.current
     val removalCheck by produceState<RemoveBudgetCheck?>(null, state.selectedBudgetId) {
         val budgetId = state.selectedBudgetId
@@ -189,12 +224,10 @@ private fun RemoveBudgetFromDeviceDialog(
     }
     val blocker = removalCheck?.blocker
     DestructiveConfirmationDialog(
-        title = "Remove $budgetName from this device?",
-        message =
-            "Tandem deletes the copy saved on this device, including any saved password for it. " +
-                "You can download it again from your server. Your budget in Actual isn’t changed.",
-        confirmLabel = "Remove",
-        dismissLabel = "Cancel",
+        title = stringResource(Res.string.local_data_remove_title, budgetName),
+        message = stringResource(Res.string.local_data_remove_message),
+        confirmLabel = stringResource(Res.string.payee_cleanup_remove_unused_confirm),
+        dismissLabel = stringResource(Res.string.setup_cancel),
         enabled = !removing && removalCheck != null && blocker == null,
         content = {
             blocker?.let { InlineMessage(it.resolve(), InlineMessageKind.WARNING) }
@@ -202,7 +235,7 @@ private fun RemoveBudgetFromDeviceDialog(
                 InlineMessage(
                     it.resolve(),
                     InlineMessageKind.WARNING,
-                    actionLabel = "Back up first",
+                    actionLabel = stringResource(Res.string.server_back_up_first),
                     onAction = {
                         onDismiss()
                         navigation.open(AppRoute.EXPORT)

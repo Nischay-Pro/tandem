@@ -15,6 +15,10 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.api.client.WebDavClient
 import app.tandemforactual.api.client.WebDavException
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.LocalLanAccess
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -25,9 +29,19 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_webdav_check_and_save
+import app.tandemforactual.ui.generated.resources.backup_webdav_detail
+import app.tandemforactual.ui.generated.resources.backup_webdav_folder_address
+import app.tandemforactual.ui.generated.resources.backup_webdav_password_not_saved
+import app.tandemforactual.ui.generated.resources.backup_webdav_stop
+import app.tandemforactual.ui.generated.resources.backup_webdav_upload
+import app.tandemforactual.ui.generated.resources.backup_webdav_username
+import app.tandemforactual.ui.generated.resources.setup_password
 import com.composables.icons.lucide.Cloud
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Where automatic backups are copied on a WebDAV server, checked before it's saved. */
 @Composable
@@ -43,7 +57,7 @@ internal fun WebDavBackupDialog(
     var name by remember(visible) { mutableStateOf(user.orEmpty()) }
     var password by remember(visible) { mutableStateOf("") }
     var checking by remember(visible) { mutableStateOf(false) }
-    var problem by remember(visible) { mutableStateOf<String?>(null) }
+    var problem by remember(visible) { mutableStateOf<UiText?>(null) }
     val scope = rememberCoroutineScope()
     val lanAccess = LocalLanAccess.current
     val canSave = address.isNotBlank() && name.isNotBlank() && password.isNotEmpty()
@@ -57,11 +71,11 @@ internal fun WebDavBackupDialog(
                     WebDavClient.connect(address.trim(), name.trim(), password).use { it.check() }
                     null
                 } catch (error: WebDavException) {
-                    error.message
+                    error.message?.asUiText()
                 }
             checking = false
             if (problem == null && !onSave(address.trim(), name.trim(), password)) {
-                problem = "Couldn’t save the password on this device. Try again."
+                problem = uiText(Res.string.backup_webdav_password_not_saved)
             }
         }
         Unit
@@ -69,11 +83,11 @@ internal fun WebDavBackupDialog(
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             header = {
-                TandemModalHeader("Upload to WebDAV", onClose = onDismiss, leadingIcon = Lucide.Cloud)
+                TandemModalHeader(stringResource(Res.string.backup_webdav_upload), onClose = onDismiss, leadingIcon = Lucide.Cloud)
             },
             actions = {
                 TandemActionButton(
-                    "Check and save",
+                    stringResource(Res.string.backup_webdav_check_and_save),
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
                     enabled = canSave,
@@ -81,7 +95,12 @@ internal fun WebDavBackupDialog(
                     onClick = checkAndSave,
                 )
                 if (onRemove != null) {
-                    TandemActionButton("Stop uploading", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), onClick = onRemove)
+                    TandemActionButton(
+                        stringResource(Res.string.backup_webdav_stop),
+                        TandemActionButtonTone.NEUTRAL,
+                        Modifier.fillMaxWidth(),
+                        onClick = onRemove,
+                    )
                 }
             },
         ) {
@@ -107,12 +126,12 @@ private fun WebDavBackupFields(
     onNameChange: (String) -> Unit,
     password: String,
     onPasswordChange: (String) -> Unit,
-    problem: String?,
+    problem: UiText?,
     onSubmit: () -> Unit,
 ) {
-    BodyText("Each backup is also copied to this folder, such as one on Nextcloud or a NAS. Old copies are removed too.")
+    BodyText(stringResource(Res.string.backup_webdav_detail))
     TextFieldCard(
-        "Folder address",
+        stringResource(Res.string.backup_webdav_folder_address),
         address,
         onAddressChange,
         TextFieldOptions(
@@ -126,7 +145,7 @@ private fun WebDavBackupFields(
         ),
     )
     TextFieldCard(
-        "Username",
+        stringResource(Res.string.backup_webdav_username),
         name,
         onNameChange,
         TextFieldOptions(
@@ -137,6 +156,11 @@ private fun WebDavBackupFields(
                 ),
         ),
     )
-    TextFieldCard("Password", password, onPasswordChange, TextFieldOptions(isSecret = true, onSubmit = onSubmit))
-    FieldErrorMessage(problem)
+    TextFieldCard(
+        stringResource(Res.string.setup_password),
+        password,
+        onPasswordChange,
+        TextFieldOptions(isSecret = true, onSubmit = onSubmit),
+    )
+    FieldErrorMessage(problem?.resolve())
 }

@@ -11,6 +11,9 @@ import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.OpenedBackup
 import app.tandemforactual.data.planning.PeriodKind
 import app.tandemforactual.data.regions.Region
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.PlanningBackupSource
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -25,6 +28,25 @@ import app.tandemforactual.ui.feature.export.describeBackup
 import app.tandemforactual.ui.feature.export.exportFileName
 import app.tandemforactual.ui.feature.export.exportRangeDates
 import app.tandemforactual.ui.feature.export.fileSize
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_check_from_named
+import app.tandemforactual.ui.generated.resources.backup_check_nothing
+import app.tandemforactual.ui.generated.resources.backup_default_budget_name
+import app.tandemforactual.ui.generated.resources.backup_nothing_restored
+import app.tandemforactual.ui.generated.resources.backup_restore_extras_message
+import app.tandemforactual.ui.generated.resources.backup_restore_failed
+import app.tandemforactual.ui.generated.resources.backup_restore_new_message
+import app.tandemforactual.ui.generated.resources.backup_restore_password_incorrect
+import app.tandemforactual.ui.generated.resources.backup_restore_password_required
+import app.tandemforactual.ui.generated.resources.backup_restore_sign_in
+import app.tandemforactual.ui.generated.resources.backup_restore_unreadable
+import app.tandemforactual.ui.generated.resources.backup_restored_as_new
+import app.tandemforactual.ui.generated.resources.backup_restored_extras
+import app.tandemforactual.ui.generated.resources.backup_restored_name
+import app.tandemforactual.ui.generated.resources.backup_restored_without_extras
+import app.tandemforactual.ui.generated.resources.backup_size_kb
+import app.tandemforactual.ui.generated.resources.backup_size_mb
+import app.tandemforactual.ui.generated.resources.backup_wrong_passphrase
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -49,7 +71,7 @@ class PlanningBackupRestoreTest {
     private fun flow(
         session: TandemMobileSession,
         scope: CoroutineScope,
-        reports: MutableList<Pair<String, InlineMessageKind>>,
+        reports: MutableList<Pair<UiText, InlineMessageKind>>,
         restoreBudget: suspend (OpenedBackup.Contents, String, String?) -> RestoredBudget = { _, _, _ -> error("Not restoring a budget") },
     ) = BackupFlow(
         home,
@@ -77,24 +99,24 @@ class PlanningBackupRestoreTest {
     @Test
     fun anEncryptedBackupOpensWithItsPassphraseAndSaysWhatItHolds(): Unit =
         runBlocking {
-            val reports = mutableListOf<Pair<String, InlineMessageKind>>()
+            val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
             coroutineScope {
                 val flow = flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports)
                 flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", extras, "correct horse"))
                 assertTrue(flow.askingPassphrase)
                 flow.submit("wrong horse")
-                assertEquals("That backup passphrase doesn’t open this backup.", flow.error)
+                assertEquals(uiText(Res.string.backup_wrong_passphrase), flow.error)
                 flow.submit("correct horse")
                 assertFalse(flow.askingPassphrase)
                 val pending = assertNotNull(flow.pendingRestore)
                 assertTrue(flow.openedWithPassphrase)
                 assertEquals(RestoreTarget.NEW_BUDGET, flow.restoreTarget)
                 assertEquals(
-                    "Adds “Home (restored)” to your Actual server and opens it here. “Home” stays as it is.",
+                    uiText(Res.string.backup_restore_new_message, uiText(Res.string.backup_restored_name, "Home"), "Home"),
                     flow.restoreMessage(pending),
                 )
                 flow.restoreTarget = RestoreTarget.EXTRAS_ONLY
-                assertTrue(flow.restoreMessage(pending).contains("into “Home”"))
+                assertEquals(uiText(Res.string.backup_restore_extras_message, "Home"), flow.restoreMessage(pending))
                 flow.cancelRestore()
                 assertNull(flow.pendingRestore)
             }
@@ -104,13 +126,16 @@ class PlanningBackupRestoreTest {
     @Test
     fun aBudgetOnlyBackupOffersANewBudgetAndAFileWithNothingToRestoreSaysSo(): Unit =
         runBlocking {
-            val reports = mutableListOf<Pair<String, InlineMessageKind>>()
+            val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
             coroutineScope {
                 val flow = flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports)
                 flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, null))
                 assertEquals(RestoreTarget.NEW_BUDGET, flow.restoreTarget)
                 assertFalse(flow.openedWithPassphrase)
-                assertEquals("Budget (restored)", flow.restoredName(assertNotNull(flow.pendingRestore)))
+                assertEquals(
+                    uiText(Res.string.backup_restored_name, uiText(Res.string.backup_default_budget_name)),
+                    flow.restoredName(assertNotNull(flow.pendingRestore)),
+                )
                 flow.cancelRestore()
                 flow.onPicked("""{"format":"tandem-planning-backup","version":1,"records":[]}""".encodeToByteArray())
                 assertNull(flow.pendingRestore)
@@ -118,7 +143,7 @@ class PlanningBackupRestoreTest {
                 flow.onPicked(null)
             }
             assertEquals(listOf(InlineMessageKind.INFO, InlineMessageKind.ERROR, InlineMessageKind.ERROR), reports.map { it.second })
-            assertTrue(reports.first().first.contains("nothing Tandem can restore"))
+            assertEquals(uiText(Res.string.backup_check_nothing), (reports.first().first as UiText.Resource).args.first())
         }
 
     @Test
@@ -126,7 +151,7 @@ class PlanningBackupRestoreTest {
         runBlocking {
             val database = newPlanningTestDatabase()
             try {
-                val reports = mutableListOf<Pair<String, InlineMessageKind>>()
+                val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
                 val uploads = mutableListOf<Pair<String, String?>>()
                 val opened = mutableListOf<BudgetCatalogItem>()
                 val session = TandemMobileSession(TandemApiClient(), database, { 100L })
@@ -144,7 +169,7 @@ class PlanningBackupRestoreTest {
 
                 assertEquals(listOf<Pair<String, String?>>("Home (restored)" to null), uploads)
                 assertEquals(listOf(BudgetCatalogItem("b9", "Home (restored)", false)), opened)
-                assertEquals("Restored “Home (restored)” as a new budget." to InlineMessageKind.SUCCESS, reports.single())
+                assertEquals(uiText(Res.string.backup_restored_as_new, "Home (restored)") to InlineMessageKind.SUCCESS, reports.single())
                 assertEquals(listOf("g1"), session.planning.backupRecords("b9")?.map { it.first })
                 assertTrue(session.planning.backupRecords("b1").isNullOrEmpty())
                 assertNull(flow.pendingRestore)
@@ -156,7 +181,7 @@ class PlanningBackupRestoreTest {
     @Test
     fun anEncryptedBudgetAsksForItsPasswordAndAFailedRestoreChangesNothing(): Unit =
         runBlocking {
-            val reports = mutableListOf<Pair<String, InlineMessageKind>>()
+            val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
             val opened = mutableListOf<BudgetCatalogItem>()
             val flow =
                 flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports) { _, name, password ->
@@ -174,7 +199,7 @@ class PlanningBackupRestoreTest {
             flow.confirmRestore()
             flow.settle()
             assertTrue(flow.needsBudgetPassword)
-            assertEquals("This budget is end-to-end encrypted. Enter its budget encryption password.", flow.restoreError)
+            assertEquals(uiText(Res.string.backup_restore_password_required), flow.restoreError)
             val failures =
                 listOf("nope", "offline", "expired", "damaged").map {
                     flow.confirmRestore(it)
@@ -183,10 +208,10 @@ class PlanningBackupRestoreTest {
                 }
             assertEquals(
                 listOf(
-                    "That budget encryption password doesn’t open this budget.",
-                    "Couldn’t restore. Nothing changed. Check the connection and try again.",
-                    "Sign in to your Actual server, then try again.",
-                    "The budget in this backup can’t be read.",
+                    uiText(Res.string.backup_restore_password_incorrect),
+                    uiText(Res.string.backup_restore_failed),
+                    uiText(Res.string.backup_restore_sign_in),
+                    uiText(Res.string.backup_restore_unreadable),
                 ),
                 failures,
             )
@@ -204,7 +229,7 @@ class PlanningBackupRestoreTest {
     @Test
     fun aBudgetRestoredWithoutItsExtrasSaysTheBudgetWasStillCreated(): Unit =
         runBlocking {
-            val reports = mutableListOf<Pair<String, InlineMessageKind>>()
+            val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
             val opened = mutableListOf<BudgetCatalogItem>()
             val flow =
                 flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports) { _, name, _ ->
@@ -219,13 +244,13 @@ class PlanningBackupRestoreTest {
             assertEquals(listOf(BudgetCatalogItem("b9", "Home (restored)", false)), opened)
             val (message, kind) = reports.single()
             assertEquals(InlineMessageKind.WARNING, kind)
-            assertTrue(message.startsWith("Restored “Home (restored)” as a new budget, but"))
+            assertEquals(uiText(Res.string.backup_restored_without_extras, "Home (restored)"), message)
         }
 
     @Test
     fun restoringOnlyHappensAfterConfirmingAndNothingRestoredIsAnError(): Unit =
         runBlocking {
-            val reports = mutableListOf<Pair<String, InlineMessageKind>>()
+            val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
             coroutineScope {
                 val flow = flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports)
                 flow.onPicked(extras.encodeToByteArray())
@@ -241,13 +266,13 @@ class PlanningBackupRestoreTest {
         runBlocking {
             val database = newPlanningTestDatabase()
             database.close()
-            val reports = mutableListOf<Pair<String, InlineMessageKind>>()
+            val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
             coroutineScope {
                 val flow = flow(TandemMobileSession(TandemApiClient(), database, { 100L }), this, reports)
                 flow.onPicked(extras.encodeToByteArray())
                 flow.confirmRestore()
             }
-            assertEquals(listOf("Nothing was restored. Open the budget and try again." to InlineMessageKind.ERROR), reports)
+            assertEquals(listOf(uiText(Res.string.backup_nothing_restored) to InlineMessageKind.ERROR), reports)
         }
 
     @Test
@@ -265,7 +290,7 @@ class PlanningBackupRestoreTest {
                 val file = BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", json, null)
 
                 val second = TandemMobileSession(TandemApiClient(), target, { 100L })
-                val reports = mutableListOf<Pair<String, InlineMessageKind>>()
+                val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
                 coroutineScope {
                     val flow = flow(second, this, reports)
                     flow.onPicked(file)
@@ -275,7 +300,7 @@ class PlanningBackupRestoreTest {
                 }
 
                 assertEquals(InlineMessageKind.SUCCESS, reports.single().second)
-                assertEquals("Restored 3 Tandem extras.", reports.single().first)
+                assertEquals(pluralUiText(Res.plurals.backup_restored_extras, 3, "3"), reports.single().first)
                 assertEquals(
                     listOf(AccountCurrency.TYPE, ExchangeRate.TYPE, JurisdictionPeriod.TYPE),
                     second.planning.backupRecords("b1")?.map { it.second },
@@ -302,17 +327,20 @@ class PlanningBackupRestoreTest {
                 flow.onPicked(extras.replace("\"b1\"", "\"b2\"").replace("\"Home\"", "\"Cabin\"").encodeToByteArray())
                 val pending = assertNotNull(flow.pendingRestore)
                 assertEquals(RestoreTarget.EXTRAS_ONLY, flow.restoreTarget)
-                assertEquals("Cabin (restored)", flow.restoredName(pending))
-                assertTrue(flow.restoreMessage(pending).contains("every device that shares this budget"))
-                assertTrue(describeBackup(pending, "b1").contains("from “Cabin”"))
+                assertEquals(uiText(Res.string.backup_restored_name, "Cabin"), flow.restoredName(pending))
+                assertEquals(uiText(Res.string.backup_restore_extras_message, "Home"), flow.restoreMessage(pending))
+                assertEquals(
+                    uiText(Res.string.backup_check_from_named, "Cabin"),
+                    (describeBackup(pending, "b1") as UiText.Resource).args.last(),
+                )
             }
         }
 
     @Test
     fun fileSizesReadInKilobytesThenMegabytes() {
-        assertEquals("1 KB", fileSize(10))
-        assertEquals("348 KB", fileSize(356_352))
-        assertEquals("2.5 MB", fileSize(2_621_440))
+        assertEquals(uiText(Res.string.backup_size_kb, "1"), fileSize(10))
+        assertEquals(uiText(Res.string.backup_size_kb, "348"), fileSize(356_352))
+        assertEquals(uiText(Res.string.backup_size_mb, "2.5"), fileSize(2_621_440))
     }
 
     @Test
