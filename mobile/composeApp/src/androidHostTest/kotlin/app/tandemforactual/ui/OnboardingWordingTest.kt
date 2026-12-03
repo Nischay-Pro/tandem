@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -77,11 +78,13 @@ class OnboardingWordingTest {
     @Test
     fun switchBudgetOffersToConnectWhenNoServerIsSignedIn() {
         var openedRoute: AppRoute? = null
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        session.budgetError = "Session expired"
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 SwitchBudgetScreen(
                     AppState(),
-                    TandemMobileSession(TandemApiClient(), null, { 0L }),
+                    session,
                     noOpNavigation().copy(open = { openedRoute = it }),
                     onRefreshBudgets = {},
                     onPrepareBudgetUnlock = {},
@@ -90,6 +93,40 @@ class OnboardingWordingTest {
             }
         }
 
+        composeTestRule.onNodeWithText("Session expired").assertExists()
+        composeTestRule.onAllNodesWithText("Sign in").assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("Connect to Actual").assertCountEquals(1)
+        composeTestRule
+            .onNodeWithText("Connect to Actual")
+            .performScrollTo()
+            .performClick()
+        assertEquals(AppRoute.SERVER_ADDRESS, openedRoute)
+    }
+
+    @Test
+    fun switchBudgetWithSavedBudgetsOffersOneWayToConnect() {
+        var openedRoute: AppRoute? = null
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        session.cachedBudgets = listOf(BudgetCatalogItem("sample", "Sample household", false))
+        session.budgetError = "Session expired"
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                SwitchBudgetScreen(
+                    AppState(),
+                    session,
+                    noOpNavigation().copy(open = { openedRoute = it }),
+                    onRefreshBudgets = {},
+                    onPrepareBudgetUnlock = {},
+                    onOpenSelectedBudget = {},
+                )
+            }
+        }
+
+        composeTestRule.onNodeWithText("Sample household").assertExists()
+        composeTestRule.onNodeWithText("Session expired").assertExists()
+        composeTestRule.onAllNodesWithText("Sign in").assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("Try again").assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("Connect to Actual").assertCountEquals(1)
         composeTestRule
             .onNodeWithText("Connect to Actual")
             .performScrollTo()
