@@ -196,7 +196,7 @@ private fun SharedAndPrivateSection(mobileSession: TandemMobileSession) {
         DividerLine()
         ListRow(
             "$privateCount private",
-            "Stay on this device. Turn on Keep private when you edit a goal or debt.",
+            "Stay on this device. New goals and debts start private; turn off Keep private to share one.",
             leading = RowLeading.Icon(Lucide.Lock),
             options = ListRowOptions(showChevron = false),
         )

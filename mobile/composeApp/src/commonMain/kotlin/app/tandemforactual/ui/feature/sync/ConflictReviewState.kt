@@ -15,13 +15,13 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.conflicts.conflictReviewRevision
 import app.tandemforactual.ui.core.state.AppState
 
-/** Saved review progress for the conflict being reviewed: the reviewed record and revision, and the chosen side. */
+/** Saved review progress for the conflict being reviewed: the reviewed record and revision, and the chosen side, if any. */
 internal class ConflictReviewState(
     reviewedRecordId: MutableState<String?>,
     reviewedRevision: MutableState<String?>,
     redirectedToLatestConflict: MutableState<Boolean>,
     serverCheckAttempt: MutableState<Int>,
-    keepThisDevice: MutableState<Boolean>,
+    keepThisDevice: MutableState<Boolean?>,
 ) {
     var reviewedRecordId by reviewedRecordId
     var reviewedRevision by reviewedRevision
@@ -39,7 +39,7 @@ internal fun rememberConflictReviewState(
     val reviewedRevision = rememberSaveable(state.selectedConflictOperationId) { mutableStateOf<String?>(null) }
     val redirectedToLatestConflict = remember { mutableStateOf(false) }
     val serverCheckAttempt = rememberSaveable(operation?.operationId) { mutableStateOf(0) }
-    val keepThisDevice = rememberSaveable(operation?.operationId) { mutableStateOf(true) }
+    val keepThisDevice = rememberSaveable(operation?.operationId) { mutableStateOf<Boolean?>(null) }
     return ConflictReviewState(reviewedRecordId, reviewedRevision, redirectedToLatestConflict, serverCheckAttempt, keepThisDevice)
 }
 

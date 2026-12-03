@@ -374,7 +374,7 @@ private fun CheckupActions(
 ) {
     val scope = rememberCoroutineScope()
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-    val transaction = acting?.second?.let { row -> transactionFor(row, liveTransactions) }
+    val transaction = acting?.let { (issue, row) -> transactionFor(row, duplicatesOf(issue, row), liveTransactions) }
     CheckupActionDialog(
         acting,
         acting?.first?.kind?.icon(),
@@ -479,7 +479,7 @@ internal fun HealthIssueCard(
             Column {
                 issue.rows.take(limit).forEachIndexed { index, row ->
                     if (index > 0) DividerLine()
-                    val transaction = transactionFor(row, liveTransactions)
+                    val transaction = transactionFor(row, duplicatesOf(issue, row), liveTransactions)
                     HealthRowItem(issue.kind, row, state, transaction != null || issue.kind.hasActions()) {
                         when {
                             issue.kind.hasActions() -> onAct(row)

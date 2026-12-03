@@ -47,6 +47,8 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -56,10 +58,16 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.payment_format_delete_confirm
+import app.tandemforactual.ui.generated.resources.payment_format_delete_dismiss
+import app.tandemforactual.ui.generated.resources.payment_format_delete_message
+import app.tandemforactual.ui.generated.resources.payment_format_delete_title
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Teaches Tandem a payment message by example: paste one, tap a label and then the words it covers, and Tandem writes
@@ -254,7 +262,18 @@ private fun FormatActions(
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         if (existing) {
-            TandemActionButton("Delete", TandemActionButtonTone.DESTRUCTIVE, Modifier.weight(1f), icon = Lucide.Trash2, onClick = onDelete)
+            ConfirmedDestructiveButton(
+                "Delete",
+                DestructiveConfirmation(
+                    stringResource(Res.string.payment_format_delete_title),
+                    stringResource(Res.string.payment_format_delete_message),
+                    stringResource(Res.string.payment_format_delete_confirm),
+                    stringResource(Res.string.payment_format_delete_dismiss),
+                ),
+                Modifier.weight(1f),
+                icon = Lucide.Trash2,
+                onConfirm = onDelete,
+            )
         }
         TandemActionButton(
             "Save",

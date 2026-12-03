@@ -57,7 +57,7 @@ internal fun ConflictVersionChoice(
                     "Category · $keptCategoryName"
                 }
             },
-        selected = review.keepThisDevice,
+        selected = review.keepThisDevice == true,
         enabled = keepThisDeviceEnabled,
     ) { review.keepThisDevice = true }
     ConflictVersionCard(
@@ -69,7 +69,7 @@ internal fun ConflictVersionChoice(
                 actualVersion == null -> "Not loaded yet"
                 else -> "Category · $actualCategoryName"
             },
-        selected = !review.keepThisDevice,
+        selected = review.keepThisDevice == false,
         enabled = keepActualEnabled,
     ) { review.keepThisDevice = false }
 }

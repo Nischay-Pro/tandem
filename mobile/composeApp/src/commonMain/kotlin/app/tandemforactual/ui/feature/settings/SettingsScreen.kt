@@ -32,6 +32,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.DashboardCard
 import app.tandemforactual.ui.design.templates.PageGrid
 import app.tandemforactual.ui.design.templates.PreviewNote
@@ -66,7 +67,11 @@ import app.tandemforactual.ui.generated.resources.settings_notifications
 import app.tandemforactual.ui.generated.resources.settings_notifications_detail
 import app.tandemforactual.ui.generated.resources.settings_personalize_detail
 import app.tandemforactual.ui.generated.resources.settings_reset_personalization
+import app.tandemforactual.ui.generated.resources.settings_reset_personalization_confirm
+import app.tandemforactual.ui.generated.resources.settings_reset_personalization_confirm_message
+import app.tandemforactual.ui.generated.resources.settings_reset_personalization_confirm_title
 import app.tandemforactual.ui.generated.resources.settings_reset_personalization_detail
+import app.tandemforactual.ui.generated.resources.settings_reset_personalization_dismiss
 import app.tandemforactual.ui.generated.resources.settings_section_automation_connections
 import app.tandemforactual.ui.generated.resources.settings_section_budget_sync
 import app.tandemforactual.ui.generated.resources.settings_section_general
@@ -210,13 +215,31 @@ private fun GeneralSection(
         ) { state.balanceAfterSaveEnabled = it }
         if (state.experience != null) {
             DividerLine()
-            ListRow(
-                stringResource(Res.string.settings_reset_personalization),
-                stringResource(Res.string.settings_reset_personalization_detail),
-                leading = RowLeading.Icon(Lucide.RotateCcw),
-                options = ListRowOptions(showChevron = false),
-                onClick = { state.resetExperience() },
-            )
+            ResetPersonalizationRow(state)
+        }
+    }
+}
+
+@Composable
+internal fun ResetPersonalizationRow(state: AppState) {
+    var confirming by remember { mutableStateOf(false) }
+    ListRow(
+        stringResource(Res.string.settings_reset_personalization),
+        stringResource(Res.string.settings_reset_personalization_detail),
+        leading = RowLeading.Icon(Lucide.RotateCcw),
+        options = ListRowOptions(showChevron = false),
+        onClick = { confirming = true },
+    )
+    if (confirming) {
+        DestructiveConfirmationDialog(
+            title = stringResource(Res.string.settings_reset_personalization_confirm_title),
+            message = stringResource(Res.string.settings_reset_personalization_confirm_message),
+            confirmLabel = stringResource(Res.string.settings_reset_personalization_confirm),
+            dismissLabel = stringResource(Res.string.settings_reset_personalization_dismiss),
+            onDismissRequest = { confirming = false },
+        ) {
+            confirming = false
+            state.resetExperience()
         }
     }
 }

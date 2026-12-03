@@ -26,7 +26,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -49,6 +48,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
 import app.tandemforactual.ui.design.feedback.BodyText
@@ -71,7 +71,6 @@ import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Settings2
-import kotlinx.coroutines.launch
 
 private sealed interface SetupStep {
     data object Countries : SetupStep
@@ -91,7 +90,7 @@ internal fun RetirementSetupScreen(
     mobileSession: TandemMobileSession,
     liveAccounts: List<LiveAccountSummary>,
 ) {
-    val scope = rememberCoroutineScope()
+    val submit = rememberSubmitOnce()
     val existing = mobileSession.planning.retirementProfiles.associateBy { it.planId }
     val regions = remember { mutableStateListOf<Region>().apply { addAll(savedRegions(mobileSession.planning.settings.regions)) } }
     val chosen =
@@ -148,12 +147,13 @@ internal fun RetirementSetupScreen(
             RetirementSetupActions(
                 isLastStep = step == SetupStep.AboutYou,
                 enabled = step != SetupStep.Countries || regions.isNotEmpty(),
+                saving = submit.running,
                 showBack = stepIndex > 0,
                 onContinue = { stepIndex++ },
                 onBack = { stepIndex-- },
             ) {
                 val profiles = setupProfiles(chosen, regions, existing, birthYear.toIntOrNull()?.takeIf { it in 1900..thisYear }, family)
-                scope.launch {
+                submit.launch {
                     mobileSession.planning.saveRetirementSetup(state.selectedBudgetId, regions.map { it.name }, profiles)
                     navigation.back()
                 }
@@ -177,12 +177,13 @@ private fun savedBirthYear(
 private fun RetirementSetupActions(
     isLastStep: Boolean,
     enabled: Boolean,
+    saving: Boolean,
     showBack: Boolean,
     onContinue: () -> Unit,
     onBack: () -> Unit,
     onFinish: () -> Unit,
 ) {
-    SetupPrimaryButton(if (isLastStep) "Finish" else "Continue", enabled = enabled) {
+    SetupPrimaryButton(if (isLastStep) "Finish" else "Continue", enabled = enabled && !saving, loading = saving) {
         if (!isLastStep) {
             onContinue()
             return@SetupPrimaryButton
