@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.data.store.observeAccountDailyActivity
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -184,7 +185,7 @@ private fun NetWorthSparkline(values: List<Long>) {
     val palette = tandemPalette
     val reveal = remember(values) { Animatable(0f) }
     val reduceMotion = tandemReduceMotion
-    LaunchedEffect(values) { reveal.animateTo(1f, tandemMotionSpec(reduceMotion, TandemMotion.CHART_REVEAL_MILLIS)) }
+    LaunchedEffect(values) { reveal.animateTo(1f, tandemMotionSpec(reduceMotion, TandemMotion.ROUTE_MILLIS * 3)) }
     Canvas(Modifier.fillMaxWidth().height(SparklineHeight)) {
         val low = values.min()
         val span = (values.max() - low).coerceAtLeast(1L).toFloat()
