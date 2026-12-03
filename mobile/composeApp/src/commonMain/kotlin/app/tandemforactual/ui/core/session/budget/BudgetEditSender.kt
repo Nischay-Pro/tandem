@@ -10,12 +10,15 @@ import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
 import app.tandemforactual.ui.core.session.failHead
+import app.tandemforactual.ui.core.session.feedback.recordBudgetActionOutcome
 import app.tandemforactual.ui.core.session.foldOrderDrafts
 import app.tandemforactual.ui.core.session.hasOrderDraftsAtHead
 import app.tandemforactual.ui.core.session.holdForReview
 import app.tandemforactual.ui.core.session.isOrderDraft
+import app.tandemforactual.ui.core.session.isWaitingForPassword
 import app.tandemforactual.ui.core.session.resumeAfterConnection
 import app.tandemforactual.ui.core.session.waitForConnection
+import app.tandemforactual.ui.core.session.withSendableBudgetFirst
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -36,8 +39,15 @@ internal suspend fun BudgetEditQueue.processQueuedBudgetReorders() {
             continue
         }
         persistCurrentBudgetReorderQueue()
-        if (request.requiresEncryptionPassword && request.encryptionPassword.isNullOrBlank()) {
-            observedRetrySignal = snapshotFlow { budgetReorderRetrySignal }.first { it != observedRetrySignal }
+        if (request.isWaitingForPassword()) {
+            val signal = observedRetrySignal
+            snapshotFlow {
+                budgetReorderRetrySignal != signal ||
+                    budgetReorderQueue.moves.firstOrNull() != request ||
+                    budgetReorderQueue.withSendableBudgetFirst() != null
+            }.first { it }
+            observedRetrySignal = budgetReorderRetrySignal
+            moveSendableBudgetFirst()
             continue
         }
         if (budgetReorderQueue.waitingForConnection) {
@@ -63,6 +73,16 @@ internal suspend fun BudgetEditQueue.processQueuedBudgetReorders() {
         snapshotFlow { isCorrectingBudgetMutation || host.isPerformingBudgetAction || host.isSyncing }.first { !it }
         sendHeadIfStillFirst(request)
     }
+}
+
+private suspend fun BudgetEditQueue.moveSendableBudgetFirst() {
+    val moved =
+        budgetQueuePersistenceMutex.withLock {
+            val next = budgetReorderQueueState.withSendableBudgetFirst() ?: return@withLock false
+            budgetReorderQueueState = next
+            true
+        }
+    if (moved) persistCurrentBudgetReorderQueue()
 }
 
 private suspend fun BudgetEditQueue.sendHeadIfStillFirst(queuedRequest: QueuedBudgetReorder) {
@@ -178,10 +198,6 @@ private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReor
     var createdCategoryId: String? = null
     var createdPayeeId: String? = null
     var createdAccountId: String? = null
-    host.feedback.budgetActionWasAppliedButRefreshFailed = false
-    host.feedback.budgetActionShouldRetry = false
-    host.feedback.lastBudgetActionHttpStatus = null
-    host.feedback.lastBudgetActionErrorCode = null
     val isRefreshOnlyRequest =
         request.refreshOnly ||
             request.kind in
@@ -191,20 +207,31 @@ private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReor
                 BudgetReorderKind.REFRESH_CATEGORY_CREATE,
                 BudgetReorderKind.REFRESH_CATEGORY_RENAME,
             )
-    val moved =
-        host.withoutBudgetActionFeedback {
-            if (isRefreshOnlyRequest) {
-                host.synchronize(request.budgetId, request.encryptionPassword, background = true) != null
-            } else {
-                val dispatched = dispatch(request)
-                createdCategoryGroupId = dispatched.categoryGroupId
-                createdCategoryId = dispatched.categoryId
-                createdPayeeId = dispatched.payeeId
-                createdAccountId = dispatched.accountId
-                dispatched.moved
+    val (moved, actionOutcome) =
+        recordBudgetActionOutcome {
+            host.withoutBudgetActionFeedback {
+                if (isRefreshOnlyRequest) {
+                    host.synchronize(request.budgetId, request.encryptionPassword, background = true) != null
+                } else {
+                    val dispatched = dispatch(request)
+                    createdCategoryGroupId = dispatched.categoryGroupId
+                    createdCategoryId = dispatched.categoryId
+                    createdPayeeId = dispatched.payeeId
+                    createdAccountId = dispatched.accountId
+                    dispatched.moved
+                }
             }
         }
     if (host.budgetMutationQueuePersistence !== target) return
-    settleAfterSend(request, moved, isRefreshOnlyRequest, createdCategoryGroupId, createdCategoryId, createdPayeeId, createdAccountId)
+    settleAfterSend(
+        request,
+        moved,
+        isRefreshOnlyRequest,
+        actionOutcome,
+        createdCategoryGroupId,
+        createdCategoryId,
+        createdPayeeId,
+        createdAccountId,
+    )
     persistCurrentBudgetReorderQueue()
 }

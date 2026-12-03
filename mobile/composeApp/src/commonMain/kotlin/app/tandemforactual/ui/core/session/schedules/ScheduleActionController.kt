@@ -37,10 +37,17 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 
-/** The oldest queued action for each schedule that has no earlier action still awaiting an outcome. */
-internal fun nextQueuedScheduleAction(actions: List<OutboxOperationEntity>): OutboxOperationEntity? =
+/**
+ * The oldest queued action for each schedule that has no earlier action still awaiting an outcome. Actions that can't be
+ * sent yet are passed over so they don't hold up other budgets.
+ */
+internal fun nextQueuedScheduleAction(
+    actions: List<OutboxOperationEntity>,
+    isWaiting: (OutboxOperationEntity) -> Boolean = { false },
+): OutboxOperationEntity? =
     actions.firstOrNull { candidate ->
         candidate.status == "queued" &&
+            !isWaiting(candidate) &&
             actions.none { earlier ->
                 earlier.operationId != candidate.operationId &&
                     earlier.budgetId == candidate.budgetId &&
@@ -206,7 +213,25 @@ internal class ScheduleActionController(
 
     private suspend fun awaitRetrySignal(observed: Int): Int = snapshotFlow { scheduleActionRetrySignal }.first { it != observed }
 
-    private fun nextQueuedAction(): OutboxOperationEntity? = nextQueuedScheduleAction(pendingScheduleActions)
+    private suspend fun nextQueuedAction(): OutboxOperationEntity? {
+        val cacheOwner = host.activeBudgetCacheOwner()
+        return nextQueuedScheduleAction(pendingScheduleActions) { !canSendNow(it, cacheOwner) }
+    }
+
+    private fun queuedPayload(request: OutboxOperationEntity): JsonObject? =
+        runCatching { Json.parseToJsonElement(request.patchJson).jsonObject }.getOrNull()
+
+    /** Whether this action's budget is signed in and unlocked on this device. */
+    private fun canSendNow(
+        request: OutboxOperationEntity,
+        cacheOwner: String?,
+    ): Boolean {
+        val payload = queuedPayload(request) ?: return false
+        val expectedOwner = payload["cacheOwner"]?.jsonPrimitive?.contentOrNull
+        if (expectedOwner.isNullOrBlank() || expectedOwner != cacheOwner) return false
+        return payload["encrypted"]?.jsonPrimitive?.booleanOrNull != true ||
+            !host.scheduleActionEncryptionPasswords[request.budgetId].isNullOrBlank()
+    }
 
     private sealed interface Prepared {
         data object Wait : Prepared
@@ -224,12 +249,9 @@ internal class ScheduleActionController(
 
     /** Checks the action can be sent by this signed-in account and budget, and claims it; invalid actions are rejected. */
     private suspend fun prepare(request: OutboxOperationEntity): Prepared {
-        if (!host.isCurrentIdentityCacheOwner()) return Prepared.Wait
-        val payload = runCatching { Json.parseToJsonElement(request.patchJson).jsonObject }.getOrNull()
-        val expectedOwner = payload?.get("cacheOwner")?.jsonPrimitive?.contentOrNull
-        if (payload == null || expectedOwner.isNullOrBlank() || expectedOwner != host.activeBudgetCacheOwner()) return Prepared.Wait
+        if (!host.isCurrentIdentityCacheOwner() || !canSendNow(request, host.activeBudgetCacheOwner())) return Prepared.Wait
+        val payload = queuedPayload(request) ?: return Prepared.Wait
         val encryptionPassword = host.scheduleActionEncryptionPasswords[request.budgetId]
-        if (payload["encrypted"]?.jsonPrimitive?.booleanOrNull == true && encryptionPassword.isNullOrBlank()) return Prepared.Wait
         val expectedNextDate = payload["expectedNextDate"]?.jsonPrimitive?.contentOrNull
         val fields = payload["fields"] as? JsonObject
         val validAction =

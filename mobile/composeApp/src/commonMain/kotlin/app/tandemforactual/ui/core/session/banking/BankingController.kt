@@ -127,11 +127,15 @@ internal class BankingController(
         budgetId: String,
         minutes: Int,
         encryptionPassword: String?,
-    ): Boolean =
-        performBudgetAction(budgetId, encryptionPassword, "Couldn’t save the sync schedule. Try again.") {
-            apiClient.setBudgetBankSyncInterval(budgetId, minutes, encryptionPassword)
-            loadSyncInterval(budgetId, encryptionPassword)
-        }
+    ): Boolean {
+        val saved =
+            performBudgetAction(budgetId, encryptionPassword, "Couldn’t save the sync schedule. Try again.") {
+                apiClient.setBudgetBankSyncInterval(budgetId, minutes, encryptionPassword)
+                syncIntervalState = BudgetScopedValue(budgetId, minutes)
+            }
+        if (saved) runCatchingExceptCancellation { loadSyncInterval(budgetId, encryptionPassword) }
+        return saved
+    }
 
     /** Runs bank sync when Actual's schedule says it's due, once per interval at most even when a bank keeps failing. */
     suspend fun runAutomaticBankSyncIfDue(

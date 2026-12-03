@@ -70,6 +70,7 @@ import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
 import app.tandemforactual.ui.core.session.budget.setBudgetMonthNote
 import app.tandemforactual.ui.core.session.budget.statementLedger
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
+import app.tandemforactual.ui.core.session.feedback.recordBudgetActionOutcome
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.createTransaction
@@ -81,6 +82,7 @@ import app.tandemforactual.ui.core.session.transactions.updateTransaction
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.SplitEditLine
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.feature.sync.canOfferUncertainWriteRecoveryActions
 import app.tandemforactual.ui.feature.sync.isBudgetMutationReviewable
@@ -2222,16 +2224,41 @@ class TandemMobileSessionTest {
             val session = TandemMobileSession(apiClient = TandemApiClient(), database = null, nowEpochMillis = { 0L })
             var ran = false
 
-            assertFalse(session.feedback.performBudgetAction("budget-1", null, "Couldn’t save.") { ran = true })
-            assertTrue(session.feedback.budgetActionShouldRetry, "signed out")
+            suspend fun send(budgetId: String) =
+                recordBudgetActionOutcome { session.feedback.performBudgetAction(budgetId, null, "Couldn’t save.") { ran = true } }
+
+            val signedOut = send("budget-1")
+            assertFalse(signedOut.first)
+            assertTrue(signedOut.second.shouldRetry, "signed out")
 
             session.setReadOnlyMode(true)
-            assertFalse(session.feedback.performBudgetAction("budget-1", null, "Couldn’t save.") { ran = true })
-            assertTrue(session.feedback.budgetActionShouldRetry, "read-only")
+            assertTrue(send("budget-1").second.shouldRetry, "read-only")
             session.setReadOnlyMode(false)
 
-            assertFalse(session.feedback.performBudgetAction("", null, "Couldn’t save.") { ran = true })
-            assertTrue(session.feedback.budgetActionShouldRetry, "no budget open")
+            assertTrue(send("").second.shouldRetry, "no budget open")
+            assertFalse(ran)
+        }
+
+    @Test
+    fun aBudgetActionTappedWhileAnotherIsSavingSaysSoAndKeepsTheRunningOutcome() =
+        runBlocking {
+            val session = TandemMobileSession(apiClient = TandemApiClient(), database = null, nowEpochMillis = { 0L })
+            val route = AppRouteEntry(AppRoute.BUDGET, 1)
+            session.feedback.setBudgetActionRoute(route)
+            session.feedback.budgetActionWasAppliedButRefreshFailed = true
+            session.feedback.isPerformingBudgetAction = true
+            var ran = false
+
+            val queued =
+                recordBudgetActionOutcome { session.feedback.performBudgetAction("budget-1", null, "Couldn’t save.") { ran = true } }
+            assertFalse(queued.first)
+            assertTrue(queued.second.shouldRetry)
+            assertNull(session.feedback.budgetActionMessage)
+
+            assertFalse(session.feedback.performBudgetAction("budget-1", null, "Couldn’t save.") { ran = true })
+            assertEquals("Another change is still being saved. Try again when it finishes.", session.feedback.budgetActionMessage)
+            assertEquals(InlineMessageKind.INFO, session.feedback.budgetActionMessageKind)
+            assertTrue(session.feedback.budgetActionWasAppliedButRefreshFailed)
             assertFalse(ran)
         }
 
