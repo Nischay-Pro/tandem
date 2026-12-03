@@ -67,7 +67,7 @@ struct WidgetSnapshot: Codable, Equatable {
     var accounts: [Account]? = nil
 
     /// What a widget can show on [date]: amounts from an earlier month wait until the app writes this month's.
-    func status(on date: Date, calendar: Calendar = .current) -> Status {
+    func status(on date: Date, calendar: Calendar = WidgetSnapshotStore.gregorian) -> Status {
         switch state {
         case "ready":
             return month == WidgetSnapshotStore.monthId(for: date, calendar: calendar) ? .ready : .outdated
@@ -127,12 +127,19 @@ enum WidgetSnapshotStore {
         return decode(data)
     }
 
-    static func monthId(for date: Date, calendar: Calendar = .current) -> String {
+    /// The app writes Gregorian months, whatever calendar the device shows.
+    static var gregorian: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
+    }
+
+    static func monthId(for date: Date, calendar: Calendar = gregorian) -> String {
         let parts = calendar.dateComponents([.year, .month], from: date)
         return String(format: "%04d-%02d", parts.year ?? 0, parts.month ?? 0)
     }
 
-    static func nextMonthStart(after date: Date, calendar: Calendar = .current) -> Date {
+    static func nextMonthStart(after date: Date, calendar: Calendar = gregorian) -> Date {
         let start = calendar.dateInterval(of: .month, for: date)?.start ?? date
         return calendar.date(byAdding: .month, value: 1, to: start) ?? date.addingTimeInterval(24 * 60 * 60)
     }

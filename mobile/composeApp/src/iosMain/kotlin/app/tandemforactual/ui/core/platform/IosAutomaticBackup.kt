@@ -33,7 +33,12 @@ internal class IosAutomaticBackupPlatform : AutomaticBackupPlatform {
 
     override fun planningKeys(): DeviceCredentialStore = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
 
-    override fun apiClient(): TandemApiClient = TandemApiClient(budgetFiles = IosActualBudgetFiles(), today = ::platformTodayIsoDate)
+    override fun apiClient(): TandemApiClient =
+        TandemApiClient(
+            allowInsecurePrivateNetwork = true,
+            budgetFiles = IosActualBudgetFiles(),
+            today = ::platformTodayIsoDate,
+        )
 
     override suspend fun openVault(
         budgetId: String,

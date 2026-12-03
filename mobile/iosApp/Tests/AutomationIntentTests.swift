@@ -14,6 +14,11 @@ final class AutomationIntentTests: XCTestCase {
     func testDatesAreSentAsLocalYearMonthDay() throws {
         let date = try XCTUnwrap(Calendar.current.date(from: DateComponents(year: 2026, month: 3, day: 7, hour: 23, minute: 30)))
         XCTAssertEqual(AutomationDateText.make(date), "2026-03-07")
+
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = .current
+        let buddhistDate = try XCTUnwrap(buddhist.date(from: DateComponents(year: 2569, month: 3, day: 7, hour: 12)))
+        XCTAssertEqual(AutomationDateText.make(buddhistDate), "2026-03-07")
     }
 
     func testEveryScreenOpensItsFeatureLink() {

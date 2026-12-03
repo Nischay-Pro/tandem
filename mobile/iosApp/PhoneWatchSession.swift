@@ -53,7 +53,8 @@ final class PhoneWatchSession: NSObject, WCSessionDelegate {
             amount: addition.amount,
             categoryId: addition.categoryId,
             payee: addition.payee,
-            accountId: addition.accountId
+            accountId: addition.accountId,
+            createdAtEpochMs: addition.createdAtEpochMs
         ) { result in
             if result.added {
                 IosBackgroundSyncScheduler.shared.requestAfterAutomation()

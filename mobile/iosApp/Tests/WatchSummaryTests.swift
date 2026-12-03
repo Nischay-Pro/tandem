@@ -123,6 +123,20 @@ final class WatchSummaryTests: XCTestCase {
         XCTAssertEqual(WatchDates.relative("soon", now: due, calendar: calendar), "soon")
     }
 
+    func testDatesAreGregorianWhateverCalendarTheWatchUses() throws {
+        let summary = try summary(ready)
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = .current
+        let due = try XCTUnwrap(buddhist.date(from: DateComponents(year: 2569, month: 11, day: 27, hour: 9)))
+
+        XCTAssertEqual(WatchDates.gregorian.identifier, .gregorian)
+        XCTAssertEqual(WatchSummary.dayId(for: due), "2026-11-27")
+        XCTAssertEqual(summary.billsDue(on: due).map(\.name), ["Water"])
+        XCTAssertTrue(WatchDates.isToday("2026-11-27", now: due))
+        XCTAssertEqual(WatchDates.parse("2026-11-27").map { WatchDates.gregorian.component(.year, from: $0) }, 2026)
+        XCTAssertEqual(WatchDates.relative("2026-11-28", now: due), "Tomorrow")
+    }
+
     func testStoreKeepsOnlyValidSummaries() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("watch-summary-\(name).json")
         XCTAssertTrue(WatchSummaryStore.save(Data(ready.utf8), to: url))

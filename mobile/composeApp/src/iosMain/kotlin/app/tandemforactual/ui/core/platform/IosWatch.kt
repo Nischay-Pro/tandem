@@ -8,6 +8,7 @@ import app.tandemforactual.ui.core.automation.WatchQuickAddEntry
 import app.tandemforactual.ui.core.automation.WatchQuickAddReply
 import app.tandemforactual.ui.core.automation.addWatchQuickAdd
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
+import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
@@ -69,6 +70,7 @@ object IosWatch : WatchLink {
         categoryId: String?,
         payee: String?,
         accountId: String?,
+        createdAtEpochMs: Long,
         completion: (WatchQuickAddReply) -> Unit,
     ) {
         scope.launch {
@@ -82,7 +84,7 @@ object IosWatch : WatchLink {
                             database,
                             preferences,
                             entry,
-                            platformTodayIsoDate(),
+                            platformIsoDateAtEpochMilliseconds(createdAtEpochMs),
                             Clock.System.now().toEpochMilliseconds(),
                             IosInboxFile.forBudget(sharedBudgetId(preferences).orEmpty()),
                         )
