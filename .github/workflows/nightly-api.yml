@@ -46,7 +46,7 @@ jobs:
           last_nightly_sha="$(jq -r '[.[] | select(.ref == "refs/tags/nightly") | .object.sha][0] // empty' <<<"$nightly_refs")"
 
           # Follow main while it moves: CI cancels superseded main runs, so only the newest commit can turn green.
-          for _ in $(seq 1 110); do
+          while (( SECONDS < 45 * 60 )); do
             current_main="$(git ls-remote origin refs/heads/main | awk 'NR == 1 { print $1 }')"
             if [[ "$current_main" != "$source_sha" ]]; then
               echo "main moved from $source_sha to $current_main; following the newest commit."
@@ -96,6 +96,7 @@ jobs:
             exit 0
           fi
 
+          echo "source_sha=$source_sha" >> "$GITHUB_OUTPUT"
           echo "Timed out waiting for CI to finish for $source_sha, and no newer main commit has passed." >&2
           exit 1
 
@@ -275,6 +276,7 @@ jobs:
       contents: write
     outputs:
       version_name: ${{ steps.version.outputs.name }}
+      movable: ${{ steps.tag_check.outputs.movable }}
     env:
       TANDEM_PREGENERATED_ICON_PACK: "true"
     steps:
@@ -502,6 +504,7 @@ jobs:
           (cd "$RUNNER_TEMP/nightly-ios" && shasum -a 256 "$(basename "$ipa")" > "$(basename "$ipa").sha256")
 
       - name: Add the iOS app to the nightly prerelease
+        if: needs.nightly_android_and_compose.outputs.movable == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload nightly "$RUNNER_TEMP"/nightly-ios/* --clobber --repo "$GITHUB_REPOSITORY"
@@ -537,7 +540,7 @@ jobs:
       - name: Open one public issue for this failed source commit
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ github.sha }}
+          SOURCE_SHA: ${{ needs.require_green_main_ci.outputs.source_sha || github.sha }}
         run: |
           set -euo pipefail
           title="Nightly build failed for $SOURCE_SHA"

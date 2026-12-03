@@ -54,7 +54,9 @@ disposable database so the store's integration tests can run.
 For Markdown-only changes, CI runs the documentation and formatting checks
 and validates the pull request title and description (see
 [Pull requests](pull-requests.md)). Changes that include a file other than
-Markdown run the full suite.
+Markdown run the full suite. On `main`, CI compares a commit with the last
+`main` commit that passed the full suite, not with the previous push, so a
+Markdown-only commit never hides code that failed or was never tested.
 
 ## Install local Git checks
 

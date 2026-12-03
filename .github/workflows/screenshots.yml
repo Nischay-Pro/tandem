@@ -26,6 +26,7 @@ jobs:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Set up Node.js
@@ -46,19 +47,7 @@ jobs:
       - name: Download the simulator app built from this commit
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          for _ in $(seq 1 50); do
-            read -r run_id status conclusion < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --event push --limit 1 --json databaseId,status,conclusion --jq '.[0] | "\(.databaseId) \(.status) \(.conclusion)"')
-            if [ "$status" = completed ]; then break; fi
-            sleep 60
-          done
-          if [ "${conclusion:-}" != success ]; then
-            echo "::error::CI for $GITHUB_SHA did not pass (${conclusion:-no run}); capture from a commit whose CI passed."
-            exit 1
-          fi
-          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name ios-simulator-app --dir "$RUNNER_TEMP"
-          (cd "$RUNNER_TEMP" && unzip -q TandemForActual-simulator.zip)
-          test -d "$RUNNER_TEMP/TandemForActual.app"
+        run: bash scripts/download-ios-simulator-app.sh "$RUNNER_TEMP"
 
       - name: Start Actual
         run: |
@@ -135,24 +124,13 @@ jobs:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Download the simulator app built from this commit
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          for _ in $(seq 1 50); do
-            read -r run_id status conclusion < <(gh run list --repo "$GITHUB_REPOSITORY" --workflow ci.yml --commit "$GITHUB_SHA" --event push --limit 1 --json databaseId,status,conclusion --jq '.[0] | "\(.databaseId) \(.status) \(.conclusion)"')
-            if [ "$status" = completed ]; then break; fi
-            sleep 60
-          done
-          if [ "${conclusion:-}" != success ]; then
-            echo "::error::CI for $GITHUB_SHA did not pass (${conclusion:-no run}); capture from a commit whose CI passed."
-            exit 1
-          fi
-          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name ios-simulator-app --dir "$RUNNER_TEMP"
-          (cd "$RUNNER_TEMP" && unzip -q TandemForActual-simulator.zip)
-          test -d "$RUNNER_TEMP/TandemForActual.app"
+        run: bash scripts/download-ios-simulator-app.sh "$RUNNER_TEMP"
 
       - name: Capture Apple Watch screenshots
         env:
