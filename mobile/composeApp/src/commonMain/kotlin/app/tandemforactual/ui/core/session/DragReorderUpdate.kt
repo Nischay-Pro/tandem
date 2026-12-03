@@ -26,6 +26,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.tandemforactual.ui.core.state.reorderItemToIndex
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
@@ -219,6 +221,7 @@ internal fun LazyItemScope.dragReorderItemModifier(
     val latestOnDragStarted by rememberUpdatedState(onDragStarted)
     val latestOnDragBy by rememberUpdatedState(onDragBy)
     val latestOnDragStopped by rememberUpdatedState(onDragStopped)
+    val haptics by rememberUpdatedState(rememberTandemHaptics())
     val dragScale by
         animateFloatAsState(
             targetValue = if (isDragging) 1.035f else 1f,
@@ -251,7 +254,10 @@ internal fun LazyItemScope.dragReorderItemModifier(
         Modifier.pointerInput(itemId, dragEnabled) {
             if (dragEnabled) {
                 detectDragGesturesAfterLongPress(
-                    onDragStart = { latestOnDragStarted?.invoke() },
+                    onDragStart = {
+                        haptics.perform(HapticEvent.LONG_PRESS)
+                        latestOnDragStarted?.invoke()
+                    },
                     onDragEnd = { latestOnDragStopped?.invoke() },
                     onDragCancel = { latestOnDragStopped?.invoke() },
                     onDrag = { change, dragAmount ->

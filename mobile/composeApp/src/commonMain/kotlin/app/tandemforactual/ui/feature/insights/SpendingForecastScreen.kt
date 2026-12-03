@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.insights
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
@@ -36,6 +37,8 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.feedback.LoadState
+import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -54,7 +57,6 @@ internal fun SpendingForecastScreen(
     mobileSession: TandemMobileSession,
     month: LiveBudgetMonthSummary?,
 ) {
-    val palette = tandemPalette
     val today = platformTodayIsoDate()
     val thisMonth = today.take(7)
     if (state.selectedMonthId != thisMonth) {
@@ -85,10 +87,20 @@ internal fun SpendingForecastScreen(
         remember(transactions, income, offBudget, limits, today) {
             transactions?.let { SpendingInsights.forecast(SpendingInsights.entries(it, income, offBudget), thisMonth, today, limits) }
         }
-    if (forecast == null || month == null) {
-        PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() }
-        return
-    }
+    LoadingContent(
+        LoadState.of(forecast?.takeIf { month != null }),
+        Modifier.fillMaxSize(),
+        loading = { PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() } },
+    ) { ForecastPage(state, it, names) }
+}
+
+@Composable
+private fun ForecastPage(
+    state: AppState,
+    forecast: SpendingForecast,
+    names: RecordNames,
+) {
+    val palette = tandemPalette
     val atRisk = forecast.categories.filter { it.status != ForecastStatus.ON_TRACK }.sortedBy { it.runOutDate ?: "" }
     val shown = forecast.categories.sortedByDescending { it.projectedMinor }
     PageColumns(

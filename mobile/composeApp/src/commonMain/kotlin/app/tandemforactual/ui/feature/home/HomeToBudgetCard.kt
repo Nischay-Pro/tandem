@@ -58,6 +58,7 @@ internal fun HomeToBudgetCard(
                     fontSize = TandemTypography.cardTitle,
                     fontWeight = FontWeight.Bold,
                     fractionDigits = settings?.currencyFractionDigits ?: 2,
+                    animateChanges = true,
                 )
             }
         }

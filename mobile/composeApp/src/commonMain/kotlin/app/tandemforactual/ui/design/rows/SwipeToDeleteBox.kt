@@ -26,15 +26,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -61,7 +61,7 @@ internal fun SwipeToDeleteBox(
     content: @Composable () -> Unit,
 ) {
     val palette = tandemPalette
-    val haptics = LocalHapticFeedback.current
+    val haptics = rememberTandemHaptics()
     val settle = remember { Animatable(0f) }
     var dragOffset by remember { mutableFloatStateOf(0f) }
     var settling by remember { mutableStateOf(false) }
@@ -94,7 +94,9 @@ internal fun SwipeToDeleteBox(
                         rememberDraggableState { delta ->
                             if (!settling) {
                                 val next = (dragOffset + delta).coerceIn(-width.toFloat(), 0f)
-                                if (past(dragOffset) != past(next)) haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                                if (past(dragOffset) != past(next)) {
+                                    haptics.perform(if (past(next)) HapticEvent.THRESHOLD else HapticEvent.SELECTION)
+                                }
                                 dragOffset = next
                             }
                         },
