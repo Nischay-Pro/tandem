@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.session.budget.clearBudgetReorderMessage
 import app.tandemforactual.ui.core.session.budget.moveBudgetAccount
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.budgetOrderForScreen
+import app.tandemforactual.ui.core.session.hasLoadedBudget
 import app.tandemforactual.ui.core.state.AccountSort
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -97,6 +98,11 @@ internal fun AccountsScreen(
         } else if (model.groups.isEmpty()) {
             accountsEmptyItem(
                 isLiveBudget,
+                accountsAreKnown(
+                    mobileSession.hasLoadedBudget(state.selectedBudgetId),
+                    mobileSession.isSyncing,
+                    mobileSession.localSyncState != null,
+                ),
                 navigation,
                 onSyncNow = { syncBudget(state, mobileSession, scope) },
                 onAddAccount = { addAccountSheet.open(mobileSession) }.takeIf { !state.readOnlyMode },
