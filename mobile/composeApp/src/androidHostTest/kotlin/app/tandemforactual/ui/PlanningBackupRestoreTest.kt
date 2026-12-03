@@ -237,6 +237,20 @@ class PlanningBackupRestoreTest {
         }
 
     @Test
+    fun extrasThatCannotBeWrittenReportNothingRestoredInsteadOfCrashing(): Unit =
+        runBlocking {
+            val database = newPlanningTestDatabase()
+            database.close()
+            val reports = mutableListOf<Pair<String, InlineMessageKind>>()
+            coroutineScope {
+                val flow = flow(TandemMobileSession(TandemApiClient(), database, { 100L }), this, reports)
+                flow.onPicked(extras.encodeToByteArray())
+                flow.confirmRestore()
+            }
+            assertEquals(listOf("Nothing was restored. Open the budget and try again." to InlineMessageKind.ERROR), reports)
+        }
+
+    @Test
     fun extrasKeepCurrenciesRatesAndResidencePeriodsThroughARestore(): Unit =
         runBlocking {
             val source = newPlanningTestDatabase()

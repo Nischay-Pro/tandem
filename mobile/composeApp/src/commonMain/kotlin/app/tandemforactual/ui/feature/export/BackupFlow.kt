@@ -233,22 +233,26 @@ internal class BackupFlow(
     private suspend fun restoreExtrasInto(
         budgetId: String,
         backup: OpenedBackup.Contents,
-    ): Boolean =
-        backup.extras.isEmpty() ||
-            try {
-                session.planning.restore(budgetId, backup.extras) > 0
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                false
-            }
+    ): Boolean = backup.extras.isEmpty() || restoredExtras(budgetId, backup) > 0
+
+    private suspend fun restoredExtras(
+        budgetId: String,
+        backup: OpenedBackup.Contents,
+    ): Int =
+        try {
+            session.planning.restore(budgetId, backup.extras)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            0
+        }
 
     private fun restoreExtras(
         budgetId: String,
         backup: OpenedBackup.Contents,
     ) {
         scope.launch {
-            val count = session.planning.restore(budgetId, backup.extras)
+            val count = restoredExtras(budgetId, backup)
             report(
                 if (count == 0) {
                     "Nothing was restored. Open the budget and try again." to InlineMessageKind.ERROR
