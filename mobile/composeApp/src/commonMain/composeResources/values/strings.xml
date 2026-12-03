@@ -435,6 +435,8 @@
     <string name="setup_your_password_is_only_used">Your password is only used to sign in and isn’t saved on this device.</string>
     <string name="sync_action_required">Action required</string>
     <string name="sync_back_to_sync_center">Back to Sync Center</string>
+    <string name="sync_center_actual_outdated_detail">Tandem is tested with Actual %1$s and newer. Update your Actual server so every change syncs as expected.</string>
+    <string name="sync_center_actual_outdated_title">Actual server %1$s is older than Tandem supports</string>
     <string name="sync_center_bank_failed">Failed: %1$s</string>
     <string name="sync_center_bank_links">Bank links</string>
     <plurals name="sync_center_bank_links_failing">
@@ -458,6 +460,8 @@
     <string name="sync_center_extension_synced">Planning details synced</string>
     <string name="sync_center_extension_waiting">Waiting for the extension service</string>
     <string name="sync_center_fix_problems">Fix sync problems</string>
+    <string name="sync_center_gateway_outdated_detail">This app is newer than the Tandem gateway on your server. Update the gateway to get the latest fixes.</string>
+    <string name="sync_center_gateway_outdated_title">Tandem gateway %1$s — update available</string>
     <string name="sync_center_manage">Manage</string>
     <string name="sync_center_not_synced_yet">Not synced yet</string>
     <string name="sync_center_reset">Reset sync state</string>
@@ -465,6 +469,7 @@
     <string name="sync_center_resolve_conflicts">Resolve conflicts</string>
     <string name="sync_center_resolve_detail">Choose which version to keep</string>
     <string name="sync_center_retry_detail">Sends unconfirmed edits again and retries bank links and planning sync</string>
+    <string name="sync_center_server_update_badge">Update</string>
     <string name="sync_center_start_over">Start over</string>
     <string name="sync_center_start_over_detail">If this device’s copy stays out of step with Actual</string>
     <string name="sync_center_update_app_detail">Your Tandem server needs a newer version of this app to sync every change.</string>

@@ -40,6 +40,10 @@ internal data class CalendarDate(
 @Composable
 internal expect fun platformAppVersionName(): String
 
+/** This app's version as a release (2026.12.5) or nightly (2026.12.03-nightly.412), to compare with the gateway's. */
+@Composable
+internal expect fun platformBuildVersionName(): String
+
 internal expect fun platformFormatCurrency(
     minorUnits: Long,
     displaySettings: BudgetDisplaySettings?,
