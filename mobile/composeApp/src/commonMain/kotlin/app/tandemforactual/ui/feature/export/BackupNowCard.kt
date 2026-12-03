@@ -24,11 +24,17 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_last
+import app.tandemforactual.ui.generated.resources.backup_none_yet
+import app.tandemforactual.ui.generated.resources.backup_not_encrypted
+import app.tandemforactual.ui.generated.resources.backup_now
 import app.tandemforactual.ui.generated.resources.session_backup_choose_folder
 import app.tandemforactual.ui.generated.resources.session_backup_paused_passphrase
+import app.tandemforactual.ui.generated.resources.setup_encrypted
 import com.composables.icons.lucide.History
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Share2
+import org.jetbrains.compose.resources.stringResource
 
 /** When the last backup was made, whether backups are encrypted, any automatic backup problem, and Back up now. */
 @Composable
@@ -40,9 +46,10 @@ internal fun BackupNowCard(
 ) {
     SurfaceCard {
         ListRow(
-            lastBackupDate(state)?.let { "Last backup: ${formatLiveDate(it)}" } ?: "No backup yet",
+            lastBackupDate(state)?.let { stringResource(Res.string.backup_last, formatLiveDate(it)) }
+                ?: stringResource(Res.string.backup_none_yet),
             listOfNotNull(
-                if (encryption.on) "Encrypted" else "Not encrypted",
+                stringResource(if (encryption.on) Res.string.setup_encrypted else Res.string.backup_not_encrypted),
                 automaticBackupProblem(state, encryption)?.resolve(),
                 if (state.automaticBackup.enabled) {
                     staleBackupNote(state.automaticBackupResult) { formatLiveDate(platformIsoDateAtEpochMilliseconds(it)) }?.resolve()
@@ -54,7 +61,7 @@ internal fun BackupNowCard(
             options = ListRowOptions(showChevron = false, subtitleMaxLines = 3),
         )
         TandemActionButton(
-            "Back up now",
+            stringResource(Res.string.backup_now),
             TandemActionButtonTone.PRIMARY,
             Modifier
                 .fillMaxWidth()

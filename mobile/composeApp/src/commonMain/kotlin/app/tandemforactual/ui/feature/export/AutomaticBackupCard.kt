@@ -27,19 +27,50 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.ChoiceRow
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_automatic_section
+import app.tandemforactual.ui.generated.resources.backup_choose_folder
+import app.tandemforactual.ui.generated.resources.backup_interval_daily
+import app.tandemforactual.ui.generated.resources.backup_interval_monthly
+import app.tandemforactual.ui.generated.resources.backup_interval_three_days
+import app.tandemforactual.ui.generated.resources.backup_interval_weekly
+import app.tandemforactual.ui.generated.resources.backup_made_when_open
+import app.tandemforactual.ui.generated.resources.backup_network_any
+import app.tandemforactual.ui.generated.resources.backup_network_metered_note
+import app.tandemforactual.ui.generated.resources.backup_network_title
+import app.tandemforactual.ui.generated.resources.backup_network_webdav
+import app.tandemforactual.ui.generated.resources.backup_network_wifi
+import app.tandemforactual.ui.generated.resources.backup_save_to
+import app.tandemforactual.ui.generated.resources.backup_schedule_title
+import app.tandemforactual.ui.generated.resources.backup_webdav_not_set_up
+import app.tandemforactual.ui.generated.resources.backup_webdav_upload
+import app.tandemforactual.ui.generated.resources.session_backup_summary_off
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Cloud
 import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Wifi
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
-internal val BACKUP_INTERVALS = listOf(24 to "Daily", 72 to "Every 3 days", 168 to "Weekly", 720 to "Monthly")
+internal val BACKUP_INTERVALS =
+    listOf(
+        24 to Res.string.backup_interval_daily,
+        72 to Res.string.backup_interval_three_days,
+        168 to Res.string.backup_interval_weekly,
+        720 to Res.string.backup_interval_monthly,
+    )
 
-internal fun backupIntervalLabel(settings: AutomaticBackupSettings): String =
-    if (!settings.enabled) "Off" else BACKUP_INTERVALS.firstOrNull { it.first == settings.intervalHours }?.second ?: "Daily"
+internal fun backupIntervalLabel(settings: AutomaticBackupSettings): StringResource =
+    if (!settings.enabled) {
+        Res.string.session_backup_summary_off
+    } else {
+        BACKUP_INTERVALS.firstOrNull { it.first == settings.intervalHours }?.second ?: Res.string.backup_interval_daily
+    }
 
-internal fun backupNetworkLabel(network: SyncNetwork): String = if (network == SyncNetwork.WIFI) "Wi-Fi only" else "Wi-Fi or mobile data"
+internal fun backupNetworkLabel(network: SyncNetwork): StringResource =
+    if (network == SyncNetwork.WIFI) Res.string.backup_network_wifi else Res.string.backup_network_any
 
 private enum class BackupChoice { SCHEDULE, NETWORK }
 
@@ -62,10 +93,10 @@ internal fun AutomaticBackupsSection(
     LaunchedEffect(preferences) {
         preferences?.let { store -> runCatching { store.read() }.onSuccess(state::restoreAutomaticBackupStatus) }
     }
-    SectionCard("Automatic backups") {
+    SectionCard(stringResource(Res.string.backup_automatic_section)) {
         ListRow(
-            "Back up",
-            backupIntervalLabel(settings),
+            stringResource(Res.string.backup_schedule_title),
+            stringResource(backupIntervalLabel(settings)),
             leading = RowLeading.Icon(Lucide.CalendarClock),
             onClick = { choosing = BackupChoice.SCHEDULE },
         )
@@ -73,8 +104,8 @@ internal fun AutomaticBackupsSection(
             Column {
                 DividerLine()
                 ListRow(
-                    "Save to",
-                    settings.folderLabel ?: "Choose a folder",
+                    stringResource(Res.string.backup_save_to),
+                    settings.folderLabel ?: stringResource(Res.string.backup_choose_folder),
                     leading = RowLeading.Icon(Lucide.FolderOpen),
                     onClick = pickFolder,
                 )
@@ -85,7 +116,7 @@ internal fun AutomaticBackupsSection(
                     }
                 } else {
                     ListRow(
-                        "Backups are made when Tandem opens or refreshes in the background",
+                        stringResource(Res.string.backup_made_when_open),
                         leading = RowLeading.Icon(Lucide.Info),
                         options = ListRowOptions(showChevron = false),
                     )
@@ -120,10 +151,10 @@ private fun ScheduleChoice(
     onDismiss: () -> Unit,
     onChoose: (Int?) -> Unit,
 ) {
-    ChoiceSheet(visible, "Back up", onDismiss) {
-        ChoiceRow("Off", selected = !settings.enabled) { onChoose(null) }
+    ChoiceSheet(visible, stringResource(Res.string.backup_schedule_title), onDismiss) {
+        ChoiceRow(stringResource(Res.string.session_backup_summary_off), selected = !settings.enabled) { onChoose(null) }
         BACKUP_INTERVALS.forEach { (hours, label) ->
-            ChoiceRow(label, selected = settings.enabled && settings.intervalHours == hours) { onChoose(hours) }
+            ChoiceRow(stringResource(label), selected = settings.enabled && settings.intervalHours == hours) { onChoose(hours) }
         }
     }
 }
@@ -135,13 +166,13 @@ private fun NetworkChoice(
     onDismiss: () -> Unit,
     onChoose: (SyncNetwork) -> Unit,
 ) {
-    ChoiceSheet(visible, "Back up using", onDismiss) {
+    ChoiceSheet(visible, stringResource(Res.string.backup_network_title), onDismiss) {
         ChoiceRow(
-            backupNetworkLabel(SyncNetwork.WIFI),
-            "Hotspots and metered Wi-Fi count as mobile data.",
+            stringResource(backupNetworkLabel(SyncNetwork.WIFI)),
+            stringResource(Res.string.backup_network_metered_note),
             selected = network == SyncNetwork.WIFI,
         ) { onChoose(SyncNetwork.WIFI) }
-        ChoiceRow(backupNetworkLabel(SyncNetwork.ANY), selected = network != SyncNetwork.WIFI) { onChoose(SyncNetwork.ANY) }
+        ChoiceRow(stringResource(backupNetworkLabel(SyncNetwork.ANY)), selected = network != SyncNetwork.WIFI) { onChoose(SyncNetwork.ANY) }
     }
 }
 
@@ -196,16 +227,16 @@ private fun WebDavRows(
     onNetwork: () -> Unit,
 ) {
     ListRow(
-        "Upload to WebDAV",
-        settings.webDavUrl ?: "Not set up",
+        stringResource(Res.string.backup_webdav_upload),
+        settings.webDavUrl ?: stringResource(Res.string.backup_webdav_not_set_up),
         leading = RowLeading.Icon(Lucide.Cloud),
         options = ListRowOptions(subtitleMaxLines = 1),
         onClick = onWebDav,
     )
     DividerLine()
     ListRow(
-        "Back up using",
-        "${backupNetworkLabel(settings.network)} for WebDAV uploads",
+        stringResource(Res.string.backup_network_title),
+        stringResource(Res.string.backup_network_webdav, stringResource(backupNetworkLabel(settings.network))),
         leading = RowLeading.Icon(Lucide.Wifi),
         onClick = onNetwork,
     )

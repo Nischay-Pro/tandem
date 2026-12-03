@@ -1,23 +1,30 @@
 package app.tandemforactual.ui.feature.export
 
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BackupProblem
 import app.tandemforactual.ui.core.session.BackupProblemException
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_budget_locked
+import app.tandemforactual.ui.generated.resources.backup_failed
+import app.tandemforactual.ui.generated.resources.backup_needs_passphrase
+import app.tandemforactual.ui.generated.resources.backup_server_unreachable
+import app.tandemforactual.ui.generated.resources.backup_signed_out
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class BackupFailureTest {
-    private val fallback = "Couldn’t back up. Open the budget and try again."
+    private val fallback = uiText(Res.string.backup_failed)
 
     @Test
     fun eachKnownCauseSaysWhatToFix() {
-        assertTrue(backupFailure(BackupProblemException(BackupProblem.NEEDS_PASSPHRASE), fallback).contains("Set a backup passphrase"))
-        assertTrue(backupFailure(TandemApiException("budget_password_required"), fallback).contains("budget encryption password"))
-        assertTrue(backupFailure(TandemApiException("budget_password_incorrect"), fallback).contains("budget encryption password"))
-        assertTrue(backupFailure(TandemApiException("network-error"), fallback).contains("Check the connection"))
-        assertTrue(backupFailure(TandemApiException("address_unreachable"), fallback).contains("Check the connection"))
-        assertTrue(backupFailure(TandemApiException("sign_in_expired"), fallback).contains("Sign in"))
+        val needsPassphrase = BackupProblemException(BackupProblem.NEEDS_PASSPHRASE)
+        assertEquals(uiText(Res.string.backup_needs_passphrase), backupFailure(needsPassphrase, fallback))
+        assertEquals(uiText(Res.string.backup_budget_locked), backupFailure(TandemApiException("budget_password_required"), fallback))
+        assertEquals(uiText(Res.string.backup_budget_locked), backupFailure(TandemApiException("budget_password_incorrect"), fallback))
+        assertEquals(uiText(Res.string.backup_server_unreachable), backupFailure(TandemApiException("network-error"), fallback))
+        assertEquals(uiText(Res.string.backup_server_unreachable), backupFailure(TandemApiException("address_unreachable"), fallback))
+        assertEquals(uiText(Res.string.backup_signed_out), backupFailure(TandemApiException("sign_in_expired"), fallback))
     }
 
     @Test

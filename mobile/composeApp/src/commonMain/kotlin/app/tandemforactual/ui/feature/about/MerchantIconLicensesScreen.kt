@@ -46,10 +46,26 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.about_brand_site
+import app.tandemforactual.ui.generated.resources.about_icons_count
+import app.tandemforactual.ui.generated.resources.about_icons_loading
+import app.tandemforactual.ui.generated.resources.about_libraries
+import app.tandemforactual.ui.generated.resources.about_libraries_count
+import app.tandemforactual.ui.generated.resources.about_licenses_search
+import app.tandemforactual.ui.generated.resources.about_nothing_matches
+import app.tandemforactual.ui.generated.resources.about_nothing_matches_detail
+import app.tandemforactual.ui.generated.resources.about_registry_source
+import app.tandemforactual.ui.generated.resources.about_registry_source_description
+import app.tandemforactual.ui.generated.resources.about_tandem_app
+import app.tandemforactual.ui.generated.resources.about_tandem_app_detail
+import app.tandemforactual.ui.generated.resources.setup_tandem
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Package
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun MerchantIconLicensesScreen(
@@ -60,7 +76,8 @@ internal fun MerchantIconLicensesScreen(
     val normalizedQuery = query.trim()
 
     fun matches(vararg text: String) = normalizedQuery.isEmpty() || text.any { it.contains(normalizedQuery, ignoreCase = true) }
-    val libraries = OPEN_SOURCE_LIBRARIES.filter { matches(it.name, it.purpose, it.license) }
+    val purposes = OPEN_SOURCE_LIBRARIES.map { stringResource(it.purpose) }
+    val libraries = OPEN_SOURCE_LIBRARIES.filterIndexed { index, library -> matches(library.name, purposes[index], library.license) }
     val filteredNotices =
         remember(merchantIconCatalog, normalizedQuery) {
             merchantIconCatalog?.notices.orEmpty().filter { matches(it.title, it.license, it.registryUrl, it.brandUrl) }
@@ -69,7 +86,7 @@ internal fun MerchantIconLicensesScreen(
         modifier = Modifier.fillMaxSize().padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
-        ActivitySearchInput(query, onValueChange = { query = it }, placeholder = "Library, icon, license or source")
+        ActivitySearchInput(query, onValueChange = { query = it }, placeholder = stringResource(Res.string.about_licenses_search))
         LazyColumn(
             modifier = Modifier.fillMaxWidth().weight(1f),
             contentPadding = PaddingValues(bottom = TandemSpacing.large),
@@ -79,9 +96,21 @@ internal fun MerchantIconLicensesScreen(
             item(key = "icons-heading") {
                 Text(
                     when {
-                        loadError != null -> loadError
-                        merchantIconCatalog == null -> "Loading icons…"
-                        else -> "Icons · ${formatInteger(filteredNotices.size)} of ${formatInteger(merchantIconCatalog.notices.size)}"
+                        loadError != null -> {
+                            loadError
+                        }
+
+                        merchantIconCatalog == null -> {
+                            stringResource(Res.string.about_icons_loading)
+                        }
+
+                        else -> {
+                            stringResource(
+                                Res.string.about_icons_count,
+                                formatInteger(filteredNotices.size),
+                                formatInteger(merchantIconCatalog.notices.size),
+                            )
+                        }
                     },
                     Modifier.padding(top = TandemSpacing.medium),
                     color = tandemPalette.muted,
@@ -89,7 +118,12 @@ internal fun MerchantIconLicensesScreen(
                 )
             }
             if (merchantIconCatalog != null && filteredNotices.isEmpty() && libraries.isEmpty()) {
-                item(key = "empty") { EmptyStateCard("Nothing matches", "Try another search.") }
+                item(key = "empty") {
+                    EmptyStateCard(
+                        stringResource(Res.string.about_nothing_matches),
+                        stringResource(Res.string.about_nothing_matches_detail),
+                    )
+                }
             }
             items(filteredNotices, key = { it.resourceName }) { notice ->
                 MerchantIconNoticeCard(
@@ -111,6 +145,7 @@ private fun MerchantIconNoticeCard(
     notice: MerchantIconNotice,
     modifier: Modifier,
 ) {
+    val registryDescription = stringResource(Res.string.about_registry_source_description, notice.registryUrl)
     SurfaceCard(modifier = modifier) {
         Column(
             Modifier.fillMaxWidth().padding(TandemSpacing.medium),
@@ -141,15 +176,15 @@ private fun MerchantIconNoticeCard(
                 }
             }
             Text(
-                "Registry source: ${notice.registryUrl}",
+                stringResource(Res.string.about_registry_source, notice.registryUrl),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.micro,
                 lineHeight = TandemTypography.tightLineHeight,
-                modifier = Modifier.semantics { contentDescription = "Registry source URL: ${notice.registryUrl}" },
+                modifier = Modifier.semantics { contentDescription = registryDescription },
             )
             if (notice.brandUrl.isNotBlank()) {
                 Text(
-                    "Brand site: ${notice.brandUrl}",
+                    stringResource(Res.string.about_brand_site, notice.brandUrl),
                     color = tandemPalette.muted,
                     fontSize = TandemTypography.micro,
                     lineHeight = TandemTypography.tightLineHeight,
@@ -162,10 +197,10 @@ private fun MerchantIconNoticeCard(
 /** The app's own license and the open-source libraries it uses. */
 private fun LazyListScope.libraryItems(libraries: List<OpenSourceLibrary>) {
     item(key = "project") {
-        SectionCard("Tandem") {
+        SectionCard(stringResource(Res.string.setup_tandem)) {
             ListRow(
-                "Tandem for Actual",
-                "This app",
+                stringResource(Res.string.about_tandem_app),
+                stringResource(Res.string.about_tandem_app_detail),
                 "AGPL-3.0",
                 leading = RowLeading.Icon(Lucide.Info),
                 options = ListRowOptions(showChevron = false),
@@ -174,12 +209,15 @@ private fun LazyListScope.libraryItems(libraries: List<OpenSourceLibrary>) {
     }
     if (libraries.isNotEmpty()) {
         item(key = "libraries") {
-            SectionCard("Open-source libraries", "${libraries.size} used directly by the app") {
+            SectionCard(
+                stringResource(Res.string.about_libraries),
+                pluralStringResource(Res.plurals.about_libraries_count, libraries.size, libraries.size),
+            ) {
                 libraries.forEachIndexed { index, library ->
                     if (index > 0) DividerLine()
                     ListRow(
                         library.name,
-                        library.purpose,
+                        stringResource(library.purpose),
                         library.license,
                         leading = RowLeading.Icon(Lucide.Package),
                         options = ListRowOptions(showChevron = false),

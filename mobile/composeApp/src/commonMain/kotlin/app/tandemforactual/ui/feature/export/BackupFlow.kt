@@ -14,8 +14,12 @@ import app.tandemforactual.data.planning.BackupArchive
 import app.tandemforactual.data.planning.BackupFileProblem
 import app.tandemforactual.data.planning.BudgetBackupFile
 import app.tandemforactual.data.planning.OpenedBackup
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.rememberStatementFilePicker
 import app.tandemforactual.ui.core.session.AutomaticBackups
 import app.tandemforactual.ui.core.session.BackupProblem
@@ -25,6 +29,30 @@ import app.tandemforactual.ui.core.session.loadBudgets
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.updateBackupLog
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_budget_locked
+import app.tandemforactual.ui.generated.resources.backup_damaged
+import app.tandemforactual.ui.generated.resources.backup_default_budget_name
+import app.tandemforactual.ui.generated.resources.backup_failed
+import app.tandemforactual.ui.generated.resources.backup_file_unreadable
+import app.tandemforactual.ui.generated.resources.backup_needs_passphrase
+import app.tandemforactual.ui.generated.resources.backup_not_a_backup
+import app.tandemforactual.ui.generated.resources.backup_nothing_restored
+import app.tandemforactual.ui.generated.resources.backup_passphrase_unreadable
+import app.tandemforactual.ui.generated.resources.backup_restore_extras_message
+import app.tandemforactual.ui.generated.resources.backup_restore_failed
+import app.tandemforactual.ui.generated.resources.backup_restore_new_message
+import app.tandemforactual.ui.generated.resources.backup_restore_password_incorrect
+import app.tandemforactual.ui.generated.resources.backup_restore_password_required
+import app.tandemforactual.ui.generated.resources.backup_restore_sign_in
+import app.tandemforactual.ui.generated.resources.backup_restore_unreadable
+import app.tandemforactual.ui.generated.resources.backup_restored_as_new
+import app.tandemforactual.ui.generated.resources.backup_restored_extras
+import app.tandemforactual.ui.generated.resources.backup_restored_name
+import app.tandemforactual.ui.generated.resources.backup_restored_without_extras
+import app.tandemforactual.ui.generated.resources.backup_server_unreachable
+import app.tandemforactual.ui.generated.resources.backup_signed_out
+import app.tandemforactual.ui.generated.resources.backup_wrong_passphrase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -45,7 +73,7 @@ internal class BackupFlow(
     private val scope: CoroutineScope,
     private val encryption: BackupEncryption,
     private val share: (String, String, ByteArray) -> Unit,
-    private val report: (Pair<String, InlineMessageKind>) -> Unit,
+    private val report: (Pair<UiText, InlineMessageKind>) -> Unit,
     private val restoreBudget: suspend (OpenedBackup.Contents, String, String?) -> RestoredBudget = { backup, name, password ->
         session.apiClient.restoreBudgetAsNew(checkNotNull(backup.database), backup.metadataJson, name, password).also {
             session.loadBudgets()
@@ -58,14 +86,14 @@ internal class BackupFlow(
         private set
     var askingPassphrase by mutableStateOf(false)
         private set
-    var error by mutableStateOf<String?>(null)
+    var error by mutableStateOf<UiText?>(null)
         private set
     var pendingRestore by mutableStateOf<OpenedBackup.Contents?>(null)
         private set
     var restoreTarget by mutableStateOf(RestoreTarget.NEW_BUDGET)
     var restoring by mutableStateOf(false)
         private set
-    var restoreError by mutableStateOf<String?>(null)
+    var restoreError by mutableStateOf<UiText?>(null)
         private set
     var needsBudgetPassword by mutableStateOf(false)
         private set
@@ -86,7 +114,7 @@ internal class BackupFlow(
             try {
                 val passphrase =
                     runCatching { encryption.passphrase() }.getOrElse {
-                        report(PASSPHRASE_UNREADABLE to InlineMessageKind.ERROR)
+                        report(uiText(Res.string.backup_passphrase_unreadable) to InlineMessageKind.ERROR)
                         return@launch
                     }
                 val bytes = build(passphrase)
@@ -108,7 +136,7 @@ internal class BackupFlow(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {
-                report(backupFailure(error, "Couldn’t back up. Open the budget and try again.") to InlineMessageKind.ERROR)
+                report(backupFailure(error, uiText(Res.string.backup_failed)) to InlineMessageKind.ERROR)
             } finally {
                 backingUp = false
             }
@@ -121,7 +149,7 @@ internal class BackupFlow(
         picked = bytes
         openedWithPassphrase = false
         if (bytes == null) {
-            report("Couldn’t read that file. Choose a Tandem backup." to InlineMessageKind.ERROR)
+            report(uiText(Res.string.backup_file_unreadable) to InlineMessageKind.ERROR)
             return
         }
         when (val opened = BackupArchive.open(bytes, null)) {
@@ -139,7 +167,7 @@ internal class BackupFlow(
     fun submit(passphrase: String) {
         when (val opened = BackupArchive.open(picked ?: return, passphrase)) {
             OpenedBackup.WrongPassphrase -> {
-                error = "That backup passphrase doesn’t open this backup."
+                error = uiText(Res.string.backup_wrong_passphrase)
             }
 
             else -> {
@@ -176,10 +204,10 @@ internal class BackupFlow(
         }
     }
 
-    private fun rejection(opened: OpenedBackup): String =
+    private fun rejection(opened: OpenedBackup): UiText =
         when ((opened as? OpenedBackup.Rejected)?.problem) {
-            BackupFileProblem.DAMAGED -> "This backup is damaged and can’t be opened."
-            else -> "That file isn’t a Tandem backup."
+            BackupFileProblem.DAMAGED -> uiText(Res.string.backup_damaged)
+            else -> uiText(Res.string.backup_not_a_backup)
         }
 
     fun cancelRestore() {
@@ -208,10 +236,9 @@ internal class BackupFlow(
                 needsBudgetPassword = false
                 report(
                     if (restoreExtrasInto(restored.budgetId, backup)) {
-                        "Restored “${restored.name}” as a new budget." to InlineMessageKind.SUCCESS
+                        uiText(Res.string.backup_restored_as_new, restored.name) to InlineMessageKind.SUCCESS
                     } else {
-                        "Restored “${restored.name}” as a new budget, but its Tandem extras couldn’t be brought in. " +
-                            "Open it and restore the extras from the same backup." to InlineMessageKind.WARNING
+                        uiText(Res.string.backup_restored_without_extras, restored.name) to InlineMessageKind.WARNING
                     },
                 )
                 openBudget(BudgetCatalogItem(restored.budgetId, restored.name, restored.encrypted))
@@ -226,7 +253,7 @@ internal class BackupFlow(
         budgetPassword: String,
     ): RestoredBudget? =
         try {
-            restoreBudget(backup, restoredName(backup), budgetPassword.ifEmpty { null })
+            restoreBudget(backup, restoredName(backup).load(), budgetPassword.ifEmpty { null })
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (error: TandemApiException) {
@@ -263,37 +290,39 @@ internal class BackupFlow(
             val count = restoredExtras(budgetId, backup)
             report(
                 if (count == 0) {
-                    "Nothing was restored. Open the budget and try again." to InlineMessageKind.ERROR
+                    uiText(Res.string.backup_nothing_restored) to InlineMessageKind.ERROR
                 } else {
-                    "Restored ${formatInteger(count)} Tandem extras." to InlineMessageKind.SUCCESS
+                    pluralUiText(Res.plurals.backup_restored_extras, count, formatInteger(count)) to InlineMessageKind.SUCCESS
                 },
             )
         }
     }
 
     /** The name the restored budget gets on the server, so it isn't mistaken for the budget it came from. */
-    fun restoredName(backup: OpenedBackup.Contents): String = "${backup.budgetName?.takeIf { it.isNotBlank() } ?: "Budget"} (restored)"
+    fun restoredName(backup: OpenedBackup.Contents): UiText =
+        uiText(
+            Res.string.backup_restored_name,
+            backup.budgetName?.takeIf { it.isNotBlank() } ?: uiText(Res.string.backup_default_budget_name),
+        )
 
     /** What restoring [backup] to [restoreTarget] will change, shown beside the button that does it. */
-    fun restoreMessage(backup: OpenedBackup.Contents): String =
+    fun restoreMessage(backup: OpenedBackup.Contents): UiText =
         if (restoreTarget == RestoreTarget.NEW_BUDGET && backup.database != null) {
-            "Adds “${restoredName(backup)}” to your Actual server and opens it here. “${state.selectedBudget}” stays as it is."
+            uiText(Res.string.backup_restore_new_message, restoredName(backup), state.selectedBudget)
         } else {
-            "Brings the Tandem extras into “${state.selectedBudget}” and replaces the matching ones on every device " +
-                "that shares this budget. The budget itself isn’t changed."
+            uiText(Res.string.backup_restore_extras_message, state.selectedBudget)
         }
 
-    private fun restoreFailure(code: String?): String =
+    private fun restoreFailure(code: String?): UiText =
         when (code) {
-            "budget_password_required" -> "This budget is end-to-end encrypted. Enter its budget encryption password."
-            "budget_password_incorrect" -> "That budget encryption password doesn’t open this budget."
-            "backup_unreadable" -> "The budget in this backup can’t be read."
-            "sign_in_required", "sign_in_expired" -> "Sign in to your Actual server, then try again."
-            else -> "Couldn’t restore. Nothing changed. Check the connection and try again."
+            "budget_password_required" -> uiText(Res.string.backup_restore_password_required)
+            "budget_password_incorrect" -> uiText(Res.string.backup_restore_password_incorrect)
+            "backup_unreadable" -> uiText(Res.string.backup_restore_unreadable)
+            "sign_in_required", "sign_in_expired" -> uiText(Res.string.backup_restore_sign_in)
+            else -> uiText(Res.string.backup_restore_failed)
         }
 
     private companion object {
-        const val PASSPHRASE_UNREADABLE = "Couldn’t read the backup passphrase, so nothing was backed up. Set it again and try again."
         val PASSWORD_ERRORS = setOf("budget_password_required", "budget_password_incorrect")
     }
 }
@@ -301,24 +330,24 @@ internal class BackupFlow(
 /** Why a backup or export couldn't be made, with the step that fixes it, or [fallback] when the cause is unknown. */
 internal fun backupFailure(
     error: Throwable,
-    fallback: String,
-): String {
+    fallback: UiText,
+): UiText {
     val code = (error as? TandemApiException)?.errorCode
     return when {
         (error as? BackupProblemException)?.problem == BackupProblem.NEEDS_PASSPHRASE -> {
-            "Backups of an encrypted budget must be encrypted too. Set a backup passphrase, then try again."
+            uiText(Res.string.backup_needs_passphrase)
         }
 
         code == "budget_password_required" || code == "budget_password_incorrect" -> {
-            "The budget is locked. Unlock it with its budget encryption password, then try again."
+            uiText(Res.string.backup_budget_locked)
         }
 
         code == "network-error" || code == "address_unreachable" -> {
-            "Tandem couldn’t reach the Actual server to download the budget. Check the connection and try again."
+            uiText(Res.string.backup_server_unreachable)
         }
 
         code == "sign_in_required" || code == "sign_in_expired" || code == "invalid_device_credential" -> {
-            "This device isn’t signed in to the Actual server. Sign in, then try again."
+            uiText(Res.string.backup_signed_out)
         }
 
         else -> {
@@ -333,7 +362,7 @@ internal fun rememberBackupFlow(
     session: TandemMobileSession,
     encryption: BackupEncryption,
     share: (String, String, ByteArray) -> Unit,
-    report: (Pair<String, InlineMessageKind>) -> Unit,
+    report: (Pair<UiText, InlineMessageKind>) -> Unit,
     openBudget: (BudgetCatalogItem) -> Unit,
 ): BackupFlow {
     val scope = rememberCoroutineScope()

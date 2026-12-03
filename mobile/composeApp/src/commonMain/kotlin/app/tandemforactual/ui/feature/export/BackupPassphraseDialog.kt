@@ -9,6 +9,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -19,7 +21,10 @@ import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_open_encrypted_detail
+import app.tandemforactual.ui.generated.resources.backup_open_title
 import app.tandemforactual.ui.generated.resources.backup_passphrase
+import app.tandemforactual.ui.generated.resources.setup_open
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
@@ -28,31 +33,33 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun BackupPassphraseDialog(
     visible: Boolean,
-    error: String?,
+    error: UiText?,
     onDismiss: () -> Unit,
     onSubmit: (String) -> Unit,
 ) {
     var passphrase by remember(visible) { mutableStateOf("") }
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
-            header = { TandemModalHeader("Open backup", onClose = onDismiss, leadingIcon = Lucide.KeyRound) },
+            header = {
+                TandemModalHeader(stringResource(Res.string.backup_open_title), onClose = onDismiss, leadingIcon = Lucide.KeyRound)
+            },
             actions = {
                 TandemActionButton(
-                    "Open",
+                    stringResource(Res.string.setup_open),
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
                     enabled = passphrase.isNotEmpty(),
                 ) { onSubmit(passphrase) }
             },
         ) {
-            BodyText("This backup is encrypted. Enter the passphrase it was made with.")
+            BodyText(stringResource(Res.string.backup_open_encrypted_detail))
             TextFieldCard(
                 stringResource(Res.string.backup_passphrase),
                 passphrase,
                 { passphrase = it },
                 TextFieldOptions(isSecret = true, onSubmit = { if (passphrase.isNotEmpty()) onSubmit(passphrase) }),
             )
-            FieldErrorMessage(error)
+            FieldErrorMessage(error?.resolve())
         }
     }
 }

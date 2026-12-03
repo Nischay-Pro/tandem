@@ -26,15 +26,33 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_change_passphrase
+import app.tandemforactual.ui.generated.resources.backup_encrypt
+import app.tandemforactual.ui.generated.resources.backup_encrypt_always_on
+import app.tandemforactual.ui.generated.resources.backup_encrypt_off
+import app.tandemforactual.ui.generated.resources.backup_encrypt_on
+import app.tandemforactual.ui.generated.resources.backup_encrypt_unavailable
+import app.tandemforactual.ui.generated.resources.backup_encrypted_budget_reason
+import app.tandemforactual.ui.generated.resources.backup_encryption_section
 import app.tandemforactual.ui.generated.resources.backup_passphrase
 import app.tandemforactual.ui.generated.resources.backup_passphrase_confirm
+import app.tandemforactual.ui.generated.resources.backup_passphrase_intro
+import app.tandemforactual.ui.generated.resources.backup_passphrase_mismatch
+import app.tandemforactual.ui.generated.resources.backup_passphrase_too_short
+import app.tandemforactual.ui.generated.resources.backup_set_passphrase
+import app.tandemforactual.ui.generated.resources.backup_set_passphrase_detail
+import app.tandemforactual.ui.generated.resources.backup_stop_encrypting
+import app.tandemforactual.ui.generated.resources.backup_stop_encrypting_keep
+import app.tandemforactual.ui.generated.resources.backup_stop_encrypting_message
+import app.tandemforactual.ui.generated.resources.backup_stop_encrypting_title
+import app.tandemforactual.ui.generated.resources.tap_to_pay_save
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 internal const val MIN_PASSPHRASE = 8
-internal const val ENCRYPTED_BUDGET_REASON = "This budget is end-to-end encrypted, so its backups are always encrypted."
 
 /**
  * The one passphrase every backup, made now or automatically, is encrypted with. It lives in the device's secure store;
@@ -99,15 +117,17 @@ internal fun rememberBackupEncryption(
 /** The encrypt switch, and the passphrase row while it's on. */
 @Composable
 internal fun BackupEncryptionSection(encryption: BackupEncryption) {
-    SectionCard("Encryption") {
+    SectionCard(stringResource(Res.string.backup_encryption_section)) {
         ToggleRow(
-            "Encrypt backups",
-            when {
-                encryption.budgetEncrypted -> "Always on for an end-to-end encrypted budget"
-                !encryption.available -> "Not available on this device"
-                encryption.on -> "Only your passphrase opens them"
-                else -> "Anyone with a backup file can open it"
-            },
+            stringResource(Res.string.backup_encrypt),
+            stringResource(
+                when {
+                    encryption.budgetEncrypted -> Res.string.backup_encrypt_always_on
+                    !encryption.available -> Res.string.backup_encrypt_unavailable
+                    encryption.on -> Res.string.backup_encrypt_on
+                    else -> Res.string.backup_encrypt_off
+                },
+            ),
             checked = encryption.on,
             enabled = encryption.available && !encryption.budgetEncrypted,
             leadingIcon = Lucide.Lock,
@@ -115,8 +135,8 @@ internal fun BackupEncryptionSection(encryption: BackupEncryption) {
         if (encryption.on && encryption.available) {
             DividerLine()
             ListRow(
-                if (encryption.hasPassphrase) "Change passphrase" else "Set a passphrase",
-                if (encryption.hasPassphrase) null else "Needed before this budget can be backed up",
+                stringResource(if (encryption.hasPassphrase) Res.string.backup_change_passphrase else Res.string.backup_set_passphrase),
+                if (encryption.hasPassphrase) null else stringResource(Res.string.backup_set_passphrase_detail),
                 leading = RowLeading.Icon(Lucide.KeyRound),
                 onClick = { encryption.askForPassphrase() },
             )
@@ -125,15 +145,20 @@ internal fun BackupEncryptionSection(encryption: BackupEncryption) {
     PassphraseSetupDialog(
         encryption.settingPassphrase,
         changing = encryption.hasPassphrase,
-        reason = ENCRYPTED_BUDGET_REASON.takeIf { encryption.budgetEncrypted && !encryption.hasPassphrase },
+        reason =
+            if (encryption.budgetEncrypted && !encryption.hasPassphrase) {
+                stringResource(Res.string.backup_encrypted_budget_reason)
+            } else {
+                null
+            },
         onClose = encryption::closePassphrase,
     )
     if (encryption.confirmingOff) {
         DestructiveConfirmationDialog(
-            title = "Stop encrypting backups?",
-            message = "New backups can be opened by anyone who has the file. Backups you’ve already made stay encrypted.",
-            confirmLabel = "Stop encrypting",
-            dismissLabel = "Keep encrypting",
+            title = stringResource(Res.string.backup_stop_encrypting_title),
+            message = stringResource(Res.string.backup_stop_encrypting_message),
+            confirmLabel = stringResource(Res.string.backup_stop_encrypting),
+            dismissLabel = stringResource(Res.string.backup_stop_encrypting_keep),
             onDismissRequest = { encryption.confirmOff(false) },
             onConfirm = { encryption.confirmOff(true) },
         )
@@ -155,17 +180,22 @@ internal fun PassphraseSetupDialog(
         SheetCard(
             header = {
                 TandemModalHeader(
-                    if (changing) "Change passphrase" else "Encrypt backups",
+                    stringResource(if (changing) Res.string.backup_change_passphrase else Res.string.backup_encrypt),
                     onClose = { onClose(null) },
                     leadingIcon = Lucide.KeyRound,
                 )
             },
             actions = {
-                TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), enabled = ready) { onClose(passphrase) }
+                TandemActionButton(
+                    stringResource(Res.string.tap_to_pay_save),
+                    TandemActionButtonTone.PRIMARY,
+                    Modifier.fillMaxWidth(),
+                    enabled = ready,
+                ) { onClose(passphrase) }
             },
         ) {
             reason?.let { BodyText(it) }
-            BodyText("Backups made from now on are encrypted with this passphrase. Tandem can’t recover it, so keep it somewhere safe.")
+            BodyText(stringResource(Res.string.backup_passphrase_intro))
             TextFieldCard(stringResource(Res.string.backup_passphrase), passphrase, { passphrase = it }, TextFieldOptions(isSecret = true))
             TextFieldCard(
                 stringResource(Res.string.backup_passphrase_confirm),
@@ -175,9 +205,17 @@ internal fun PassphraseSetupDialog(
             )
             FieldErrorMessage(
                 when {
-                    confirmation.isNotEmpty() && confirmation != passphrase -> "The passphrases don’t match."
-                    passphrase.isNotEmpty() && passphrase.length < MIN_PASSPHRASE -> "Use at least $MIN_PASSPHRASE characters."
-                    else -> null
+                    confirmation.isNotEmpty() && confirmation != passphrase -> {
+                        stringResource(Res.string.backup_passphrase_mismatch)
+                    }
+
+                    passphrase.isNotEmpty() && passphrase.length < MIN_PASSPHRASE -> {
+                        pluralStringResource(Res.plurals.backup_passphrase_too_short, MIN_PASSPHRASE, MIN_PASSPHRASE)
+                    }
+
+                    else -> {
+                        null
+                    }
                 },
             )
         }

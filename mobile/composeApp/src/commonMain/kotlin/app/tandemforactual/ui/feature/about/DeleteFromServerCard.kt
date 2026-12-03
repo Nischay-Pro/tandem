@@ -31,10 +31,22 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.local_data_delete_from_server
+import app.tandemforactual.ui.generated.resources.local_data_delete_from_server_detail
+import app.tandemforactual.ui.generated.resources.local_data_delete_message
+import app.tandemforactual.ui.generated.resources.local_data_delete_title
+import app.tandemforactual.ui.generated.resources.local_data_delete_type_name
+import app.tandemforactual.ui.generated.resources.local_data_deleting
+import app.tandemforactual.ui.generated.resources.payment_format_delete
+import app.tandemforactual.ui.generated.resources.server_back_up_first
+import app.tandemforactual.ui.generated.resources.setup_cancel
+import app.tandemforactual.ui.generated.resources.setup_server
 import com.composables.icons.lucide.CloudOff
 import com.composables.icons.lucide.Download
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Deleting the shared server copy after typing its name; offline copies on other devices may remain. */
 @Composable
@@ -45,10 +57,10 @@ internal fun DeleteFromServerCard(
 ) {
     var confirming by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
-    SectionCard("Server") {
+    SectionCard(stringResource(Res.string.setup_server)) {
         ListRow(
-            "Delete from server",
-            "Removes the shared copy from Actual; other devices may keep offline copies",
+            stringResource(Res.string.local_data_delete_from_server),
+            stringResource(Res.string.local_data_delete_from_server_detail),
             leading = RowLeading.Icon(Lucide.CloudOff),
             onClick = {
                 error = null
@@ -78,18 +90,16 @@ private fun DeleteFromServerDialog(
     var typed by rememberSaveable { mutableStateOf("") }
     var deleting by remember { mutableStateOf(false) }
     DestructiveConfirmationDialog(
-        title = "Delete $name from the server?",
-        message =
-            "Removes the shared copy from Actual. Other devices can no longer sync it, though saved copies may remain. " +
-                "Actual can’t restore it. Back up first if you might need it. Tandem keeps this device’s copy as a dated backup.",
-        confirmLabel = if (deleting) "Deleting…" else "Delete",
-        dismissLabel = "Cancel",
+        title = stringResource(Res.string.local_data_delete_title, name),
+        message = stringResource(Res.string.local_data_delete_message),
+        confirmLabel = stringResource(if (deleting) Res.string.local_data_deleting else Res.string.payment_format_delete),
+        dismissLabel = stringResource(Res.string.setup_cancel),
         enabled = !deleting && deleteNameMatches(typed, name),
         dismissEnabled = !deleting,
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 TandemActionButton(
-                    "Back up first",
+                    stringResource(Res.string.server_back_up_first),
                     TandemActionButtonTone.NEUTRAL,
                     icon = Lucide.Download,
                     enabled = !deleting,
@@ -97,7 +107,12 @@ private fun DeleteFromServerDialog(
                     onDismiss()
                     navigation.open(AppRoute.EXPORT)
                 }
-                TextFieldCard("Type $name to confirm", typed, { typed = it }, TextFieldOptions(placeholder = name))
+                TextFieldCard(
+                    stringResource(Res.string.local_data_delete_type_name, name),
+                    typed,
+                    { typed = it },
+                    TextFieldOptions(placeholder = name),
+                )
             }
         },
         onDismissRequest = onDismiss,
