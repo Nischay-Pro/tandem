@@ -35,6 +35,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.STORED_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.format.formatReportCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.state.ReportKind
@@ -278,9 +279,8 @@ internal fun reportAxisValue(
     maximumMinor: Long,
     displaySettings: BudgetDisplaySettings?,
 ): String {
-    val fractionDigits = displaySettings?.currencyFractionDigits ?: 2
-    val thousandThreshold = 1_000L * listOf(1L, 10L, 100L, 1_000L, 10_000L, 100_000L, 1_000_000L).getOrElse(fractionDigits) { 100L }
-    if (maximumMinor.toDouble() >= thousandThreshold.toDouble()) {
+    val thousand = 1_000 * 10.0.pow(STORED_AMOUNT_DIGITS)
+    if (maximumMinor.toDouble() >= thousand) {
         if (amountMinor == 0L) return "0k"
         return "${formatReportCurrency(amountMinor / 1_000, displaySettings)}k"
     }

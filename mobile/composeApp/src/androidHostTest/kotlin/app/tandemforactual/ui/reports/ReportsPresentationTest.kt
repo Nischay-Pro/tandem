@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.CategoryMonthAggregate
 import app.tandemforactual.data.database.MonthlyIncomeSpendingAggregate
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.ExchangeRate
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.ReportPeriodMode
@@ -28,12 +29,14 @@ import app.tandemforactual.ui.feature.reports.incomeSpendingSummary
 import app.tandemforactual.ui.feature.reports.monthlyMoneyPoints
 import app.tandemforactual.ui.feature.reports.netWorthPoints
 import app.tandemforactual.ui.feature.reports.netWorthSummary
+import app.tandemforactual.ui.feature.reports.reportAxisValue
 import app.tandemforactual.ui.feature.reports.reportMonthRangeLabel
 import app.tandemforactual.ui.feature.reports.roundedReportAxisValues
 import app.tandemforactual.ui.feature.reports.spendingOverTimeSummary
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class ReportsPresentationTest {
@@ -100,6 +103,15 @@ class ReportsPresentationTest {
         assertEquals("2023-05-01", allTime.startDate)
         assertEquals("2026-11-11", allTime.throughDate)
         assertEquals(43, allTime.monthCount)
+    }
+
+    @Test
+    fun axisSwitchesToThousandsAtAThousandInAnyCurrency() {
+        val yen = BudgetDisplaySettings("JPY", "¥", 0, null, false, null, false)
+        assertFalse(reportAxisValue(20_000, 80_000, yen).endsWith("k"))
+        assertTrue(reportAxisValue(500_000, 2_000_000, yen).endsWith("k"))
+        assertFalse(reportAxisValue(50_000, 99_999, null).endsWith("k"))
+        assertEquals("0k", reportAxisValue(0, 100_000, null))
     }
 
     @Test

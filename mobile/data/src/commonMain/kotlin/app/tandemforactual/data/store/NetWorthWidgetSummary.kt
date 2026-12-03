@@ -17,12 +17,14 @@ data class NetWorthWidgetSummary(
 )
 
 /**
- * Null when no budget is open. Every open account counts, on and off budget, with edits not yet synced; debts are the
- * accounts below zero, as a positive amount. Amounts stay hidden while app lock, privacy mode or encryption protects it.
+ * Null when no budget is open. Every open account counts, on and off budget, with edits not yet synced, through [todayIso];
+ * debts are the accounts below zero, as a positive amount. Amounts stay hidden while app lock, privacy mode or encryption
+ * protects it.
  */
 suspend fun netWorthWidgetSummary(
     repository: LocalBudgetRepository,
     preferences: Map<String, String>,
+    todayIso: String,
 ): NetWorthWidgetSummary? {
     val budget = widgetBudget(preferences) ?: return null
     if (budget.amountsHidden) {
@@ -32,7 +34,7 @@ suspend fun netWorthWidgetSummary(
         repository
             .findRecords(budget.id, "account")
             .filterNot { record -> isClosed(record.localJson ?: record.remoteJson) }
-            .map { repository.readAccountBalance(budget.id, it.recordId) }
+            .map { repository.readAccountBalance(budget.id, it.recordId, todayIso) }
     val assets = balances.filter { it > 0 }.sum()
     val debts = balances.filter { it < 0 }.sumOf { -it }
     return NetWorthWidgetSummary(

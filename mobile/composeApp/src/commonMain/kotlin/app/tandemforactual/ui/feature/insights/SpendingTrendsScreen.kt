@@ -25,6 +25,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.incomeCategoryIds
+import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -56,9 +57,12 @@ internal fun SpendingTrendsScreen(
     val transactions = rememberBudgetTransactions(state, mobileSession)
     val names = mobileSession.rememberRecordNames()
     val income = remember(mobileSession.categoryRecords, mobileSession.categoryGroupRecords) { mobileSession.incomeCategoryIds() }
+    val offBudget = remember(mobileSession.accountRecords) { mobileSession.offBudgetAccountIds() }
     val monthStart = state.monthStart
     val entries =
-        remember(transactions, income, monthStart) { transactions?.let { SpendingInsights.entries(monthStart.inPeriods(it), income) } }
+        remember(transactions, income, offBudget, monthStart) {
+            transactions?.let { SpendingInsights.entries(monthStart.inPeriods(it), income, offBudget) }
+        }
     val monthId = state.selectedMonthId
     val today = monthStart.periodDate(platformTodayIsoDate())
     val report = remember(entries, monthId, baseline, today) { entries?.let { SpendingInsights.trends(it, monthId, baseline, today) } }

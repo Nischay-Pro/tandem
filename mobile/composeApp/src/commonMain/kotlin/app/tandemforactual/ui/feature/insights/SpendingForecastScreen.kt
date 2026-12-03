@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.state.RecordNames
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.incomeCategoryIds
+import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -69,6 +70,7 @@ internal fun SpendingForecastScreen(
     val transactions = rememberBudgetTransactions(state, mobileSession)
     val names = mobileSession.rememberRecordNames()
     val income = remember(mobileSession.categoryRecords, mobileSession.categoryGroupRecords) { mobileSession.incomeCategoryIds() }
+    val offBudget = remember(mobileSession.accountRecords) { mobileSession.offBudgetAccountIds() }
     val limits =
         remember(month) {
             month
@@ -80,8 +82,8 @@ internal fun SpendingForecastScreen(
                 .filterValues { it > 0 }
         }
     val forecast =
-        remember(transactions, income, limits, today) {
-            transactions?.let { SpendingInsights.forecast(SpendingInsights.entries(it, income), thisMonth, today, limits) }
+        remember(transactions, income, offBudget, limits, today) {
+            transactions?.let { SpendingInsights.forecast(SpendingInsights.entries(it, income, offBudget), thisMonth, today, limits) }
         }
     if (forecast == null || month == null) {
         PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() }

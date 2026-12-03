@@ -12,7 +12,7 @@ import kotlinx.coroutines.runBlocking
 
 class AccountBalancesWidgetSummaryTest {
     @Test
-    fun chosenOpenAccountsShowTheirBalancesInTheOrderChosen() =
+    fun chosenOpenAccountsShowTheirBalancesThroughTodayInTheOrderChosen() =
         runBlocking {
             val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
             try {
@@ -38,18 +38,30 @@ class AccountBalancesWidgetSummaryTest {
                                 accountId = "card",
                                 amountMinor = -4050,
                             ),
+                            RemoteBudgetRecord(
+                                "budget",
+                                "transaction",
+                                "later",
+                                "r5",
+                                """{"date":"2026-12-01","account":"card","amount":-10000}""",
+                                "g",
+                                recordDate = "2026-12-01",
+                                accountId = "card",
+                                amountMinor = -10000,
+                            ),
                         ),
                 )
                 val open = mapOf("selectedBudgetId" to "budget", "selectedBudget" to "Home")
-                val summary = accountBalancesWidgetSummary(repository, open, listOf("card", "old", "gone", "checking", "card"))!!
+                val summary = accountBalancesWidgetSummary(repository, open, TODAY, listOf("card", "old", "gone", "checking", "card"))!!
                 assertEquals(listOf("Card", "Checking"), summary.accounts.map { it.name })
                 assertEquals(-4_050L, summary.accounts.first().balanceMinor)
-                assertTrue(
-                    accountBalancesWidgetSummary(repository, open + ("privacyModeEnabled" to "true"), listOf("card"))!!.amountsHidden,
-                )
-                assertNull(accountBalancesWidgetSummary(repository, emptyMap(), listOf("card")))
+                val hidden = accountBalancesWidgetSummary(repository, open + ("privacyModeEnabled" to "true"), TODAY, listOf("card"))!!
+                assertTrue(hidden.amountsHidden)
+                assertNull(accountBalancesWidgetSummary(repository, emptyMap(), TODAY, listOf("card")))
             } finally {
                 database.close()
             }
         }
 }
+
+private const val TODAY = "2026-11-30"

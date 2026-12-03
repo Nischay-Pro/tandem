@@ -23,7 +23,7 @@ class CashFlowEventsTest {
     private fun account(id: String) = LiveAccountSummary(id, id, 0, AccountKind.BANK, offBudget = false)
 
     @Test
-    fun projectsFromEachSchedulesNextDateAndLeavesOutMovesBetweenCountedAccounts() {
+    fun projectsFromEachSchedulesNextDateAndCountsOnlyMovesInOrOutOfCountedAccounts() {
         val accounts = listOf(account("checking"), account("savings"))
         val schedules =
             listOf(
@@ -32,6 +32,7 @@ class CashFlowEventsTest {
                 schedule("save", "2026-12-15", transferTo = "savings"),
                 schedule("card", "2027-01-01", transferTo = "visa"),
                 schedule("brokerage", "2026-12-15", account = "brokerage"),
+                schedule("withdraw", "2026-12-20", account = "brokerage", transferTo = "checking"),
             )
 
         val events = cashFlowEvents(schedules, accounts, "2026-12-10", "2027-01-15")
@@ -39,6 +40,7 @@ class CashFlowEventsTest {
         assertEquals(
             listOf(
                 FlowEvent("2026-12-10", "phone", -2_000),
+                FlowEvent("2026-12-20", "withdraw", 1_000),
                 FlowEvent("2027-01-01", "rent", -1_000),
                 FlowEvent("2027-01-01", "phone", -2_000),
                 FlowEvent("2027-01-01", "card", -1_000),
