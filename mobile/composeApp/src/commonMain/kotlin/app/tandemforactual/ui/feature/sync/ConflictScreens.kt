@@ -35,6 +35,7 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -145,7 +146,7 @@ internal fun ConflictNote(
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.warning)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.warning)
         Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             Text(title, color = tandemPalette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
             Text(detail, color = tandemPalette.muted, fontSize = TandemTypography.caption)

@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.sheets.RegisterFormSubmit
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -82,7 +83,7 @@ internal fun TandemActionButton(
         if (loading) {
             TandemLoadingIndicator(Modifier.size(16.dp), contentColor, 2.dp)
         } else if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(17.dp), tint = contentColor)
+            Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.small), tint = contentColor)
         }
         Text(
             label,

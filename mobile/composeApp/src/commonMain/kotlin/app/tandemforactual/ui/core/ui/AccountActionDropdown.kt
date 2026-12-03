@@ -21,8 +21,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -54,7 +54,12 @@ internal fun AccountActionDropdown(
                         overflow = TextOverflow.Ellipsis,
                     )
                 }
-                Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.muted)
+                Icon(
+                    Lucide.ChevronDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(TandemIconSize.medium),
+                    tint = tandemPalette.muted,
+                )
             }
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {

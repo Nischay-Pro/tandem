@@ -33,6 +33,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
@@ -166,7 +167,7 @@ private fun ScheduleSheetHeader(
         Icon(
             if (dialog.dialogMode == "edit") Lucide.Pencil else Lucide.CalendarDays,
             contentDescription = null,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(TandemIconSize.large),
             tint = tandemPalette.accent,
         )
         Text(

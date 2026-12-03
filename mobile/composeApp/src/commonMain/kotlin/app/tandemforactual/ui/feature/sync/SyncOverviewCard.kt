@@ -24,7 +24,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.SyncRecovery
@@ -33,6 +32,7 @@ import app.tandemforactual.ui.core.ui.SyncStatusRing
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -273,7 +273,7 @@ private fun SyncErrorDetails(
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
-            Icon(Lucide.CircleAlert, contentDescription = null, modifier = Modifier.size(22.dp), tint = color)
+            Icon(Lucide.CircleAlert, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = color)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
                 Text(
                     stringResource(Res.string.sync_error_what_went_wrong),
@@ -293,7 +293,7 @@ private fun SyncErrorDetails(
             Icon(
                 Lucide.ChevronRight,
                 contentDescription = null,
-                modifier = Modifier.size(18.dp).graphicsLayer { rotationZ = chevronRotation },
+                modifier = Modifier.size(TandemIconSize.medium).graphicsLayer { rotationZ = chevronRotation },
                 tint = palette.muted,
             )
         }
@@ -356,7 +356,12 @@ private fun SyncSummaryRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = if (count > 0) color else palette.muted)
+        Icon(
+            icon,
+            contentDescription = null,
+            modifier = Modifier.size(TandemIconSize.large),
+            tint = if (count > 0) color else palette.muted,
+        )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             Text(title, color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
             Text(detail, color = palette.muted, fontSize = TandemTypography.caption)
@@ -375,7 +380,7 @@ private fun SyncSummaryRow(
             fontWeight = FontWeight.SemiBold,
         )
         if (onClick != null) {
-            Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.muted)
+            Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
         }
     }
 }

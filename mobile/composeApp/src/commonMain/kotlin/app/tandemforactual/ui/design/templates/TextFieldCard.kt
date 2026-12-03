@@ -31,6 +31,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -138,7 +139,7 @@ private fun TextFieldDecoration(
             Icon(
                 icon,
                 contentDescription = options.leadingIconDescription,
-                modifier = Modifier.padding(end = TandemSpacing.small).size(18.dp),
+                modifier = Modifier.padding(end = TandemSpacing.small).size(TandemIconSize.medium),
                 tint = options.leadingIconTint ?: palette.muted,
             )
         }

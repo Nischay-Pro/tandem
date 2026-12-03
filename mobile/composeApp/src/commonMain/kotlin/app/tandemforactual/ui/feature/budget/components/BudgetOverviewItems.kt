@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderStatus
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -25,8 +27,7 @@ import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
-import app.tandemforactual.ui.design.rows.ListRow
-import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.AttentionBanner
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -145,11 +146,7 @@ internal fun BudgetMonthEmptyCard() {
 /** Card shown while the selected month's plan loads. */
 @Composable
 internal fun BudgetMonthLoadingCard(selectedMonth: String) {
-    SurfaceCard {
-        ListRow(
-            "Loading $selectedMonth",
-            "Checking the saved plan on this device.",
-            leading = RowLeading.Icon(Lucide.CalendarDays),
-        )
+    SurfaceCard(Modifier.clearAndSetSemantics { contentDescription = "Loading $selectedMonth" }) {
+        SkeletonRows(count = 3)
     }
 }

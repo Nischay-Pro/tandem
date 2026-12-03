@@ -57,6 +57,7 @@ import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.PageLazyColumn
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -378,7 +379,7 @@ private fun ChangeRow(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(40.dp).clip(CircleShape).background(palette.surface), contentAlignment = Alignment.Center) {
-                Icon(datasetIcon(primary.dataset), null, Modifier.size(20.dp), tint = palette.text)
+                Icon(datasetIcon(primary.dataset), null, Modifier.size(TandemIconSize.medium), tint = palette.text)
             }
             Column(Modifier.weight(1f).padding(start = TandemSpacing.medium)) {
                 Text(

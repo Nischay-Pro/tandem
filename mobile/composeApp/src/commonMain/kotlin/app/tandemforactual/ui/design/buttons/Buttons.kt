@@ -42,6 +42,7 @@ import app.tandemforactual.ui.design.feedback.AnimatedStatusText
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.sheets.RegisterFormSubmit
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -157,7 +158,7 @@ internal fun TandemModalHeader(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         if (leadingIcon != null) {
-            Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(24.dp), tint = palette.accent)
+            Icon(leadingIcon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = palette.accent)
         }
         Text(
             title,

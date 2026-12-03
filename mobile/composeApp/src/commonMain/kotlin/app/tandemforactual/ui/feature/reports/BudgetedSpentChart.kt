@@ -34,6 +34,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.formatReportCurrency
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -81,11 +82,16 @@ internal fun BudgetedSpentChart(
                         Icon(
                             Lucide.CircleAlert,
                             contentDescription = "Over budget",
-                            modifier = Modifier.size(20.dp),
+                            modifier = Modifier.size(TandemIconSize.medium),
                             tint = tandemPalette.warning,
                         )
                     }
-                    Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.muted)
+                    Icon(
+                        Lucide.ChevronRight,
+                        contentDescription = null,
+                        modifier = Modifier.size(TandemIconSize.medium),
+                        tint = tandemPalette.muted,
+                    )
                 }
                 BudgetedSpentValueBar("Budgeted", point.budgetedMinor, maximum, tandemPalette.positive, data.displaySettings)
                 BudgetedSpentValueBar("Spent", point.spentMinor, maximum, tandemPalette.negative, data.displaySettings)

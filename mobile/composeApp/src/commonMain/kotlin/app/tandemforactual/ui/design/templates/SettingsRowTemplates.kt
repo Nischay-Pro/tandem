@@ -40,6 +40,7 @@ import app.tandemforactual.ui.design.feedback.LabelText
 import app.tandemforactual.ui.design.icons.labelWords
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -258,7 +259,14 @@ internal fun CheckBoxRow(
                 .clearAndSetSemantics {},
             contentAlignment = Alignment.Center,
         ) {
-            if (checked) Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(17.dp), tint = palette.accentContent)
+            if (checked) {
+                Icon(
+                    Lucide.Check,
+                    contentDescription = null,
+                    modifier = Modifier.size(TandemIconSize.small),
+                    tint = palette.accentContent,
+                )
+            }
         }
     }
 }

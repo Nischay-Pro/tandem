@@ -41,6 +41,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.inputs.wheelScrollsHorizontally
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -79,7 +80,12 @@ internal fun ReportSummary(
                 fontWeight = FontWeight.Bold,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                Icon(Lucide.TrendingUp, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.positive)
+                Icon(
+                    Lucide.TrendingUp,
+                    contentDescription = null,
+                    modifier = Modifier.size(TandemIconSize.medium),
+                    tint = tandemPalette.positive,
+                )
                 Text(
                     amountAnnotatedString(
                         "Assets: ${formatReportCurrency(assets, data.displaySettings)}",
@@ -90,7 +96,12 @@ internal fun ReportSummary(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                Icon(Lucide.CreditCard, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.negative)
+                Icon(
+                    Lucide.CreditCard,
+                    contentDescription = null,
+                    modifier = Modifier.size(TandemIconSize.medium),
+                    tint = tandemPalette.negative,
+                )
                 Text(
                     amountAnnotatedString(
                         "Debts: ${formatReportCurrency(debts, data.displaySettings)}",

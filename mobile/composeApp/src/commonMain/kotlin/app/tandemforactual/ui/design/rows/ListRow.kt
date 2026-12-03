@@ -50,6 +50,7 @@ import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.templates.financeIcon
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -421,7 +422,7 @@ private fun ListRowTrailing(
         Icon(
             Lucide.ChevronRight,
             contentDescription = null,
-            modifier = Modifier.size(20.dp).clearAndSetSemantics {},
+            modifier = Modifier.size(TandemIconSize.medium).clearAndSetSemantics {},
             tint = palette.muted,
         )
     }

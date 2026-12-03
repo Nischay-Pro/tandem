@@ -45,6 +45,7 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.FieldFrame
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -234,7 +235,7 @@ internal fun DateField(
         if (date != null) {
             TandemIconButton(Lucide.X, "Clear $label", onClick = { onDateChange(null) })
         } else {
-            Icon(Lucide.Calendar, contentDescription = null, modifier = Modifier.size(18.dp), tint = tandemPalette.muted)
+            Icon(Lucide.Calendar, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
         }
     }
     DatePickerDialog(
