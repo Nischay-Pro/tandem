@@ -46,3 +46,20 @@ prerelease, publish it as a full release on GitHub.
 - **Google Play:** set the `PLAY_UPLOAD` variable and the
   `PLAY_SERVICE_ACCOUNT_JSON` secret to also upload both bundles to the beta
   tracks.
+
+## Promotion to stable
+
+A daily workflow promotes the newest prerelease that is at least seven days old
+and newer than the current stable release. A newer prerelease from a manual
+run (a hotfix) blocks older ones until it has had its own week; newer Sunday
+prereleases don't. Promotion marks the GitHub release as a full release and
+latest, and points the extension sync image's `stable` and `latest` tags at the
+release's image without rebuilding it.
+
+- **Hold one release:** add `[hold]` to its GitHub release title.
+- **Hold all promotion:** set the `RELEASE_HOLD` repository variable to `true`.
+- **Promote or roll back by hand:** run the workflow with a `version`. It skips
+  the age and hotfix checks; tick `force` to promote a held release. Promoting
+  an older version moves `stable`, `latest` and the GitHub latest marker back;
+  automatic promotion resumes with the first release newer than the one rolled
+  back from.
