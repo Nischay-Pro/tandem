@@ -111,6 +111,7 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
         val storedSession = credentialStore.read() ?: return IosBackgroundSyncAlerts(taskSucceeded = true)
         val sessionClient =
             TandemApiClient(
+                allowInsecurePrivateNetwork = true,
                 budgetFiles =
                     app.tandemforactual.data.database
                         .IosActualBudgetFiles(),

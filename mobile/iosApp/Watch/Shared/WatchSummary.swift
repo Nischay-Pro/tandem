@@ -199,12 +199,12 @@ struct WatchSummary: Codable, Equatable {
     }
 
     /// Bills due on [date], for the Smart Stack to raise the bills complication that day.
-    func billsDue(on date: Date, calendar: Calendar = .current) -> [Bill] {
+    func billsDue(on date: Date, calendar: Calendar = WatchDates.gregorian) -> [Bill] {
         let day = Self.dayId(for: date, calendar: calendar)
         return (bills ?? []).filter { $0.date == day }
     }
 
-    static func dayId(for date: Date, calendar: Calendar = .current) -> String {
+    static func dayId(for date: Date, calendar: Calendar = WatchDates.gregorian) -> String {
         let parts = calendar.dateComponents([.year, .month, .day], from: date)
         return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
     }
@@ -259,13 +259,20 @@ enum WatchSummaryStore {
 
 /// Dates in the summary are year-month-day; these turn them into "Today", "Tomorrow" or "Dec 2".
 enum WatchDates {
-    static func parse(_ day: String, calendar: Calendar = .current) -> Date? {
+    /// The iPhone writes Gregorian dates, whatever calendar the watch shows.
+    static var gregorian: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = .current
+        return calendar
+    }
+
+    static func parse(_ day: String, calendar: Calendar = WatchDates.gregorian) -> Date? {
         let parts = day.split(separator: "-").compactMap { Int($0) }
         guard parts.count == 3 else { return nil }
         return calendar.date(from: DateComponents(year: parts[0], month: parts[1], day: parts[2]))
     }
 
-    static func isToday(_ day: String, now: Date = Date(), calendar: Calendar = .current) -> Bool {
+    static func isToday(_ day: String, now: Date = Date(), calendar: Calendar = WatchDates.gregorian) -> Bool {
         day == WatchSummary.dayId(for: now, calendar: calendar)
     }
 
@@ -274,7 +281,7 @@ enum WatchDates {
         return date.formatted(.dateTime.month(.abbreviated).day())
     }
 
-    static func relative(_ day: String, now: Date = Date(), calendar: Calendar = .current) -> String {
+    static func relative(_ day: String, now: Date = Date(), calendar: Calendar = WatchDates.gregorian) -> String {
         guard let date = parse(day, calendar: calendar) else { return day }
         if calendar.isDate(date, inSameDayAs: now) { return "Today" }
         if let tomorrow = calendar.date(byAdding: .day, value: 1, to: now), calendar.isDate(date, inSameDayAs: tomorrow) {

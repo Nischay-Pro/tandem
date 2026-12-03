@@ -3,7 +3,14 @@ import XCTest
 
 final class WatchAdditionsTests: XCTestCase {
     private func addition(_ id: String, amount: String = "-4.50") -> WatchAddition {
-        WatchAddition(id: id, amount: amount, categoryId: "food", payee: "Corner Café", accountId: "checking")
+        WatchAddition(
+            id: id,
+            amount: amount,
+            categoryId: "food",
+            payee: "Corner Café",
+            accountId: "checking",
+            createdAt: Date(timeIntervalSince1970: 1_796_772_600.25)
+        )
     }
 
     func testTheSameEntryIsQueuedOnce() {
@@ -61,12 +68,20 @@ final class WatchAdditionsTests: XCTestCase {
         XCTAssertEqual(received.categoryId, "food")
         XCTAssertEqual(received.payee, "Corner Café")
         XCTAssertEqual(received.accountId, "checking")
+        XCTAssertEqual(received.createdAt, sent.createdAt)
         XCTAssertNil(WatchAddition(payload: ["kind": "other", "id": "a", "amount": "-1"]))
         XCTAssertNil(WatchAddition(payload: ["kind": WatchAddition.kind, "id": "", "amount": "-1"]))
 
         let reply = WatchAdditionReply(id: "a", added: false, message: "Quick add is off.")
         XCTAssertEqual(WatchAdditionReply(payload: reply.payload), reply)
         XCTAssertNil(WatchAdditionReply(payload: sent.payload))
+    }
+
+    func testThePayloadKeepsWhenTheEntryWasTyped() throws {
+        let typed = Date(timeIntervalSince1970: 1_796_772_600)
+        let sent = WatchAddition(id: "a", amount: "-4.50", createdAt: typed)
+        XCTAssertEqual(sent.payload["createdAt"] as? Int64, 1_796_772_600_000)
+        XCTAssertEqual(try XCTUnwrap(WatchAddition(payload: sent.payload)).createdAt, typed)
     }
 
     func testKeypadBuildsAPlainAmountOut() {

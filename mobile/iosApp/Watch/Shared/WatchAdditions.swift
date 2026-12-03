@@ -25,8 +25,11 @@ struct WatchAddition: Codable, Equatable, Identifiable {
         payload["category"] = categoryId
         payload["payee"] = payee
         payload["account"] = accountId
+        payload["createdAt"] = createdAtEpochMs
         return payload
     }
+
+    var createdAtEpochMs: Int64 { Int64((createdAt.timeIntervalSince1970 * 1000).rounded()) }
 
     init(
         id: String = UUID().uuidString,
@@ -56,7 +59,8 @@ struct WatchAddition: Codable, Equatable, Identifiable {
             amount: amount,
             categoryId: payload["category"] as? String,
             payee: payload["payee"] as? String,
-            accountId: payload["account"] as? String
+            accountId: payload["account"] as? String,
+            createdAt: (payload["createdAt"] as? NSNumber).map { Date(timeIntervalSince1970: $0.doubleValue / 1000) } ?? Date()
         )
     }
 }
