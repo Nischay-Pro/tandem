@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.CustomReportResult
@@ -32,22 +33,26 @@ import app.tandemforactual.data.planning.ReportFlow
 import app.tandemforactual.data.planning.ReportGrouping
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.data.planning.ReportRow
-import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.RecordNames
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.incomeCategoryIds
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
+import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.feedback.LoadState
+import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -55,7 +60,6 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.sheets.ChoiceSheet
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -80,7 +84,12 @@ internal fun CustomReportScreen(
 ) {
     val scope = rememberCoroutineScope()
     val saved = mobileSession.planning.customReports.firstOrNull { it.id == state.selectedCustomReportId }
-    var draft by remember(state.selectedCustomReportId) { mutableStateOf(saved ?: CustomReport("", "")) }
+    var justSaved by remember { mutableStateOf<CustomReport?>(null) }
+    var draft by remember(state.selectedCustomReportId) {
+        mutableStateOf(customReportDraft(state.selectedCustomReportId, saved, justSaved))
+    }
+    val baseline = customReportDraft(state.selectedCustomReportId, saved, justSaved)
+    UnsavedChangesGuard(state, AppRoute.CUSTOM_REPORT, draft != baseline)
     var naming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<ReportFilterKind?>(null) }
@@ -96,11 +105,13 @@ internal fun CustomReportScreen(
         }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         ReportControls(draft, names, { draft = it }, { picking = it })
-        when {
-            !customValid -> InlineMessage("Enter both dates like 2026-01-31.", InlineMessageKind.INFO)
-            result == null -> SkeletonRows()
-            result.count == 0 -> EmptyStateCard("Nothing matches", "Try a longer period or fewer filters.")
-            else -> ReportResult(state, draft, result, names)
+        if (customValid) {
+            LoadingContent(
+                LoadState.of(result) { it.count == 0 },
+                empty = { EmptyStateCard("Nothing matches", "Try a longer period or fewer filters.") },
+            ) { ReportResult(state, draft, it, names) }
+        } else {
+            InlineMessage("Enter both dates like 2026-01-31.", InlineMessageKind.INFO)
         }
         CustomReportActions(saved, draft, onDelete = { confirmDelete = true }) {
             if (saved == null) {
@@ -114,6 +125,7 @@ internal fun CustomReportScreen(
     ReportNameSheet(naming, suggestedName, { naming = false }) { name ->
         val report = draft.copy(id = draft.id.ifBlank { Uuid.random().toString() }, name = name)
         scope.launch { mobileSession.planning.saveCustomReport(state.selectedBudgetId, report) }
+        justSaved = report
         draft = report
         state.selectedCustomReportId = report.id
         state.selectedCustomReportName = report.name
@@ -132,6 +144,7 @@ internal fun CustomReportScreen(
         ) {
             confirmDelete = false
             scope.launch { mobileSession.planning.deleteCustomReport(state.selectedBudgetId, saved.id) }
+            state.unsavedChangesRoute = null
             navigation.back()
         }
     }
@@ -258,7 +271,7 @@ private fun ReportResult(
             fontSize = TandemTypography.body,
         )
         Text(
-            state.formatCurrency(result.totalMinor),
+            state.maskedCurrency(result.totalMinor),
             color = palette.text,
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
@@ -290,7 +303,7 @@ private fun ReportResult(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Text(state.formatCurrency(row.totalMinor), color = palette.text, fontSize = TandemTypography.compactBody)
+                        Text(state.maskedCurrency(row.totalMinor), color = palette.text, fontSize = TandemTypography.compactBody)
                     }
                     ProgressBar(
                         kotlin.math.abs(row.totalMinor).toFloat() / largest,
@@ -329,7 +342,7 @@ private fun CustomReportTrend(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                state.formatCurrency(values[shown]),
+                state.maskedCurrency(values[shown]),
                 color = if (values[shown] < 0) palette.negative else palette.text,
                 fontSize = TandemTypography.compactBody,
                 fontWeight = FontWeight.SemiBold,
@@ -344,7 +357,7 @@ private fun CustomReportTrend(
             selected = scrub,
             accessibilityInitialSelection = shown,
             accessibilityPointDescription = { index ->
-                "${reportMonthLabelShort(result.months[index].first)}, ${state.formatCurrency(values[index])}"
+                "${reportMonthLabelShort(result.months[index].first)}, ${state.maskedCurrency(values[index])}"
             },
             onScrub = { scrub = it },
         )
@@ -378,7 +391,7 @@ private fun ReportTable(
                     names.group(report.grouping, row.key),
                     row.count.toString(),
                     shares?.rows?.get(index),
-                    state.formatCurrency(row.totalMinor),
+                    state.maskedCurrency(row.totalMinor),
                 )
             }
             DividerLine()
@@ -386,7 +399,7 @@ private fun ReportTable(
                 "Total",
                 result.count.toString(),
                 shares?.total,
-                state.formatCurrency(result.totalMinor),
+                state.maskedCurrency(result.totalMinor),
                 header = true,
             )
             if (result.rows.size > MAX_TABLE_ROWS) {
@@ -457,7 +470,17 @@ private fun groupNoun(
         ReportGrouping.ACCOUNT -> if (count == 1) "account" else "accounts"
     }
 
-/** Runs [report] with months starting on the chosen day; a report between two fixed dates keeps the real dates. */
+/** The report being edited: the saved one, else the one just named and still on its way to the list, else a new one. */
+internal fun customReportDraft(
+    selectedId: String,
+    saved: CustomReport?,
+    justSaved: CustomReport?,
+): CustomReport = saved ?: justSaved?.takeIf { it.id == selectedId } ?: CustomReport("", "")
+
+/**
+ * Runs [report] with months starting on the chosen day, reporting the real first and last day it covers; a report
+ * between two fixed dates keeps the real dates.
+ */
 internal fun runInPeriods(
     report: CustomReport,
     transactions: List<SearchableBudgetTransaction>,
@@ -467,5 +490,12 @@ internal fun runInPeriods(
 ): CustomReportResult {
     val start =
         monthStart.takeIf { report.range != ReportRange.CUSTOM } ?: return CustomReports.run(report, transactions, incomeCategoryIds, today)
-    return CustomReports.run(report, start.inPeriods(transactions), incomeCategoryIds, start.periodDate(today))
+    val periodToday = start.periodDate(today)
+    val result = CustomReports.run(report, start.inPeriods(transactions), incomeCategoryIds, periodToday)
+    val to =
+        when (result.to) {
+            periodToday -> today
+            else -> ActualDates.addDays(start.startOf(SpendingInsights.shiftMonth(result.to.take(7), 1)), -1)
+        }
+    return result.copy(from = start.startOf(result.from.take(7)), to = to)
 }

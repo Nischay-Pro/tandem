@@ -34,7 +34,6 @@ import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -51,10 +50,40 @@ import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_change_note_changed
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_action
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_title
+import app.tandemforactual.ui.generated.resources.sync_eyebrow
+import app.tandemforactual.ui.generated.resources.sync_pending_all_saved
+import app.tandemforactual.ui.generated.resources.sync_pending_choose_budget_detail
+import app.tandemforactual.ui.generated.resources.sync_pending_detail_all_in_actual
+import app.tandemforactual.ui.generated.resources.sync_pending_detail_review
+import app.tandemforactual.ui.generated.resources.sync_pending_detail_saved
+import app.tandemforactual.ui.generated.resources.sync_pending_review_in_center
+import app.tandemforactual.ui.generated.resources.sync_pending_title_caught_up
+import app.tandemforactual.ui.generated.resources.sync_pending_title_nothing_waiting
+import app.tandemforactual.ui.generated.resources.sync_pending_title_pending
+import app.tandemforactual.ui.generated.resources.sync_pending_waiting_count
+import app.tandemforactual.ui.generated.resources.sync_review_item
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_create
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_edit
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_post
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_skip
+import app.tandemforactual.ui.generated.resources.sync_scheduled_payment
+import app.tandemforactual.ui.generated.resources.sync_section_activity
+import app.tandemforactual.ui.generated.resources.sync_section_budget
+import app.tandemforactual.ui.generated.resources.sync_section_scheduled
+import app.tandemforactual.ui.generated.resources.sync_sync_changes
+import app.tandemforactual.ui.generated.resources.sync_syncing
+import app.tandemforactual.ui.generated.resources.sync_transaction_fallback
+import app.tandemforactual.ui.generated.resources.sync_value_delete
+import app.tandemforactual.ui.generated.resources.sync_value_uncategorized
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Check
@@ -64,6 +93,8 @@ import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.WalletCards
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun PendingChangesScreen(
@@ -78,44 +109,38 @@ internal fun PendingChangesScreen(
     if (state.selectedBudgetId.isBlank()) {
         PageColumn {
             EmptyStateCard(
-                "Choose a budget",
-                "Open an Actual budget to see changes saved on this device.",
-                actionLabel = "Choose budget",
+                stringResource(Res.string.sync_choose_budget_title),
+                stringResource(Res.string.sync_pending_choose_budget_detail),
+                actionLabel = stringResource(Res.string.sync_choose_budget_action),
                 onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
             )
         }
         return
     }
 
-    val transactions =
-        mobileSession.pendingWrites.filter {
-            it.budgetId == state.selectedBudgetId &&
-                it.recordType == "transaction" &&
-                it.status in setOf("queued", "sending")
-        }
-    val schedules =
-        mobileSession.pendingWrites.filter {
-            it.budgetId == state.selectedBudgetId &&
-                it.recordType == "schedule-action" &&
-                it.status in setOf("queued", "sending")
-        }
-    val budgetMutations = mobileSession.budgetQueue.pendingBudgetMutationsFor(state.selectedBudgetId)
-    val pendingCount = transactions.size + schedules.size + budgetMutations.size
+    val work = syncCenterWork(state, mobileSession)
+    val transactions = work.transactionsWaiting
+    val schedules = work.schedulesWaiting
+    val budgetMutations = work.budgetMutations
+    val pendingCount = work.waitingCount
+    val reviewCount = work.attentionCount
 
     PageLazyColumn {
         item(key = "pending-changes-heading") {
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                 SyncPageHeading(
-                    eyebrow = "Sync",
-                    title = if (pendingCount > 0) "Pending changes." else "All caught up.",
-                    detail =
-                        when (pendingCount) {
-                            0 -> "Every change on this device is in Actual."
-                            1 -> "One change is saved on this device. It syncs within a minute, or now."
-                            else -> "$pendingCount changes are saved on this device. They sync within a minute, or now."
-                        },
+                    eyebrow = stringResource(Res.string.sync_eyebrow),
+                    title = pendingChangesTitle(pendingCount, reviewCount),
+                    detail = pendingChangesDetail(pendingCount, reviewCount),
                 )
-                if (pendingCount > 0) SyncCountChip("$pendingCount waiting to sync", tandemPalette.syncing)
+                if (pendingCount >
+                    0
+                ) {
+                    SyncCountChip(stringResource(Res.string.sync_pending_waiting_count, pendingCount), tandemPalette.syncing)
+                }
+                if (pendingCount == 0 && reviewCount > 0) {
+                    PrimaryButton(stringResource(Res.string.sync_pending_review_in_center)) { navigation.open(AppRoute.SYNC_CENTER) }
+                }
             }
         }
 
@@ -131,6 +156,30 @@ internal fun PendingChangesScreen(
     }
 }
 
+@Composable
+internal fun pendingChangesTitle(
+    pendingCount: Int,
+    reviewCount: Int,
+): String =
+    stringResource(
+        when {
+            pendingCount > 0 -> Res.string.sync_pending_title_pending
+            reviewCount > 0 -> Res.string.sync_pending_title_nothing_waiting
+            else -> Res.string.sync_pending_title_caught_up
+        },
+    )
+
+@Composable
+internal fun pendingChangesDetail(
+    pendingCount: Int,
+    reviewCount: Int,
+): String =
+    when {
+        pendingCount > 0 -> pluralStringResource(Res.plurals.sync_pending_detail_saved, pendingCount, pendingCount)
+        reviewCount > 0 -> pluralStringResource(Res.plurals.sync_pending_detail_review, reviewCount, reviewCount)
+        else -> stringResource(Res.string.sync_pending_detail_all_in_actual)
+    }
+
 private fun LazyListScope.pendingTransactionItems(
     transactions: List<OutboxOperationEntity>,
     liveTransactions: List<TransactionItem>,
@@ -140,11 +189,11 @@ private fun LazyListScope.pendingTransactionItems(
 ) {
     if (transactions.isNotEmpty()) {
         item(key = "pending-transactions-section") {
-            SyncChangeSection("Activity", transactions.size.toString()) {
+            SyncChangeSection(stringResource(Res.string.sync_section_activity), transactions.size.toString()) {
                 transactions.forEachIndexed { index, operation ->
                     val transaction = liveTransactions.firstOrNull { it.recordId == operation.recordId }
                     PendingChangeRow(
-                        title = transaction?.payee ?: "Transaction",
+                        title = transaction?.payee ?: stringResource(Res.string.sync_transaction_fallback),
                         summary = pendingTransactionSummary(operation, transaction, state, mobileSession),
                         icon = Lucide.Receipt,
                         showDivider = index > 0,
@@ -168,11 +217,11 @@ private fun LazyListScope.pendingScheduleItems(
 ) {
     if (schedules.isNotEmpty()) {
         item(key = "pending-schedules-section") {
-            SyncChangeSection("Scheduled", schedules.size.toString()) {
+            SyncChangeSection(stringResource(Res.string.sync_section_scheduled), schedules.size.toString()) {
                 schedules.forEachIndexed { index, operation ->
                     val schedule = liveSchedules.firstOrNull { it.id == operation.recordId }
                     PendingChangeRow(
-                        title = schedule?.name ?: "Scheduled payment",
+                        title = schedule?.name ?: stringResource(Res.string.sync_scheduled_payment),
                         summary = pendingScheduleSummary(operation.action, schedule, state),
                         icon = Lucide.CalendarClock,
                         showDivider = index > 0,
@@ -196,7 +245,7 @@ private fun LazyListScope.pendingBudgetItems(
 ) {
     if (budgetMutations.isNotEmpty()) {
         item(key = "pending-budget-section") {
-            SyncChangeSection("Budget", budgetMutations.size.toString()) {
+            SyncChangeSection(stringResource(Res.string.sync_section_budget), budgetMutations.size.toString()) {
                 budgetMutations.forEachIndexed { index, mutation ->
                     val operation = mobileSession.pendingWrites.firstOrNull { it.operationId == mutation.operationId }
                     val itemName = budgetMutationItemName(mutation, operation, mobileSession, liveBudgetMonth)
@@ -226,15 +275,15 @@ private fun PendingChangesFooter(
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(16.dp), tint = tandemPalette.positive)
-            Text("All edits are saved on this device.", color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
+            Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(TandemIconSize.small), tint = tandemPalette.positive)
+            Text(stringResource(Res.string.sync_pending_all_saved), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
         }
         if (onSyncNow != null) {
             PrimaryButton(
                 if (isSyncing) {
-                    "Syncing…"
+                    stringResource(Res.string.sync_syncing)
                 } else {
-                    "Sync $pendingCount ${if (pendingCount == 1) "change" else "changes"}"
+                    pluralStringResource(Res.plurals.sync_sync_changes, pendingCount, pendingCount)
                 },
                 enabled = !isSyncing,
                 loading = isSyncing,
@@ -258,7 +307,7 @@ private fun PendingChangeRow(
         Row(
             Modifier
                 .fillMaxWidth()
-                .clickable(role = Role.Button, onClickLabel = "Review $title", onClick = onClick)
+                .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.sync_review_item, title), onClick = onClick)
                 .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
@@ -270,7 +319,7 @@ private fun PendingChangeRow(
                     .background(palette.accent.copy(alpha = 0.1f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.accent)
+                Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.accent)
             }
             Column(
                 Modifier.weight(1f),
@@ -300,7 +349,7 @@ private fun PendingChangeRow(
                     }
                 }
             }
-            Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.muted)
+            Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
         }
         if (showDivider) {
             Box(
@@ -314,6 +363,7 @@ private fun PendingChangeRow(
     }
 }
 
+@Composable
 private fun pendingTransactionSummary(
     operation: OutboxOperationEntity,
     transaction: TransactionItem?,
@@ -326,18 +376,28 @@ private fun pendingTransactionSummary(
             patch?.longValue("amount")?.let { add(state.formatSignedCurrency(it)) }
             val categoryId = patch?.stringValue("category") ?: patch?.stringValue("categoryId")
             categoryId?.let { id ->
-                add(mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName() ?: "Uncategorized")
+                add(
+                    mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName()
+                        ?: stringResource(Res.string.sync_value_uncategorized),
+                )
             }
             val payeeId = patch?.stringValue("payee") ?: patch?.stringValue("payeeId")
             payeeId?.let { id -> add(mobileSession.payeeRecords.firstOrNull { it.recordId == id }?.recordName() ?: id) }
             patch?.stringValue("date")?.let { add(formatLiveDate(it)) }
-            if (patch?.containsKey("notes") == true) add("Note changed")
+            if (patch?.containsKey("notes") == true) add(stringResource(Res.string.sync_change_note_changed))
         }
     return details.take(2).joinToString(" · ").ifBlank {
-        if (operation.action == "DELETE") "Delete" else transaction?.let { state.formatSignedCurrency(it.amountMinorUnits) }.orEmpty()
+        if (operation.action ==
+            "DELETE"
+        ) {
+            stringResource(Res.string.sync_value_delete)
+        } else {
+            transaction?.let { state.formatSignedCurrency(it.amountMinorUnits) }.orEmpty()
+        }
     }
 }
 
+@Composable
 private fun pendingScheduleSummary(
     action: String,
     schedule: LiveScheduleSummary?,
@@ -345,11 +405,11 @@ private fun pendingScheduleSummary(
 ): String =
     listOfNotNull(
         when (action) {
-            "skip" -> "Skip"
-            "post" -> "Post"
-            "edit" -> "Edit"
-            "create" -> "New schedule"
-            "delete" -> "Delete"
+            "skip" -> stringResource(Res.string.sync_schedule_action_skip)
+            "post" -> stringResource(Res.string.sync_schedule_action_post)
+            "edit" -> stringResource(Res.string.sync_schedule_action_edit)
+            "create" -> stringResource(Res.string.sync_schedule_action_create)
+            "delete" -> stringResource(Res.string.sync_value_delete)
             else -> null
         },
         schedule?.amountMinor?.let(state::formatCurrency),

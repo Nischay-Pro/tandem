@@ -76,7 +76,7 @@ No Actual server yet? On the welcome screen, tap **Try with sample data** and pi
 
 - The sample never syncs and never reaches a server, widget, watch or automation app.
 - It's read-only: changes are refused with a short explanation.
-- Signing in to your own server removes the sample first. You can also remove it under **Settings → Local data and storage**.
+- To connect your own server, tap **Connect to Actual** on the **Sample data** card in Settings or on the **Switch budget** screen. Signing in removes the sample first. You can also remove it under **Settings → Local data and storage**.
 
 ## Use a local server address
 

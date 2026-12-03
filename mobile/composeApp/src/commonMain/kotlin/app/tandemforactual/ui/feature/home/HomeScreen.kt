@@ -17,6 +17,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -140,9 +141,7 @@ internal fun HomeScreen(
                         ReviewInboxCard(HomeModule.REVIEW_INBOX, state, navigation, uncategorized, money)
                     }.takeIf { showReview },
                     DashboardCard("home-sync", fullWidth = true) {
-                        SyncNoticeCard(Lucide.CircleAlert, tandemPalette.warning, "Needs attention", mobileSession.syncError.orEmpty(), {
-                            navigation.open(AppRoute.SYNC_CENTER)
-                        })
+                        HomeSyncNotice(mobileSession, navigation)
                     }.takeIf { mobileSession.syncError != null && !mobileSession.isSyncing },
                 ),
             plan = plan,
@@ -165,6 +164,24 @@ internal fun pinReviewInbox(plan: HomePlan): HomePlan =
     )
 
 @Composable
+private fun HomeSyncNotice(
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+) {
+    SyncNoticeCard(
+        Lucide.CircleAlert,
+        tandemPalette.warning,
+        "Needs attention",
+        mobileSession.syncError
+            ?.resolve()
+            .orEmpty(),
+        {
+            navigation.open(AppRoute.SYNC_CENTER)
+        },
+    )
+}
+
+@Composable
 private fun rememberHomeData(
     mobileSession: TandemMobileSession,
     accounts: List<LiveAccountSummary>,
@@ -172,13 +189,16 @@ private fun rememberHomeData(
     schedules: List<LiveScheduleSummary>,
     transactions: List<TransactionItem>,
     uncategorized: List<TransactionItem>,
-): HomeData =
-    remember(accounts, month, schedules, transactions, uncategorized, mobileSession.planning.savingsGoals) {
-        homeData(accounts, month, schedules, transactions, uncategorized).copy(
-            savingsGoalCount = mobileSession.planning.savingsGoals.size,
-            sharedBillCount = mobileSession.planning.sharedBills.size,
-        )
-    }
+): HomeData {
+    val data =
+        remember(accounts, month, schedules, transactions, uncategorized) {
+            homeData(accounts, month, schedules, transactions, uncategorized)
+        }
+    return data.copy(
+        savingsGoalCount = mobileSession.planning.savingsGoals.size,
+        sharedBillCount = mobileSession.planning.sharedBills.size,
+    )
+}
 
 /** Home's cards in reading order: the pinned cards, the arranged modules, then the rest under a heading. */
 private fun homeCards(
@@ -252,7 +272,11 @@ private fun HomeEntryCard(
             ) { editors.debtAccount = it }
         }
 
-        HomeModule.ACCOUNTS, HomeModule.NET_WORTH -> {
+        HomeModule.NET_WORTH -> {
+            HomeNetWorthEntry(state, mobileSession, navigation, open, settings)
+        }
+
+        HomeModule.ACCOUNTS -> {
             AccountsSummaryCard(
                 module,
                 state,

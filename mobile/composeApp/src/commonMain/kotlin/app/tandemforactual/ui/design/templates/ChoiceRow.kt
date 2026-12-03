@@ -35,6 +35,7 @@ internal fun ChoiceRow(
     title: String,
     subtitle: String? = null,
     selected: Boolean,
+    trailing: (@Composable () -> Unit)? = null,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -67,6 +68,7 @@ internal fun ChoiceRow(
             enabled = true,
             semiboldTitle = true,
         ) {
+            trailing?.invoke()
             Box(
                 Modifier
                     .size(22.dp)

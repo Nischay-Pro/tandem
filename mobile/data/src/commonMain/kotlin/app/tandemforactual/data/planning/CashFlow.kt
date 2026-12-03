@@ -19,16 +19,38 @@ object CashFlow {
         to: String,
     ): List<String> {
         val value = runCatching { Json.parseToJsonElement(dateValueJson) }.getOrNull()
+        val start = Day.parse(from)
         val end = Day.parse(to)
         val dates = mutableListOf<Day>()
-        var next = ActualRecurrence.nextDateFrom(value, Day.parse(from))
-        while (next != null && next <= end && dates.size < MAX_OCCURRENCES) {
+        var next = ActualRecurrence.nextDateFrom(value, start)
+        while (next != null && next >= start && next <= end && dates.size < MAX_OCCURRENCES) {
             if (dates.lastOrNull() == next) break
             dates += next
             next = ActualRecurrence.nextDateAfter(value, next)
         }
         return dates.map { it.toString() }
     }
+
+    /**
+     * The dates a schedule still has to post from [today] to [to]: its occurrences from [nextDate] on. When [nextDate]
+     * has passed, the missed occurrences count once today and the schedule resumes after today.
+     */
+    fun upcomingDates(
+        dateValueJson: String,
+        nextDate: String,
+        today: String,
+        to: String,
+    ): List<String> =
+        when {
+            isOverdue(nextDate, today) -> listOf(today) + scheduleDates(dateValueJson, Day.parse(today).plus(1).toString(), to)
+            else -> scheduleDates(dateValueJson, nextDate, to)
+        }
+
+    /** Whether a schedule's [nextDate] has passed without posting, so its missed payment is still owed today. */
+    fun isOverdue(
+        nextDate: String,
+        today: String,
+    ): Boolean = nextDate < today
 
     /** Starts at [startMinor] today and applies each dated amount in [events] on its day, for [days] days. */
     fun project(

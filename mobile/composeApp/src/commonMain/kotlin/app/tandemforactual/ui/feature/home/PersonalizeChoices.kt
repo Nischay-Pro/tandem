@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -92,7 +93,7 @@ internal fun ChoiceCard(
                 Icon(
                     icon,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(TandemIconSize.medium),
                     tint = if (selected) palette.accent else palette.muted,
                 )
             }
@@ -146,7 +147,7 @@ internal fun SelectionMark(
                 }.clip(shape)
                 .background(palette.accent),
             contentAlignment = Alignment.Center,
-        ) { Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(14.dp), tint = palette.accentContent) }
+        ) { Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(TandemIconSize.small), tint = palette.accentContent) }
     }
 }
 
@@ -162,7 +163,12 @@ internal fun AddChip(added: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        Icon(if (added) Lucide.Check else Lucide.Plus, contentDescription = null, modifier = Modifier.size(14.dp), tint = content)
+        Icon(
+            if (added) Lucide.Check else Lucide.Plus,
+            contentDescription = null,
+            modifier = Modifier.size(TandemIconSize.small),
+            tint = content,
+        )
         Text(
             stringResource(if (added) Res.string.tools_added_short else Res.string.tools_add_short),
             color = content,

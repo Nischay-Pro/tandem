@@ -54,7 +54,7 @@ SH
 chmod +x "$fake_bin"/*
 
 install_directory="$test_root/tandem"
-printf 'latest-nightly\nhttp://actual:5006\n' |
+printf 'beta\nhttp://actual:5006\n' |
   PATH="$fake_bin:$PATH" \
     TANDEM_INSTALL_DIRECTORY="$install_directory" \
     TANDEM_SETUP_TEST_SOURCE="$project_root/deploy" \
@@ -66,12 +66,12 @@ printf 'latest-nightly\nhttp://actual:5006\n' |
 test -s "$install_directory/docker-compose.yml"
 test -s "$install_directory/.env"
 test "$(stat -c '%a' "$install_directory/.env")" = 600
-grep -Fq 'TANDEM_API_TAG=latest-nightly' "$install_directory/.env"
+grep -Fq 'TANDEM_API_TAG=beta' "$install_directory/.env"
 grep -Fq 'POSTGRES_PASSWORD=' "$install_directory/.env"
 test "$(grep -c '^ACTUAL_SERVER_URL=' "$install_directory/.env")" -eq 1
 grep -Fqx 'ACTUAL_SERVER_URL=http://actual:5006' "$install_directory/.env"
 ! grep -Fq 'AUTH_TOKEN_ENCRYPTION_KEY=' "$install_directory/.env"
-grep -Fq 'image: ghcr.io/nischay-pro/tandem-api:${TANDEM_API_TAG:-latest-nightly}' \
+grep -Fq 'image: ghcr.io/nischay-pro/tandem-api:${TANDEM_API_TAG:-beta}' \
   "$install_directory/docker-compose.yml"
 test "$(find "$install_directory" -mindepth 1 -maxdepth 1 -type f | wc -l)" -eq 2
 ! grep -Eq 'tandem-api@sha256|DATABASE_URL_FILE|_FILE=' \
@@ -116,7 +116,18 @@ grep -Fqx 'ACTUAL_SERVER_URL=http://actual-server:5006' "$custom_directory/.env"
 grep -Fq 'TANDEM_API_TAG=my-tag' "$custom_directory/.env"
 test "$(stat -c '%a' "$custom_directory/.env")" = 600
 
-if printf 'latest-nightly\nactual:5006\n' | PATH="$fake_bin:$PATH" \
+printf 'beta\nhttp://actual:5006\n' |
+  PATH="$fake_bin:$PATH" HOME="$test_root/home" \
+    TANDEM_INSTALL_DIRECTORY=\~/tilde \
+    TANDEM_SETUP_TEST_SOURCE="$project_root/deploy" \
+    TANDEM_SETUP_TEST_NGINX_HELPER="$test_root/nginx-helper" \
+    TANDEM_SETUP_TEST_NETWORK="$test_root/network" \
+    TANDEM_DEPLOY_BASE_URL=https://downloads.invalid/deploy \
+    bash "$project_root/deploy/tandem-setup.sh" > "$test_root/tilde-run.log"
+test -s "$test_root/home/tilde/.env"
+test ! -e "$test_root/home/~"
+
+if printf 'beta\nactual:5006\n' | PATH="$fake_bin:$PATH" \
   TANDEM_INSTALL_DIRECTORY="$test_root/no-url" \
   TANDEM_SETUP_TEST_SOURCE="$project_root/deploy" \
   TANDEM_SETUP_TEST_NGINX_HELPER="$test_root/nginx-helper" \

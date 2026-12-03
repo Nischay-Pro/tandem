@@ -2,14 +2,20 @@ import SwiftUI
 
 @main
 struct TandemWatchApp: App {
-    @StateObject private var model = WatchModel()
+    @StateObject private var model = WatchModel.shared
+
+    init() {
+        WatchModel.shared.activate()
+    }
 
     var body: some Scene {
         WindowGroup {
             WatchRootView()
                 .environmentObject(model)
                 .tint(.tandemAccent)
-                .onAppear { model.activate() }
+        }
+        .backgroundTask(.watchConnectivity) {
+            await WatchModel.shared.receivePending()
         }
     }
 }

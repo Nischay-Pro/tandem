@@ -11,8 +11,14 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.AuthenticatedDevice
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
+import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
+import app.tandemforactual.ui.core.session.DeviceCredentialStore
+import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.eraseLossSummary
 import app.tandemforactual.ui.core.session.pendingDeviceChangeNotice
@@ -58,6 +64,7 @@ internal fun ServerDeviceScreen(
 ) {
     val encryptedBudgetVault = LocalEncryptedBudgetVault.current
     val backgroundKeyStore = LocalBackgroundBudgetKeyStore.current
+    val authenticator = LocalDeviceAuthenticator.current
     val device = mobileSession.authenticatedDevice
     val scope = rememberCoroutineScope()
     var confirmation by rememberSaveable { mutableStateOf("") }
@@ -67,12 +74,12 @@ internal fun ServerDeviceScreen(
         ThisDeviceSection(mobileSession, device, deviceName)
         InfoBubble("Passwords are used to sign in and aren’t saved on this device.")
         if (mobileSession.signOutError != null) {
-            InfoBubble(mobileSession.signOutError.orEmpty())
+            InfoBubble(mobileSession.signOutError?.resolve().orEmpty())
         }
         mobileSession.deviceRevocationError?.let { message ->
-            AttentionBanner("Couldn’t sign out", message, "Try again", onForgetDevice)
+            AttentionBanner("Couldn’t sign out", message.resolve(), "Try again", onForgetDevice)
         }
-        AnimatedPreviewNote(mobileSession.credentialStorageError)
+        AnimatedPreviewNote(mobileSession.credentialStorageError?.resolve())
         SignOutSection(mobileSession, device, navigation) { confirmation = it }
     }
     ServerDeviceConfirmation(
@@ -87,8 +94,7 @@ internal fun ServerDeviceScreen(
         onSignOut = {
             scope.launch {
                 if (mobileSession.signOutAndClearLocalData()) {
-                    encryptedBudgetVault?.deleteAll()
-                    runCatching { backgroundKeyStore?.clear() }
+                    eraseDeviceSecrets(encryptedBudgetVault, authenticator, backgroundKeyStore)
                     state.clearBudgetSession()
                     navigation.reset(AppRoute.WELCOME)
                 }
@@ -97,6 +103,17 @@ internal fun ServerDeviceScreen(
         onForgetDevice = onForgetDevice,
         onForgetDeviceLocally = onForgetDeviceLocally,
     )
+}
+
+/** Deletes what erasing leaves outside the cached budgets: vaults, saved budget passwords and checks, and the background key. */
+internal fun eraseDeviceSecrets(
+    vault: EncryptedBudgetVault?,
+    authenticator: DeviceAuthenticator?,
+    keyStore: DeviceCredentialStore?,
+) {
+    vault?.deleteAll()
+    authenticator?.eraseAllSecrets()
+    runCatching { keyStore?.clear() }
 }
 
 /** The server address, the optional local address and whether the server answers. */
@@ -258,7 +275,7 @@ private fun ServerDeviceConfirmation(
             DestructiveConfirmationDialog(
                 title = "Sign out?",
                 message =
-                    "Tandem will stop trusting this device and you’ll need to sign in again to link it. Your saved budgets stay on this device. ${pendingDeviceChangeNotice()}",
+                    "Tandem will stop trusting this device and you’ll need to sign in again to link it. Your saved budgets stay on this device. ${pendingDeviceChangeNotice().resolve()}",
                 confirmLabel = "Sign out",
                 dismissLabel = "Cancel",
                 enabled = !mobileSession.isRevokingDevice,
@@ -275,7 +292,7 @@ private fun ServerDeviceConfirmation(
             DestructiveConfirmationDialog(
                 title = "Sign out on this device only?",
                 message =
-                    "This clears the sign-in saved on this device. The server keeps it linked until you unlink it from another signed-in device. ${pendingDeviceChangeNotice()}",
+                    "This clears the sign-in saved on this device. The server keeps it linked until you unlink it from another signed-in device. ${pendingDeviceChangeNotice().resolve()}",
                 confirmLabel = "Sign out here",
                 dismissLabel = "Cancel",
                 onDismissRequest = onDismiss,
@@ -310,10 +327,10 @@ private fun EraseDataConfirmation(
         enabled = !blocked && !mobileSession.isSigningOut,
         dismissEnabled = !mobileSession.isSigningOut,
         content = {
-            ready.blocker?.let { InlineMessage(it, InlineMessageKind.WARNING) }
+            ready.blocker?.let { InlineMessage(it.resolve(), InlineMessageKind.WARNING) }
             ready.loss?.let {
                 InlineMessage(
-                    it,
+                    it.resolve(),
                     InlineMessageKind.WARNING,
                     actionLabel = "Back up first".takeIf { openBudgetId.isNotBlank() },
                     onAction = onBackUpFirst.takeIf { openBudgetId.isNotBlank() },
@@ -329,6 +346,6 @@ private fun EraseDataConfirmation(
 }
 
 private data class EraseCheck(
-    val blocker: String?,
-    val loss: String?,
+    val blocker: UiText?,
+    val loss: UiText?,
 )

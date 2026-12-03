@@ -5,6 +5,7 @@ import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.SharedBillMember
 import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.planning.TaggedPayment
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -44,7 +45,7 @@ internal suspend fun TandemMobileSession.tagPayment(
 ): Boolean {
     val notes = SharedBills.tagNotes(payment.notes, bill, member)
     return retagPayment(state, payment.id, payment.amountMinor, notes) {
-        PendingBillTags.added += TaggedPayment(payment.id, payment.date, payment.amountMinor, notes)
+        PendingBillTags.tagged(state.selectedBudgetId, bill.tag, TaggedPayment(payment.id, payment.date, payment.amountMinor, notes))
     }
 }
 
@@ -56,9 +57,14 @@ internal suspend fun TandemMobileSession.untagPayment(
     localId: String,
 ): Boolean =
     retagPayment(state, localId, payment.amountMinor, SharedBills.untagNotes(payment.notes, bill)) {
-        PendingBillTags.removed += payment.id
-        PendingBillTags.added.removeAll { it.id == localId }
+        PendingBillTags.untagged(state.selectedBudgetId, bill.tag, payment.id, localId)
     }
+
+/** What a member paid in cash or by check, from what was typed: only an amount above zero counts as their payment. */
+internal fun cashPaymentMinor(
+    text: String,
+    settings: BudgetDisplaySettings?,
+): Long? = parseAmountMinorUnits(text, settings)?.takeIf { it > 0 }
 
 /** Adds money in that never reached a bank, like cash, with the bill's and the person's tags. */
 internal suspend fun TandemMobileSession.recordPayment(
@@ -66,10 +72,11 @@ internal suspend fun TandemMobileSession.recordPayment(
     bill: SharedBill,
     member: SharedBillMember,
     accountId: String,
-    amountText: String,
+    amountMinor: Long,
     date: String,
     note: String,
 ): Boolean {
+    if (amountMinor <= 0) return false
     val notes = SharedBills.tagNotes("$note from ${member.name}", bill, member)
     val saved =
         transactions.createTransaction(
@@ -77,13 +84,12 @@ internal suspend fun TandemMobileSession.recordPayment(
             accountId = accountId,
             payeeId = null,
             categoryId = null,
-            amountText = amountText,
+            amountText = formatAmount(amountMinor, state.budgetDisplaySettings),
             dateText = date,
             notes = notes,
             encryptionPassword = state.encryptedPassword.takeIf { it.isNotBlank() },
             displaySettings = state.budgetDisplaySettings,
         )
-    val amount = parseAmountMinorUnits(amountText, state.budgetDisplaySettings)
-    if (saved && amount != null) PendingBillTags.added += TaggedPayment("new:$date:$amount", date, amount, notes)
+    if (saved) PendingBillTags.tagged(state.selectedBudgetId, bill.tag, TaggedPayment("new:$date:$amountMinor", date, amountMinor, notes))
     return saved
 }

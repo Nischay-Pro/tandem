@@ -72,7 +72,8 @@ class TandemApiClient(
             field = value
             serverHttp = http.withHeaders(value)
         }
-    private var serverHttp: HttpClient = http
+    internal var serverHttp: HttpClient = http
+        private set
     private val budgetMutex = processBudgetMutex
     private var server: ActualServerClient? = null
     private var serverUrl: String? = null
@@ -711,10 +712,10 @@ class TandemApiClient(
 
     private fun parse(serverUrl: String) = parseServerUrl(serverUrl, allowInsecurePrivateNetwork)
 
-    private fun connect(serverUrl: String): ActualServerClient {
+    private suspend fun connect(serverUrl: String): ActualServerClient {
         val url = parse(serverUrl).toString().trimEnd('/')
         if (url != this.serverUrl) {
-            closeBudgetsNow()
+            closeBudgets()
             forgetExtension()
         }
         return ActualServerClient(serverHttp, url).also {
@@ -725,16 +726,16 @@ class TandemApiClient(
 
     internal fun requireServer(): ActualServerClient = server?.takeIf { it.token != null } ?: throw TandemApiException("sign_in_required")
 
-    private suspend fun closeBudgets() = budgetMutex.withLock { closeBudgetsNow() }
+    private suspend fun closeBudgets() =
+        budgetMutex.withLock {
+            openBudgets.values.forEach { runCatching { it.close() } }
+            openBudgets.clear()
+        }
 
     override fun close() {
-        closeBudgetsNow()
-        http.close()
-    }
-
-    private fun closeBudgetsNow() {
         openBudgets.values.forEach { runCatching { it.closeNow() } }
         openBudgets.clear()
+        http.close()
     }
 }
 

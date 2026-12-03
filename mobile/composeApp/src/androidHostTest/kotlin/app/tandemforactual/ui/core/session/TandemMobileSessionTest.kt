@@ -4,6 +4,7 @@ import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.StatementImportItem
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.TandemApiException
+import app.tandemforactual.data.actual.RULES_SET_CATEGORY
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
@@ -21,6 +22,8 @@ import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.budgetWrites
+import app.tandemforactual.data.store.claimNextWrite
+import app.tandemforactual.data.store.clearAllLocalData
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findCachedBudgetIds
@@ -34,9 +37,13 @@ import app.tandemforactual.data.store.readBudgetMutationQueue
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.data.store.readScheduleActionQueue
 import app.tandemforactual.data.store.replaceBudgetMutationQueue
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatAmount
+import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.signedAmount
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.accountRecordsWithPendingCreates
 import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
 import app.tandemforactual.ui.core.session.budget.budgetReorderMovesFor
@@ -54,6 +61,7 @@ import app.tandemforactual.ui.core.session.budget.moveBudgetMoney
 import app.tandemforactual.ui.core.session.budget.noteOverridesFor
 import app.tandemforactual.ui.core.session.budget.pendingBudgetMutationsFor
 import app.tandemforactual.ui.core.session.budget.pendingCategoryBudgetOverrides
+import app.tandemforactual.ui.core.session.budget.persistCurrentBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.renameBudgetAccount
 import app.tandemforactual.ui.core.session.budget.reopenBudgetAccount
 import app.tandemforactual.ui.core.session.budget.resetBudgetHold
@@ -65,21 +73,93 @@ import app.tandemforactual.ui.core.session.budget.setBudgetCategoryGroupNote
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
 import app.tandemforactual.ui.core.session.budget.setBudgetMonthNote
 import app.tandemforactual.ui.core.session.budget.statementLedger
+import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
+import app.tandemforactual.ui.core.session.feedback.recordBudgetActionOutcome
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
+import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
 import app.tandemforactual.ui.core.session.transactions.undoTransactionDeletes
 import app.tandemforactual.ui.core.session.transactions.updateSplit
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.SplitEditLine
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
+import app.tandemforactual.ui.feature.budget.components.BudgetMonthTarget
+import app.tandemforactual.ui.feature.budget.components.MoneyMove
+import app.tandemforactual.ui.feature.budget.components.applyMoneyMove
+import app.tandemforactual.ui.feature.budget.components.restoreHeldAmount
 import app.tandemforactual.ui.feature.sync.canOfferUncertainWriteRecoveryActions
 import app.tandemforactual.ui.feature.sync.isBudgetMutationReviewable
 import app.tandemforactual.ui.feature.sync.isUncertainWriteOperationNotFound
-import app.tandemforactual.ui.feature.sync.uncertainWriteRemovalWarning
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_amount_largest
+import app.tandemforactual.ui.generated.resources.session_api_actual_only
+import app.tandemforactual.ui.generated.resources.session_api_actual_operation_failed
+import app.tandemforactual.ui.generated.resources.session_api_actual_unavailable
+import app.tandemforactual.ui.generated.resources.session_api_address_unreachable
+import app.tandemforactual.ui.generated.resources.session_api_bank_sync_busy
+import app.tandemforactual.ui.generated.resources.session_api_bank_sync_failed
+import app.tandemforactual.ui.generated.resources.session_api_duplicate_imported_id
+import app.tandemforactual.ui.generated.resources.session_api_idempotency_key_reused
+import app.tandemforactual.ui.generated.resources.session_api_invalid_budget_password
+import app.tandemforactual.ui.generated.resources.session_api_invalid_credentials
+import app.tandemforactual.ui.generated.resources.session_api_invalid_device_credential
+import app.tandemforactual.ui.generated.resources.session_api_invalid_request
+import app.tandemforactual.ui.generated.resources.session_api_invalid_request_sign_in
+import app.tandemforactual.ui.generated.resources.session_api_not_found
+import app.tandemforactual.ui.generated.resources.session_api_not_found_sync
+import app.tandemforactual.ui.generated.resources.session_api_operation_in_progress
+import app.tandemforactual.ui.generated.resources.session_api_operation_not_found
+import app.tandemforactual.ui.generated.resources.session_api_operation_rejected
+import app.tandemforactual.ui.generated.resources.session_api_operation_uncertain
+import app.tandemforactual.ui.generated.resources.session_api_schedule_changed
+import app.tandemforactual.ui.generated.resources.session_api_sign_in_required
+import app.tandemforactual.ui.generated.resources.session_api_statement_preview_failed
+import app.tandemforactual.ui.generated.resources.session_api_status_bad_request
+import app.tandemforactual.ui.generated.resources.session_api_status_forbidden
+import app.tandemforactual.ui.generated.resources.session_api_status_server_error
+import app.tandemforactual.ui.generated.resources.session_api_status_throttled
+import app.tandemforactual.ui.generated.resources.session_api_status_unauthorized
+import app.tandemforactual.ui.generated.resources.session_api_tandem_not_ready
+import app.tandemforactual.ui.generated.resources.session_api_tandem_route_unavailable
+import app.tandemforactual.ui.generated.resources.session_budget_action_busy
+import app.tandemforactual.ui.generated.resources.session_budget_data_unavailable
+import app.tandemforactual.ui.generated.resources.session_credential_access_failed
+import app.tandemforactual.ui.generated.resources.session_credential_expired
+import app.tandemforactual.ui.generated.resources.session_discard_started_syncing
+import app.tandemforactual.ui.generated.resources.session_download_again_keep_failed
+import app.tandemforactual.ui.generated.resources.session_edit_discarded
+import app.tandemforactual.ui.generated.resources.session_edit_transaction_wrong_account
+import app.tandemforactual.ui.generated.resources.session_mutation_hidden_category_missing
+import app.tandemforactual.ui.generated.resources.session_mutation_idempotency_key_reused
+import app.tandemforactual.ui.generated.resources.session_mutation_operation_in_progress
+import app.tandemforactual.ui.generated.resources.session_mutation_operation_rejected
+import app.tandemforactual.ui.generated.resources.session_mutation_operation_uncertain
+import app.tandemforactual.ui.generated.resources.session_mutation_reorder_rejected
+import app.tandemforactual.ui.generated.resources.session_mutation_unexpected
+import app.tandemforactual.ui.generated.resources.session_pending_change_removed_uncertain
+import app.tandemforactual.ui.generated.resources.session_pending_device_change_notice
+import app.tandemforactual.ui.generated.resources.session_read_only_mode
+import app.tandemforactual.ui.generated.resources.session_saved_not_refreshed
+import app.tandemforactual.ui.generated.resources.session_sign_in_pending_other_account
+import app.tandemforactual.ui.generated.resources.session_sign_out_still_linked
+import app.tandemforactual.ui.generated.resources.session_sync_failed_saved_copy
+import app.tandemforactual.ui.generated.resources.session_sync_open_budget_first
+import app.tandemforactual.ui.generated.resources.session_transaction_status_unknown
+import app.tandemforactual.ui.generated.resources.session_transaction_syncing
+import app.tandemforactual.ui.generated.resources.session_transaction_waiting_to_sync
+import app.tandemforactual.ui.generated.resources.session_transactions_deleted
+import app.tandemforactual.ui.generated.resources.session_undo
+import app.tandemforactual.ui.generated.resources.session_undo_already_synced
+import app.tandemforactual.ui.generated.resources.sync_needs_review
+import app.tandemforactual.ui.generated.resources.sync_rejected_title
+import app.tandemforactual.ui.generated.resources.sync_try_again
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_queued
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import kotlin.test.Test
@@ -88,10 +168,15 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import org.junit.runner.RunWith
@@ -262,7 +347,7 @@ class TandemMobileSessionTest {
                         encryptionPassword = null,
                         splitLines = listOf(-75_000L to "category-removed-after-selection", -75_000L to "another-removed-category"),
                     ),
-                    session.transactionWriteMessage,
+                    session.transactionWriteMessage?.toString(),
                 )
                 val queued = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
                 assertEquals(-150_000L, queued.optimisticAmountMinor)
@@ -270,6 +355,78 @@ class TandemMobileSessionTest {
                 assertTrue(""""category":null""" in queued.optimisticJson.orEmpty())
                 assertNull(queued.optimisticCategoryId)
                 assertFalse("subtransactions" in queued.patchJson)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun aNewTransactionLetsRulesChangeItsCategoryOnlyWhenAsked() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                repository.applyFullSnapshot(
+                    budgetId = "budget-1",
+                    generation = "generation-1",
+                    cursor = "cursor-1",
+                    expectedCheckpoint = null,
+                    records =
+                        listOf(
+                            RemoteBudgetRecord(
+                                budgetId = "budget-1",
+                                recordType = "account",
+                                recordId = "checking",
+                                revision = "checking-revision-1",
+                                bodyJson = """{"id":"checking","name":"Checking","offbudget":false}""",
+                                generation = "generation-1",
+                            ),
+                            RemoteBudgetRecord(
+                                budgetId = "budget-1",
+                                recordType = "category",
+                                recordId = "food",
+                                revision = "food-revision-1",
+                                bodyJson = """{"id":"food","name":"Food"}""",
+                                generation = "generation-1",
+                            ),
+                        ),
+                )
+                preferences.putValue("internal:budget-cache-owner-v1", cacheOwner("http://127.0.0.1:1", "principal-old"))
+                val session =
+                    TandemMobileSession(
+                        TandemApiClient(allowInsecurePrivateNetwork = true),
+                        database,
+                        { 1_000L },
+                        currentDateIso = { "2026-11-12" },
+                    )
+                session.loadLocalRecords("budget-1")
+
+                for ((note, rulesSetCategory) in listOf("kept" to false, "ruled" to true)) {
+                    assertTrue(
+                        session.transactions.createTransaction(
+                            budgetId = "budget-1",
+                            accountId = "checking",
+                            payeeId = null,
+                            categoryId = "food",
+                            amountText = "-10.00",
+                            dateText = "2026-11-12",
+                            notes = note,
+                            encryptionPassword = null,
+                            rulesSetCategory = rulesSetCategory,
+                        ),
+                        session.transactionWriteMessage?.toString(),
+                    )
+                }
+                val patches =
+                    repository
+                        .readPendingWrites("budget-1")
+                        .filter { it.recordType == "transaction" }
+                        .map { Json.parseToJsonElement(it.patchJson).jsonObject }
+                        .associateBy { it.getValue("notes").jsonPrimitive.content }
+                assertFalse(RULES_SET_CATEGORY in patches.getValue("kept"))
+                assertEquals(JsonPrimitive(true), patches.getValue("ruled")[RULES_SET_CATEGORY])
+                assertEquals(JsonPrimitive("food"), patches.getValue("ruled")["category"])
             } finally {
                 database.close()
             }
@@ -337,7 +494,7 @@ class TandemMobileSessionTest {
                         encryptionPassword = null,
                         splitLines = listOf(-600L to "food", -400L to "home"),
                     ),
-                    session.transactionWriteMessage,
+                    session.transactionWriteMessage?.toString(),
                 )
                 val queuedCreate = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
 
@@ -352,7 +509,7 @@ class TandemMobileSessionTest {
                             payeeId = null,
                         ),
                     ),
-                    session.transactionWriteMessage,
+                    session.transactionWriteMessage?.toString(),
                 )
 
                 val updated = repository.readPendingWrites("budget-1").single { it.recordType == "transaction" }
@@ -452,7 +609,7 @@ class TandemMobileSessionTest {
                         notes = "Spending",
                         encryptionPassword = null,
                     ),
-                    session.transactionWriteMessage,
+                    session.transactionWriteMessage?.toString(),
                 )
                 val transactions = repository.readPendingWrites("budget-1").filter { it.recordType == "transaction" }
                 assertEquals(-2L, transactions.single { it.optimisticAmountMinor != 1250L }.optimisticAmountMinor)
@@ -503,7 +660,7 @@ class TandemMobileSessionTest {
             try {
                 val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
                 val keyring = session.planning.keyring
-                val store = PlanningStore(database.planningRecordDao(), "budget-1", { keyring.cipherFor("budget-1") }) { 1_000L }
+                val store = PlanningStore(database.planningRecordDao(), "budget-1", { keyring.cipherFor("budget-1") }, { 2026 }) { 1_000L }
                 store.put("goal-1", SavingsGoal.TYPE, JsonObject(emptyMap()))
                 assertTrue(database.planningRecordDao().all("budget-1").isNotEmpty())
                 assertNotNull(keyring.existingKey("budget-1"))
@@ -585,9 +742,9 @@ class TandemMobileSessionTest {
                 session.scheduleActionEncryptionPasswords["budget-1"] = "secret"
 
                 assertEquals(1, session.downloadBudgetAgain("budget-1", vault))
-                assertEquals(1, deleted)
+                assertEquals(0, deleted, "committing the new vault replaces the old one")
                 assertEquals(setOf("edit-1"), committed)
-                assertTrue(session.writesToReplay.isEmpty())
+                assertEquals(setOf("budget-1"), session.vaultsWithUnsentEdits())
             } finally {
                 main.close()
                 oldVault.close()
@@ -614,9 +771,9 @@ class TandemMobileSessionTest {
 
                 assertNull(session.downloadAgainBlocker("budget-1", password = "secret"))
                 assertEquals(1, session.downloadBudgetAgain("budget-1", vault, password = "secret"))
-                assertEquals(1, vault.deleted)
+                assertEquals(0, vault.deleted)
                 assertEquals(setOf("edit-1"), vault.committed)
-                assertTrue(session.writesToReplay.isEmpty())
+                assertNull(session.boundEncryptedBudgetId)
             } finally {
                 main.close()
                 oldVault.close()
@@ -640,8 +797,56 @@ class TandemMobileSessionTest {
             }
         }
 
+    @Test
+    fun downloadingAnEncryptedBudgetAgainKeepsTheOldVaultWhenTheNewOneCantBeMade() =
+        runBlocking {
+            val main = newDatabase()
+            val oldVault = newDatabase()
+            try {
+                val vaultRepository = LocalBudgetRepository(oldVault) { 1_000L }
+                seedCachedBudget(vaultRepository, AppPreferencesStore(oldVault), withPendingWrite = true)
+                val vault = RecordingVault(main, createFails = true)
+                val session = TandemMobileSession(TandemApiClient(), main, { 2_000L })
+                session.bindEncryptedBudgetDatabase("budget-1", oldVault)
+
+                assertNull(session.downloadBudgetAgain("budget-1", vault, password = "secret"))
+                assertEquals(0, vault.deleted)
+                assertNull(vault.committed)
+                assertEquals("budget-1", session.boundEncryptedBudgetId)
+                assertTrue(vaultRepository.hasCachedSnapshot("budget-1"))
+                assertEquals(listOf("edit-1"), vaultRepository.readPendingWrites("budget-1").map { it.operationId })
+                assertEquals(uiText(Res.string.session_download_again_keep_failed), session.syncError)
+            } finally {
+                main.close()
+                oldVault.close()
+            }
+        }
+
+    @Test
+    fun downloadingAnEncryptedBudgetWithNothingUnsentDeletesItsVault() =
+        runBlocking {
+            val main = newDatabase()
+            val oldVault = newDatabase()
+            try {
+                seedCachedBudget(LocalBudgetRepository(oldVault) { 1_000L }, AppPreferencesStore(oldVault), withPendingWrite = false)
+                val vault = RecordingVault(main)
+                val session = TandemMobileSession(TandemApiClient(), main, { 2_000L })
+                session.bindEncryptedBudgetDatabase("budget-1", oldVault)
+                session.markVaultUnsentEdits("budget-1", unsent = true)
+
+                assertEquals(0, session.downloadBudgetAgain("budget-1", vault, password = "secret"))
+                assertEquals(1, vault.deleted)
+                assertNull(vault.committed)
+                assertTrue(session.vaultsWithUnsentEdits().isEmpty())
+            } finally {
+                main.close()
+                oldVault.close()
+            }
+        }
+
     private class RecordingVault(
         private val fresh: TandemDatabase,
+        private val createFails: Boolean = false,
     ) : EncryptedBudgetVault {
         var committed: Set<String>? = null
         var deleted = 0
@@ -656,14 +861,17 @@ class TandemMobileSessionTest {
         override suspend fun create(
             budgetId: String,
             password: String,
-        ) = object : PendingEncryptedBudget {
-            override val database = fresh
+        ): PendingEncryptedBudget {
+            check(!createFails) { "no space left" }
+            return object : PendingEncryptedBudget {
+                override val database = fresh
 
-            override suspend fun commit() {
-                committed = LocalBudgetRepository(fresh) { 2_000L }.budgetWrites(budgetId).map { it.operationId }.toSet()
+                override suspend fun commit() {
+                    committed = LocalBudgetRepository(fresh) { 2_000L }.budgetWrites(budgetId).map { it.operationId }.toSet()
+                }
+
+                override suspend fun discard() = Unit
             }
-
-            override suspend fun discard() = Unit
         }
 
         override fun delete(budgetId: String) {
@@ -684,9 +892,12 @@ class TandemMobileSessionTest {
                 val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
                 session.loadLocalRecords("budget-1")
 
-                assertTrue(session.transactions.deleteTransactionsWithUndo("budget-1", setOf("txn-1")), session.transactionWriteMessage)
+                assertTrue(
+                    session.transactions.deleteTransactionsWithUndo("budget-1", setOf("txn-1")),
+                    session.transactionWriteMessage?.toString(),
+                )
                 val notice = assertNotNull(session.transactions.undoNotice)
-                assertEquals("Transaction deleted", notice.message)
+                assertEquals(pluralUiText(Res.plurals.session_transactions_deleted, 1, "1"), notice.message)
                 assertEquals(setOf("txn-1"), notice.transactionIds)
                 assertTrue(repository.readPendingWrites("budget-1").any { it.action == "DELETE" && it.status == "queued" })
 
@@ -703,9 +914,62 @@ class TandemMobileSessionTest {
                     ).filter { it.status == "queued" }
                     .forEach { repository.discardWrite(it.operationId) }
                 session.transactions.undoTransactionDeletes(second)
-                assertEquals("Already synced, so it can’t be undone here", session.transactions.undoNotice?.message)
-                session.transactions.dismissUndoNotice(assertNotNull(session.transactions.undoNotice).id)
+                val failed = assertNotNull(session.transactions.undoNotice)
+                assertEquals(uiText(Res.string.session_undo_already_synced), failed.message)
+                assertEquals(AppRoute.CHANGE_HISTORY, failed.openRoute)
+                assertEquals("Change history".asUiText(), undoNoticeActionLabel(failed))
+                assertEquals(uiText(Res.string.session_undo), undoNoticeActionLabel(second))
+                assertEquals(
+                    uiText(Res.string.session_undo),
+                    undoNoticeActionLabel(UndoNotice(9, "Archived".asUiText(), "budget-1", emptySet(), undo = {})),
+                )
+                assertNull(undoNoticeActionLabel(UndoNotice(10, "Saved".asUiText(), "budget-1", emptySet())))
+                session.transactions.dismissUndoNotice(failed.id)
                 assertNull(session.transactions.undoNotice)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun deletingAnUnsentNewTransactionCanBeUndoneAlongsideSyncedOnes() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, preferences, withPendingWrite = false)
+                repository.enqueueWrite(
+                    LocalWriteRequest(
+                        operationId = "create-1",
+                        idempotencyKey = "create-key-1",
+                        budgetId = "budget-1",
+                        recordType = "transaction",
+                        recordId = "txn-new",
+                        action = LocalWriteAction.CREATE,
+                        baseRevision = null,
+                        baseSnapshotJson = null,
+                        patchJson = """{"id":"txn-new","amount":-500,"account":"checking"}""",
+                        optimisticJson = """{"id":"txn-new","amount":-500,"account":"checking"}""",
+                        createdAtEpochMs = 1_000L,
+                        optimisticProjection = LocalRecordProjection("2026-11-02", "checking", null, null, -500L, null),
+                    ),
+                )
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                session.loadLocalRecords("budget-1")
+
+                assertTrue(session.transactions.deleteTransactionsWithUndo("budget-1", setOf("txn-new", "txn-1")))
+                val notice = assertNotNull(session.transactions.undoNotice)
+                assertEquals(pluralUiText(Res.plurals.session_transactions_deleted, 2, "2"), notice.message)
+                assertEquals(setOf("txn-new", "txn-1"), notice.transactionIds)
+                assertTrue(session.transactionRecords.none { it.recordId == "txn-new" })
+
+                session.transactions.undoTransactionDeletes(notice)
+                assertNull(session.transactions.undoNotice)
+                val writes = repository.readPendingWrites("budget-1")
+                assertEquals("queued", writes.single { it.operationId == "create-1" }.status)
+                assertTrue(writes.none { it.action == "DELETE" && it.status == "queued" })
+                assertEquals(setOf("txn-1", "txn-new"), session.transactionRecords.map { it.recordId }.toSet())
             } finally {
                 database.close()
             }
@@ -719,6 +983,49 @@ class TandemMobileSessionTest {
                 val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
                 assertFalse(session.hasCachedBudgetSnapshot(""))
                 assertFalse(session.hasCachedBudgetSnapshot(" budget-1"))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun budgetMoneyMovesAndTheirUndoGoThroughTheBudgetQueue() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, preferences, withPendingWrite = false)
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                val target = BudgetMonthTarget("budget-1", "2026-11", null)
+
+                val move = MoneyMove.Between("category-1", "category-2", 250)
+                assertTrue(session.applyMoneyMove(target, move))
+                assertTrue(session.applyMoneyMove(target, move.reversed()))
+                val assign = MoneyMove.SetAssigned("category-1", 12_500, 10_000)
+                assertTrue(session.applyMoneyMove(target, assign))
+                assertEquals(12_500L, session.budgetQueue.pendingCategoryBudgetOverrides("budget-1", "2026-11")["category-1"])
+                assertTrue(session.applyMoneyMove(target, assign.reversed()))
+                assertEquals(10_000L, session.budgetQueue.pendingCategoryBudgetOverrides("budget-1", "2026-11")["category-1"])
+                assertTrue(session.restoreHeldAmount(target, 500))
+                assertTrue(session.restoreHeldAmount(target, 0))
+
+                val kinds =
+                    repository
+                        .readBudgetMutationQueue()
+                        .items
+                        .flatMap { decodeBudgetReorderQueue(it.patchJson).moves }
+                        .map { it.kind }
+                        .toSet()
+                assertEquals(
+                    setOf(
+                        BudgetReorderKind.MOVE_BUDGET_MONEY,
+                        BudgetReorderKind.SET_CATEGORY_AMOUNT,
+                        BudgetReorderKind.RESET_BUDGET_HOLD,
+                        BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH,
+                    ),
+                    kinds,
+                )
             } finally {
                 database.close()
             }
@@ -868,10 +1175,10 @@ class TandemMobileSessionTest {
 
                 assertFalse(session.isServerReachable)
                 assertEquals(
-                    "Actual isn’t responding at this address. Check the server address.",
+                    uiText(Res.string.session_api_address_unreachable),
                     session.budgetActionMessage,
                 )
-                assertEquals("Try again", session.feedback.budgetActionMessageActionLabel)
+                assertEquals(uiText(Res.string.sync_try_again), session.feedback.budgetActionMessageActionLabel)
 
                 assertTrue(
                     runCatching {
@@ -964,21 +1271,21 @@ class TandemMobileSessionTest {
     @Test
     fun mapsServerStatusesToAppMessagesWithoutShowingServerText() {
         assertEquals(
-            "The Actual server is temporarily unavailable. Try again shortly.",
-            TandemApiException("database trace: private detail", httpStatus = 503).userFacingMessage("fallback"),
+            uiText(Res.string.session_api_status_server_error),
+            TandemApiException("database trace: private detail", httpStatus = 503).userFacingMessage("fallback".asUiText()),
         )
         assertEquals(
-            "Tandem couldn’t accept this request. Check the details.",
-            TandemApiException("raw validation detail", httpStatus = 422).userFacingMessage("fallback"),
+            uiText(Res.string.session_api_status_bad_request),
+            TandemApiException("raw validation detail", httpStatus = 422).userFacingMessage("fallback".asUiText()),
         )
         assertEquals(
-            "fallback",
-            TandemApiException("raw transport detail").userFacingMessage("fallback"),
+            "fallback".asUiText(),
+            TandemApiException("raw transport detail").userFacingMessage("fallback".asUiText()),
         )
         assertEquals(
-            "Statement rows share a reference. Map a column with unique values.",
+            uiText(Res.string.session_api_duplicate_imported_id),
             TandemApiException("duplicate_imported_id", httpStatus = 400, safeMessageOverride = "untrusted server text")
-                .userFacingMessage("fallback"),
+                .userFacingMessage("fallback".asUiText()),
         )
     }
 
@@ -987,62 +1294,58 @@ class TandemMobileSessionTest {
         val messages =
             listOf(
                 "actual_only" to
-                    (null to "Actual Budget is responding here, but Tandem isn’t. Check that Tandem is running at this address."),
-                "address_unreachable" to (null to "Actual isn’t responding at this address. Check the server address."),
-                "actual_unavailable" to (null to "Tandem can’t connect to Actual. Check that the Actual server is running."),
-                "tandem_not_ready" to (null to "Tandem is starting up. Try again in a moment."),
+                    (null to uiText(Res.string.session_api_actual_only)),
+                "address_unreachable" to (null to uiText(Res.string.session_api_address_unreachable)),
+                "actual_unavailable" to (null to uiText(Res.string.session_api_actual_unavailable)),
+                "tandem_not_ready" to (null to uiText(Res.string.session_api_tandem_not_ready)),
                 "tandem_route_unavailable" to
-                    (null to "Tandem isn’t available here. Check the server address."),
-                "sign_in_required" to (null to "Sign in to open your budgets."),
-                "invalid_credentials" to (null to "That password doesn’t match this Actual server. Check the password."),
-                "invalid_budget_password" to (null to "That password didn’t unlock this encrypted budget. Check the budget password."),
-                "invalid_device_credential" to (null to "Your sign-in is no longer active. Sign in again."),
-                "sign_in_expired" to (null to "Your sign-in is no longer active. Sign in again."),
-                "bank_sync_failed" to (null to "Actual couldn’t sync bank transactions. Check the bank connection."),
-                "bank_sync_busy" to (null to "Bank sync is already running. Wait a moment."),
-                "duplicate_imported_id" to (null to "Statement rows share a reference. Map a column with unique values."),
+                    (null to uiText(Res.string.session_api_tandem_route_unavailable)),
+                "sign_in_required" to (null to uiText(Res.string.session_api_sign_in_required)),
+                "invalid_credentials" to (null to uiText(Res.string.session_api_invalid_credentials)),
+                "invalid_budget_password" to (null to uiText(Res.string.session_api_invalid_budget_password)),
+                "invalid_device_credential" to (null to uiText(Res.string.session_api_invalid_device_credential)),
+                "sign_in_expired" to (null to uiText(Res.string.session_api_invalid_device_credential)),
+                "bank_sync_failed" to (null to uiText(Res.string.session_api_bank_sync_failed)),
+                "bank_sync_busy" to (null to uiText(Res.string.session_api_bank_sync_busy)),
+                "duplicate_imported_id" to (null to uiText(Res.string.session_api_duplicate_imported_id)),
                 "statement_preview_failed" to
-                    (null to "Tandem couldn’t check which statement rows are already in Actual. Check your connection."),
-                "actual_operation_failed" to (null to "Actual couldn’t save this change. Refresh the budget before trying again."),
+                    (null to uiText(Res.string.session_api_statement_preview_failed)),
+                "actual_operation_failed" to (null to uiText(Res.string.session_api_actual_operation_failed)),
                 "operation_uncertain" to
-                    (null to "Tandem can’t confirm whether Actual saved this change. Check Actual before changing it again."),
-                "operation_in_progress" to (null to "Tandem is still processing this change. Wait for it to finish."),
-                "schedule_changed" to (409 to "This scheduled transaction changed in Actual. Refresh the schedule before trying again."),
-                "operation_rejected" to (null to "Actual rejected this change earlier. Refresh the budget before trying again."),
+                    (null to uiText(Res.string.session_api_operation_uncertain)),
+                "operation_in_progress" to (null to uiText(Res.string.session_api_operation_in_progress)),
+                "schedule_changed" to (409 to uiText(Res.string.session_api_schedule_changed)),
+                "operation_rejected" to (null to uiText(Res.string.session_api_operation_rejected)),
                 "idempotency_key_reused" to
-                    (null to "This change is linked to a different request. Refresh the budget before trying again."),
+                    (null to uiText(Res.string.session_api_idempotency_key_reused)),
                 "operation_result_unavailable" to
-                    (null to "Actual saved this change, but Tandem hasn’t refreshed the budget. Sync the budget to update this device."),
-                "invalid_request" to (null to "Tandem couldn’t use those details. Check the form."),
-                "server-error" to (503 to "The Actual server is temporarily unavailable. Try again shortly."),
+                    (null to uiText(Res.string.session_saved_not_refreshed)),
+                "invalid_request" to (null to uiText(Res.string.session_api_invalid_request)),
+                "server-error" to (503 to uiText(Res.string.session_api_status_server_error)),
             )
 
         messages.forEach { (code, expected) ->
-            val message = budgetApiErrorMessage(code, expected.first, "fallback")
-            assertEquals(expected.second, message, code)
-            assertFalse(message.contains("invalid", ignoreCase = true), message)
-            assertFalse(message.contains("failed", ignoreCase = true), message)
-            assertFalse(message.contains("error", ignoreCase = true), message)
+            assertEquals(expected.second, budgetApiErrorMessage(code, expected.first, "fallback".asUiText()), code)
         }
     }
 
     @Test
     fun signInAndSyncShareOutageMessagesAndOnlyNamePasswordsForCredentialFailures() {
-        val fallback = "fallback"
+        val fallback = "fallback".asUiText()
         val sharedOutages =
             listOf(
-                "network-error" to (null to "Actual isn’t responding at this address. Check the server address."),
-                "http-404" to (404 to "Tandem isn’t available here. Check the server address."),
-                "http-405" to (405 to "Tandem isn’t available here. Check the server address."),
-                "http-400" to (400 to "Tandem couldn’t accept this request. Check the details."),
-                "http-422" to (422 to "Tandem couldn’t accept this request. Check the details."),
-                "http-408" to (408 to "Tandem couldn’t complete the request. Wait a moment before trying again."),
-                "http-429" to (429 to "Tandem couldn’t complete the request. Wait a moment before trying again."),
-                "http-500" to (500 to "The Actual server is temporarily unavailable. Try again shortly."),
-                "http-502" to (502 to "The Actual server is temporarily unavailable. Try again shortly."),
-                "http-503" to (503 to "The Actual server is temporarily unavailable. Try again shortly."),
-                "http-504" to (504 to "The Actual server is temporarily unavailable. Try again shortly."),
-                "actual_unavailable" to (503 to "Tandem can’t connect to Actual. Check that the Actual server is running."),
+                "network-error" to (null to uiText(Res.string.session_api_address_unreachable)),
+                "http-404" to (404 to uiText(Res.string.session_api_tandem_route_unavailable)),
+                "http-405" to (405 to uiText(Res.string.session_api_tandem_route_unavailable)),
+                "http-400" to (400 to uiText(Res.string.session_api_status_bad_request)),
+                "http-422" to (422 to uiText(Res.string.session_api_status_bad_request)),
+                "http-408" to (408 to uiText(Res.string.session_api_status_throttled)),
+                "http-429" to (429 to uiText(Res.string.session_api_status_throttled)),
+                "http-500" to (500 to uiText(Res.string.session_api_status_server_error)),
+                "http-502" to (502 to uiText(Res.string.session_api_status_server_error)),
+                "http-503" to (503 to uiText(Res.string.session_api_status_server_error)),
+                "http-504" to (504 to uiText(Res.string.session_api_status_server_error)),
+                "actual_unavailable" to (503 to uiText(Res.string.session_api_actual_unavailable)),
             )
 
         sharedOutages.forEach { (code, expected) ->
@@ -1050,48 +1353,36 @@ class TandemMobileSessionTest {
             val sync = apiFailureMessage(code, expected.first, ApiFailureContext.SYNC, fallback)
             assertEquals(expected.second, signIn, "sign-in: $code")
             assertEquals(signIn, sync, "sync: $code")
-            assertFalse(signIn.contains("password", ignoreCase = true), code)
         }
         assertEquals(
-            "The Actual server is temporarily unavailable. Try again shortly.",
+            uiText(Res.string.session_api_status_server_error),
             apiFailureMessage("http-503", null, ApiFailureContext.SYNC, fallback),
         )
 
         val thrownNetwork =
             TandemApiException("network-error", cause = IllegalStateException("private host details"))
                 .userFacingMessage(fallback, ApiFailureContext.SIGN_IN)
-        assertEquals("Actual isn’t responding at this address. Check the server address.", thrownNetwork)
-        assertFalse(thrownNetwork.contains("private host details"))
+        assertEquals(uiText(Res.string.session_api_address_unreachable), thrownNetwork)
         val thrownSyncNetwork =
             TandemApiException("network-error", cause = IllegalStateException("private host details"))
                 .userFacingMessage(fallback, ApiFailureContext.SYNC)
         assertEquals(thrownNetwork, thrownSyncNetwork)
-        assertFalse(thrownSyncNetwork.contains("password", ignoreCase = true))
 
-        val unauthorizedSignIn = apiFailureMessage("http-401", 401, ApiFailureContext.SIGN_IN, fallback)
-        val unauthorizedSync = apiFailureMessage("http-401", 401, ApiFailureContext.SYNC, fallback)
-        assertTrue(unauthorizedSignIn.contains("Sign in again"))
-        assertTrue(unauthorizedSync.contains("Sign in again"))
-        assertFalse(unauthorizedSignIn.contains("password", ignoreCase = true))
-        assertFalse(unauthorizedSync.contains("password", ignoreCase = true))
-
-        val forbiddenSignIn = apiFailureMessage("http-403", 403, ApiFailureContext.SIGN_IN, fallback)
-        val forbiddenSync = apiFailureMessage("http-403", 403, ApiFailureContext.SYNC, fallback)
-        assertTrue(forbiddenSignIn.contains("Ask the budget owner"))
-        assertTrue(forbiddenSync.contains("Ask the budget owner"))
-        assertFalse(forbiddenSignIn.contains("password", ignoreCase = true))
-        assertFalse(forbiddenSync.contains("password", ignoreCase = true))
+        listOf(ApiFailureContext.SIGN_IN, ApiFailureContext.SYNC).forEach { context ->
+            assertEquals(uiText(Res.string.session_api_status_unauthorized), apiFailureMessage("http-401", 401, context, fallback))
+            assertEquals(uiText(Res.string.session_api_status_forbidden), apiFailureMessage("http-403", 403, context, fallback))
+        }
 
         assertEquals(
-            "This budget is no longer available. Choose another budget.",
+            uiText(Res.string.session_api_not_found_sync),
             apiFailureMessage("not_found", 404, ApiFailureContext.SYNC, fallback),
         )
         assertEquals(
-            "This item is no longer available. Refresh the budget.",
+            uiText(Res.string.session_api_not_found),
             apiFailureMessage("not_found", 404, ApiFailureContext.GENERAL, fallback),
         )
         assertEquals(
-            "Tandem can’t find this edit’s status. Check Actual before removing the edit.",
+            uiText(Res.string.session_api_operation_not_found),
             apiFailureMessage("operation_not_found", 404, ApiFailureContext.SYNC, fallback),
         )
         assertFalse(TandemApiException("http-404", 404).indicatesTandemReachable())
@@ -1100,19 +1391,20 @@ class TandemMobileSessionTest {
         assertTrue(BudgetSyncRemoteException("not_found", 404).indicatesTandemReachable())
 
         assertEquals(
-            "That password doesn’t match this Actual server. Check the password.",
+            uiText(Res.string.session_api_invalid_credentials),
             apiFailureMessage("invalid_credentials", 401, ApiFailureContext.SIGN_IN, fallback),
         )
         assertEquals(
-            "That password didn’t unlock this encrypted budget. Check the budget password.",
+            uiText(Res.string.session_api_invalid_budget_password),
             apiFailureMessage("invalid_budget_password", 422, ApiFailureContext.SYNC, fallback),
         )
         assertEquals(
-            "Tandem couldn’t start sign-in. Check the server address and try again.",
+            uiText(Res.string.session_api_invalid_request_sign_in),
             apiFailureMessage("invalid_request", 400, ApiFailureContext.SIGN_IN, fallback),
         )
-        assertFalse(
-            apiFailureMessage("http-422", 422, ApiFailureContext.SYNC, fallback).contains("password", ignoreCase = true),
+        assertEquals(
+            uiText(Res.string.session_api_status_bad_request),
+            apiFailureMessage("http-422", 422, ApiFailureContext.SYNC, fallback),
         )
     }
 
@@ -1123,27 +1415,27 @@ class TandemMobileSessionTest {
                 "operation_in_progress" to
                     (
                         BudgetMutationFailureDisposition.OPERATION_IN_PROGRESS to
-                            "Tandem is still processing this change. Wait a moment, then try again."
+                            uiText(Res.string.session_mutation_operation_in_progress)
                     ),
                 "operation_uncertain" to
                     (
                         BudgetMutationFailureDisposition.OPERATION_UNCERTAIN to
-                            "Tandem couldn’t confirm whether Actual saved this change. Refresh the budget and check Actual before deciding what to do with it."
+                            uiText(Res.string.session_mutation_operation_uncertain)
                     ),
                 "operation_rejected" to
                     (
                         BudgetMutationFailureDisposition.OPERATION_REJECTED to
-                            "Actual rejected this change earlier. Refresh the budget, then try again."
+                            uiText(Res.string.session_mutation_operation_rejected)
                     ),
                 "idempotency_key_reused" to
                     (
                         BudgetMutationFailureDisposition.IDEMPOTENCY_KEY_REUSED to
-                            "Tandem matched this change to a different request. Refresh the budget, then try again."
+                            uiText(Res.string.session_mutation_idempotency_key_reused)
                     ),
                 "operation_result_unavailable" to
                     (
                         BudgetMutationFailureDisposition.RESULT_UNAVAILABLE to
-                            "Actual saved this change, but Tandem hasn’t refreshed the budget. Sync the budget to update this device."
+                            uiText(Res.string.session_saved_not_refreshed)
                     ),
             )
 
@@ -1187,7 +1479,7 @@ class TandemMobileSessionTest {
         assertTrue(budgetMutationRetryNeedsNewKey("invalid_request"))
         assertFalse(budgetMutationRequiresActualCheck("invalid_request"))
         assertEquals(
-            "Tandem searched only hidden categories, treated Beauty as missing, and stopped before assigning the amount in Actual.",
+            uiText(Res.string.session_mutation_hidden_category_missing, "Beauty".asUiText()),
             budgetMutationFailureMessage("invalid_request", BudgetReorderKind.SET_CATEGORY_AMOUNT, "Beauty"),
         )
         val orderKinds =
@@ -1200,7 +1492,7 @@ class TandemMobileSessionTest {
         orderKinds.forEach { kind ->
             assertTrue(isRejectedBudgetOrderRequest("invalid_request", kind), "$kind needs server update guidance")
             assertEquals(
-                "Tandem rejected the reorder for Jewelry before changing Actual. The saved order is unchanged, and this entry does not include the server’s detailed reason.",
+                uiText(Res.string.session_mutation_reorder_rejected, "Jewelry".asUiText()),
                 budgetMutationFailureMessage("invalid_request", kind, "Jewelry"),
                 kind.name,
             )
@@ -1243,17 +1535,15 @@ class TandemMobileSessionTest {
         assertTrue(budgetMutationCanRetry("operation_in_progress"))
         assertTrue(budgetMutationRequiresActualCheck("operation_uncertain"))
         assertFalse(budgetMutationRequiresActualCheck("operation_in_progress"))
-        assertTrue(
-            budgetMutationFailureMessage("unexpected_409").contains("check Actual", ignoreCase = true),
-        )
+        assertEquals(uiText(Res.string.session_mutation_unexpected), budgetMutationFailureMessage("unexpected_409"))
     }
 
     @Test
     fun budgetMutationReviewUsesTheSharedUserFacingStatusNames() {
-        assertEquals("Needs review", budgetMutationStatusLabel("conflict"))
-        assertEquals("Status unknown", budgetMutationStatusLabel("uncertain"))
-        assertEquals("Rejected", budgetMutationStatusLabel("rejected"))
-        assertEquals("Waiting to sync", budgetMutationStatusLabel("queued"))
+        assertEquals(Res.string.sync_needs_review, budgetMutationStatusLabel("conflict"))
+        assertEquals(Res.string.sync_uncertain_heading_unknown, budgetMutationStatusLabel("uncertain"))
+        assertEquals(Res.string.sync_rejected_title, budgetMutationStatusLabel("rejected"))
+        assertEquals(Res.string.sync_uncertain_heading_queued, budgetMutationStatusLabel("queued"))
     }
 
     @Test
@@ -1336,21 +1626,12 @@ class TandemMobileSessionTest {
         )
         assertTrue(isUncertainWriteOperationNotFound("operation_not_found"))
         assertFalse(isUncertainWriteOperationNotFound("http-404"))
-
-        val warning = uncertainWriteRemovalWarning("Walgreens", "$108.14")
-        assertTrue(warning.contains("Actual may already have saved it"))
-        assertTrue(warning.contains("won’t undo a change already stored there"))
     }
 
     @Test
     fun discardingAnUncertainWriteDoesNotClaimActualWasUnchanged() {
-        val message = discardedPendingWriteMessage("uncertain")
-
-        assertTrue(message.contains("removed from this device"))
-        assertTrue(message.contains("Actual may already have saved it"))
-        assertTrue(message.contains("doesn’t undo it"))
-        assertFalse(message.contains("Actual wasn’t changed"))
-        assertTrue(discardedPendingWriteMessage("queued").contains("Actual wasn’t changed"))
+        assertEquals(uiText(Res.string.session_pending_change_removed_uncertain), discardedPendingWriteMessage("uncertain"))
+        assertEquals(uiText(Res.string.session_edit_discarded), discardedPendingWriteMessage("queued"))
     }
 
     @Test
@@ -1391,10 +1672,97 @@ class TandemMobileSessionTest {
                 assertFalse(isBudgetMutationReviewable(repository.findWrite(mutation.operationId)?.status.orEmpty()))
                 assertTrue(session.budgetQueue.budgetReorderMovesFor("budget-1", "category-1").isEmpty())
                 assertTrue(repository.readBudgetMutationQueue().items.isEmpty())
-                assertTrue(session.transactionWriteMessage?.contains("Actual may already have saved it") == true)
+                assertEquals(uiText(Res.string.session_pending_change_removed_uncertain), session.transactionWriteMessage)
             } finally {
                 database.close()
             }
+        }
+
+    @Test
+    fun removingAPendingChangeThatStartedSyncingReportsItInsteadOfCrashing() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.enqueueWrite(
+                    LocalWriteRequest(
+                        operationId = "create-1",
+                        idempotencyKey = "create-key-1",
+                        budgetId = "budget-1",
+                        recordType = "transaction",
+                        recordId = "txn-new",
+                        action = LocalWriteAction.CREATE,
+                        baseRevision = null,
+                        baseSnapshotJson = null,
+                        patchJson = """{"id":"txn-new","amount":500}""",
+                        optimisticJson = """{"id":"txn-new","amount":500}""",
+                        createdAtEpochMs = 100L,
+                        optimisticProjection = LocalRecordProjection("2026-11-01", "checking", null, null, 500L, null),
+                    ),
+                )
+                assertEquals("create-1", repository.claimNextWrite("budget-1")?.operationId)
+                val session = TandemMobileSession(TandemApiClient(), database, { 200L })
+                val startedSyncing = uiText(Res.string.session_discard_started_syncing)
+
+                session.conflicts.discardWrite("budget-1", "create-1")
+
+                assertEquals("sending", repository.findWrite("create-1")?.status)
+                assertEquals(startedSyncing, session.transactionWriteMessage)
+
+                session.conflicts.discardWrite("budget-1", "missing-operation")
+
+                assertEquals(startedSyncing, session.transactionWriteMessage)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun queueUpdatesWaitForAnEnqueueThatIsStillBeingSaved() =
+        runBlocking {
+            val persistence = InMemoryBudgetMutationQueuePersistence()
+            val session =
+                TandemMobileSession(
+                    apiClient = TandemApiClient(),
+                    database = null,
+                    nowEpochMillis = { 10L },
+                    budgetMutationQueuePersistenceOverride = persistence,
+                )
+            assertTrue(session.budgetQueue.restoreBudgetReorderQueue())
+            val otherMove =
+                QueuedBudgetReorder(
+                    budgetId = "budget-1",
+                    scopeId = "group-1",
+                    kind = BudgetReorderKind.HIDE_CATEGORY,
+                    itemId = "category-1",
+                    targetId = null,
+                    desiredOrder = listOf("category-1"),
+                    encryptionPassword = null,
+                    operationId = "other-move",
+                )
+            val gate = CompletableDeferred<Unit>()
+            persistence.replaceGate = gate
+
+            val enqueue =
+                async(Dispatchers.Default) {
+                    session.budgetQueue.enqueueBudgetCategoryGroupCreate("budget-1", "Travel", false, emptyList(), null)
+                }
+            persistence.replaceStarted.await()
+            val update =
+                launch(start = CoroutineStart.UNDISPATCHED) {
+                    session.budgetQueue.updateBudgetReorderQueue { it.enqueue(otherMove) }
+                }
+
+            val queue = session.budgetQueue
+            assertTrue(queue.budgetReorderQueue.moves.isEmpty())
+            gate.complete(Unit)
+            assertNotNull(enqueue.await())
+            update.join()
+
+            assertEquals(
+                listOf("CREATE_CATEGORY_GROUP", "HIDE_CATEGORY"),
+                queue.budgetReorderQueue.moves.map { it.kind.name },
+            )
         }
 
     @Test
@@ -1469,7 +1837,7 @@ class TandemMobileSessionTest {
                 assertNull(session.synchronize("budget-1", null, false, null, false, false))
 
                 assertTrue(session.isServerReachable)
-                assertEquals("Tandem couldn’t sync this budget. Your saved copy is still available.", session.syncError)
+                assertEquals(uiText(Res.string.session_sync_failed_saved_copy), session.syncError)
                 assertEquals("sync-request-failed", session.syncPresentation.errorCode)
             } finally {
                 runCatching { database.close() }
@@ -1519,6 +1887,35 @@ class TandemMobileSessionTest {
                 listOf("first-operation", "second-operation"),
                 session.budgetQueue.budgetReorderMovesFor("budget-1", "group-1").map { it.operationId },
             )
+        }
+
+    @Test
+    fun aQueueThatIsNotLoadedNeverOverwritesTheSavedEdits() =
+        runBlocking {
+            val move =
+                QueuedBudgetReorder(
+                    budgetId = "budget-1",
+                    scopeId = "group-1",
+                    kind = BudgetReorderKind.CATEGORY,
+                    itemId = "category-1",
+                    targetId = null,
+                    desiredOrder = listOf("category-1"),
+                    encryptionPassword = null,
+                    operationId = "saved-operation",
+                )
+            val persistence = InMemoryBudgetMutationQueuePersistence(items = listOf(budgetMutationItem(move)))
+            val session =
+                TandemMobileSession(
+                    apiClient = TandemApiClient(),
+                    database = null,
+                    nowEpochMillis = { 10L },
+                    budgetMutationQueuePersistenceOverride = persistence,
+                )
+
+            session.budgetQueue.persistCurrentBudgetReorderQueue()
+
+            assertEquals(0, persistence.replaceCount)
+            assertEquals(listOf("saved-operation"), persistence.items.map { it.operationId })
         }
 
     @Test
@@ -1586,7 +1983,7 @@ class TandemMobileSessionTest {
                 )
                 assertTrue(repository.beginBudgetMutation(rejectedRename.operationId))
                 repository.markBudgetMutationRejected(rejectedRename.operationId, "operation_rejected")
-                val afterRejection = initialQueue.failHead(rejectedRename, "Actual rejected the name.")
+                val afterRejection = initialQueue.failHead(rejectedRename, "Actual rejected the name.".asUiText())
                 repository.replaceBudgetMutationQueue(
                     listOf(budgetMutationItem(laterChange).copy(createdAtEpochMs = 101L)),
                     encodeBudgetReorderQueueMetadata(afterRejection),
@@ -1621,15 +2018,15 @@ class TandemMobileSessionTest {
     @Test
     fun waitingTransactionEditUsesTheSpecificSyncMessage() {
         assertEquals(
-            "This transaction is waiting to sync. Try again after it syncs.",
+            uiText(Res.string.session_transaction_waiting_to_sync),
             pendingTransactionEditMessage(),
         )
         assertEquals(
-            "This transaction’s status is unknown. Check Pending Changes before editing it again.",
+            uiText(Res.string.session_transaction_status_unknown),
             blockedTransactionEditMessage("uncertain"),
         )
         assertEquals(
-            "This transaction is syncing. Wait for it to finish before editing.",
+            uiText(Res.string.session_transaction_syncing),
             blockedTransactionEditMessage("sending"),
         )
     }
@@ -1767,7 +2164,7 @@ class TandemMobileSessionTest {
             val overLimit = formatAmount(MAX_TRANSACTION_AMOUNT_MINOR_UNITS + 1)
 
             session.transactions.updateTransaction("budget-1", "transaction-1", overLimit, "note", -100, "Spending")
-            assertTrue(session.transactionWriteMessage.orEmpty().startsWith("Largest amount is"))
+            assertEquals(Res.string.session_amount_largest, (session.transactionWriteMessage as? UiText.Resource)?.resource)
 
             assertFalse(
                 session.transactions.createTransaction(
@@ -1781,7 +2178,7 @@ class TandemMobileSessionTest {
                     null,
                 ),
             )
-            assertTrue(session.transactionWriteMessage.orEmpty().startsWith("Largest amount is"))
+            assertEquals(Res.string.session_amount_largest, (session.transactionWriteMessage as? UiText.Resource)?.resource)
         }
 
     @Test
@@ -1807,7 +2204,7 @@ class TandemMobileSessionTest {
                     null,
                 ),
             )
-            assertEquals("Choose a date on or after ${displayTransactionDate("1995-01-01")}.", session.transactionWriteMessage)
+            assertEquals("Choose a date on or after ${displayTransactionDate("1995-01-01")}.".asUiText(), session.transactionWriteMessage)
 
             assertFalse(
                 session.transactions.updateTransaction(
@@ -1822,7 +2219,7 @@ class TandemMobileSessionTest {
                     updateDetails = true,
                 ),
             )
-            assertEquals("Choose a date on or after ${displayTransactionDate("1995-01-01")}.", session.transactionWriteMessage)
+            assertEquals("Choose a date on or after ${displayTransactionDate("1995-01-01")}.".asUiText(), session.transactionWriteMessage)
 
             for (futureDate in listOf("2036-11-11", "2062-03-04")) {
                 for (create in listOf(true, false)) {
@@ -1854,7 +2251,7 @@ class TandemMobileSessionTest {
                             ),
                         )
                     }
-                    assertEquals("Confirm this future date before saving.", session.transactionWriteMessage)
+                    assertEquals("Confirm this future date before saving.".asUiText(), session.transactionWriteMessage)
                 }
             }
 
@@ -1871,7 +2268,7 @@ class TandemMobileSessionTest {
                     confirmedFutureDate = "2036-11-11",
                 ),
             )
-            assertEquals("Budget data isn’t available on this device. Reopen the budget and try again.", session.transactionWriteMessage)
+            assertEquals(uiText(Res.string.session_budget_data_unavailable), session.transactionWriteMessage)
 
             assertFalse(
                 session.transactions.updateTransaction(
@@ -1887,7 +2284,7 @@ class TandemMobileSessionTest {
                     confirmedFutureDate = "2027-11-11",
                 ),
             )
-            assertEquals("Budget data isn’t available on this device. Reopen the budget and try again.", session.transactionWriteMessage)
+            assertEquals(uiText(Res.string.session_budget_data_unavailable), session.transactionWriteMessage)
 
             assertFalse(
                 session.transactions.createTransaction(
@@ -1902,7 +2299,7 @@ class TandemMobileSessionTest {
                     confirmedFutureDate = "2062-03-04",
                 ),
             )
-            assertEquals("Budget data isn’t available on this device. Reopen the budget and try again.", session.transactionWriteMessage)
+            assertEquals(uiText(Res.string.session_budget_data_unavailable), session.transactionWriteMessage)
 
             assertFalse(
                 session.transactions.updateTransaction(
@@ -1918,7 +2315,7 @@ class TandemMobileSessionTest {
                     confirmedFutureDate = "2062-03-04",
                 ),
             )
-            assertEquals("Budget data isn’t available on this device. Reopen the budget and try again.", session.transactionWriteMessage)
+            assertEquals(uiText(Res.string.session_budget_data_unavailable), session.transactionWriteMessage)
         }
 
     @Test
@@ -1927,16 +2324,53 @@ class TandemMobileSessionTest {
             val session = TandemMobileSession(apiClient = TandemApiClient(), database = null, nowEpochMillis = { 0L })
             var ran = false
 
-            assertFalse(session.feedback.performBudgetAction("budget-1", null, "Couldn’t save.") { ran = true })
-            assertTrue(session.feedback.budgetActionShouldRetry, "signed out")
+            suspend fun send(budgetId: String) =
+                recordBudgetActionOutcome {
+                    session.feedback.performBudgetAction(
+                        budgetId,
+                        null,
+                        "Couldn’t save.".asUiText(),
+                    ) { ran = true }
+                }
+
+            val signedOut = send("budget-1")
+            assertFalse(signedOut.first)
+            assertTrue(signedOut.second.shouldRetry, "signed out")
 
             session.setReadOnlyMode(true)
-            assertFalse(session.feedback.performBudgetAction("budget-1", null, "Couldn’t save.") { ran = true })
-            assertTrue(session.feedback.budgetActionShouldRetry, "read-only")
+            assertTrue(send("budget-1").second.shouldRetry, "read-only")
             session.setReadOnlyMode(false)
 
-            assertFalse(session.feedback.performBudgetAction("", null, "Couldn’t save.") { ran = true })
-            assertTrue(session.feedback.budgetActionShouldRetry, "no budget open")
+            assertTrue(send("").second.shouldRetry, "no budget open")
+            assertFalse(ran)
+        }
+
+    @Test
+    fun aBudgetActionTappedWhileAnotherIsSavingSaysSoAndKeepsTheRunningOutcome() =
+        runBlocking {
+            val session = TandemMobileSession(apiClient = TandemApiClient(), database = null, nowEpochMillis = { 0L })
+            val route = AppRouteEntry(AppRoute.BUDGET, 1)
+            session.feedback.setBudgetActionRoute(route)
+            session.feedback.budgetActionWasAppliedButRefreshFailed = true
+            session.feedback.isPerformingBudgetAction = true
+            var ran = false
+
+            val queued =
+                recordBudgetActionOutcome {
+                    session.feedback.performBudgetAction(
+                        "budget-1",
+                        null,
+                        "Couldn’t save.".asUiText(),
+                    ) { ran = true }
+                }
+            assertFalse(queued.first)
+            assertTrue(queued.second.shouldRetry)
+            assertNull(session.feedback.budgetActionMessage)
+
+            assertFalse(session.feedback.performBudgetAction("budget-1", null, "Couldn’t save.".asUiText()) { ran = true })
+            assertEquals(uiText(Res.string.session_budget_action_busy), session.feedback.budgetActionMessage)
+            assertEquals(InlineMessageKind.INFO, session.feedback.budgetActionMessageKind)
+            assertTrue(session.feedback.budgetActionWasAppliedButRefreshFailed)
             assertFalse(ran)
         }
 
@@ -1950,7 +2384,7 @@ class TandemMobileSessionTest {
                 session.bindEncryptedBudgetDatabase("encrypted-budget", vault)
 
                 assertNull(session.synchronize("plain-budget", null, true, null, false, false))
-                assertEquals("Open this budget again before syncing it.", session.syncError)
+                assertEquals(uiText(Res.string.session_sync_open_budget_first), session.syncError)
             } finally {
                 main.close()
                 vault.close()
@@ -1967,7 +2401,7 @@ class TandemMobileSessionTest {
                     nowEpochMillis = { 0L },
                 )
             session.setReadOnlyMode(true)
-            val readOnlyMessage = "Read-only mode is on. Turn it off before changing this data."
+            val readOnlyMessage = uiText(Res.string.session_read_only_mode)
 
             session.transactions.updateTransaction("budget-1", "transaction-1", "1.00", "note", -100, "Spending")
             assertEquals(readOnlyMessage, session.transactionWriteMessage)
@@ -1998,18 +2432,18 @@ class TandemMobileSessionTest {
 
     @Test
     fun retryKeepsSyncAttentionVisibleUntilSuccess() {
-        val previousFailure = SyncPresentationState().failed("Could not sync this budget.")
+        val previousFailure = SyncPresentationState().failed("Could not sync this budget.".asUiText())
 
         val retrying = previousFailure.begin()
 
         assertTrue(retrying.isSyncing)
-        assertEquals("Could not sync this budget.", retrying.error)
+        assertEquals("Could not sync this budget.".asUiText(), retrying.error)
         assertEquals(SyncPresentationState(), retrying.succeeded())
     }
 
     @Test
     fun stoppingACancelledRetryKeepsThePreviousSyncAttention() {
-        val previousFailure = SyncPresentationState().failed("Could not sync this budget.")
+        val previousFailure = SyncPresentationState().failed("Could not sync this budget.".asUiText())
 
         val stopped = previousFailure.begin().stopped()
 
@@ -2074,7 +2508,7 @@ class TandemMobileSessionTest {
             assertNull(session.restoreStoredSession())
             assertEquals(0, clearCalls)
             assertFalse(session.isCredentialStored)
-            assertTrue(session.credentialStorageError.orEmpty().contains("Try again"))
+            assertEquals(uiText(Res.string.session_credential_access_failed), session.credentialStorageError)
 
             assertNull(session.restoreStoredSession())
             assertEquals(2, readAttempts)
@@ -2145,9 +2579,38 @@ class TandemMobileSessionTest {
                 assertEquals(listOf("budget-1"), session.loadCachedBudgets().map { it.budgetId })
                 assertTrue(repository.hasUnresolvedWrites())
                 assertNotNull(repository.findRecord("budget-1", "transaction", "txn-1"))
-                assertTrue(session.signInError.orEmpty().contains("before switching"))
+                assertEquals(uiText(Res.string.session_sign_in_pending_other_account), session.signInError)
             } finally {
                 database.close()
+            }
+        }
+
+    @Test
+    fun changingIdentityChecksTheMainStorageWhileAnEncryptedBudgetIsOpen() =
+        runBlocking {
+            val database = newDatabase()
+            val vault = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, preferences, withPendingWrite = true)
+                val oldSession = storedSession("https://old.example.test", "principal-old")
+                val apiClient = TandemApiClient()
+                val session = TandemMobileSession(apiClient, database, { 1_000L })
+                session.restoreStoredSession()
+                session.bindEncryptedBudgetDatabase("budget-2", vault)
+                val newDevice = apiClient.restoreStoredSession(storedSession("https://old.example.test", "principal-new"))
+
+                assertFalse(session.acceptAuthenticatedIdentity(newDevice, oldSession))
+                assertTrue(repository.hasUnresolvedWrites())
+
+                repository.clearAllLocalData()
+                seedCachedBudget(repository, preferences, withPendingWrite = false)
+                assertTrue(session.acceptAuthenticatedIdentity(newDevice, oldSession))
+                assertTrue(repository.findCachedBudgetIds().isEmpty())
+            } finally {
+                database.close()
+                vault.close()
             }
         }
 
@@ -2183,17 +2646,17 @@ class TandemMobileSessionTest {
                 val apiClient = TandemApiClient()
                 val session = TandemMobileSession(apiClient, database, { 1_000L })
                 val device = apiClient.restoreStoredSession(storedSession("https://budget.example.test", "principal-1"))
-                session.syncPresentation = SyncPresentationState().failed("Sign in again.", "sign_in_expired", 401)
-                session.credentialStorageError = "Your saved sign-in is no longer active. Sign in again."
+                session.syncPresentation = SyncPresentationState().failed("Sign in again.".asUiText(), "sign_in_expired", 401)
+                session.credentialStorageError = uiText(Res.string.session_credential_expired)
 
                 assertTrue(session.acceptAuthenticatedIdentity(device, null))
 
                 assertNull(session.syncError)
                 assertEquals(SyncRecovery.RETRY, session.syncRecovery)
                 assertNull(session.credentialStorageError)
-                session.syncPresentation = SyncPresentationState().failed("Actual is unreachable.", "network-error")
+                session.syncPresentation = SyncPresentationState().failed("Actual is unreachable.".asUiText(), "network-error")
                 session.clearSignInFailures()
-                assertEquals("Actual is unreachable.", session.syncError)
+                assertEquals("Actual is unreachable.".asUiText(), session.syncError)
             } finally {
                 database.close()
             }
@@ -2351,7 +2814,7 @@ class TandemMobileSessionTest {
                     ),
                 )
                 assertEquals(
-                    "Sign in to the server and account that own this budget before editing a transaction.",
+                    uiText(Res.string.session_edit_transaction_wrong_account),
                     session.transactionWriteMessage,
                 )
                 assertTrue(repository.readPendingWrites("budget-1").isEmpty())
@@ -2378,8 +2841,7 @@ class TandemMobileSessionTest {
                 assertFalse(apiClient.isAuthenticated)
                 assertTrue(repository.hasUnresolvedWrites())
                 assertNotNull(repository.findRecord("budget-1", "transaction", "txn-1"))
-                assertTrue(pendingDeviceChangeNotice().contains("stay on this device"))
-                assertTrue(pendingDeviceChangeNotice().contains("same server and account"))
+                assertEquals(uiText(Res.string.session_pending_device_change_notice), pendingDeviceChangeNotice())
             } finally {
                 database.close()
             }
@@ -2473,8 +2935,7 @@ class TandemMobileSessionTest {
                 assertFalse(apiClient.isAuthenticated)
                 assertTrue(repository.findCachedBudgetIds().isEmpty())
                 assertTrue(session.cachedBudgets.isEmpty())
-                assertTrue(session.signOutNotice.orEmpty().contains("server still has this device linked"))
-                assertTrue(session.signOutNotice.orEmpty().contains("Sign in again to this server"))
+                assertEquals(uiText(Res.string.session_sign_out_still_linked), session.signOutNotice)
             } finally {
                 database.close()
             }
@@ -2637,6 +3098,10 @@ class TandemMobileSessionTest {
         var replaceCount = 0
             private set
 
+        var replaceGate: CompletableDeferred<Unit>? = null
+
+        val replaceStarted = CompletableDeferred<Unit>()
+
         override suspend fun read(): LocalBudgetMutationQueueSnapshot {
             if (readFailuresRemaining > 0) {
                 readFailuresRemaining -= 1
@@ -2650,6 +3115,11 @@ class TandemMobileSessionTest {
             metadataJson: String,
             supersededOperationIds: Set<String>,
         ) {
+            replaceStarted.complete(Unit)
+            replaceGate?.let { gate ->
+                replaceGate = null
+                gate.await()
+            }
             replaceCount += 1
             this.items = items
             this.metadataJson = metadataJson

@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.automation
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,9 +25,11 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemSystemBars
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.design.theme.isDarkTheme
 import app.tandemforactual.ui.design.theme.tandemPalette
 
 /** One setting an automation action takes: typed text or an automation app's variable, with names to pick from. */
@@ -47,6 +50,18 @@ data class AutomationSetupContent(
 
 private const val MAX_CHOICES = 12
 
+/** Matches first, but never fewer chips, so the row under a field keeps its place while the person types. */
+internal fun choicesFor(
+    choices: List<String>,
+    value: String,
+): List<String> {
+    val text = value.trim()
+    return choices
+        .distinct()
+        .sortedByDescending { it == value || it.contains(text, ignoreCase = true) }
+        .take(MAX_CHOICES)
+}
+
 /** An automation action's settings page in the app's own theme. */
 @Composable
 fun AutomationSetupScreen(
@@ -55,12 +70,14 @@ fun AutomationSetupScreen(
     onClose: () -> Unit,
     onSave: (Map<String, String>) -> Unit,
 ) {
+    val mode = ThemeMode.entries.firstOrNull { it.name == preferences["theme"] } ?: ThemeMode.SYSTEM
     TandemTheme(
-        ThemeMode.entries.firstOrNull { it.name == preferences["theme"] } ?: ThemeMode.SYSTEM,
+        mode,
         AccentChoice.entries.firstOrNull { it.name == preferences["accent"] } ?: AccentChoice.ACTUAL_PURPLE,
         reduceMotion = preferences["reduceMotionOverride"] == "true",
         animateThemeChanges = false,
     ) {
+        TandemSystemBars(isDarkTheme(mode, isSystemInDarkTheme()))
         AutomationSetupPage(content, onClose, onSave)
     }
 }
@@ -93,9 +110,8 @@ private fun AutomationSetupPage(
                 val value = values[field.key].orEmpty()
                 Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     TextFieldCard(field.label, value, { values[field.key] = it }, TextFieldOptions(placeholder = field.hint))
-                    val shown = field.choices.filter { it.contains(value.trim(), ignoreCase = true) || value == it }.take(MAX_CHOICES)
-                    if (shown.isNotEmpty()) {
-                        FilterPills(shown.map { it to it }, value, { values[field.key] = it })
+                    if (field.choices.isNotEmpty()) {
+                        FilterPills(choicesFor(field.choices, value).map { it to it }, value, { values[field.key] = it })
                     }
                 }
             }

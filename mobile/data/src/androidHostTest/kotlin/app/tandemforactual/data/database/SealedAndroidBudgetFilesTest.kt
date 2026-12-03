@@ -37,11 +37,13 @@ class SealedAndroidBudgetFilesTest {
         root.mkdirs()
         val staging = root.resolve("interrupted.sqlite.staging").apply { writeText("decrypted") }
         val journal = File(staging.path + "-journal").apply { writeText("journal") }
+        val snapshot = root.resolve("interrupted.sqlite.snapshot.staging").apply { writeText("decrypted") }
 
         AndroidActualBudgetFiles(context, AndroidSQLiteDriver()) { FakeCipherDriver(AndroidSQLiteDriver(), it, keys) }
 
         assertFalse(staging.exists())
         assertFalse(journal.exists())
+        assertFalse(snapshot.exists())
     }
 
     @Test

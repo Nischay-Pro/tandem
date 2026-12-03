@@ -18,9 +18,9 @@ data class RowChange(
     val alongside: Set<String> = emptySet(),
 ) {
     /**
-     * A snapshot download has no earlier log, so a row counts as created only when the edit wrote every column Actual
-     * writes on insert, and the mapping row an insert adds. A rename or move of an older row writes fewer, so undo
-     * reverts it instead of deleting the row.
+     * A snapshot download has no earlier log, so a row counts as created only when the edit wrote every column an
+     * insert writes and no update does, and the mapping row an insert adds. An edit of an older row writes fewer, so
+     * undo reverts it instead of deleting the row.
      */
     val created get() =
         fields.all { it.before == null } &&
@@ -52,8 +52,19 @@ class ActualChangeHistory(
     fun recent(limit: Int = 50): List<ChangeSet> {
         val scan = limit * SCAN_PER_SET
         val rows = db.query("SELECT timestamp, dataset, row, column, value FROM messages_crdt ORDER BY timestamp DESC LIMIT ?", scan)
+        val oldest = (rows.lastOrNull()?.get("timestamp") as String?)?.let { ActualTimestamp.parse(it) }
+        val rest =
+            if (rows.size < scan || oldest == null) {
+                emptyList()
+            } else {
+                db.query(
+                    "SELECT timestamp, dataset, row, column, value FROM messages_crdt WHERE timestamp >= ? AND timestamp < ? ORDER BY timestamp DESC",
+                    ActualTimestamp.since(isoMillis(oldest.millis)),
+                    oldest.toString(),
+                )
+            }
         val messages =
-            rows.mapNotNull { row ->
+            (rows + rest).mapNotNull { row ->
                 ActualTimestamp.parse(row["timestamp"] as String)?.let { timestamp ->
                     CrdtMessage(
                         timestamp,
@@ -65,8 +76,7 @@ class ActualChangeHistory(
                 }
             }
         val groups = messages.groupBy { it.timestamp.millis to it.timestamp.node }.values.toList()
-        val complete = if (rows.size < scan) groups else groups.dropLast(1)
-        return complete.take(limit).map { group ->
+        return groups.take(limit).map { group ->
             val ordered = group.sortedBy { it.timestamp }
             val tablesByRow = ordered.groupBy({ it.row }, { it.dataset })
             ChangeSet(
@@ -80,7 +90,10 @@ class ActualChangeHistory(
                             RowChange(
                                 key.first,
                                 key.second,
-                                cells.map { FieldChange(it.column, valueBefore(it), it.value, it.timestamp.toString()) },
+                                cells.groupBy { it.column }.values.map { writes ->
+                                    val last = writes.last()
+                                    FieldChange(last.column, valueBefore(writes.first()), last.value, last.timestamp.toString())
+                                },
                                 currentRow(key.first, key.second),
                                 tablesByRow.getValue(key.second).toSet() - key.first,
                             )
@@ -91,6 +104,9 @@ class ActualChangeHistory(
 
     /** Writes back each changed cell's earlier value; a created row is deleted instead. */
     fun undo(set: ChangeSet): UndoResult {
+        if (set.rows.any { losesTransferLink(it) }) {
+            throw ActualEditException("This change linked or unlinked a transfer that undo can’t restore. Edit the transaction instead.")
+        }
         var reverted = 0
         var skipped = 0
         writer.batch {
@@ -121,6 +137,15 @@ class ActualChangeHistory(
         }
         return UndoResult(reverted, skipped)
     }
+
+    private fun losesTransferLink(row: RowChange): Boolean =
+        row.dataset == "transactions" &&
+            !row.created &&
+            row.fields.any {
+                it.column == "transferred_id" &&
+                    earlierValue(row.dataset, it) == null &&
+                    latest(row.dataset, row.row, it.column)?.first == it.timestamp
+            }
 
     /**
      * The value to restore [field] to, or null when it can't be told. A cell with no earlier log entry goes back to
@@ -197,12 +222,12 @@ class ActualChangeHistory(
 
 private val INSERT_COLUMNS =
     mapOf(
-        "transactions" to listOf("acct", "date", "amount"),
+        "transactions" to listOf("acct", "date", "amount", "sort_order", "cleared", "reconciled"),
         "payees" to listOf("name"),
         "categories" to listOf("name", "cat_group"),
         "category_groups" to listOf("name", "is_income"),
         "accounts" to listOf("name", "offbudget"),
-        "rules" to listOf("conditions", "actions"),
+        "rules" to listOf("conditions", "actions", "tombstone"),
         "schedules" to listOf("rule"),
     )
 

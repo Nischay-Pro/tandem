@@ -24,6 +24,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.FieldFrame
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -48,7 +49,7 @@ internal fun ScheduleChoiceField(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(18.dp), tint = tandemPalette.muted)
+        Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
     }
     ChoiceSearchDialog(expanded, "Choose $label", "Find ${label.lowercase()}", options, selectedLabel, onSelect) { expanded = false }
 }

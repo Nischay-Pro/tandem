@@ -5,6 +5,8 @@ import WidgetKit
 
 /// The watch's view of Tandem: the last summary from the iPhone and the additions still on their way to it.
 final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
+    static let shared = WatchModel()
+
     @Published private(set) var summary: WatchSummary?
     @Published private(set) var queue: WatchAdditionQueue
 
@@ -28,6 +30,15 @@ final class WatchModel: NSObject, ObservableObject, WCSessionDelegate {
         guard let session else { return }
         session.delegate = self
         session.activate()
+    }
+
+    /// Keeps a background wake open until WatchConnectivity has handed over the summaries and replies it holds.
+    func receivePending() async {
+        guard let session else { return }
+        let deadline = Date().addingTimeInterval(20)
+        while session.activationState != .activated || session.hasContentPending, Date() < deadline {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
     }
 
     /// Queues [addition] and sends it; it stays queued, and is sent again, until the iPhone answers.

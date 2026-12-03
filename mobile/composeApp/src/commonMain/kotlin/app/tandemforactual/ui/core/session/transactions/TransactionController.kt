@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.transactions
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.UndoNotice
 import app.tandemforactual.ui.core.session.transactions.TransactionController
@@ -13,7 +14,7 @@ internal class TransactionController(
 ) {
     /** Shows the shared undo notice for any action, so every undo in the app looks and behaves the same. */
     fun showUndoNotice(
-        message: String,
+        message: UiText,
         budgetId: String,
         undo: suspend () -> Unit,
     ) {
@@ -24,10 +25,10 @@ internal class TransactionController(
     /** Shows a short confirmation in the same place as the undo notice, with nothing to undo. */
     fun showSaveNotice(
         budgetId: String,
-        title: String,
-        message: String,
+        title: UiText,
+        message: UiText,
         kind: InlineMessageKind,
-        detail: String?,
+        detail: UiText?,
     ) {
         undoNoticeCount += 1
         undoNotice = UndoNotice(undoNoticeCount, message, budgetId, emptySet(), title = title, kind = kind, detail = detail)

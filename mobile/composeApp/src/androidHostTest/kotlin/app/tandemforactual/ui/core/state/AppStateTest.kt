@@ -144,6 +144,39 @@ class AppStateTest {
     }
 
     @Test
+    fun anotherTransactionKeepsTheAccountAndDateAsItsNewStartingPoint() {
+        val state =
+            AppState().apply {
+                newTransactionInitialAccountId = "checking-id"
+                newTransactionInitialAccountName = "Checking"
+                newTransactionInitialDate = "2026-11-08"
+                newTransactionAccountId = "card-id"
+                transactionAccount = "Card"
+                transactionDate = "2026-11-06"
+                transactionAmount = formatAmount(4_218)
+                transactionPayee = "Corner Market"
+                newTransactionPayeeId = "payee-id"
+                transactionCategory = "Groceries"
+                newTransactionCategoryId = "food-id"
+                transactionType = "Income"
+                transactionNotes = "Weekly shop"
+            }
+
+        startAnotherTransaction(state)
+
+        assertFalse(transactionFormHasUnsavedChanges(state, AppRoute.NEW_TRANSACTION))
+        assertEquals(1, state.transactionsAddedInARow)
+        assertEquals("card-id", state.newTransactionAccountId)
+        assertEquals("Card", state.transactionAccount)
+        assertEquals("2026-11-06", state.transactionDate)
+        assertEquals("", state.transactionPayee)
+        assertEquals("", state.newTransactionCategoryId)
+        assertEquals("Spending", state.transactionType)
+        assertEquals("", state.transactionNotes)
+        assertEquals(0L, state.parseAmountMinorUnits(state.transactionAmount))
+    }
+
+    @Test
     fun editTransactionDetectsChangesToEditableValuesAndRestoresItsBaseline() {
         val originalSplit =
             TransactionSplitDraft(
@@ -287,6 +320,14 @@ class AppStateTest {
     }
 
     @Test
+    fun keepingTheChosenCategoryOverRulesIsOnByDefaultAndPersists() {
+        assertEquals(true, AppState().keepCategoryOverRules)
+        val off = AppState().apply { keepCategoryOverRules = false }.persistentSettings()
+        assertEquals(false, AppState().apply { restorePersistentSettings(off) }.keepCategoryOverRules)
+        assertEquals(true, AppState().apply { restorePersistentSettings(emptyMap()) }.keepCategoryOverRules)
+    }
+
+    @Test
     fun theOldWifiOnlySwitchCarriesOverToTheNetworkChoice() {
         assertEquals(SyncNetwork.WIFI, AppState().apply { restorePersistentSettings(mapOf("syncOnWifi" to "true")) }.syncNetwork)
         assertEquals(SyncNetwork.ANY, AppState().apply { restorePersistentSettings(mapOf("syncOnWifi" to "false")) }.syncNetwork)
@@ -424,5 +465,22 @@ class AppStateTest {
 
         assertFalse("faceUnlock" in restored.persistentSettings())
         assertFalse("confirmBeforeDelete" in restored.persistentSettings())
+    }
+
+    @Test
+    fun onlyTheEditorWithChangesAsksBeforeBack() {
+        val state = AppState()
+
+        state.markUnsavedChanges(AppRoute.RETIREMENT_MATCH, hasChanges = true)
+
+        assertTrue(routeHasUnsavedChanges(state, AppRoute.RETIREMENT_MATCH))
+        assertFalse(routeHasUnsavedChanges(state, AppRoute.RETIREMENT))
+        assertFalse(routeHasUnsavedChanges(state, null))
+
+        state.markUnsavedChanges(AppRoute.SHARED_BILL_EDIT, hasChanges = false)
+        assertTrue(routeHasUnsavedChanges(state, AppRoute.RETIREMENT_MATCH))
+
+        state.markUnsavedChanges(AppRoute.RETIREMENT_MATCH, hasChanges = false)
+        assertFalse(routeHasUnsavedChanges(state, AppRoute.RETIREMENT_MATCH))
     }
 }

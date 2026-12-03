@@ -23,6 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -30,8 +32,10 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemTextStyles
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemBreathing
@@ -91,7 +95,7 @@ internal fun AttentionBanner(
                 overflow = TextOverflow.Ellipsis,
                 fontWeight = FontWeight.SemiBold,
             )
-            Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(20.dp), tint = palette.muted)
+            Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
         }
     }
 }
@@ -106,18 +110,17 @@ internal fun Heading(
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Text(
             amountAnnotatedString(title),
+            modifier = Modifier.semantics { heading() },
             color = palette.text,
-            fontSize = TandemTypography.pageTitle,
-            lineHeight = TandemTypography.headingLineHeight,
-            fontWeight = FontWeight.Bold,
             fontFamily = tandemAlloFamily(),
+            style = TandemTextStyles.pageTitle,
         )
         if (subtitle != null) {
             Text(
                 amountAnnotatedString(subtitle),
                 color = palette.muted,
                 fontSize = if (compactSubtitle) TandemTypography.compactBody else TandemTypography.body,
-                lineHeight = TandemTypography.bodyLineHeight,
+                style = TandemTextStyles.body,
             )
         }
     }

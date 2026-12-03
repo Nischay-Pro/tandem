@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.sync
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -77,18 +78,20 @@ class ConflictPresentationTest {
                 ).jsonObject
 
         val differences =
-            conflictFieldComparisons(
-                edited = edited,
-                actual = actual,
-                names =
-                    ConflictFieldNameLookup(
-                        payees = mapOf("new-payee" to "Target", "old-payee" to "Costco"),
-                        accounts = mapOf("savings" to "Savings", "checking" to "Checking"),
-                        categories = mapOf("medical" to "Medical", "food" to "Groceries"),
-                    ),
-                formatAmount = { "minor:$it" },
-                formatDate = { it },
-            )
+            composed {
+                conflictFieldComparisons(
+                    edited = edited,
+                    actual = actual,
+                    names =
+                        ConflictFieldNameLookup(
+                            payees = mapOf("new-payee" to "Target", "old-payee" to "Costco"),
+                            accounts = mapOf("savings" to "Savings", "checking" to "Checking"),
+                            categories = mapOf("medical" to "Medical", "food" to "Groceries"),
+                        ),
+                    formatAmount = { "minor:$it" },
+                    formatDate = { it },
+                )
+            }
 
         assertEquals(listOf("Amount", "Payee", "Category", "Date", "Account", "Notes", "Cleared"), differences.map { it.label })
         assertEquals(ConflictFieldComparison("Payee", "Target", "Costco"), differences[1])
@@ -110,21 +113,23 @@ class ConflictPresentationTest {
                 ).jsonObject
 
         val differences =
-            conflictFieldComparisons(
-                edited = snapshot,
-                actual = actual,
-                names =
-                    ConflictFieldNameLookup(
-                        payees = mapOf("market" to "Market"),
-                        categories = mapOf("food" to "Groceries"),
-                        accounts =
-                            mapOf(
-                                "checking" to "Checking",
-                            ),
-                    ),
-                formatAmount = { "minor:$it" },
-                formatDate = { it },
-            )
+            composed {
+                conflictFieldComparisons(
+                    edited = snapshot,
+                    actual = actual,
+                    names =
+                        ConflictFieldNameLookup(
+                            payees = mapOf("market" to "Market"),
+                            categories = mapOf("food" to "Groceries"),
+                            accounts =
+                                mapOf(
+                                    "checking" to "Checking",
+                                ),
+                        ),
+                    formatAmount = { "minor:$it" },
+                    formatDate = { it },
+                )
+            }
 
         assertEquals(listOf(ConflictFieldComparison("Cleared", "Reconciled", "Uncleared")), differences)
     }
@@ -135,61 +140,97 @@ class ConflictPresentationTest {
         val actual = Json.parseToJsonElement("""{"amount":1500,"notes":"new note"}""").jsonObject
 
         val differences =
-            conflictFieldComparisons(
-                edited = edited,
-                actual = actual,
-                names = ConflictFieldNameLookup(),
-                formatAmount = { "minor:$it" },
-                formatDate = { it },
-                userEditedFields = setOf("notes"),
-            )
+            composed {
+                conflictFieldComparisons(
+                    edited = edited,
+                    actual = actual,
+                    names = ConflictFieldNameLookup(),
+                    formatAmount = { "minor:$it" },
+                    formatDate = { it },
+                    userEditedFields = setOf("notes"),
+                )
+            }
 
         assertEquals(listOf(ConflictFieldComparison("Notes", "old note", "new note")), differences)
+    }
+
+    @Test
+    fun keepingThisDeviceShowsTheEditOverActualsLatestVersion() {
+        val device = Json.parseToJsonElement("""{"amount":1200,"category":"food"}""").jsonObject
+        val actual = Json.parseToJsonElement("""{"amount":900,"category":"dining"}""").jsonObject
+        val patch = Json.parseToJsonElement("""{"amount":1200}""").jsonObject
+        val categories = mapOf("food" to "Groceries", "dining" to "Dining")
+
+        val kept = checkNotNull(conflictKeptVersion(device, actual, patch))
+        val categoryValues =
+            composed {
+                listOf(
+                    conflictCategoryValue(kept, categories),
+                    conflictCategoryValue(patch, categories),
+                    conflictCategoryValue(device, emptyMap()),
+                )
+            }
+
+        assertEquals(Json.parseToJsonElement("""{"amount":1200,"category":"dining"}""").jsonObject, kept)
+        assertEquals(device, conflictKeptVersion(device, null, patch))
+        assertEquals(device, conflictKeptVersion(device, actual, null))
+        assertEquals(listOf("Dining", "Uncategorized", "Unavailable"), categoryValues)
     }
 
     @Test
     fun actualIsNeverShownAsDeletedBeforeTheServerConfirmsIt() {
         val formatAmount: (Long) -> String = { "minor:$it" }
 
-        assertEquals("Not checked", conflictActualAmountText(false, false, true, null, formatAmount))
-        assertEquals("Checking…", conflictActualAmountText(false, true, true, null, formatAmount))
-        assertEquals("Deleted", conflictActualAmountText(true, false, true, null, formatAmount))
-        assertEquals("minor:1250", conflictActualAmountText(true, false, false, 1250, formatAmount))
+        val texts =
+            composed {
+                listOf(
+                    conflictActualAmountText(false, false, true, null, formatAmount),
+                    conflictActualAmountText(false, true, true, null, formatAmount),
+                    conflictActualAmountText(true, false, true, null, formatAmount),
+                    conflictActualAmountText(true, false, false, 1250, formatAmount),
+                )
+            }
+
+        assertEquals(listOf("Not checked", "Checking…", "Deleted", "minor:1250"), texts)
     }
 
     @Test
     fun conflictReasonExplainsDeletionAndChangedFieldsInPlainLanguage() {
+        val reasons =
+            composed {
+                listOf(
+                    conflictReasonMessage("delete-versus-edit", listOf("amount"), "DELETE", actualDeleted = false),
+                    conflictReasonMessage("deleted-remotely", listOf("\$entity"), "UPDATE", actualDeleted = false),
+                    conflictReasonMessage("same-field-edit", listOf("amount", "category"), "UPDATE", actualDeleted = false),
+                )
+            }
+
         assertEquals(
-            "Actual changed this transaction while you were deleting it.",
-            conflictReasonMessage("delete-versus-edit", listOf("amount"), "DELETE", actualDeleted = false),
-        )
-        assertEquals(
-            "Actual deleted this transaction while your edit was waiting.",
-            conflictReasonMessage("deleted-remotely", listOf("\$entity"), "UPDATE", actualDeleted = false),
-        )
-        assertEquals(
-            "Actual changed the amount and category while your edit was waiting.",
-            conflictReasonMessage("same-field-edit", listOf("amount", "category"), "UPDATE", actualDeleted = false),
+            listOf(
+                "Actual changed this transaction while you were deleting it.",
+                "Actual deleted this transaction while your edit was waiting.",
+                "Actual changed the amount and category while your edit was waiting.",
+            ),
+            reasons,
         )
     }
 
     @Test
     fun rejectedTransactionReferencesExplainWhatToChooseAgain() {
+        val messages =
+            composed {
+                listOf("category-not-found", "category-hidden", "payee-not-found", "account-closed")
+                    .map { rejectedTransactionReferenceMessage(it) }
+            }
+
         assertEquals(
-            "This category no longer exists in Actual. Choose another category and try again.",
-            rejectedTransactionReferenceMessage("category-not-found"),
-        )
-        assertEquals(
-            "This category is hidden in Actual. Choose another category and try again.",
-            rejectedTransactionReferenceMessage("category-hidden"),
-        )
-        assertEquals(
-            "This payee no longer exists in Actual. Choose another payee and try again.",
-            rejectedTransactionReferenceMessage("payee-not-found"),
-        )
-        assertEquals(
-            "This account is closed in Actual. Choose another account and try again.",
-            rejectedTransactionReferenceMessage("account-closed"),
+            listOf(
+                "This category no longer exists in Actual. Choose another category and try again.",
+                "This category is hidden in Actual. Choose another category and try again.",
+                "This payee no longer exists in Actual. Choose another payee and try again.",
+                "This account is closed in Actual. Choose another account and try again.",
+            ),
+            messages,
         )
     }
 
@@ -334,6 +375,13 @@ class ConflictPresentationTest {
         composeTestRule.onNodeWithText("Discard edit").performClick()
 
         assertTrue(editDiscarded)
+    }
+
+    private fun <T : Any> composed(content: @Composable () -> T): T {
+        lateinit var result: T
+        composeTestRule.setContent { result = content() }
+        composeTestRule.waitForIdle()
+        return result
     }
 
     private fun conflictOperation(

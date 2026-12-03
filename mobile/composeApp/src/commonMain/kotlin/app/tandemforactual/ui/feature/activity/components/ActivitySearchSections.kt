@@ -33,6 +33,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -145,7 +146,7 @@ private fun ActivitySavedSearchesRow(
 private fun ActivitySaveSearchButton(onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
         TextButton(onClick = onClick) {
-            Icon(Lucide.Plus, contentDescription = null, modifier = Modifier.size(18.dp), tint = tandemPalette.accent)
+            Icon(Lucide.Plus, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.accent)
             Spacer(Modifier.width(TandemSpacing.extraSmall))
             Text("Save search", color = tandemPalette.accent, fontSize = TandemTypography.caption)
         }

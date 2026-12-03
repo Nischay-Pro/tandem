@@ -12,7 +12,6 @@ import app.tandemforactual.ui.app.RouteListDetailPanes
 import app.tandemforactual.ui.app.ScreenContext
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.state.AppRoute
-import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.feature.activity.ActivitySearchScreen
 import app.tandemforactual.ui.feature.rules.BudgetRulesScreen
 import app.tandemforactual.ui.feature.rules.ManagePayeesScreen
@@ -72,21 +71,14 @@ internal val rulesScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                                 mobileSession.categoryRecords,
                                 mobileSession.categoryGroupRecords,
                                 mobileSession.payeeRecords,
+                                state.budgetDisplaySettings,
                                 canAddRules = !state.readOnlyMode,
                                 onOpenRule = { ruleId -> state.ruleEditorRuleId = ruleId },
                                 selectedRuleId = state.ruleEditorRuleId.takeIf { detailInPane },
                                 referenceFilter = state.rulesReferenceFilter,
                                 onClearReferenceFilter = { state.rulesReferenceFilter = null },
                             )
-                            if (detailInPane) {
-                                TandemBackHandler(
-                                    enabled = state.ruleEditorRuleId != null,
-                                    onBack = { state.ruleEditorRuleId = null },
-                                    onBackProgress = { _, _ -> },
-                                )
-                            } else {
-                                RuleEditorSheet(state, mobileSession)
-                            }
+                            if (!detailInPane) RuleEditorSheet(state, mobileSession)
                         },
                         detail = { PaneContent { RuleEditorPane(state, mobileSession) } },
                     )

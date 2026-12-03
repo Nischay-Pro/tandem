@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.session.budget.clearBudgetReorderMessage
 import app.tandemforactual.ui.core.session.budget.moveBudgetAccount
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.budgetOrderForScreen
+import app.tandemforactual.ui.core.session.hasLoadedBudget
 import app.tandemforactual.ui.core.state.AccountSort
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -68,16 +69,7 @@ internal fun AccountsScreen(
     val accountOrderIds = reorder.drag.displayOrder ?: reorder.drag.currentOrder(reorder.queuedOrder)
     val orderedLiveAccounts = remember(liveAccounts, accountOrderIds) { orderAccountsForList(liveAccounts, accountOrderIds) }
     AccountSortEffect(state, reorder, orderedLiveAccounts)
-    val runBankSync: () -> Unit = {
-        if (!isRefreshing && mobileSession.isAuthenticated && !state.readOnlyMode && state.selectedBudgetId.isNotBlank()) {
-            scope.launch {
-                mobileSession.banking.runBankSync(
-                    state.selectedBudgetId,
-                    state.encryptedPassword.takeIf { it.isNotBlank() },
-                )
-            }
-        }
-    }
+    val runBankSync = bankSyncAction(state, mobileSession, scope, isRefreshing)
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     val model = rememberAccountListModel(state, mobileSession, isLiveBudget, orderedLiveAccounts)
     val closedAccountCount = model.groups.filter { it.name == CLOSED_ACCOUNT_GROUP }.sumOf { it.accounts.size }
@@ -104,7 +96,17 @@ internal fun AccountsScreen(
         if (closedOnly && visibleGroups.isEmpty()) {
             closedAccountsEmptyItem()
         } else if (model.groups.isEmpty()) {
-            accountsEmptyItem(isLiveBudget, navigation)
+            accountsEmptyItem(
+                isLiveBudget,
+                accountsAreKnown(
+                    mobileSession.hasLoadedBudget(state.selectedBudgetId),
+                    mobileSession.isSyncing,
+                    mobileSession.localSyncState != null,
+                ),
+                navigation,
+                onSyncNow = { syncBudget(state, mobileSession, scope) },
+                onAddAccount = { addAccountSheet.open(mobileSession) }.takeIf { !state.readOnlyMode },
+            )
         } else if (showFilterEmptyState) {
             accountsFilterEmptyItem()
         } else {
@@ -114,11 +116,39 @@ internal fun AccountsScreen(
             closedAccountsEntryItem(closedAccountCount, navigation)
         }
         if (isLiveBudget && !closedOnly) {
-            accountBottomActionsItem(isRefreshing, state.readOnlyMode, navigation) { addAccountSheet.open(mobileSession) }
+            accountBottomActionsItem(isRefreshing, state.readOnlyMode, navigation, showAddAccount = model.groups.isNotEmpty()) {
+                addAccountSheet.open(mobileSession)
+            }
         }
     }
     AddAccountSheet(addAccountSheet, state, mobileSession)
 }
+
+private fun syncBudget(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    scope: CoroutineScope,
+) {
+    if (mobileSession.isSyncing || state.selectedBudgetId.isBlank()) return
+    scope.launch { mobileSession.synchronize(state.selectedBudgetId, state.encryptedPassword.takeIf { it.isNotBlank() }) }
+}
+
+private fun bankSyncAction(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    scope: CoroutineScope,
+    isRefreshing: Boolean,
+): () -> Unit =
+    {
+        if (!isRefreshing && mobileSession.isAuthenticated && !state.readOnlyMode && state.selectedBudgetId.isNotBlank()) {
+            scope.launch {
+                mobileSession.banking.runBankSync(
+                    state.selectedBudgetId,
+                    state.encryptedPassword.takeIf { it.isNotBlank() },
+                )
+            }
+        }
+    }
 
 private fun LazyListScope.accountSearchFieldItem(
     visible: Boolean,

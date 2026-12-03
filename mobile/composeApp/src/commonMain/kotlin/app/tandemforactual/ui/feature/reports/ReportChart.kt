@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.reports
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,10 +12,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -26,20 +29,25 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.ui.core.format.formatReportCurrency
+import app.tandemforactual.ui.core.format.formatCompactReportCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.ReportKind
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.inputs.wheelScrollsHorizontally
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -70,7 +78,7 @@ internal fun ReportSummary(
         Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
             Text(
                 amountAnnotatedString(
-                    formatReportCurrency(netWorth, data.displaySettings),
+                    data.money(netWorth),
                     data.displaySettings?.currencyFractionDigits ?: 2,
                 ),
                 color = netAmountColor(netWorth),
@@ -78,10 +86,15 @@ internal fun ReportSummary(
                 fontWeight = FontWeight.Bold,
             )
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                Icon(Lucide.TrendingUp, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.positive)
+                Icon(
+                    Lucide.TrendingUp,
+                    contentDescription = null,
+                    modifier = Modifier.size(TandemIconSize.medium),
+                    tint = tandemPalette.positive,
+                )
                 Text(
                     amountAnnotatedString(
-                        "Assets: ${formatReportCurrency(assets, data.displaySettings)}",
+                        "Assets: ${data.money(assets)}",
                         data.displaySettings?.currencyFractionDigits ?: 2,
                     ),
                     color = tandemPalette.positive,
@@ -89,10 +102,15 @@ internal fun ReportSummary(
                 )
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                Icon(Lucide.CreditCard, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.negative)
+                Icon(
+                    Lucide.CreditCard,
+                    contentDescription = null,
+                    modifier = Modifier.size(TandemIconSize.medium),
+                    tint = tandemPalette.negative,
+                )
                 Text(
                     amountAnnotatedString(
-                        "Debts: ${formatReportCurrency(debts, data.displaySettings)}",
+                        "Debts: ${data.money(debts)}",
                         data.displaySettings?.currencyFractionDigits ?: 2,
                     ),
                     color = tandemPalette.negative,
@@ -102,7 +120,7 @@ internal fun ReportSummary(
         }
     } else {
         Text(
-            amountAnnotatedString(reportSummary(kind, data, "All accounts"), data.displaySettings?.currencyFractionDigits ?: 2),
+            amountAnnotatedString(reportSummary(kind, data), data.displaySettings?.currencyFractionDigits ?: 2),
             color = reportSummaryColor(kind, data),
             fontSize = if (compact) TandemTypography.body else TandemTypography.action,
             lineHeight = if (compact) TandemTypography.bodyLineHeight else TandemTypography.actionLineHeight,
@@ -117,33 +135,35 @@ internal fun ReportChart(
     data: ReportDataBundle,
     height: Dp,
     compact: Boolean,
-    window: ReportWindow,
-    onOpenCategoryActivity: (String, String, ReportWindow) -> Unit,
+    drillDown: ReportDrillDownTarget,
     onNetWorthSelectionChange: (Int?) -> Unit = {},
 ) {
     when (kind) {
         ReportKind.SPENDING_OVER_TIME, ReportKind.INCOME_AND_SPENDING, ReportKind.NET_WORTH -> {
-            TimeSeriesReportChart(kind, data, height, onNetWorthSelectionChange)
+            TimeSeriesReportChart(kind, data, height, drillDown, onNetWorthSelectionChange)
         }
 
         ReportKind.BUDGETED_AND_SPENT -> {
             BudgetedSpentChart(data, if (compact) 5 else null) { categoryId, category ->
-                onOpenCategoryActivity(categoryId, category, window)
+                drillDown.openActivity(categoryId, category, drillDown.window)
             }
         }
 
-        else -> {
+        ReportKind.SPENDING_BY_CATEGORY -> {
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-                ReportCanvas(kind, data, "All accounts", Modifier.fillMaxWidth().height(height))
-                if (!compact) CategoryRingLegend(data.categories)
+                ReportCanvas(kind, data, Modifier.fillMaxWidth().height(height), drillDown = drillDown)
+                if (!compact) CategoryRingLegend(data.categories, drillDown)
             }
         }
     }
 }
 
-/** Names each slice of the category ring with its colour and share. */
+/** Names each slice of the category ring with its colour and share; a named slice opens its transactions. */
 @Composable
-private fun CategoryRingLegend(categories: List<CategorySpendingPoint>) {
+private fun CategoryRingLegend(
+    categories: List<CategorySpendingPoint>,
+    drillDown: ReportDrillDownTarget,
+) {
     val points = remember(categories) { categoryChartPoints(categories) }
     if (points.isEmpty()) return
     val total = points.sumOf(CategorySpendingPoint::spendingMinor)
@@ -152,15 +172,24 @@ private fun CategoryRingLegend(categories: List<CategorySpendingPoint>) {
         points.withIndex().chunked(2).forEach { pair ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
                 pair.forEach { (index, point) ->
+                    val isOther = point.categoryId == OTHER_CATEGORY_CHART_ID
                     Row(
-                        Modifier.weight(1f),
+                        Modifier
+                            .weight(1f)
+                            .heightIn(min = MIN_TOUCH_TARGET)
+                            .clip(RoundedCornerShape(TandemShapes.control))
+                            .clickable(
+                                enabled = !isOther,
+                                role = Role.Button,
+                                onClickLabel = "View ${point.category} activity",
+                            ) { drillDown.openActivity(point.categoryId, point.category, drillDown.window) },
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
                     ) {
                         Box(
                             Modifier
                                 .size(10.dp)
-                                .background(categorySliceColor(index, point.categoryId == OTHER_CATEGORY_CHART_ID, palette), CircleShape),
+                                .background(categorySliceColor(index, isOther, palette), CircleShape),
                         )
                         Text(
                             point.category,
@@ -190,12 +219,12 @@ internal fun TimeSeriesReportChart(
     kind: ReportKind,
     data: ReportDataBundle,
     height: Dp,
+    drillDown: ReportDrillDownTarget? = null,
     onNetWorthSelectionChange: (Int?) -> Unit = {},
 ) {
     val monthly = monthlyPoints(kind, data)
     val monthIds = if (kind == ReportKind.NET_WORTH) data.netWorth.map(NetWorthPoint::monthId) else monthly.map(MonthlyMoneyPoint::monthId)
     val axisValues = reportChartAxisValues(kind, data)
-    val axisMaximum = axisValues.maxOfOrNull { abs(it) } ?: 1L
     val selectionCallback by rememberUpdatedState(onNetWorthSelectionChange)
     Row(
         Modifier.fillMaxWidth(),
@@ -203,7 +232,7 @@ internal fun TimeSeriesReportChart(
         verticalAlignment = Alignment.Top,
     ) {
         ReportYAxis(
-            axisValues.map { reportAxisValue(it, axisMaximum, data.displaySettings) },
+            axisValues.map { reportAxisValue(it, data) },
             Modifier.height(height),
         )
         BoxWithConstraints(Modifier.weight(1f)) {
@@ -223,13 +252,14 @@ internal fun TimeSeriesReportChart(
                 ReportCanvas(
                     kind,
                     data,
-                    netWorthScope = "All accounts",
                     modifier = Modifier.width(chartWidth).height(height),
                     showMonthlyGuides = true,
                     axisValues = axisValues,
+                    drillDown = drillDown,
                     onNetWorthSelectionChange = onNetWorthSelectionChange,
                     calloutViewportStart = { scrollState.value.toFloat() },
                     calloutViewportWidthPx = viewportWidthPx,
+                    holdToScrub = chartWidth > viewportWidth,
                 )
                 ReportMonthAxis(monthIds, chartWidth, chartWidth / monthIds.size.coerceAtLeast(1))
             }
@@ -273,19 +303,11 @@ private fun ReportYAxis(
     }
 }
 
+/** A gridline's value in short form ($2.5K), masked while Hide amounts is on. */
 internal fun reportAxisValue(
     amountMinor: Long,
-    maximumMinor: Long,
-    displaySettings: BudgetDisplaySettings?,
-): String {
-    val fractionDigits = displaySettings?.currencyFractionDigits ?: 2
-    val thousandThreshold = 1_000L * listOf(1L, 10L, 100L, 1_000L, 10_000L, 100_000L, 1_000_000L).getOrElse(fractionDigits) { 100L }
-    if (maximumMinor.toDouble() >= thousandThreshold.toDouble()) {
-        if (amountMinor == 0L) return "0k"
-        return "${formatReportCurrency(amountMinor / 1_000, displaySettings)}k"
-    }
-    return formatReportCurrency(amountMinor, displaySettings)
-}
+    data: ReportDataBundle,
+): String = if (data.hideAmounts) HIDDEN_AMOUNT else formatCompactReportCurrency(amountMinor, data.displaySettings)
 
 internal fun reportChartAxisValues(
     kind: ReportKind,
@@ -321,15 +343,15 @@ internal fun ReportMonthAxis(
 ) {
     val currentMonthId = platformTodayIsoDate().take(7)
     Row(Modifier.width(width), verticalAlignment = Alignment.CenterVertically) {
-        monthIds.forEach { monthId ->
+        monthIds.forEachIndexed { index, monthId ->
             val isCurrentMonth = monthId == currentMonthId
             Text(
-                reportMonthAxisLabel(monthId),
+                reportMonthAxisLabel(monthId, withYear = index == 0),
                 modifier = Modifier.width(slotWidth),
                 color = if (isCurrentMonth) tandemPalette.accent else tandemPalette.muted,
                 fontSize = TandemTypography.caption,
                 fontWeight = if (isCurrentMonth) FontWeight.Bold else FontWeight.Normal,
-                maxLines = 1,
+                maxLines = 2,
                 textAlign = TextAlign.Center,
                 overflow = TextOverflow.Clip,
             )

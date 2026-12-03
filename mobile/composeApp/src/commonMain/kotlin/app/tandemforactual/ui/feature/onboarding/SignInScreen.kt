@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.parseServerHeaders
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.clearActualLoginMethodState
 import app.tandemforactual.ui.core.session.loadActualLoginMethods
@@ -42,6 +43,7 @@ import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.SetupHeadline
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -104,7 +106,9 @@ internal fun SignInScreen(
             SignInServerRow(state, navigation)
             if (serverAddressIsValid(state.serverUrl)) SignInTransportWarning(state.serverUrl)
             if (loginMethods != null && mobileSession.signInError == null) ServerReachableNote()
-            SignInOptions(state, mobileSession, passwordActive, openIdActive)
+            SignInOptions(state, mobileSession, passwordActive, openIdActive) {
+                if (!mobileSession.isSigningIn && state.actualPassword.isNotBlank()) onSignIn()
+            }
         },
         actions = {
             SignInActions(
@@ -174,7 +178,7 @@ private fun ServerReachableNote() {
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(20.dp), tint = palette.positive)
+        Icon(Lucide.Check, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.positive)
         Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             Text(
                 stringResource(Res.string.setup_server_is_reachable),
@@ -198,6 +202,7 @@ private fun SignInOptions(
     mobileSession: TandemMobileSession,
     passwordActive: Boolean,
     openIdActive: Boolean,
+    onSubmitPassword: () -> Unit,
 ) {
     val palette = tandemPalette
     when {
@@ -229,7 +234,11 @@ private fun SignInOptions(
                     stringResource(Res.string.setup_actual_password),
                     state.actualPassword,
                     { state.actualPassword = it },
-                    TextFieldOptions(placeholder = stringResource(Res.string.setup_password), isSecret = true),
+                    TextFieldOptions(
+                        placeholder = stringResource(Res.string.setup_password),
+                        isSecret = true,
+                        onSubmit = onSubmitPassword,
+                    ),
                 )
                 Text(
                     stringResource(Res.string.setup_your_password_is_only_used),
@@ -237,8 +246,8 @@ private fun SignInOptions(
                     fontSize = TandemTypography.caption,
                 )
             }
-            mobileSession.signInError?.let { error -> InlineMessage(error, InlineMessageKind.ERROR) }
-            mobileSession.credentialStorageError?.let { error -> InlineMessage(error, InlineMessageKind.ERROR) }
+            mobileSession.signInError?.let { error -> InlineMessage(error.resolve(), InlineMessageKind.ERROR) }
+            mobileSession.credentialStorageError?.let { error -> InlineMessage(error.resolve(), InlineMessageKind.ERROR) }
             if (!passwordActive && !openIdActive) {
                 InlineMessage(
                     stringResource(Res.string.setup_tandem_can_t_use_this),
@@ -248,7 +257,7 @@ private fun SignInOptions(
         }
 
         mobileSession.signInError != null -> {
-            InlineMessage(mobileSession.signInError.orEmpty(), InlineMessageKind.ERROR)
+            InlineMessage(mobileSession.signInError?.resolve().orEmpty(), InlineMessageKind.ERROR)
             UntrustedCertificateCard(state, mobileSession)
         }
 

@@ -17,12 +17,13 @@ data class AccountBalancesWidgetSummary(
 )
 
 /**
- * Null when no budget is open. Accounts that were closed or removed since they were chosen are left out. Names and
- * balances stay hidden while app lock, privacy mode or encryption protects the budget.
+ * Null when no budget is open. Balances count through [todayIso]. Accounts that were closed or removed since they were
+ * chosen are left out. Names and balances stay hidden while app lock, privacy mode or encryption protects the budget.
  */
 suspend fun accountBalancesWidgetSummary(
     repository: LocalBudgetRepository,
     preferences: Map<String, String>,
+    todayIso: String,
     accountIds: List<String>,
 ): AccountBalancesWidgetSummary? {
     val budget = widgetBudget(preferences) ?: return null
@@ -32,7 +33,7 @@ suspend fun accountBalancesWidgetSummary(
     val open = widgetAccountChoices(repository, preferences).orEmpty().associateBy(WidgetAccount::id)
     val accounts =
         accountIds.distinct().mapNotNull { id ->
-            open[id]?.let { WidgetAccountBalance(id, it.name, repository.readAccountBalance(budget.id, id)) }
+            open[id]?.let { WidgetAccountBalance(id, it.name, repository.readAccountBalance(budget.id, id, todayIso)) }
         }
     return AccountBalancesWidgetSummary(
         budget.name,

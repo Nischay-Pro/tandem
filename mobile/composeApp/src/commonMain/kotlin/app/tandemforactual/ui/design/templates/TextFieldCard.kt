@@ -14,23 +14,28 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -48,6 +53,8 @@ internal fun TextFieldCard(
     val palette = tandemPalette
     var secretRevealed by remember { mutableStateOf(false) }
     val multiline = !options.singleLine
+    val focusRequester = remember { FocusRequester() }
+    if (options.autoFocus) LaunchedEffect(focusRequester) { runCatching { focusRequester.requestFocus() } }
     FieldFrame(
         label,
         large = options.large,
@@ -58,17 +65,8 @@ internal fun TextFieldCard(
             value = value,
             onValueChange = onValueChange,
             singleLine = options.singleLine,
-            keyboardOptions =
-                options.keyboardOptions ?: if (options.isSecret) {
-                    KeyboardOptions(
-                        capitalization = KeyboardCapitalization.None,
-                        autoCorrectEnabled = false,
-                        keyboardType = options.secretKeyboardType,
-                    )
-                } else {
-                    KeyboardOptions.Default
-                },
-            keyboardActions = options.keyboardActions ?: KeyboardActions.Default,
+            keyboardOptions = textFieldKeyboardOptions(options),
+            keyboardActions = textFieldKeyboardActions(options),
             visualTransformation = textFieldVisualTransformation(options, secretRevealed),
             textStyle =
                 TextStyle(
@@ -83,6 +81,7 @@ internal fun TextFieldCard(
                 Modifier
                     .fillMaxWidth()
                     .then(if (multiline && !options.large) Modifier.defaultMinSize(minHeight = 72.dp) else Modifier)
+                    .then(if (options.autoFocus) Modifier.focusRequester(focusRequester) else Modifier)
                     .onFocusChanged { focusState -> options.onFocusedChange?.invoke(focusState.isFocused) }
                     .semantics { contentDescription = label },
             decorationBox = { innerTextField ->
@@ -90,6 +89,26 @@ internal fun TextFieldCard(
             },
         )
     }
+}
+
+/** The keyboard for a field: a secret one without suggestions, and a Done key when Enter submits the form. */
+internal fun textFieldKeyboardOptions(options: TextFieldOptions): KeyboardOptions {
+    val base =
+        options.keyboardOptions ?: if (options.isSecret) {
+            KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+                keyboardType = options.secretKeyboardType,
+            )
+        } else {
+            KeyboardOptions.Default
+        }
+    return if (options.onSubmit != null && options.keyboardOptions == null) base.copy(imeAction = ImeAction.Done) else base
+}
+
+private fun textFieldKeyboardActions(options: TextFieldOptions): KeyboardActions {
+    val submit = options.onSubmit ?: return options.keyboardActions ?: KeyboardActions.Default
+    return KeyboardActions(onDone = { submit() }, onGo = { submit() }, onSearch = { submit() })
 }
 
 private fun textFieldVisualTransformation(
@@ -138,7 +157,7 @@ private fun TextFieldDecoration(
             Icon(
                 icon,
                 contentDescription = options.leadingIconDescription,
-                modifier = Modifier.padding(end = TandemSpacing.small).size(18.dp),
+                modifier = Modifier.padding(end = TandemSpacing.small).size(TandemIconSize.medium),
                 tint = options.leadingIconTint ?: palette.muted,
             )
         }

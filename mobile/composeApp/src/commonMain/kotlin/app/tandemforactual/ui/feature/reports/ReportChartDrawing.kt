@@ -13,13 +13,16 @@ import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.ReportKind
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemShapes
 
@@ -39,6 +42,7 @@ internal fun DrawScope.drawReport(
     axisValues: List<Long>?,
     showMonthlyGuides: Boolean,
     palette: TandemPalette,
+    reveal: Float = 1f,
 ) {
     val inset = ReportChartInset.toPx()
     val chartTop = inset
@@ -52,11 +56,11 @@ internal fun DrawScope.drawReport(
         }
     }
     when (kind) {
-        ReportKind.SPENDING_BY_CATEGORY -> drawCategoryRing(chartCategories, selection, frame, palette)
-        ReportKind.SPENDING_OVER_TIME -> drawSpendingBars(monthly, selection, axisValues, frame, palette)
-        ReportKind.INCOME_AND_SPENDING -> drawIncomeAndSpendingBars(monthly, selection, axisValues, frame, palette)
+        ReportKind.SPENDING_BY_CATEGORY -> drawCategoryRing(chartCategories, selection, frame, palette, reveal)
+        ReportKind.SPENDING_OVER_TIME -> drawSpendingBars(monthly, selection, axisValues, frame, palette, reveal)
+        ReportKind.INCOME_AND_SPENDING -> drawIncomeAndSpendingBars(monthly, selection, axisValues, frame, palette, reveal)
         ReportKind.BUDGETED_AND_SPENT -> Unit
-        ReportKind.NET_WORTH -> drawNetWorthLine(data, selection, axisValues, frame, palette)
+        ReportKind.NET_WORTH -> drawNetWorthLine(data, selection, axisValues, frame, palette, reveal)
     }
 }
 
@@ -65,8 +69,10 @@ private fun DrawScope.drawCategoryRing(
     selection: ReportChartSelection?,
     frame: ReportChartFrame,
     palette: TandemPalette,
+    reveal: Float,
 ) {
     val inset = frame.inset
+    val sweepScale = TandemMotion.movementEasing.transform(reveal)
     val values = chartCategories.map { it.spendingMinor.coerceAtLeast(0L) }
     val total = values.sum()
     val diameter = minOf(size.width, size.height) - inset * 2
@@ -77,7 +83,7 @@ private fun DrawScope.drawCategoryRing(
     }
     var startAngle = -90f
     values.forEachIndexed { index, value ->
-        val sweep = value.toDouble().div(total).toFloat() * 360f
+        val sweep = value.toDouble().div(total).toFloat() * 360f * sweepScale
         if (sweep <= 0f) return@forEachIndexed
         drawArc(
             color =
@@ -130,15 +136,18 @@ private fun DrawScope.drawSpendingBars(
     axisValues: List<Long>?,
     frame: ReportChartFrame,
     palette: TandemPalette,
+    reveal: Float,
 ) {
     val values = monthly.map(MonthlyMoneyPoint::spendingMinor)
     val maxValue =
         axisValues?.firstOrNull()?.coerceAtLeast(1L)?.toDouble()
             ?: maxOf(values.maxOrNull() ?: 0L, values.averageLong()).coerceAtLeast(1L).toDouble()
     val barSlot = size.width / values.size.coerceAtLeast(1)
-    val barWidth = barSlot * 0.5f
+    val barWidth = reportSpendingBarWidth(barSlot, density)
     values.forEachIndexed { index, value ->
-        val barHeight = frame.chartHeight * (value.coerceAtLeast(0L).toDouble() / maxValue).toFloat()
+        val grown = reportBarReveal(reveal, index, values.size)
+        if (grown <= 0f) return@forEachIndexed
+        val barHeight = frame.chartHeight * (value.coerceAtLeast(0L).toDouble() / maxValue).toFloat() * grown
         val barColor =
             if (selection?.let { it.index == index && !it.income } != false) {
                 palette.negative
@@ -154,7 +163,29 @@ private fun DrawScope.drawSpendingBars(
     }
     val average = monthlySpendingAverage(monthly)?.averageMinor?.toDouble() ?: return
     val averageY = frame.chartBottom - frame.chartHeight * (average / maxValue).toFloat()
-    drawLine(palette.syncing, Offset(frame.inset, averageY), Offset(size.width - frame.inset, averageY), 2.dp.toPx())
+    val reference = palette.chartReference
+    drawReferenceLine(reference.copy(alpha = reference.alpha * reveal), averageY, frame.inset, size.width - frame.inset)
+}
+
+/** The colour of reference lines such as an average, kept apart from the status colours. */
+internal val TandemPalette.chartReference: Color get() = text.copy(alpha = 0.72f)
+
+/** A dashed horizontal line marking a reference value such as the average. */
+internal fun DrawScope.drawReferenceLine(
+    color: Color,
+    y: Float,
+    startX: Float,
+    endX: Float,
+) {
+    val dash = 4.dp.toPx()
+    drawLine(
+        color,
+        Offset(startX, y),
+        Offset(endX, y),
+        strokeWidth = 2.dp.toPx(),
+        cap = StrokeCap.Round,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(dash, dash)),
+    )
 }
 
 private fun DrawScope.drawIncomeAndSpendingBars(
@@ -163,6 +194,7 @@ private fun DrawScope.drawIncomeAndSpendingBars(
     axisValues: List<Long>?,
     frame: ReportChartFrame,
     palette: TandemPalette,
+    reveal: Float,
 ) {
     val chartBottom = frame.chartBottom
     val maxValue =
@@ -173,23 +205,24 @@ private fun DrawScope.drawIncomeAndSpendingBars(
                 ?.toDouble() ?: 1.0
         )
     val slot = size.width / monthly.size.coerceAtLeast(1)
-    val barWidth = slot * 0.28f
     monthly.forEachIndexed { index, value ->
-        val left = index * slot + slot * 0.2f
-        val incomeHeight = frame.chartHeight * (value.incomeMinor.coerceAtLeast(0L).toDouble() / maxValue).toFloat()
-        val spendingHeight = frame.chartHeight * (value.spendingMinor.coerceAtLeast(0L).toDouble() / maxValue).toFloat()
+        val grown = reportBarReveal(reveal, index, monthly.size)
+        if (grown <= 0f) return@forEachIndexed
+        val bars = reportIncomeSpendingBars(index, slot, density)
+        val incomeHeight = frame.chartHeight * (value.incomeMinor.coerceAtLeast(0L).toDouble() / maxValue).toFloat() * grown
+        val spendingHeight = frame.chartHeight * (value.spendingMinor.coerceAtLeast(0L).toDouble() / maxValue).toFloat() * grown
         val incomeSelected = selection?.let { it.index == index && it.income } != false
         val spendingSelected = selection?.let { it.index == index && !it.income } != false
         drawRoundRect(
             if (incomeSelected) palette.positive else palette.outline,
-            Offset(left, chartBottom - incomeHeight),
-            Size(barWidth, incomeHeight.coerceAtLeast(2f)),
+            Offset(bars.incomeLeft, chartBottom - incomeHeight),
+            Size(bars.width, incomeHeight.coerceAtLeast(2f)),
             CornerRadius(TandemShapes.small.toPx()),
         )
         drawHatchedRoundRect(
             if (spendingSelected) palette.negative else palette.outline,
-            Offset(left + barWidth + slot * 0.08f, chartBottom - spendingHeight),
-            Size(barWidth, spendingHeight.coerceAtLeast(2f)),
+            Offset(bars.spendingLeft, chartBottom - spendingHeight),
+            Size(bars.width, spendingHeight.coerceAtLeast(2f)),
             CornerRadius(TandemShapes.small.toPx()),
         )
     }
@@ -201,6 +234,7 @@ private fun DrawScope.drawNetWorthLine(
     axisValues: List<Long>?,
     frame: ReportChartFrame,
     palette: TandemPalette,
+    reveal: Float,
 ) {
     val values = data.netWorth.map(NetWorthPoint::allAccountsMinor)
     val points = netWorthPointOffsets(values, axisValues, size.width, frame.chartTop, frame.chartBottom)
@@ -222,9 +256,13 @@ private fun DrawScope.drawNetWorthLine(
             lineTo(points.last().x, baseline)
             close()
         }
-    drawPath(fill, palette.accent.copy(alpha = 0.18f))
-    drawPath(line, palette.accent, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    val revealRight = size.width * TandemMotion.movementEasing.transform(reveal)
+    clipRect(right = revealRight) {
+        drawPath(fill, palette.accent.copy(alpha = 0.18f))
+        drawPath(line, palette.accent, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
     points.forEachIndexed { index, point ->
+        if (point.x > revealRight) return@forEachIndexed
         val isSelected = selection?.index == index
         drawCircle(palette.accent, if (isSelected) 7.dp.toPx() else 4.dp.toPx(), point)
     }

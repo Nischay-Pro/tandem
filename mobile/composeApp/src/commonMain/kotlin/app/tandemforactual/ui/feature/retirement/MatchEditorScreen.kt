@@ -14,7 +14,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -28,7 +27,10 @@ import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -43,7 +45,6 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Trash2
-import kotlinx.coroutines.launch
 
 private class TierDraft(
     rate: String,
@@ -74,7 +75,7 @@ internal fun MatchEditorScreen(
     navigation: AppNavigation,
     mobileSession: TandemMobileSession,
 ) {
-    val scope = rememberCoroutineScope()
+    val submit = rememberSubmitOnce()
     val profile = mobileSession.planning.retirementProfiles.firstOrNull { it.planId == K401.id } ?: RetirementProfile(K401.id)
     val tiers =
         remember {
@@ -110,6 +111,9 @@ internal fun MatchEditorScreen(
             joinedMonth?.takeIf { vesting != Vesting.IMMEDIATE },
         )
     val salaryMinor = salary.toLongOrNull()?.times(100)
+    val edits = Triple(match, salaryMinor, percent)
+    val baseline = remember { edits }
+    UnsavedChangesGuard(state, AppRoute.RETIREMENT_MATCH, edits != baseline)
     val palette = tandemPalette
     val year = platformTodayIsoDate().take(4).toInt()
     PageColumn(verticalSpacing = TandemSpacing.large) {
@@ -125,8 +129,8 @@ internal fun MatchEditorScreen(
         TextFieldCard("You plan to contribute (% of pay)", percent, { percent = it.filter(Char::isDigit) }, numbers)
         AdvancedMatchCard(steps, JoinedDate(joined, { joined = it }, joinedMonth, { joinedMonth = it }))
         if (salaryMinor != null && match.tiers.isNotEmpty()) MatchPreviewCard(year, profile, salaryMinor, percent, match)
-        TandemActionButton("Save match", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
-            scope.launch {
+        TandemActionButton("Save match", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), loading = submit.running) {
+            submit.launch {
                 mobileSession.planning.saveRetirementProfile(
                     state.selectedBudgetId,
                     profile.copy(
@@ -135,6 +139,7 @@ internal fun MatchEditorScreen(
                         contributionBasisPoints = percent.toIntOrNull()?.times(100),
                     ),
                 )
+                state.unsavedChangesRoute = null
                 navigation.back()
             }
         }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -47,7 +48,10 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.WorkspaceLayout
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.pointerHighlight
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -75,6 +79,7 @@ internal fun SideNavigationRail(
 ) {
     val palette = tandemPalette
     val items = navigationTabs()
+    val haptics = rememberTandemHaptics()
     val railWidth =
         maxOf(
             TandemLayout.railWidth,
@@ -100,16 +105,24 @@ internal fun SideNavigationRail(
                 TandemIconButton(Lucide.Menu, "Menu", containerColor = palette.background, onClick = onOpenMenu)
                 Spacer(Modifier.height(TandemSpacing.small))
             }
-            items.forEach { (route, label) ->
-                val active = route == selected
-                RailItem(
-                    label = label,
-                    active = active,
-                    role = Role.Tab,
-                    contentDescription = label,
-                    onClick = { selectTab(route) },
-                    colorLabel = "rail-tab-color-${route.name.lowercase()}",
-                ) { color, scale -> NavigationGlyph(route, color, scale) }
+            Column(
+                Modifier.selectableGroup(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+            ) {
+                items.forEach { (route, label) ->
+                    RailItem(
+                        label = label,
+                        active = route == selected,
+                        role = Role.Tab,
+                        contentDescription = label,
+                        onClick = {
+                            haptics.perform(HapticEvent.SELECTION)
+                            selectTab(route)
+                        },
+                        colorLabel = "rail-tab-color-${route.name.lowercase()}",
+                    ) { color, scale -> NavigationGlyph(route, color, scale) }
+                }
             }
             if (layouts.size > 1) {
                 Spacer(Modifier.weight(1f))
@@ -169,7 +182,7 @@ private fun RailItem(
         Text(
             label,
             color = tint,
-            fontSize = TandemTypography.micro,
+            fontSize = TandemTypography.label,
             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1,
             softWrap = false,
@@ -201,7 +214,7 @@ private fun WorkspaceLayoutItem(
                 if (layout == WorkspaceLayout.SINGLE) Lucide.LayoutDashboard else layout.icon,
                 null,
                 tint = tint,
-                modifier = Modifier.size(22.dp).scale(scale),
+                modifier = Modifier.size(TandemIconSize.large).scale(scale),
             )
         }
         DropdownMenu(
@@ -214,7 +227,12 @@ private fun WorkspaceLayoutItem(
                     expanded = false
                     onLayout(option)
                 }) {
-                    Icon(option.icon, null, tint = if (option == layout) palette.accent else palette.muted, modifier = Modifier.size(20.dp))
+                    Icon(
+                        option.icon,
+                        null,
+                        tint = if (option == layout) palette.accent else palette.muted,
+                        modifier = Modifier.size(TandemIconSize.medium),
+                    )
                     Text(
                         option.label,
                         color = if (option == layout) palette.accent else palette.text,

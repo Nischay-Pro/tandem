@@ -28,7 +28,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.feedback.EmptyState
@@ -95,7 +95,7 @@ internal fun ExtraMoneyScreen(
                 )
             }
         },
-        secondary = { ExtraMoneyOptions(comparison, { state.formatCurrency(it) }, navigation.open) },
+        secondary = { ExtraMoneyOptions(comparison, { state.maskedCurrency(it) }, navigation.open) },
     )
 }
 

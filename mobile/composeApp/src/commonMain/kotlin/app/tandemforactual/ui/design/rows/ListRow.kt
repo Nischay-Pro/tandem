@@ -44,12 +44,15 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.icons.LogoPainter
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.templates.financeIcon
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -80,6 +83,7 @@ internal fun ListRow(
     val titleColor = if (options.muted) palette.muted else palette.text
     val rowMinHeight = if (options.dense) TandemLayout.compactListRowMinHeight else TandemLayout.listRowMinHeight
     val stackTrailing = LocalDensity.current.fontScale >= 1.5f
+    val haptics = rememberTandemHaptics()
     Row(
         modifier =
             modifier
@@ -94,8 +98,15 @@ internal fun ListRow(
                                 role = Role.Button,
                                 onClickLabel = title,
                                 onLongClickLabel = "Select $title",
+                                hapticFeedbackEnabled = false,
                                 onClick = onClick ?: {},
-                                onLongClick = onLongClick,
+                                onLongClick =
+                                    onLongClick?.let { longClick ->
+                                        {
+                                            haptics.perform(HapticEvent.LONG_PRESS)
+                                            longClick()
+                                        }
+                                    },
                             )
                     } else {
                         Modifier
@@ -421,7 +432,7 @@ private fun ListRowTrailing(
         Icon(
             Lucide.ChevronRight,
             contentDescription = null,
-            modifier = Modifier.size(20.dp).clearAndSetSemantics {},
+            modifier = Modifier.size(TandemIconSize.medium).clearAndSetSemantics {},
             tint = palette.muted,
         )
     }

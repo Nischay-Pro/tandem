@@ -4,7 +4,7 @@ package app.tandemforactual.ui.design.templates
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -37,6 +39,8 @@ internal fun AmountPadKey(
     modifier: Modifier = Modifier,
     style: AmountPadKeyStyle = AmountPadKeyStyle.NUMBER,
     accessibilityLabel: String = label,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -54,18 +58,35 @@ internal fun AmountPadKey(
         }
     val shape =
         when (style) {
-            AmountPadKeyStyle.NUMBER -> RoundedCornerShape(TandemShapes.roomy)
+            AmountPadKeyStyle.NUMBER -> RoundedCornerShape(TandemShapes.medium)
             AmountPadKeyStyle.OPERATOR -> CircleShape
             else -> RoundedCornerShape(TandemShapes.capsule)
         }
     val interactions = remember { MutableInteractionSource() }
+    val haptics = rememberTandemHaptics()
     Box(
         modifier =
             modifier
                 .fillMaxSize()
                 .semantics(mergeDescendants = true) { contentDescription = accessibilityLabel }
-                .clickable(interactions, null, role = Role.Button, onClickLabel = accessibilityLabel, onClick = onClick)
-                .padding(TandemSpacing.xxSmall)
+                .combinedClickable(
+                    interactionSource = interactions,
+                    indication = null,
+                    role = Role.Button,
+                    onClickLabel = accessibilityLabel,
+                    onLongClickLabel = onLongClickLabel,
+                    hapticFeedbackEnabled = false,
+                    onLongClick =
+                        onLongClick?.let { longClick ->
+                            {
+                                haptics.perform(HapticEvent.LONG_PRESS)
+                                longClick()
+                            }
+                        },
+                ) {
+                    haptics.perform(HapticEvent.SELECTION)
+                    onClick()
+                }.padding(TandemSpacing.xxSmall)
                 .clip(shape)
                 .background(background)
                 .indication(interactions, LocalIndication.current),

@@ -38,14 +38,14 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 /** Extra room under a page's last item for floating buttons drawn over the page. */
 internal val LocalFloatingActionClearance = compositionLocalOf { 0.dp }
 
-/** The page's padding, with room at the bottom for any floating buttons over it. */
+/** The page's padding, with room at the bottom for any floating buttons and bottom bar over it. */
 @Composable
 internal fun pageContentPadding(horizontal: Dp): PaddingValues =
     PaddingValues(
         start = horizontal,
         top = TandemSpacing.medium,
         end = horizontal,
-        bottom = TandemSpacing.medium + LocalFloatingActionClearance.current,
+        bottom = TandemSpacing.medium + LocalFloatingActionClearance.current + bottomBarOverlap(),
     )
 
 @Composable
@@ -56,7 +56,7 @@ internal fun PageColumn(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val scrollState = LocalRouteScrollState.current ?: rememberScrollState()
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize().passesUnderBottomBar()) {
         Column(
             modifier =
                 Modifier
@@ -121,7 +121,7 @@ internal fun PageLazyColumn(
     content: LazyListScope.() -> Unit,
 ) {
     val routeListState = LocalRouteLazyListState.current ?: rememberLazyListState()
-    BoxWithConstraints(modifier.fillMaxSize()) {
+    BoxWithConstraints(modifier.fillMaxSize().passesUnderBottomBar()) {
         PageLazyColumnContent(
             verticalSpacing,
             readablePadding(maxWidth, horizontalPadding, contentWidth),
@@ -145,7 +145,7 @@ internal fun PageDashboardLazyColumn(
 ) {
     val routeListState = LocalRouteLazyListState.current ?: rememberLazyListState()
     val widthClass = currentWindowSizeInfo().widthClass
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(Modifier.fillMaxSize().passesUnderBottomBar()) {
         val columns = dashboardColumnCount(widthClass, maxWidth - horizontalPadding * 2, verticalSpacing)
         PageLazyColumnContent(
             verticalSpacing,

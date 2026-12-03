@@ -43,6 +43,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.budget.BudgetItemReorderActions
+import app.tandemforactual.ui.feature.budget.categorySpentMinor
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
@@ -180,7 +181,7 @@ private fun RowScope.BudgetGroupHeading(
 @Composable
 private fun BudgetGroupProgressBar(group: LiveCategoryGroupSummary) {
     val palette = tandemPalette
-    val groupSpent = kotlin.math.abs(group.activityMinor)
+    val groupSpent = categorySpentMinor(group.activityMinor)
     val groupRemaining = group.balanceMinor.coerceAtLeast(0L)
     val groupTotal = maxOf(group.assignedMinor, groupSpent + groupRemaining, groupSpent)
     val groupProgress =

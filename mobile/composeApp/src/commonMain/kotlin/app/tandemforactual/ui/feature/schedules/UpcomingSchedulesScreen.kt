@@ -22,20 +22,23 @@ import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.amountLabel
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatAmount
-import app.tandemforactual.ui.core.state.formatTransactionListDate
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.ui.scheduleRowBadge
+import app.tandemforactual.ui.core.ui.scheduleRowSubtitle
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.theme.TandemBackHandler
@@ -156,7 +159,7 @@ private fun rememberScheduleEditDraft(
     selectedSchedule: LiveScheduleSummary?,
     dateValue: JsonElement?,
 ): ScheduleEditDraft =
-    rememberSaveable(state.selectedBudgetId, selection.selectedScheduleId, saver = ScheduleEditDraft.Saver) {
+    rememberSaveable(state.selectedBudgetId, selection.selectedScheduleId, selection.editKey, saver = ScheduleEditDraft.Saver) {
         val categoryId = selectedSchedule?.let { scheduleCategoryId(mobileSession.ruleRecords, it.ruleId) }
         val values = selectedSchedule?.let { scheduleDraftValues(it, dateValue, categoryId, state::formatAmount) }
         ScheduleEditDraft(values ?: ScheduleDraftValues())
@@ -318,12 +321,10 @@ private fun LazyListScope.upcomingScheduleItems(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     ListRow(
                         schedule.name,
-                        listOfNotNull(
-                            formatTransactionListDate(schedule.nextDate, labels = dateLabels),
-                            schedule.accountName,
-                        ).joinToString(" · "),
+                        scheduleRowSubtitle(schedule, dateLabels),
                         schedule.amountLabel(state),
                         leading = RowLeading.Icon(Lucide.CalendarDays),
+                        options = ListRowOptions(badge = scheduleRowBadge(schedule)),
                         onClick = { onOpen(schedule) },
                     )
                     TandemIconButton(
@@ -349,9 +350,9 @@ private fun SchedulePendingNotices(
     schedule: LiveScheduleSummary,
 ) {
     mobileSession.schedules.pendingScheduleActionsFor(state.selectedBudgetId, schedule.id).forEach { pendingAction ->
-        val actionLabel = mobileSession.schedules.scheduleActionStatusActionLabel(pendingAction)
+        val actionLabel = mobileSession.schedules.scheduleActionStatusActionLabel(pendingAction)?.resolve()
         InlineMessage(
-            text = mobileSession.schedules.scheduleActionStatusMessage(pendingAction),
+            text = mobileSession.schedules.scheduleActionStatusMessage(pendingAction).resolve(),
             kind =
                 if (pendingAction.status in setOf("uncertain", "conflict", "rejected")) {
                     InlineMessageKind.WARNING

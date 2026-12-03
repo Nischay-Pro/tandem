@@ -11,6 +11,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
@@ -108,7 +109,7 @@ private fun DeleteFromServerDialog(
                 deleting = false
                 onDismiss()
                 if (failure != null) {
-                    onError(failure)
+                    onError(failure.load())
                     return@launch
                 }
                 forgetBudgetHere(state, budgetId, authenticator, keyStore)

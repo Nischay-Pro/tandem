@@ -26,7 +26,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -37,7 +36,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
@@ -49,6 +47,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
 import app.tandemforactual.ui.design.feedback.BodyText
@@ -57,6 +56,7 @@ import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -71,7 +71,6 @@ import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Settings2
-import kotlinx.coroutines.launch
 
 private sealed interface SetupStep {
     data object Countries : SetupStep
@@ -91,7 +90,7 @@ internal fun RetirementSetupScreen(
     mobileSession: TandemMobileSession,
     liveAccounts: List<LiveAccountSummary>,
 ) {
-    val scope = rememberCoroutineScope()
+    val submit = rememberSubmitOnce()
     val existing = mobileSession.planning.retirementProfiles.associateBy { it.planId }
     val regions = remember { mutableStateListOf<Region>().apply { addAll(savedRegions(mobileSession.planning.settings.regions)) } }
     val chosen =
@@ -148,12 +147,13 @@ internal fun RetirementSetupScreen(
             RetirementSetupActions(
                 isLastStep = step == SetupStep.AboutYou,
                 enabled = step != SetupStep.Countries || regions.isNotEmpty(),
+                saving = submit.running,
                 showBack = stepIndex > 0,
                 onContinue = { stepIndex++ },
                 onBack = { stepIndex-- },
             ) {
                 val profiles = setupProfiles(chosen, regions, existing, birthYear.toIntOrNull()?.takeIf { it in 1900..thisYear }, family)
-                scope.launch {
+                submit.launch {
                     mobileSession.planning.saveRetirementSetup(state.selectedBudgetId, regions.map { it.name }, profiles)
                     navigation.back()
                 }
@@ -177,12 +177,13 @@ private fun savedBirthYear(
 private fun RetirementSetupActions(
     isLastStep: Boolean,
     enabled: Boolean,
+    saving: Boolean,
     showBack: Boolean,
     onContinue: () -> Unit,
     onBack: () -> Unit,
     onFinish: () -> Unit,
 ) {
-    SetupPrimaryButton(if (isLastStep) "Finish" else "Continue", enabled = enabled) {
+    SetupPrimaryButton(if (isLastStep) "Finish" else "Continue", enabled = enabled && !saving, loading = saving) {
         if (!isLastStep) {
             onContinue()
             return@SetupPrimaryButton
@@ -285,7 +286,7 @@ private fun SetupLabel(text: String) {
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
         fontWeight = FontWeight.SemiBold,
-        letterSpacing = 1.sp,
+        letterSpacing = TandemTypography.eyebrowLetterSpacing,
     )
 }
 
@@ -343,12 +344,12 @@ private fun AdvancedToggle(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
-        Icon(Lucide.Settings2, null, Modifier.size(20.dp), tint = palette.muted)
+        Icon(Lucide.Settings2, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
         Column(Modifier.weight(1f)) {
             Text("Advanced", color = palette.text, fontSize = TandemTypography.action, fontWeight = FontWeight.Medium)
             Text(names, color = palette.muted, fontSize = TandemTypography.compactBody)
         }
-        Icon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, null, Modifier.size(20.dp), tint = palette.muted)
+        Icon(if (open) Lucide.ChevronUp else Lucide.ChevronDown, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
     }
 }
 
@@ -440,7 +441,7 @@ private fun CheckCard(
             Modifier.size(24.dp).clip(CircleShape).background(if (checked) palette.accent else palette.raised),
             contentAlignment = Alignment.Center,
         ) {
-            if (checked) Icon(Lucide.Check, null, Modifier.size(16.dp), tint = palette.accentContent)
+            if (checked) Icon(Lucide.Check, null, Modifier.size(TandemIconSize.small), tint = palette.accentContent)
         }
     }
 }

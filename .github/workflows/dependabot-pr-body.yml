@@ -1,9 +1,9 @@
 name: Dependabot PR description
 
 # Dependabot writes its own description, so add the Summary and Testing sections the PR body check needs.
-# This never checks out or runs the pull request's code.
+# This never checks out or runs the pull request's code. Dependabot's pull_request runs may request write access.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize, edited]
 
 permissions:
@@ -12,7 +12,7 @@ permissions:
 jobs:
   describe:
     name: Add Summary and Testing
-    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.actor == 'dependabot[bot]'
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:

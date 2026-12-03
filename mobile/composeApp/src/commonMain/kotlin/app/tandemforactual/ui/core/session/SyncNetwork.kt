@@ -1,12 +1,21 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_sync_network_any
+import app.tandemforactual.ui.generated.resources.session_sync_network_any_detail
+import app.tandemforactual.ui.generated.resources.session_sync_network_mobile
+import app.tandemforactual.ui.generated.resources.session_sync_network_mobile_detail
+import app.tandemforactual.ui.generated.resources.session_sync_network_wifi
+import app.tandemforactual.ui.generated.resources.session_sync_network_wifi_detail
+import org.jetbrains.compose.resources.StringResource
+
 enum class SyncNetwork(
-    val shortLabel: String,
-    val detail: String,
+    internal val shortLabel: StringResource,
+    internal val detail: StringResource,
 ) {
-    WIFI("Wi-Fi", "Syncs on Wi-Fi. Hotspots and metered Wi-Fi count as mobile data."),
-    MOBILE_DATA("Mobile", "Syncs only on mobile data and other metered connections."),
-    ANY("Both", "Syncs on any connection."),
+    WIFI(Res.string.session_sync_network_wifi, Res.string.session_sync_network_wifi_detail),
+    MOBILE_DATA(Res.string.session_sync_network_mobile, Res.string.session_sync_network_mobile_detail),
+    ANY(Res.string.session_sync_network_any, Res.string.session_sync_network_any_detail),
     ;
 
     fun allows(network: NetworkKind?): Boolean =

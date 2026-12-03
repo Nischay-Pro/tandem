@@ -1,5 +1,10 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_storage_full
+
 private val storageFullIndicators =
     listOf(
         "sqlite_full",
@@ -10,14 +15,14 @@ private val storageFullIndicators =
 
 internal fun localStorageFailureMessage(
     error: Throwable,
-    fallback: String,
-): String {
+    fallback: UiText,
+): UiText {
     val visited = mutableSetOf<Throwable>()
     var cause: Throwable? = error
     while (cause != null && visited.add(cause)) {
         val message = cause.message?.lowercase().orEmpty()
         if (storageFullIndicators.any(message::contains)) {
-            return "This device is out of storage. Free up space and try again."
+            return uiText(Res.string.session_storage_full)
         }
         cause = cause.cause
     }

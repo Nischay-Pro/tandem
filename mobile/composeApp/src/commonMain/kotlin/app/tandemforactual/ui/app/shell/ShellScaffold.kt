@@ -2,25 +2,23 @@
 
 package app.tandemforactual.ui.app.shell
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -32,6 +30,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.BottomNavigation
@@ -46,7 +45,6 @@ import app.tandemforactual.ui.core.state.Workspace
 import app.tandemforactual.ui.core.state.WorkspaceLayout
 import app.tandemforactual.ui.core.state.isSetupRoute
 import app.tandemforactual.ui.core.state.isTab
-import app.tandemforactual.ui.core.state.shouldRenderRouteHeader
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -57,7 +55,6 @@ import app.tandemforactual.ui.design.theme.tandemFadeEnter
 import app.tandemforactual.ui.design.theme.tandemFadeExit
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
-import app.tandemforactual.ui.feature.auth.needsEncryptedBudgetUnlock
 
 /** Which tab shell, header, rail and workspace panes the scaffold shows in this composition. */
 internal class ShellLayout(
@@ -81,50 +78,44 @@ internal fun ShellScaffold(
     val ctx = chrome.ctx
     val state = ctx.state
     val layout = shellLayout(chrome)
-    val shortcutsEnabled = layout.tabShellRoute != null && state.selectedBudgetId.isNotBlank()
+    val shortcutsEnabled = layout.tabShellRoute != null && state.selectedBudgetId.isNotBlank() && !ctx.contentLocked
     val rootFocus = remember { FocusRequester() }
     LaunchedEffect(shortcutsEnabled) { if (shortcutsEnabled) runCatching { rootFocus.requestFocus() } }
     val tabs = navigationTabs(state.interfaceMode)
     val tabRoutes = tabs.map { it.first }
     val shortcuts = remember(tabs) { shortcutTable(tabs.map { it.second }) }
     ShellKeyboardCommands(ctx, shortcutsEnabled, shortcuts, tabRoutes)
+    LaunchedEffect(ctx.contentLocked) {
+        if (ctx.contentLocked && ctx.shell.transactionSheetClosing) ctx.shell.finishTransactionSheetClose()
+    }
     Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .shellKeyboard(ctx, shortcutsEnabled, shortcuts, tabRoutes, typing)
+                .then(if (ctx.contentLocked) Modifier else Modifier.shellKeyboard(ctx, shortcutsEnabled, shortcuts, tabRoutes, typing))
                 .focusRequester(rootFocus)
                 .focusable()
                 .background(appBackgroundBrush(state.backgroundStyle, tandemPalette, state.theme == ThemeMode.PURE_BLACK))
-                .safeDrawingPadding(),
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
     ) {
+        if (ctx.contentLocked) return@Box
         val railInset by animateDpAsState(
             if (layout.showRail) TandemLayout.railWidth else 0.dp,
             tandemMotionSpec(ctx.reduceMotion, TandemMotion.ROUTE_MILLIS),
             label = "tandem-rail-inset",
         )
-        ShellRail(chrome, layout, Modifier.align(Alignment.CenterStart))
+        ShellRail(
+            chrome,
+            layout,
+            Modifier.align(Alignment.CenterStart).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
+        )
         Column(
             Modifier
                 .fillMaxSize()
                 .padding(start = railInset)
                 .then(rememberShellFileDrop(ctx)),
         ) {
-            if (!layout.workspaceActive && shouldRenderRouteHeader(ctx.route, layout.tabShellRoute != null)) {
-                AnimatedContent(
-                    targetState = layout.shellHeaderRoute,
-                    transitionSpec = {
-                        fadeIn(
-                            tween(
-                                TandemMotion.TAB_TRANSITION_MILLIS,
-                                delayMillis = TandemMotion.TAB_EXIT_MILLIS,
-                                easing = TandemMotion.emphasizedEasing,
-                            ),
-                        ) togetherWith fadeOut(tween(TandemMotion.TAB_EXIT_MILLIS, easing = TandemMotion.exitEasing))
-                    },
-                    label = "tandem-header-transition",
-                ) { headerRoute -> if (!needsEncryptedBudgetUnlock(state, headerRoute)) ShellHeader(chrome, headerRoute) }
-            }
+            ShellTopChrome(chrome, layout)
             ShellRouteArea(chrome, layout)
         }
     }
@@ -231,30 +222,35 @@ private fun ShellRailContent(
     )
 }
 
-/** The bottom tab bar, which slides away on screens without it and while the keyboard is open. */
+/** Whether the floating bottom tab bar shows: on tab shell screens that keep it, and never over the keyboard. */
+internal fun ShellChromeState.bottomBarShown(layout: ShellLayout): Boolean =
+    layout.tabShellRoute != null &&
+        !useRail &&
+        ctx.backgroundRouteEntry.route.showsBottomNavigation() &&
+        !layout.imeVisible
+
+/** The bottom tab bar, floating over the foot of the routes and sliding away on screens without it. */
 @Composable
 internal fun ShellBottomBar(
     chrome: ShellChromeState,
     layout: ShellLayout,
+    modifier: Modifier,
 ) {
     val tabShellRoute = layout.tabShellRoute
     val reduceMotion = chrome.ctx.reduceMotion
     if (tabShellRoute != null && !chrome.useRail) {
         androidx.compose.animation.AnimatedVisibility(
-            visible =
-                chrome.ctx.backgroundRouteEntry.route
-                    .showsBottomNavigation() &&
-                    !layout.imeVisible,
-            modifier = Modifier.fillMaxWidth(),
-            enter =
-                expandVertically(
-                    tandemMotionSpec(reduceMotion, TandemMotion.ROUTE_MILLIS),
-                ) + tandemBottomBarEnter(reduceMotion),
-            exit =
-                shrinkVertically(tandemMotionSpec(reduceMotion, TandemMotion.ROUTE_MILLIS)) + tandemBottomBarExit(reduceMotion),
+            visible = chrome.bottomBarShown(layout),
+            modifier = modifier.fillMaxWidth(),
+            enter = tandemBottomBarEnter(reduceMotion),
+            exit = tandemBottomBarExit(reduceMotion),
         ) {
             Box(
-                modifier = Modifier.fillMaxWidth().height(TandemLayout.bottomBarHeight),
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { chrome.ctx.shell.bottomBarHeightPx = it.height.toFloat() }
+                        .windowInsetsPadding(bottomBarInsets()),
                 contentAlignment = Alignment.BottomCenter,
             ) {
                 BottomNavigation(
@@ -265,6 +261,13 @@ internal fun ShellBottomBar(
         }
     }
 }
+
+/** The system bar under the floating bar, kept while the keyboard opens so the bar doesn't jump as it leaves. */
+@Composable
+private fun bottomBarInsets(): WindowInsets =
+    WindowInsets.navigationBars
+        .union(WindowInsets.safeDrawing.exclude(WindowInsets.ime))
+        .only(WindowInsetsSides.Bottom)
 
 /** Screens opened from a workspace pane stay in that pane; sign-in, budget switching and setup flows take the window. */
 internal fun AppRoute.opensInWorkspacePane(): Boolean =

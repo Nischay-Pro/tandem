@@ -9,14 +9,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.incomeCategoryIds
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -70,7 +69,7 @@ internal fun CustomReportsScreen(
                 ListRow(
                     report.name,
                     report.summary(),
-                    totals?.get(report.id)?.let(state::formatCurrency),
+                    totals?.get(report.id)?.let(state::maskedCurrency),
                     leading = RowLeading.Icon(Lucide.ChartBar),
                     onClick = { open(report.id) },
                 )

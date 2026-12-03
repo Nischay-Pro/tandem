@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.JurisdictionPeriod
@@ -21,19 +20,27 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.residence_period_delete_confirm
+import app.tandemforactual.ui.generated.resources.residence_period_delete_dismiss
+import app.tandemforactual.ui.generated.resources.residence_period_delete_message
+import app.tandemforactual.ui.generated.resources.residence_period_delete_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import kotlin.random.Random
-import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Countries a period can be in; everywhere isn't a place to live. */
 internal val countries = Region.entries.filter { it != Region.GLOBAL }
@@ -63,7 +70,8 @@ internal fun PeriodEditScreen(
             through != null && through < from -> "It can’t end before it starts."
             else -> null
         }
-    val scope = rememberCoroutineScope()
+    val newId = remember(existing) { "period-${Random.nextLong().toULong().toString(36)}" }
+    val submit = rememberSubmitOnce()
     PageColumn(verticalSpacing = TandemSpacing.large) {
         SectionCard("Period") {
             Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
@@ -84,9 +92,10 @@ internal fun PeriodEditScreen(
             TandemActionButtonTone.PRIMARY,
             Modifier.fillMaxWidth(),
             enabled = problem == null && from != null && !state.readOnlyMode,
+            loading = submit.running,
         ) {
-            val id = existing?.id ?: "period-${Random.nextLong().toULong().toString(36)}"
-            scope.launch {
+            val id = existing?.id ?: newId
+            submit.launch {
                 mobileSession.planning.saveJurisdictionPeriods(
                     state.selectedBudgetId,
                     listOf(JurisdictionPeriod(id, kind, region, from!!, through)),
@@ -96,12 +105,32 @@ internal fun PeriodEditScreen(
             }
         }
         if (existing != null) {
-            TandemActionButton("Delete", TandemActionButtonTone.DESTRUCTIVE, Modifier.fillMaxWidth(), icon = Lucide.Trash2) {
-                scope.launch {
+            PeriodDeleteButton(enabled = !state.readOnlyMode && !submit.running) {
+                submit.launch {
                     mobileSession.planning.deleteJurisdictionPeriod(state.selectedBudgetId, existing.id)
                     navigation.back()
                 }
             }
         }
     }
+}
+
+@Composable
+private fun PeriodDeleteButton(
+    enabled: Boolean,
+    onDelete: () -> Unit,
+) {
+    ConfirmedDestructiveButton(
+        "Delete",
+        DestructiveConfirmation(
+            stringResource(Res.string.residence_period_delete_title),
+            stringResource(Res.string.residence_period_delete_message),
+            stringResource(Res.string.residence_period_delete_confirm),
+            stringResource(Res.string.residence_period_delete_dismiss),
+        ),
+        Modifier.fillMaxWidth(),
+        icon = Lucide.Trash2,
+        enabled = enabled,
+        onConfirm = onDelete,
+    )
 }

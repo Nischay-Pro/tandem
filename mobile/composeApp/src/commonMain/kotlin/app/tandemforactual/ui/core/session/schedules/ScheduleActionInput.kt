@@ -5,8 +5,21 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.LocalOperationConflictException
 import app.tandemforactual.data.store.LocalScheduleActionOutboxItem
 import app.tandemforactual.data.store.enqueueScheduleAction
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.localStorageFailureMessage
 import app.tandemforactual.ui.core.session.schedules.ScheduleActionController
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_budget_action_wrong_account
+import app.tandemforactual.ui.generated.resources.session_open_budget_first
+import app.tandemforactual.ui.generated.resources.session_schedule_action_save_failed
+import app.tandemforactual.ui.generated.resources.session_schedule_action_unsupported
+import app.tandemforactual.ui.generated.resources.session_schedule_action_waiting
+import app.tandemforactual.ui.generated.resources.session_schedule_name_required
+import app.tandemforactual.ui.generated.resources.session_schedule_name_too_long
+import app.tandemforactual.ui.generated.resources.session_schedule_queue_load_failed
+import app.tandemforactual.ui.generated.resources.session_schedule_refresh_first
+import app.tandemforactual.ui.generated.resources.session_schedule_save_failed
+import app.tandemforactual.ui.generated.resources.session_schedule_storage_unavailable
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonObject
@@ -24,23 +37,23 @@ internal suspend fun ScheduleActionController.manageBudgetSchedule(
 ): Boolean {
     val cleanName = name?.trim()
     if (action == "rename" && cleanName.isNullOrBlank()) {
-        host.reportBudgetActionMessage("Enter a schedule name.")
+        host.reportBudgetActionMessage(uiText(Res.string.session_schedule_name_required))
         return false
     }
     if (cleanName != null && cleanName.length > 100) {
-        host.reportBudgetActionMessage("Schedule names can be up to 100 characters.")
+        host.reportBudgetActionMessage(uiText(Res.string.session_schedule_name_too_long))
         return false
     }
     if (action in setOf("post", "skip") && expectedNextDate.isNullOrBlank()) {
-        host.reportBudgetActionMessage("Refresh the schedule before posting or skipping it.")
+        host.reportBudgetActionMessage(uiText(Res.string.session_schedule_refresh_first))
         return false
     }
     if (action !in setOf("post", "skip", "edit", "create", "delete")) {
-        host.reportBudgetActionMessage("This schedule action isn’t supported.")
+        host.reportBudgetActionMessage(uiText(Res.string.session_schedule_action_unsupported))
         return false
     }
     if (action in setOf("edit", "create") && fields == null) {
-        host.reportBudgetActionMessage("Couldn’t save this schedule on this device. Try again.")
+        host.reportBudgetActionMessage(uiText(Res.string.session_schedule_save_failed))
         return false
     }
     return enqueueScheduleAction(
@@ -69,20 +82,20 @@ private suspend fun ScheduleActionController.enqueueScheduleAction(
         return false
     }
     if (localRepository == null) {
-        host.reportBudgetActionMessage("Tandem can’t save this action on this device.")
+        host.reportBudgetActionMessage(uiText(Res.string.session_schedule_storage_unavailable))
         return false
     }
     if (budgetId.isBlank()) {
-        host.reportBudgetActionMessage("Open a budget before changing it.")
+        host.reportBudgetActionMessage(uiText(Res.string.session_open_budget_first))
         return false
     }
     val cacheOwner = host.budgetCacheOwnerForLocalEdit()
     if (cacheOwner.isNullOrBlank() || !host.isCurrentIdentityCacheOwner()) {
-        host.reportBudgetActionMessage("Sign in to the server and account that own this budget before changing it.")
+        host.reportBudgetActionMessage(uiText(Res.string.session_budget_action_wrong_account))
         return false
     }
     if (!restoreScheduleActionQueue()) {
-        host.reportBudgetActionMessage("Couldn’t load saved schedule actions. Try again.")
+        host.reportBudgetActionMessage(uiText(Res.string.session_schedule_queue_load_failed))
         return false
     }
     val operationId = Uuid.random().toString()
@@ -112,12 +125,12 @@ private suspend fun ScheduleActionController.enqueueScheduleAction(
         scheduleActionRetrySignal += 1
         operation.status in setOf("queued", "sending", "committed")
     } catch (error: LocalOperationConflictException) {
-        host.reportBudgetActionMessage("This schedule already has an action waiting to sync or review.")
+        host.reportBudgetActionMessage(uiText(Res.string.session_schedule_action_waiting))
         false
     } catch (error: CancellationException) {
         throw error
     } catch (error: Exception) {
-        host.reportBudgetActionMessage(localStorageFailureMessage(error, "Couldn’t save this action on this device. Try again."))
+        host.reportBudgetActionMessage(localStorageFailureMessage(error, uiText(Res.string.session_schedule_action_save_failed)))
         false
     }
 }

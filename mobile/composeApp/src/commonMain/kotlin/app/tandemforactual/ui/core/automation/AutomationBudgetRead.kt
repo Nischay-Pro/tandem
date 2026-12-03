@@ -110,7 +110,7 @@ suspend fun readAutomationBudget(
     val balance =
         automationInput(input.account)?.let { text ->
             val account = automationAccount(repository.findRecords(budgetId, "account"), text)
-            repository.readAccountBalance(budgetId, account.recordId)
+            repository.readAccountBalance(budgetId, account.recordId, todayIso)
         }
     return AutomationBudgetNumbers(
         leftToSpendMinor = scope.longValue(leftKey),

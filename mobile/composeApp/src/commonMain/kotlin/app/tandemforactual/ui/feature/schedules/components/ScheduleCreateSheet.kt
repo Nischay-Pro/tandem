@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
@@ -68,7 +69,7 @@ private fun ScheduleCreateHeader(
     onClose: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Icon(Lucide.CalendarPlus, contentDescription = null, modifier = Modifier.size(24.dp), tint = tandemPalette.accent)
+        Icon(Lucide.CalendarPlus, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
         Text(
             if (selection.linkTransactionId != null) "Make this a schedule" else "New schedule",
             modifier = Modifier.weight(1f),

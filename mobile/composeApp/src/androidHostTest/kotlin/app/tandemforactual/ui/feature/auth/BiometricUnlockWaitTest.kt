@@ -1,0 +1,63 @@
+package app.tandemforactual.ui.feature.auth
+
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.core.security.DeviceAuthenticator
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppState
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+
+@RunWith(RobolectricTestRunner::class)
+class BiometricUnlockWaitTest {
+    @Test
+    fun biometricsArentOfferedUntilTheWrongPasswordWaitEnds() {
+        val prompts = mutableListOf<String>()
+        val authenticator =
+            object : DeviceAuthenticator {
+                override fun isAvailable() = true
+
+                override fun authenticate(
+                    title: String,
+                    onResult: (Boolean) -> Unit,
+                ) = onResult(true)
+
+                override fun readSecret(
+                    id: String,
+                    title: String,
+                    onResult: (String?) -> Unit,
+                ) {
+                    prompts += id
+                }
+            }
+
+        unlocker(authenticator, retryAtMillis = 31_000L).unlockWithBiometrics()
+        assertEquals(emptyList<String>(), prompts)
+
+        unlocker(authenticator, retryAtMillis = 1_000L).unlockWithBiometrics()
+        assertEquals(1, prompts.size)
+    }
+
+    private fun unlocker(
+        authenticator: DeviceAuthenticator,
+        retryAtMillis: Long,
+    ): EncryptedBudgetUnlocker {
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        return EncryptedBudgetUnlocker(
+            state = state,
+            mobileSession = TandemMobileSession(TandemApiClient(), null, { 1_000L }),
+            authenticator = authenticator,
+            vault = null,
+            lockState = AppLockState(),
+            onUnlocked = {},
+            form = EncryptedBudgetUnlockForm(hasStoredPassword = true, rememberWithBiometrics = true, error = null),
+            progress = EncryptedBudgetUnlockProgress(),
+            scope = CoroutineScope(Dispatchers.Unconfined),
+            canUseBiometrics = true,
+            retryAtMillis = retryAtMillis,
+        )
+    }
+}

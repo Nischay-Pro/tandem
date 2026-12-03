@@ -17,8 +17,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.GoalTemplateStatus
+import app.tandemforactual.data.actual.goalTemplatesFromNote
 import app.tandemforactual.data.actual.noteWithoutTemplateLine
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -36,6 +36,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -101,18 +102,18 @@ private fun TemplatesBody(
 ) {
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     val money: (Double) -> String = { state.formatCurrency((it * MINOR_PER_MAJOR).roundToLong()) }
-    val current = status
-    if (current == null || current.templates.isEmpty()) {
+    val templates = remember(note) { goalTemplatesFromNote(note) }
+    if (templates.isEmpty()) {
         Text(
             "No templates. Add one and Tandem budgets this category the way Actual does.",
             color = tandemPalette.muted,
             fontSize = TandemTypography.body,
         )
     } else {
-        goalTemplateStatusText(current, category.assignedMinor, category.balanceMinor, state::formatCurrency)?.let { (good, text) ->
-            StatusRow(good, text)
-        }
-        current.templates.forEachIndexed { index, template ->
+        status
+            ?.let { goalTemplateStatusText(it, category.assignedMinor, category.balanceMinor, state::formatCurrency) }
+            ?.let { (good, text) -> StatusRow(good, text) }
+        templates.forEachIndexed { index, template ->
             TemplateRow(describeGoalTemplate(template, money), canEdit) {
                 scope.launch {
                     mobileSession.budgetEdits.setBudgetCategoryNote(
@@ -129,7 +130,7 @@ private fun TemplatesBody(
             TandemActionButtonTone.NEUTRAL,
             Modifier.fillMaxWidth(),
             icon = Lucide.Wand,
-            enabled = canEdit && current.problems.isEmpty(),
+            enabled = canEdit && status?.problems?.isEmpty() == true,
         ) {
             scope.launch {
                 val ids = listOf(category.id)
@@ -156,7 +157,7 @@ private fun StatusRow(
             if (good) Lucide.CircleCheck else Lucide.TriangleAlert,
             contentDescription = null,
             tint = tint,
-            modifier = Modifier.size(18.dp),
+            modifier = Modifier.size(TandemIconSize.medium),
         )
         Text(text, color = tandemPalette.text, fontSize = TandemTypography.body)
     }

@@ -1,6 +1,7 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.reimbursements
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
@@ -10,6 +11,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.planning.Reimbursement
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -27,11 +29,14 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reimbursement_marked_received
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.HandCoins
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 
 /** Purchases someone will pay back: what's still owed, from whom, and what has come in. */
 @Composable
@@ -72,14 +77,17 @@ internal fun ReimbursementsScreen(
                                     RowBadge(Lucide.Clock, tandemPalette.warning, "Claim soon")
                                         .takeIf { item.claimDueBy(ActualDates.addDays(today, 30)) },
                             ),
-                        onClick = {
-                            scope.launch {
-                                mobileSession.planning.saveReimbursement(
-                                    state.selectedBudgetId,
-                                    item.copy(receivedOn = platformTodayIsoDate()),
-                                )
-                            }
-                        },
+                        onClick =
+                            if (state.readOnlyMode) {
+                                null
+                            } else {
+                                {
+                                    scope.launch {
+                                        val message = getString(Res.string.reimbursement_marked_received, item.description ?: "Purchase")
+                                        mobileSession.markReimbursementReceived(state, item, platformTodayIsoDate(), message)
+                                    }
+                                }
+                            },
                     )
                 }
             }
@@ -102,6 +110,19 @@ internal fun ReimbursementsScreen(
             }
         }
     }
+}
+
+/** Marks [item] paid back with an undo notice, unless the budget is read-only. */
+internal suspend fun TandemMobileSession.markReimbursementReceived(
+    state: AppState,
+    item: Reimbursement,
+    today: String,
+    message: String,
+): Boolean {
+    if (state.readOnlyMode) return false
+    planning.saveReimbursement(state.selectedBudgetId, item.copy(receivedOn = today))
+    transactions.showUndoNotice(message.asUiText(), state.selectedBudgetId) { planning.saveReimbursement(state.selectedBudgetId, item) }
+    return true
 }
 
 private fun claimLabel(

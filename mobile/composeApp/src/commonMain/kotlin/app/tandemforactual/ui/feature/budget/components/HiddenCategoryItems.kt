@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderStatus
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupVisibilityChange
 import app.tandemforactual.ui.core.session.dragReorderItemModifier
@@ -52,7 +53,7 @@ internal fun LazyListScope.hiddenCategoryItems(
         if (screen.showHidden) {
             hidden.hiddenCategoryMoveStatus.message?.let { message ->
                 item(key = "hidden-category-reorder-message:${group.id}") {
-                    CategoryReorderMessage(context.state, context.mobileSession, message, hidden.hiddenCategoryMoveStatus)
+                    CategoryReorderMessage(context.state, context.mobileSession, message.resolve(), hidden.hiddenCategoryMoveStatus)
                 }
             }
             items(hidden.orderedHiddenCategoryRecords, key = { "hidden-category:${it.recordId}" }) { record ->

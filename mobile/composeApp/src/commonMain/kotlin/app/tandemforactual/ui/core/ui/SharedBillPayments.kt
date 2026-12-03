@@ -3,7 +3,7 @@ package app.tandemforactual.ui.core.ui
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -22,14 +22,54 @@ private const val EARLIEST_MONTH = "2000-01"
 internal fun recentMonths(today: String = platformTodayIsoDate()): List<String> =
     (HISTORY_MONTHS - 1 downTo 0).map { back -> SpendingInsights.shiftMonth(today.take(7), -back) }
 
-/** Tags changed on this device that the budget file hasn't caught up with yet. */
+/** Tags changed on this device that the budget file hasn't caught up with yet, by budget and bill tag. */
 internal object PendingBillTags {
-    val added = mutableStateListOf<TaggedPayment>()
-    val removed = mutableStateListOf<String>()
+    private val added = mutableStateMapOf<Pair<String, String>, List<TaggedPayment>>()
+    private val removed = mutableStateMapOf<Pair<String, String>, Set<String>>()
 
-    fun reconcile(loaded: List<TaggedPayment>) {
-        removed.removeAll { id -> loaded.none { it.id == id } }
-        added.removeAll { pending -> loaded.any { it.sameAs(pending) } }
+    /** Records tags just written to [payment] for [billTag], replacing any earlier pending tags for the same payment. */
+    fun tagged(
+        budgetId: String,
+        billTag: String,
+        payment: TaggedPayment,
+    ) {
+        val key = budgetId to billTag
+        added[key] = added[key].orEmpty().filterNot { it.id == payment.id } + payment
+    }
+
+    /** Records [billTag]'s tags just taken off a payment the budget file has as [paymentId] and the device as [localId]. */
+    fun untagged(
+        budgetId: String,
+        billTag: String,
+        paymentId: String,
+        localId: String,
+    ) {
+        val key = budgetId to billTag
+        removed[key] = removed[key].orEmpty() + paymentId
+        added[key] = added[key].orEmpty().filterNot { it.id == localId }
+    }
+
+    /** Forgets the pending changes the budget file now has, given the payments it holds for [billTag]. */
+    fun reconcile(
+        budgetId: String,
+        billTag: String,
+        loaded: List<TaggedPayment>,
+    ) {
+        val key = budgetId to billTag
+        removed[key]?.let { ids -> removed[key] = ids.filterTo(mutableSetOf()) { id -> loaded.any { it.id == id } } }
+        added[key]?.let { pending -> added[key] = pending.filterNot { tag -> loaded.any { it.sameAs(tag) } } }
+    }
+
+    /** [loaded], the payments the budget file holds for [billTag], with the changes it hasn't caught up with, newest first. */
+    fun shown(
+        budgetId: String,
+        billTag: String,
+        loaded: List<TaggedPayment>,
+    ): List<TaggedPayment> {
+        val key = budgetId to billTag
+        val gone = removed[key].orEmpty()
+        val extra = added[key].orEmpty().filter { pending -> loaded.none { it.sameAs(pending) } }
+        return (loaded.filterNot { it.id in gone } + extra).sortedByDescending { it.date }
     }
 }
 
@@ -56,10 +96,9 @@ internal fun rememberSharedBillPayments(
                 "$from-01",
                 state.encryptedPassword.takeIf { it.isNotBlank() },
             )
-        loaded?.let(PendingBillTags::reconcile)
+        loaded?.let { PendingBillTags.reconcile(state.selectedBudgetId, bill.tag, it) }
         stored = loaded
     }
     val loaded = stored ?: return null
-    val added = PendingBillTags.added.filter { pending -> pending.hasTag(bill.tag) && loaded.none { it.sameAs(pending) } }
-    return (loaded.filterNot { it.id in PendingBillTags.removed } + added).sortedByDescending { it.date }
+    return PendingBillTags.shown(state.selectedBudgetId, bill.tag, loaded)
 }

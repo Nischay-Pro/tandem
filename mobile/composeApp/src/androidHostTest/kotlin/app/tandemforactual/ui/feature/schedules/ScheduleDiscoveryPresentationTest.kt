@@ -1,10 +1,14 @@
 package app.tandemforactual.ui.feature.schedules
 
 import app.tandemforactual.data.actual.DiscoveredSchedule
+import app.tandemforactual.ui.feature.schedules.components.ScheduleDiscoveryState
 import app.tandemforactual.ui.feature.schedules.components.createFields
 import app.tandemforactual.ui.feature.schedules.components.scheduleRepeatLabel
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 
 class ScheduleDiscoveryPresentationTest {
@@ -46,4 +50,30 @@ class ScheduleDiscoveryPresentationTest {
             found.createFields(),
         )
     }
+
+    @Test
+    fun tryingAgainAfterAPartialFailureOnlyAddsTheOnesStillMissing(): Unit =
+        runBlocking {
+            val weekly = """{"frequency":"weekly","start":"2026-10-26"}"""
+            val found = listOf("coffee", "gym", "rent").map { DiscoveredSchedule("card", it, -340, true, weekly, true) }
+            val discovery = ScheduleDiscoveryState()
+            discovery.open()
+            discovery.results = found
+            discovery.selected = setOf(0, 1, 2)
+            val created = mutableListOf<String>()
+            var gymFails = true
+            val create: suspend (DiscoveredSchedule) -> Boolean = { schedule ->
+                val ok = !(schedule.payeeId == "gym" && gymFails)
+                if (ok) created += schedule.payeeId
+                ok
+            }
+            discovery.addChosen(create)
+            assertEquals(setOf(1), discovery.selected)
+            assertEquals(setOf(0, 2), discovery.added)
+            assertTrue(discovery.visible)
+            gymFails = false
+            discovery.addChosen(create)
+            assertEquals(listOf("coffee", "rent", "gym"), created)
+            assertFalse(discovery.visible)
+        }
 }

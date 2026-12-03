@@ -88,11 +88,15 @@ internal class FakeActualServer {
                     "/extension/v1/capabilities" -> {
                         if (extension) {
                             respond(
-                                """{"apiVersion":1,"features":["planning-records"]}""",
+                                """{"apiVersion":1,"version":"2026.12.4","buildDate":"2026-12-06","features":["planning-records"]}""",
                             )
                         } else {
                             respond("", HttpStatusCode.NotFound)
                         }
+                    }
+
+                    "/info" -> {
+                        respond("""{"build":{"name":"@actual-app/sync-server","version":"26.11.0"}}""")
                     }
 
                     "/account/validate" -> {

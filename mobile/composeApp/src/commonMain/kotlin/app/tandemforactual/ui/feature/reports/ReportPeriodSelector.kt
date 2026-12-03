@@ -1,47 +1,38 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.reports
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.DropdownMenu
-import androidx.compose.material.DropdownMenuItem
-import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
 import app.tandemforactual.ui.design.buttons.PeriodStepper
-import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.cards.SurfaceCard
-import app.tandemforactual.ui.design.theme.TandemShapes
+import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.TandemTextStyles
 import app.tandemforactual.ui.design.theme.tandemPalette
-import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.Lucide
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.report_range_1y
+import app.tandemforactual.ui.generated.resources.report_range_3m
+import app.tandemforactual.ui.generated.resources.report_range_3y
+import app.tandemforactual.ui.generated.resources.report_range_6m
+import app.tandemforactual.ui.generated.resources.report_range_all
+import app.tandemforactual.ui.generated.resources.report_range_last_year
+import app.tandemforactual.ui.generated.resources.report_range_month
+import app.tandemforactual.ui.generated.resources.report_range_year_to_date
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
+/** One row of pills picks a single month or a run of months, with the month or range it covers stepped underneath. */
 @Composable
 internal fun ReportPeriodSelector(
     monthId: String,
@@ -49,110 +40,101 @@ internal fun ReportPeriodSelector(
     rangePreset: ReportRangePreset,
     availableMonthIds: List<String>,
     onMonthChange: (String) -> Unit,
-    onModeChange: (ReportPeriodMode) -> Unit,
-    onRangePresetChange: (ReportRangePreset) -> Unit,
+    onPeriodChange: (ReportPeriodMode, ReportRangePreset) -> Unit,
 ) {
     SurfaceCard {
         Column(
-            Modifier.padding(TandemSpacing.large),
+            Modifier.padding(vertical = TandemSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
-            Text("Period", color = tandemPalette.muted, fontSize = TandemTypography.caption, fontWeight = FontWeight.SemiBold)
-            SegmentedSelector(
-                listOf("Month" to (mode == ReportPeriodMode.MONTH), "Range" to (mode == ReportPeriodMode.RANGE)),
-            ) { index -> onModeChange(if (index == 0) ReportPeriodMode.MONTH else ReportPeriodMode.RANGE) }
-            if (mode == ReportPeriodMode.RANGE) {
-                ReportRangePresetDropdown(rangePreset, onRangePresetChange)
-                val rangeWindow = createReportWindow(monthId, mode, rangePreset, platformTodayIsoDate(), availableMonthIds)
-                when (rangePreset) {
-                    ReportRangePreset.LAST_3_MONTHS,
-                    ReportRangePreset.LAST_6_MONTHS,
-                    ReportRangePreset.LAST_12_MONTHS,
-                    ReportRangePreset.LAST_3_YEARS,
-                    -> {
-                        Text(
-                            "End month",
-                            color = tandemPalette.muted,
-                            fontSize = TandemTypography.caption,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        PeriodStepper(
-                            title = reportMonthLabel(monthId),
-                            previousLabel = "Previous end month",
-                            nextLabel = "Next end month",
-                            onPrevious = { shiftReportMonthId(monthId, -1)?.let(onMonthChange) },
-                            onNext = { shiftReportMonthId(monthId, 1)?.let(onMonthChange) },
-                        )
-                        rangeWindow?.let { window ->
-                            Text(
-                                reportMonthRangeLabel(window.startMonthId, window.endMonthId),
-                                modifier = Modifier.fillMaxWidth(),
-                                color = tandemPalette.muted,
-                                fontSize = TandemTypography.caption,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
-
-                    ReportRangePreset.YEAR_TO_DATE,
-                    ReportRangePreset.LAST_YEAR,
-                    -> {
-                        rangeWindow?.let { window ->
-                            Text(
-                                reportMonthRangeLabel(window.startMonthId, window.endMonthId),
-                                modifier = Modifier.fillMaxWidth(),
-                                color = tandemPalette.muted,
-                                fontSize = TandemTypography.caption,
-                                textAlign = TextAlign.Center,
-                            )
-                        }
-                    }
-
-                    ReportRangePreset.ALL_TIME -> {
-                        Unit
-                    }
-                }
-            } else {
-                PeriodStepper(
-                    title = reportMonthLabel(monthId),
-                    previousLabel = "Previous month",
-                    nextLabel = "Next month",
-                    onPrevious = { shiftReportMonthId(monthId, -1)?.let(onMonthChange) },
-                    onNext = { shiftReportMonthId(monthId, 1)?.let(onMonthChange) },
-                )
+            FilterPills(
+                reportRangeOptions(includeMonth = true, includeCalendarYears = true),
+                if (mode == ReportPeriodMode.MONTH) null else rangePreset,
+                { choice -> onPeriodChange(if (choice == null) ReportPeriodMode.MONTH else ReportPeriodMode.RANGE, choice ?: rangePreset) },
+                contentPadding = PaddingValues(horizontal = TandemSpacing.large),
+            )
+            Column(Modifier.padding(horizontal = TandemSpacing.large)) {
+                ReportPeriodStepper(monthId, mode, rangePreset, availableMonthIds, onMonthChange)
             }
         }
     }
 }
 
 @Composable
-internal fun ReportRangePresetDropdown(
-    selected: ReportRangePreset,
-    onSelect: (ReportRangePreset) -> Unit,
+private fun ReportPeriodStepper(
+    monthId: String,
+    mode: ReportPeriodMode,
+    rangePreset: ReportRangePreset,
+    availableMonthIds: List<String>,
+    onMonthChange: (String) -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(TandemShapes.control))
-                .background(tandemPalette.raised)
-                .clickable(role = Role.Button, onClickLabel = "Choose report range", onClick = { expanded = true })
-                .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(selected.label, modifier = Modifier.weight(1f), color = tandemPalette.text, fontSize = TandemTypography.body)
-            Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(20.dp), tint = tandemPalette.muted)
+    val window = createReportWindow(monthId, mode, rangePreset, platformTodayIsoDate(), availableMonthIds)
+    val step = { by: Int -> shiftReportMonthId(monthId, by)?.let(onMonthChange) }
+    when {
+        mode == ReportPeriodMode.MONTH -> {
+            PeriodStepper(reportMonthLabel(monthId), "Previous month", "Next month", { step(-1) }, { step(1) })
         }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            ReportRangePreset.entries.forEach { preset ->
-                DropdownMenuItem(onClick = {
-                    expanded = false
-                    onSelect(preset)
-                }) {
-                    Text(preset.label, color = tandemPalette.text, fontSize = TandemTypography.compactBody)
-                }
+
+        rangePreset.monthCount == null -> {
+            window?.let {
+                Text(
+                    reportMonthRangeLabel(it.startMonthId, it.endMonthId),
+                    Modifier.fillMaxWidth(),
+                    color = tandemPalette.muted,
+                    style = TandemTextStyles.caption,
+                    textAlign = TextAlign.Center,
+                )
             }
+        }
+
+        else -> {
+            PeriodStepper(
+                window?.let { reportMonthRangeLabel(it.startMonthId, it.endMonthId) } ?: reportMonthLabel(monthId),
+                "Previous end month",
+                "Next end month",
+                { step(-1) },
+                { step(1) },
+            )
         }
     }
 }
+
+/** The net worth range: a run of months up to now, or all of the budget's history. */
+@Composable
+internal fun NetWorthRangePills(
+    selected: ReportRangePreset,
+    onSelect: (ReportRangePreset) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FilterPills(
+        reportRangeOptions(includeMonth = false, includeCalendarYears = false),
+        selected,
+        { choice -> choice?.let(onSelect) },
+        modifier,
+    )
+}
+
+@Composable
+private fun reportRangeOptions(
+    includeMonth: Boolean,
+    includeCalendarYears: Boolean,
+): List<Pair<ReportRangePreset?, String>> {
+    val month: Pair<ReportRangePreset?, String> = null to stringResource(Res.string.report_range_month)
+    val presets = ReportRangePreset.entries.filter { includeCalendarYears || !it.isCalendarYear }
+    return listOfNotNull(month.takeIf { includeMonth }) + presets.map { it to stringResource(it.shortLabel) }
+}
+
+private val ReportRangePreset.isCalendarYear: Boolean
+    get() = this == ReportRangePreset.YEAR_TO_DATE || this == ReportRangePreset.LAST_YEAR
+
+private val ReportRangePreset.shortLabel: StringResource
+    get() =
+        when (this) {
+            ReportRangePreset.LAST_3_MONTHS -> Res.string.report_range_3m
+            ReportRangePreset.LAST_6_MONTHS -> Res.string.report_range_6m
+            ReportRangePreset.LAST_12_MONTHS -> Res.string.report_range_1y
+            ReportRangePreset.LAST_3_YEARS -> Res.string.report_range_3y
+            ReportRangePreset.ALL_TIME -> Res.string.report_range_all
+            ReportRangePreset.YEAR_TO_DATE -> Res.string.report_range_year_to_date
+            ReportRangePreset.LAST_YEAR -> Res.string.report_range_last_year
+        }

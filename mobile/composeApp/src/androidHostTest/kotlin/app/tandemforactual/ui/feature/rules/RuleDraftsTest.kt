@@ -6,6 +6,7 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
 class RuleDraftsTest {
@@ -114,6 +115,30 @@ class RuleDraftsTest {
             ),
             body,
         )
+    }
+
+    @Test
+    fun moneyInAndOutRangesSaveSmallestFirstWhicheverWayTheyWereTyped() {
+        fun range(
+            field: RuleConditionField,
+            low: String,
+            high: String,
+        ): JsonObject {
+            val condition = RuleConditionDraft(field, "isbetween", amountText = low, amountMaxText = high)
+            val actions = listOf(RuleActionDraft(RuleActionKind.SET_CATEGORY, id = "c1"))
+            val body = RuleDraft(conditions = listOf(condition), actions = actions).toRequestBody(parse).getOrThrow()
+            val wire =
+                body
+                    .getValue("conditions")
+                    .jsonArray
+                    .single()
+                    .jsonObject
+            return wire.getValue("range").jsonObject
+        }
+
+        val expected = rule("""{"num1":1000,"num2":5000}""")
+        assertEquals(expected, range(RuleConditionField.MONEY_OUT, "-50", "-10"))
+        assertEquals(expected, range(RuleConditionField.MONEY_IN, "50", "10"))
     }
 
     @Test

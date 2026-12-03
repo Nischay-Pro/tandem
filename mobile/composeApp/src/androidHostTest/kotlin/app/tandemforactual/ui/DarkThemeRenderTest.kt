@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.material.ElevationOverlay
+import androidx.compose.material.LocalElevationOverlay
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.mutableStateOf
@@ -36,6 +38,7 @@ import app.tandemforactual.ui.feature.reports.ReportChartSelection
 import app.tandemforactual.ui.feature.reports.ReportDataBundle
 import app.tandemforactual.ui.feature.reports.drawReport
 import java.io.File
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.InternalResourceApi
@@ -137,6 +140,24 @@ class DarkThemeRenderTest {
 
     @Test
     fun chartsInPureBlack() = renderCharts(ThemeMode.PURE_BLACK)
+
+    @Test
+    fun menusAndSheetsShowThePaletteSurfaceWithoutAnElevationTint() {
+        val mode = mutableStateOf(ThemeMode.DARK)
+        val overlays = mutableMapOf<ThemeMode, ElevationOverlay?>()
+        composeTestRule.setContent {
+            TandemTheme(mode.value, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                val overlay = LocalElevationOverlay.current
+                SideEffect { overlays[mode.value] = overlay }
+            }
+        }
+        listOf(ThemeMode.DARK, ThemeMode.PURE_BLACK, ThemeMode.LIGHT).forEach { next ->
+            composeTestRule.runOnIdle { mode.value = next }
+            composeTestRule.waitForIdle()
+            assertTrue(next in overlays, "rendered $next")
+            assertNull(overlays[next], "no elevation tint in $next")
+        }
+    }
 
     @Test
     fun lightAndDarkThemeChangesKeepTextContrastDuringTransition() {

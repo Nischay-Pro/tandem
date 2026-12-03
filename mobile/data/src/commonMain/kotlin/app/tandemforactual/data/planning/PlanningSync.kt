@@ -93,19 +93,34 @@ class PlanningSync(
 
     /**
      * Replaces the shared planning key, as after losing a device: takes in other devices' edits, queues every record to
-     * upload again, swaps the wrapped key only if it is still [from], then re-seals local records under [to]. Devices that
-     * don't know [newSecret] can no longer unwrap the key. Returns false when another device's key change won.
+     * upload again, swaps the wrapped key only if it is still [from], then moves local records and [keep] over to [to].
+     * Devices that don't know [newSecret] can no longer unwrap the key. Returns false when another device's key change won.
      */
     suspend fun rotate(
         from: ByteArray,
         to: ByteArray,
         newSecret: ByteArray,
+        keep: (ByteArray) -> Unit,
     ): Boolean {
         downloadChanges(transport.changes(0), null)
-        for (record in dao.all(budgetId)) dao.upsert(record.copy(pendingUpload = true))
+        dao.requeueAll(budgetId)
         if (!transport.putKey(PlanningKeys.wrap(to, newSecret, budgetId), PlanningKeys.keyId(from))) return false
-        rekey(PlanningCipher(from), PlanningCipher(to))
+        switchKey(from, to, keep)
         return true
+    }
+
+    /**
+     * Re-seals local records under [to] before [keep] stores it, so a switch cut short never leaves records under a key
+     * this device no longer has; the second pass takes in edits saved under [from] meanwhile.
+     */
+    suspend fun switchKey(
+        from: ByteArray,
+        to: ByteArray,
+        keep: (ByteArray) -> Unit,
+    ) {
+        rekey(PlanningCipher(from), PlanningCipher(to))
+        keep(to)
+        rekey(PlanningCipher(from), PlanningCipher(to))
     }
 
     /** Re-seals every local record under [to], after another device's key has been adopted. */
@@ -125,7 +140,7 @@ class PlanningSync(
                 )
             val plaintext = runCatching { from.open(record.iv, record.ciphertext, identity) }.getOrNull() ?: continue
             val (iv, sealed) = to.seal(plaintext, identity)
-            dao.upsert(record.copy(iv = iv, ciphertext = sealed))
+            dao.replace(record, record.copy(iv = iv, ciphertext = sealed))
         }
     }
 
@@ -163,11 +178,10 @@ class PlanningSync(
                     }
 
                     local != null && local.syncedRevision > remote.revision -> {
-                        dao.upsert(local.copy(pendingUpload = true))
+                        dao.requeue(budgetId, remote.recordId)
                     }
 
-                    else -> {
-                        dao.upsert(remote.toEntity())
+                    dao.storeReceived(remote.toEntity()) -> {
                         downloaded++
                     }
                 }
@@ -176,7 +190,7 @@ class PlanningSync(
             anchor = page.records.lastOrNull()?.recordId ?: anchor
         } while (page.hasMore)
         dao.all(budgetId).filter { it.recordId !in seen && !it.pendingUpload }.forEach {
-            dao.upsert(it.copy(pendingUpload = true, syncedRevision = 0))
+            dao.requeueAsNew(budgetId, it.recordId)
         }
         return PlanningSyncResult(0, downloaded, after, anchor)
     }
@@ -222,7 +236,7 @@ class PlanningSync(
             !record.deleted &&
                 runCatching { isPrivate(Json.parseToJsonElement(plaintext.decodeToString()).jsonObject) }.getOrDefault(false)
         if (private && base == null) {
-            dao.upsert(record.copy(pendingUpload = false))
+            dao.replace(record, record.copy(pendingUpload = false))
             return false
         }
         var attempts = 0
@@ -252,14 +266,9 @@ class PlanningSync(
                     sent,
                 )
             if (result is RemoteWrite.Stored) {
-                val current = dao.find(budgetId, record.recordId)
-                dao.upsert(
-                    if (current == null || current == record) {
-                        record.copy(revision = revision, syncedRevision = revision, iv = iv, ciphertext = sealed, pendingUpload = false)
-                    } else {
-                        current.copy(syncedRevision = revision)
-                    },
-                )
+                val stored =
+                    record.copy(revision = revision, syncedRevision = revision, iv = iv, ciphertext = sealed, pendingUpload = false)
+                if (!dao.replace(record, stored)) dao.setSyncedRevision(budgetId, record.recordId, revision)
                 return true
             }
             val current = (result as RemoteWrite.Conflict).current
@@ -280,8 +289,7 @@ class PlanningSync(
         record: PlanningRecordEntity,
         deletion: RemotePlanningRecord,
     ) {
-        val local = dao.find(budgetId, record.recordId)
-        if (local == null || local == record) dao.upsert(deletion.toEntity())
+        dao.replace(record, deletion.toEntity())
     }
 
     private suspend fun downloadChanges(
@@ -294,10 +302,7 @@ class PlanningSync(
         while (true) {
             last = page.records.lastOrNull()?.recordId ?: last
             for (remote in page.records) {
-                val local = dao.find(budgetId, remote.recordId)
-                if (local?.pendingUpload == true || (local != null && local.syncedRevision >= remote.revision)) continue
-                dao.upsert(remote.toEntity())
-                downloaded++
+                if (dao.storeReceived(remote.toEntity())) downloaded++
             }
             if (!page.hasMore) return PlanningSyncResult(0, downloaded, page.cursor, last)
             page = transport.changes(page.cursor, last)

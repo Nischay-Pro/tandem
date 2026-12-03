@@ -3,6 +3,8 @@ package app.tandemforactual.data.planning
 import androidx.room3.ColumnInfo
 import androidx.room3.Dao
 import androidx.room3.Entity
+import androidx.room3.Insert
+import androidx.room3.OnConflictStrategy
 import androidx.room3.Query
 import androidx.room3.Upsert
 import kotlinx.coroutines.flow.Flow
@@ -62,9 +64,105 @@ interface PlanningRecordDao {
     @Upsert
     suspend fun upsert(record: PlanningRecordEntity)
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertIfAbsent(record: PlanningRecordEntity): Long
+
+    @Query(
+        "UPDATE planning_records SET recordType = :recordType, schemaVersion = :schemaVersion, revision = :revision, updatedAtEpochMs = :updatedAtEpochMs, deleted = :deleted, iv = :iv, ciphertext = :ciphertext, pendingUpload = 0, syncedRevision = :revision WHERE budgetId = :budgetId AND recordId = :recordId AND pendingUpload = 0 AND syncedRevision < :revision",
+    )
+    suspend fun updateReceived(
+        budgetId: String,
+        recordId: String,
+        recordType: String,
+        schemaVersion: Int,
+        revision: Long,
+        updatedAtEpochMs: Long,
+        deleted: Boolean,
+        iv: ByteArray,
+        ciphertext: ByteArray,
+    ): Int
+
+    @Query(
+        "UPDATE planning_records SET recordType = :recordType, schemaVersion = :schemaVersion, revision = :revision, updatedAtEpochMs = :updatedAtEpochMs, deleted = :deleted, iv = :iv, ciphertext = :ciphertext, pendingUpload = :pendingUpload, syncedRevision = :syncedRevision WHERE budgetId = :budgetId AND recordId = :recordId AND ciphertext = :expectedCiphertext",
+    )
+    suspend fun updateIfUnchanged(
+        budgetId: String,
+        recordId: String,
+        recordType: String,
+        schemaVersion: Int,
+        revision: Long,
+        updatedAtEpochMs: Long,
+        deleted: Boolean,
+        iv: ByteArray,
+        ciphertext: ByteArray,
+        pendingUpload: Boolean,
+        syncedRevision: Long,
+        expectedCiphertext: ByteArray,
+    ): Int
+
+    @Query("UPDATE planning_records SET syncedRevision = :syncedRevision WHERE budgetId = :budgetId AND recordId = :recordId")
+    suspend fun setSyncedRevision(
+        budgetId: String,
+        recordId: String,
+        syncedRevision: Long,
+    )
+
+    @Query("UPDATE planning_records SET pendingUpload = 1 WHERE budgetId = :budgetId AND recordId = :recordId")
+    suspend fun requeue(
+        budgetId: String,
+        recordId: String,
+    )
+
+    @Query("UPDATE planning_records SET pendingUpload = 1, syncedRevision = 0 WHERE budgetId = :budgetId AND recordId = :recordId")
+    suspend fun requeueAsNew(
+        budgetId: String,
+        recordId: String,
+    )
+
+    @Query("UPDATE planning_records SET pendingUpload = 1 WHERE budgetId = :budgetId")
+    suspend fun requeueAll(budgetId: String)
+
     @Query("DELETE FROM planning_records WHERE budgetId = :budgetId")
     suspend fun deleteBudget(budgetId: String)
+
+    @Query("DELETE FROM planning_records")
+    suspend fun deleteAll()
 }
+
+/** Stores a copy received from sync unless this device holds an unsent edit or the same or a newer copy. */
+suspend fun PlanningRecordDao.storeReceived(record: PlanningRecordEntity): Boolean =
+    insertIfAbsent(record) != -1L ||
+        updateReceived(
+            record.budgetId,
+            record.recordId,
+            record.recordType,
+            record.schemaVersion,
+            record.revision,
+            record.updatedAtEpochMs,
+            record.deleted,
+            record.iv,
+            record.ciphertext,
+        ) > 0
+
+/** Writes [after] in place of [before] only if nothing changed the record since [before] was read. */
+suspend fun PlanningRecordDao.replace(
+    before: PlanningRecordEntity,
+    after: PlanningRecordEntity,
+): Boolean =
+    updateIfUnchanged(
+        after.budgetId,
+        after.recordId,
+        after.recordType,
+        after.schemaVersion,
+        after.revision,
+        after.updatedAtEpochMs,
+        after.deleted,
+        after.iv,
+        after.ciphertext,
+        after.pendingUpload,
+        after.syncedRevision,
+        before.ciphertext,
+    ) > 0
 
 data class UnsyncedPlanningRecord(
     val budgetId: String,

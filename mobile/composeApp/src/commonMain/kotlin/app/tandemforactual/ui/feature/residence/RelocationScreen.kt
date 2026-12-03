@@ -52,6 +52,7 @@ internal fun RelocationScreen(
     val current = JurisdictionTimeline.regionsIn(planning.jurisdictionPeriods, PeriodKind.RESIDENCE, platformTodayIsoDate().take(7))
     var movedFrom by remember { mutableStateOf<Region?>(null) }
     var saved by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf(false) }
     val from = if (saved) movedFrom else current.firstOrNull()
     val thisMonth = platformTodayIsoDate().take(7)
     var to by rememberSaveable { mutableStateOf(countries.first { it != from }.name) }
@@ -87,16 +88,23 @@ internal fun RelocationScreen(
             TandemActionButtonTone.PRIMARY,
             Modifier.fillMaxWidth(),
             enabled = moveMonth != null && !saved && !state.readOnlyMode,
+            loading = saving,
         ) {
+            if (saving || saved) return@TandemActionButton
+            saving = true
             movedFrom = from
             scope.launch {
-                val changes =
-                    JurisdictionTimeline.move(planning.jurisdictionPeriods, destination, moveMonth!!, newJob) {
-                        "period-${Random.nextLong().toULong().toString(36)}"
-                    }
-                planning.saveJurisdictionPeriods(state.selectedBudgetId, changes)
-                planning.addRegion(state.selectedBudgetId, destination.name)
-                saved = true
+                try {
+                    val changes =
+                        JurisdictionTimeline.move(planning.jurisdictionPeriods, destination, moveMonth!!, newJob) {
+                            "period-${Random.nextLong().toULong().toString(36)}"
+                        }
+                    planning.saveJurisdictionPeriods(state.selectedBudgetId, changes)
+                    planning.addRegion(state.selectedBudgetId, destination.name)
+                    saved = true
+                } finally {
+                    saving = false
+                }
             }
         }
         Text(

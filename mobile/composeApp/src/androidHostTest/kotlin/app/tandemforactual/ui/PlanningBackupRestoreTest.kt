@@ -202,6 +202,27 @@ class PlanningBackupRestoreTest {
         }
 
     @Test
+    fun aBudgetRestoredWithoutItsExtrasSaysTheBudgetWasStillCreated(): Unit =
+        runBlocking {
+            val reports = mutableListOf<Pair<String, InlineMessageKind>>()
+            val opened = mutableListOf<BudgetCatalogItem>()
+            val flow =
+                flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports) { _, name, _ ->
+                    RestoredBudget("b9", name, encrypted = false)
+                }
+            flow.openBudget = { opened += it }
+            flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", extras, null))
+            flow.confirmRestore()
+            flow.settle()
+            assertNull(flow.restoreError)
+            assertNull(flow.pendingRestore)
+            assertEquals(listOf(BudgetCatalogItem("b9", "Home (restored)", false)), opened)
+            val (message, kind) = reports.single()
+            assertEquals(InlineMessageKind.WARNING, kind)
+            assertTrue(message.startsWith("Restored “Home (restored)” as a new budget, but"))
+        }
+
+    @Test
     fun restoringOnlyHappensAfterConfirmingAndNothingRestoredIsAnError(): Unit =
         runBlocking {
             val reports = mutableListOf<Pair<String, InlineMessageKind>>()
@@ -213,6 +234,20 @@ class PlanningBackupRestoreTest {
                 flow.confirmRestore()
             }
             assertEquals(listOf(InlineMessageKind.ERROR), reports.map { it.second })
+        }
+
+    @Test
+    fun extrasThatCannotBeWrittenReportNothingRestoredInsteadOfCrashing(): Unit =
+        runBlocking {
+            val database = newPlanningTestDatabase()
+            database.close()
+            val reports = mutableListOf<Pair<String, InlineMessageKind>>()
+            coroutineScope {
+                val flow = flow(TandemMobileSession(TandemApiClient(), database, { 100L }), this, reports)
+                flow.onPicked(extras.encodeToByteArray())
+                flow.confirmRestore()
+            }
+            assertEquals(listOf("Nothing was restored. Open the budget and try again." to InlineMessageKind.ERROR), reports)
         }
 
     @Test

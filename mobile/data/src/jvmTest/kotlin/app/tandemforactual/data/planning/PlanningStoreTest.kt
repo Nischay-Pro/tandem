@@ -57,6 +57,73 @@ class PlanningStoreTest {
         }
 
     @Test
+    fun aSaveThatRacesAnotherSaveOfTheSameRecordTakesTheNextRevision(): Unit =
+        runBlocking {
+            val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val dao = db.planningRecordDao()
+                val cipher = PlanningCipher(PlanningCipher.newKey())
+                val other = PlanningStore(dao, "budget-1", cipher) { 1L }
+                var racing = true
+                val racingDao =
+                    object : PlanningRecordDao by dao {
+                        override suspend fun find(
+                            budgetId: String,
+                            recordId: String,
+                        ): PlanningRecordEntity? {
+                            val found = dao.find(budgetId, recordId)
+                            if (racing) {
+                                racing = false
+                                other.put(recordId, SavingsGoal.TYPE, JsonObject(mapOf("from" to JsonPrimitive("other"))))
+                            }
+                            return found
+                        }
+                    }
+                val store = PlanningStore(racingDao, "budget-1", cipher) { 2L }
+
+                store.put("goal-1", SavingsGoal.TYPE, JsonObject(mapOf("from" to JsonPrimitive("first"))))
+                assertEquals(2L, dao.find("budget-1", "goal-1")?.revision)
+                racing = true
+                store.put("goal-1", SavingsGoal.TYPE, JsonObject(mapOf("from" to JsonPrimitive("second"))))
+
+                assertEquals(4L, dao.find("budget-1", "goal-1")?.revision)
+                assertEquals(
+                    JsonPrimitive("second"),
+                    store
+                        .observe(SavingsGoal.TYPE)
+                        .first()
+                        .single()
+                        .second["from"],
+                )
+            } finally {
+                db.close()
+            }
+        }
+
+    @Test
+    fun anAgeIsDatedByTheYearOnThisDeviceNotInUtc(): Unit =
+        runBlocking {
+            val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val cipher = PlanningCipher(PlanningCipher.newKey())
+                val newYearsEveInUtc = 1_767_225_000_000
+                val store = PlanningStore(db.planningRecordDao(), "budget-1", { cipher }, { 2026 }) { newYearsEveInUtc }
+                store.put("us-401k", RetirementProfile.TYPE, JsonObject(mapOf("age" to JsonPrimitive(49))))
+                assertEquals(
+                    2026,
+                    store
+                        .retirementProfiles()
+                        .first()
+                        .single()
+                        .legacyAgeYear,
+                )
+                assertEquals(2025, PlanningStore.utcYearAt(newYearsEveInUtc))
+            } finally {
+                db.close()
+            }
+        }
+
+    @Test
     fun anAgeFromAnOlderVersionIsDatedByWhenThisDeviceSavedIt(): Unit =
         runBlocking {
             val db = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))

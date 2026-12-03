@@ -115,4 +115,28 @@ class DestructiveConfirmationDialogTest {
 
         assertEquals(0, dismissCount)
     }
+
+    @Test
+    fun confirmedButtonRunsOnlyAfterTheQuestionIsAccepted() {
+        var confirmed = 0
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                ConfirmedDestructiveButton(
+                    "Delete",
+                    DestructiveConfirmation("Delete savings goal?", "It is removed for everyone.", "Delete goal", "Keep goal"),
+                ) { confirmed += 1 }
+            }
+        }
+
+        composeTestRule.onNodeWithText("Delete").performClick()
+        composeTestRule.onNodeWithText("Delete savings goal?").assertExists()
+        composeTestRule.onNodeWithText("Keep goal").performClick()
+        composeTestRule.onNodeWithText("Delete savings goal?").assertDoesNotExist()
+        assertEquals(0, confirmed)
+
+        composeTestRule.onNodeWithText("Delete").performClick()
+        composeTestRule.onNodeWithText("Delete goal").performClick()
+        composeTestRule.onNodeWithText("Delete savings goal?").assertDoesNotExist()
+        assertEquals(1, confirmed)
+    }
 }

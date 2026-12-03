@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AccountSort
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -162,7 +163,12 @@ private fun HeaderMenuChoice(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = if (selected) palette.accent else palette.muted)
+        Icon(
+            icon,
+            contentDescription = null,
+            modifier = Modifier.size(TandemIconSize.medium),
+            tint = if (selected) palette.accent else palette.muted,
+        )
         Text(
             label,
             modifier = Modifier.weight(1f),
@@ -172,6 +178,13 @@ private fun HeaderMenuChoice(
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
-        if (selected) Icon(Lucide.Check, contentDescription = "Selected", modifier = Modifier.size(18.dp), tint = palette.accent)
+        if (selected) {
+            Icon(
+                Lucide.Check,
+                contentDescription = "Selected",
+                modifier = Modifier.size(TandemIconSize.medium),
+                tint = palette.accent,
+            )
+        }
     }
 }

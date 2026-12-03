@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.ScreenContext
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.onboarding.BudgetChooserScreen
 import app.tandemforactual.ui.feature.onboarding.BudgetUnlockScreen
@@ -28,7 +29,7 @@ internal val onboardingScreens: Map<AppRoute, @Composable (ScreenContext) -> Uni
         AppRoute.WELCOME to
             @Composable { ctx ->
                 with(ctx) {
-                    WelcomeScreen(state, mobileSession, navigation, mobileSession.signOutNotice) {
+                    WelcomeScreen(state, mobileSession, navigation, mobileSession.signOutNotice?.resolve()) {
                         uriHandler.openUri("https://github.com/Nischay-Pro/tandem#getting-started")
                     }
                 }

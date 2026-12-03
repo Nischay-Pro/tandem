@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.budget
 
+import app.tandemforactual.data.planning.CashFlow
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
@@ -35,6 +36,12 @@ internal fun categoryFundsMinor(
 
 /** Net spending in a category; refunds offset it and never count as spending. */
 internal fun categorySpentMinor(activityMinor: Long): Long = (-activityMinor).coerceAtLeast(0)
+
+/** The month's activity as shown beside a category: what income received, or the net spent. */
+internal fun categoryActivityShownMinor(
+    activityMinor: Long,
+    isIncome: Boolean,
+): Long = if (isIncome) kotlin.math.abs(activityMinor) else categorySpentMinor(activityMinor)
 
 /** Share of a category's money already spent, for its progress bar. */
 internal fun categoryProgress(
@@ -74,15 +81,30 @@ internal fun categorySpendingInMonth(
     budgetMonthJson: String?,
     categoryId: String,
 ): Long? {
-    val month = budgetMonthJson?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return null
-    val category =
-        (month["categoryGroups"] as? JsonArray)
-            .orEmpty()
-            .mapNotNull { it as? JsonObject }
-            .flatMap { (it["categories"] as? JsonArray).orEmpty().mapNotNull { category -> category as? JsonObject } }
-            .firstOrNull { (it["id"] as? JsonPrimitive)?.contentOrNull == categoryId } ?: return null
+    val category = monthCategory(budgetMonthJson, categoryId) ?: return null
     val activity = (category["spent"] as? JsonPrimitive)?.longOrNull ?: (category["activity"] as? JsonPrimitive)?.longOrNull ?: return null
     return (-activity).coerceAtLeast(0)
+}
+
+/** What one category was assigned in an Actual budget month record, or null when the category isn't there. */
+internal fun categoryAssignedInMonth(
+    budgetMonthJson: String?,
+    categoryId: String,
+): Long? {
+    val category = monthCategory(budgetMonthJson, categoryId) ?: return null
+    return (category["budgeted"] as? JsonPrimitive)?.longOrNull ?: (category["assigned"] as? JsonPrimitive)?.longOrNull
+}
+
+private fun monthCategory(
+    budgetMonthJson: String?,
+    categoryId: String,
+): JsonObject? {
+    val month = budgetMonthJson?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() } ?: return null
+    return (month["categoryGroups"] as? JsonArray)
+        .orEmpty()
+        .mapNotNull { it as? JsonObject }
+        .flatMap { (it["categories"] as? JsonArray).orEmpty().mapNotNull { category -> category as? JsonObject } }
+        .firstOrNull { (it["id"] as? JsonPrimitive)?.contentOrNull == categoryId }
 }
 
 internal fun previousMonthId(monthId: String): String? {
@@ -134,14 +156,30 @@ internal fun stillToSpend(
     return StillToSpend(total, total / (daysInMonth - dayOfMonth + 1))
 }
 
-/** Scheduled payments still due from [today] to the end of its month, which what's left to spend has to cover. */
+internal data class BillsStillDue(
+    val totalMinor: Long,
+    val overdueMinor: Long,
+)
+
+/**
+ * Scheduled payments still due from [today] to the end of its month, which what's left to spend has to cover, counted
+ * the way cash flow counts them: an overdue schedule's missed payment once today, then each occurrence after. A schedule
+ * with an amount range counts its larger payment. [BillsStillDue.overdueMinor] is the part already overdue.
+ */
 internal fun billsStillDue(
     schedules: List<LiveScheduleSummary>,
     today: String,
-): Long =
-    schedules
-        .filter { it.nextDate >= today && it.nextDate.take(7) == today.take(7) }
-        .sumOf { -(it.amountMinor ?: 0).coerceAtMost(0) }
+): BillsStillDue {
+    val monthEnd = "${today.take(7)}-${daysInMonth(today.take(4).toInt(), today.substring(5, 7).toInt())}"
+    val bills =
+        schedules.map { schedule ->
+            val amount = schedule.amountMinor ?: schedule.amountRangeMinor?.let { (low, high) -> minOf(low, high) } ?: 0
+            val payment = -amount.coerceAtMost(0)
+            val dates = CashFlow.upcomingDates(schedule.dateValueJson, schedule.nextDate, today, monthEnd)
+            payment * dates.size to if (CashFlow.isOverdue(schedule.nextDate, today)) payment else 0L
+        }
+    return BillsStillDue(bills.sumOf { it.first }, bills.sumOf { it.second })
+}
 
 /** Offer to plan last month's spending for a spending category that has no plan yet this month or later. */
 internal fun canQuickAssign(

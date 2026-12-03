@@ -12,7 +12,8 @@ class SpendingInsightsTest {
         category: String?,
         transfer: Boolean? = false,
         parent: Boolean = false,
-    ) = SearchableBudgetTransaction("id", date, "acct", category, "payee", amount, null, null, null, null, null, transfer, parent)
+        account: String = "acct",
+    ) = SearchableBudgetTransaction("id", date, account, category, "payee", amount, null, null, null, null, null, transfer, parent)
 
     private fun spend(
         category: String,
@@ -35,8 +36,11 @@ class SpendingInsightsTest {
                     tx("2026-11-02", 5_000, "salary"),
                     tx("2026-11-03T00:00", -250, "food", transfer = null),
                     tx("2026-11-04", 40, "food"),
+                    tx("2026-11-05", -900, null, account = "brokerage"),
+                    tx("2026-11-05", -900, "food", account = "brokerage"),
                 ),
                 setOf("salary"),
+                setOf("brokerage"),
             )
         assertEquals(
             listOf(spend("", "2026-11-02", 300), spend("food", "2026-11-03", 250), spend("food", "2026-11-04", -40)),
@@ -78,6 +82,10 @@ class SpendingInsightsTest {
         assertEquals(3, average.baselineMonths)
         assertEquals(100, average.categories.first { it.categoryId == "food" }.baselineMinor)
         assertEquals(3, TrendBaseline.AVERAGE_3.months)
+
+        val jump = listOf(spend("food", "2026-10-05", 1), spend("food", "2026-11-05", 300_000_000))
+        val huge = SpendingInsights.trends(jump, "2026-11", TrendBaseline.LAST_MONTH, "2026-12-05")
+        assertEquals(CategoryTrend("", 300_000_000, 1, TrendDirection.UP, Int.MAX_VALUE), huge.total)
 
         val empty = SpendingInsights.trends(emptyList(), "2026-11", TrendBaseline.AVERAGE_3, "2026-11-20")
         assertEquals(0, empty.baselineMonths)

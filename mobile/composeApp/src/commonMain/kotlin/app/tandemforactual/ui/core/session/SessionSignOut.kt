@@ -8,7 +8,26 @@ import app.tandemforactual.data.planning.unsyncedPlanningRecords
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.clearAllLocalData
 import app.tandemforactual.data.store.hasUnresolvedWrites
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_check_connection_try_again
+import app.tandemforactual.ui.generated.resources.session_credential_restore_failed
+import app.tandemforactual.ui.generated.resources.session_sign_out_blocked_busy
+import app.tandemforactual.ui.generated.resources.session_sign_out_blocked_locked_vault
+import app.tandemforactual.ui.generated.resources.session_sign_out_blocked_pending
+import app.tandemforactual.ui.generated.resources.session_sign_out_blocked_unverified
+import app.tandemforactual.ui.generated.resources.session_sign_out_cache_clear_failed
+import app.tandemforactual.ui.generated.resources.session_sign_out_cache_cleared_credential_lost
+import app.tandemforactual.ui.generated.resources.session_sign_out_cache_cleared_unfinished
+import app.tandemforactual.ui.generated.resources.session_sign_out_credential_check_failed
+import app.tandemforactual.ui.generated.resources.session_sign_out_credential_remove_failed
+import app.tandemforactual.ui.generated.resources.session_sign_out_credential_unrestored
+import app.tandemforactual.ui.generated.resources.session_sign_out_purge_credential_lost
+import app.tandemforactual.ui.generated.resources.session_sign_out_purge_failed
+import app.tandemforactual.ui.generated.resources.session_sign_out_purge_restored
+import app.tandemforactual.ui.generated.resources.session_sign_out_purge_revoked
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.NonCancellable
@@ -26,11 +45,11 @@ internal suspend fun TandemMobileSession.forgetDevice() {
             throw error
         } catch (error: TandemApiException) {
             if (error.httpStatus != 401 && error.httpStatus != 404) {
-                deviceRevocationError = "Check your connection and try again."
+                deviceRevocationError = uiText(Res.string.session_check_connection_try_again)
                 return
             }
         } catch (_: Exception) {
-            deviceRevocationError = "Check your connection and try again."
+            deviceRevocationError = uiText(Res.string.session_check_connection_try_again)
             return
         }
         clearDeviceSession()
@@ -64,7 +83,7 @@ internal suspend fun TandemMobileSession.signOutAndClearLocalData(): Boolean {
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
-                signOutError = "Couldn’t check this device’s saved sign-in. Try again."
+                signOutError = uiText(Res.string.session_sign_out_credential_check_failed)
                 return false
             }
         val deviceRevoked = revokeDeviceForSignOut()
@@ -80,9 +99,9 @@ internal suspend fun TandemMobileSession.signOutAndClearLocalData(): Boolean {
             val restored = restoreSavedCredential(store, storedCredential)
             signOutError =
                 if (storedCredential != null && !restored) {
-                    "Couldn’t remove or restore this device’s saved sign-in. Your cached budgets are still here."
+                    uiText(Res.string.session_sign_out_credential_unrestored)
                 } else {
-                    "Couldn’t remove this device’s saved access. Try again."
+                    uiText(Res.string.session_sign_out_credential_remove_failed)
                 }
             return false
         }
@@ -96,9 +115,11 @@ internal suspend fun TandemMobileSession.signOutAndClearLocalData(): Boolean {
                 cacheTablesCleared = true
                 preferencesStore?.putValue(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "")
                 preferencesStore?.putValue(BUDGET_CACHE_OWNER_KEY, "")
+                preferencesStore?.putValue(VAULTS_WITH_UNSENT_EDITS_KEY, "")
                 budgetQueue.budgetReorderQueueState = BudgetReorderQueueState()
                 budgetQueue.budgetQueueLoaded = true
             }
+            planning.keyring.forgetAll()
         } catch (error: CancellationException) {
             withContext(NonCancellable) { reportLocalPurgeFailure(store, storedCredential, cacheTablesCleared, deviceRevoked) }
             throw error
@@ -113,9 +134,9 @@ internal suspend fun TandemMobileSession.signOutAndClearLocalData(): Boolean {
     } catch (_: Exception) {
         signOutError =
             if (cacheTablesCleared) {
-                "Cached budgets were cleared, but sign-out couldn’t finish. Try again."
+                uiText(Res.string.session_sign_out_cache_cleared_unfinished)
             } else {
-                "Couldn’t clear this device’s cached budgets. Try again."
+                uiText(Res.string.session_sign_out_cache_clear_failed)
             }
         return false
     } finally {
@@ -128,18 +149,21 @@ internal suspend fun TandemMobileSession.unsyncedPlanningRecords(): List<Unsynce
     listOfNotNull(mainStorage, budgetStorage).flatMap { it.database.planningRecordDao().unsyncedPlanningRecords() }
 
 /** Why signing out and erasing can't start yet, or null when it can. */
-internal suspend fun TandemMobileSession.signOutBlocker(): String? {
+internal suspend fun TandemMobileSession.signOutBlocker(): UiText? {
     if (isSyncing || isSavingTransaction || isPerformingBudgetAction || isLoadingBudgets) {
-        return "Wait for the current sync or change to finish before signing out."
+        return uiText(Res.string.session_sign_out_blocked_busy)
     }
     if (!budgetQueue.restoreBudgetReorderQueue()) {
-        return "Couldn’t verify pending changes. Try again before signing out."
+        return uiText(Res.string.session_sign_out_blocked_unverified)
     }
     if (budgetQueue.budgetReorderQueue.moves.isNotEmpty()) {
-        return "Sync or resolve pending changes before signing out."
+        return uiText(Res.string.session_sign_out_blocked_pending)
     }
     if (listOfNotNull(mainStorage, budgetStorage).any { it.repository.hasUnresolvedWrites() }) {
-        return "Sync or resolve pending changes before signing out."
+        return uiText(Res.string.session_sign_out_blocked_pending)
+    }
+    if ((vaultsWithUnsentEdits() - setOfNotNull(boundEncryptedBudgetId)).isNotEmpty()) {
+        return uiText(Res.string.session_sign_out_blocked_locked_vault)
     }
     return null
 }
@@ -182,7 +206,7 @@ private suspend fun TandemMobileSession.restoreSavedCredential(
         true
     } catch (_: Exception) {
         isCredentialStored = false
-        credentialStorageError = "Couldn’t restore this device’s saved sign-in."
+        credentialStorageError = uiText(Res.string.session_credential_restore_failed)
         false
     }
 }
@@ -197,27 +221,27 @@ private suspend fun TandemMobileSession.reportLocalPurgeFailure(
     signOutError =
         when {
             cacheTablesCleared && storedCredential != null && !restored -> {
-                "Cached budgets were cleared, but this device’s saved sign-in couldn’t be restored. Sign in again to continue."
+                uiText(Res.string.session_sign_out_cache_cleared_credential_lost)
             }
 
             cacheTablesCleared -> {
-                "Cached budgets were cleared, but sign-out couldn’t finish. Try again."
+                uiText(Res.string.session_sign_out_cache_cleared_unfinished)
             }
 
             storedCredential != null && !restored -> {
-                "Couldn’t clear this device’s cached budgets or restore its saved sign-in. Your cached budgets are still here; sign in again to continue."
+                uiText(Res.string.session_sign_out_purge_credential_lost)
             }
 
             deviceRevoked -> {
-                "Couldn’t clear this device’s cached budgets. They’re still here; the server sign-in was revoked, so sign in again to sync."
+                uiText(Res.string.session_sign_out_purge_revoked)
             }
 
             storedCredential != null -> {
-                "Couldn’t clear this device’s cached budgets. They’re still here and saved sign-in was restored; try again."
+                uiText(Res.string.session_sign_out_purge_restored)
             }
 
             else -> {
-                "Couldn’t clear this device’s cached budgets. They’re still here; try again."
+                uiText(Res.string.session_sign_out_purge_failed)
             }
         }
 }
@@ -225,6 +249,8 @@ private suspend fun TandemMobileSession.reportLocalPurgeFailure(
 private suspend fun TandemMobileSession.clearSignedOutState() {
     openIdLoginProofState.clear()
     apiClient.forgetSession()
+    apiClient.customHeaders = emptyMap()
+    connectedServerHeaders = emptyMap()
     authenticatedDevice = null
     budgets = emptyList()
     cachedBudgets = emptyList()
@@ -263,7 +289,7 @@ private suspend fun TandemMobileSession.clearSignedOutState() {
     syncedTransactionCount = 0
     conflicts.reset()
     transactionWriteMessage = null
-    syncComplete = false
+    syncCompleteBudgetId = null
     lastSyncSummary = null
     syncPresentation = SyncPresentationState()
 }

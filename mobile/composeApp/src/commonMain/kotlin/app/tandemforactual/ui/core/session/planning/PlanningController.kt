@@ -30,6 +30,7 @@ import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.TransactionTemplate
+import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
 import kotlinx.coroutines.CancellationException
@@ -174,7 +175,9 @@ internal class PlanningController(
         private set
 
     internal fun planningStore(budgetId: String): PlanningStore? =
-        database()?.let { PlanningStore(it.planningRecordDao(), budgetId, { keyring.cipherFor(budgetId) }, nowEpochMillis) }
+        database()?.let {
+            PlanningStore(it.planningRecordDao(), budgetId, { keyring.cipherFor(budgetId) }, ::localYearAt, nowEpochMillis)
+        }
 
     var syncStatus by mutableStateOf(PlanningSyncStatus.OFF)
         private set
@@ -202,10 +205,7 @@ internal class PlanningController(
                     val sync = PlanningSync(dao, budgetId, transport)
                     val local = keyring.key(budgetId)
                     val shared = agreeOnKey(sync, budgetId, local)
-                    if (!shared.contentEquals(local)) {
-                        keyring.replaceKey(budgetId, shared)
-                        sync.rekey(PlanningCipher(local), PlanningCipher(shared))
-                    }
+                    if (!shared.contentEquals(local)) sync.switchKey(local, shared) { keyring.replaceKey(budgetId, it) }
                     val result = sync.sync(PlanningCipher(shared), keyring.cursor(budgetId), keyring.anchor(budgetId))
                     keyring.setCursor(budgetId, result.cursor, result.anchor)
                 }
@@ -260,8 +260,11 @@ internal class PlanningController(
                     val newKey = PlanningCipher.newKey()
                     keyring.setPreviousRecoveryKey(budgetId, oldRecovery)
                     keyring.setRecoveryKey(budgetId, newRecovery)
-                    val done = PlanningSync(dao, budgetId, transport).rotate(keyring.key(budgetId), newKey, newRecovery)
-                    if (done) keyring.replaceKey(budgetId, newKey) else keyring.setRecoveryKey(budgetId, oldRecovery)
+                    val done =
+                        PlanningSync(dao, budgetId, transport).rotate(keyring.key(budgetId), newKey, newRecovery) {
+                            keyring.replaceKey(budgetId, it)
+                        }
+                    if (!done) keyring.setRecoveryKey(budgetId, oldRecovery)
                     keyring.setPreviousRecoveryKey(budgetId, null)
                     done
                 }
@@ -493,6 +496,8 @@ internal class PlanningController(
         launch { store.paymentFormats().collect { paymentFormats = it } }
     }
 }
+
+private fun localYearAt(epochMillis: Long): Int = platformIsoDateAtEpochMilliseconds(epochMillis).take(4).toInt()
 
 /** What an extension sync failure with HTTP [status] (null when unreachable) means for planning details. */
 internal fun extensionFailureStatus(status: Int?): PlanningSyncStatus =

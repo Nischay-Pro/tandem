@@ -7,6 +7,7 @@ on:
   push:
     branches:
       - main
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -20,6 +21,9 @@ jobs:
     name: Classify changes
     runs-on: ubuntu-26.04
     timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
     outputs:
       docs_only: ${{ steps.scope.outputs.docs_only }}
       ios: ${{ steps.scope.outputs.ios }}
@@ -33,10 +37,17 @@ jobs:
       - name: Check whether only Markdown changed
         id: scope
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          GH_TOKEN: ${{ github.token }}
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
           BUILD_SHA: ${{ github.sha }}
         run: |
+          set -euo pipefail
           bash scripts/test-ci-ios-needed.sh
+          bash scripts/test-ci-last-full-green.sh
+          if [[ "$EVENT_NAME" == push || "$EVENT_NAME" == workflow_dispatch ]]; then
+            BASE_SHA="$(bash scripts/ci-last-full-green.sh "$BUILD_SHA")"
+          fi
           docs_only="$(bash scripts/ci-docs-only.sh "$BASE_SHA" "$BUILD_SHA")"
           echo "docs_only=$docs_only" >> "$GITHUB_OUTPUT"
           echo "ios=$(bash scripts/ci-ios-needed.sh "$BASE_SHA" "$BUILD_SHA")" >> "$GITHUB_OUTPUT"
@@ -198,6 +209,9 @@ jobs:
 
       - name: Check mobile design tokens
         run: python3 scripts/check-mobile-design-tokens.py
+
+      - name: Test mobile design token guard
+        run: python3 -m unittest discover -s scripts/tests -p 'test_mobile_design_tokens.py'
 
       - name: Check mobile UI vocabulary
         run: python3 scripts/check-mobile-ui-vocabulary.py
@@ -413,6 +427,18 @@ jobs:
             exit 1
           fi
 
+      - name: Keep the capabilities that pair the phone and watch apps
+        run: |
+          set -euo pipefail
+          aapt2="$(find "$ANDROID_HOME/build-tools" -name aapt2 -type f | sort -V | tail -n 1)"
+          for check in androidApp:tandem_phone wearApp:tandem_watch; do
+            apk="$(ls mobile/${check%%:*}/build/outputs/apk/release/*.apk)"
+            if ! "$aapt2" dump resources "$apk" | grep -A2 "array/android_wear_capabilities" | grep -q "${check#*:}"; then
+              echo "$apk lost android_wear_capabilities, so the phone and watch can't find each other." >&2
+              exit 1
+            fi
+          done
+
   ios:
     name: iOS · Kotlin and Xcode simulator tests
     needs: [changes, merchant_icon_pack]
@@ -617,7 +643,7 @@ jobs:
         run: |
           bash -n deploy/tandem-setup.sh deploy/configure-docker-nginx.sh scripts/test-production-deployment.sh scripts/test-dockerignore-secrets.sh scripts/test-tandem-setup.sh scripts/test-configure-docker-nginx.sh
           python3 -c 'from pathlib import Path; compile(Path("deploy/tandem-data.py").read_text(), "deploy/tandem-data.py", "exec")'
-          node --test scripts/prune-nightly-api-versions.test.mjs scripts/nightly-ci-status.test.mjs
+          node --test scripts/prune-nightly-api-versions.test.mjs scripts/nightly-ci-status.test.mjs scripts/promote-stable.test.mjs
           ./scripts/test-tandem-setup.sh
           ./scripts/test-configure-docker-nginx.sh
           docker compose --project-directory "$PWD/deploy" --env-file "$PWD/deploy/example.env" -f "$PWD/deploy/docker-compose.yml" config --quiet

@@ -2,17 +2,28 @@
 
 package app.tandemforactual.ui.app.shell
 
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.BudgetSwitchSplash
 import app.tandemforactual.ui.app.UNDO_NOTICE_MILLIS
 import app.tandemforactual.ui.app.navigationTabs
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.keyboard.shortcutTable
 import app.tandemforactual.ui.core.session.ForgetBankIconsWhenOff
 import app.tandemforactual.ui.core.session.planning.FetchExchangeRatesWhenOn
+import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
 import app.tandemforactual.ui.core.session.transactions.undoTransactionDeletes
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.formatCurrency
@@ -24,12 +35,13 @@ import app.tandemforactual.ui.design.feedback.FeedbackMessageView
 import app.tandemforactual.ui.design.feedback.FeedbackPresentation
 import app.tandemforactual.ui.design.feedback.NoticeHost
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.design.sheets.DiscardChangesDialog
 import app.tandemforactual.ui.feature.auth.AppLockGate
 import app.tandemforactual.ui.feature.onboarding.nextSetupRoute
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-/** The layers drawn above the scaffold: undo notice, discard dialog, menu, shortcut sheet, budget switch cover and app lock. */
+/** The layers above the scaffold: undo notice, discard dialog, menu and shortcut sheet while unlocked, then the switch cover and lock. */
 @Composable
 internal fun ShellOverlays(
     chrome: ShellChromeState,
@@ -41,14 +53,23 @@ internal fun ShellOverlays(
     ForgetBankIconsWhenOff(state.bankIconsEnabled, state.settingsStorageReady)
     FetchExchangeRatesWhenOn(state, ctx.mobileSession)
     PublishWatchSummary(ctx, isAppInForeground)
-    UndoNotice(ctx)
-    if (shell.showDiscardTransactionDialog) DiscardTransactionDialog(ctx)
-    ShellMenu(chrome)
-    ShortcutSheet(
-        visible = shell.showShortcuts,
-        shortcuts = shortcutTable(navigationTabs(state.interfaceMode).map { it.second }),
-        onClose = { shell.showShortcuts = false },
-    )
+    if (!ctx.contentLocked) {
+        UndoNotice(ctx)
+        if (shell.showDiscardTransactionDialog) DiscardTransactionDialog(ctx)
+        if (shell.showDiscardChangesDialog) {
+            DiscardChangesDialog(onKeepEditing = { shell.showDiscardChangesDialog = false }) {
+                shell.showDiscardChangesDialog = false
+                state.unsavedChangesRoute = null
+                ctx.navigator.handleBack()
+            }
+        }
+        ShellMenu(chrome)
+        ShortcutSheet(
+            visible = shell.showShortcuts,
+            shortcuts = shortcutTable(navigationTabs(state.interfaceMode).map { it.second }),
+            onClose = { shell.showShortcuts = false },
+        )
+    }
     BudgetSwitchSplash(
         state.selectedBudget.takeIf { state.modeSwitchTarget == null && state.budgetSwitchSplashId != null },
         state.modeSwitchTarget,
@@ -81,29 +102,56 @@ internal fun ShellOverlays(
 private fun UndoNotice(ctx: ShellContext) {
     val mobileSession = ctx.mobileSession
     val undoNotice = mobileSession.transactions.undoNotice
-    LaunchedEffect(undoNotice?.id) {
+    val accessibility = LocalAccessibilityManager.current
+    val interactions = remember { MutableInteractionSource() }
+    val hovered by interactions.collectIsHoveredAsState()
+    var focused by remember { mutableStateOf(false) }
+    val actionLabel = undoNotice?.let(::undoNoticeActionLabel)?.resolve()
+    LaunchedEffect(undoNotice?.id, hovered || focused) {
         val shown = undoNotice ?: return@LaunchedEffect
-        delay(UNDO_NOTICE_MILLIS)
+        if (hovered || focused) return@LaunchedEffect
+        val timeout =
+            accessibility?.calculateRecommendedTimeoutMillis(
+                UNDO_NOTICE_MILLIS,
+                containsText = true,
+                containsControls = actionLabel != null,
+            ) ?: UNDO_NOTICE_MILLIS
+        delay(timeout)
         mobileSession.transactions.dismissUndoNotice(shown.id)
     }
     NoticeHost(visible = undoNotice != null) {
         val notice = undoNotice ?: return@NoticeHost
-        SurfaceCard(Modifier.widthIn(max = 560.dp)) {
+        SurfaceCard(
+            Modifier
+                .widthIn(max = 560.dp)
+                .onFocusChanged { focused = it.hasFocus }
+                .hoverable(interactions),
+        ) {
             FeedbackMessageView(
                 FeedbackMessage(
-                    text = notice.message,
+                    text = notice.message.resolve(),
                     kind = notice.kind,
-                    title = notice.title,
-                    detail = notice.detail,
-                    actionLabel = "Undo".takeIf { notice.transactionIds.isNotEmpty() || notice.undo != null },
+                    title = notice.title?.resolve(),
+                    detail = notice.detail?.resolve(),
+                    actionLabel = actionLabel,
                     onAction = {
+                        val route = notice.openRoute
                         ctx.coroutineScope.launch {
                             val undo = notice.undo
-                            if (undo == null) {
-                                mobileSession.transactions.undoTransactionDeletes(notice)
-                            } else {
-                                mobileSession.transactions.dismissUndoNotice(notice.id)
-                                undo()
+                            when {
+                                route != null -> {
+                                    mobileSession.transactions.dismissUndoNotice(notice.id)
+                                    ctx.navigation.open(route)
+                                }
+
+                                undo == null -> {
+                                    mobileSession.transactions.undoTransactionDeletes(notice)
+                                }
+
+                                else -> {
+                                    mobileSession.transactions.dismissUndoNotice(notice.id)
+                                    undo()
+                                }
                             }
                         }
                     },

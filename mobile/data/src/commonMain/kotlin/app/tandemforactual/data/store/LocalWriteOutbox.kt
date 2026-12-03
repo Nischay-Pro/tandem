@@ -197,3 +197,53 @@ suspend fun LocalBudgetRepository.discardWrite(operationId: String): OutboxOpera
         }
         discarded
     }
+
+/** Puts a new record the user just discarded back in the queue, so deleting an unsent transaction can be undone. */
+suspend fun LocalBudgetRepository.restoreDiscardedCreate(operationId: String): OutboxOperationEntity =
+    database.withWriteTransaction {
+        val outbox = database.outboxDao()
+        val operation = outbox.find(operationId) ?: throw NoSuchElementException("Local write not found")
+        if (operation.status != LocalWriteStatus.DISCARDED.name.lowercase() || operation.action != LocalWriteAction.CREATE.name) {
+            throw InvalidLocalWriteException("Only a discarded new record can be restored")
+        }
+        if (outbox.findBlockingForRecord(operation.budgetId, operation.recordType, operation.recordId) != null) {
+            throw LocalOperationConflictException()
+        }
+        val records = database.budgetRecordDao()
+        val current = records.find(operation.budgetId, operation.recordType, operation.recordId)
+        val request = operation.toWriteRequest()
+        validateWriteBase(request, current)
+        val restored =
+            operation.copy(
+                status = LocalWriteStatus.QUEUED.name.lowercase(),
+                lastErrorCode = null,
+                updatedAtEpochMs = now(),
+            )
+        outbox.put(restored)
+        applyLocalOverlay(records, current, request)
+        restored
+    }
+
+internal fun OutboxOperationEntity.toWriteRequest(): LocalWriteRequest =
+    LocalWriteRequest(
+        operationId = operationId,
+        idempotencyKey = idempotencyKey,
+        budgetId = budgetId,
+        recordType = recordType,
+        recordId = recordId,
+        action = LocalWriteAction.valueOf(action),
+        baseRevision = baseRevision,
+        baseSnapshotJson = baseSnapshotJson,
+        patchJson = patchJson,
+        optimisticJson = optimisticJson,
+        createdAtEpochMs = createdAtEpochMs,
+        optimisticProjection =
+            LocalRecordProjection(
+                recordDate = optimisticRecordDate,
+                accountId = optimisticAccountId,
+                categoryId = optimisticCategoryId,
+                payeeId = optimisticPayeeId,
+                amountMinor = optimisticAmountMinor,
+                budgetMonth = optimisticBudgetMonth,
+            ).takeUnless { it == LocalRecordProjection(null, null, null, null, null, null) },
+    )

@@ -61,7 +61,7 @@ class AccountReconcileWriteTest {
                         setOf("already-cleared", "unticked", "newly-ticked", "untouched"),
                         mapOf("newly-ticked" to true, "unticked" to false),
                     ),
-                    session.transactionWriteMessage,
+                    session.transactionWriteMessage?.toString(),
                 )
 
                 val patches =

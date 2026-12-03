@@ -1,4 +1,5 @@
 import type { BudgetAccess } from "./actual-access.js";
+import type { BuildInfo } from "./config.js";
 import type { ExtensionStore, RecordWrite, WrappedKey } from "./store.js";
 import rateLimit from "@fastify/rate-limit";
 import swagger from "@fastify/swagger";
@@ -15,6 +16,7 @@ import { createHash } from "node:crypto";
 const RECORD_ID = "^[A-Za-z0-9:._-]{1,100}$";
 
 export const API_VERSION = 1;
+const DEV_BUILD: BuildInfo = { version: "dev", commit: null, buildDate: null };
 const MAX_CIPHERTEXT = 65_536;
 const MAX_INT = 2_147_483_647;
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
@@ -71,6 +73,26 @@ const wrappedKey = {
   },
   required: ["keyId", "wrappedKey", "wrapSalt", "keyCheck"],
 } as const;
+const refusals = {
+  unauthenticated: {
+    status: 401,
+    body: error("sign_in_required", "Sign in to Actual first."),
+  },
+  denied: {
+    status: 403,
+    body: error(
+      "budget_forbidden",
+      "This Actual session can't open this budget.",
+    ),
+  },
+  unavailable: {
+    status: 503,
+    body: error(
+      "actual_unavailable",
+      "Tandem couldn't reach the Actual server.",
+    ),
+  },
+} as const;
 const budgetParams = {
   type: "object",
   properties: {
@@ -86,8 +108,12 @@ export interface AppOptions {
   actualServerUrl: string;
   /** Requests each signed-in session may make per minute. */
   requestsPerMinute?: number;
+  /** Requests per minute from one client address whose token Actual hasn't accepted yet. */
+  unverifiedRequestsPerMinute?: number;
   /** Proxies whose X-Forwarded-For is trusted, so limits apply to the real client address. */
   trustProxy?: boolean | string;
+  /** The release this build came from, reported so apps can tell an outdated gateway. */
+  build?: BuildInfo;
   logger?: FastifyServerOptions["logger"];
 }
 
@@ -117,8 +143,14 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       },
     },
   });
+  app.addHook("onSend", async (_request, reply) => {
+    reply.header("cache-control", "no-store");
+  });
+  const verifiedLimit = options.requestsPerMinute ?? 600;
+  const unverifiedLimit = options.unverifiedRequestsPerMinute ?? 120;
   await app.register(rateLimit, {
-    max: options.requestsPerMinute ?? 600,
+    max: (_request, key) =>
+      key.startsWith("t:") ? verifiedLimit : unverifiedLimit,
     timeWindow: 60_000,
     keyGenerator: (request) => {
       const token = request.headers["x-actual-token"];
@@ -154,27 +186,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     budgetId: string,
     reply: FastifyReply,
   ) {
-    if (!token) {
-      await reply
-        .code(401)
-        .send(error("sign_in_required", "Sign in to Actual first."));
-      return false;
-    }
-    const access = await options.access.check(token, budgetId);
+    const access = token
+      ? await options.access.check(token, budgetId)
+      : "unauthenticated";
     if (access === "allowed") return true;
-    await reply
-      .code(access === "denied" ? 403 : 503)
-      .send(
-        access === "denied"
-          ? error(
-              "budget_forbidden",
-              "This Actual session can't open this budget.",
-            )
-          : error(
-              "actual_unavailable",
-              "Tandem couldn't reach the Actual server.",
-            ),
-      );
+    const { status, body } = refusals[access];
+    await reply.code(status).send(body);
     return false;
   }
 
@@ -226,6 +243,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
             type: "object",
             properties: {
               apiVersion: { type: "integer" },
+              version: { type: "string" },
+              commit: { type: ["string", "null"] },
+              buildDate: { type: ["string", "null"] },
               features: { type: "array", items: { type: "string" } },
             },
           },
@@ -234,6 +254,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     },
     async () => ({
       apiVersion: API_VERSION,
+      ...(options.build ?? DEV_BUILD),
       features: ["planning-records", "planning-key"],
     }),
   );

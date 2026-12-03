@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.automation
 
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
+import app.tandemforactual.data.actual.RULES_SET_CATEGORY
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -20,6 +21,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
@@ -233,6 +237,27 @@ class AutomationTest {
         }
 
     @Test
+    fun simultaneousCallsWithTheSameExternalIdAddOneTransactionAndKeepEveryHold() =
+        withBudget { database ->
+            val input = AutomationTransactionInput("-4.50", account = "Checking", externalId = "retry-7")
+            val results =
+                coroutineScope {
+                    (1..4).map { async(Dispatchers.IO) { add(database, input) } }.awaitAll()
+                }
+            assertEquals(1, results.count { !it.repeated })
+            assertEquals(1, results.map { it.transactionId }.distinct().size)
+            assertEquals(1, repository(database).readPendingWrites(BUDGET).size)
+            val held =
+                coroutineScope {
+                    (1..4).map { async(Dispatchers.IO) { hold(database, input.copy(externalId = "hold-$it")) } }.awaitAll()
+                }
+            val store = AppPreferencesStore(database)
+            assertEquals(held.map { it.transactionId }.toSet(), decodeHeldTransactions(store.read()[automationReviewKey(BUDGET)]))
+            releaseHeldTransactions(store, BUDGET, setOf(held.first().transactionId))
+            assertEquals(held.drop(1).map { it.transactionId }.toSet(), decodeHeldTransactions(store.read()[automationReviewKey(BUDGET)]))
+        }
+
+    @Test
     fun repeatsOfAnExternalIdWithinThirtyDaysAddNothing() =
         withBudget { database ->
             val input = AutomationTransactionInput("-4.50", account = "Checking", externalId = "sms-42")
@@ -378,6 +403,16 @@ class AutomationTest {
         }
 
     @Test
+    fun automationKeepsItsCategoryWhateverTheManualEntrySettingSays() =
+        withBudget { database ->
+            AppPreferencesStore(database).putValue("keepCategoryOverRules", "false")
+            add(database, AutomationTransactionInput("-12.40", "corner café", "groceries", "Checking"))
+            val patch = Json.parseToJsonElement(repository(database).readPendingWrites(BUDGET).single().patchJson).jsonObject
+            assertEquals(JsonPrimitive("groceries"), patch["category"])
+            assertFalse(RULES_SET_CATEGORY in patch)
+        }
+
+    @Test
     fun leftToSpendIsSaidAndShownTheWayTandemFormatsIt() =
         withBudget { database ->
             val month = readAutomationBudget(database, BUDGET, AutomationReadInput(), TODAY).leftToSpend(null)
@@ -400,6 +435,11 @@ class AutomationTest {
         input: AutomationTransactionInput,
         now: Long = NOW,
     ) = addAutomatedTransaction(database, BUDGET, input, "Tasker", TODAY, now)
+
+    private suspend fun hold(
+        database: TandemDatabase,
+        input: AutomationTransactionInput,
+    ) = addAutomatedTransaction(database, BUDGET, input, "Tasker", TODAY, NOW, reviewFirst = true)
 
     private fun repository(database: TandemDatabase) = LocalBudgetRepository(database) { NOW }
 

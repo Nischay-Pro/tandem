@@ -89,6 +89,7 @@ class DirectBudgetSyncRemote(
             if (afterType != null && start == 0) return@withLock restartSnapshot(budgetId, generation, cursor)
             val page = current.records.drop(start).take(limit)
             val hasMore = start + page.size < current.records.size
+            if (!hasMore) staged = null
             RemoteBudgetSnapshotPage(
                 budgetId = budgetId,
                 generation = current.generation,

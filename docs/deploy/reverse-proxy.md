@@ -18,7 +18,6 @@ location ^~ /extension/v1/ {
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;
-    add_header Cache-Control "no-store" always;
 }
 ```
 
@@ -26,7 +25,11 @@ The full location example lives in `deploy/nginx/tandem-locations.conf.example`,
 and `deploy/configure-docker-nginx.sh` adds it to a Docker Nginx for you after
 you approve the change.
 
-Also set `TRUST_PROXY` in `.env` (for example, to your reverse proxy's IP or
-Docker network CIDR; see [configuration](configuration.md)) so per-IP rate
+The service sets `Cache-Control: no-store` itself, so the location doesn't use
+`add_header` and keeps the server block's security headers.
+
+Also set `TRUST_PROXY` in `.env` to your reverse proxy's exact address (for
+example `172.18.0.5/32`; see [configuration](configuration.md)) so per-IP rate
 limiting in the service sees each client's real IP rather than the proxy's
-address.
+address. Avoid trusting a whole shared Docker network: any container on it
+could then pick its own client address.

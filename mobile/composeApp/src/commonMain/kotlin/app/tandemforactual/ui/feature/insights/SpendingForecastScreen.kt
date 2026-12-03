@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.insights
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
@@ -18,16 +19,16 @@ import app.tandemforactual.data.planning.ForecastStatus
 import app.tandemforactual.data.planning.SpendingForecast
 import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.ui.core.format.daysInMonth
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.RecordNames
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.incomeCategoryIds
+import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -35,6 +36,8 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.feedback.LoadState
+import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -53,7 +56,6 @@ internal fun SpendingForecastScreen(
     mobileSession: TandemMobileSession,
     month: LiveBudgetMonthSummary?,
 ) {
-    val palette = tandemPalette
     val today = platformTodayIsoDate()
     val thisMonth = today.take(7)
     if (state.selectedMonthId != thisMonth) {
@@ -69,6 +71,7 @@ internal fun SpendingForecastScreen(
     val transactions = rememberBudgetTransactions(state, mobileSession)
     val names = mobileSession.rememberRecordNames()
     val income = remember(mobileSession.categoryRecords, mobileSession.categoryGroupRecords) { mobileSession.incomeCategoryIds() }
+    val offBudget = remember(mobileSession.accountRecords) { mobileSession.offBudgetAccountIds() }
     val limits =
         remember(month) {
             month
@@ -80,13 +83,23 @@ internal fun SpendingForecastScreen(
                 .filterValues { it > 0 }
         }
     val forecast =
-        remember(transactions, income, limits, today) {
-            transactions?.let { SpendingInsights.forecast(SpendingInsights.entries(it, income), thisMonth, today, limits) }
+        remember(transactions, income, offBudget, limits, today) {
+            transactions?.let { SpendingInsights.forecast(SpendingInsights.entries(it, income, offBudget), thisMonth, today, limits) }
         }
-    if (forecast == null || month == null) {
-        PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() }
-        return
-    }
+    LoadingContent(
+        LoadState.of(forecast?.takeIf { month != null }),
+        Modifier.fillMaxSize(),
+        loading = { PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() } },
+    ) { ForecastPage(state, it, names) }
+}
+
+@Composable
+private fun ForecastPage(
+    state: AppState,
+    forecast: SpendingForecast,
+    names: RecordNames,
+) {
+    val palette = tandemPalette
     val atRisk = forecast.categories.filter { it.status != ForecastStatus.ON_TRACK }.sortedBy { it.runOutDate ?: "" }
     val shown = forecast.categories.sortedByDescending { it.projectedMinor }
     PageColumns(
@@ -131,14 +144,14 @@ private fun ForecastHeadline(
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Text("On pace to spend", color = palette.muted, fontSize = TandemTypography.body)
         Text(
-            state.formatCurrency(forecast.projectedMinor),
+            state.maskedCurrency(forecast.projectedMinor),
             color = if (overBudget) palette.negative else palette.text,
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
         )
         Text(
-            "${state.formatCurrency(forecast.spentMinor)} spent so far · " +
+            "${state.maskedCurrency(forecast.spentMinor)} spent so far · " +
                 if (daysLeft == 1) "1 day left" else "$daysLeft days left",
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
@@ -154,13 +167,13 @@ private fun ForecastHeadline(
             )
             Row {
                 Text(
-                    "${state.formatCurrency(forecast.budgetedProjectedMinor)} projected in budgeted categories",
+                    "${state.maskedCurrency(forecast.budgetedProjectedMinor)} projected in budgeted categories",
                     Modifier.weight(1f),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
                 )
                 Text(
-                    "${state.formatCurrency(forecast.limitMinor)} budgeted",
+                    "${state.maskedCurrency(forecast.limitMinor)} budgeted",
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
                 )
@@ -219,7 +232,7 @@ private fun ForecastRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                state.formatCurrency(category.projectedMinor),
+                state.maskedCurrency(category.projectedMinor),
                 color = if (category.status == ForecastStatus.ON_TRACK) palette.text else color,
                 fontSize = TandemTypography.body,
                 fontWeight = FontWeight.Medium,
@@ -229,8 +242,8 @@ private fun ForecastRow(
         ProgressBar(category.spentMinor / scale, color, marker = limit?.let { it / scale })
         Text(
             listOfNotNull(
-                "${state.formatCurrency(category.spentMinor)} spent",
-                limit?.let { "${state.formatCurrency(it)} budgeted" } ?: "Nothing budgeted",
+                "${state.maskedCurrency(category.spentMinor)} spent",
+                limit?.let { "${state.maskedCurrency(it)} budgeted" } ?: "Nothing budgeted",
                 when (category.basis) {
                     ForecastBasis.HISTORY -> {
                         "from ${category.historyMonths} ${if (category.historyMonths == 1) "month" else "months"} of history"
@@ -261,18 +274,18 @@ private fun warning(
     val runOut = category.runOutDate
     return when {
         category.status == ForecastStatus.OVER -> {
-            "$name is already ${state.formatCurrency(category.spentMinor - limit)} over budget."
+            "$name is already ${state.maskedCurrency(category.spentMinor - limit)} over budget."
         }
 
         runOut != null -> {
             val early = daysInMonth - runOut.substring(8, 10).toInt()
             val days = if (early == 1) "1 day" else "$early days"
             val whenText = if (early <= 0) "by the end of the month" else "around ${formatLiveDate(runOut)}, $days early"
-            "At this pace, $name could run out $whenText and end ${state.formatCurrency(category.projectedMinor - limit)} over."
+            "At this pace, $name could run out $whenText and end ${state.maskedCurrency(category.projectedMinor - limit)} over."
         }
 
         else -> {
-            "$name could end ${state.formatCurrency(category.projectedMinor - limit)} over budget."
+            "$name could end ${state.maskedCurrency(category.projectedMinor - limit)} over budget."
         }
     }
 }

@@ -200,6 +200,17 @@ private const val MAX_RECENT_SERVER_ADDRESSES = 5
 
 private const val MAX_SERVER_ADDRESS_SUGGESTIONS = 3
 
+/** The signed-in server's address to put back once the person leaves a server change without signing in there. */
+internal fun abandonedServerAddressFix(
+    route: AppRoute,
+    typed: String,
+    connected: String?,
+): String? {
+    if (route == AppRoute.SERVER_ADDRESS || route == AppRoute.SIGN_IN) return null
+    val address = connected?.let(::cleanServerAddress)?.takeIf(String::isNotEmpty) ?: return null
+    return address.takeUnless { it.trimEnd('/').equals(typed.trim().trimEnd('/'), ignoreCase = true) }
+}
+
 internal fun cleanServerAddress(value: String): String =
     value.trim().takeUnless { it.equals("https://budget.example.com", ignoreCase = true) }.orEmpty()
 

@@ -26,6 +26,10 @@ class CategoryInsightsTest {
         assertEquals(1f, categoryProgress(balanceMinor = -20_00, activityMinor = -20_00))
         assertEquals(0f, categoryProgress(balanceMinor = 0, activityMinor = 0))
         assertEquals(1f, categoryProgress(balanceMinor = -50_00, activityMinor = -150_00))
+        assertEquals(0L, categoryActivityShownMinor(40_00, isIncome = false))
+        assertEquals(60_00L, categoryActivityShownMinor(-60_00, isIncome = false))
+        assertEquals(40_00L, categoryActivityShownMinor(40_00, isIncome = true))
+        assertEquals(40_00L, categoryActivityShownMinor(-40_00, isIncome = true))
     }
 
     @Test
@@ -61,6 +65,16 @@ class CategoryInsightsTest {
         assertNull(categorySpendingInMonth(month, "missing"))
         assertNull(categorySpendingInMonth(null, "food"))
         assertNull(categorySpendingInMonth("oops", "food"))
+    }
+
+    @Test
+    fun assignedIsReadFromTheMonthRecord() {
+        val month = """{"categoryGroups":[{"categories":[{"id":"food","budgeted":30000},{"id":"rent","assigned":90000},{"id":"x"}]}]}"""
+        assertEquals(300_00L, categoryAssignedInMonth(month, "food"))
+        assertEquals(900_00L, categoryAssignedInMonth(month, "rent"))
+        assertNull(categoryAssignedInMonth(month, "x"))
+        assertNull(categoryAssignedInMonth(month, "missing"))
+        assertNull(categoryAssignedInMonth(null, "food"))
     }
 
     @Test

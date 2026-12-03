@@ -4,6 +4,10 @@ package app.tandemforactual.ui.feature.checkup
 
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.HealthIssue
@@ -14,15 +18,22 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.checkup_delete_payee_confirm
+import app.tandemforactual.ui.generated.resources.checkup_delete_payee_dismiss
+import app.tandemforactual.ui.generated.resources.checkup_delete_payee_message
+import app.tandemforactual.ui.generated.resources.checkup_delete_payee_title
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
+import org.jetbrains.compose.resources.stringResource
 
 /** Findings the checkup can act on, rather than only open. */
 internal fun HealthIssueKind.hasActions() = this == HealthIssueKind.UNUSED_PAYEES || this == HealthIssueKind.POSSIBLE_DUPLICATES
@@ -40,20 +51,28 @@ internal fun duplicatesOf(
 
 /**
  * The device's transaction for a checkup row. Rows come from the budget file, where a transaction Tandem added has a
- * different id than on the device, so it falls back to the date, amount, payee and account.
+ * different id than on the device, so it falls back to the date, amount, payee and account. Each copy in [group]
+ * resolves to a different transaction, so acting on one copy never reaches a sibling.
  */
 internal fun transactionFor(
     row: HealthRow,
+    group: List<HealthRow>,
     live: List<TransactionItem>,
-): TransactionItem? =
-    live.firstOrNull { it.recordId == row.id }
-        ?: live.firstOrNull {
+): TransactionItem? {
+    live.firstOrNull { it.recordId == row.id }?.let { return it }
+    val groupIds = group.map { it.id }.toSet()
+    val unmatched = group.filter { copy -> live.none { it.recordId == copy.id } }
+    val candidates =
+        live.filter {
             it.recordId != null &&
+                it.recordId !in groupIds &&
                 it.dateIso == row.date &&
                 it.amountMinorUnits == row.amount &&
                 it.payee == (row.name ?: it.payee) &&
                 it.account == (row.account ?: it.account)
         }
+    return candidates.getOrNull(unmatched.indexOfFirst { it.id == row.id })
+}
 
 internal val duplicateOrder =
     compareByDescending<HealthRow> { it.date }.thenBy { it.account }.thenBy { it.amount }.thenBy { it.name }
@@ -69,7 +88,8 @@ internal fun CheckupActionDialog(
     onDelete: (group: List<HealthRow>) -> Unit,
     onIgnore: (group: List<HealthRow>) -> Unit,
 ) {
-    TandemChoiceDialog(visible = target != null, onDismissRequest = onDismiss) {
+    var confirmingPayee by remember(target) { mutableStateOf(false) }
+    TandemChoiceDialog(visible = target != null && !confirmingPayee, onDismissRequest = onDismiss) {
         val (issue, row) = target ?: return@TandemChoiceDialog
         val payee = issue.kind == HealthIssueKind.UNUSED_PAYEES
         val group = duplicatesOf(issue, row)
@@ -101,7 +121,7 @@ internal fun CheckupActionDialog(
                 },
                 leading = RowLeading.Icon(Lucide.Trash2),
                 options = ListRowOptions(showChevron = false),
-                onClick = { onDelete(group) },
+                onClick = { if (payee) confirmingPayee = true else onDelete(group) },
             )
             ListRow(
                 if (payee) "Ignore" else "Not a duplicate",
@@ -110,6 +130,20 @@ internal fun CheckupActionDialog(
                 options = ListRowOptions(showChevron = false),
                 onClick = { onIgnore(group) },
             )
+        }
+    }
+    if (confirmingPayee && target != null) {
+        DestructiveConfirmationDialog(
+            title = stringResource(Res.string.checkup_delete_payee_title, target.second.name ?: "No payee"),
+            message = stringResource(Res.string.checkup_delete_payee_message),
+            confirmLabel = stringResource(Res.string.checkup_delete_payee_confirm),
+            dismissLabel = stringResource(Res.string.checkup_delete_payee_dismiss),
+            onDismissRequest = { confirmingPayee = false },
+        ) {
+            if (confirmingPayee) {
+                confirmingPayee = false
+                onDelete(listOf(target.second))
+            }
         }
     }
 }

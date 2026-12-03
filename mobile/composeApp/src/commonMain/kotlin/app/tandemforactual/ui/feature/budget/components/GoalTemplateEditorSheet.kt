@@ -38,6 +38,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.PillGrid
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
@@ -69,14 +70,15 @@ internal fun GoalTemplateEditorSheet(
     var draft by remember(visible, category.id) { mutableStateOf(GoalTemplateDraft()) }
     val line = draft.line()
     val busy = mobileSession.isPerformingBudgetAction
-    TandemTaskSheet(visible = visible, onDismissRequest = { if (!busy) onClose() }, onDismissed = {}) {
+    val close = rememberDiscardChangesGuard(draft != GoalTemplateDraft(), onClose)
+    TandemTaskSheet(visible = visible, onDismissRequest = { if (!busy) close() }, onDismissed = {}) {
         SheetCard(
             modifier = Modifier.heightIn(max = 720.dp),
             maxWidth = 560.dp,
-            header = { BudgetSheetTitle(Lucide.Wand, "Add template", mobileSession, onClose) },
+            header = { BudgetSheetTitle(Lucide.Wand, "Add template", mobileSession, close) },
             actions = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    TandemActionButton("Cancel", TandemActionButtonTone.NEUTRAL, Modifier.weight(1f), enabled = !busy) { onClose() }
+                    TandemActionButton("Cancel", TandemActionButtonTone.NEUTRAL, Modifier.weight(1f), enabled = !busy) { close() }
                     TandemActionButton(
                         "Add",
                         TandemActionButtonTone.PRIMARY,

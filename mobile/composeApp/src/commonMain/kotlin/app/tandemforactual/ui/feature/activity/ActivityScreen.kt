@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.navigation.openGeneralActivitySearch
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -48,6 +49,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.PageLazyColumn
+import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemFloatingEnter
@@ -63,6 +65,11 @@ import app.tandemforactual.ui.feature.activity.components.activityEmptyItem
 import app.tandemforactual.ui.feature.activity.components.activityPageStatusItem
 import app.tandemforactual.ui.feature.activity.components.activitySearchEntryItem
 import app.tandemforactual.ui.feature.activity.components.activitySelectionMenuActions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_confirm
+import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_dismiss
+import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_message
+import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_title
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TriangleAlert
@@ -71,6 +78,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.put
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ActivityScreen(
@@ -144,10 +152,11 @@ internal fun ActivityScreen(
         }
         ActivitySelectionBar(state, mobileSession, scope, isLiveBudget, selection, sortedTransactions)
     }
-    mobileSession.transactionWriteMessage?.takeIf { selection.selectionMode }?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+    mobileSession.transactionWriteMessage?.takeIf { selection.selectionMode }?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
     val selectedIds = selection.selectedTransactionIds
     val bulkItems = remember(selectedIds, sortedTransactions) { activityBulkItems(selectedIds, sortedTransactions) }
     ActivityBulkDeleteEffect(mobileSession, state.selectedBudgetId, selection, bulkItems.count(ActivityBulkItem::reconciled))
+    ReconciledDeleteDialog(mobileSession, state.selectedBudgetId, selection)
     ActivityBulkActions(state, mobileSession, selection, bulkItems)
 }
 
@@ -189,6 +198,25 @@ internal fun ActivityBulkDeleteEffect(
                 selection.selectionMode = false
             }
         }
+    }
+}
+
+@Composable
+private fun ReconciledDeleteDialog(
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    selection: ActivitySelectionState,
+) {
+    val scope = rememberCoroutineScope()
+    if (selection.reconciledDeleteId == null) return
+    DestructiveConfirmationDialog(
+        title = stringResource(Res.string.activity_delete_reconciled_title),
+        message = stringResource(Res.string.activity_delete_reconciled_message),
+        confirmLabel = stringResource(Res.string.activity_delete_reconciled_confirm),
+        dismissLabel = stringResource(Res.string.activity_delete_reconciled_dismiss),
+        onDismissRequest = selection::keepReconciled,
+    ) {
+        scope.launch { selection.confirmReconciled { mobileSession.transactions.deleteTransactionsWithUndo(budgetId, setOf(it)) } }
     }
 }
 
@@ -326,13 +354,16 @@ private fun LazyListScope.activityTransactionItems(
             onSwipeDelete =
                 if (isLiveBudget && !state.readOnlyMode && !selection.selectionMode && transactionId != null) {
                     {
-                        context.scope.launch {
-                            context.mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId))
+                        selection.deleteOne(transactionId, transaction.reconciled == true) {
+                            context.scope.launch {
+                                context.mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId))
+                            }
                         }
                     }
                 } else {
                     null
                 },
+            swipeDeleteHeld = transactionId != null && selection.holdsSwipe(transactionId),
         ) {
             if (selection.selectionMode && transactionId != null) {
                 selection.toggle(transactionId)
@@ -355,7 +386,7 @@ private fun BoxScope.ActivitySelectionBar(
 ) {
     AnimatedVisibility(
         visible = isLiveBudget && selection.selectionMode,
-        modifier = Modifier.align(Alignment.BottomStart),
+        modifier = Modifier.align(Alignment.BottomStart).padding(bottom = bottomBarOverlap()),
         enter = tandemFloatingEnter(tandemReduceMotion),
         exit = tandemFloatingExit(tandemReduceMotion),
     ) {

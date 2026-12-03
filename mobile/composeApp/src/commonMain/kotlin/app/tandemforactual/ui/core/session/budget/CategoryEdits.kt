@@ -2,8 +2,20 @@ package app.tandemforactual.ui.core.session.budget
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_category_create_failed
+import app.tandemforactual.ui.generated.resources.session_category_delete_failed
+import app.tandemforactual.ui.generated.resources.session_category_group_create_failed
+import app.tandemforactual.ui.generated.resources.session_category_group_name_invalid
+import app.tandemforactual.ui.generated.resources.session_category_group_name_required
+import app.tandemforactual.ui.generated.resources.session_category_group_update_failed
+import app.tandemforactual.ui.generated.resources.session_category_name_required
+import app.tandemforactual.ui.generated.resources.session_category_name_too_long
+import app.tandemforactual.ui.generated.resources.session_category_rename_failed
+import app.tandemforactual.ui.generated.resources.session_category_update_failed
 
 internal suspend fun BudgetEdits.renameBudgetCategory(
     budgetId: String,
@@ -14,14 +26,14 @@ internal suspend fun BudgetEdits.renameBudgetCategory(
 ): Boolean {
     val cleanName = name.trim()
     if (cleanName.isBlank()) {
-        host.feedback.budgetActionMessage = "Enter a category name."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_category_name_required)
         return false
     }
     if (cleanName.length > 100) {
-        host.feedback.budgetActionMessage = "Category names can be up to 100 characters."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_category_name_too_long)
         return false
     }
-    return host.feedback.performBudgetAction(budgetId, encryptionPassword, "Couldn’t rename this category. Try again.") {
+    return host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_category_rename_failed)) {
         host.apiClient.renameBudgetCategory(budgetId, categoryId, cleanName, encryptionPassword, idempotencyKey)
     }
 }
@@ -35,16 +47,16 @@ internal suspend fun BudgetEdits.createBudgetCategory(
 ): String? {
     val cleanName = name.trim()
     if (cleanName.isBlank()) {
-        host.feedback.budgetActionMessage = "Enter a category name."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_category_name_required)
         return null
     }
     if (cleanName.length > 100) {
-        host.feedback.budgetActionMessage = "Category names can be up to 100 characters."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_category_name_too_long)
         return null
     }
     var categoryId: String? = null
     val created =
-        host.feedback.performBudgetAction(budgetId, encryptionPassword, "Couldn’t create this category. Try again.") {
+        host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_category_create_failed)) {
             categoryId = host.apiClient.createBudgetCategory(budgetId, categoryGroupId, cleanName, encryptionPassword, idempotencyKey)
         }
     return categoryId.takeIf { created || host.feedback.budgetActionWasAppliedButRefreshFailed }
@@ -59,12 +71,12 @@ internal suspend fun BudgetEdits.createBudgetCategoryGroup(
 ): String? {
     val cleanName = name.trim()
     if (cleanName.isBlank() || cleanName.length > 100) {
-        host.feedback.budgetActionMessage = "Enter a category group name up to 100 characters."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_category_group_name_invalid)
         return null
     }
     var groupId: String? = null
     val created =
-        host.feedback.performBudgetAction(budgetId, encryptionPassword, "Couldn’t create this category group. Try again.") {
+        host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_category_group_create_failed)) {
             groupId = host.apiClient.createBudgetCategoryGroup(budgetId, cleanName, isIncome, encryptionPassword, idempotencyKey)
         }
     return groupId.takeIf { created || host.feedback.budgetActionWasAppliedButRefreshFailed }
@@ -80,10 +92,10 @@ internal suspend fun BudgetEdits.manageBudgetCategoryGroup(
     idempotencyKey: String? = null,
 ): Boolean {
     if (action == "rename" && name.isNullOrBlank()) {
-        host.feedback.budgetActionMessage = "Enter a category group name."
+        host.feedback.budgetActionMessage = uiText(Res.string.session_category_group_name_required)
         return false
     }
-    return host.feedback.performBudgetAction(budgetId, encryptionPassword, "Couldn’t update this category group. Try again.") {
+    return host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_category_group_update_failed)) {
         host.apiClient.manageBudgetCategoryGroup(budgetId, groupId, action, name?.trim(), targetId, encryptionPassword, idempotencyKey)
     }
 }
@@ -97,7 +109,7 @@ internal suspend fun BudgetEdits.manageBudgetCategory(
     targetGroupId: String? = null,
     idempotencyKey: String? = null,
 ): Boolean =
-    host.feedback.performBudgetAction(budgetId, encryptionPassword, "Couldn’t update this category. Try again.") {
+    host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_category_update_failed)) {
         host.apiClient.manageBudgetCategory(budgetId, categoryId, action, targetId, encryptionPassword, targetGroupId, idempotencyKey)
     }
 
@@ -108,6 +120,6 @@ internal suspend fun BudgetEdits.deleteBudgetCategory(
     encryptionPassword: String?,
     idempotencyKey: String? = null,
 ): Boolean =
-    host.feedback.performBudgetAction(budgetId, encryptionPassword, "Couldn’t delete this category. Try again.") {
+    host.feedback.performBudgetAction(budgetId, encryptionPassword, uiText(Res.string.session_category_delete_failed)) {
         host.apiClient.deleteBudgetCategory(budgetId, categoryId, transferCategoryId, encryptionPassword, idempotencyKey)
     }

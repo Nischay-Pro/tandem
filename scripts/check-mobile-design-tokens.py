@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Keep mobile typography, colors, shapes, and list-row geometry on theme tokens."""
+"""Keep mobile typography, colors, shapes, icon sizes, and list-row geometry on theme tokens."""
 
 from pathlib import Path
 import re
@@ -10,7 +10,9 @@ ROOT = Path(__file__).resolve().parents[1]
 UI_ROOT = ROOT / "mobile/composeApp/src/commonMain/kotlin/app/tandemforactual/ui"
 THEME_FILE = UI_ROOT / "design/theme/TandemTheme.kt"
 RULES = {
-    "numeric fontSize; use TandemTypography": re.compile(r"\bfontSize\s*=\s*\d+(?:\.\d+)?\.sp\b"),
+    "numeric text size; use TandemTypography": re.compile(
+        r"\b(?:fontSize|lineHeight|letterSpacing)\s*=\s*\d+(?:\.\d+)?\.sp\b"
+    ),
     "fixed list row height; use TandemLayout": re.compile(
         r"\b(?:heightIn|defaultMinSize)\s*\(\s*min(?:Height)?\s*=\s*64\.dp\b"
     ),
@@ -19,6 +21,9 @@ RULES = {
     ),
     "hard-coded Color; use TandemPalette": re.compile(r"\bColor\s*\(\s*0x[0-9A-Fa-f]{6,8}\s*\)"),
 }
+ICON_CALL = re.compile(r"(?<![\w.])Icon\(")
+RAW_ICON_SIZE = re.compile(r"\bsize\(\s*(\d+(?:\.\d+)?)\.dp\s*\)")
+LARGEST_ICON_TOKEN = 24
 DIALOG_CALL = re.compile(r"\b(?:AlertDialog|Dialog)\s*\(")
 HEADLINE_SIZE = re.compile(r"\bTandemTypography\.setupHeadline\b(?!LineHeight)")
 HEADLINE_FILE = UI_ROOT / "design/templates/ContentTemplates.kt"
@@ -76,6 +81,27 @@ LAYOUT_CONTRACTS = {
 }
 
 
+def call_arguments(content: str, open_paren: int) -> str:
+    depth = 1
+    index = open_paren
+    while depth and index < len(content):
+        if content[index] == "(":
+            depth += 1
+        elif content[index] == ")":
+            depth -= 1
+        index += 1
+    return content[open_paren : index - 1]
+
+
+def raw_icon_sizes(content: str):
+    """Yield offsets of numeric icon sizes small enough to belong on TandemIconSize; larger ones are artwork."""
+    for call in ICON_CALL.finditer(content):
+        arguments = call_arguments(content, call.end())
+        for size in RAW_ICON_SIZE.finditer(arguments):
+            if float(size.group(1)) <= LARGEST_ICON_TOKEN:
+                yield call.end() + size.start()
+
+
 def main() -> int:
     violations = []
     for source, patterns in LAYOUT_CONTRACTS.items():
@@ -101,6 +127,10 @@ def main() -> int:
                 if pattern.search(line):
                     relative = source.relative_to(ROOT)
                     violations.append(f"{relative}:{line_number}: {rule}")
+        for offset in raw_icon_sizes(content):
+            relative = source.relative_to(ROOT)
+            line_number = content.count("\n", 0, offset) + 1
+            violations.append(f"{relative}:{line_number}: raw icon size; use TandemIconSize")
         if source != HEADLINE_FILE:
             for match in HEADLINE_SIZE.finditer(content):
                 relative = source.relative_to(ROOT)

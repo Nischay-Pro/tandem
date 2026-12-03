@@ -66,7 +66,7 @@ internal fun ServerAddressScreen(
     var continuing by remember { mutableStateOf(false) }
     val continueToSignIn = {
         if (canContinue && !continuing) {
-            state.serverUrl = completedAddress
+            changeServerAddress(state, completedAddress)
             continuing = true
             scope.launch {
                 try {
@@ -89,7 +89,7 @@ internal fun ServerAddressScreen(
             TextFieldCard(
                 stringResource(Res.string.setup_server_url),
                 state.serverUrl,
-                { state.serverUrl = it },
+                { changeServerAddress(state, it) },
                 TextFieldOptions(
                     placeholder = "budget.example.com",
                     keyboardOptions =
@@ -112,7 +112,7 @@ internal fun ServerAddressScreen(
                         },
                 ),
             )
-            ServerAddressSuggestions(suggestions) { state.serverUrl = it }
+            ServerAddressSuggestions(suggestions) { changeServerAddress(state, it) }
             ServerHeadersField(state)
             InfoBubble(stringResource(Res.string.setup_tandem_checks_for_the_actual))
             if (serverAddressMayBeInsecure(completedAddress)) InsecureAddressWarning()

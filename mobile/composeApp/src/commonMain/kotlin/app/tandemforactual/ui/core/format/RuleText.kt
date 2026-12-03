@@ -1,12 +1,15 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.longOrNull
 
 private val ruleFieldLabels =
     mapOf(
@@ -65,6 +68,7 @@ internal data class RuleText(
 internal fun ruleText(
     body: JsonObject?,
     namesByField: Map<String, Map<String, String>>,
+    displaySettings: BudgetDisplaySettings?,
 ): RuleText {
     val conditions = (body?.get("conditions") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
     val actions = (body?.get("actions") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
@@ -74,12 +78,51 @@ internal fun ruleText(
             "post" -> "Runs last"
             else -> null
         }
-    return RuleText(ruleConditionSummary(conditions, namesByField), ruleActionSummary(actions, namesByField), stage)
+    val values = RuleValueText(namesByField, displaySettings)
+    return RuleText(ruleConditionSummary(conditions, values), ruleActionSummary(actions, values), stage)
+}
+
+/** A condition or action value in words: names for ids, money for amounts. */
+internal class RuleValueText(
+    private val namesByField: Map<String, Map<String, String>>,
+    private val displaySettings: BudgetDisplaySettings?,
+) {
+    fun text(
+        wireField: String?,
+        raw: JsonElement?,
+    ): String? =
+        when (raw) {
+            is JsonArray -> raw.mapNotNull { primitive(wireField, it as? JsonPrimitive) }.joinToString(", ")
+            is JsonPrimitive -> primitive(wireField, raw)
+            is JsonObject -> range(wireField, raw) ?: raw.toString()
+            else -> null
+        }
+
+    private fun primitive(
+        wireField: String?,
+        raw: JsonPrimitive?,
+    ): String? {
+        val content = raw?.contentOrNull ?: return null
+        val amount = raw.longOrNull?.takeIf { wireField == "amount" }
+        return when {
+            amount != null -> formatCurrency(amount, displaySettings)
+            else -> namesByField[wireField]?.get(content) ?: content
+        }
+    }
+
+    private fun range(
+        wireField: String?,
+        raw: JsonObject,
+    ): String? {
+        val low = primitive(wireField, raw["num1"] as? JsonPrimitive) ?: return null
+        val high = primitive(wireField, raw["num2"] as? JsonPrimitive) ?: return null
+        return "$low and $high"
+    }
 }
 
 internal fun ruleConditionSummary(
     conditions: List<JsonObject>,
-    namesByField: Map<String, Map<String, String>>,
+    values: RuleValueText,
 ): String =
     conditions
         .joinToString(" · ") { condition ->
@@ -92,35 +135,18 @@ internal fun ruleConditionSummary(
                     else -> ruleFieldLabel(wireField)
                 }
             val operation = ruleOperatorLabel(condition.stringValue("op") ?: "is")
-            val value =
-                when (val raw = condition["value"]) {
-                    is JsonArray -> {
-                        raw.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.joinToString(", ") {
-                            namesByField[wireField]?.get(it)
-                                ?: it
-                        }
-                    }
-
-                    is JsonPrimitive -> {
-                        raw.contentOrNull?.let { namesByField[wireField]?.get(it) ?: it }
-                    }
-
-                    else -> {
-                        raw?.toString()
-                    }
-                }
+            val value = values.text(wireField, condition["value"])
             listOfNotNull(field, operation, value).joinToString(" ")
         }.ifBlank { "Every transaction" }
 
 internal fun ruleActionSummary(
     actions: List<JsonObject>,
-    namesByField: Map<String, Map<String, String>>,
+    values: RuleValueText,
 ): String =
     actions
         .joinToString(" · ") { action ->
             val wireField = action.stringValue("field")
-            val value =
-                (action["value"] as? JsonPrimitive)?.contentOrNull?.let { namesByField[wireField]?.get(it) ?: it }
+            val value = values.text(wireField, action["value"] as? JsonPrimitive)
             when (action.stringValue("op")) {
                 "append-notes" -> {
                     "Add “$value” to end of notes"

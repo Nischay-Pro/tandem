@@ -7,6 +7,7 @@ import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -20,15 +21,24 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Rect
@@ -52,9 +62,10 @@ import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemEdgeBackGesture
+import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 
-/** The route viewport with its edge back gesture, followed by the bottom bar and the transaction task sheet. */
+/** The route viewport with its edge back gesture and the bottom bar floating over its foot, then the transaction task sheet. */
 @Composable
 internal fun ColumnScope.ShellRouteArea(
     chrome: ShellChromeState,
@@ -72,11 +83,19 @@ internal fun ColumnScope.ShellRouteArea(
             ctx.navigator::showListDetail,
         )
     }
+    val barShown =
+        animateFloatAsState(
+            targetValue = if (chrome.bottomBarShown(layout)) 1f else 0f,
+            animationSpec = tandemMotionSpec(ctx.reduceMotion, TandemMotion.ROUTE_MILLIS),
+            label = "tandem-bottom-bar-clearance",
+        )
+    val barClearance = remember(ctx.shell) { derivedStateOf { barShown.value * ctx.shell.bottomBarHeightPx } }
     Box(
         modifier =
             Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .consumeWindowInsets(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
                 .onGloballyPositioned { routeBounds = Rect(it.positionInWindow(), it.size.toSize()) }
                 .clipToBounds()
                 .then(transitionInputModifier)
@@ -87,13 +106,15 @@ internal fun ColumnScope.ShellRouteArea(
                     ctx.navigator::updateBackGesture,
                 ),
     ) {
-        if (layout.workspaceActive) {
-            ShellWorkspace(chrome, layout)
-        } else {
-            ShellRouteTransitions(chrome, layout)
+        CompositionLocalProvider(LocalShellBarClearance provides barClearance) {
+            if (layout.workspaceActive) {
+                ShellWorkspace(chrome, layout)
+            } else {
+                ShellRouteTransitions(chrome, layout)
+            }
         }
+        ShellBottomBar(chrome, layout, Modifier.align(Alignment.BottomCenter))
     }
-    ShellBottomBar(chrome, layout)
     if (ctx.transactionSheetActive) TransactionTaskSheet(chrome, transitionInputModifier)
 }
 
@@ -130,7 +151,7 @@ private fun ShellWorkspace(
             label = "tandem-workspace-pane",
         ) { paneEntry ->
             Column(Modifier.fillMaxSize().background(routeBackground)) {
-                ShellHeader(chrome, paneEntry.route)
+                ShellHeader(chrome, paneEntry.route, chrome.isScrolled(paneEntry))
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     ShellRoute(chrome, paneEntry, Modifier.fillMaxSize(), true, false)
                 }
@@ -138,6 +159,9 @@ private fun ShellWorkspace(
         }
     }
 }
+
+/** How much of the routes' foot the floating bottom bar covers right now, in pixels. */
+internal val LocalShellBarClearance = staticCompositionLocalOf<State<Float>?> { null }
 
 /** Counts pointer sequences and swallows touches while a route transition is still running. */
 private fun Modifier.transitionInputBlocker(
@@ -286,14 +310,7 @@ private fun TransactionTaskSheet(
         onDismissRequest = ctx.navigator::handleCurrentRouteBack,
         fullScreen = true,
         dismissOnBackPress = true,
-        onDismissed = {
-            shell.routeTransitionDirection = 0f
-            repeat(shell.transactionSheetPopCount.coerceAtMost(backStack.size - 1)) {
-                if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
-            }
-            shell.transactionSheetClosing = false
-            shell.transactionSheetPopCount = 1
-        },
+        onDismissed = shell::finishTransactionSheetClose,
     ) {
         Box(
             Modifier
@@ -313,8 +330,18 @@ private fun TransactionTaskSheet(
                 transitionSpec = { EnterTransition.None togetherWith ExitTransition.None },
                 label = "tandem-task-sheet-content",
             ) { sheetEntry ->
-                ShellRoute(chrome, sheetEntry, Modifier.fillMaxSize(), true, true)
+                ShellRoute(chrome, sheetEntry, Modifier.fillMaxSize(), true, true, inSheet = true)
             }
         }
     }
+}
+
+/** Pops the closing transaction sheet's routes once it has gone, or at once when a lock hides it mid-close. */
+internal fun AppShellState.finishTransactionSheetClose() {
+    routeTransitionDirection = 0f
+    repeat(transactionSheetPopCount.coerceAtMost(backStack.size - 1)) {
+        if (backStack.size > 1) backStack.removeAt(backStack.lastIndex)
+    }
+    transactionSheetClosing = false
+    transactionSheetPopCount = 1
 }

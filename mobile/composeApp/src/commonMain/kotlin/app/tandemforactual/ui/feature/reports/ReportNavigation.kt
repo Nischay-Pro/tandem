@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 
+/** Opens Activity filtered to [window], and to the category when [categoryId] or [categoryName] is given. */
 internal fun openReportCategoryActivity(
     state: AppState,
     navigation: AppNavigation,
@@ -42,14 +43,16 @@ internal fun openReportCategoryActivity(
                 )
             }
         }
-    state.activitySearchFilters =
-        listOf(
+    val categoryFilter =
+        if (categoryId.isBlank() && categoryName.isBlank()) {
+            null
+        } else {
             ActivitySearchFilter(
                 ActivitySearchField.CATEGORY,
                 if (state.selectedBudgetId.isBlank()) categoryName else categoryId.ifBlank { categoryName },
                 "Category: $categoryName",
-            ),
-            dateFilter,
-        )
+            )
+        }
+    state.activitySearchFilters = listOfNotNull(categoryFilter, dateFilter)
     navigation.open(AppRoute.ACTIVITY_SEARCH)
 }

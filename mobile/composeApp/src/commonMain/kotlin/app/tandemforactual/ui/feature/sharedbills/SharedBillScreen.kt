@@ -30,14 +30,15 @@ import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.planning.TaggedPayment
 import app.tandemforactual.ui.core.format.formatShortMonth
 import app.tandemforactual.ui.core.format.formatShortMonthName
+import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.recentMonths
 import app.tandemforactual.ui.core.ui.rememberSharedBillPayments
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -83,14 +84,14 @@ internal fun SharedBillScreen(
         SectionCard(bill.name, "Last ${months.size} months · tap someone to add a payment by hand") {
             bill.members.forEachIndexed { index, member ->
                 if (index > 0) DividerLine()
-                MemberHistory(bill, member, payments, months, today, { state.formatCurrency(it) }) {
+                MemberHistory(bill, member, payments, months, today, { state.maskedCurrency(it) }) {
                     state.selectedSharedBillMemberTag = member.tag
                     navigation.open(AppRoute.SHARED_BILL_PAYMENT)
                 }
             }
         }
         SuggestedPayments(state, mobileSession, bill, liveTransactions)
-        RecentPayments(payments.take(8), { state.formatCurrency(it) }) { if (!state.readOnlyMode) removing = it }
+        RecentPayments(payments.take(8), { state.maskedCurrency(it) }) { if (!state.readOnlyMode) removing = it }
         TaggingRulesCard(state, mobileSession, bill, { message = it }) { navigation.open(AppRoute.SHARED_BILL_EDIT) }
     }
     removing?.let { payment ->
@@ -107,7 +108,8 @@ internal fun SharedBillScreen(
                 val removed =
                     mobileSession.untagPayment(state, bill, payment, localPaymentId(payment, liveTransactions))
                 if (!removed) {
-                    message = (mobileSession.transactionWriteMessage ?: "Tandem couldn’t update this payment.") to InlineMessageKind.ERROR
+                    message =
+                        (mobileSession.transactionWriteMessage?.load() ?: "Tandem couldn’t update this payment.") to InlineMessageKind.ERROR
                 }
                 removing = null
             }

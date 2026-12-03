@@ -26,3 +26,11 @@ internal fun canFinishReconciliation(
     differenceMinor: Long?,
     busy: Boolean,
 ): Boolean = !busy && statementBalanceMinor != null && differenceMinor == 0L
+
+internal fun statementBalanceIsNegative(text: String): Boolean = text.trimStart().firstOrNull()?.let { it == '-' || it == '−' } == true
+
+/** Flips the sign of a typed statement balance, keeping the digits as typed. */
+internal fun toggleStatementBalanceSign(text: String): String {
+    val unsigned = text.trimStart().trimStart('-', '−', '+')
+    return if (statementBalanceIsNegative(text)) unsigned else "-$unsigned"
+}

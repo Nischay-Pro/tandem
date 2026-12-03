@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.sharedbills
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
@@ -14,12 +15,14 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.rememberSharedBillPayments
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
+import app.tandemforactual.ui.design.feedback.LoadState
+import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -78,17 +81,20 @@ private fun SharedBillSummary(
         action = "Open",
         onClick = onOpen,
     ) {
-        if (month == null) {
-            SkeletonRows(count = bill.members.size.coerceIn(1, 4))
-        } else {
-            month.forEachIndexed { index, entry ->
-                if (index > 0) DividerLine()
-                ListRow(
-                    title = entry.member.name,
-                    subtitle = "Share ${state.formatCurrency(entry.member.shareMinor)}",
-                    trailingContent = { ShareStateBadge(entry) { state.formatCurrency(it) } },
-                    onClick = onOpen,
-                )
+        LoadingContent(
+            LoadState.of(month),
+            loading = { SkeletonRows(count = bill.members.size.coerceIn(1, 4)) },
+        ) { shares ->
+            Column {
+                shares.forEachIndexed { index, entry ->
+                    if (index > 0) DividerLine()
+                    ListRow(
+                        title = entry.member.name,
+                        subtitle = "Share ${state.maskedCurrency(entry.member.shareMinor)}",
+                        trailingContent = { ShareStateBadge(entry) { state.maskedCurrency(it) } },
+                        onClick = onOpen,
+                    )
+                }
             }
         }
     }

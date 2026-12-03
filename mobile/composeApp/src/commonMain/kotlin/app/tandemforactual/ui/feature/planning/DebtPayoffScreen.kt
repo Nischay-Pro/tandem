@@ -20,7 +20,6 @@ import app.tandemforactual.data.planning.DebtPlan
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.PayoffStrategy
 import app.tandemforactual.data.planning.PlanningMath
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.monthLabel
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
@@ -29,6 +28,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.formatRateBasisPoints
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
 import app.tandemforactual.ui.core.ui.saved
@@ -47,8 +47,6 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 
-private val EXTRA_STEPS = listOf(0L, 5_000L, 10_000L, 25_000L, 50_000L, 100_000L)
-
 /** Plans paying off every debt with a known APR and minimum, comparing highest-interest-first with smallest-balance-first. */
 @Composable
 internal fun DebtPayoffScreen(
@@ -59,7 +57,7 @@ internal fun DebtPayoffScreen(
 ) {
     val editors = rememberPlanningEditors(state, mobileSession, month)
     var strategy by rememberSaveable { mutableStateOf(PayoffStrategy.AVALANCHE) }
-    var extra by rememberSaveable { mutableStateOf(10_000L) }
+    var chosenExtra by rememberSaveable { mutableStateOf<Long?>(null) }
     var scrub by remember { mutableStateOf<Int?>(null) }
     val terms = mobileSession.planning.debtTerms
 
@@ -73,6 +71,8 @@ internal fun DebtPayoffScreen(
             val minimum = term?.minimumPaymentMinor
             if (apr == null || minimum == null) null else DebtInput(account.id, -(account.balanceMinor ?: 0), apr, minimum)
         }
+    val extraSteps = remember(ready) { debtPayoffExtraSteps(ready.sumOf(DebtInput::minimumMinor)) }
+    val extra = chosenExtra?.takeIf { it in extraSteps } ?: extraSteps[2]
     val plan = remember(ready, extra, strategy) { PlanningMath.plan(ready, extra, strategy) }
     val other =
         remember(ready, extra, strategy) {
@@ -97,7 +97,7 @@ internal fun DebtPayoffScreen(
             val currentBalance = ready.sumOf(DebtInput::balanceMinor)
             DebtPayoffSummary(state, plan, scrub, currentBalance, { monthLabel(today, it) })
             plan?.let { DebtPayoffChart(state, today, currentBalance, it, scrub) { index -> scrub = index } }
-            DebtPayoffControls(state, strategy, extra, { strategy = it }, { extra = it })
+            DebtPayoffControls(state, strategy, extraSteps, extra, { strategy = it }, { chosenExtra = it })
             if (plan != null) DebtPayoffComparison(state, plan, other, minimumsOnly, ready.size, strategy)
         },
         secondary = {
@@ -113,6 +113,20 @@ internal fun DebtPayoffScreen(
         },
     )
 }
+
+/** Extra-payment choices scaled to the debts' minimums, so they make sense in any currency. */
+internal fun debtPayoffExtraSteps(minimumTotalMinor: Long): List<Long> {
+    val target = maxOf(ONE_WHOLE_UNIT, minimumTotalMinor / 10)
+    val unit =
+        generateSequence(1L) { it * 10 }
+            .takeWhile { it <= target }
+            .flatMap { sequenceOf(it, it * 2, it * 5) }
+            .filter { it in ONE_WHOLE_UNIT..target }
+            .max()
+    return listOf(0L, 1L, 2L, 5L, 10L, 20L).map { it * unit }
+}
+
+private const val ONE_WHOLE_UNIT = 100L
 
 /** Total owed each month until every debt is paid off, scrubbable to a month. */
 @Composable
@@ -131,9 +145,9 @@ private fun DebtPayoffChart(
         selected = scrub,
         accessibilityPointDescription = { index ->
             if (index == 0) {
-                "Today, ${state.formatCurrency(currentBalance)}"
+                "Today, ${state.maskedCurrency(currentBalance)}"
             } else {
-                "Owed after ${monthLabel(today, index)}, ${state.formatCurrency(plan.balances[index - 1])}"
+                "Owed after ${monthLabel(today, index)}, ${state.maskedCurrency(plan.balances[index - 1])}"
             }
         },
         onScrub = onScrub,
@@ -145,6 +159,7 @@ private fun DebtPayoffChart(
 private fun DebtPayoffControls(
     state: AppState,
     strategy: PayoffStrategy,
+    extraSteps: List<Long>,
     extra: Long,
     onStrategyChange: (PayoffStrategy) -> Unit,
     onExtraChange: (Long) -> Unit,
@@ -157,7 +172,7 @@ private fun DebtPayoffControls(
     )
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Text("Extra each month", color = palette.muted, fontSize = TandemTypography.label, fontWeight = FontWeight.SemiBold)
-        FilterPills(EXTRA_STEPS.map { it to if (it == 0L) "None" else "+${state.formatCurrency(it)}" }, extra, onExtraChange)
+        FilterPills(extraSteps.map { it to if (it == 0L) "None" else "+${state.formatCurrency(it)}" }, extra, onExtraChange)
     }
 }
 
@@ -185,7 +200,7 @@ private fun DebtPayoffSummary(
         )
         Text(
             when {
-                point != null -> state.formatCurrency(point)
+                point != null -> state.maskedCurrency(point)
                 plan == null -> "Not with these payments"
                 plan.months == 0 -> "Already debt-free"
                 else -> monthLabel(plan.months)
@@ -198,7 +213,7 @@ private fun DebtPayoffSummary(
         Text(
             when {
                 plan == null -> "The payments don’t cover the interest. Add more each month."
-                else -> "${plan.months} months · ${state.formatCurrency(plan.totalInterestMinor)} interest"
+                else -> "${plan.months} months · ${state.maskedCurrency(plan.totalInterestMinor)} interest"
             },
             color = if (plan == null) palette.negative else palette.muted,
             fontSize = TandemTypography.compactBody,
@@ -231,7 +246,7 @@ private fun DebtPayoffComparison(
         val saved = minimumsOnly?.let { it.totalInterestMinor - plan.totalInterestMinor }
         StatTile(
             if (saved != null) "Interest saved" else "Minimums alone",
-            saved?.let(state::formatCurrency) ?: "Never paid off",
+            saved?.let(state::maskedCurrency) ?: "Never paid off",
             if (saved != null) "vs minimums only" else "They don’t cover the interest",
             Modifier.weight(1f),
         )
@@ -240,7 +255,7 @@ private fun DebtPayoffComparison(
             StatTile(
                 if (strategy == PayoffStrategy.AVALANCHE) "Smallest first" else "Highest APR first",
                 other?.let { "${it.months} months" } ?: "—",
-                compare?.let { if (it <= 0) "costs ${state.formatCurrency(-it)} more" else "saves ${state.formatCurrency(it)}" }
+                compare?.let { if (it <= 0) "costs ${state.maskedCurrency(-it)} more" else "saves ${state.maskedCurrency(it)}" }
                     ?: "",
                 Modifier.weight(1f),
             )
@@ -275,7 +290,7 @@ private fun PayoffOrderCard(
             val term = terms.first { it.accountId == id }
             ListRow(
                 "${index + 1}. ${account.name}",
-                "${formatRateBasisPoints(term.aprBasisPoints!!)} APR · ${state.formatCurrency(term.minimumPaymentMinor!!)} minimum",
+                "${formatRateBasisPoints(term.aprBasisPoints!!)} APR · ${state.maskedCurrency(term.minimumPaymentMinor!!)} minimum",
                 "Paid off ${monthLabel(plan.payoffMonth.getValue(id))}",
                 leading = RowLeading.Account(account.name),
                 onClick = { onEdit(account) },
@@ -308,7 +323,7 @@ private fun YourDebts(
             val detail =
                 when {
                     terms?.paysInFull == true -> "Paid in full each month · no interest"
-                    apr != null && minimum != null -> "${formatRateBasisPoints(apr)} APR · ${state.formatCurrency(minimum)} minimum"
+                    apr != null && minimum != null -> "${formatRateBasisPoints(apr)} APR · ${state.maskedCurrency(minimum)} minimum"
                     apr != null -> "${formatRateBasisPoints(apr)} APR · add the minimum"
                     else -> "Add the APR and minimum payment"
                 }
@@ -318,7 +333,7 @@ private fun YourDebts(
                     kind,
                     detail,
                 ).joinToString(" · "),
-                state.formatCurrency(owed),
+                state.maskedCurrency(owed),
                 leading = RowLeading.Account(account.name),
                 onClick = {
                     onEdit(account)
@@ -328,7 +343,7 @@ private fun YourDebts(
                 val estimate = PlanningMath.payoff(owed, apr, minimum)
                 Text(
                     estimate?.let {
-                        "Minimum only: ${it.months} months and ${state.formatCurrency(
+                        "Minimum only: ${it.months} months and ${state.maskedCurrency(
                             it.totalInterestMinor,
                         )} in interest. Paying the full statement each month costs no interest."
                     } ?: "The minimum doesn’t cover the interest. Paying more than the minimum is the only way down.",

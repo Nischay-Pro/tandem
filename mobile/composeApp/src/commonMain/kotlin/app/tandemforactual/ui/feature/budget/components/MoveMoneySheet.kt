@@ -3,38 +3,52 @@
 package app.tandemforactual.ui.feature.budget.components
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.DropdownMenu
-import androidx.compose.material.DropdownMenuItem
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
-import app.tandemforactual.ui.core.session.budget.moveBudgetMoney
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.SelectorItem
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.ui.CategoryPickerContent
+import app.tandemforactual.ui.core.ui.CategoryPickerDialog
+import app.tandemforactual.ui.core.ui.SelectorBalances
+import app.tandemforactual.ui.core.ui.categoryBalances
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
+import app.tandemforactual.ui.design.feedback.TandemHaptics
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
+import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.money.AvailableAmountPill
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_move_all
+import app.tandemforactual.ui.generated.resources.budget_move_choose_category
+import app.tandemforactual.ui.generated.resources.budget_move_find_category
+import app.tandemforactual.ui.generated.resources.budget_move_no_categories
+import app.tandemforactual.ui.generated.resources.budget_move_search_categories
+import app.tandemforactual.ui.generated.resources.budget_to_budget
+import app.tandemforactual.ui.generated.resources.budget_undo_moved
+import app.tandemforactual.ui.generated.resources.budget_undo_moved_hidden
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Minus
@@ -42,8 +56,9 @@ import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.WalletCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
-/** Sheet for moving money between two categories this month. */
+/** Sheet for moving money between two categories this month, or to and from To budget. */
 @Composable
 internal fun MoveMoneySheet(
     visible: Boolean,
@@ -52,91 +67,134 @@ internal fun MoveMoneySheet(
     category: LiveCategorySummary?,
     sheets: CategoryDetailSheetState,
     moveMoneyCategories: List<Pair<String, LiveCategorySummary>>,
+    toBudgetMinor: Long?,
     scope: CoroutineScope,
 ) {
-    var moveMoneyFromExpanded by rememberSaveable { mutableStateOf(false) }
-    var moveMoneyToExpanded by rememberSaveable { mutableStateOf(false) }
+    var picking by remember { mutableStateOf<MoveMoneySide?>(null) }
+    val haptics = rememberTandemHaptics()
     TandemTaskSheet(
         visible = visible,
         onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) sheets.showMoveMoneyDialog = false },
-        onDismissed = {},
+        onDismissed = { picking = null },
     ) {
         if (category != null) {
-            val parsedMoveAmount = state.parseAmountMinorUnits(sheets.moveMoneyAmountDraft)
-            val fromLabel = moveMoneyCategories.firstOrNull { it.second.id == sheets.moveMoneyFromId }?.second?.name ?: "Choose category"
-            val toLabel = moveMoneyCategories.firstOrNull { it.second.id == sheets.moveMoneyToId }?.second?.name ?: "Choose category"
+            val toBudgetLabel = stringResource(Res.string.budget_to_budget)
+            val choices =
+                remember(moveMoneyCategories, toBudgetMinor, toBudgetLabel) {
+                    MoveMoneyChoices(moveMoneyCategories, toBudgetMinor, toBudgetLabel)
+                }
+            val balances = state.categoryBalances()
+            val amountMinor = state.parseAmountMinorUnits(sheets.moveMoneyAmountDraft)
+            val move = moneyMove(sheets.moveMoneyFromId, sheets.moveMoneyToId, amountMinor, choices::assigned)
+            val canMove = move != null && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
+            val submit = { if (canMove && move != null) submitMove(state, mobileSession, sheets, choices, move, scope, haptics) }
             SheetCard(
                 maxWidth = 480.dp,
                 header = {
                     BudgetSheetTitle(Lucide.WalletCards, "Move money", mobileSession) { sheets.showMoveMoneyDialog = false }
                 },
-                actions = {
-                    MoveMoneyActions(state, mobileSession, sheets, parsedMoveAmount, scope)
-                },
+                actions = { MoveMoneyActions(mobileSession, sheets, canMove, submit) },
             ) {
-                MoveMoneyCategoryPicker(
-                    label = "From",
-                    selectedLabel = fromLabel,
-                    leadingIcon = RowLeading.Icon(Lucide.Minus),
-                    expanded = moveMoneyFromExpanded,
-                    onExpandedChange = { moveMoneyFromExpanded = it },
-                    candidates = moveMoneyCategories,
-                    onSelect = { sheets.moveMoneyFromId = it },
-                )
-                MoveMoneyCategoryPicker(
-                    label = "To",
-                    selectedLabel = toLabel,
-                    leadingIcon = RowLeading.Icon(Lucide.Plus),
-                    expanded = moveMoneyToExpanded,
-                    onExpandedChange = { moveMoneyToExpanded = it },
-                    candidates = moveMoneyCategories.filter { it.second.id != sheets.moveMoneyFromId },
-                    onSelect = { sheets.moveMoneyToId = it },
-                )
+                MoveMoneySideRow("From", Lucide.Minus, choices.item(sheets.moveMoneyFromId), balances) { picking = MoveMoneySide.FROM }
+                MoveMoneySideRow("To", Lucide.Plus, choices.item(sheets.moveMoneyToId), balances) { picking = MoveMoneySide.TO }
                 MoneyAmountInput(
                     label = "Amount",
                     value = sheets.moveMoneyAmountDraft,
                     placeholder = state.formatAmount(0),
                     onValueChange = { sheets.moveMoneyAmountDraft = it },
                     fractionDigits = state.budgetDisplaySettings?.currencyFractionDigits ?: 2,
+                    onDone = submit,
                 )
+                choices.item(sheets.moveMoneyFromId)?.balanceMinor?.takeIf { it > 0L }?.let { all ->
+                    FilterPills(
+                        options = listOf(true to stringResource(Res.string.budget_move_all)),
+                        selected = amountMinor == all,
+                        onSelect = { sheets.moveMoneyAmountDraft = state.formatAmount(all) },
+                    )
+                }
                 budgetActionFeedbackMessage(mobileSession)
             }
+            MoveMoneyPicker(picking, choices, balances, sheets) { picking = null }
         }
     }
 }
 
+private enum class MoveMoneySide { FROM, TO }
+
 @Composable
-private fun MoveMoneyCategoryPicker(
+private fun MoveMoneySideRow(
     label: String,
-    selectedLabel: String,
-    leadingIcon: RowLeading,
-    expanded: Boolean,
-    onExpandedChange: (Boolean) -> Unit,
-    candidates: List<Pair<String, LiveCategorySummary>>,
-    onSelect: (String) -> Unit,
+    icon: ImageVector,
+    choice: SelectorItem?,
+    balances: SelectorBalances,
+    onClick: () -> Unit,
 ) {
-    Box {
-        ListRow(label, trailing = selectedLabel, leading = leadingIcon, onClick = { onExpandedChange(true) })
-        DropdownMenu(expanded = expanded, onDismissRequest = { onExpandedChange(false) }) {
-            candidates.forEach { (_, candidate) ->
-                DropdownMenuItem(onClick = {
-                    onSelect(candidate.id)
-                    onExpandedChange(false)
-                }) {
-                    Text(candidate.name, color = tandemPalette.text, fontSize = TandemTypography.compactBody)
+    val balance = choice?.balanceMinor
+    ListRow(
+        label,
+        subtitle = choice?.label ?: stringResource(Res.string.budget_move_choose_category),
+        leading = RowLeading.Icon(icon),
+        onClick = onClick,
+        trailingContent =
+            if (balance != null) {
+                {
+                    AvailableAmountPill(
+                        balances.format(balance),
+                        isOverspent = balance < 0L,
+                        privacyModeEnabled = balances.privacyModeEnabled,
+                        fractionDigits = balances.fractionDigits,
+                        statusColors = balances.statusColors,
+                    )
                 }
+            } else {
+                null
+            },
+    )
+}
+
+/** The transaction category picker, choosing one side of the move; the other side's choice isn't offered. */
+@Composable
+private fun MoveMoneyPicker(
+    side: MoveMoneySide?,
+    choices: MoveMoneyChoices,
+    balances: SelectorBalances,
+    sheets: CategoryDetailSheetState,
+    onClose: () -> Unit,
+) {
+    val selectedId = if (side == MoveMoneySide.TO) sheets.moveMoneyToId else sheets.moveMoneyFromId
+    val otherId = if (side == MoveMoneySide.TO) sheets.moveMoneyFromId else sheets.moveMoneyToId
+    val (values, groups) = remember(choices, otherId) { choices.excluding(otherId) }
+    CategoryPickerDialog(
+        visible = side != null,
+        content =
+            CategoryPickerContent(
+                title = stringResource(Res.string.budget_move_choose_category),
+                searchLabel = stringResource(Res.string.budget_move_search_categories),
+                searchPlaceholder = stringResource(Res.string.budget_move_find_category),
+                noMatches = stringResource(Res.string.budget_move_no_categories),
+                values = values,
+                groups = groups,
+                balances = balances,
+            ),
+        selectedId = selectedId,
+        onSelect = { item ->
+            if (side == MoveMoneySide.TO) {
+                sheets.moveMoneyToId = item.id
+            } else {
+                sheets.moveMoneyFromId = item.id
             }
-        }
-    }
+            onClose()
+        },
+        onDismiss = onClose,
+    )
 }
 
 @Composable
 private fun MoveMoneyActions(
-    state: AppState,
     mobileSession: TandemMobileSession,
     sheets: CategoryDetailSheetState,
-    parsedMoveAmount: Long?,
-    scope: CoroutineScope,
+    canMove: Boolean,
+    onMove: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         TandemActionButton(
@@ -150,28 +208,39 @@ private fun MoveMoneyActions(
             TandemActionButtonTone.PRIMARY,
             Modifier.weight(1f),
             icon = Lucide.Check,
-            enabled =
-                !state.readOnlyMode &&
-                    !mobileSession.isPerformingBudgetAction &&
-                    parsedMoveAmount != null &&
-                    parsedMoveAmount > 0 &&
-                    sheets.moveMoneyFromId.isNotBlank() &&
-                    sheets.moveMoneyToId.isNotBlank() &&
-                    sheets.moveMoneyFromId != sheets.moveMoneyToId,
+            enabled = canMove,
             loading = mobileSession.isPerformingBudgetAction,
-        ) {
-            scope.launch {
-                val moved =
-                    mobileSession.budgetEdits.moveBudgetMoney(
-                        state.selectedBudgetId,
-                        state.selectedMonthId,
-                        sheets.moveMoneyFromId,
-                        sheets.moveMoneyToId,
-                        parsedMoveAmount ?: 0L,
-                        state.encryptedPassword.takeIf { it.isNotBlank() },
-                    )
-                if (moved) sheets.showMoveMoneyDialog = false
-            }
+            onClick = onMove,
+        )
+    }
+}
+
+/** Moves the money, then offers to move it back through the same queue. */
+private fun submitMove(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    sheets: CategoryDetailSheetState,
+    choices: MoveMoneyChoices,
+    move: MoneyMove,
+    scope: CoroutineScope,
+    haptics: TandemHaptics,
+) {
+    val target = BudgetMonthTarget(state.selectedBudgetId, state.selectedMonthId, state.encryptedPassword.takeIf { it.isNotBlank() })
+    val from = choices.item(sheets.moveMoneyFromId)?.label.orEmpty()
+    val to = choices.item(sheets.moveMoneyToId)?.label.orEmpty()
+    val amount = state.parseAmountMinorUnits(sheets.moveMoneyAmountDraft) ?: 0L
+    val message =
+        if (state.privacyModeEnabled) {
+            uiText(Res.string.budget_undo_moved_hidden, from, to)
+        } else {
+            uiText(Res.string.budget_undo_moved, state.formatCurrency(amount), from, to)
+        }
+    scope.launch {
+        val moved = mobileSession.applyMoneyMove(target, move)
+        haptics.performResult(moved)
+        if (moved) {
+            sheets.showMoveMoneyDialog = false
+            mobileSession.transactions.showUndoNotice(message, target.budgetId) { mobileSession.applyMoneyMove(target, move.reversed()) }
         }
     }
 }

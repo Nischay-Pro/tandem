@@ -52,7 +52,7 @@ describe("Actual budget access", () => {
     expect(await access.check("t", "a")).toBe("denied");
   });
 
-  it("treats rejected sessions as denied and outages as unavailable", async () => {
+  it("treats rejected sessions as signed out and outages as unavailable", async () => {
     const { fetcher } = fakeFetch([
       { ok: false, status: 401 },
       { ok: false, status: 403 },
@@ -62,8 +62,8 @@ describe("Actual budget access", () => {
       { ok: true, status: 200, body: { status: "ok" } },
     ]);
     const access = new ActualBudgetAccess("https://actual.example", fetcher);
-    expect(await access.check("1", "a")).toBe("denied");
-    expect(await access.check("2", "a")).toBe("denied");
+    expect(await access.check("1", "a")).toBe("unauthenticated");
+    expect(await access.check("2", "a")).toBe("unauthenticated");
     expect(await access.check("3", "a")).toBe("unavailable");
     expect(await access.check("4", "a")).toBe("unavailable");
     expect(await access.check("5", "a")).toBe("unavailable");
@@ -85,8 +85,8 @@ describe("Actual budget access", () => {
       fetcher,
       () => now,
     );
-    expect(await access.check("bad", "a")).toBe("denied");
-    expect(await access.check("bad", "a")).toBe("denied");
+    expect(await access.check("bad", "a")).toBe("unauthenticated");
+    expect(await access.check("bad", "a")).toBe("unauthenticated");
     expect(access.isKnown("bad")).toBe(false);
     expect(urls).toHaveLength(1);
     now = 11_000;
@@ -98,29 +98,36 @@ describe("Actual budget access", () => {
     expect(await access.check("bad", "a")).toBe("allowed");
   });
 
-  it("keeps the cache bounded", async () => {
-    let now = 0;
-    const fetcher = async () => ({
-      ok: false,
-      status: 401,
-      json: async () => ({}),
-    });
-    const access = new ActualBudgetAccess(
-      "https://actual.example",
-      fetcher,
-      () => now,
-    );
-    for (let i = 0; i < 10_000; i++) await access.check(`t${i}`, "a");
-    now = 4_000;
-    await access.check("newest", "a");
-    const size = (access as unknown as { cache: Map<string, unknown> }).cache
-      .size;
-    expect(size).toBe(10_000);
-    now = 20_000;
-    await access.check("after-expiry", "a");
-    expect(
-      (access as unknown as { cache: Map<string, unknown> }).cache.size,
-    ).toBe(1);
+  it("keeps rejected tokens from crowding out accepted sessions", async () => {
+    const fetcher = async (
+      _url: string,
+      init: { headers: Record<string, string> },
+    ) => {
+      const token = init.headers["x-actual-token"]!;
+      return token.startsWith("ok")
+        ? {
+            ok: true,
+            status: 200,
+            json: async () => ({ data: [{ groupId: "a" }] }),
+          }
+        : { ok: false, status: 401, json: async () => ({}) };
+    };
+    const access = new ActualBudgetAccess("https://actual.example", fetcher);
+    const sizes = () => {
+      const maps = access as unknown as {
+        cache: Map<string, unknown>;
+        rejected: Map<string, unknown>;
+      };
+      return [maps.cache.size, maps.rejected.size];
+    };
+    expect(await access.check("ok-valid", "a")).toBe("allowed");
+    for (let i = 0; i < 2_000; i++) await access.check(`guess${i}`, "a");
+    expect(sizes()).toEqual([1, 1_000]);
+    expect(access.isKnown("ok-valid")).toBe(true);
+    for (let i = 0; i < 10_000; i++) await access.check(`ok${i}`, "a");
+    expect(sizes()).toEqual([10_000, 1_000]);
+    expect(access.isKnown("ok-valid")).toBe(false);
+    expect(access.isKnown("ok9999")).toBe(true);
   });
 
   it("rechecks a budget missing from the cached list", async () => {
@@ -165,7 +172,7 @@ describe("Actual budget access", () => {
     now = 14_999;
     expect(await access.check("t", "a")).toBe("allowed");
     now = 15_000;
-    expect(await access.check("t", "a")).toBe("denied");
+    expect(await access.check("t", "a")).toBe("unauthenticated");
     expect(access.isKnown("t")).toBe(false);
   });
 

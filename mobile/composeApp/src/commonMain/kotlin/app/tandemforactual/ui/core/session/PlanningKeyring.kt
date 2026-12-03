@@ -3,11 +3,24 @@ package app.tandemforactual.ui.core.session
 import app.tandemforactual.data.planning.PlanningCipher
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+
+private val keyringLock = Mutex()
+
+/** Runs [block] alone, so two threads changing the keyring at once can't drop each other's keys. */
+private inline fun <T> locked(block: () -> T): T {
+    while (!keyringLock.tryLock()) continue
+    return try {
+        block()
+    } finally {
+        keyringLock.unlock()
+    }
+}
 
 /**
  * Each budget's random planning key, kept in the Keystore or Keychain-backed [store]. Without a store, keys last only as
@@ -28,19 +41,30 @@ internal class PlanningKeyring(
         if (store == null) memory = keys else store.write(JsonObject(keys.mapValues { JsonPrimitive(it.value) }).toString())
     }
 
-    private fun value(name: String): String? = read()[name]
+    private fun value(name: String): String? = locked { read()[name] }
 
     private fun set(
         name: String,
         value: String?,
     ) {
-        val values = read()
-        write(if (value == null) values - name else values + (name to value))
+        locked {
+            val values = read()
+            write(if (value == null) values - name else values + (name to value))
+        }
     }
 
+    /** The value stored under [name], or [created] stored there when there is none yet. */
+    private fun valueOrPut(
+        name: String,
+        created: () -> String,
+    ): String =
+        locked {
+            val values = read()
+            values[name] ?: created().also { write(values + (name to it)) }
+        }
+
     /** The budget's planning key, created the first time it's needed. */
-    fun key(budgetId: String): ByteArray =
-        value(budgetId)?.let(Base64::decode) ?: PlanningCipher.newKey().also { set(budgetId, Base64.encode(it)) }
+    fun key(budgetId: String): ByteArray = Base64.decode(valueOrPut(budgetId) { Base64.encode(PlanningCipher.newKey()) })
 
     fun cipherFor(budgetId: String): PlanningCipher = PlanningCipher(key(budgetId))
 
@@ -55,7 +79,7 @@ internal class PlanningKeyring(
 
     /** The secret that wraps the planning key for a budget without Actual encryption; share it to add a device. */
     fun recoveryKey(budgetId: String): ByteArray =
-        value("recovery:$budgetId")?.let(Base64::decode) ?: PlanningCipher.newKey().also { set("recovery:$budgetId", Base64.encode(it)) }
+        Base64.decode(valueOrPut("recovery:$budgetId") { Base64.encode(PlanningCipher.newKey()) })
 
     fun setRecoveryKey(
         budgetId: String,
@@ -85,16 +109,22 @@ internal class PlanningKeyring(
     }
 
     fun forget(budgetId: String) {
-        val values = read()
-        val remaining =
-            values.filterKeys {
-                it != budgetId &&
-                    it != "recovery:$budgetId" &&
-                    it != "cursor:$budgetId" &&
-                    it != "anchor:$budgetId" &&
-                    it != "previous-recovery:$budgetId"
-            }
-        if (remaining.size != values.size) write(remaining)
+        locked {
+            val values = read()
+            val remaining =
+                values.filterKeys {
+                    it != budgetId &&
+                        it != "recovery:$budgetId" &&
+                        it != "cursor:$budgetId" &&
+                        it != "anchor:$budgetId" &&
+                        it != "previous-recovery:$budgetId"
+                }
+            if (remaining.size != values.size) write(remaining)
+        }
+    }
+
+    fun forgetAll() {
+        if (store == null) memory = emptyMap() else store.clear()
     }
 }
 

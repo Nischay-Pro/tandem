@@ -29,6 +29,8 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.design.theme.backProgress
+import app.tandemforactual.ui.design.theme.rememberBackProgress
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.accounts.AccountDetailScreen
@@ -96,7 +98,8 @@ private fun AccountDetailPane(ctx: ScreenContext) {
         val closeTransaction: () -> Unit = { transactionOpen = false }
         val reduceMotion = tandemReduceMotion
         val background = appBackgroundBrush(state.backgroundStyle, tandemPalette, state.theme == ThemeMode.PURE_BLACK)
-        TandemBackHandler(enabled = transactionOpen, onBack = closeTransaction, onBackProgress = { _, _ -> })
+        val back = rememberBackProgress(transactionOpen)
+        TandemBackHandler(enabled = transactionOpen, onBack = closeTransaction, onBackProgress = back::update)
         AnimatedContent(
             targetState = transactionOpen,
             modifier = Modifier.fillMaxSize().clipToBounds(),
@@ -105,7 +108,7 @@ private fun AccountDetailPane(ctx: ScreenContext) {
         ) { showTransaction ->
             Box(Modifier.fillMaxSize().background(background)) {
                 if (showTransaction) {
-                    Column(Modifier.fillMaxSize()) {
+                    Column(Modifier.fillMaxSize().backProgress(back)) {
                         PaneHeader(state.transactionPayee.ifBlank { AppRoute.TRANSACTION_DETAIL.title }, closeTransaction, back = true)
                         Box(Modifier.weight(1f).fillMaxWidth()) {
                             PaneContent {

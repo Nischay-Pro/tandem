@@ -97,10 +97,11 @@ internal fun DebtOverviewCard(
                     }
                 }
             val credit =
-                term?.creditLimitMinor?.takeUnless { privacy }?.let { limit ->
-                    val (available, used) = creditUse(owed, limit)
-                    "${formatCurrency(available, settings)} available · $used% used"
-                }
+                term
+                    ?.creditLimitMinor
+                    ?.takeUnless { privacy }
+                    ?.let { creditUse(owed, it) }
+                    ?.let { (available, used) -> "${formatCurrency(available, settings)} available · $used% used" }
             ListRow(
                 account.name,
                 listOfNotNull(credit, detail).joinToString(" · "),

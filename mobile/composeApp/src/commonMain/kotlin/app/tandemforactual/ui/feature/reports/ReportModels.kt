@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.longValue
+import app.tandemforactual.ui.core.state.netWorthByMonth
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
 import kotlinx.serialization.json.JsonArray
@@ -124,44 +125,35 @@ internal fun createReportWindow(
 ): ReportWindow? {
     if (mode == ReportPeriodMode.MONTH) return createReportWindow(endMonthId, mode, 1)
     rangePreset.monthCount?.let { count -> return createReportWindow(endMonthId, ReportPeriodMode.RANGE, count) }
-
-    val today = todayIsoDate.takeIf { it.length >= 10 } ?: return null
-    val todayMonthId = today.take(7)
-    val todayMonth = parseReportMonth(todayMonthId) ?: return null
     return when (rangePreset) {
-        ReportRangePreset.YEAR_TO_DATE -> {
-            val startMonth = "${todayMonth.year.toString().padStart(4, '0')}-01"
-            ReportWindow(
-                "${todayMonth.year.toString().padStart(4, '0')}-01-01",
-                today,
-                startMonth,
-                todayMonthId,
-                reportMonthsBetween(startMonth, todayMonthId),
-            )
-        }
-
-        ReportRangePreset.LAST_YEAR -> {
-            val year = todayMonth.year - 1
-            val firstMonth = "${year.toString().padStart(4, '0')}-01"
-            val lastMonth = "${year.toString().padStart(4, '0')}-12"
-            ReportWindow(
-                "$firstMonth-01",
-                "$lastMonth-31",
-                firstMonth,
-                lastMonth,
-                reportMonthsBetween(firstMonth, lastMonth),
-            )
-        }
-
-        ReportRangePreset.ALL_TIME -> {
-            createReportHistoryWindow(availableMonthIds, today)
-        }
-
-        else -> {
-            createReportWindow(endMonthId, ReportPeriodMode.RANGE, 6)
-        }
+        ReportRangePreset.YEAR_TO_DATE -> createYearToDateWindow(todayIsoDate)
+        ReportRangePreset.LAST_YEAR -> createLastYearWindow(todayIsoDate)
+        else -> createReportHistoryWindow(availableMonthIds, todayIsoDate)
     }
 }
+
+private fun createYearToDateWindow(todayIsoDate: String): ReportWindow? {
+    val today = todayIsoDate.takeIf { it.length >= 10 } ?: return null
+    val todayMonthId = today.take(7)
+    val year = parseReportMonth(todayMonthId)?.year ?: return null
+    val startMonthId = "${year.toString().padStart(4, '0')}-01"
+    return ReportWindow("$startMonthId-01", today, startMonthId, todayMonthId, reportMonthsBetween(startMonthId, todayMonthId))
+}
+
+private fun createLastYearWindow(todayIsoDate: String): ReportWindow? {
+    val year = parseReportMonth(todayIsoDate.take(7))?.year?.minus(1) ?: return null
+    val paddedYear = year.toString().padStart(4, '0')
+    return createReportWindow("$paddedYear-12", ReportPeriodMode.RANGE, 12)
+}
+
+/** The months the net worth report covers: the chosen run of months up to this one, or the budget's whole history. */
+internal fun netWorthReportWindow(
+    rangePreset: ReportRangePreset,
+    todayIsoDate: String,
+    availableMonthIds: List<String>,
+): ReportWindow? =
+    rangePreset.monthCount?.let { count -> createReportWindow(todayIsoDate.take(7), ReportPeriodMode.RANGE, count) }
+        ?: createReportHistoryWindow(availableMonthIds, todayIsoDate)
 
 internal fun createReportHistoryWindow(
     availableMonthIds: List<String>,
@@ -206,6 +198,13 @@ internal fun shiftReportMonthId(
     offset: Int,
 ): String? = parseReportMonth(monthId)?.let { reportMonthId(shiftReportMonth(it, offset)) }
 
+/** A window covering just [monthId], for opening one month's transactions from a chart. */
+internal fun reportMonthWindow(monthId: String): ReportWindow? =
+    parseReportMonth(monthId)?.let { month ->
+        val lastDay = reportDaysInMonth(month.year, month.month).toString().padStart(2, '0')
+        ReportWindow("$monthId-01", "$monthId-$lastDay", monthId, monthId, listOf(monthId))
+    }
+
 internal fun reportMonthRangeLabel(
     startMonthId: String,
     endMonthId: String,
@@ -214,7 +213,15 @@ internal fun reportMonthRangeLabel(
 internal fun reportMonthLabelShort(monthId: String): String =
     parseReportMonth(monthId)?.let { formatShortMonth(it.year, it.month) } ?: monthId
 
-internal fun reportMonthAxisLabel(monthId: String): String = parseReportMonth(monthId)?.let { formatShortMonthName(it.month) } ?: monthId
+/** A month's axis label, with a short year (Jan ’26) when [withYear] or in January so long ranges stay readable. */
+internal fun reportMonthAxisLabel(
+    monthId: String,
+    withYear: Boolean = false,
+): String =
+    parseReportMonth(monthId)?.let {
+        val name = formatShortMonthName(it.month)
+        if (withYear || it.month == 1) "$name ’${(it.year % 100).toString().padStart(2, '0')}" else name
+    } ?: monthId
 
 internal fun categorySpendingPoints(
     aggregates: List<CategoryMonthAggregate>,
@@ -266,7 +273,7 @@ internal fun budgetedSpentPoints(
     val resolvedNames = categoryNames.toMutableMap()
     budgetMonthRecords
         .asSequence()
-        .filter { (window.allDates || it.recordId in selectedMonthIds) && !it.localDeleted && !it.remoteDeleted }
+        .filter { window.covers(it.recordId, selectedMonthIds) && !it.localDeleted && !it.remoteDeleted }
         .mapNotNull { record -> record.recordBody()?.get("categoryGroups") as? JsonArray }
         .flatMap { it.asSequence() }
         .mapNotNull { it as? JsonObject }
@@ -286,7 +293,7 @@ internal fun budgetedSpentPoints(
     excluded.removeAll(budgeted.keys)
     val spent =
         spendingByCategoryMonth
-            .filter { (window.allDates || it.monthId in selectedMonthIds) && it.categoryId !in excluded }
+            .filter { window.covers(it.monthId, selectedMonthIds) && it.categoryId !in excluded }
             .groupBy(CategoryMonthAggregate::categoryId)
             .mapValues { (_, values) -> values.sumOf(CategoryMonthAggregate::spendingMinor).coerceAtLeast(0L) }
     return (budgeted.keys + spent.keys)
@@ -300,6 +307,11 @@ internal fun budgetedSpentPoints(
         }.sortedWith(compareByDescending<BudgetedSpentPoint> { it.spentMinor }.thenBy { it.category.lowercase() })
 }
 
+private fun ReportWindow.covers(
+    monthId: String,
+    selectedMonthIds: Set<String>,
+): Boolean = if (allDates) monthId <= endMonthId else monthId in selectedMonthIds
+
 private fun JsonObject.isIncomeGroup(): Boolean = booleanValue("is_income") ?: booleanValue("isIncome") ?: false
 
 internal fun netWorthPoints(
@@ -308,51 +320,11 @@ internal fun netWorthPoints(
     monthIds: List<String>,
     todayIsoDate: String,
     converter: BudgetCurrencyConverter,
-): List<NetWorthPoint> {
-    val todayMonthId = todayIsoDate.take(7)
-    val targetMonths = monthIds.filter { it <= todayMonthId }.sortedDescending()
-    if (targetMonths.isEmpty()) return emptyList()
-
-    val balances =
-        accounts
-            .mapNotNull { account -> account.balanceMinor?.let { account.id to (it to !account.offBudget) } }
-            .toMap()
-            .mapValuesTo(mutableMapOf()) { it.value.first }
-    if (balances.isEmpty()) return emptyList()
-    val onBudgetIds = accounts.filterNot(LiveAccountSummary::offBudget).mapTo(mutableSetOf(), LiveAccountSummary::id)
-    val activityByDate = accountDays.groupBy(AccountDayAggregate::date)
-    val activityDates = activityByDate.keys.sortedDescending()
-    var activityIndex = 0
-    val pointsDescending = mutableListOf<NetWorthPoint>()
-
-    targetMonths.forEach { monthId ->
-        val month = parseReportMonth(monthId) ?: return@forEach
-        val monthLastDay = reportDaysInMonth(month.year, month.month)
-        val monthEndDate = "$monthId-${monthLastDay.toString().padStart(2, '0')}"
-        val cutoffDate = if (monthEndDate > todayIsoDate) todayIsoDate else monthEndDate
-        while (activityIndex < activityDates.size && activityDates[activityIndex] > cutoffDate) {
-            activityByDate.getValue(activityDates[activityIndex]).forEach { activity ->
-                if (activity.accountId in balances) {
-                    balances[activity.accountId] = balances.getValue(activity.accountId) - activity.amountMinor
-                }
-            }
-            activityIndex += 1
-        }
-        val converted = balances.mapNotNull { (id, balance) -> converter.convert(id, balance, monthEndDate)?.let { id to it } }
-        val onBudget = converted.filter { it.first in onBudgetIds }.map { it.second }
-        val all = converted.map { it.second }
-        pointsDescending +=
-            NetWorthPoint(
-                monthId,
-                formatMonth(month.year, month.month),
-                all.filter { it > 0 }.sum(),
-                all.filter { it < 0 }.sumOf { -it },
-                onBudget.filter { it > 0 }.sum(),
-                onBudget.filter { it < 0 }.sumOf { -it },
-            )
+): List<NetWorthPoint> =
+    netWorthByMonth(accountDays, accounts, monthIds, todayIsoDate, converter).mapNotNull { month ->
+        val parsed = parseReportMonth(month.monthId) ?: return@mapNotNull null
+        NetWorthPoint(month.monthId, formatMonth(parsed.year, parsed.month), month.assetsMinor, month.debtsMinor)
     }
-    return pointsDescending.asReversed()
-}
 
 private fun reportMonthId(month: ReportMonth): String =
     "${month.year.toString().padStart(4, '0')}-${month.month.toString().padStart(2, '0')}"

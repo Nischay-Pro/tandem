@@ -58,7 +58,7 @@ internal class EncryptedBudgetUnlocker(
         fromBiometrics: Boolean,
         vaultKey: ByteArray? = null,
     ) {
-        if (candidate.isBlank() || progress.checking || mobileSession.nowEpochMillis() < retryAtMillis) return
+        if (candidate.isBlank() || progress.checking || waitingToRetry()) return
         progress.checking = true
         form.error = null
         scope.launch {
@@ -74,7 +74,7 @@ internal class EncryptedBudgetUnlocker(
     }
 
     fun unlockWithBiometrics() {
-        if (authenticator != null && !progress.prompting && !progress.checking) {
+        if (authenticator != null && !progress.prompting && !progress.checking && !waitingToRetry()) {
             progress.prompting = true
             authenticator.readSecret(secretId, "Unlock ${state.selectedBudget}") { secret ->
                 progress.prompting = false
@@ -91,6 +91,8 @@ internal class EncryptedBudgetUnlocker(
         }
     }
 
+    private fun waitingToRetry(): Boolean = mobileSession.nowEpochMillis() < retryAtMillis
+
     /** Saves the vault's key with a password kept before keys were saved, so later biometric unlocks open faster. */
     private fun keepVaultKey(password: String) {
         if (vault?.openedKey(budgetId) == null || !canUseBiometrics) return
@@ -102,42 +104,19 @@ internal class EncryptedBudgetUnlocker(
         candidate: String,
         fromBiometrics: Boolean,
     ) {
-        when (result) {
-            EncryptedBudgetUnlockResult.UNLOCKED -> {
-                rememberChoice(candidate, fromBiometrics)
-            }
-
-            EncryptedBudgetUnlockResult.WRONG_PASSWORD -> {
-                rejectStoredPassword(fromBiometrics)
-                form.error =
-                    if (fromBiometrics) {
-                        "Your saved password no longer works. It may have changed in Actual. Enter the current password."
-                    } else {
-                        "That password didn’t unlock this budget. It may have changed in Actual."
-                    }
-            }
-
-            EncryptedBudgetUnlockResult.TOO_MANY_ATTEMPTS -> {
-                form.error = "Too many incorrect passwords. Try again in a few minutes."
-            }
-
-            EncryptedBudgetUnlockResult.NEEDS_CONNECTION -> {
-                form.error = "Connect to the internet to unlock this budget for the first time."
-            }
-
-            EncryptedBudgetUnlockResult.FAILED -> {
-                rejectStoredPassword(fromBiometrics)
-                form.error = "Actual didn’t accept that password. Check it and try again."
-            }
+        if (result == EncryptedBudgetUnlockResult.UNLOCKED) {
+            rememberChoice(candidate, fromBiometrics)
+            return
         }
+        if (result.rejectsPassword()) rejectStoredPassword(fromBiometrics)
+        form.error = vaultUnlockError(result, fromBiometrics)
     }
 
     private suspend fun unlockBySync(
         candidate: String,
         fromBiometrics: Boolean,
     ) {
-        mobileSession.synchronize(budgetId = budgetId, encryptionPassword = candidate)
-        val synced = mobileSession.syncComplete
+        val synced = mobileSession.synchronize(budgetId = budgetId, encryptionPassword = candidate) != null
         val offlineCheck =
             if (!synced && !mobileSession.isServerReachable) {
                 withContext(Dispatchers.Default) { authenticator?.matchesPasswordCheck(secretId, candidate) }
@@ -149,7 +128,11 @@ internal class EncryptedBudgetUnlocker(
         progress.checking = false
         if (!encryptedBudgetUnlockAccepted(synced, mobileSession.isServerReachable, offlineCheck)) {
             if (!mobileSession.isServerReachable && offlineCheck == null) {
-                form.error = "Connect to the internet to unlock this budget for the first time."
+                form.error = vaultUnlockError(EncryptedBudgetUnlockResult.NEEDS_CONNECTION, fromBiometrics)
+                return
+            }
+            if (mobileSession.isServerReachable && mobileSession.budgetPasswordRejection == null) {
+                form.error = vaultUnlockError(EncryptedBudgetUnlockResult.FAILED, fromBiometrics)
                 return
             }
             rejectStoredPassword(fromBiometrics)
@@ -235,3 +218,42 @@ internal fun biometricUnlockAfterPasswordChoice(
         fromBiometrics = false,
         kept = rememberPassword.takeIf { canStorePassword },
     )
+
+/** Whether [this] counts as a wrong password: it adds to the wait before the next try and drops a saved password. */
+internal fun EncryptedBudgetUnlockResult.rejectsPassword(): Boolean =
+    this == EncryptedBudgetUnlockResult.WRONG_PASSWORD || this == EncryptedBudgetUnlockResult.VAULT_KEPT_FOR_UNSENT_EDITS
+
+internal fun vaultUnlockError(
+    result: EncryptedBudgetUnlockResult,
+    fromBiometrics: Boolean,
+): String? =
+    when (result) {
+        EncryptedBudgetUnlockResult.UNLOCKED -> {
+            null
+        }
+
+        EncryptedBudgetUnlockResult.WRONG_PASSWORD -> {
+            if (fromBiometrics) {
+                "Your saved password no longer works. It may have changed in Actual. Enter the current password."
+            } else {
+                "That password didn’t unlock this budget. It may have changed in Actual."
+            }
+        }
+
+        EncryptedBudgetUnlockResult.VAULT_KEPT_FOR_UNSENT_EDITS -> {
+            "That password doesn’t open this device’s copy, which has changes Actual doesn’t have yet. " +
+                "If the password changed in Actual, enter the one this budget had before."
+        }
+
+        EncryptedBudgetUnlockResult.TOO_MANY_ATTEMPTS -> {
+            "Too many incorrect passwords. Try again in a few minutes."
+        }
+
+        EncryptedBudgetUnlockResult.NEEDS_CONNECTION -> {
+            "Connect to the internet to unlock this budget for the first time."
+        }
+
+        EncryptedBudgetUnlockResult.FAILED -> {
+            "Tandem couldn’t check that password with Actual. Try again."
+        }
+    }

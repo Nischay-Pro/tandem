@@ -17,6 +17,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.LinkedAccount
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.platformBuildVersionName
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.BudgetSyncOverview
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -24,6 +27,7 @@ import app.tandemforactual.ui.core.session.budgetSyncOverview
 import app.tandemforactual.ui.core.session.downloadAgainBlocker
 import app.tandemforactual.ui.core.session.downloadBudgetAgain
 import app.tandemforactual.ui.core.session.retryFailedWork
+import app.tandemforactual.ui.core.session.serverUpdateNotices
 import app.tandemforactual.ui.core.session.unsentChangeCount
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -39,9 +43,26 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_center_choose_budget_detail
+import app.tandemforactual.ui.generated.resources.sync_center_update_app_detail
+import app.tandemforactual.ui.generated.resources.sync_center_update_app_title
+import app.tandemforactual.ui.generated.resources.sync_center_update_server_detail
+import app.tandemforactual.ui.generated.resources.sync_center_update_server_title
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_action
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_title
+import app.tandemforactual.ui.generated.resources.sync_download_again_confirm
+import app.tandemforactual.ui.generated.resources.sync_download_again_dismiss
+import app.tandemforactual.ui.generated.resources.sync_download_again_lead
+import app.tandemforactual.ui.generated.resources.sync_download_again_nothing_unsent
+import app.tandemforactual.ui.generated.resources.sync_download_again_title
+import app.tandemforactual.ui.generated.resources.sync_download_again_unsent
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TriangleAlert
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SyncCenterScreen(
@@ -56,9 +77,9 @@ internal fun SyncCenterScreen(
     if (state.selectedBudgetId.isBlank()) {
         PageColumn {
             EmptyStateCard(
-                "Choose a budget",
-                "Open an Actual budget to see changes waiting to sync.",
-                actionLabel = "Choose budget",
+                stringResource(Res.string.sync_choose_budget_title),
+                stringResource(Res.string.sync_center_choose_budget_detail),
+                actionLabel = stringResource(Res.string.sync_choose_budget_action),
                 onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
             )
         }
@@ -66,7 +87,6 @@ internal fun SyncCenterScreen(
     }
     val work = syncCenterWork(state, mobileSession)
     val scope = rememberCoroutineScope()
-    val vault = LocalEncryptedBudgetVault.current
     val bankLinks = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId)
     val retryable =
         work.transactionsNeedingReview.count { it.status == "uncertain" } + bankLinks.count { it.failure != null } +
@@ -75,9 +95,11 @@ internal fun SyncCenterScreen(
     var retrying by remember { mutableStateOf(false) }
     var confirmingDownload by remember { mutableStateOf(false) }
     val budgetOverview by rememberBudgetSyncOverview(state, mobileSession)
+    val versionNotices = serverUpdateNotices(mobileSession.serverVersions, platformBuildVersionName())
     SyncCenterLinkedAccountsEffect(state, mobileSession)
     PageLazyColumn {
         serverUpdateNoticeItems(mobileSession)
+        serverVersionNoticeItems(versionNotices)
         item(key = "sync-center-overview") {
             SyncCenterOverview(state, mobileSession, navigation, work, onSyncNow) { confirmingDownload = true }
         }
@@ -111,14 +133,24 @@ internal fun SyncCenterScreen(
         }
         syncCenterDetailItems(budgetOverview, bankLinks, mobileSession, navigation, state) { confirmingDownload = true }
     }
-    if (confirmingDownload) {
-        val password = state.encryptedPassword
-        DownloadAgainDialog(mobileSession, state.selectedBudgetId, password, onDismiss = { confirmingDownload = false }) {
-            confirmingDownload = false
-            scope.launch {
-                if (mobileSession.downloadBudgetAgain(state.selectedBudgetId, vault, password) != null) {
-                    navigation.reset(AppRoute.SWITCH_BUDGET)
-                }
+    if (confirmingDownload) DownloadAgainConfirmation(state, mobileSession, navigation, scope) { confirmingDownload = false }
+}
+
+@Composable
+private fun DownloadAgainConfirmation(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+    scope: CoroutineScope,
+    onDismiss: () -> Unit,
+) {
+    val vault = LocalEncryptedBudgetVault.current
+    val password = state.encryptedPassword
+    DownloadAgainDialog(mobileSession, state.selectedBudgetId, password, onDismiss = onDismiss) {
+        onDismiss()
+        scope.launch {
+            if (mobileSession.downloadBudgetAgain(state.selectedBudgetId, vault, password) != null) {
+                navigation.reset(AppRoute.SWITCH_BUDGET)
             }
         }
     }
@@ -179,8 +211,8 @@ private fun LazyListScope.serverUpdateNoticeItems(mobileSession: TandemMobileSes
             SyncNoticeCard(
                 Lucide.TriangleAlert,
                 tandemPalette.warning,
-                "Update the Tandem app",
-                "Your Tandem server needs a newer version of this app to sync every change.",
+                stringResource(Res.string.sync_center_update_app_title),
+                stringResource(Res.string.sync_center_update_app_detail),
                 onClick = null,
             )
         }
@@ -189,8 +221,8 @@ private fun LazyListScope.serverUpdateNoticeItems(mobileSession: TandemMobileSes
             SyncNoticeCard(
                 Lucide.TriangleAlert,
                 tandemPalette.warning,
-                "Update your Tandem server",
-                "Some changes wait on this device until your server is updated. They sync automatically after that.",
+                stringResource(Res.string.sync_center_update_server_title),
+                stringResource(Res.string.sync_center_update_server_detail),
                 onClick = null,
             )
         }
@@ -231,30 +263,32 @@ private fun DownloadAgainDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    val check by produceState<Pair<Int, String?>?>(null, budgetId, password) {
+    val check by produceState<Pair<Int, UiText?>?>(null, budgetId, password) {
         value = mobileSession.unsentChangeCount(budgetId) to mobileSession.downloadAgainBlocker(budgetId, password)
     }
     val (count, blocker) = check ?: return
     DestructiveConfirmationDialog(
-        title = "Download this budget again?",
+        title = stringResource(Res.string.sync_download_again_title),
         message = downloadAgainMessage(count, blocked = blocker != null),
-        confirmLabel = "Download again",
-        dismissLabel = "Keep this copy",
+        confirmLabel = stringResource(Res.string.sync_download_again_confirm),
+        dismissLabel = stringResource(Res.string.sync_download_again_dismiss),
         enabled = blocker == null,
-        content = blocker?.let { message -> { InlineMessage(message, InlineMessageKind.WARNING) } },
+        content = blocker?.let { message -> { InlineMessage(message.resolve(), InlineMessageKind.WARNING) } },
         onDismissRequest = onDismiss,
         onConfirm = onConfirm,
     )
 }
 
+@Composable
 internal fun downloadAgainMessage(
     count: Int,
     blocked: Boolean,
 ): String =
-    "Tandem sets this device’s copy aside and downloads a fresh one from Actual." +
+    listOfNotNull(
+        stringResource(Res.string.sync_download_again_lead),
         when {
-            blocked -> ""
-            count == 0 -> " Everything here is already in Actual."
-            count == 1 -> " The 1 change Actual doesn’t have yet will be sent again after the download."
-            else -> " The $count changes Actual doesn’t have yet will be sent again after the download."
-        }
+            blocked -> null
+            count == 0 -> stringResource(Res.string.sync_download_again_nothing_unsent)
+            else -> pluralStringResource(Res.plurals.sync_download_again_unsent, count, count)
+        },
+    ).joinToString(" ")

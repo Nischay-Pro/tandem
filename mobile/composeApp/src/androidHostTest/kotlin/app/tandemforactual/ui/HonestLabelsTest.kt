@@ -1,21 +1,28 @@
 package app.tandemforactual.ui
 
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.data.planning.AccountKind
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.importing.StatementApplySummary
 import app.tandemforactual.ui.core.importing.statementApplyLabel
 import app.tandemforactual.ui.core.session.ConflictResolutionFeedback
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.feature.accounts.accountBalanceLabel
+import app.tandemforactual.ui.feature.sync.ConflictDoneCopy
 import app.tandemforactual.ui.feature.sync.conflictDoneCopy
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 
 @RunWith(RobolectricTestRunner::class)
 class HonestLabelsTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
     @Test
     fun debtAccountsShowWhatIsOwed() {
         assertEquals("Balance owed", accountBalanceLabel(AccountKind.CREDIT_CARD, -12_000))
@@ -36,19 +43,28 @@ class HonestLabelsTest {
 
     @Test
     fun choiceSavedOnlyAfterAChoiceWasSaved() {
-        val nothing = conflictDoneCopy(feedback = null, openConflicts = 0)
+        var copies = emptyList<ConflictDoneCopy>()
+        composeTestRule.setContent {
+            copies =
+                listOf(
+                    conflictDoneCopy(feedback = null, openConflicts = 0),
+                    conflictDoneCopy(feedback = null, openConflicts = 2),
+                    conflictDoneCopy(ConflictResolutionFeedback("op", "This change no longer needs review.".asUiText()), openConflicts = 0),
+                    conflictDoneCopy(ConflictResolutionFeedback("op", "Kept your edit.".asUiText(), saved = true), openConflicts = 1),
+                )
+        }
+        composeTestRule.waitForIdle()
+        val (nothing, waiting, gone, saved) = copies
+
         assertEquals("Nothing to review.", nothing.title)
         assertFalse(nothing.saved)
 
-        val waiting = conflictDoneCopy(feedback = null, openConflicts = 2)
         assertEquals("Changes to review.", waiting.title)
         assertEquals("2 changes need your review.", waiting.body)
 
-        val gone = conflictDoneCopy(ConflictResolutionFeedback("op", "This change no longer needs review."), openConflicts = 0)
         assertEquals("Nothing to review.", gone.title)
         assertEquals("This change no longer needs review.", gone.body)
 
-        val saved = conflictDoneCopy(ConflictResolutionFeedback("op", "Kept your edit.", saved = true), openConflicts = 1)
         assertEquals("Choice saved.", saved.title)
         assertEquals("Kept your edit. One change needs your review.", saved.body)
         assertTrue(saved.saved)

@@ -12,6 +12,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
@@ -22,8 +23,24 @@ import app.tandemforactual.ui.design.feedback.LabelText
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_action_required
+import app.tandemforactual.ui.generated.resources.sync_change_rejected
+import app.tandemforactual.ui.generated.resources.sync_eyebrow
+import app.tandemforactual.ui.generated.resources.sync_mutation_reason_conflict
+import app.tandemforactual.ui.generated.resources.sync_mutation_reason_hidden_only
+import app.tandemforactual.ui.generated.resources.sync_mutation_reason_other
+import app.tandemforactual.ui.generated.resources.sync_mutation_reason_queued
+import app.tandemforactual.ui.generated.resources.sync_mutation_reason_sending
+import app.tandemforactual.ui.generated.resources.sync_mutation_reason_uncertain
+import app.tandemforactual.ui.generated.resources.sync_rejected_title
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_check_failed
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_not_found
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
+import app.tandemforactual.ui.generated.resources.sync_verify_status
 import com.composables.icons.lucide.CloudAlert
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ReviewOutcomeCard(
@@ -31,16 +48,23 @@ internal fun ReviewOutcomeCard(
     explanation: String,
     isRejected: Boolean,
 ) {
-    val unknown = !isRejected && (title.startsWith("Status") || title.startsWith("Couldn"))
+    val unknownTitles =
+        setOf(
+            stringResource(Res.string.sync_uncertain_heading_check_failed),
+            stringResource(Res.string.sync_uncertain_heading_not_found),
+            stringResource(Res.string.sync_uncertain_heading_unknown),
+        )
+    val rejectedTitle = stringResource(Res.string.sync_rejected_title)
+    val unknown = !isRejected && title in unknownTitles
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
         SyncPageHeading(
             eyebrow =
                 when {
-                    isRejected -> "Action required"
-                    unknown -> "Verify sync status"
-                    else -> "Sync"
+                    isRejected -> stringResource(Res.string.sync_action_required)
+                    unknown -> stringResource(Res.string.sync_verify_status)
+                    else -> stringResource(Res.string.sync_eyebrow)
                 },
-            title = "${if (title == "Rejected") "Change rejected" else title}.",
+            title = "${if (title == rejectedTitle) stringResource(Res.string.sync_change_rejected) else title}.",
             detail = explanation,
         )
         if (unknown) {
@@ -88,6 +112,7 @@ internal fun BudgetMutationReasonCard(
     }
 }
 
+@Composable
 internal fun budgetMutationReason(
     operation: OutboxOperationEntity,
     mutation: QueuedBudgetReorder?,
@@ -95,36 +120,36 @@ internal fun budgetMutationReason(
 ): String =
     when {
         operation.status == "rejected" && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind) -> {
-            budgetMutationFailureMessage(operation.lastErrorCode, mutation?.kind, itemName)
+            budgetMutationFailureMessage(operation.lastErrorCode, mutation?.kind, itemName).resolve()
         }
 
         operation.status == "rejected" &&
             operation.lastErrorCode == "invalid_request" &&
             mutation?.kind == BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
-            "Tandem searched hidden categories only, so it could not find $itemName. It stopped the request before sending it to Actual; your assignment did not change."
+            stringResource(Res.string.sync_mutation_reason_hidden_only, itemName)
         }
 
         operation.status == "rejected" -> {
-            budgetMutationFailureMessage(operation.lastErrorCode, mutation?.kind, itemName)
+            budgetMutationFailureMessage(operation.lastErrorCode, mutation?.kind, itemName).resolve()
         }
 
         operation.status == "uncertain" -> {
-            "Tandem sent this change but did not receive confirmation. It may already be saved in Actual, so check your budget before trying again."
+            stringResource(Res.string.sync_mutation_reason_uncertain)
         }
 
         operation.status == "conflict" -> {
-            "The budget changed while this request was being processed. Refresh the budget and review the latest values before choosing what to do."
+            stringResource(Res.string.sync_mutation_reason_conflict)
         }
 
         operation.status == "queued" -> {
-            "This change is saved on this device and is waiting to be sent to Actual."
+            stringResource(Res.string.sync_mutation_reason_queued)
         }
 
         operation.status == "sending" -> {
-            "Tandem is sending this change to Actual."
+            stringResource(Res.string.sync_mutation_reason_sending)
         }
 
         else -> {
-            "Tandem could not confirm the result of this change. Check Actual before trying again."
+            stringResource(Res.string.sync_mutation_reason_other)
         }
     }

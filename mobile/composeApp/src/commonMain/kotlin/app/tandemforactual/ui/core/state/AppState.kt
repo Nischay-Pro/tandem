@@ -67,7 +67,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var reportsPeriodMode by mutableStateOf(ReportPeriodMode.MONTH.name)
     var reportsRangeMonths by mutableStateOf(6)
     var reportsRangePreset by mutableStateOf(ReportRangePreset.LAST_6_MONTHS.name)
-    var reportsNetWorthScope by mutableStateOf("All accounts")
+    var reportsNetWorthRange by mutableStateOf(ReportRangePreset.ALL_TIME.name)
     var activitySearchQuery by mutableStateOf("")
     var activitySearchFocusRequest by mutableStateOf(0)
     var activitySearchFilters by mutableStateOf<List<ActivitySearchFilter>>(emptyList())
@@ -98,6 +98,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var selectedTransactionCategoryName by mutableStateOf("")
     var selectedConflictOperationId by mutableStateOf("")
     var ruleEditorRuleId by mutableStateOf<String?>(null)
+    var unsavedChangesRoute by mutableStateOf<AppRoute?>(null)
     var rulesReferenceFilter by mutableStateOf<RulesReferenceFilter?>(null)
     var pointerInputSequence by mutableStateOf(0)
     var serverUrl by mutableStateOf("")
@@ -119,6 +120,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var newTransactionCategoryId by mutableStateOf("")
     var transactionDate by mutableStateOf(formatLiveDate(platformTodayIsoDate()))
     var newTransactionInitialDate by mutableStateOf("")
+    var transactionsAddedInARow by mutableStateOf(0)
     var transactionType by mutableStateOf("Spending")
     var transactionNotes by mutableStateOf("")
     var transactionSplit by mutableStateOf<TransactionSplitDraft?>(null)
@@ -189,6 +191,9 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
 
     /** Whether saving a transaction shows what's left in its category and the account's balance. */
     var balanceAfterSaveEnabled by mutableStateOf(true)
+
+    /** Whether a category picked for a new transaction stays when the budget's rules would set another. */
+    var keepCategoryOverRules by mutableStateOf(true)
     var exchangeRateFetching by mutableStateOf(ExchangeRateFetching())
     var watchSettings by mutableStateOf(WatchSettings())
 
@@ -342,6 +347,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
             "startPage" to startPageName,
             "defaultTransactionAccountId" to defaultTransactionAccountId,
             "balanceAfterSaveEnabled" to balanceAfterSaveEnabled.toString(),
+            "keepCategoryOverRules" to keepCategoryOverRules.toString(),
             AutomationAccess.WRITES to automationWritesEnabled.toString(),
             AutomationAccess.READS to automationReadsEnabled.toString(),
             AutomationAccess.REVIEW to automationReviewFirst.toString(),
@@ -365,7 +371,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
             "reportsPeriodMode" to reportsPeriodMode,
             "reportsRangeMonths" to reportsRangeMonths.toString(),
             "reportsRangePreset" to reportsRangePreset,
-            "reportsNetWorthScope" to reportsNetWorthScope,
+            "reportsNetWorthRange" to reportsNetWorthRange,
             "savedActivitySearchesJson" to savedActivitySearchesJson,
             "budgetTemplatesJson" to budgetTemplatesJson,
             "statementCsvMappingsJson" to statementCsvMappingsJson,
@@ -414,6 +420,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         startPageName = saved["startPage"] ?: startPageName
         defaultTransactionAccountId = saved["defaultTransactionAccountId"] ?: defaultTransactionAccountId
         balanceAfterSaveEnabled = saved["balanceAfterSaveEnabled"]?.toBooleanStrictOrNull() ?: balanceAfterSaveEnabled
+        keepCategoryOverRules = saved["keepCategoryOverRules"]?.toBooleanStrictOrNull() ?: keepCategoryOverRules
         restoreAutomationSettings(saved)
         exchangeRateFetching = ExchangeRateFetching.from(saved)
         watchSettings = WatchSettings.from(saved)
@@ -438,7 +445,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         reportsPeriodMode = saved["reportsPeriodMode"] ?: reportsPeriodMode
         reportsRangeMonths = saved["reportsRangeMonths"]?.toIntOrNull()?.coerceIn(3, 12) ?: reportsRangeMonths
         reportsRangePreset = saved["reportsRangePreset"] ?: reportsRangePreset
-        reportsNetWorthScope = saved["reportsNetWorthScope"] ?: reportsNetWorthScope
+        reportsNetWorthRange = saved["reportsNetWorthRange"] ?: reportsNetWorthRange
         savedActivitySearchesJson = saved["savedActivitySearchesJson"] ?: savedActivitySearchesJson
         budgetTemplatesJson = saved["budgetTemplatesJson"] ?: budgetTemplatesJson
         statementCsvMappingsJson = saved["statementCsvMappingsJson"] ?: statementCsvMappingsJson
@@ -503,7 +510,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                         "reportsPeriodMode" to state.reportsPeriodMode,
                         "reportsRangeMonths" to state.reportsRangeMonths,
                         "reportsRangePreset" to state.reportsRangePreset,
-                        "reportsNetWorthScope" to state.reportsNetWorthScope,
+                        "reportsNetWorthRange" to state.reportsNetWorthRange,
                         "savedActivitySearchesJson" to state.savedActivitySearchesJson,
                         "statementCsvMappingsJson" to state.statementCsvMappingsJson,
                         "selectedAccountId" to state.selectedAccountId,
@@ -535,6 +542,8 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                         "newTransactionInitialDate" to state.newTransactionInitialDate,
                         "transactionType" to state.transactionType,
                         "transactionNotes" to state.transactionNotes,
+                        "transactionSplit" to state.transactionSplit?.encode(),
+                        "selectedTransactionSplit" to state.selectedTransactionSplit?.encode(),
                         "selectedTransactionAmountMinor" to state.selectedTransactionAmountMinor,
                         "selectedTransactionIsLive" to state.selectedTransactionIsLive,
                         "conflictChoice" to state.conflictChoice,
@@ -579,7 +588,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                         reportsPeriodMode = saved["reportsPeriodMode"] as? String ?: reportsPeriodMode
                         reportsRangeMonths = (saved["reportsRangeMonths"] as? Int)?.coerceIn(3, 12) ?: reportsRangeMonths
                         reportsRangePreset = saved["reportsRangePreset"] as? String ?: reportsRangePreset
-                        reportsNetWorthScope = saved["reportsNetWorthScope"] as? String ?: reportsNetWorthScope
+                        reportsNetWorthRange = saved["reportsNetWorthRange"] as? String ?: reportsNetWorthRange
                         savedActivitySearchesJson = saved["savedActivitySearchesJson"] as? String ?: savedActivitySearchesJson
                         statementCsvMappingsJson = saved["statementCsvMappingsJson"] as? String ?: statementCsvMappingsJson
                         selectedAccountId = saved["selectedAccountId"] as? String ?: selectedAccountId
@@ -618,6 +627,8 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                         newTransactionInitialDate = saved["newTransactionInitialDate"] as? String ?: newTransactionInitialDate
                         transactionType = saved["transactionType"] as? String ?: transactionType
                         transactionNotes = saved["transactionNotes"] as? String ?: transactionNotes
+                        transactionSplit = TransactionSplitDraft.decode(saved["transactionSplit"] as? String)
+                        selectedTransactionSplit = TransactionSplitDraft.decode(saved["selectedTransactionSplit"] as? String)
                         selectedTransactionAmountMinor = saved["selectedTransactionAmountMinor"] as? Long
                         selectedTransactionIsLive = saved["selectedTransactionIsLive"] as? Boolean ?: selectedTransactionIsLive
                         conflictChoice = saved["conflictChoice"] as? String ?: conflictChoice

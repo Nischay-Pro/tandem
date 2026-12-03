@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.ui.core.format.UiText
 import kotlin.uuid.Uuid
 
 internal fun BudgetReorderQueueState.replaceOperationId(
@@ -16,11 +17,13 @@ internal fun BudgetReorderQueueState.replaceOperationId(
 internal fun BudgetReorderQueueState.replaceRejectedOperation(
     rejectedOperationId: String,
     replacement: QueuedBudgetReorder,
+    inFlightOperationId: String?,
 ): BudgetReorderQueueState {
     val rejectedIndex = moves.indexOfFirst { it.operationId == rejectedOperationId }
     val next =
         if (rejectedIndex < 0) {
-            enqueue(replacement).copy(moves = listOf(replacement) + moves)
+            val insertAt = if (inFlightOperationId != null && moves.firstOrNull()?.operationId == inFlightOperationId) 1 else 0
+            enqueue(replacement).copy(moves = moves.take(insertAt) + replacement + moves.drop(insertAt))
         } else {
             val rejected = moves[rejectedIndex]
             val key = budgetReorderStatusKey(rejected.budgetId, rejected.scopeId)
@@ -55,7 +58,7 @@ internal fun BudgetReorderQueueState.replaceRejectedOperation(
 internal fun BudgetReorderQueueState.complete(
     move: QueuedBudgetReorder,
     refreshFailed: Boolean,
-    message: String?,
+    message: UiText?,
 ): BudgetReorderQueueState {
     if (moves.firstOrNull() != move) return this
     val remainingMoves = moves.drop(1)
@@ -205,7 +208,7 @@ private fun BudgetReorderQueueState.clearCompletedGroupOverrides(
 
 internal fun BudgetReorderQueueState.awaitRefresh(
     move: QueuedBudgetReorder,
-    message: String,
+    message: UiText,
 ): BudgetReorderQueueState {
     if (moves.firstOrNull() != move) return this
     val key = budgetReorderStatusKey(move.budgetId, move.scopeId)
@@ -254,7 +257,7 @@ internal fun BudgetReorderQueueState.completeCategoryCreate(
 internal fun BudgetReorderQueueState.awaitCategoryCreateRefresh(
     move: QueuedBudgetReorder,
     serverCategoryId: String,
-    message: String,
+    message: UiText,
 ): BudgetReorderQueueState {
     if (moves.firstOrNull() != move) return this
     val key = budgetReorderStatusKey(move.budgetId, move.scopeId)
@@ -284,7 +287,7 @@ internal fun BudgetReorderQueueState.awaitCategoryGroupRefresh(
     move: QueuedBudgetReorder,
     serverGroupId: String,
     refreshKind: BudgetReorderKind,
-    message: String,
+    message: UiText,
 ): BudgetReorderQueueState {
     if (moves.firstOrNull() != move) return this
     val key = budgetReorderStatusKey(move.budgetId, move.scopeId)

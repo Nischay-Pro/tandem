@@ -13,9 +13,15 @@ class PlanningStore(
     private val dao: PlanningRecordDao,
     private val budgetId: String,
     private val currentCipher: () -> PlanningCipher,
+    private val localYearAt: (Long) -> Int,
     private val now: () -> Long,
 ) {
-    constructor(dao: PlanningRecordDao, budgetId: String, cipher: PlanningCipher, now: () -> Long) : this(dao, budgetId, { cipher }, now)
+    constructor(
+        dao: PlanningRecordDao,
+        budgetId: String,
+        cipher: PlanningCipher,
+        now: () -> Long,
+    ) : this(dao, budgetId, { cipher }, { utcYearAt(it) }, now)
 
     /** Read on every use, so records stay readable after this device adopts a key shared by another device. */
     private val cipher: PlanningCipher get() = currentCipher()
@@ -69,28 +75,30 @@ class PlanningStore(
         body: JsonObject,
         deleted: Boolean,
     ) {
-        val existing = dao.find(budgetId, recordId)
-        val revision = (existing?.revision ?: 0) + 1
-        val (iv, sealed) =
-            cipher.seal(
-                body.toString().encodeToByteArray(),
-                PlanningCipher.identity(budgetId, recordId, recordType, SCHEMA_VERSION, revision, deleted),
-            )
-        dao.upsert(
-            PlanningRecordEntity(
-                budgetId,
-                recordId,
-                recordType,
-                SCHEMA_VERSION,
-                revision,
-                now(),
-                deleted,
-                iv,
-                sealed,
-                pendingUpload = true,
-                syncedRevision = existing?.syncedRevision ?: 0,
-            ),
-        )
+        do {
+            val existing = dao.find(budgetId, recordId)
+            val revision = (existing?.revision ?: 0) + 1
+            val (iv, sealed) =
+                cipher.seal(
+                    body.toString().encodeToByteArray(),
+                    PlanningCipher.identity(budgetId, recordId, recordType, SCHEMA_VERSION, revision, deleted),
+                )
+            val record =
+                PlanningRecordEntity(
+                    budgetId,
+                    recordId,
+                    recordType,
+                    SCHEMA_VERSION,
+                    revision,
+                    now(),
+                    deleted,
+                    iv,
+                    sealed,
+                    pendingUpload = true,
+                    syncedRevision = existing?.syncedRevision ?: 0,
+                )
+            val stored = if (existing == null) dao.insertIfAbsent(record) != -1L else dao.replace(existing, record)
+        } while (!stored)
     }
 
     fun savingsGoals(): Flow<List<SavingsGoal>> =
@@ -105,7 +113,8 @@ class PlanningStore(
     fun retirementProfiles(): Flow<List<RetirementProfile>> =
         dao.observe(budgetId, RetirementProfile.TYPE).map { records ->
             records.mapNotNull { record ->
-                runCatching { RetirementProfile.fromJson(record.recordId, open(record), savedYear(record.updatedAtEpochMs)) }.getOrNull()
+                val savedYear = savedYear(record.updatedAtEpochMs, localYearAt)
+                runCatching { RetirementProfile.fromJson(record.recordId, open(record), savedYear) }.getOrNull()
             }
         }
 
@@ -236,8 +245,12 @@ class PlanningStore(
         const val SCHEMA_VERSION = 1
 
         /** The year a record was written here; records stored from sync carry a sequence number instead, so give none. */
-        internal fun savedYear(updatedAtEpochMs: Long): Int? =
-            updatedAtEpochMs.takeIf { it > 1_500_000_000_000 }?.let { civilFromDays(it / 86_400_000).first.toInt() }
+        internal fun savedYear(
+            updatedAtEpochMs: Long,
+            yearAt: (Long) -> Int,
+        ): Int? = updatedAtEpochMs.takeIf { it > 1_500_000_000_000 }?.let(yearAt)
+
+        internal fun utcYearAt(epochMillis: Long): Int = civilFromDays(epochMillis / 86_400_000).first.toInt()
 
         /** Planning and profile records are what a planning backup holds; anything else on the device stays out. */
         fun isBackedUp(recordType: String): Boolean = recordType.startsWith("planning.") || recordType.startsWith("profile.")

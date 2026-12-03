@@ -107,4 +107,16 @@ final class WidgetSnapshotStoreTests: XCTestCase {
             calendar.date(from: DateComponents(year: 2027, month: 1, day: 1))
         )
     }
+
+    func testMonthsAreGregorianWhateverCalendarTheDeviceUses() throws {
+        XCTAssertTrue(WidgetSnapshotStore.save(ready, to: fileURL))
+        let snapshot = try XCTUnwrap(WidgetSnapshotStore.load(from: fileURL))
+        var buddhist = Calendar(identifier: .buddhist)
+        buddhist.timeZone = .current
+        let november = try XCTUnwrap(buddhist.date(from: DateComponents(year: 2569, month: 11, day: 15, hour: 12)))
+
+        XCTAssertEqual(WidgetSnapshotStore.gregorian.identifier, .gregorian)
+        XCTAssertEqual(WidgetSnapshotStore.monthId(for: november), "2026-11")
+        XCTAssertEqual(snapshot.status(on: november), .ready)
+    }
 }

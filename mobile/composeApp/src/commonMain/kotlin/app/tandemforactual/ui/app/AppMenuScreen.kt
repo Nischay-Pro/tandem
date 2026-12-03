@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -25,7 +24,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -44,17 +42,32 @@ import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.Badge
+import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemBrandMark
+import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemTextStyles
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.backProgress
+import app.tandemforactual.ui.design.theme.rememberBackProgress
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_center_server_update_badge
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CloudAlert
@@ -64,6 +77,7 @@ import com.composables.icons.lucide.CloudUpload
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PanelsTopLeft
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Full-screen menu behind the header's menu button: the budget and its sync state at the top, then everything else
@@ -75,6 +89,7 @@ internal fun AppMenu(
     state: AppState,
     syncStatus: MainCloudStatus,
     syncCaption: String?,
+    syncUpdateAvailable: Boolean,
     items: List<AppMenuItem>,
     onClose: () -> Unit,
     onBudgetSettings: () -> Unit,
@@ -84,7 +99,8 @@ internal fun AppMenu(
     onLicenses: () -> Unit,
 ) {
     val reduceMotion = tandemReduceMotion
-    TandemBackHandler(enabled = visible, onBack = onClose, onBackProgress = { _, _ -> })
+    val back = rememberBackProgress(visible)
+    TandemBackHandler(enabled = visible, onBack = onClose, onBackProgress = back::update)
     AnimatedVisibility(
         visible = visible,
         enter =
@@ -98,6 +114,7 @@ internal fun AppMenu(
         Box(
             Modifier
                 .fillMaxSize()
+                .backProgress(back)
                 .background(palette.background)
                 .statusBarsPadding()
                 .navigationBarsPadding(),
@@ -110,9 +127,13 @@ internal fun AppMenu(
                         .weight(1f)
                         .verticalScroll(rememberScrollState())
                         .padding(horizontal = TandemSpacing.large),
+                    verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
                 ) {
-                    BudgetIdentity(state.selectedBudget.ifBlank { "Budget" }, onBudgetSettings)
-                    SyncStrip(syncStatus, syncCaption, onSyncCenter)
+                    SurfaceCard {
+                        BudgetIdentity(state.selectedBudget.ifBlank { "Budget" }, onBudgetSettings)
+                        DividerLine()
+                        SyncRow(syncStatus, syncCaption, syncUpdateAvailable, onSyncCenter)
+                    }
                     MenuFeatures(state, items)
                     MenuFooter(onAbout, onLicenses)
                 }
@@ -136,13 +157,14 @@ private fun AppMenuTopBar(
         Spacer(Modifier.weight(1f))
         Row(
             Modifier
+                .heightIn(min = MIN_TOUCH_TARGET)
                 .clip(CircleShape)
                 .background(palette.surface)
                 .clickable(role = Role.Button, onClick = onSwitchBudget)
-                .padding(horizontal = TandemSpacing.medium, vertical = 12.dp),
+                .padding(horizontal = TandemSpacing.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Lucide.ArrowLeftRight, null, Modifier.size(16.dp), tint = palette.text)
+            Icon(Lucide.ArrowLeftRight, null, Modifier.size(TandemIconSize.small), tint = palette.text)
             Text(
                 "Switch budget",
                 Modifier.padding(start = TandemSpacing.extraSmall),
@@ -157,31 +179,15 @@ private fun AppMenuTopBar(
 /** The Advanced mode toggle row, following a pending mode switch. */
 @Composable
 internal fun AdvancedModeRow(state: AppState) {
-    val palette = tandemPalette
     val advanced = (state.modeSwitchTarget ?: state.interfaceMode) == InterfaceMode.ADVANCED
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(TandemShapes.control))
-            .toggleable(value = advanced, role = Role.Switch) {
-                state.switchInterfaceMode(if (it) InterfaceMode.ADVANCED else InterfaceMode.MINIMAL)
-            },
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Lucide.PanelsTopLeft, null, Modifier.size(22.dp), tint = palette.text)
-        Column(Modifier.weight(1f).padding(start = TandemSpacing.medium)) {
-            Text("Advanced", color = palette.text, fontSize = TandemTypography.action, fontWeight = FontWeight.Medium)
-            Text(
-                "More tabs, tools and detail",
-                color = palette.muted,
-                fontSize = TandemTypography.label,
-            )
+    SurfaceCard {
+        ToggleRow("Advanced", "More tabs, tools and detail", advanced, leadingIcon = Lucide.PanelsTopLeft) {
+            state.switchInterfaceMode(if (it) InterfaceMode.ADVANCED else InterfaceMode.MINIMAL)
         }
-        AdvancedModeSwitch(state, labeled = false)
     }
 }
 
+/** The budget's initial and name, opening its settings. */
 @Composable
 private fun BudgetIdentity(
     name: String,
@@ -191,79 +197,61 @@ private fun BudgetIdentity(
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(TandemShapes.large))
             .clickable(role = Role.Button, onClickLabel = "Budget and settings", onClick = onClick)
-            .padding(vertical = TandemSpacing.medium),
+            .padding(TandemSpacing.large),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),
     ) {
         Box(
-            Modifier.size(56.dp).clip(CircleShape).background(palette.surface),
+            Modifier.size(TandemLayout.listRowLeadingSize).clip(CircleShape).background(palette.accentSurface),
             contentAlignment = Alignment.Center,
         ) {
-            Text(
-                name.trim().take(1).uppercase(),
-                color = palette.text,
-                fontSize = TandemTypography.sectionTitle,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Text(name.trim().take(1).uppercase(), color = palette.accent, style = TandemTextStyles.cardTitle)
         }
-        Column(Modifier.weight(1f).padding(start = TandemSpacing.medium)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             Text(
                 name,
                 color = palette.text,
-                fontSize = TandemTypography.pageTitle,
-                fontWeight = FontWeight.SemiBold,
                 fontFamily = tandemAlloFamily(),
+                style = TandemTextStyles.sectionTitle,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Text("Budget & settings", color = palette.muted, fontSize = TandemTypography.body)
+            Text("Budget & settings", color = palette.muted, style = TandemTextStyles.compactBody)
         }
-        Icon(Lucide.ChevronRight, null, Modifier.size(20.dp), tint = palette.muted)
+        Icon(Lucide.ChevronRight, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
     }
 }
 
+/** Sync state with the Actual server, opening the Sync Center. */
 @Composable
-private fun SyncStrip(
+private fun SyncRow(
     status: MainCloudStatus,
     caption: String?,
+    updateAvailable: Boolean,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
-    val alert = status == MainCloudStatus.ERROR
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(TandemShapes.large))
-            .background(palette.surface)
-            .border(1.dp, if (alert) palette.negative.copy(alpha = 0.4f) else palette.border, RoundedCornerShape(TandemShapes.large))
-            .clickable(role = Role.Button, onClickLabel = "Open Sync Center", onClick = onClick)
-            .padding(horizontal = TandemSpacing.medium, vertical = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(
-            when (status) {
-                MainCloudStatus.ERROR -> Lucide.CloudAlert
-                MainCloudStatus.SYNCING -> Lucide.CloudSync
-                MainCloudStatus.WAITING -> Lucide.CloudUpload
-                else -> Lucide.CloudCheck
-            },
-            null,
-            Modifier.size(20.dp),
-            tint = if (alert) palette.negative else palette.accent,
-        )
-        Text(
-            caption ?: "Synced with Actual",
-            Modifier.weight(1f).padding(start = TandemSpacing.small),
-            color = if (alert) palette.negative else palette.text,
-            fontSize = TandemTypography.compactBody,
-            fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text("Sync Center", color = palette.muted, fontSize = TandemTypography.compactBody)
-        Icon(Lucide.ChevronRight, null, Modifier.size(16.dp), tint = palette.muted)
-    }
+    val icon =
+        when (status) {
+            MainCloudStatus.ERROR -> Lucide.CloudAlert
+            MainCloudStatus.SYNCING -> Lucide.CloudSync
+            MainCloudStatus.WAITING -> Lucide.CloudUpload
+            else -> Lucide.CloudCheck
+        }
+    ListRow(
+        caption ?: "Synced with Actual",
+        leading = RowLeading.Icon(icon, if (status == MainCloudStatus.ERROR) palette.negative else palette.accent),
+        options = ListRowOptions(dense = true, animateChanges = true),
+        onClick = onClick,
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                if (updateAvailable) Badge(stringResource(Res.string.sync_center_server_update_badge), palette.warning)
+                Text("Sync Center", color = palette.muted, style = TandemTextStyles.compactBody)
+                Icon(Lucide.ChevronRight, null, Modifier.size(TandemIconSize.small), tint = palette.muted)
+            }
+        },
+    )
 }
 
 @Composable
@@ -279,13 +267,16 @@ private fun ColumnScope.MenuFooter(
     ) {
         TandemBrandMark(Modifier.size(40.dp))
         listOf("About Tandem" to onAbout, "Licenses" to onLicenses).forEach { (label, onClick) ->
-            Text(
-                label,
-                Modifier.clip(RoundedCornerShape(TandemShapes.control)).clickable(role = Role.Button, onClick = onClick).padding(4.dp),
-                color = palette.muted,
-                fontSize = TandemTypography.compactBody,
-                textDecoration = TextDecoration.Underline,
-            )
+            Box(
+                Modifier
+                    .clip(RoundedCornerShape(TandemShapes.control))
+                    .clickable(role = Role.Button, onClick = onClick)
+                    .heightIn(min = MIN_TOUCH_TARGET)
+                    .padding(horizontal = TandemSpacing.medium),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, color = palette.muted, fontSize = TandemTypography.compactBody, textDecoration = TextDecoration.Underline)
+            }
         }
         Text("Version ${platformAppVersionName()}", color = palette.muted, fontSize = TandemTypography.caption)
     }

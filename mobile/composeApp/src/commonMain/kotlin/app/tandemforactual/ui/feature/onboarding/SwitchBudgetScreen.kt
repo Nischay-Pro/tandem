@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -16,6 +17,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.budgetChoicesForSelection
 import app.tandemforactual.ui.core.state.cachedBudgetsWithLocalSnapshots
 import app.tandemforactual.ui.core.state.decodeCachedBudgetCatalog
+import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -29,16 +31,18 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.setup_budgets
+import app.tandemforactual.ui.generated.resources.setup_connect_this_device_to_your
 import app.tandemforactual.ui.generated.resources.setup_encrypted
 import app.tandemforactual.ui.generated.resources.setup_encrypted_saved_on_this_device
+import app.tandemforactual.ui.generated.resources.setup_get_started
 import app.tandemforactual.ui.generated.resources.setup_loading_budgets
 import app.tandemforactual.ui.generated.resources.setup_no_budgets_available
 import app.tandemforactual.ui.generated.resources.setup_on_this_server
 import app.tandemforactual.ui.generated.resources.setup_open
 import app.tandemforactual.ui.generated.resources.setup_saved_on_this_device
-import app.tandemforactual.ui.generated.resources.setup_sign_in
 import app.tandemforactual.ui.generated.resources.setup_sign_in_to_this_server
 import app.tandemforactual.ui.generated.resources.setup_try_again
+import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.LockKeyhole
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.WalletCards
@@ -99,24 +103,25 @@ internal fun SwitchBudgetScreen(
                 )
             }
         }
-        if (mobileSession.isAuthenticated && !state.readOnlyMode) NewBudgetCard(mobileSession, onOpenSelectedBudget)
+        when {
+            !mobileSession.isAuthenticated -> ConnectToActualCard(navigation)
+            !state.readOnlyMode -> NewBudgetCard(mobileSession, onOpenSelectedBudget)
+        }
         mobileSession.budgetError?.let {
             InlineMessage(
-                it,
+                it.resolve(),
                 InlineMessageKind.ERROR,
                 actionLabel =
-                    when {
-                        !mobileSession.isAuthenticated -> stringResource(Res.string.setup_sign_in)
-                        mobileSession.isLoadingBudgets -> null
-                        else -> stringResource(Res.string.setup_try_again)
+                    stringResource(Res.string.setup_try_again).takeIf {
+                        mobileSession.isAuthenticated && !mobileSession.isLoadingBudgets
                     },
-                onAction = { if (mobileSession.isAuthenticated) onRefreshBudgets() else navigation.open(AppRoute.SIGN_IN) },
+                onAction = onRefreshBudgets,
             )
         }
     }
 }
 
-/** Loading, or why there are no budgets to choose, with a way to try again or sign in, or to start one. */
+/** Loading, or why there are no budgets to choose, with a way to try again or connect, or to start one. */
 @Composable
 private fun NoBudgets(
     mobileSession: TandemMobileSession,
@@ -128,11 +133,28 @@ private fun NoBudgets(
         BodyText(stringResource(Res.string.setup_loading_budgets))
         return
     }
+    if (!mobileSession.isAuthenticated) {
+        mobileSession.budgetError?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
+        ConnectToActualCard(navigation)
+        return
+    }
     EmptyStateCard(
         stringResource(Res.string.setup_no_budgets_available),
-        mobileSession.budgetError ?: stringResource(Res.string.setup_sign_in_to_this_server),
-        actionLabel = stringResource(if (mobileSession.isAuthenticated) Res.string.setup_try_again else Res.string.setup_sign_in),
-        onAction = { if (mobileSession.isAuthenticated) onRefreshBudgets() else navigation.open(AppRoute.SIGN_IN) },
+        mobileSession.budgetError?.resolve() ?: stringResource(Res.string.setup_sign_in_to_this_server),
+        actionLabel = stringResource(Res.string.setup_try_again),
+        onAction = onRefreshBudgets,
     )
-    if (mobileSession.isAuthenticated) NewBudgetCard(mobileSession, onCreated)
+    NewBudgetCard(mobileSession, onCreated)
+}
+
+@Composable
+private fun ConnectToActualCard(navigation: AppNavigation) {
+    SurfaceCard {
+        ListRow(
+            stringResource(Res.string.setup_get_started),
+            stringResource(Res.string.setup_connect_this_device_to_your),
+            leading = RowLeading.Icon(Lucide.Link),
+            onClick = { navigation.open(AppRoute.SERVER_ADDRESS) },
+        )
+    }
 }

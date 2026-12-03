@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.CategoryMonthAggregate
 import app.tandemforactual.data.database.MonthlyIncomeSpendingAggregate
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.ExchangeRate
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.ReportPeriodMode
@@ -16,6 +17,7 @@ import app.tandemforactual.ui.feature.reports.MonthlyMoneyPoint
 import app.tandemforactual.ui.feature.reports.MonthlySpendingAverage
 import app.tandemforactual.ui.feature.reports.NetWorthPoint
 import app.tandemforactual.ui.feature.reports.OTHER_CATEGORY_CHART_ID
+import app.tandemforactual.ui.feature.reports.ReportDataBundle
 import app.tandemforactual.ui.feature.reports.budgetedSpentPoints
 import app.tandemforactual.ui.feature.reports.budgetedSpentSummary
 import app.tandemforactual.ui.feature.reports.categoryChartPoints
@@ -27,13 +29,17 @@ import app.tandemforactual.ui.feature.reports.createReportWindow
 import app.tandemforactual.ui.feature.reports.incomeSpendingSummary
 import app.tandemforactual.ui.feature.reports.monthlyMoneyPoints
 import app.tandemforactual.ui.feature.reports.netWorthPoints
+import app.tandemforactual.ui.feature.reports.netWorthReportWindow
 import app.tandemforactual.ui.feature.reports.netWorthSummary
+import app.tandemforactual.ui.feature.reports.reportAxisValue
 import app.tandemforactual.ui.feature.reports.reportMonthRangeLabel
 import app.tandemforactual.ui.feature.reports.roundedReportAxisValues
 import app.tandemforactual.ui.feature.reports.spendingOverTimeSummary
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ReportsPresentationTest {
@@ -54,23 +60,39 @@ class ReportsPresentationTest {
     }
 
     @Test
-    fun reportRangePresetsCoverYearToDateAndLastYear() {
-        val yearToDate = createReportWindow("2024-03", ReportPeriodMode.RANGE, ReportRangePreset.YEAR_TO_DATE, "2024-03-15")
-        assertEquals("2024-01-01", yearToDate?.startDate)
-        assertEquals("2024-03-15", yearToDate?.throughDate)
-        assertEquals(listOf("2024-01", "2024-02", "2024-03"), yearToDate?.monthIds)
+    fun netWorthRangeEndsThisMonthOrCoversTheWholeHistory() {
+        val year = netWorthReportWindow(ReportRangePreset.LAST_12_MONTHS, "2026-11-11", listOf("2023-05"))!!
+        assertEquals("2025-12", year.startMonthId)
+        assertEquals("2026-11", year.endMonthId)
+        assertEquals(12, year.monthCount)
 
-        val lastYear = createReportWindow("2024-03", ReportPeriodMode.RANGE, ReportRangePreset.LAST_YEAR, "2024-03-15")!!
-        assertEquals("2023-01-01", lastYear.startDate)
-        assertEquals("2023-12-31", lastYear.throughDate)
-        assertEquals(12, lastYear.monthCount)
+        val all = netWorthReportWindow(ReportRangePreset.ALL_TIME, "2026-11-11", listOf("2023-05", "2026-01"))!!
+        assertEquals("2023-05", all.startMonthId)
+        assertTrue(all.allDates)
         val original = Locale.getDefault()
         try {
             Locale.setDefault(Locale.US)
-            assertEquals("Jan 2023 – Dec 2023", reportMonthRangeLabel(lastYear.startMonthId, lastYear.endMonthId))
+            assertEquals("Dec 2025 – Nov 2026", reportMonthRangeLabel(year.startMonthId, year.endMonthId))
         } finally {
             Locale.setDefault(original)
         }
+    }
+
+    @Test
+    fun calendarYearRangesCoverThisYearSoFarAndAllOfLastYear() {
+        val yearToDate = createReportWindow("2023-08", ReportPeriodMode.RANGE, ReportRangePreset.YEAR_TO_DATE, "2024-03-15")!!
+        assertEquals("2024-01-01", yearToDate.startDate)
+        assertEquals("2024-03-15", yearToDate.throughDate)
+        assertEquals(listOf("2024-01", "2024-02", "2024-03"), yearToDate.monthIds)
+
+        val lastYear = createReportWindow("2023-08", ReportPeriodMode.RANGE, ReportRangePreset.LAST_YEAR, "2024-03-15")!!
+        assertEquals("2023-01-01", lastYear.startDate)
+        assertEquals("2023-12-31", lastYear.throughDate)
+        assertEquals(12, lastYear.monthCount)
+
+        assertNull(createReportWindow("2024-03", ReportPeriodMode.RANGE, ReportRangePreset.YEAR_TO_DATE, "2024-03"))
+        assertNull(createReportWindow("2024-03", ReportPeriodMode.RANGE, ReportRangePreset.YEAR_TO_DATE, "abcd-ef-gh"))
+        assertNull(createReportWindow("2024-03", ReportPeriodMode.RANGE, ReportRangePreset.LAST_YEAR, ""))
     }
 
     @Test
@@ -100,6 +122,15 @@ class ReportsPresentationTest {
         assertEquals("2023-05-01", allTime.startDate)
         assertEquals("2026-11-11", allTime.throughDate)
         assertEquals(43, allTime.monthCount)
+    }
+
+    @Test
+    fun axisValuesShortenLargeAmountsAndHideWithAmounts() {
+        val yen = BudgetDisplaySettings("JPY", "¥", 0, null, false, null, false)
+        val data = ReportDataBundle(emptyList(), emptyList(), emptyList(), emptyList(), emptyList(), yen)
+        assertFalse(reportAxisValue(20_000, data).contains("K"))
+        assertTrue(reportAxisValue(500_000, data).contains("K"))
+        assertEquals("•••", reportAxisValue(500_000, data.copy(hideAmounts = true)))
     }
 
     @Test
@@ -276,11 +307,8 @@ class ReportsPresentationTest {
 
         assertEquals(listOf("2024-01", "2024-02", "2024-03"), points.map(NetWorthPoint::monthId))
         assertEquals(listOf(11_200L, 11_000L, 12_000L), points.map(NetWorthPoint::allAccountsMinor))
-        assertEquals(listOf(1_700L, 2_000L, 2_000L), points.map(NetWorthPoint::onBudgetMinor))
         assertEquals(listOf(14_200L, 14_000L, 15_000L), points.map(NetWorthPoint::allAccountsAssetsMinor))
         assertEquals(listOf(3_000L, 3_000L, 3_000L), points.map(NetWorthPoint::allAccountsDebtsMinor))
-        assertEquals(listOf(4_700L, 5_000L, 5_000L), points.map(NetWorthPoint::onBudgetAssetsMinor))
-        assertEquals(listOf(3_000L, 3_000L, 3_000L), points.map(NetWorthPoint::onBudgetDebtsMinor))
     }
 
     @Test

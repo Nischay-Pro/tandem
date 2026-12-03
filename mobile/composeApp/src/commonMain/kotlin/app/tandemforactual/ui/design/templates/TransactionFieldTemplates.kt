@@ -38,6 +38,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -70,6 +71,8 @@ internal data class TextFieldOptions(
     val leadingIcon: ImageVector? = null,
     val leadingIconTint: Color? = null,
     val leadingIconDescription: String? = null,
+    val onSubmit: (() -> Unit)? = null,
+    val autoFocus: Boolean = false,
 )
 
 internal fun currencySymbolTransformation(
@@ -177,9 +180,14 @@ internal fun TransactionTypeChip(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        Icon(Lucide.Receipt, contentDescription = null, modifier = Modifier.size(20.dp), tint = typeTint)
+        Icon(Lucide.Receipt, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = typeTint)
         Text(type, color = typeTint, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
-        Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(19.dp), tint = typeTint.copy(alpha = 0.82f))
+        Icon(
+            Lucide.ChevronDown,
+            contentDescription = null,
+            modifier = Modifier.size(TandemIconSize.medium),
+            tint = typeTint.copy(alpha = 0.82f),
+        )
     }
 }
 
@@ -213,7 +221,7 @@ internal fun FloatingTransactionDeleteAction(
         Icon(
             Lucide.Trash2,
             contentDescription = null,
-            modifier = Modifier.size(23.dp),
+            modifier = Modifier.size(TandemIconSize.large),
             tint = if (enabled) palette.negative else palette.muted,
         )
     }

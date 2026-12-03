@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -58,7 +59,7 @@ internal fun TransactionPickerRow(
             Modifier.size(36.dp).clip(RoundedCornerShape(TandemShapes.control)).background(palette.raised),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(22.dp), tint = palette.accent)
+            Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = palette.accent)
         }
         Text(
             label,
@@ -69,6 +70,6 @@ internal fun TransactionPickerRow(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(20.dp), tint = palette.muted)
+        Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
     }
 }

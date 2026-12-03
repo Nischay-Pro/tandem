@@ -15,6 +15,9 @@ interface OutboxDao {
     @Query("DELETE FROM sync_outbox WHERE budgetId = :budgetId")
     suspend fun deleteBudget(budgetId: String): Int
 
+    @Query("DELETE FROM sync_outbox")
+    suspend fun deleteAll(): Int
+
     @Query("SELECT * FROM sync_outbox WHERE operationId = :operationId")
     suspend fun find(operationId: String): OutboxOperationEntity?
 
@@ -50,6 +53,15 @@ interface OutboxDao {
         "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND recordId = :recordId AND status IN ('queued', 'sending', 'uncertain', 'conflict') ORDER BY createdAtEpochMs ASC LIMIT 1",
     )
     suspend fun findBlockingForRecord(
+        budgetId: String,
+        recordType: String,
+        recordId: String,
+    ): OutboxOperationEntity?
+
+    @Query(
+        "SELECT * FROM sync_outbox WHERE budgetId = :budgetId AND recordType = :recordType AND recordId = :recordId AND status IN ('queued', 'sending', 'uncertain', 'conflict') ORDER BY createdAtEpochMs DESC, operationId DESC LIMIT 1",
+    )
+    suspend fun findNewestUnresolvedForRecord(
         budgetId: String,
         recordType: String,
         recordId: String,
@@ -147,6 +159,9 @@ interface BudgetSyncStateDao {
     @Query("DELETE FROM budget_sync_state WHERE budgetId = :budgetId")
     suspend fun deleteBudget(budgetId: String): Int
 
+    @Query("DELETE FROM budget_sync_state")
+    suspend fun deleteAll(): Int
+
     @Query(
         """
         SELECT EXISTS(SELECT 1 FROM budget_records)
@@ -180,6 +195,9 @@ interface AppPreferenceDao {
 
     @Query("DELETE FROM app_preferences")
     suspend fun clearAll()
+
+    @Query("DELETE FROM app_preferences WHERE name = :name")
+    suspend fun delete(name: String)
 
     @Upsert
     suspend fun putAll(preferences: List<AppPreferenceEntity>)

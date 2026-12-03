@@ -19,6 +19,10 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     environment: release
+    outputs:
+      published: ${{ steps.publish.outputs.published }}
+      sha: ${{ steps.version.outputs.sha }}
+      name: ${{ steps.version.outputs.name }}
     permissions:
       actions: read
       attestations: write
@@ -37,8 +41,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          sha="$(gh run list --workflow ci.yml --branch main --event push --status success --limit 1 \
-            --json headSha --jq '.[0].headSha // ""')"
+          sha=""
+          while read -r candidate; do
+            if [[ -n "$candidate" ]] && git merge-base --is-ancestor "$candidate" HEAD 2>/dev/null; then
+              sha="$candidate"
+              break
+            fi
+          done < <(gh run list --workflow ci.yml --branch main --status success --limit 50 --json headSha,event \
+            --jq '.[] | select(.event == "push" or .event == "workflow_dispatch") | .headSha')
           if [[ -z "$sha" ]]; then
             echo "No main commit has passed CI yet." >&2
             exit 1
@@ -117,7 +127,9 @@ jobs:
             apksigner verify --verbose --print-certs "$apk"
             [[ "$(jarsigner -verify "$aab")" == *"jar verified."* ]]
             test "$(apkanalyzer manifest application-id "$apk")" = "app.tandemforactual.android"
-            test "$(apkanalyzer manifest version-code "$apk")" = "$VERSION_CODE"
+            code="$VERSION_CODE"
+            [[ "$module" == wearApp ]] && code=$(( 1000000000 + VERSION_CODE ))
+            test "$(apkanalyzer manifest version-code "$apk")" = "$code"
             test "$(apkanalyzer manifest version-name "$apk")" = "$VERSION_NAME"
             cp "$apk" "$out/Tandem-$VERSION_NAME$suffix.apk"
             cp "$aab" "$out/Tandem-$VERSION_NAME$suffix.aab"
@@ -131,6 +143,7 @@ jobs:
           subject-path: ${{ runner.temp }}/release/Tandem-*
 
       - name: Publish the GitHub prerelease
+        id: publish
         if: steps.version.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -140,6 +153,8 @@ jobs:
           set -euo pipefail
           notes="Install Tandem-$VERSION_NAME.apk on the phone and Tandem-$VERSION_NAME-wear.apk on a Wear OS watch. The .aab files are for Google Play.
 
+          The matching extension sync image is ghcr.io/nischay-pro/tandem-api:$VERSION_NAME, also tagged beta.
+
           Verify a download with \`sha256sum -c SHA256SUMS --ignore-missing\` or \`gh attestation verify FILE --repo $GITHUB_REPOSITORY\`."
           gh release create "$VERSION_NAME" "$RUNNER_TEMP"/release/* \
             --repo "$GITHUB_REPOSITORY" \
@@ -148,8 +163,22 @@ jobs:
             --notes "$notes" \
             --generate-notes \
             --prerelease
+          echo "published=true" >> "$GITHUB_OUTPUT"
 
-      - name: Upload the phone bundle to the Google Play beta track
+      - name: Write the Play release notes
+        if: steps.version.outputs.skip == 'false' && vars.PLAY_UPLOAD == 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/whatsnew"
+          previous="$(git describe --tags --abbrev=0 --match '[0-9][0-9][0-9][0-9].*' HEAD^ 2>/dev/null || true)"
+          git log --format=%s "${previous:+$previous..}HEAD" \
+            | sed -nE 's/^(feat|fix)(\([^)]*\))?!?: (.*)$/\3/p' \
+            | sed -E 's/ \(#[0-9]+\)$//; s/^(.)/\U\1/; s/^/• /' \
+            | awk 'full { next } length(notes) + length($0) + 1 > 500 { full = 1; next } { notes = notes (notes == "" ? "" : "\n") $0 } END { print (notes == "" ? "Bug fixes and improvements." : notes) }' \
+            > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+          cat "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+
+      - name: Upload the phone bundle to the Google Play testing track
         if: steps.version.outputs.skip == 'false' && vars.PLAY_UPLOAD == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
@@ -157,9 +186,10 @@ jobs:
           packageName: app.tandemforactual.android
           releaseFiles: ${{ runner.temp }}/release/Tandem-${{ steps.version.outputs.name }}.aab
           releaseName: ${{ steps.version.outputs.name }}
-          track: beta
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew
+          track: ${{ vars.PLAY_TRACK || 'alpha' }}
 
-      - name: Upload the watch bundle to the Google Play Wear OS beta track
+      - name: Upload the watch bundle to the Google Play Wear OS testing track
         if: steps.version.outputs.skip == 'false' && vars.PLAY_UPLOAD == 'true'
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
@@ -167,4 +197,22 @@ jobs:
           packageName: app.tandemforactual.android
           releaseFiles: ${{ runner.temp }}/release/Tandem-${{ steps.version.outputs.name }}-wear.aab
           releaseName: ${{ steps.version.outputs.name }}
-          track: wear:beta
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew
+          track: wear:${{ vars.PLAY_TRACK || 'alpha' }}
+
+  publish_api_image:
+    name: Build, test and publish the release API image
+    needs: prerelease_android
+    if: always() && needs.prerelease_android.outputs.published == 'true'
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
+      packages: write
+    uses: ./.github/workflows/api-image.yml
+    with:
+      source_sha: ${{ needs.prerelease_android.outputs.sha }}
+      version: ${{ needs.prerelease_android.outputs.name }}
+      tags: |
+        ${{ needs.prerelease_android.outputs.name }}
+        beta

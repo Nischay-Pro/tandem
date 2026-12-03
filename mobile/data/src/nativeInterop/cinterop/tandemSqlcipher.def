@@ -3,3 +3,4 @@ headers = tandem_sqlcipher.h
 headerFilter = tandem_sqlcipher.h
 staticLibraries = libtandemsqlcipher.a
 linkerOpts = -framework Security
+noStringConversion = tandem_bind_text

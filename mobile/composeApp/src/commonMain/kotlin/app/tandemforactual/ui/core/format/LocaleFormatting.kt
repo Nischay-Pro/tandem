@@ -40,6 +40,10 @@ internal data class CalendarDate(
 @Composable
 internal expect fun platformAppVersionName(): String
 
+/** This app's version as a release (2026.12.5) or nightly (2026.12.03-nightly.412), to compare with the gateway's. */
+@Composable
+internal expect fun platformBuildVersionName(): String
+
 internal expect fun platformFormatCurrency(
     minorUnits: Long,
     displaySettings: BudgetDisplaySettings?,
@@ -77,6 +81,8 @@ internal expect fun platformFormatTimeOfDay(minuteOfDay: Int): String
 
 /** Minutes after local midnight right now. */
 internal expect fun platformMinuteOfDay(): Int
+
+internal expect fun platformMillisUntilNextDay(): Long
 
 internal expect fun platformIsoDateAtEpochMilliseconds(epochMilliseconds: Long): String
 

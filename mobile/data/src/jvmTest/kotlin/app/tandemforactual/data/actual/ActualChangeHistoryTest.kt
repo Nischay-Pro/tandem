@@ -5,6 +5,7 @@ import java.io.File
 import java.util.UUID
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -123,6 +124,97 @@ class ActualChangeHistoryTest {
         now += 1_000
         writer.update("payees", payee, mapOf("favorite" to 1L))
         assertEquals(UndoResult(0, 1), history.undo(history.recent().first()))
+    }
+
+    @Test
+    fun undoingAnEditThatWritesOneCellTwiceRestoresTheValueFromBeforeTheEdit() {
+        val writer = writer()
+        val history = ActualChangeHistory(writer)
+        val payee = writer.insert("payees", mapOf("name" to "Cafe"))
+        now += 1_000
+        writer.batch {
+            writer.update("payees", payee, mapOf("name" to "Diner"))
+            writer.update("payees", payee, mapOf("name" to "Corner Cafe"))
+        }
+
+        val edit = history.recent().first()
+        val field =
+            edit.rows
+                .single()
+                .fields
+                .single()
+        assertEquals(CrdtValue.Text("Cafe"), field.before)
+        assertEquals(CrdtValue.Text("Corner Cafe"), field.after)
+        assertEquals(UndoResult(1, 0), history.undo(edit))
+        assertEquals("Cafe", writer.value("payees", payee, "name"))
+    }
+
+    @Test
+    fun undoingAnEditThatRewritesEveryRuleColumnRevertsInsteadOfDeleting() {
+        val writer = writer()
+        val history = ActualChangeHistory(writer)
+        writer.db.execute(
+            "INSERT INTO rules (id, stage, conditions, actions, conditions_op, tombstone) VALUES ('old', NULL, '[]', '[]', 'and', 0)",
+        )
+        val rule = mapOf("stage" to null, "conditions_op" to "and", "conditions" to "[{}]", "actions" to "[{}]")
+        now += 1_000
+        writer.update("rules", "old", rule)
+        val edit = history.recent().first()
+        assertFalse(edit.rows.single().created)
+        assertEquals(UndoResult(0, 4), history.undo(edit))
+        assertEquals(0L, writer.value("rules", "old", "tombstone"))
+
+        now += 1_000
+        val created = writer.insert("rules", rule + ("tombstone" to 0L))
+        assertTrue(
+            history
+                .recent()
+                .first()
+                .rows
+                .single()
+                .created,
+        )
+        assertEquals(UndoResult(1, 0), history.undo(history.recent().first()))
+        assertEquals(1L, writer.value("rules", created, "tombstone"))
+    }
+
+    @Test
+    fun refusesToUndoATransferChangeWhoseEarlierLinkIsUnknown() {
+        val writer = writer()
+        val history = ActualChangeHistory(writer)
+        val (first, second) =
+            writer.db
+                .query("SELECT id FROM transactions WHERE tombstone = 0 LIMIT 2")
+                .map { it["id"] as String }
+        now += 1_000
+        writer.batch {
+            writer.delete("transactions", first)
+            writer.delete("transactions", second)
+            writer.update("transactions", first, mapOf("transferred_id" to null))
+        }
+        assertFailsWith<ActualEditException> { history.undo(history.recent().first()) }
+        assertEquals(1L, writer.value("transactions", first, "tombstone"))
+
+        now += 1_000
+        writer.update("transactions", first, mapOf("transferred_id" to second, "tombstone" to 0L))
+        now += 1_000
+        writer.update("transactions", first, mapOf("transferred_id" to null))
+        assertEquals(UndoResult(1, 0), history.undo(history.recent().first()))
+        assertEquals(second, writer.value("transactions", first, "transferred_id"))
+    }
+
+    @Test
+    fun anEditLargerThanTheScanWindowIsStillListed() {
+        val writer = writer()
+        val history = ActualChangeHistory(writer)
+        writer.insert("payees", mapOf("name" to "Earlier"))
+        now += 1_000
+        writer.batch { (1..50).forEach { writer.insert("payees", mapOf("name" to "Shop $it")) } }
+
+        val edit = history.recent(limit = 1).single()
+        assertEquals(50, edit.rows.size)
+        assertEquals(now, edit.millis)
+        assertEquals(2, history.recent(limit = 2).size)
     }
 
     @Test

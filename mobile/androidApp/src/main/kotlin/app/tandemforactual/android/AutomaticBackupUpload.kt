@@ -110,7 +110,7 @@ class AutomaticBackupUploadWorker(
             WebDavClient.connect(url, settings.webDavUser.orEmpty(), password).use { dav ->
                 dav.check()
                 AutomaticBackups.saveCompletely(upload.name, { dav.upload(it, bytes) }, dav::move, dav::delete)
-                AutomaticBackups.toDelete(dav.list(), upload.budgetName, upload.budgetId, settings.keep).forEach { dav.delete(it) }
+                AutomaticBackups.toDelete(dav.list(), upload.budgetId, settings.keep).forEach { dav.delete(it) }
             }
             null
         } catch (error: CancellationException) {

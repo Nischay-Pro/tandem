@@ -27,6 +27,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.search.ActivitySearchField
@@ -50,6 +51,7 @@ import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.SkeletonRows
+import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemFloatingEnter
 import app.tandemforactual.ui.design.theme.tandemFloatingExit
@@ -125,7 +127,7 @@ internal fun ActivitySearchScreen(
             ActivitySearchSuggestions(state, search, quickFilters, evaluation.suggestions) { onSearchChange("") }
             ActivitySearchResultsHeader(state, search.isNotBlank() || filters.isNotEmpty(), evaluation.resultIndices.size)
             if (selection.selectionMode) {
-                mobileSession.transactionWriteMessage?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+                mobileSession.transactionWriteMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
             }
             ActivitySearchResults(
                 state,
@@ -139,7 +141,7 @@ internal fun ActivitySearchScreen(
                 resultsListState,
             )
         }
-        ActivitySearchSelectionBar(isLiveBudget, selection, evaluation.sortedResultIndices, searchableRecords)
+        ActivitySearchSelectionBar(isLiveBudget, selection, evaluation.sortedMatches.indices, evaluation.sortedMatches.records)
     }
     SaveActivitySearchSheet(saveSearch) { name ->
         val id = savedSearches.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id ?: newSavedSearchId()
@@ -221,8 +223,8 @@ private fun ColumnScope.ActivitySearchResults(
             state,
             navigation,
             merchantIconMatcher,
-            evaluation.sortedResultIndices,
-            index.searchableRecords,
+            evaluation.sortedMatches.indices,
+            evaluation.sortedMatches.records,
             selection,
             resultsListState,
             scheduled,
@@ -247,9 +249,12 @@ private fun ColumnScope.ActivitySearchResultList(
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
     val balances =
-        remember(sortedResultIndices, searchableRecords, balanceNow) {
-            val amounts = sortedResultIndices.mapNotNull { searchableRecords.getOrNull(it)?.amountMinorUnits }
-            balanceNow?.let { runningBalances(amounts, it) }
+        remember(sortedResultIndices, searchableRecords, balanceNow, todayIso) {
+            val rows =
+                sortedResultIndices.mapNotNull { index ->
+                    searchableRecords.getOrNull(index)?.let { it.dateIso to it.amountMinorUnits }
+                }
+            balanceNow?.let { runningBalances(rows, it, todayIso) }
         }
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     LazyColumn(
@@ -323,7 +328,7 @@ private fun BoxScope.ActivitySearchSelectionBar(
         }
     AnimatedVisibility(
         visible = isLiveBudget && selection.selectionMode,
-        modifier = Modifier.align(Alignment.BottomStart),
+        modifier = Modifier.align(Alignment.BottomStart).padding(bottom = bottomBarOverlap()),
         enter = tandemFloatingEnter(tandemReduceMotion),
         exit = tandemFloatingExit(tandemReduceMotion),
     ) {

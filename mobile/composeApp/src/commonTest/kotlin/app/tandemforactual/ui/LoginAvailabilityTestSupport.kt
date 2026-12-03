@@ -2,8 +2,12 @@ package app.tandemforactual.ui
 import app.tandemforactual.api.client.ActualLoginMethodOption
 import app.tandemforactual.api.client.ActualLoginMethods
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.loadActualLoginMethods
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_api_address_unreachable
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -23,7 +27,7 @@ internal data class LoginMethodsRequest(
 )
 
 internal data class LoginMethodsObservation(
-    val signInError: String?,
+    val signInError: UiText?,
     val isServerReachable: Boolean,
     val actualLoginMethods: ActualLoginMethods?,
     val requests: List<LoginMethodsRequest>,
@@ -104,7 +108,7 @@ internal fun assertLoginMethodsOutcomes(outcomes: LoginMethodsOutcomes) {
     )
     assertEquals(listOf("/account/needs-bootstrap", "/account/login-methods"), outcomes.success.requests.map { it.path })
 
-    assertEquals("Actual isn’t responding at this address. Check the server address.", outcomes.unreachable.signInError)
+    assertEquals(uiText(Res.string.session_api_address_unreachable), outcomes.unreachable.signInError)
     assertFalse(outcomes.unreachable.isServerReachable)
     assertNull(outcomes.unreachable.actualLoginMethods)
 

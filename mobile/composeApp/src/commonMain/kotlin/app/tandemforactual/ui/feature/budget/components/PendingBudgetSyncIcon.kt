@@ -6,7 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Lucide
@@ -17,7 +17,7 @@ internal fun PendingBudgetSyncIcon() {
     Icon(
         imageVector = Lucide.CloudSync,
         contentDescription = "Waiting to sync",
-        modifier = Modifier.size(18.dp),
+        modifier = Modifier.size(TandemIconSize.medium),
         tint = tandemPalette.accent,
     )
 }

@@ -51,7 +51,7 @@ internal fun DebtTermsSheet(
     var limit by remember(account) { mutableStateOf(terms?.creditLimitMinor?.let { formatAmount(it, settings) }.orEmpty()) }
     var kind by remember(account) { mutableStateOf(terms?.kind?.takeUnless { it == DebtKind.UNSPECIFIED } ?: account?.kind.debtKind()) }
     var paysInFull by remember(account) { mutableStateOf(terms?.paysInFull == true) }
-    var keepPrivate by remember(account) { mutableStateOf(terms?.shared == false) }
+    var keepPrivate by remember(account) { mutableStateOf(terms?.shared != true) }
     var error by remember(account) { mutableStateOf<String?>(null) }
     TandemTaskSheet(visible = account != null, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(

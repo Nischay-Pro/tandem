@@ -5,5 +5,5 @@ allowBuilds:
   better-sqlite3: true
   esbuild: true
 overrides:
-  minimatch: 11.0.3
+  minimatch: 11.0.10
   qs: 6.17.1

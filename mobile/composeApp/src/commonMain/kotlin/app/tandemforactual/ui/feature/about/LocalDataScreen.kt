@@ -12,7 +12,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
@@ -108,7 +111,7 @@ internal fun LocalDataScreen(
             if (mobileSession.isAuthenticated && !state.readOnlyMode) DeleteFromServerCard(state, mobileSession, navigation)
             removeError?.let { InlineMessage(it, InlineMessageKind.ERROR) }
         }
-        AnimatedPreviewNote(mobileSession.syncError)
+        AnimatedPreviewNote(mobileSession.syncError?.resolve())
         if (mobileSession.pendingWrites.unsentWrites().isNotEmpty()) InfoBubble("Pending edits stay on this device.")
     }
     if (confirmRemove) {
@@ -194,10 +197,10 @@ private fun RemoveBudgetFromDeviceDialog(
         dismissLabel = "Cancel",
         enabled = !removing && removalCheck != null && blocker == null,
         content = {
-            blocker?.let { InlineMessage(it, InlineMessageKind.WARNING) }
+            blocker?.let { InlineMessage(it.resolve(), InlineMessageKind.WARNING) }
             removalCheck?.planningLoss?.let {
                 InlineMessage(
-                    it,
+                    it.resolve(),
                     InlineMessageKind.WARNING,
                     actionLabel = "Back up first",
                     onAction = {
@@ -217,7 +220,7 @@ private fun RemoveBudgetFromDeviceDialog(
                 onRemovingChange(false)
                 onDismiss()
                 if (error != null) {
-                    onError(error)
+                    onError(error.load())
                     return@launch
                 }
                 forgetBudgetHere(state, budgetId, authenticator, keyStore)
@@ -228,8 +231,8 @@ private fun RemoveBudgetFromDeviceDialog(
 }
 
 private data class RemoveBudgetCheck(
-    val blocker: String?,
-    val planningLoss: String?,
+    val blocker: UiText?,
+    val planningLoss: UiText?,
 )
 
 /** Drops what this device keeps for [budgetId] outside its copy: saved password, background key and catalog entry. */

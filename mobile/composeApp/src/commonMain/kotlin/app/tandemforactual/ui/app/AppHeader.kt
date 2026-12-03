@@ -1,10 +1,11 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.app
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -12,14 +13,18 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -39,11 +44,14 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemBackButton
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalCloseButton
-import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
+import app.tandemforactual.ui.design.inputs.tandemPressable
+import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.EllipsisVertical
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Menu
@@ -156,34 +164,58 @@ private fun StandardAppHeader(
             Spacer(Modifier.width(6.dp))
         }
         HeaderMenuButton(route, onOpenMenu)
-        Column(
-            modifier =
-                Modifier
-                    .weight(1f)
-                    .heightIn(min = MIN_TOUCH_TARGET)
-                    .clickable(
-                        interactionSource = null,
-                        indication = null,
-                        enabled = route.isTab() && route != AppRoute.ACCOUNTS,
-                        role = Role.Button,
-                        onClickLabel = "Choose budget",
-                        onClick = onBudget,
-                    ),
-            verticalArrangement = Arrangement.Center,
-        ) {
+        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
             if (headerTitle.isNotBlank()) {
-                Text(
-                    text = headerTitle,
-                    color = palette.text,
-                    fontSize = TandemTypography.periodTitle,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = tandemAlloFamily(),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                HeaderTitle(headerTitle, choosesBudget = route.isTab() && route != AppRoute.ACCOUNTS, onBudget)
             }
         }
         actions()
+    }
+}
+
+/** The route's title; on a tab it opens the budget picker, with a chevron that says so. */
+@Composable
+private fun HeaderTitle(
+    title: String,
+    choosesBudget: Boolean,
+    onBudget: () -> Unit,
+) {
+    val palette = tandemPalette
+    val interactions = remember { MutableInteractionSource() }
+    Row(
+        Modifier
+            .heightIn(min = MIN_TOUCH_TARGET)
+            .tandemPressable(interactions)
+            .clip(RoundedCornerShape(TandemShapes.control))
+            .clickable(
+                interactionSource = interactions,
+                indication = LocalIndication.current,
+                enabled = choosesBudget,
+                role = Role.Button,
+                onClickLabel = "Choose budget",
+                onClick = onBudget,
+            ).padding(end = if (choosesBudget) TandemSpacing.extraSmall else 0.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
+    ) {
+        Text(
+            text = title,
+            modifier = Modifier.weight(1f, fill = false),
+            color = palette.text,
+            fontSize = TandemTypography.periodTitle,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = tandemAlloFamily(),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (choosesBudget) {
+            Icon(
+                Lucide.ChevronDown,
+                contentDescription = null,
+                modifier = Modifier.size(TandemIconSize.medium),
+                tint = palette.muted,
+            )
+        }
     }
 }
 
@@ -309,13 +341,7 @@ private fun AppHeaderActions(
 
         AppRoute.SWITCH_BUDGET -> {
             if (onRefreshBudgets != null) {
-                if (refreshingBudgets) {
-                    Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                        TandemLoadingIndicator(Modifier.size(20.dp), palette.accent, 2.dp)
-                    }
-                } else {
-                    TandemIconButton(Lucide.RefreshCw, "Refresh budgets", onClick = onRefreshBudgets)
-                }
+                TandemIconButton(Lucide.RefreshCw, "Refresh budgets", loading = refreshingBudgets, onClick = onRefreshBudgets)
             }
         }
 

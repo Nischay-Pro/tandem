@@ -27,13 +27,17 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.templates.DisplayHeadline
 import app.tandemforactual.ui.design.theme.TANDEM_STATUS_CHIP_TINT_ALPHA
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_open_item
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SyncCountChip(
@@ -132,17 +136,17 @@ internal fun SyncCountTile(
             .clip(shape)
             .background(color.copy(alpha = 0.09f))
             .border(1.dp, color.copy(alpha = 0.28f), shape)
-            .clickable(role = Role.Button, onClickLabel = "Open $label", onClick = onClick)
+            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.sync_open_item, label), onClick = onClick)
             .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = color)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = color)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             Text(count.toString(), color = tandemPalette.text, fontSize = TandemTypography.cardTitle, fontWeight = FontWeight.Bold)
             Text(label, color = tandemPalette.muted, fontSize = TandemTypography.micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(18.dp), tint = color)
+        Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = color)
     }
 }
 

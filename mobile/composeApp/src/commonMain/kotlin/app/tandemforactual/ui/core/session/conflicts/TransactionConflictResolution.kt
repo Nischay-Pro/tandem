@@ -11,7 +11,26 @@ import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.toProjection
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_conflict_another_difference
+import app.tandemforactual.ui.generated.resources.session_conflict_changed_again
+import app.tandemforactual.ui.generated.resources.session_conflict_check_status
+import app.tandemforactual.ui.generated.resources.session_conflict_confirmed_deletion
+import app.tandemforactual.ui.generated.resources.session_conflict_confirmed_edit
+import app.tandemforactual.ui.generated.resources.session_conflict_confirmed_no_review
+import app.tandemforactual.ui.generated.resources.session_conflict_deleted
+import app.tandemforactual.ui.generated.resources.session_conflict_edit_unreadable
+import app.tandemforactual.ui.generated.resources.session_conflict_kept_actual
+import app.tandemforactual.ui.generated.resources.session_conflict_kept_previous
+import app.tandemforactual.ui.generated.resources.session_conflict_latest_unreadable
+import app.tandemforactual.ui.generated.resources.session_conflict_no_latest
+import app.tandemforactual.ui.generated.resources.session_conflict_no_longer_needs_review_check
+import app.tandemforactual.ui.generated.resources.session_conflict_save_failed
+import app.tandemforactual.ui.generated.resources.session_conflict_split_child
+import app.tandemforactual.ui.generated.resources.session_conflict_unconfirmed
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
@@ -82,50 +101,48 @@ internal class TransactionConflictResolution(
         keepDeviceVersion: Boolean,
         encryptionPassword: String?,
         reviewedRevision: String,
-    ): String {
+    ): UiText {
         var replacementOperationId: String? = null
         try {
             val operation = store.readPendingWrites(budgetId).firstOrNull { it.operationId == operationId }
             if (operation == null || operation.status != "conflict") {
-                return "This change no longer needs review. Sync the budget to check its latest status."
+                return uiText(Res.string.session_conflict_no_longer_needs_review_check)
             }
             if (!sync.confirmConflictWithServer(budgetId, operationId, encryptionPassword)) {
-                return "Tandem hasn’t confirmed your choice. Your edit remains on this device. Check the connection and try again."
+                return uiText(Res.string.session_conflict_unconfirmed)
             }
             val confirmedOperation =
                 store
                     .readPendingWrites(budgetId)
                     .firstOrNull { it.operationId == operationId }
                     ?.takeIf { it.status == "conflict" }
-                    ?: return "Tandem confirmed the latest budget, but this change no longer needs review. " +
-                        "Sync the budget to check its status."
+                    ?: return uiText(Res.string.session_conflict_confirmed_no_review)
 
             val current = store.findRecord(budgetId, confirmedOperation.recordType, confirmedOperation.recordId)
             val revision = current?.let(::conflictReviewRevision)
             if (current == null || revision.isNullOrBlank() || revision != reviewedRevision) {
-                return "Actual changed again. Review the latest version before choosing."
+                return uiText(Res.string.session_conflict_changed_again)
             }
 
             if (!keepDeviceVersion) {
                 store.discardWrite(operationId)
-                return "Tandem confirmed Actual’s latest version. Tandem kept that version and removed your edit."
+                return uiText(Res.string.session_conflict_kept_actual)
             }
 
             if (current.remoteDeleted && confirmedOperation.action == LocalWriteAction.DELETE.name) {
                 store.discardWrite(operationId)
-                return "Tandem confirmed the transaction was deleted. Tandem removed the waiting deletion."
+                return uiText(Res.string.session_conflict_deleted)
             }
             val baseJson = current.remoteJson
             if (current.remoteDeleted || baseJson == null) {
-                return "Tandem didn’t return the latest transaction. Your edit remains on this device. Sync the budget and try again."
+                return uiText(Res.string.session_conflict_no_latest)
             }
             val base =
                 runCatching { Json.parseToJsonElement(baseJson).jsonObject }.getOrNull()
-                    ?: return "Tandem couldn’t read the latest transaction. Your edit remains on this device. " +
-                        "Sync the budget and try again."
+                    ?: return uiText(Res.string.session_conflict_latest_unreadable)
             val patch = runCatching { Json.parseToJsonElement(confirmedOperation.patchJson).jsonObject }.getOrNull()
             if (confirmedOperation.action == LocalWriteAction.UPDATE.name && patch == null) {
-                return "Tandem couldn’t read your saved edit. The edit remains on this device. Sync the budget and try again."
+                return uiText(Res.string.session_conflict_edit_unreadable)
             }
 
             val replacementId = newOperationId()
@@ -157,18 +174,18 @@ internal class TransactionConflictResolution(
         }
     }
 
-    private fun invalidWriteMessage(error: InvalidLocalWriteException): String =
+    private fun invalidWriteMessage(error: InvalidLocalWriteException): UiText =
         if (error.message?.contains("cached transaction has changed", ignoreCase = true) == true) {
-            "Actual changed again. Review the latest version before choosing."
+            uiText(Res.string.session_conflict_changed_again)
         } else {
-            "Tandem couldn’t save this choice. Your original edit remains on this device. Try again."
+            uiText(Res.string.session_conflict_save_failed)
         }
 
-    private fun unconfirmedChoiceMessage(replacementOperationId: String?): String =
+    private fun unconfirmedChoiceMessage(replacementOperationId: String?): UiText =
         if (replacementOperationId == null) {
-            "Tandem hasn’t confirmed your choice. Your edit remains on this device. Check the connection and try again."
+            uiText(Res.string.session_conflict_unconfirmed)
         } else {
-            "Tandem hasn’t confirmed your choice. Your edit remains on this device. Check the connection and try again."
+            uiText(Res.string.session_conflict_unconfirmed)
         }
 
     private fun replacementAction(confirmedOperation: OutboxOperationEntity): LocalWriteAction =
@@ -209,41 +226,41 @@ internal class TransactionConflictResolution(
         resolvedWrite: OutboxOperationEntity?,
         action: LocalWriteAction,
         summary: BudgetSyncSummary?,
-    ): String =
+    ): UiText =
         when (resolvedWrite?.status) {
             "committed" -> {
                 if (action == LocalWriteAction.DELETE) {
-                    "Tandem confirmed the deletion in Actual."
+                    uiText(Res.string.session_conflict_confirmed_deletion)
                 } else {
-                    "Tandem confirmed your edit in Actual."
+                    uiText(Res.string.session_conflict_confirmed_edit)
                 }
             }
 
             "queued" -> {
-                "Tandem hasn’t confirmed your choice. Your edit remains on this device. Check the connection and try again."
+                uiText(Res.string.session_conflict_unconfirmed)
             }
 
             "conflict" -> {
-                "Tandem found another difference. Your edit remains on this device. Review the versions again."
+                uiText(Res.string.session_conflict_another_difference)
             }
 
             "uncertain", "sending" -> {
-                "Tandem hasn’t confirmed your choice. Your edit remains on this device. Check its status before trying again."
+                uiText(Res.string.session_conflict_check_status)
             }
 
             "rejected" -> {
                 if (resolvedWrite.lastErrorCode == "split-child-field-not-editable") {
-                    "Actual manages this part through the full transaction. Your edit remains on this device. Update the full transaction in Actual."
+                    uiText(Res.string.session_conflict_split_child)
                 } else {
-                    "Actual kept the previous value. Change the edit and try again."
+                    uiText(Res.string.session_conflict_kept_previous)
                 }
             }
 
             else -> {
                 if (summary == null) {
-                    "Tandem hasn’t confirmed your choice. Your edit remains on this device. Check the connection and try again."
+                    uiText(Res.string.session_conflict_unconfirmed)
                 } else {
-                    "Tandem hasn’t confirmed your choice. Your edit remains on this device. Check the connection and try again."
+                    uiText(Res.string.session_conflict_unconfirmed)
                 }
             }
         }

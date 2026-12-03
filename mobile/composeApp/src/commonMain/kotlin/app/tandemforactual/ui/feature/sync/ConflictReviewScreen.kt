@@ -23,9 +23,18 @@ import app.tandemforactual.ui.core.state.transactionConflicts
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.templates.PageColumn
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_action
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_title
+import app.tandemforactual.ui.generated.resources.sync_conflict_actual
+import app.tandemforactual.ui.generated.resources.sync_conflict_choose_budget_detail
+import app.tandemforactual.ui.generated.resources.sync_conflict_last_synced_actual
+import app.tandemforactual.ui.generated.resources.sync_value_unavailable
+import app.tandemforactual.ui.generated.resources.sync_value_uncategorized
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ConflictReviewScreen(
@@ -40,9 +49,9 @@ internal fun ConflictReviewScreen(
     if (!isLiveBudget) {
         PageColumn {
             EmptyStateCard(
-                "Choose a budget",
-                "Open an Actual budget to review pending changes.",
-                actionLabel = "Choose budget",
+                stringResource(Res.string.sync_choose_budget_title),
+                stringResource(Res.string.sync_conflict_choose_budget_detail),
+                actionLabel = stringResource(Res.string.sync_choose_budget_action),
                 onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
             )
         }
@@ -95,7 +104,8 @@ private fun ConflictReviewContent(
     val reviewRevisionChanged = conflictReviewRevisionChanged(review.reviewedRevision, latestRevision)
     val canResolveReviewedVersion = canResolveReviewedConflict(review.reviewedRevision, latestRevision)
     val deviceVersion = operation.optimisticJson?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
-    val userEditedFields = operation.patchJson?.let { runCatching { Json.parseToJsonElement(it).jsonObject.keys }.getOrNull() }
+    val patch = operation.patchJson?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
+    val userEditedFields = patch?.keys
     val actualDeleted = record?.remoteDeleted == true
     val actualVersion =
         if (!actualDeleted) {
@@ -103,7 +113,10 @@ private fun ConflictReviewContent(
         } else {
             null
         }
-    val comparisons = conflictReviewComparisons(state, mobileSession, deviceVersion, actualVersion, userEditedFields)
+    val names = conflictNameLookup(mobileSession)
+    val comparisons = conflictReviewComparisons(state, names, deviceVersion, actualVersion, userEditedFields)
+    val keptVersion = conflictKeptVersion(deviceVersion, actualVersion, patch)
+    val actualCategoryName = actualVersion?.let { conflictCategoryValue(it, names.categories) }
     ConflictReviewSummary(operation, deviceVersion, userEditedFields, actualDeleted, openConflicts, state, mobileSession)
     ConflictReviewStatus(
         serverConfirmed = serverConfirmed,
@@ -121,17 +134,21 @@ private fun ConflictReviewContent(
             !mobileSession.isSavingTransaction &&
             (operation.action == "DELETE" || record?.remoteDeleted != true)
     val keepActualEnabled = canResolveReviewedVersion && !state.readOnlyMode && !mobileSession.isSavingTransaction
-    val actualLabel = if (serverConfirmed) "Actual" else "Last synced Actual"
+    val actualLabel = stringResource(if (serverConfirmed) Res.string.sync_conflict_actual else Res.string.sync_conflict_last_synced_actual)
     ConflictVersionChoice(
         operation = operation,
         record = record,
         review = review,
-        deviceVersion = deviceVersion,
+        keptVersion = keptVersion,
         actualVersion = actualVersion,
         actualDeleted = actualDeleted,
         userEditedFields = userEditedFields,
-        comparisons = comparisons,
-        categoryName = conflictCategoryName(operation, deviceVersion, liveTransactions, mobileSession),
+        keptCategoryName =
+            when {
+                keptVersion != null && keptVersion !== deviceVersion -> conflictCategoryValue(keptVersion, names.categories)
+                else -> conflictCategoryName(operation, deviceVersion, liveTransactions, mobileSession)
+            },
+        actualCategoryName = actualCategoryName ?: stringResource(Res.string.sync_value_unavailable),
         actualLabel = actualLabel,
         keepThisDeviceEnabled = keepThisDeviceEnabled,
         keepActualEnabled = keepActualEnabled,
@@ -144,6 +161,7 @@ private fun ConflictReviewContent(
     ConflictResolveActions(operation, review, keepThisDeviceEnabled, keepActualEnabled, mobileSession, onResolveConflict)
 }
 
+@Composable
 private fun conflictReviewReason(
     operation: OutboxOperationEntity,
     serverConfirmed: Boolean,
@@ -162,6 +180,7 @@ private fun conflictReviewReason(
     }
 }
 
+@Composable
 private fun conflictCategoryName(
     operation: OutboxOperationEntity,
     deviceVersion: JsonObject?,
@@ -172,12 +191,22 @@ private fun conflictCategoryName(
     val categoryId = deviceVersion?.stringValue("category")
     return transaction?.category
         ?: categoryId?.let { id -> mobileSession.categoryRecords.firstOrNull { it.recordId == id }?.recordName() }
-        ?: if (deviceVersion != null && categoryId == null) "Uncategorized" else "Unavailable"
+        ?: stringResource(
+            if (deviceVersion != null && categoryId == null) Res.string.sync_value_uncategorized else Res.string.sync_value_unavailable,
+        )
 }
 
+private fun conflictNameLookup(mobileSession: TandemMobileSession): ConflictFieldNameLookup =
+    ConflictFieldNameLookup(
+        payees = mobileSession.payeeRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap(),
+        accounts = mobileSession.accountRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap(),
+        categories = mobileSession.categoryRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap(),
+    )
+
+@Composable
 private fun conflictReviewComparisons(
     state: AppState,
-    mobileSession: TandemMobileSession,
+    names: ConflictFieldNameLookup,
     deviceVersion: JsonObject?,
     actualVersion: JsonObject?,
     userEditedFields: Set<String>?,
@@ -186,24 +215,7 @@ private fun conflictReviewComparisons(
         conflictFieldComparisons(
             edited = deviceVersion,
             actual = actualVersion,
-            names =
-                ConflictFieldNameLookup(
-                    payees =
-                        mobileSession.payeeRecords
-                            .mapNotNull { record ->
-                                record.recordName()?.let { record.recordId to it }
-                            }.toMap(),
-                    accounts =
-                        mobileSession.accountRecords
-                            .mapNotNull { record ->
-                                record.recordName()?.let { record.recordId to it }
-                            }.toMap(),
-                    categories =
-                        mobileSession.categoryRecords
-                            .mapNotNull { record ->
-                                record.recordName()?.let { record.recordId to it }
-                            }.toMap(),
-                ),
+            names = names,
             formatAmount = { amount -> state.formatSignedCurrency(amount) },
             formatDate = ::formatLiveDate,
             userEditedFields = userEditedFields,

@@ -15,11 +15,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.Icon
-import androidx.compose.material.LocalElevationOverlay
 import androidx.compose.material.MaterialTheme
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -35,6 +33,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.LocalInterfaceMode
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -104,14 +103,12 @@ internal fun TandemHeaderMenu(
         )
     val shapes = MaterialTheme.shapes.copy(small = RoundedCornerShape(TandemShapes.large))
     MaterialTheme(colors = colors, shapes = shapes) {
-        CompositionLocalProvider(LocalElevationOverlay provides null) {
-            DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = onDismiss,
-                modifier = Modifier.widthIn(min = 200.dp, max = 280.dp),
-            ) {
-                Column(Modifier.padding(vertical = TandemSpacing.extraSmall), content = content)
-            }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = onDismiss,
+            modifier = Modifier.widthIn(min = 200.dp, max = 280.dp),
+        ) {
+            Column(Modifier.padding(vertical = TandemSpacing.extraSmall), content = content)
         }
     }
 }
@@ -133,7 +130,7 @@ internal fun HeaderMenuAction(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(18.dp), tint = palette.muted)
+        Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
         Text(
             label,
             modifier = Modifier.weight(1f),

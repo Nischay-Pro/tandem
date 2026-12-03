@@ -4,18 +4,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.core.session.budgetMutationFailureMessage
 import app.tandemforactual.ui.core.session.failHead
+import app.tandemforactual.ui.core.session.feedback.recordBudgetActionOutcome
 import app.tandemforactual.ui.core.session.foldOrderDrafts
 import app.tandemforactual.ui.core.session.hasOrderDraftsAtHead
 import app.tandemforactual.ui.core.session.holdForReview
 import app.tandemforactual.ui.core.session.isOrderDraft
+import app.tandemforactual.ui.core.session.isWaitingForPassword
 import app.tandemforactual.ui.core.session.resumeAfterConnection
 import app.tandemforactual.ui.core.session.waitForConnection
+import app.tandemforactual.ui.core.session.withSendableBudgetFirst
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_change_no_longer_pending
+import app.tandemforactual.ui.generated.resources.session_queue_refresh_save_failed
+import app.tandemforactual.ui.generated.resources.session_queue_waiting_connection
+import app.tandemforactual.ui.generated.resources.session_queue_waiting_refresh_retry
+import app.tandemforactual.ui.generated.resources.session_queue_waiting_server_update
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
@@ -28,7 +38,7 @@ internal suspend fun BudgetEditQueue.processQueuedBudgetReorders() {
     if (host.isSigningOut) return
     var observedRetrySignal = budgetReorderRetrySignal
     while (true) {
-        var request = snapshotFlow { budgetReorderQueue.moves.firstOrNull() }.first { it != null } ?: continue
+        val request = snapshotFlow { budgetReorderQueue.moves.firstOrNull() }.first { it != null } ?: continue
         snapshotFlow { isCorrectingBudgetMutation }.first { !it }
         if (budgetReorderQueue.moves.firstOrNull() != request) continue
         if (request.isOrderDraft()) {
@@ -36,46 +46,63 @@ internal suspend fun BudgetEditQueue.processQueuedBudgetReorders() {
             continue
         }
         persistCurrentBudgetReorderQueue()
-        if (request.requiresEncryptionPassword && request.encryptionPassword.isNullOrBlank()) {
-            observedRetrySignal = snapshotFlow { budgetReorderRetrySignal }.first { it != observedRetrySignal }
+        if (request.isWaitingForPassword()) {
+            val signal = observedRetrySignal
+            snapshotFlow {
+                budgetReorderRetrySignal != signal ||
+                    budgetReorderQueue.moves.firstOrNull() != request ||
+                    budgetReorderQueue.withSendableBudgetFirst() != null
+            }.first { it }
+            observedRetrySignal = budgetReorderRetrySignal
+            moveSendableBudgetFirst()
             continue
         }
         if (budgetReorderQueue.waitingForConnection) {
             observedRetrySignal = snapshotFlow { budgetReorderRetrySignal }.first { it != observedRetrySignal }
-            budgetReorderQueue = budgetReorderQueue.resumeAfterConnection()
+            updateBudgetReorderQueue { it.resumeAfterConnection() }
         } else {
             observedRetrySignal = budgetReorderRetrySignal
         }
         if (!host.isServerReachable || !host.apiClient.isAuthenticated) {
-            budgetReorderQueue =
-                budgetReorderQueue.waitForConnection(
-                    request,
-                    "Saved on this device. Waiting for a connection to Tandem.",
-                )
+            updateBudgetReorderQueue { it.waitForConnection(request, uiText(Res.string.session_queue_waiting_connection)) }
             observedRetrySignal = snapshotFlow { budgetReorderRetrySignal }.first { it != observedRetrySignal }
-            budgetReorderQueue = budgetReorderQueue.resumeAfterConnection()
+            updateBudgetReorderQueue { it.resumeAfterConnection() }
             continue
         }
         if (host.missingServerFeature(request.kind) != null) {
-            budgetReorderQueue =
-                budgetReorderQueue.waitForConnection(
-                    request,
-                    "Saved on this device. Waiting for your Tandem server to be updated.",
-                )
+            updateBudgetReorderQueue {
+                it.waitForConnection(request, uiText(Res.string.session_queue_waiting_server_update))
+            }
             observedRetrySignal = snapshotFlow { budgetReorderRetrySignal }.first { it != observedRetrySignal }
-            budgetReorderQueue = budgetReorderQueue.resumeAfterConnection()
+            updateBudgetReorderQueue { it.resumeAfterConnection() }
             continue
         }
         snapshotFlow { isCorrectingBudgetMutation || host.isPerformingBudgetAction || host.isSyncing }.first { !it }
-        if (budgetReorderQueue.moves.firstOrNull() != request) continue
+        sendHeadIfStillFirst(request)
+    }
+}
 
-        if (request.refreshBeforeSend) {
-            request = refreshBeforeSending(request) ?: continue
+private suspend fun BudgetEditQueue.moveSendableBudgetFirst() {
+    val moved =
+        budgetQueuePersistenceMutex.withLock {
+            val next = budgetReorderQueueState.withSendableBudgetFirst() ?: return@withLock false
+            budgetReorderQueueState = next
+            true
         }
+    if (moved) persistCurrentBudgetReorderQueue()
+}
 
-        if (!beginBudgetMutationOrSettle(request)) continue
-
+private suspend fun BudgetEditQueue.sendHeadIfStillFirst(queuedRequest: QueuedBudgetReorder) {
+    budgetQueuePersistenceMutex.withLock {
+        if (budgetReorderQueueState.moves.firstOrNull() != queuedRequest) return
+        sendingBudgetMutationOperationId = queuedRequest.operationId
+    }
+    try {
+        val request = if (queuedRequest.refreshBeforeSend) refreshBeforeSending(queuedRequest) ?: return else queuedRequest
+        if (!beginBudgetMutationOrSettle(request)) return
         sendBudgetMutation(request)
+    } finally {
+        sendingBudgetMutationOperationId = null
     }
 }
 
@@ -109,11 +136,9 @@ private suspend fun BudgetEditQueue.refreshBeforeSending(request: QueuedBudgetRe
             background = true,
         )
     if (refreshed == null) {
-        budgetReorderQueue =
-            budgetReorderQueue.waitForConnection(
-                request,
-                "Saved on this device. Waiting to refresh Actual before trying again.",
-            )
+        updateBudgetReorderQueue {
+            it.waitForConnection(request, uiText(Res.string.session_queue_waiting_refresh_retry))
+        }
         persistCurrentBudgetReorderQueue()
         return null
     }
@@ -134,11 +159,9 @@ private suspend fun BudgetEditQueue.refreshBeforeSending(request: QueuedBudgetRe
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
-        budgetReorderQueue =
-            budgetReorderQueue.waitForConnection(
-                request,
-                "Saved on this device. Tandem couldn’t save the refreshed change before retrying.",
-            )
+        updateBudgetReorderQueue {
+            it.waitForConnection(request, uiText(Res.string.session_queue_refresh_save_failed))
+        }
         persistCurrentBudgetReorderQueue()
         return null
     }
@@ -156,16 +179,17 @@ private suspend fun BudgetEditQueue.beginBudgetMutationOrSettle(request: QueuedB
         val stateMessage =
             when (stored?.status) {
                 "uncertain", "conflict", "rejected" -> budgetMutationFailureMessage(stored.lastErrorCode)
-                "discarded", "committed" -> "This change is no longer pending."
+                "discarded", "committed" -> uiText(Res.string.session_change_no_longer_pending)
                 else -> null
             }
         if (stateMessage != null) {
-            budgetReorderQueue =
+            updateBudgetReorderQueue { queue ->
                 if (stored?.status in setOf("uncertain", "conflict")) {
-                    budgetReorderQueue.holdForReview(request, stateMessage)
+                    queue.holdForReview(request, stateMessage)
                 } else {
-                    budgetReorderQueue.failHead(request, stateMessage)
+                    queue.failHead(request, stateMessage)
                 }
+            }
             persistCurrentBudgetReorderQueue()
         } else {
             delay(100)
@@ -176,14 +200,11 @@ private suspend fun BudgetEditQueue.beginBudgetMutationOrSettle(request: QueuedB
 }
 
 private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReorder) {
+    val target = host.budgetMutationQueuePersistence
     var createdCategoryGroupId: String? = null
     var createdCategoryId: String? = null
     var createdPayeeId: String? = null
     var createdAccountId: String? = null
-    host.feedback.budgetActionWasAppliedButRefreshFailed = false
-    host.feedback.budgetActionShouldRetry = false
-    host.feedback.lastBudgetActionHttpStatus = null
-    host.feedback.lastBudgetActionErrorCode = null
     val isRefreshOnlyRequest =
         request.refreshOnly ||
             request.kind in
@@ -193,19 +214,31 @@ private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReor
                 BudgetReorderKind.REFRESH_CATEGORY_CREATE,
                 BudgetReorderKind.REFRESH_CATEGORY_RENAME,
             )
-    val moved =
-        host.withoutBudgetActionFeedback {
-            if (isRefreshOnlyRequest) {
-                host.synchronize(request.budgetId, request.encryptionPassword, background = true) != null
-            } else {
-                val dispatched = dispatch(request)
-                createdCategoryGroupId = dispatched.categoryGroupId
-                createdCategoryId = dispatched.categoryId
-                createdPayeeId = dispatched.payeeId
-                createdAccountId = dispatched.accountId
-                dispatched.moved
+    val (moved, actionOutcome) =
+        recordBudgetActionOutcome {
+            host.withoutBudgetActionFeedback {
+                if (isRefreshOnlyRequest) {
+                    host.synchronize(request.budgetId, request.encryptionPassword, background = true) != null
+                } else {
+                    val dispatched = dispatch(request)
+                    createdCategoryGroupId = dispatched.categoryGroupId
+                    createdCategoryId = dispatched.categoryId
+                    createdPayeeId = dispatched.payeeId
+                    createdAccountId = dispatched.accountId
+                    dispatched.moved
+                }
             }
         }
-    settleAfterSend(request, moved, isRefreshOnlyRequest, createdCategoryGroupId, createdCategoryId, createdPayeeId, createdAccountId)
+    if (host.budgetMutationQueuePersistence !== target) return
+    settleAfterSend(
+        request,
+        moved,
+        isRefreshOnlyRequest,
+        actionOutcome,
+        createdCategoryGroupId,
+        createdCategoryId,
+        createdPayeeId,
+        createdAccountId,
+    )
     persistCurrentBudgetReorderQueue()
 }

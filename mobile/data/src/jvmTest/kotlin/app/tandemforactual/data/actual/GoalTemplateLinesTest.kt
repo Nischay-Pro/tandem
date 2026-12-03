@@ -39,6 +39,19 @@ class GoalTemplateLinesTest {
     }
 
     @Test
+    fun removingARowFromTheNotesTemplatesRemovesThatTemplate() {
+        val note = "Rent for the flat\n#template 1200\n#template nonsense\nPaid on the 1st #goal 50\n#template up to 10"
+        val rows = goalTemplatesFromNote(note).map { it.copy(description = null) }
+        assertEquals(4, rows.size)
+        rows.indices.forEach { index ->
+            assertEquals(
+                rows.filterIndexed { other, _ -> other != index },
+                goalTemplatesFromNote(noteWithoutTemplateLine(note, index)).map { it.copy(description = null) },
+            )
+        }
+    }
+
+    @Test
     fun statusComesFromTheTemplatesUntilActualHasAGoal() {
         val f = parity.fixture("envelope")
         val rent = f.engine().status("2026-09", f.id("Rent"))

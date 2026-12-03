@@ -82,7 +82,11 @@ internal class BackupFlow(
         backingUp = true
         scope.launch {
             try {
-                val passphrase = encryption.passphrase()
+                val passphrase =
+                    runCatching { encryption.passphrase() }.getOrElse {
+                        report(PASSPHRASE_UNREADABLE to InlineMessageKind.ERROR)
+                        return@launch
+                    }
                 val bytes = build(passphrase)
                 val sealed = BudgetBackupFile.isSealed(bytes)
                 check(AutomaticBackups.mayWrite(state.selectedBudgetEncrypted, sealed))
@@ -191,31 +195,64 @@ internal class BackupFlow(
         restoreError = null
         scope.launch {
             try {
-                val restored = restoreBudget(backup, restoredName(backup), budgetPassword.ifEmpty { null })
-                if (backup.extras.isNotEmpty()) session.planning.restore(restored.budgetId, backup.extras)
+                val restored = restoreAsNewBudget(backup, budgetPassword) ?: return@launch
                 pendingRestore = null
                 needsBudgetPassword = false
-                report("Restored “${restored.name}” as a new budget." to InlineMessageKind.SUCCESS)
+                report(
+                    if (restoreExtrasInto(restored.budgetId, backup)) {
+                        "Restored “${restored.name}” as a new budget." to InlineMessageKind.SUCCESS
+                    } else {
+                        "Restored “${restored.name}” as a new budget, but its Tandem extras couldn’t be brought in. " +
+                            "Open it and restore the extras from the same backup." to InlineMessageKind.WARNING
+                    },
+                )
                 openBudget(BudgetCatalogItem(restored.budgetId, restored.name, restored.encrypted))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: TandemApiException) {
-                if (error.errorCode in PASSWORD_ERRORS) needsBudgetPassword = true
-                restoreError = restoreFailure(error.errorCode)
-            } catch (_: Exception) {
-                restoreError = restoreFailure(null)
             } finally {
                 restoring = false
             }
         }
     }
 
+    private suspend fun restoreAsNewBudget(
+        backup: OpenedBackup.Contents,
+        budgetPassword: String,
+    ): RestoredBudget? =
+        try {
+            restoreBudget(backup, restoredName(backup), budgetPassword.ifEmpty { null })
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (error: TandemApiException) {
+            if (error.errorCode in PASSWORD_ERRORS) needsBudgetPassword = true
+            restoreError = restoreFailure(error.errorCode)
+            null
+        } catch (_: Exception) {
+            restoreError = restoreFailure(null)
+            null
+        }
+
+    private suspend fun restoreExtrasInto(
+        budgetId: String,
+        backup: OpenedBackup.Contents,
+    ): Boolean = backup.extras.isEmpty() || restoredExtras(budgetId, backup) > 0
+
+    private suspend fun restoredExtras(
+        budgetId: String,
+        backup: OpenedBackup.Contents,
+    ): Int =
+        try {
+            session.planning.restore(budgetId, backup.extras)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            0
+        }
+
     private fun restoreExtras(
         budgetId: String,
         backup: OpenedBackup.Contents,
     ) {
         scope.launch {
-            val count = session.planning.restore(budgetId, backup.extras)
+            val count = restoredExtras(budgetId, backup)
             report(
                 if (count == 0) {
                     "Nothing was restored. Open the budget and try again." to InlineMessageKind.ERROR
@@ -248,6 +285,7 @@ internal class BackupFlow(
         }
 
     private companion object {
+        const val PASSPHRASE_UNREADABLE = "Couldn’t read the backup passphrase, so nothing was backed up. Set it again and try again."
         val PASSWORD_ERRORS = setOf("budget_password_required", "budget_password_incorrect")
     }
 }

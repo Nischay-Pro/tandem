@@ -7,6 +7,7 @@ import kotlin.math.pow
 import platform.Foundation.NSBundle
 import platform.Foundation.NSCalendar
 import platform.Foundation.NSCalendarIdentifierGregorian
+import platform.Foundation.NSCalendarUnitDay
 import platform.Foundation.NSCalendarUnitHour
 import platform.Foundation.NSCalendarUnitMinute
 import platform.Foundation.NSCalendarUnitWeekday
@@ -15,6 +16,7 @@ import platform.Foundation.NSDateComponents
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateFormatterMediumStyle
 import platform.Foundation.NSDateFormatterShortStyle
+import platform.Foundation.NSFileManager
 import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleCurrencyCode
 import platform.Foundation.NSNumber
@@ -23,12 +25,24 @@ import platform.Foundation.NSNumberFormatterCurrencyStyle
 import platform.Foundation.NSNumberFormatterDecimalStyle
 import platform.Foundation.NSNumberFormatterPercentStyle
 import platform.Foundation.NSRecursiveLock
+import platform.Foundation.timeIntervalSince1970
 
 private const val APPLE_REFERENCE_DATE_UNIX_SECONDS = 978_307_200.0
 
 @Composable
 internal actual fun platformAppVersionName(): String =
     NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "0.1.0"
+
+// Sideloaded nightlies have no store receipt and carry their build date, such as 2026.12.3, as their version.
+@Composable
+internal actual fun platformBuildVersionName(): String {
+    val version = platformAppVersionName()
+    val fromStore =
+        NSBundle.mainBundle.appStoreReceiptURL
+            ?.path
+            ?.let { path -> NSFileManager.defaultManager.fileExistsAtPath(path) } == true
+    return if (fromStore) version else "$version-nightly"
+}
 
 internal actual fun platformFormatCurrency(
     minorUnits: Long,
@@ -222,6 +236,16 @@ internal actual fun platformMinuteOfDay(): Int {
     val components = NSCalendar.currentCalendar.components(NSCalendarUnitHour or NSCalendarUnitMinute, fromDate = NSDate())
     return (components.hour * 60 + components.minute).toInt()
 }
+
+internal actual fun platformMillisUntilNextDay(): Long {
+    val calendar = NSCalendar.currentCalendar
+    val now = NSDate()
+    val tomorrow = calendar.dateByAddingUnit(NSCalendarUnitDay, value = 1, toDate = now, options = 0u) ?: return MILLIS_PER_HOUR
+    val millis = ((calendar.startOfDayForDate(tomorrow).timeIntervalSince1970 - now.timeIntervalSince1970) * 1_000.0).toLong()
+    return millis.coerceAtLeast(1_000L)
+}
+
+private const val MILLIS_PER_HOUR = 3_600_000L
 
 internal actual fun platformIsoDateAtEpochMilliseconds(epochMilliseconds: Long): String {
     val date = NSDate(timeIntervalSinceReferenceDate = epochMilliseconds.toDouble() / 1_000.0 - APPLE_REFERENCE_DATE_UNIX_SECONDS)

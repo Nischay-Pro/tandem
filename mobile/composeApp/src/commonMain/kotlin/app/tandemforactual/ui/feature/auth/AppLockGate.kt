@@ -90,12 +90,7 @@ internal fun AppLockGate(
     val budgetLocked = needsEncryptedBudgetUnlock(state, route)
     val lockedBehindBack =
         !budgetLocked && backProgress > 0f && backTargetRoute != null && needsEncryptedBudgetUnlock(state, backTargetRoute)
-    val appLocked =
-        !budgetLocked &&
-            !state.selectedBudgetEncrypted &&
-            state.biometricLockEnabled &&
-            authenticator != null &&
-            !lockState.unlocked
+    val appLocked = !budgetLocked && deviceLockShown(state, authenticator != null, lockState.unlocked)
     var prompting by remember { mutableStateOf(false) }
     val unlockApp: () -> Unit = {
         if (authenticator != null && !prompting) {
@@ -198,7 +193,7 @@ private fun EncryptedBudgetUnlock(
                 unlocker.submit(form.password, fromBiometrics = false)
             }
         } else {
-            BiometricUnlockForm(form, progress.checking, onUnlock = unlocker::unlockWithBiometrics)
+            BiometricUnlockForm(form, progress.checking, waitSeconds, onUnlock = unlocker::unlockWithBiometrics)
         }
         LockTextAction("Choose another budget", onClick = onChooseBudget)
     }
@@ -220,7 +215,11 @@ private fun PasswordUnlockForm(
             form.password = it
             form.error = null
         },
-        TextFieldOptions(placeholder = "Password", isSecret = true),
+        TextFieldOptions(
+            placeholder = "Password",
+            isSecret = true,
+            onSubmit = { if (form.password.isNotBlank() && !checking && waitSeconds == 0L) onSubmit() },
+        ),
     )
     FieldErrorMessage(form.error)
     if (canUseBiometrics) {
@@ -243,12 +242,17 @@ private fun PasswordUnlockForm(
 private fun BiometricUnlockForm(
     form: EncryptedBudgetUnlockForm,
     checking: Boolean,
+    waitSeconds: Long,
     onUnlock: () -> Unit,
 ) {
     FieldErrorMessage(form.error)
     PrimaryButton(
-        if (checking) "Unlocking…" else "Unlock with biometrics",
-        enabled = !checking,
+        when {
+            checking -> "Unlocking…"
+            waitSeconds > 0 -> "Try again in ${waitSeconds}s"
+            else -> "Unlock with biometrics"
+        },
+        enabled = !checking && waitSeconds == 0L,
         loading = checking,
         onClick = onUnlock,
     )

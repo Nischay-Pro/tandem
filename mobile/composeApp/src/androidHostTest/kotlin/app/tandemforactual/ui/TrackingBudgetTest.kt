@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.state.trackingMonthFigures
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.feature.budget.BillsStillDue
 import app.tandemforactual.ui.feature.budget.BudgetPreferencesScreen
 import app.tandemforactual.ui.feature.budget.budgetTypeSwitchChanges
 import app.tandemforactual.ui.feature.budget.categoryHero
@@ -103,6 +104,10 @@ class TrackingBudgetTest {
             "Spent 65000 · -15000 remaining",
             categoryRowSummary(food, budgetCategoryWords(isIncome = false, isTrackingBudget = true), format),
         )
+        assertEquals(
+            "Spent 0 · 52000 remaining",
+            categoryRowSummary(food.copy(activityMinor = 2_000, balanceMinor = 52_000), budgetCategoryWords(false, true), format),
+        )
         assertEquals(Triple("Received this month", 450_000L, "500000 expected"), categoryGroupHero(income, true, format))
         assertEquals(Triple("Budgeted this month", 250_000L, "-15000 remaining"), categoryGroupHero(living, true, format))
         assertEquals(Triple("Remaining", -15_000L, "50000 budgeted"), categoryHero(food, false, true, format))
@@ -124,7 +129,7 @@ class TrackingBudgetTest {
         val state = trackingState()
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                TrackingMonthSummaryCard(state, "summary", listOf(income, living), 0, 16.dp)
+                TrackingMonthSummaryCard(state, "summary", listOf(income, living), BillsStillDue(0, 0), 16.dp)
             }
         }
 

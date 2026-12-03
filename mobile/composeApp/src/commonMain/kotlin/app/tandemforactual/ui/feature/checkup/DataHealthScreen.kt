@@ -36,8 +36,10 @@ import app.tandemforactual.data.actual.HealthIssue
 import app.tandemforactual.data.actual.HealthIssueKind
 import app.tandemforactual.data.actual.HealthRow
 import app.tandemforactual.data.actual.RuleFinding
+import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.RuleText
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.ruleNamesByField
 import app.tandemforactual.ui.core.format.ruleText
 import app.tandemforactual.ui.core.navigation.openTransaction
@@ -64,6 +66,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.templates.tandemListItemModifier
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemLogoLoader
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -145,7 +148,7 @@ internal fun DataHealthScreen(
             .toSet()
     val issues = cached?.let { visibleIssues(it, ignored) }
     val ruleFindings = visibleRuleFindings(mobileSession, state.selectedBudgetId, ignored)
-    val ruleTexts = rememberRuleTexts(mobileSession)
+    val ruleTexts = rememberRuleTexts(mobileSession, state.budgetDisplaySettings)
     var acting by remember { mutableStateOf<Pair<HealthIssue, HealthRow>?>(null) }
     var openFinding by remember { mutableStateOf<RuleFinding?>(null) }
     var failure by remember { mutableStateOf<String?>(null) }
@@ -301,14 +304,19 @@ private fun visibleRuleFindings(
         .filterNot { it.key in ignored }
 
 @Composable
-private fun rememberRuleTexts(mobileSession: TandemMobileSession): Map<String, RuleText> {
+private fun rememberRuleTexts(
+    mobileSession: TandemMobileSession,
+    displaySettings: BudgetDisplaySettings?,
+): Map<String, RuleText> {
     val rules = mobileSession.ruleRecords
     val accounts = mobileSession.accountRecords
     val categories = mobileSession.categoryRecords
     val groups = mobileSession.categoryGroupRecords
     val payees = mobileSession.payeeRecords
     val names = remember(accounts, categories, groups, payees) { ruleNamesByField(accounts, categories, groups, payees) }
-    return remember(rules, names) { rules.associate { it.recordId to ruleText(it.recordBody(), names) } }
+    return remember(rules, names, displaySettings) {
+        rules.associate { it.recordId to ruleText(it.recordBody(), names, displaySettings) }
+    }
 }
 
 @Composable
@@ -345,7 +353,7 @@ private fun RuleFindingActions(
                     mobileSession.insights.dropRuleFindings(setOf(shown.key))
                     onChanged()
                 } else {
-                    onFailure(mobileSession.budgetActionMessage ?: "Tandem couldn’t merge these rules. Pull to check again.")
+                    onFailure(mobileSession.budgetActionMessage?.load() ?: "Tandem couldn’t merge these rules. Pull to check again.")
                 }
             }
         },
@@ -368,7 +376,7 @@ private fun CheckupActions(
 ) {
     val scope = rememberCoroutineScope()
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-    val transaction = acting?.second?.let { row -> transactionFor(row, liveTransactions) }
+    val transaction = acting?.let { (issue, row) -> transactionFor(row, duplicatesOf(issue, row), liveTransactions) }
     CheckupActionDialog(
         acting,
         acting?.first?.kind?.icon(),
@@ -405,8 +413,7 @@ private fun CheckupActions(
                 }
                 if (!deleted) {
                     onFailure(
-                        mobileSession.transactionWriteMessage
-                            ?: mobileSession.budgetActionMessage
+                        (mobileSession.transactionWriteMessage ?: mobileSession.budgetActionMessage)?.load()
                             ?: "Tandem couldn’t delete it. Pull to check again.",
                     )
                 }
@@ -473,7 +480,7 @@ internal fun HealthIssueCard(
             Column {
                 issue.rows.take(limit).forEachIndexed { index, row ->
                     if (index > 0) DividerLine()
-                    val transaction = transactionFor(row, liveTransactions)
+                    val transaction = transactionFor(row, duplicatesOf(issue, row), liveTransactions)
                     HealthRowItem(issue.kind, row, state, transaction != null || issue.kind.hasActions()) {
                         when {
                             issue.kind.hasActions() -> onAct(row)
@@ -525,7 +532,7 @@ internal fun CheckupRevealToggle(
         Icon(
             Lucide.ChevronDown,
             contentDescription = null,
-            modifier = Modifier.size(16.dp).graphicsLayer { rotationZ = chevronRotation },
+            modifier = Modifier.size(TandemIconSize.small).graphicsLayer { rotationZ = chevronRotation },
             tint = palette.accent,
         )
     }

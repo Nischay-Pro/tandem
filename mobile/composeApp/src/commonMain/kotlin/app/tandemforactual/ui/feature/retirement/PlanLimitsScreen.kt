@@ -10,7 +10,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -19,6 +18,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.FilterPills
@@ -28,7 +28,6 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
-import kotlinx.coroutines.launch
 
 /** Lets the person enter a year's limit themselves when the rules change before Tandem's published figures do. */
 @Composable
@@ -37,7 +36,7 @@ internal fun PlanLimitsScreen(
     navigation: AppNavigation,
     mobileSession: TandemMobileSession,
 ) {
-    val scope = rememberCoroutineScope()
+    val submit = rememberSubmitOnce()
     val palette = tandemPalette
     val profiles =
         mobileSession.planning.retirementProfiles.filter {
@@ -68,8 +67,8 @@ internal fun PlanLimitsScreen(
                 ),
             )
         }
-        TandemActionButton("Save limits", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
-            scope.launch {
+        TandemActionButton("Save limits", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), loading = submit.running) {
+            submit.launch {
                 profiles.filter { it.planId in drafts }.forEach { profile ->
                     val entered = drafts[profile.planId]?.toLongOrNull()?.times(100)
                     val overrides = if (entered == null) profile.limitOverrides - year else profile.limitOverrides + (year to entered)

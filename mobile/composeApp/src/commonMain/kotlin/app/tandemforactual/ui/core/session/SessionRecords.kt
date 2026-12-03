@@ -14,7 +14,10 @@ import app.tandemforactual.data.store.readSyncState
 import app.tandemforactual.ui.core.session.budget.payeeRecordsWithPendingCreates
 import kotlinx.coroutines.flow.first
 
+internal fun TandemMobileSession.isObservedBudget(budgetId: String): Boolean = observedBudgetId.isEmpty() || observedBudgetId == budgetId
+
 internal suspend fun TandemMobileSession.loadCachedBudgetRecords(budgetId: String) {
+    if (!isObservedBudget(budgetId)) return
     val localRepository = repository ?: return
     if (!isCurrentIdentityCacheOwner()) {
         clearCachedBudgetPresentation()

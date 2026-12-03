@@ -46,6 +46,26 @@ internal fun WebDavBackupDialog(
     var problem by remember(visible) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val lanAccess = LocalLanAccess.current
+    val canSave = address.isNotBlank() && name.isNotBlank() && password.isNotEmpty()
+    val checkAndSave = {
+        checking = true
+        problem = null
+        scope.launch {
+            problem =
+                try {
+                    lanAccess?.request(address.trim())
+                    WebDavClient.connect(address.trim(), name.trim(), password).use { it.check() }
+                    null
+                } catch (error: WebDavException) {
+                    error.message
+                }
+            checking = false
+            if (problem == null && !onSave(address.trim(), name.trim(), password)) {
+                problem = "Couldn’t save the password on this device. Try again."
+            }
+        }
+        Unit
+    }
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             header = {
@@ -56,26 +76,10 @@ internal fun WebDavBackupDialog(
                     "Check and save",
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
-                    enabled = address.isNotBlank() && name.isNotBlank() && password.isNotEmpty(),
+                    enabled = canSave,
                     loading = checking,
-                ) {
-                    checking = true
-                    problem = null
-                    scope.launch {
-                        problem =
-                            try {
-                                lanAccess?.request(address.trim())
-                                WebDavClient.connect(address.trim(), name.trim(), password).use { it.check() }
-                                null
-                            } catch (error: WebDavException) {
-                                error.message
-                            }
-                        checking = false
-                        if (problem == null && !onSave(address.trim(), name.trim(), password)) {
-                            problem = "Couldn’t save the password on this device. Try again."
-                        }
-                    }
-                }
+                    onClick = checkAndSave,
+                )
                 if (onRemove != null) {
                     TandemActionButton("Stop uploading", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), onClick = onRemove)
                 }
@@ -89,6 +93,7 @@ internal fun WebDavBackupDialog(
                 password = password,
                 onPasswordChange = { password = it },
                 problem = problem,
+                onSubmit = { if (canSave && !checking) checkAndSave() },
             )
         }
     }
@@ -103,6 +108,7 @@ private fun WebDavBackupFields(
     password: String,
     onPasswordChange: (String) -> Unit,
     problem: String?,
+    onSubmit: () -> Unit,
 ) {
     BodyText("Each backup is also copied to this folder, such as one on Nextcloud or a NAS. Old copies are removed too.")
     TextFieldCard(
@@ -131,6 +137,6 @@ private fun WebDavBackupFields(
                 ),
         ),
     )
-    TextFieldCard("Password", password, onPasswordChange, TextFieldOptions(isSecret = true))
+    TextFieldCard("Password", password, onPasswordChange, TextFieldOptions(isSecret = true, onSubmit = onSubmit))
     FieldErrorMessage(problem)
 }

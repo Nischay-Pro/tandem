@@ -2,6 +2,8 @@
 
 package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
+import app.tandemforactual.data.store.isDemoBudgetId
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.navigation.openNeedsReview
 import app.tandemforactual.ui.core.session.SyncRecovery
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -23,11 +25,12 @@ internal fun SyncCenterOverview(
 ) {
     SyncOverviewCard(
         budgetName = budgetDisplayNameForHeader(state.selectedBudget),
+        sample = isDemoBudgetId(state.selectedBudgetId),
         attentionCount = work.attentionCount,
         waitingCount = work.waitingCount,
         isSyncing = mobileSession.isSyncing,
         isServerReachable = mobileSession.isServerReachable,
-        syncError = mobileSession.syncError,
+        syncError = mobileSession.syncError?.resolve(),
         syncRecovery = mobileSession.syncRecovery,
         onRecover = {
             when (mobileSession.syncRecovery) {

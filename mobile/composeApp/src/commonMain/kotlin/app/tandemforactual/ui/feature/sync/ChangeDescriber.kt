@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.sync
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.actual.ChangeSet
@@ -13,36 +14,94 @@ import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_conflict_fields_pair
+import app.tandemforactual.ui.generated.resources.sync_field_account
+import app.tandemforactual.ui.generated.resources.sync_field_amount
+import app.tandemforactual.ui.generated.resources.sync_field_category
+import app.tandemforactual.ui.generated.resources.sync_field_cleared
+import app.tandemforactual.ui.generated.resources.sync_field_date
+import app.tandemforactual.ui.generated.resources.sync_field_notes
+import app.tandemforactual.ui.generated.resources.sync_field_payee
+import app.tandemforactual.ui.generated.resources.sync_history_added
+import app.tandemforactual.ui.generated.resources.sync_history_changed_items
+import app.tandemforactual.ui.generated.resources.sync_history_changed_on
+import app.tandemforactual.ui.generated.resources.sync_history_changed_on_a
+import app.tandemforactual.ui.generated.resources.sync_history_deleted
+import app.tandemforactual.ui.generated.resources.sync_history_field_budgeted
+import app.tandemforactual.ui.generated.resources.sync_history_field_carryover
+import app.tandemforactual.ui.generated.resources.sync_history_field_cat_group
+import app.tandemforactual.ui.generated.resources.sync_history_field_closed
+import app.tandemforactual.ui.generated.resources.sync_history_field_goal
+import app.tandemforactual.ui.generated.resources.sync_history_field_hidden
+import app.tandemforactual.ui.generated.resources.sync_history_field_imported_description
+import app.tandemforactual.ui.generated.resources.sync_history_field_is_income
+import app.tandemforactual.ui.generated.resources.sync_history_field_name
+import app.tandemforactual.ui.generated.resources.sync_history_field_offbudget
+import app.tandemforactual.ui.generated.resources.sync_history_field_reconciled
+import app.tandemforactual.ui.generated.resources.sync_history_field_tombstone
+import app.tandemforactual.ui.generated.resources.sync_history_field_transfer_acct
+import app.tandemforactual.ui.generated.resources.sync_history_fields_more
+import app.tandemforactual.ui.generated.resources.sync_history_no
+import app.tandemforactual.ui.generated.resources.sync_history_noun_account
+import app.tandemforactual.ui.generated.resources.sync_history_noun_budget_amount
+import app.tandemforactual.ui.generated.resources.sync_history_noun_category
+import app.tandemforactual.ui.generated.resources.sync_history_noun_category_group
+import app.tandemforactual.ui.generated.resources.sync_history_noun_item
+import app.tandemforactual.ui.generated.resources.sync_history_noun_note
+import app.tandemforactual.ui.generated.resources.sync_history_noun_payee
+import app.tandemforactual.ui.generated.resources.sync_history_noun_rule
+import app.tandemforactual.ui.generated.resources.sync_history_noun_schedule
+import app.tandemforactual.ui.generated.resources.sync_history_noun_transaction
+import app.tandemforactual.ui.generated.resources.sync_history_title_many
+import app.tandemforactual.ui.generated.resources.sync_history_verb_added
+import app.tandemforactual.ui.generated.resources.sync_history_verb_changed
+import app.tandemforactual.ui.generated.resources.sync_history_verb_deleted
+import app.tandemforactual.ui.generated.resources.sync_history_yes
+import app.tandemforactual.ui.generated.resources.sync_value_none
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Turns raw cell changes into plain sentences using the budget's names and money format. */
 internal class ChangeDescriber(
     private val names: Map<String, String>,
     private val state: AppState,
 ) {
+    @Composable
     fun title(set: ChangeSet): String {
         val rows = set.rows
         val kinds = rows.map { it.dataset }.distinct()
-        if (rows.size > 1 && kinds.size == 1) return "${verb(rows)} ${rows.size} ${noun(kinds.single(), plural = true)}"
-        if (rows.size > 1) return "Changed ${formatInteger(rows.size)} items"
+        if (rows.size > 1 && kinds.size == 1) {
+            return stringResource(Res.string.sync_history_title_many, verb(rows), rows.size, noun(kinds.single(), rows.size))
+        }
+        if (rows.size > 1) return stringResource(Res.string.sync_history_changed_items, formatInteger(rows.size))
         val row = rows.single()
         val subject = subject(row)
         return when {
             row.created -> {
-                "Added ${noun(row.dataset)}${subject?.let { " $it" }.orEmpty()}"
+                stringResource(Res.string.sync_history_added, listOfNotNull(noun(row.dataset), subject).joinToString(" "))
             }
 
             row.deleted -> {
-                "Deleted ${noun(row.dataset)}${subject?.let { " $it" }.orEmpty()}"
+                stringResource(Res.string.sync_history_deleted, listOfNotNull(noun(row.dataset), subject).joinToString(" "))
             }
 
             else -> {
                 val fields = row.fields.map { label(it.column).lowercase() }.distinct()
-                "Changed ${fields.take(2).joinToString(" and ")}${if (fields.size > 2) " and more" else ""}" +
-                    (subject?.let { " on $it" } ?: " on a ${noun(row.dataset)}")
+                val shown =
+                    when (fields.size) {
+                        0 -> ""
+                        1 -> fields.single()
+                        else -> stringResource(Res.string.sync_conflict_fields_pair, fields[0], fields[1])
+                    }
+                val changed = if (fields.size > 2) stringResource(Res.string.sync_history_fields_more, shown) else shown
+                subject?.let { stringResource(Res.string.sync_history_changed_on, changed, it) }
+                    ?: stringResource(Res.string.sync_history_changed_on_a, changed, noun(row.dataset))
             }
         }
     }
 
+    @Composable
     fun details(row: RowChange): List<Pair<String, String>> =
         row.fields
             .filter { it.column !in HIDDEN_COLUMNS }
@@ -51,12 +110,15 @@ internal class ChangeDescriber(
                 label(field.column) to (field.before?.let { "${format(field.column, it)} → $after" } ?: after)
             }
 
+    @Composable
     private fun verb(rows: List<RowChange>) =
-        when {
-            rows.all { it.created } -> "Added"
-            rows.all { it.deleted } -> "Deleted"
-            else -> "Changed"
-        }
+        stringResource(
+            when {
+                rows.all { it.created } -> Res.string.sync_history_verb_added
+                rows.all { it.deleted } -> Res.string.sync_history_verb_deleted
+                else -> Res.string.sync_history_verb_changed
+            },
+        )
 
     private fun subject(row: RowChange): String? {
         if (row.dataset == "transactions") {
@@ -74,58 +136,61 @@ internal class ChangeDescriber(
             ?.text() ?: row.current["name"] ?: names[row.row]
     }
 
+    @Composable
     private fun noun(
         dataset: String,
-        plural: Boolean = false,
+        count: Int = 1,
     ): String {
         val word =
             when (dataset) {
-                "transactions" -> "transaction"
-                "payees" -> "payee"
-                "categories" -> "category"
-                "category_groups" -> "category group"
-                "accounts" -> "account"
-                "rules" -> "rule"
-                "schedules" -> "schedule"
-                "zero_budgets", "reflect_budgets" -> "budget amount"
-                "notes" -> "note"
-                else -> "item"
+                "transactions" -> Res.plurals.sync_history_noun_transaction
+                "payees" -> Res.plurals.sync_history_noun_payee
+                "categories" -> Res.plurals.sync_history_noun_category
+                "category_groups" -> Res.plurals.sync_history_noun_category_group
+                "accounts" -> Res.plurals.sync_history_noun_account
+                "rules" -> Res.plurals.sync_history_noun_rule
+                "schedules" -> Res.plurals.sync_history_noun_schedule
+                "zero_budgets", "reflect_budgets" -> Res.plurals.sync_history_noun_budget_amount
+                "notes" -> Res.plurals.sync_history_noun_note
+                else -> Res.plurals.sync_history_noun_item
             }
-        return if (plural) (if (word.endsWith("y")) word.dropLast(1) + "ies" else word + "s") else word
+        return pluralStringResource(word, count)
     }
 
+    @Composable
     private fun label(column: String) =
         when (column) {
-            "amount" -> "Amount"
-            "budgeted" -> "Budgeted"
-            "category" -> "Category"
-            "description" -> "Payee"
-            "acct" -> "Account"
-            "notes", "note" -> "Notes"
-            "date" -> "Date"
-            "cleared" -> "Cleared"
-            "reconciled" -> "Reconciled"
-            "tombstone" -> "Deleted"
-            "hidden" -> "Hidden"
-            "name" -> "Name"
-            "carryover" -> "Overspending rollover"
-            "goal" -> "Goal"
-            "cat_group" -> "Group"
-            "is_income" -> "Income"
-            "offbudget" -> "Off budget"
-            "closed" -> "Closed"
-            "transfer_acct" -> "Transfer account"
-            "imported_description" -> "Imported payee"
+            "amount" -> stringResource(Res.string.sync_field_amount)
+            "budgeted" -> stringResource(Res.string.sync_history_field_budgeted)
+            "category" -> stringResource(Res.string.sync_field_category)
+            "description" -> stringResource(Res.string.sync_field_payee)
+            "acct" -> stringResource(Res.string.sync_field_account)
+            "notes", "note" -> stringResource(Res.string.sync_field_notes)
+            "date" -> stringResource(Res.string.sync_field_date)
+            "cleared" -> stringResource(Res.string.sync_field_cleared)
+            "reconciled" -> stringResource(Res.string.sync_history_field_reconciled)
+            "tombstone" -> stringResource(Res.string.sync_history_field_tombstone)
+            "hidden" -> stringResource(Res.string.sync_history_field_hidden)
+            "name" -> stringResource(Res.string.sync_history_field_name)
+            "carryover" -> stringResource(Res.string.sync_history_field_carryover)
+            "goal" -> stringResource(Res.string.sync_history_field_goal)
+            "cat_group" -> stringResource(Res.string.sync_history_field_cat_group)
+            "is_income" -> stringResource(Res.string.sync_history_field_is_income)
+            "offbudget" -> stringResource(Res.string.sync_history_field_offbudget)
+            "closed" -> stringResource(Res.string.sync_history_field_closed)
+            "transfer_acct" -> stringResource(Res.string.sync_history_field_transfer_acct)
+            "imported_description" -> stringResource(Res.string.sync_history_field_imported_description)
             else -> column.replace('_', ' ').replaceFirstChar(Char::uppercaseChar)
         }
 
+    @Composable
     private fun format(
         column: String,
         value: CrdtValue,
     ): String =
         when {
             value == CrdtValue.Null -> {
-                "None"
+                stringResource(Res.string.sync_value_none)
             }
 
             column in MONEY_COLUMNS -> {
@@ -146,7 +211,7 @@ internal class ChangeDescriber(
             }
 
             column in FLAG_COLUMNS -> {
-                if ((value as? CrdtValue.Number)?.value == 1.0) "Yes" else "No"
+                stringResource(if ((value as? CrdtValue.Number)?.value == 1.0) Res.string.sync_history_yes else Res.string.sync_history_no)
             }
 
             else -> {

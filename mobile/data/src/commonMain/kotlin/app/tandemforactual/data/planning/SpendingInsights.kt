@@ -86,19 +86,20 @@ object SpendingInsights {
     private const val MAX_PACE_PERCENT = 200
 
     /**
-     * Spending from the budget's transactions, matching the reports: transfers, split parents and income categories are
-     * left out, and an uncategorized deposit is income rather than a refund.
+     * Spending from the budget's transactions, matching the reports: off-budget accounts, transfers, split parents and
+     * income categories are left out, and an uncategorized deposit is income rather than a refund.
      */
     fun entries(
         records: List<SearchableBudgetTransaction>,
         incomeCategoryIds: Set<String>,
+        offBudgetAccountIds: Set<String>,
     ): List<SpendingEntry> =
         records.mapNotNull { record ->
             val date = record.recordDate?.takeIf { it.length >= 10 } ?: return@mapNotNull null
             val amount = record.amountMinor ?: return@mapNotNull null
             val category = record.categoryId
             when {
-                record.isParent || record.transfer == true -> null
+                record.isParent || record.transfer == true || record.accountId in offBudgetAccountIds -> null
                 category == null -> if (amount < 0) SpendingEntry("", date.take(10), -amount) else null
                 category in incomeCategoryIds -> null
                 else -> SpendingEntry(category, date.take(10), -amount)
@@ -255,7 +256,12 @@ object SpendingInsights {
         baseline: Long,
     ): CategoryTrend {
         val change = current - baseline
-        val share = if (baseline > 0) (change * 10_000 / baseline).toInt() else null
+        val share =
+            if (baseline > 0) {
+                (change * 10_000 / baseline).coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
+            } else {
+                null
+            }
         val direction =
             when {
                 change == 0L || (share != null && kotlin.math.abs(share) < FLAT_BASIS_POINTS) -> TrendDirection.FLAT

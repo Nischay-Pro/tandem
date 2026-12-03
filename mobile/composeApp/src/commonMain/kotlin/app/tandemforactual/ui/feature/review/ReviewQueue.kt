@@ -57,6 +57,17 @@ internal data class ReviewQueue(
             history = history.filterNot { it.transactionId == transactionId },
         )
 
+    /** Takes [transactionId] out of the queue again when undoing its category failed, so it still reads as categorized. */
+    fun markCategorized(
+        transactionId: String,
+        categoryId: String,
+    ): ReviewQueue =
+        copy(
+            pending = pending.filterNot { it == transactionId },
+            skipped = skipped.filterNot { it == transactionId },
+            history = history.filterNot { it.transactionId == transactionId } + ReviewStep.Categorized(transactionId, categoryId),
+        )
+
     fun revisitSkipped(): ReviewQueue = copy(pending = pending + skipped, skipped = emptyList())
 
     /** Drops transactions that left the review elsewhere, such as being categorized on another device. */

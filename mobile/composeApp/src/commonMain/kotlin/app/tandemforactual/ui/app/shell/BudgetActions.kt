@@ -1,7 +1,6 @@
 package app.tandemforactual.ui.app.shell
 
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.requestBudgetOrderFlush
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
@@ -17,6 +16,10 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.restoreTransactionFormBaseline
+import app.tandemforactual.ui.core.state.startAnotherTransaction
+import app.tandemforactual.ui.design.feedback.TandemHaptics
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_split_account_date_in_actual
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -26,7 +29,7 @@ internal class BudgetActions(
     private val mobileSession: TandemMobileSession,
     private val navigation: AppNavigation,
     private val coroutineScope: CoroutineScope,
-    private val haptics: HapticFeedback,
+    private val haptics: TandemHaptics,
 ) {
     private val encryptionPassword get() = state.encryptedPassword.takeIf { it.isNotBlank() }
 
@@ -65,7 +68,7 @@ internal class BudgetActions(
         if (convertingSplitToTransfer &&
             (state.newTransactionAccountId != state.selectedTransactionAccountId || state.transactionDate != state.selectedTransactionDate)
         ) {
-            mobileSession.reportTransactionWriteMessage("Change a split transaction’s account or date in Actual.")
+            mobileSession.reportTransactionWriteMessage(uiText(Res.string.session_split_account_date_in_actual))
             return onComplete(false)
         }
         if (state.transactionType != "Transfer" && (state.transactionSplit != null || state.selectedTransactionSplit != null)) {
@@ -74,7 +77,7 @@ internal class BudgetActions(
         if (!state.readOnlyMode && transactionId.isNotBlank() && originalAmount != null && !mobileSession.isSavingTransaction) {
             val before = state.savedCategoryEntries(mobileSession)
             val after = state.formCategoryEntries(mobileSession)
-            coroutineScope.launch {
+            launchSave {
                 val notice = CategorySaveNotice.prepare(state.selectedBudgetId, mobileSession, before, after)
                 val saved =
                     mobileSession.transactions.updateTransaction(
@@ -93,8 +96,8 @@ internal class BudgetActions(
                         confirmedFutureDate = confirmedFutureDate,
                         removeSplit = convertingSplitToTransfer,
                     )
+                haptics.performResult(saved)
                 if (saved) {
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     if (convertingSplitToTransfer) {
                         state.transactionSplit = null
                         state.selectedTransactionSplit = null
@@ -118,7 +121,7 @@ internal class BudgetActions(
         val amount = state.parseAmountMinorUnits(state.transactionAmount)
         if (state.readOnlyMode || originalAmount == null || amount == null || mobileSession.isSavingTransaction) return onComplete(false)
         if (state.newTransactionAccountId != state.selectedTransactionAccountId || state.transactionDate != state.selectedTransactionDate) {
-            mobileSession.reportTransactionWriteMessage("Change a split transaction’s account or date in Actual.")
+            mobileSession.reportTransactionWriteMessage(uiText(Res.string.session_split_account_date_in_actual))
             return onComplete(false)
         }
         val income = state.transactionType == "Income"
@@ -133,17 +136,25 @@ internal class BudgetActions(
             )
         val before = state.savedCategoryEntries(mobileSession)
         val after = state.formCategoryEntries(mobileSession)
-        coroutineScope.launch {
+        launchSave {
             val notice = CategorySaveNotice.prepare(state.selectedBudgetId, mobileSession, before, after)
             val saved = mobileSession.transactions.updateSplit(state.selectedBudgetId, edit)
+            haptics.performResult(saved)
             if (saved) {
-                haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                 rememberSavedTransaction(originalAmount)
                 state.selectedTransactionSplit = state.transactionSplit
                 notice?.show(state, mobileSession)
             }
             onComplete(saved)
         }
+    }
+
+    /** Blocks another save from the moment this one is asked for, not only once its write starts. */
+    private fun launchSave(save: suspend () -> Unit) {
+        mobileSession.markSavingTransaction(true)
+        coroutineScope
+            .launch { save() }
+            .invokeOnCompletion { mobileSession.markSavingTransaction(false) }
     }
 
     private fun rememberSavedTransaction(originalAmount: Long) {
@@ -177,7 +188,11 @@ internal class BudgetActions(
         }
     }
 
-    fun createTransaction(confirmedFutureDate: String?) {
+    /** Adds the form's transaction; [addAnother] clears the form for the next one, keeping its account and date. */
+    fun createTransaction(
+        confirmedFutureDate: String?,
+        addAnother: Boolean,
+    ) {
         if (!state.readOnlyMode && !mobileSession.isSavingTransaction) {
             val enteredAmount = state.parseAmountMinorUnits(state.transactionAmount)
             val signedAmountText =
@@ -186,7 +201,7 @@ internal class BudgetActions(
                     state.formatAmount(if (state.transactionType == "Income") unsignedAmount else -unsignedAmount)
                 } ?: state.transactionAmount
             val after = state.formCategoryEntries(mobileSession)
-            coroutineScope.launch {
+            launchSave {
                 val accountChange =
                     enteredAmount?.let { amount ->
                         val unsigned = kotlin.math.abs(amount)
@@ -210,12 +225,17 @@ internal class BudgetActions(
                             state.transactionSplit
                                 ?.takeIf { state.transactionType != "Transfer" }
                                 ?.signedLines(state::parseAmountMinorUnits, income = state.transactionType == "Income"),
+                        rulesSetCategory = !state.keepCategoryOverRules,
                     )
+                haptics.performResult(created)
                 if (created) {
-                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
                     state.lastTransactionAccountId = state.newTransactionAccountId
-                    restoreTransactionFormBaseline(state, AppRoute.NEW_TRANSACTION)
-                    navigation.back()
+                    if (addAnother) {
+                        startAnotherTransaction(state)
+                    } else {
+                        restoreTransactionFormBaseline(state, AppRoute.NEW_TRANSACTION)
+                        navigation.back()
+                    }
                     notice?.show(state, mobileSession)
                 }
             }

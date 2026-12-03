@@ -41,6 +41,30 @@ class SharedBillTest {
         )
         assertEquals("at-t-family-plan", SharedBill.tagFor("AT&T Family Plan!"))
         assertEquals("shared", SharedBill.tagFor("&&"))
+        assertEquals("person", SharedBill.tagFor("&&", "person"))
+    }
+
+    @Test
+    fun givesEveryBillAndPersonTheirOwnTag() {
+        val blank = SharedBillMember("Sam", "", 1)
+        val saved =
+            listOf(
+                SharedBill("old", "家庭", "shared", listOf(SharedBillMember("Ana", "ana", 1))),
+                plan.copy(members = listOf(alex, sam, SharedBillMember("Robin", "robin", 1))),
+            )
+        val added =
+            SharedBills.withTags(
+                SharedBill("new", "电话", "", listOf(blank, blank, SharedBillMember("小明", "", 1), SharedBillMember("ना", "", 1))),
+                saved,
+            )
+        assertEquals("shared-2", added.tag)
+        assertEquals(listOf("sam", "sam-2", "person", "person-2"), added.members.map { it.tag })
+        val namedLikeAPerson = SharedBills.withTags(SharedBill("new", "Ana", "", listOf(SharedBillMember("Shared", "", 1))), saved)
+        assertEquals("ana-2", namedLikeAPerson.tag)
+        assertEquals("shared-2", namedLikeAPerson.members.single().tag)
+        val edited = SharedBills.withTags(plan.copy(members = listOf(alex, blank, SharedBillMember("Att plan", "", 1))), saved)
+        assertEquals("att-plan", edited.tag)
+        assertEquals(listOf("alex", "sam-2", "att-plan-2"), edited.members.map { it.tag })
     }
 
     @Test
@@ -113,6 +137,11 @@ class SharedBillTest {
         assertEquals(ShareState.PAID, october.state)
         assertEquals(4_000, october.shareMinor)
         assertEquals("2026-11", SharedBills.paidThrough(bill, member, payments, "2026-11-20"))
+        val movedOut = member.copy(shareMinor = 0)
+        val earlyPayments = payments.take(1)
+        assertEquals(mapOf("2026-09" to 4_000L, "2026-10" to 4_000L), SharedBills.credits(bill, movedOut, earlyPayments))
+        val afterMoveOut = SharedBills.month(bill.copy(members = listOf(movedOut)), earlyPayments, "2026-10", "2026-11-20")
+        assertEquals(ShareState.PAID, afterMoveOut.single().state)
         assertEquals(member, SharedBillMember.fromJson(member.toJson()))
         val odd =
             kotlinx.serialization.json.Json.parseToJsonElement(

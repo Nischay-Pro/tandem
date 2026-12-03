@@ -60,8 +60,9 @@ internal fun parseActivitySearchDateQuery(value: String): ActivitySearchDateQuer
         val first = parseActivitySearchDateEndpoint(rangeParts[0]) ?: return null
         val second = parseActivitySearchDateEndpoint(rangeParts[1]) ?: return null
         val year = first.year ?: second.year ?: return null
-        val firstYear = first.year ?: year
-        val secondYear = second.year ?: year
+        val crossesYearEnd = (first.year == null || second.year == null) && first.month > second.month
+        val firstYear = first.year ?: if (crossesYearEnd) year - 1 else year
+        val secondYear = second.year ?: if (crossesYearEnd) year + 1 else year
         val start = endpointStart(first, firstYear) ?: return null
         val end = endpointEnd(second, secondYear) ?: return null
         if (start > end) return null

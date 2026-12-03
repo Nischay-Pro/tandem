@@ -9,6 +9,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -22,6 +23,32 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_mutation_already_cleared
+import app.tandemforactual.ui.generated.resources.sync_mutation_budget_change
+import app.tandemforactual.ui.generated.resources.sync_mutation_encrypted
+import app.tandemforactual.ui.generated.resources.sync_mutation_next_assign_again
+import app.tandemforactual.ui.generated.resources.sync_mutation_next_reorder_again
+import app.tandemforactual.ui.generated.resources.sync_mutation_no_longer_needs_review
+import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_conflict
+import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_not_received
+import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_other
+import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_rejected
+import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_reorder_rejected
+import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_sending
+import app.tandemforactual.ui.generated.resources.sync_mutation_outcome_uncertain
+import app.tandemforactual.ui.generated.resources.sync_mutation_pending
+import app.tandemforactual.ui.generated.resources.sync_mutation_unlock_first
+import app.tandemforactual.ui.generated.resources.sync_mutation_what_happened
+import app.tandemforactual.ui.generated.resources.sync_mutation_what_next
+import app.tandemforactual.ui.generated.resources.sync_needs_review
+import app.tandemforactual.ui.generated.resources.sync_rejected_title
+import app.tandemforactual.ui.generated.resources.sync_rejected_why
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_queued
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_sending
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
+import app.tandemforactual.ui.generated.resources.sync_uncertain_message_queued
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun BudgetMutationReviewScreen(
@@ -41,8 +68,8 @@ internal fun BudgetMutationReviewScreen(
     val changeTitle =
         mutation?.let { budgetMutationChangeTitle(it, itemName, state, mobileSession) }
             ?: operation?.let { budgetMutationTitle(it.action, itemName) }
-            ?: "Budget change"
-    val statusLabel = operation?.let { budgetMutationStatusLabel(it.status) } ?: "Pending"
+            ?: stringResource(Res.string.sync_mutation_budget_change)
+    val statusLabel = stringResource(operation?.let { budgetMutationStatusLabel(it.status) } ?: Res.string.sync_mutation_pending)
     val scope = rememberCoroutineScope()
     var confirmDiscard by rememberSaveable(operation?.operationId) { mutableStateOf(false) }
     var requestedDiscardOperationId by rememberSaveable(state.selectedConflictOperationId) { mutableStateOf<String?>(null) }
@@ -58,8 +85,8 @@ internal fun BudgetMutationReviewScreen(
 
     PageColumn {
         if (operation == null) {
-            Heading("Change no longer needs review")
-            InfoBubble(mobileSession.transactionWriteMessage ?: "This budget change has already been cleared.")
+            Heading(stringResource(Res.string.sync_mutation_no_longer_needs_review))
+            InfoBubble(mobileSession.transactionWriteMessage?.resolve() ?: stringResource(Res.string.sync_mutation_already_cleared))
         } else {
             BudgetMutationReviewContent(operation, mutation, itemName, changeTitle, statusLabel, state, mobileSession)
             BudgetMutationActions(operation, mutation, itemName, state, mobileSession, navigation, scope) { confirmDiscard = true }
@@ -103,7 +130,16 @@ private fun BudgetMutationReviewContent(
         budgetMutationAmountChanges(mutation, state, mobileSession),
     )
     BudgetMutationReasonCard(
-        title = if (operation.status == "rejected") "WHY IT WAS REJECTED" else "WHAT HAPPENED",
+        title =
+            stringResource(
+                if (operation.status ==
+                    "rejected"
+                ) {
+                    Res.string.sync_rejected_why
+                } else {
+                    Res.string.sync_mutation_what_happened
+                },
+            ),
         explanation = budgetMutationReason(operation, mutation, itemName),
     )
     if (operation.status == "rejected" &&
@@ -111,40 +147,40 @@ private fun BudgetMutationReviewContent(
         mutation?.kind == BudgetReorderKind.SET_CATEGORY_AMOUNT
     ) {
         BudgetMutationReasonCard(
-            title = "WHAT TO DO NEXT",
-            explanation =
-                "Refresh the budget. After the server is updated, assign this category again from Budget.",
+            title = stringResource(Res.string.sync_mutation_what_next),
+            explanation = stringResource(Res.string.sync_mutation_next_assign_again),
         )
     }
     if (operation.status == "rejected" && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind)) {
         BudgetMutationReasonCard(
-            title = "WHAT TO DO NEXT",
-            explanation =
-                "Check Actual’s order. Confirm the Tandem server is updated, then make this reorder again.",
+            title = stringResource(Res.string.sync_mutation_what_next),
+            explanation = stringResource(Res.string.sync_mutation_next_reorder_again),
         )
     }
     if (mutation?.requiresEncryptionPassword == true && state.encryptedPassword.isBlank()) {
         BudgetMutationReasonCard(
-            title = "ENCRYPTED BUDGET",
-            explanation = "Unlock this budget before Tandem can refresh or try again.",
+            title = stringResource(Res.string.sync_mutation_encrypted),
+            explanation = stringResource(Res.string.sync_mutation_unlock_first),
         )
     }
-    mobileSession.transactionWriteMessage?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+    mobileSession.transactionWriteMessage?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
 }
 
+@Composable
 private fun budgetMutationOutcome(
     operation: OutboxOperationEntity,
     statusLabel: String,
 ): String =
     when (operation.status) {
-        "rejected" -> "Rejected"
-        "uncertain" -> "Status unknown"
-        "conflict" -> "Needs review"
-        "queued" -> "Waiting to sync"
-        "sending" -> "Syncing"
+        "rejected" -> stringResource(Res.string.sync_rejected_title)
+        "uncertain" -> stringResource(Res.string.sync_uncertain_heading_unknown)
+        "conflict" -> stringResource(Res.string.sync_needs_review)
+        "queued" -> stringResource(Res.string.sync_uncertain_heading_queued)
+        "sending" -> stringResource(Res.string.sync_uncertain_heading_sending)
         else -> statusLabel
     }
 
+@Composable
 private fun budgetMutationOutcomeExplanation(
     operation: OutboxOperationEntity,
     mutation: QueuedBudgetReorder?,
@@ -153,34 +189,34 @@ private fun budgetMutationOutcomeExplanation(
         operation.status == "rejected" &&
             operation.lastErrorCode == "invalid_request" &&
             mutation?.kind == BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
-            "Actual did not receive this assignment. The saved value is unchanged."
+            stringResource(Res.string.sync_mutation_outcome_not_received)
         }
 
         operation.status == "rejected" && isRejectedBudgetOrderRequest(operation.lastErrorCode, mutation?.kind) -> {
-            "Tandem rejected this reorder. Actual’s saved order did not change."
+            stringResource(Res.string.sync_mutation_outcome_reorder_rejected)
         }
 
         operation.status == "rejected" -> {
-            "Actual rejected this change. The previous value is unchanged."
+            stringResource(Res.string.sync_mutation_outcome_rejected)
         }
 
         operation.status == "uncertain" -> {
-            "Actual has not confirmed whether this change was saved."
+            stringResource(Res.string.sync_mutation_outcome_uncertain)
         }
 
         operation.status == "conflict" -> {
-            "The budget changed since this edit. Review the latest value first."
+            stringResource(Res.string.sync_mutation_outcome_conflict)
         }
 
         operation.status == "queued" -> {
-            "Saved on this device. Waiting to sync."
+            stringResource(Res.string.sync_uncertain_message_queued)
         }
 
         operation.status == "sending" -> {
-            "Sending this change to Actual."
+            stringResource(Res.string.sync_mutation_outcome_sending)
         }
 
         else -> {
-            "Review the change and its current status."
+            stringResource(Res.string.sync_mutation_outcome_other)
         }
     }

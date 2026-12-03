@@ -257,6 +257,7 @@ private fun CategoryDetailSheets(
         sheets = sheets,
         scope = scope,
         title = categoryPlanTitle(model.currentIncomeType, isTrackingBudget) ?: "Assigned",
+        toBudgetMinor = liveBudgetMonth?.toBudgetMinor?.takeUnless { isTrackingBudget || model.currentIncomeType },
     )
     MoveMoneySheet(
         visible = sheets.showMoveMoneyDialog && category != null && isLiveBudget && !isTrackingBudget,
@@ -265,6 +266,7 @@ private fun CategoryDetailSheets(
         category = category,
         sheets = sheets,
         moveMoneyCategories = model.moveMoneyCategories,
+        toBudgetMinor = liveBudgetMonth?.toBudgetMinor,
         scope = scope,
     )
     EditCategorySheet(

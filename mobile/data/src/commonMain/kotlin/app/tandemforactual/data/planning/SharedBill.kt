@@ -116,13 +116,16 @@ data class SharedBill(
             startMonth = body.text("startMonth"),
         )
 
-        /** A tag Actual accepts: lowercase letters, digits and dashes. */
-        fun tagFor(name: String): String =
+        /** A tag Actual accepts: lowercase letters, digits and dashes, or [fallback] when [name] has none of them. */
+        fun tagFor(
+            name: String,
+            fallback: String = "shared",
+        ): String =
             name
                 .lowercase()
                 .replace(Regex("[^a-z0-9]+"), "-")
                 .trim('-')
-                .ifBlank { "shared" }
+                .ifBlank { fallback }
     }
 }
 
@@ -210,7 +213,7 @@ object SharedBills {
     ): Map<String, Long> {
         val mine = payments.filter { it.amountMinor > 0 && it.hasTag(bill.tag) && it.hasTag(member.tag) }
         var month = anchor(bill, member, payments) ?: return emptyMap()
-        if (mine.isEmpty() || member.shareMinor <= 0) return emptyMap()
+        if (mine.isEmpty()) return emptyMap()
         var left = mine.sumOf { it.amountMinor }
         val credits = linkedMapOf<String, Long>()
         var months = 0
@@ -222,6 +225,38 @@ object SharedBills {
         }
         return credits
     }
+
+    /**
+     * [bill] with a tag for itself and for each person still without one, none shared with another bill's tags, this bill's
+     * people, or people removed from it, so a payment is never credited to the wrong bill or person.
+     */
+    fun withTags(
+        bill: SharedBill,
+        saved: List<SharedBill>,
+    ): SharedBill {
+        val others = saved.filter { it.id != bill.id }
+        val tag = bill.tag.ifBlank { uniqueTag(SharedBill.tagFor(bill.name), others.flatMap(::tagsOf).toSet()) }
+        val taken =
+            (others.map { it.tag } + tag + tagsOf(bill) + saved.filter { it.id == bill.id }.flatMap(::tagsOf))
+                .filter(String::isNotBlank)
+                .toMutableSet()
+        val members =
+            bill.members.map { member ->
+                if (member.tag.isNotBlank()) return@map member
+                member.copy(tag = uniqueTag(SharedBill.tagFor(member.name, "person"), taken).also(taken::add))
+            }
+        return bill.copy(tag = tag, members = members)
+    }
+
+    private fun tagsOf(bill: SharedBill): List<String> = listOf(bill.tag) + bill.members.map { it.tag }
+
+    private fun uniqueTag(
+        base: String,
+        taken: Set<String>,
+    ): String =
+        generateSequence(1) { it + 1 }
+            .map { if (it == 1) base else "$base-$it" }
+            .first { it !in taken }
 
     /**
      * [edited] as saved over [existing]: a new bill starts this month, a person added later starts this month, and a share

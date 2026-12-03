@@ -28,6 +28,16 @@ internal fun originalPayeeText(
     payeeName: String,
 ): String? = importedPayee?.trim()?.takeIf { it.isNotEmpty() && !it.equals(payeeName.trim(), ignoreCase = true) }
 
+internal fun AppState.adoptSavedPayee(
+    payeeId: String,
+    payeeName: String,
+) {
+    transactionPayee = payeeName
+    newTransactionPayeeId = payeeId
+    selectedTransactionPayeeName = payeeName
+    selectedTransactionPayeeId = payeeId
+}
+
 @Composable
 internal fun OriginalPayeeText(
     state: AppState,
@@ -66,7 +76,7 @@ private fun UsePayeeTextButton(
                     ?: mobileSession.budgetEdits.createBudgetPayee(budgetId, original, password)
                     ?: return@launch
             if (mobileSession.transactions.applyBulkEdit(budgetId, listOf(transactionId), BulkTransactionEdit.SetPayee(payeeId))) {
-                state.selectedTransactionPayeeName = original
+                state.adoptSavedPayee(payeeId, original)
             }
         }
     }

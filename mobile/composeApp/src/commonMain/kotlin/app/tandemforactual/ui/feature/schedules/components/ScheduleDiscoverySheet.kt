@@ -25,8 +25,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.EmptyState
-import app.tandemforactual.ui.design.feedback.InlineMessage
-import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.feedback.ErrorState
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -37,6 +36,7 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedule_discovery_approx_amount
+import com.composables.icons.lucide.CalendarSearch
 import com.composables.icons.lucide.Circle
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
@@ -54,14 +54,25 @@ internal class ScheduleDiscoveryState {
     var results by mutableStateOf<List<DiscoveredSchedule>?>(null)
     var failed by mutableStateOf(false)
     var selected by mutableStateOf(emptySet<Int>())
+    var added by mutableStateOf(emptySet<Int>())
     var attempt by mutableStateOf(0)
 
     fun open() {
         results = null
         failed = false
         selected = emptySet()
+        added = emptySet()
         attempt += 1
         visible = true
+    }
+
+    /** Adds the chosen payments; each one added leaves the list, so trying again after a failure never adds it twice. */
+    suspend fun addChosen(create: suspend (DiscoveredSchedule) -> Boolean) {
+        val found = results ?: return
+        val created = selected.sorted().filter { index -> found.getOrNull(index)?.let { create(it) } == true }
+        selected = selected - created.toSet()
+        added = added + created
+        if (selected.isEmpty()) visible = false
     }
 }
 
@@ -97,11 +108,10 @@ internal fun ScheduleDiscoverySheet(
             val results = discovery.results
             when {
                 discovery.failed -> {
-                    InlineMessage(
+                    ErrorState(
                         "Couldn’t look through this budget’s transactions.",
-                        InlineMessageKind.ERROR,
-                        actionLabel = "Try again",
-                        onAction = { discovery.open() },
+                        onRetry = { discovery.open() },
+                        modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
                     )
                 }
 
@@ -114,6 +124,8 @@ internal fun ScheduleDiscoverySheet(
                         "No recurring payments found",
                         "Payments to the same payee, for a similar amount, at a regular interval show here.",
                         modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
+                        icon = Lucide.CalendarSearch,
+                        centered = true,
                     )
                 }
 
@@ -135,8 +147,8 @@ private fun DiscoveredScheduleList(
 ) {
     val today = rememberTodayIsoDate()
     val scope = rememberCoroutineScope()
-    results.forEachIndexed { index, found ->
-        if (index > 0) DividerLine()
+    results.withIndex().filter { it.index !in discovery.added }.forEachIndexed { row, (index, found) ->
+        if (row > 0) DividerLine()
         val selected = index in discovery.selected
         val (payee, account) = names(found)
         val next = upcomingScheduleDates(found.dateJson, today, 1).firstOrNull()
@@ -165,19 +177,16 @@ private fun DiscoveredScheduleList(
         loading = mobileSession.isPerformingBudgetAction,
     ) {
         scope.launch {
-            val chosen = discovery.selected.sorted().mapNotNull(results::getOrNull)
-            val added =
-                chosen.map { found ->
-                    mobileSession.schedules.manageBudgetSchedule(
-                        state.selectedBudgetId,
-                        Uuid.random().toString(),
-                        "create",
-                        null,
-                        state.encryptedPassword.takeIf { it.isNotBlank() },
-                        found.createFields(),
-                    )
-                }
-            if (added.all { it }) discovery.visible = false
+            discovery.addChosen { found ->
+                mobileSession.schedules.manageBudgetSchedule(
+                    state.selectedBudgetId,
+                    Uuid.random().toString(),
+                    "create",
+                    null,
+                    state.encryptedPassword.takeIf { it.isNotBlank() },
+                    found.createFields(),
+                )
+            }
         }
     }
 }

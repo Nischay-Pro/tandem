@@ -181,16 +181,17 @@ class IosActualBudgetFiles(
     override fun snapshot(
         budgetId: String,
         write: (path: String) -> Unit,
-    ): ByteArray {
-        val copy = path(budgetId) + ".snapshot"
-        deleteWithSidecars(copy)
-        try {
-            write(copy)
-            return checkNotNull(readFile(copy)) { "Could not read the budget copy." }
-        } finally {
+    ): ByteArray =
+        locked {
+            val copy = path(budgetId) + SNAPSHOT
             deleteWithSidecars(copy)
+            try {
+                write(copy)
+                checkNotNull(readFile(copy)) { "Could not read the budget copy." }
+            } finally {
+                deleteWithSidecars(copy)
+            }
         }
-    }
 
     override fun remove(budgetId: String) =
         locked {
@@ -278,6 +279,7 @@ class IosActualBudgetFiles(
 
     private companion object {
         const val STAGING = ".staging"
+        const val SNAPSHOT = ".snapshot$STAGING"
         val SIDECARS = listOf("", "-wal", "-shm", "-journal")
     }
 }

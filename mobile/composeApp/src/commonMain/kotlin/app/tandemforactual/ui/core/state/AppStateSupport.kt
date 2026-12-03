@@ -50,6 +50,22 @@ internal data class BudgetSelectionSnapshot(
     val isEncrypted: Boolean,
 )
 
+/** Records whether the editor at [route] holds edits that back would lose. */
+internal fun AppState.markUnsavedChanges(
+    route: AppRoute,
+    hasChanges: Boolean,
+) {
+    when {
+        hasChanges -> unsavedChangesRoute = route
+        unsavedChangesRoute == route -> unsavedChangesRoute = null
+    }
+}
+
+internal fun routeHasUnsavedChanges(
+    state: AppState,
+    route: AppRoute?,
+): Boolean = route != null && state.unsavedChangesRoute == route
+
 internal fun transactionFormHasUnsavedChanges(
     state: AppState,
     route: AppRoute?,
@@ -133,6 +149,15 @@ internal fun restoreTransactionFormBaseline(
             Unit
         }
     }
+}
+
+/** Starts a fresh new-transaction form after a save, keeping its account and date as the new starting point. */
+internal fun startAnotherTransaction(state: AppState) {
+    state.newTransactionInitialAccountId = state.newTransactionAccountId
+    state.newTransactionInitialAccountName = state.transactionAccount
+    state.newTransactionInitialDate = state.transactionDate
+    restoreTransactionFormBaseline(state, AppRoute.NEW_TRANSACTION)
+    state.transactionsAddedInARow += 1
 }
 
 private fun transactionTypeForSelection(

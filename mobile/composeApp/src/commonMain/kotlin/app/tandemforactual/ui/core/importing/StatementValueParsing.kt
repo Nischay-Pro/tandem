@@ -24,14 +24,39 @@ internal fun parseMoney(
     if (unsigned.any { !it.isAmountMark() && !it.isWhitespace() }) throw invalidAmount(trimmed)
     val numeric = withoutApostropheGrouping(unsigned.filter { it.isAmountMark() }, trimmed)
     if (numeric.isBlank()) throw invalidAmount(value)
-    val decimalSeparator = decimalSeparatorOf(numeric, currencyFractionDigits, numberFormat, trimmed)
+    val decimalSeparator = decimalSeparatorOf(numeric, currencyFractionDigits, numberFormat ?: DEFAULT_NUMBER_FORMAT, trimmed)
     val split = decimalSeparator?.let(numeric::lastIndexOf) ?: -1
     val wholeText = if (split >= 0) numeric.substring(0, split) else numeric
-    val wholeDigits = wholeText.filter(Char::isDigit)
-    val fractionDigits = if (split >= 0) numeric.substring(split + 1).filter(Char::isDigit).take(currencyFractionDigits) else ""
+    val fractionDigits = if (split >= 0) numeric.substring(split + 1).filter(Char::isDigit) else ""
+    return storedAmount(negative, wholeText.filter(Char::isDigit), fractionDigits, currencyFractionDigits)
+}
+
+/** OFX's machine-written amount: an optional sign, digits and a `.` or `,` decimal mark, never grouped. */
+internal fun parseOfxAmount(
+    value: String,
+    currencyFractionDigits: Int,
+): Long {
+    val trimmed = value.trim()
+    val match = ofxAmount.matchEntire(trimmed) ?: throw invalidAmount(trimmed)
+    val (sign, wholeDigits, fraction) = match.destructured
+    if (wholeDigits.isEmpty() && fraction.isEmpty()) throw invalidAmount(trimmed)
+    if (fraction.drop(currencyFractionDigits).any { it != '0' }) throw invalidAmount(trimmed, "Check its decimal places.")
+    return storedAmount(sign == "-", wholeDigits, fraction, currencyFractionDigits)
+}
+
+private val ofxAmount = Regex("^([+-]?)(\\d*)(?:[.,](\\d*))?$")
+
+private fun storedAmount(
+    negative: Boolean,
+    wholeDigits: String,
+    fractionDigits: String,
+    currencyFractionDigits: Int,
+): Long {
     val scale = decimalScale(currencyFractionDigits)
-    val normalizedFraction = fractionDigits.padEnd(currencyFractionDigits, '0')
-    val whole = wholeDigits.toLongOrNull() ?: throw StatementImportParseException("This amount is too large. Use a smaller amount.")
+    val normalizedFraction = fractionDigits.take(currencyFractionDigits).padEnd(currencyFractionDigits, '0')
+    val whole =
+        wholeDigits.ifEmpty { "0" }.toLongOrNull()
+            ?: throw StatementImportParseException("This amount is too large. Use a smaller amount.")
     val fraction = normalizedFraction.toLongOrNull() ?: 0L
     if (whole > (Long.MAX_VALUE - fraction) / scale) throw StatementImportParseException("This amount is too large. Use a smaller amount.")
     val hundredths = toStoredHundredths((whole * scale) + fraction, currencyFractionDigits)
@@ -185,6 +210,7 @@ private fun groupingSeparatorFor(numberFormat: String?): Char? =
         else -> null
     }
 
+private const val DEFAULT_NUMBER_FORMAT = "comma-dot"
 private val apostropheMarks = setOf('\'', '’')
 private val apostropheGrouped = Regex("^\\d{1,3}(?:['’]\\d{3})+(?:[.,]\\d+)?$")
 private val debitCreditMarker = Regex("(?i)\\s*(DR|CR)\\.?$")
@@ -212,7 +238,7 @@ internal fun parseStatementDate(
     value: String,
     order: StatementDateOrder,
 ): String {
-    val dateText = value.trim().substringBefore('T').trim()
+    val dateText = withoutIsoTime(value)
     val numericText = dateText.substringBefore(' ')
     val yearFirst = Regex("^(\\d{4})[-/.](\\d{1,2})[-/.](\\d{1,2})$").matchEntire(numericText)
     if (yearFirst != null) {
@@ -238,7 +264,7 @@ internal fun statementDateOrderFor(
     dates: List<String>,
     selected: StatementDateOrder,
 ): StatementDateOrder {
-    val numericDates = dates.mapNotNull { numericDate(it.trim().substringBefore('T').trim()) }
+    val numericDates = dates.mapNotNull { numericDate(withoutIsoTime(it)) }
     val dayFirst = numericDates.any { it.first in 13..31 && it.second in 1..12 }
     val monthFirst = numericDates.any { it.second in 13..31 && it.first in 1..12 }
     return when {
@@ -264,6 +290,10 @@ internal fun statementDateOrderFor(
     }
 }
 
+private val isoTime = Regex("(\\d)T.*$")
+
+private fun withoutIsoTime(value: String): String = isoTime.replace(value.trim(), "\$1").trim()
+
 private val dottedDate = Regex("^\\d{1,2}\\.\\d{1,2}\\.\\d{2,4}$")
 
 private data class NumericDate(
@@ -284,12 +314,14 @@ private fun numericDate(dateText: String): NumericDate? {
     return NumericDate(match.groupValues[1].toInt(), match.groupValues[2].toInt(), year)
 }
 
+private val monthNamedDateSeparators = Regex("[\\s,./-]+")
+private val weekdayPrefixes = setOf("mon", "tue", "wed", "thu", "fri", "sat", "sun")
+
 private fun parseMonthNamedDate(value: String): String? {
     val parts =
         value
-            .replace(',', ' ')
-            .trim()
-            .split(Regex("\\s+"))
+            .split(monthNamedDateSeparators)
+            .filter { it.isNotEmpty() && it.lowercase().take(3) !in weekdayPrefixes }
             .take(3)
     if (parts.size != 3) return null
     val monthByName =
@@ -370,5 +402,3 @@ private fun validateIsoDate(value: String) {
         }
     if (year !in 1..9999 || day !in 1..days) throw StatementImportParseException("Couldn’t read this date. Check the selected date format.")
 }
-
-internal fun String.containsAny(vararg values: String): Boolean = values.any(::contains)

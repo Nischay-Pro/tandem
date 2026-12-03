@@ -12,6 +12,11 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_check_again
+import app.tandemforactual.ui.generated.resources.sync_remove_edit
+import app.tandemforactual.ui.generated.resources.sync_try_again
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun UncertainWriteRecoveryActions(
@@ -27,20 +32,20 @@ internal fun UncertainWriteRecoveryActions(
         showCheckAgain && showRetryAndRemove -> {
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                 SecondaryButton(
-                    "Check again",
+                    stringResource(Res.string.sync_check_again),
                     enabled = !isSyncing,
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onCheckAgain,
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                     PrimaryButton(
-                        "Try again",
+                        stringResource(Res.string.sync_try_again),
                         enabled = !readOnly && !isSyncing,
                         modifier = Modifier.weight(1f),
                         onClick = onRetry,
                     )
                     SecondaryButton(
-                        "Remove edit",
+                        stringResource(Res.string.sync_remove_edit),
                         modifier = Modifier.weight(1f),
                         enabled = !readOnly && !isSyncing,
                         onClick = onRemove,
@@ -51,7 +56,7 @@ internal fun UncertainWriteRecoveryActions(
 
         showCheckAgain -> {
             PrimaryButton(
-                "Check again",
+                stringResource(Res.string.sync_check_again),
                 enabled = !isSyncing,
                 loading = isSyncing,
                 onClick = onCheckAgain,
@@ -61,13 +66,13 @@ internal fun UncertainWriteRecoveryActions(
         showRetryAndRemove -> {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                 PrimaryButton(
-                    "Try again",
+                    stringResource(Res.string.sync_try_again),
                     enabled = !readOnly && !isSyncing,
                     modifier = Modifier.weight(1f),
                     onClick = onRetry,
                 )
                 SecondaryButton(
-                    "Remove edit",
+                    stringResource(Res.string.sync_remove_edit),
                     modifier = Modifier.weight(1f),
                     enabled = !readOnly && !isSyncing,
                     onClick = onRemove,

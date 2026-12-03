@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.session.transactions
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.actual.RULES_SET_CATEGORY
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.BudgetSyncSummary
@@ -12,10 +13,13 @@ import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.ui.core.format.TransactionDateValidationStatus
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.transactionAmountInputError
 import app.tandemforactual.ui.core.format.transactionDateValidationMessage
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.format.validateTransactionDate
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependency
@@ -26,6 +30,24 @@ import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_add_transaction_wrong_account
+import app.tandemforactual.ui.generated.resources.session_amount_above_zero
+import app.tandemforactual.ui.generated.resources.session_amount_largest
+import app.tandemforactual.ui.generated.resources.session_budget_data_unavailable
+import app.tandemforactual.ui.generated.resources.session_choose_account_before_saving
+import app.tandemforactual.ui.generated.resources.session_choose_category_before_saving
+import app.tandemforactual.ui.generated.resources.session_choose_different_destination
+import app.tandemforactual.ui.generated.resources.session_choose_existing_payee
+import app.tandemforactual.ui.generated.resources.session_choose_open_account
+import app.tandemforactual.ui.generated.resources.session_choose_transfer_destination
+import app.tandemforactual.ui.generated.resources.session_choose_transfer_type
+import app.tandemforactual.ui.generated.resources.session_transaction_add_rejected
+import app.tandemforactual.ui.generated.resources.session_transaction_added
+import app.tandemforactual.ui.generated.resources.session_transaction_already_in_actual
+import app.tandemforactual.ui.generated.resources.session_transaction_save_unconfirmed
+import app.tandemforactual.ui.generated.resources.session_transaction_saved_waiting
+import app.tandemforactual.ui.generated.resources.session_transaction_saved_waiting_long
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.JsonArray
@@ -48,11 +70,12 @@ internal suspend fun TransactionController.createTransaction(
     isTransfer: Boolean = false,
     confirmedFutureDate: String? = null,
     splitLines: List<Pair<Long, String>>? = null,
+    rulesSetCategory: Boolean = false,
 ): Boolean {
     host.reportTransactionWriteMessage(null)
     if (host.refuseWriteInReadOnlyMode()) return false
     if (!host.isCurrentIdentityCacheOwner()) {
-        host.reportTransactionWriteMessage("Sign in to the server and account that own this budget before adding a transaction.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_add_transaction_wrong_account))
         return false
     }
     val amount = parseNewTransactionAmount(amountText, displaySettings) ?: return false
@@ -60,7 +83,7 @@ internal suspend fun TransactionController.createTransaction(
     val localRepository = host.repository
     val coordinator = host.syncCoordinator
     if (localRepository == null || coordinator == null) {
-        host.reportTransactionWriteMessage("Budget data isn’t available on this device. Reopen the budget and try again.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_budget_data_unavailable))
         return false
     }
     val target =
@@ -72,7 +95,7 @@ internal suspend fun TransactionController.createTransaction(
             isTransfer,
             splitLines,
         ) ?: return false
-    val writeRequest = prepareNewTransactionWriteRequest(budgetId, target, amount, date, payeeId, notes)
+    val writeRequest = prepareNewTransactionWriteRequest(budgetId, target, amount, date, payeeId, notes, rulesSetCategory)
     return saveNewTransaction(localRepository, budgetId, encryptionPassword, writeRequest)
 }
 
@@ -83,13 +106,16 @@ private fun TransactionController.prepareNewTransactionWriteRequest(
     date: String,
     payeeId: String?,
     notes: String,
+    rulesSetCategory: Boolean,
 ): LocalWriteRequest {
     val transactionId = "tandem:${Uuid.random()}"
     val operationId = Uuid.random().toString()
     val split = target.splitLines?.let(::splitLinesJson)
     val requestedCategoryId = target.categoryId.takeIf { split == null }
     val patch =
-        newTransactionPatch(target.account, amount, date, payeeId, requestedCategoryId, notes).withSplit(split)
+        newTransactionPatch(target.account, amount, date, payeeId, requestedCategoryId, notes)
+            .withSplit(split)
+            .let { if (rulesSetCategory) JsonObject(it + (RULES_SET_CATEGORY to JsonPrimitive(true))) else it }
     val optimistic =
         newTransactionOptimistic(
             transactionId,
@@ -139,7 +165,7 @@ private suspend fun TransactionController.saveNewTransaction(
         host.reportTransactionWriteMessage(
             localStorageFailureMessage(
                 error,
-                "Tandem couldn’t confirm the save. Check Activity before adding it again.",
+                uiText(Res.string.session_transaction_save_unconfirmed),
             ),
         )
         host.loadLocalRecords(budgetId)
@@ -204,15 +230,17 @@ private fun TransactionController.parseNewTransactionAmount(
 ): Long? {
     val amount = parseAmountMinorUnits(amountText, displaySettings)
     if (amount == null) {
-        host.reportTransactionWriteMessage(transactionAmountInputError(amountText, displaySettings))
+        host.reportTransactionWriteMessage(transactionAmountInputError(amountText, displaySettings).asUiText())
         return null
     }
     if (amount == 0L) {
-        host.reportTransactionWriteMessage("Enter an amount greater than zero.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_amount_above_zero))
         return null
     }
     if (amount == Long.MIN_VALUE || kotlin.math.abs(amount) > MAX_TRANSACTION_AMOUNT_MINOR_UNITS) {
-        host.reportTransactionWriteMessage("Largest amount is ${formatCurrency(MAX_TRANSACTION_AMOUNT_MINOR_UNITS, displaySettings)}.")
+        host.reportTransactionWriteMessage(
+            uiText(Res.string.session_amount_largest, formatCurrency(MAX_TRANSACTION_AMOUNT_MINOR_UNITS, displaySettings)),
+        )
         return null
     }
     return amount
@@ -224,7 +252,7 @@ private fun TransactionController.validNewTransactionDate(
 ): String? {
     val dateValidation = validateTransactionDate(dateText, host.currentDateIso(), confirmedFutureDate)
     if (dateValidation.status != TransactionDateValidationStatus.VALID) {
-        host.reportTransactionWriteMessage(transactionDateValidationMessage(dateValidation))
+        host.reportTransactionWriteMessage(transactionDateValidationMessage(dateValidation)?.asUiText())
         return null
     }
     return checkNotNull(dateValidation.date)
@@ -233,11 +261,11 @@ private fun TransactionController.validNewTransactionDate(
 private fun TransactionController.newTransactionAccount(accountId: String): BudgetRecordEntity? {
     val account = host.accountRecords.firstOrNull { it.recordId == accountId }
     if (account == null) {
-        host.reportTransactionWriteMessage("Choose an account from this budget before saving.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_choose_account_before_saving))
         return null
     }
     if (account.recordBody()?.booleanValue("closed") == true) {
-        host.reportTransactionWriteMessage("Choose an open account from this budget.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_choose_open_account))
         return null
     }
     return account
@@ -249,7 +277,7 @@ private fun TransactionController.validateNewTransactionPayee(
     isTransfer: Boolean,
 ): Boolean {
     if (payeeId != null && host.payeeRecords.none { it.recordId == payeeId }) {
-        host.reportTransactionWriteMessage("Choose an existing payee or clear the payee field.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_choose_existing_payee))
         return false
     }
     val transferDestinationId =
@@ -258,15 +286,15 @@ private fun TransactionController.validateNewTransactionPayee(
             ?.recordBody()
             ?.stringValue("transfer_acct")
     if (isTransfer && transferDestinationId.isNullOrBlank()) {
-        host.reportTransactionWriteMessage("Choose a destination account for this transfer.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_choose_transfer_destination))
         return false
     }
     if (isTransfer && transferDestinationId == accountId) {
-        host.reportTransactionWriteMessage("Choose a different destination account.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_choose_different_destination))
         return false
     }
     if (!isTransfer && !transferDestinationId.isNullOrBlank()) {
-        host.reportTransactionWriteMessage("Choose Transfer as the transaction type for this payee.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_choose_transfer_type))
         return false
     }
     return true
@@ -284,7 +312,7 @@ private fun TransactionController.validateNewTransactionCategory(
                     it.kind in setOf(BudgetReorderKind.CREATE_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_CREATE)
             }
     if (categoryId != null && host.categoryRecords.none { it.recordId == categoryId } && !categoryIsPending) {
-        host.reportTransactionWriteMessage("Choose a category from this budget before saving.")
+        host.reportTransactionWriteMessage(uiText(Res.string.session_choose_category_before_saving))
         return false
     }
     return true
@@ -341,33 +369,33 @@ private fun newTransactionOptimistic(
 private fun newTransactionSaveMessage(
     status: String?,
     summary: BudgetSyncSummary?,
-): String =
+): UiText =
     when (status) {
         "committed" -> {
-            "Transaction added to Actual."
+            uiText(Res.string.session_transaction_added)
         }
 
         "queued" -> {
-            "Saved on this device and waiting to sync."
+            uiText(Res.string.session_transaction_saved_waiting)
         }
 
         "conflict" -> {
-            "This transaction is already in Actual. Sync the budget to check it."
+            uiText(Res.string.session_transaction_already_in_actual)
         }
 
         "uncertain", "sending" -> {
-            "Tandem couldn’t confirm the save. Check Activity before adding it again."
+            uiText(Res.string.session_transaction_save_unconfirmed)
         }
 
         "rejected" -> {
-            "Actual didn’t add this transaction. Review the details and try again."
+            uiText(Res.string.session_transaction_add_rejected)
         }
 
         else -> {
             if (summary == null) {
-                "Tandem couldn’t confirm the save. Check Activity before adding it again."
+                uiText(Res.string.session_transaction_save_unconfirmed)
             } else {
-                "The transaction is saved on this device and is waiting to sync."
+                uiText(Res.string.session_transaction_saved_waiting_long)
             }
         }
     }

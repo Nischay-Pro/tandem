@@ -113,7 +113,8 @@ describe("extension sync", () => {
       store: new InMemoryExtensionStore(),
       access,
       actualServerUrl: "https://actual.example",
-      requestsPerMinute: 2,
+      requestsPerMinute: 50,
+      unverifiedRequestsPerMinute: 2,
       trustProxy: true,
     });
     const get = (token: string, ip: string) =>
@@ -131,9 +132,9 @@ describe("extension sync", () => {
 
   it("reports health and capabilities", async () => {
     const server = await app();
-    expect(
-      (await server.inject({ url: "/extension/v1/health/live" })).json(),
-    ).toEqual({ status: "ok" });
+    const live = await server.inject({ url: "/extension/v1/health/live" });
+    expect(live.json()).toEqual({ status: "ok" });
+    expect(live.headers["cache-control"]).toBe("no-store");
     expect(
       (await server.inject({ url: "/extension/v1/health/ready" })).json(),
     ).toEqual({ status: "ok" });
@@ -141,7 +142,27 @@ describe("extension sync", () => {
       (await server.inject({ url: "/extension/v1/capabilities" })).json(),
     ).toEqual({
       apiVersion: 1,
+      version: "dev",
+      commit: null,
+      buildDate: null,
       features: ["planning-records", "planning-key"],
+    });
+    const released = await buildApp({
+      store: new InMemoryExtensionStore(),
+      access: allow(),
+      actualServerUrl: "https://actual.example",
+      build: {
+        version: "2026.12.4",
+        commit: "0123456789ab",
+        buildDate: "2026-12-06",
+      },
+    });
+    expect(
+      (await released.inject({ url: "/extension/v1/capabilities" })).json(),
+    ).toMatchObject({
+      version: "2026.12.4",
+      commit: "0123456789ab",
+      buildDate: "2026-12-06",
     });
     const broken = await app({
       ...new InMemoryExtensionStore(),
@@ -162,6 +183,11 @@ describe("extension sync", () => {
     ).inject({ url: `/extension/v1/budgets/${budget}/changes`, headers: auth });
     expect(denied.statusCode).toBe(403);
     expect(denied.json().error.code).toBe("budget_forbidden");
+    const expired = await (
+      await app(undefined, allow("unauthenticated"))
+    ).inject({ url: `/extension/v1/budgets/${budget}/changes`, headers: auth });
+    expect(expired.statusCode).toBe(401);
+    expect(expired.json().error.code).toBe("sign_in_required");
     const down = await (
       await app(undefined, allow("unavailable"))
     ).inject({ url: `/extension/v1/budgets/${budget}/key`, headers: auth });

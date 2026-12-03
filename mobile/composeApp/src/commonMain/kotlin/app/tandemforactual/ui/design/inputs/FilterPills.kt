@@ -40,6 +40,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -126,6 +128,7 @@ private fun FilterPill(
         label = "filter-pill-text",
     )
     val interactions = remember { MutableInteractionSource() }
+    val haptics = rememberTandemHaptics()
     Box(
         modifier
             .heightIn(min = MIN_TOUCH_TARGET)
@@ -134,8 +137,10 @@ private fun FilterPill(
                 interactionSource = interactions,
                 indication = null,
                 role = Role.RadioButton,
-                onClick = onClick,
-            ),
+            ) {
+                haptics.perform(HapticEvent.SELECTION)
+                onClick()
+            },
         contentAlignment = Alignment.Center,
     ) {
         Text(

@@ -22,13 +22,14 @@ import app.tandemforactual.data.planning.SharedBills
 import app.tandemforactual.data.planning.TaggedPayment
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -71,7 +72,7 @@ internal fun SharedBillPaymentScreen(
         return
     }
     var source by rememberSaveable { mutableStateOf(PaymentSource.ACCOUNTS) }
-    val error = mobileSession.transactionWriteMessage
+    val error = mobileSession.transactionWriteMessage?.resolve()
     PageColumn(verticalSpacing = TandemSpacing.large) {
         Text(
             "Use this when ${member.name}’s payment wasn’t tagged by a rule, or they paid in cash.",
@@ -110,7 +111,7 @@ private fun PickPayment(
             ListRow(
                 title = payment.payee.ifBlank { "No payee" },
                 subtitle = candidateSubtitle(payment, member),
-                trailing = state.formatCurrency(payment.amountMinor),
+                trailing = state.maskedCurrency(payment.amountMinor),
                 leading = RowLeading.None,
                 onClick = {
                     if (!state.readOnlyMode) {
@@ -174,15 +175,17 @@ private fun RecordPayment(
             }
         }
     }
+    val amountMinor = cashPaymentMinor(amount, settings)
     TandemActionButton(
         "Add payment",
         TandemActionButtonTone.PRIMARY,
         Modifier.fillMaxWidth(),
         enabled =
-            accountId.isNotBlank() && amount.isNotBlank() && date.isNotBlank() && !state.readOnlyMode && !mobileSession.isSavingTransaction,
+            accountId.isNotBlank() && amountMinor != null && date.isNotBlank() && !state.readOnlyMode && !mobileSession.isSavingTransaction,
     ) {
+        val paid = amountMinor ?: return@TandemActionButton
         scope.launch {
-            if (mobileSession.recordPayment(state, bill, member, accountId, amount, date, how)) navigation.back()
+            if (mobileSession.recordPayment(state, bill, member, accountId, paid, date, how)) navigation.back()
         }
     }
 }

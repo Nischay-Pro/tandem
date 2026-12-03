@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.sync
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -11,6 +12,11 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.templates.PageColumn
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_action
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_title
+import app.tandemforactual.ui.generated.resources.sync_uncertain_choose_budget_detail
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun UncertainWriteScreen(
@@ -44,7 +50,7 @@ internal fun UncertainWriteScreen(
                 isUncertainWriteOperationNotFound(operation.lastErrorCode)
         val checkError =
             operation?.let { checked ->
-                mobileSession.conflicts.uncertainWriteCheckError.takeIf {
+                mobileSession.conflicts.uncertainWriteCheckError?.resolve().takeIf {
                     mobileSession.conflicts.uncertainWriteCheckErrorOperationId == checked.operationId
                 }
             }
@@ -78,9 +84,9 @@ internal fun UncertainWriteScreen(
     }
     PageColumn {
         EmptyStateCard(
-            "Choose a budget",
-            "Open an Actual budget to check pending changes.",
-            actionLabel = "Choose budget",
+            stringResource(Res.string.sync_choose_budget_title),
+            stringResource(Res.string.sync_uncertain_choose_budget_detail),
+            actionLabel = stringResource(Res.string.sync_choose_budget_action),
             onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
         )
     }

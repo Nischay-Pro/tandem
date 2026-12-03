@@ -40,8 +40,8 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.weekdayHeaders
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.buttons.PeriodStepper
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -119,7 +119,7 @@ private fun MonthTotals(
     val out = -events.filter { it.amountMinor < 0 }.sumOf { it.amountMinor }
     val incoming = events.filter { it.amountMinor > 0 }.sumOf { it.amountMinor }
     Text(
-        "${state.formatCurrency(out)} in bills · ${state.formatCurrency(incoming)} coming in",
+        "${state.maskedCurrency(out)} in bills · ${state.maskedCurrency(incoming)} coming in",
         color = tandemPalette.muted,
         fontSize = TandemTypography.compactBody,
     )
@@ -236,7 +236,7 @@ private fun DayList(
             ListRow(
                 event.name,
                 if (selected == null) formatLiveDate(event.date) else null,
-                state.formatCurrency(event.amountMinor),
+                state.maskedCurrency(event.amountMinor),
                 leading = RowLeading.Payee(event.name),
                 options = ListRowOptions(showChevron = false),
             )

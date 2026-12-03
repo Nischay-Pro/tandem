@@ -23,17 +23,33 @@ Rules for changes:
 - **Wait, don't fail.** Planning records that need a missing feature wait on the
   device and sync once the service reports it. Budget sync never waits on it.
 
-Release versions (0.1.0, 0.2.0, …) and `apiVersion` are independent. Keep
+Release versions and `apiVersion` are independent. Keep
 `apiVersion` at `1` until the first public release.
 
-## Android releases
+## Version strings
+
+| Build         | Version                    | Used for                                                                         |
+| ------------- | -------------------------- | -------------------------------------------------------------------------------- |
+| Release       | `YYYY.M.N`                 | Git tag, GitHub release, Android and Wear OS `versionName`, extension sync image |
+| Nightly       | `YYYY.MM.DD-nightly.<run>` | Nightly app and the extension sync image built in the same run                   |
+| Local and dev | `dev`                      | Anything built outside the release workflows                                     |
+
+The extension sync image takes its version as the `TANDEM_VERSION`,
+`TANDEM_COMMIT` and `TANDEM_BUILD_DATE` build arguments, which become
+environment variables and the `org.opencontainers.image.version`, `.revision`
+and `.created` labels.
+
+## Releases
 
 Android versions follow the calendar: `YYYY.M.N`, where `N` counts the
 releases in that month from `0`. Every Sunday the prerelease workflow takes
 the newest `main` commit that passed CI and, if it isn't released yet, signs
 the phone and Wear OS apps with the release key and publishes the APKs, App
 Bundles and `SHA256SUMS` as a GitHub prerelease with build provenance
-attestations. Run the workflow by hand for an extra release. To ship a
+attestations. It then builds, tests and pushes the extension sync image from
+the same commit as `tandem-api:YYYY.M.N` and `tandem-api:beta`, with the same
+provenance and signature as the nightly image. Nightly pruning never removes
+release images. Run the workflow by hand for an extra release. To ship a
 prerelease, publish it as a full release on GitHub.
 
 - **Signing:** the key lives only in the `release` environment, which only
@@ -46,3 +62,20 @@ prerelease, publish it as a full release on GitHub.
 - **Google Play:** set the `PLAY_UPLOAD` variable and the
   `PLAY_SERVICE_ACCOUNT_JSON` secret to also upload both bundles to the beta
   tracks.
+
+## Promotion to stable
+
+A daily workflow promotes the newest prerelease that is at least seven days old
+and newer than the current stable release. A newer prerelease from a manual
+run (a hotfix) blocks older ones until it has had its own week; newer Sunday
+prereleases don't. Promotion marks the GitHub release as a full release and
+latest, and points the extension sync image's `stable` and `latest` tags at the
+release's image without rebuilding it.
+
+- **Hold one release:** add `[hold]` to its GitHub release title.
+- **Hold all promotion:** set the `RELEASE_HOLD` repository variable to `true`.
+- **Promote or roll back by hand:** run the workflow with a `version`. It skips
+  the age and hotfix checks; tick `force` to promote a held release. Promoting
+  an older version moves `stable`, `latest` and the GitHub latest marker back;
+  automatic promotion resumes with the first release newer than the one rolled
+  back from.

@@ -1,0 +1,130 @@
+package app.tandemforactual.ui.app
+
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.core.search.ActivitySearchField
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.InterfaceMode
+import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemTheme
+import app.tandemforactual.ui.design.theme.ThemeMode
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+
+/** With Hide amounts on, no money screen outside the budget and accounts shows a formatted amount, in text or to TalkBack. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class HideAmountsSweepTest {
+    @get:Rule
+    val composeTestRule = createComposeRule()
+
+    @Test
+    fun moneyScreensMaskEveryAmountWhileHidden() {
+        val leaks = sweep(hideAmounts = true)
+        assertTrue(leaks.isEmpty(), "Amounts shown with Hide amounts on:\n" + leaks.joinToString("\n"))
+    }
+
+    @Test
+    fun theSweepSeesAmountsWhileShown() {
+        val shown = sweep(hideAmounts = false).map { it.substringBefore(':') }.toSet()
+        assertTrue(AppRoute.CASH_FLOW.name in shown && AppRoute.MONTHLY_REVIEW.name in shown, "shown on: $shown")
+    }
+
+    @Test
+    fun whereItWentRowsOpenTheCategoryForTheMonth() {
+        val state = AppState().apply { selectedBudgetId = "budget" }
+        val opened = mutableListOf<AppRoute>()
+        val navigation =
+            AppNavigation(
+                open = { opened += it },
+                reset = {},
+                replaceTop = {},
+                newTransaction = {},
+                selectTab = {},
+                back = {},
+                backToList = {},
+            )
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true, interfaceMode = InterfaceMode.ADVANCED) {
+                screenRegistry.getValue(AppRoute.MONTHLY_REVIEW)(sampleScreenContext(AppRoute.MONTHLY_REVIEW, state, session, navigation))
+            }
+        }
+        composeTestRule.onNodeWithText("Rent").performSemanticsAction(SemanticsActions.OnClick)
+        assertEquals(listOf(AppRoute.ACTIVITY_SEARCH), opened)
+        val filters = state.activitySearchFilters.associate { it.field to it.value }
+        assertEquals("rent", filters[ActivitySearchField.CATEGORY])
+        assertEquals(state.selectedMonthId, filters[ActivitySearchField.DATE_MONTH])
+    }
+
+    private fun sweep(hideAmounts: Boolean): List<String> {
+        val state = AppState().apply { privacyModeEnabled = hideAmounts }
+        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+        val shown = mutableStateOf(SWEPT_ROUTES.first())
+        composeTestRule.setContent {
+            val route = shown.value
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true, interfaceMode = InterfaceMode.ADVANCED) {
+                key(route) { screenRegistry.getValue(route)(sampleScreenContext(route, state, session)) }
+            }
+        }
+        return SWEPT_ROUTES.flatMap { route ->
+            composeTestRule.runOnIdle { shown.value = route }
+            composeTestRule.waitForIdle()
+            visibleText().filter { FORMATTED_AMOUNT.containsMatchIn(it) }.map { "${route.name}: $it" }
+        }
+    }
+
+    private fun visibleText(): List<String> =
+        composeTestRule
+            .onAllNodes(SemanticsMatcher("any node") { true })
+            .fetchSemanticsNodes()
+            .filter { SemanticsProperties.Selected !in it.config && SemanticsProperties.EditableText !in it.config }
+            .flatMap { node ->
+                node.config
+                    .getOrNull(SemanticsProperties.Text)
+                    .orEmpty()
+                    .map { it.text } +
+                    node.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() +
+                    listOfNotNull(node.config.getOrNull(SemanticsProperties.StateDescription))
+            }
+
+    private companion object {
+        val FORMATTED_AMOUNT = Regex("[$€£¥₹]\\s?\\d")
+        val SWEPT_ROUTES =
+            listOf(
+                AppRoute.CASH_FLOW,
+                AppRoute.MONTHLY_REVIEW,
+                AppRoute.SPENDING_TRENDS,
+                AppRoute.SPENDING_FORECAST,
+                AppRoute.BILL_CALENDAR,
+                AppRoute.SUBSCRIPTIONS,
+                AppRoute.WHAT_IF,
+                AppRoute.EXTRA_MONEY,
+                AppRoute.DEBT_PAYOFF,
+                AppRoute.GOAL_TIMELINE,
+                AppRoute.RETIREMENT,
+                AppRoute.SHARED_BILLS,
+                AppRoute.SHARED_BILL,
+                AppRoute.SHARED_BILL_PAYMENT,
+                AppRoute.REPORTS,
+                AppRoute.REPORT_DETAIL,
+                AppRoute.CUSTOM_REPORTS,
+            )
+    }
+}

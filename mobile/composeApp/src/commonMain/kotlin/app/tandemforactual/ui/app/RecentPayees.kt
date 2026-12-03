@@ -14,5 +14,5 @@ internal fun recentPayeeGroup(
 ): List<SelectorGroup> {
     val byId = values.associateBy { it.id }
     val recent = recentPayeeIds.mapNotNull { byId[it] }
-    return if (recent.isEmpty() || values.size <= 8) emptyList() else listOf(SelectorGroup("Recent", recent))
+    return if (recent.isEmpty() || values.size <= 8) emptyList() else listOf(SelectorGroup("Recent", recent, pinned = true))
 }

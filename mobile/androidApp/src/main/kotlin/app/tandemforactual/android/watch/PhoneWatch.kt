@@ -6,12 +6,12 @@ import app.tandemforactual.android.TandemProcess
 import app.tandemforactual.android.tasker.AutomationCalls
 import app.tandemforactual.android.tasker.AutomationNotifications
 import app.tandemforactual.data.store.AppPreferencesStore
-import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.ui.core.watch.WATCH_SOURCE
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.ui.core.watch.addFromWatch
+import app.tandemforactual.ui.core.watch.publishToWatch
+import app.tandemforactual.ui.core.watch.refreshWatch
 import app.tandemforactual.ui.core.watch.sealFromWatch
-import app.tandemforactual.ui.core.watch.watchSummary
 import app.tandemforactual.watch.WatchLink
 import app.tandemforactual.watch.WatchQuickAdd
 import app.tandemforactual.watch.WatchQuickAddResult
@@ -42,7 +42,9 @@ internal object PhoneWatch {
         WatchPairing.publishOpenSummary = { summary ->
             scope.launch {
                 try {
-                    withTimeoutOrNull(PUBLISH_MS) { link(appContext).publish(summary) }
+                    withTimeoutOrNull(PUBLISH_MS) {
+                        publishToWatch(TandemProcess.database(appContext), summary) { link(appContext).publish(it) }
+                    }
                 } catch (error: CancellationException) {
                     throw error
                 } catch (_: Exception) {
@@ -67,8 +69,8 @@ internal object PhoneWatch {
     }
 
     /**
-     * Sends the open budget's summary, or clears the watch when none is open. Unless [afterUnlock], a phone set to
-     * update the watch only after an unlock leaves it as it was.
+     * Sends the open budget's summary, or clears the watch when none is open; see [refreshWatch] for when the watch
+     * keeps what it shows.
      */
     suspend fun publish(
         context: Context,
@@ -76,20 +78,18 @@ internal object PhoneWatch {
     ) {
         try {
             withTimeoutOrNull(PUBLISH_MS) {
+                val database = TandemProcess.database(context)
                 if (afterUnlock && WatchPairing.phoneBudgetOpen.value && WatchPairing.openSummaryReady.value) {
-                    link(context).publish(WatchPairing.openSummary.value)
+                    publishToWatch(database, WatchPairing.openSummary.value) { link(context).publish(it) }
                     return@withTimeoutOrNull
                 }
-                val database = TandemProcess.database(context)
-                val preferences = AppPreferencesStore(database).read()
-                val waitsForUnlock = preferences["biometricLockEnabled"] == "true" && WatchSettings.from(preferences).summaryAfterUnlock
-                if (afterUnlock || !waitsForUnlock) {
-                    val summary =
-                        watchSummary(database, preferences, LocalDate.now().toString(), System.currentTimeMillis()) {
-                            AutomationCalls.open(context, it)
-                        }
-                    link(context).publish(summary)
-                }
+                refreshWatch(
+                    database,
+                    afterUnlock,
+                    LocalDate.now().toString(),
+                    System.currentTimeMillis(),
+                    openBudget = { AutomationCalls.open(context, it) },
+                ) { link(context).publish(it) }
             }
         } catch (error: CancellationException) {
             throw error
@@ -99,6 +99,11 @@ internal object PhoneWatch {
     }
 
     suspend fun quickAdd(
+        context: Context,
+        entry: WatchQuickAdd,
+    ): WatchQuickAddResult = refusedOnFailure(entry) { addEntry(context, entry) }
+
+    private suspend fun addEntry(
         context: Context,
         entry: WatchQuickAdd,
     ): WatchQuickAddResult {
@@ -139,3 +144,18 @@ internal object PhoneWatch {
         return outcome.result
     }
 }
+
+internal const val WATCH_FAILED_MESSAGE = "Tandem couldn’t add it. Open Tandem and try again."
+
+/** Any failure answers the watch with a refusal instead of escaping the listener and taking the app down. */
+internal suspend fun refusedOnFailure(
+    entry: WatchQuickAdd,
+    add: suspend () -> WatchQuickAddResult,
+): WatchQuickAddResult =
+    try {
+        add()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.REFUSED, WATCH_FAILED_MESSAGE)
+    }

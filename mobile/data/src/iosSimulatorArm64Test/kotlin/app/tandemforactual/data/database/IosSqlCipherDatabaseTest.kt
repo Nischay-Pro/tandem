@@ -34,7 +34,7 @@ class IosSqlCipherDatabaseTest {
             SqlCipherDriver(key).open(path).use { connection ->
                 connection.execSQL("CREATE TABLE notes(id INTEGER PRIMARY KEY, body TEXT, data BLOB, amount REAL)")
                 connection.prepare("INSERT INTO notes(body, data, amount) VALUES (?, ?, ?)").use { statement ->
-                    statement.bindText(1, "Rent · ₹")
+                    statement.bindText(1, "Rent · ₹\u0000tail")
                     statement.bindBlob(2, byteArrayOf(1, 2, 3))
                     statement.bindDouble(3, 12.5)
                     assertFalse(statement.step())
@@ -46,7 +46,7 @@ class IosSqlCipherDatabaseTest {
                 connection.prepare("SELECT id, body, data, amount, NULL FROM notes").use { statement ->
                     assertTrue(statement.step())
                     assertEquals(1L, statement.getLong(0))
-                    assertEquals("Rent · ₹", statement.getText(1))
+                    assertEquals("Rent · ₹\u0000tail", statement.getText(1))
                     assertEquals(listOf<Byte>(1, 2, 3), statement.getBlob(2).toList())
                     assertEquals(12.5, statement.getDouble(3))
                     assertTrue(statement.isNull(4))
@@ -103,6 +103,21 @@ class IosSqlCipherDatabaseTest {
             }
             Unit
         }
+
+    @Test
+    @OptIn(ExperimentalForeignApi::class)
+    fun aNewEncryptedDatabaseIsProtectedFromTheStart() {
+        val path = encryptedTandemDatabasePath("sqlcipher-protection-test.db")
+        deleteEncryptedTandemDatabase(path)
+        try {
+            encryptedTandemDatabaseBuilder(path)
+            assertTrue(NSFileManager.defaultManager.fileExistsAtPath(path))
+            val attributes = NSFileManager.defaultManager.attributesOfItemAtPath(path, error = null)
+            attributes?.get("NSFileProtectionKey")?.let { assertEquals("NSFileProtectionComplete", it) }
+        } finally {
+            deleteEncryptedTandemDatabase(path)
+        }
+    }
 
     @OptIn(ExperimentalForeignApi::class)
     private fun fileHeader(path: String): String {

@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -39,6 +38,7 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -92,14 +92,10 @@ internal fun CategoryThisMonthSection(
                 "Move money",
                 leading = RowLeading.Icon(Lucide.WalletCards),
                 onClick = {
-                    sheets.moveMoneyFromId = category.id
-                    sheets.moveMoneyToId =
-                        moveMoneyCategories
-                            .firstOrNull { it.second.id != category.id }
-                            ?.second
-                            ?.id
-                            .orEmpty()
-                    sheets.moveMoneyAmountDraft = ""
+                    val preset = moveMoneyDefaults(category, moveMoneyCategories.map { it.second })
+                    sheets.moveMoneyFromId = preset.fromId
+                    sheets.moveMoneyToId = preset.toId
+                    sheets.moveMoneyAmountDraft = preset.amountMinor?.let { state.formatAmount(it) }.orEmpty()
                     mobileSession.feedback.clearBudgetActionMessage()
                     sheets.showMoveMoneyDialog = true
                 },
@@ -223,7 +219,7 @@ private fun AssignedAmountRow(
             Icon(
                 Lucide.Pencil,
                 contentDescription = "Edit ${title.lowercase()} amount",
-                modifier = Modifier.size(19.dp),
+                modifier = Modifier.size(TandemIconSize.medium),
                 tint = if (state.readOnlyMode) tandemPalette.muted else tandemPalette.accent,
             )
         }

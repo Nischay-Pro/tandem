@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
@@ -32,6 +33,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
@@ -165,7 +167,7 @@ private fun ScheduleSheetHeader(
         Icon(
             if (dialog.dialogMode == "edit") Lucide.Pencil else Lucide.CalendarDays,
             contentDescription = null,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(TandemIconSize.large),
             tint = tandemPalette.accent,
         )
         Text(
@@ -210,9 +212,9 @@ private fun ScheduleActionMenu(
     budgetActionFeedbackMessage(mobileSession)
     pendingScheduleActions.forEach { pending ->
         InlineMessage(
-            text = mobileSession.schedules.scheduleActionStatusMessage(pending),
+            text = mobileSession.schedules.scheduleActionStatusMessage(pending).resolve(),
             kind = InlineMessageKind.WARNING,
-            actionLabel = mobileSession.schedules.scheduleActionStatusActionLabel(pending),
+            actionLabel = mobileSession.schedules.scheduleActionStatusActionLabel(pending)?.resolve(),
             onAction =
                 if (mobileSession.schedules.scheduleActionStatusActionLabel(pending) != null) {
                     { mobileSession.schedules.performScheduleActionStatusAction(pending) }
@@ -261,7 +263,7 @@ private fun ScheduleActionMenu(
         enabled = !mobileSession.isPerformingBudgetAction,
     ) {
         mobileSession.feedback.clearBudgetActionMessage()
-        dialog.dialogMode = "edit"
+        selection.startEditing(dialog)
     }
     TandemActionButton(
         "Delete",

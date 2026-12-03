@@ -6,10 +6,15 @@ import { resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 
+const releaseTag = /^(\d{4}\.\d+\.\d+|beta|stable|latest)$/;
+
 export function obsoleteNightlyVersionIds(pages, keepDates = 14) {
   const versions = pages.flat();
   const datedVersions = versions.flatMap((version) => {
     const tags = version.metadata?.container?.tags ?? [];
+    if (tags.some((tag) => releaseTag.test(tag))) {
+      return [];
+    }
     const dates = tags
       .map((tag) => /^nightly-(\d{8})$/.exec(tag)?.[1])
       .filter(Boolean);

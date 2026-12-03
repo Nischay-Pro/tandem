@@ -79,6 +79,14 @@ internal class HoldSheetState(
         enterNewOperand = false
     }
 
+    fun clear() {
+        amountMinor = 0L
+        accumulator = null
+        operator = null
+        message = null
+        enterNewOperand = false
+    }
+
     fun chooseOperator(
         state: AppState,
         operator: String,

@@ -1,10 +1,21 @@
 package app.tandemforactual.ui.feature.accounts
 
+import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.TransactionItem
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class AccountReconciliationTest {
+    @Test
+    fun olderPagesWidenTheWatchedWindowFromTheNewest() {
+        assertEquals(ACCOUNT_RECONCILIATION_PAGE_SIZE, accountActivityLimit(0))
+        assertEquals(3 * ACCOUNT_RECONCILIATION_PAGE_SIZE, accountActivityLimit(2 * ACCOUNT_RECONCILIATION_PAGE_SIZE))
+    }
+
     @Test
     fun selectedTransactionsReplaceTheirPreviousClearedState() {
         val transactions =
@@ -63,6 +74,28 @@ class AccountReconciliationTest {
         assertEquals(true, canFinishReconciliation(10_000, 0, busy = false))
     }
 
+    @Test
+    fun signToggleFlipsTheParsedStatementBalance() {
+        listOf("12.50", "-12.50", "\u22124", "+7", "0.99").forEach { typed ->
+            val toggled = toggleStatementBalanceSign(typed)
+
+            assertEquals(!statementBalanceIsNegative(typed), statementBalanceIsNegative(toggled))
+            assertEquals(-parse(typed)!!, parse(toggled))
+            assertEquals(parse(typed), parse(toggleStatementBalanceSign(toggled)))
+        }
+    }
+
+    @Test
+    fun signToggleOnAnEmptyBalanceWaitsForDigits() {
+        assertFalse(statementBalanceIsNegative(""))
+        assertEquals("-", toggleStatementBalanceSign(""))
+        assertTrue(statementBalanceIsNegative("-"))
+        assertNull(parse("-"))
+        assertEquals("", toggleStatementBalanceSign("-"))
+    }
+
+    private fun parse(typed: String) = parseAmountMinorUnits(typed, US_DOLLARS)
+
     private fun transaction(
         id: String,
         amountMinor: Long,
@@ -76,4 +109,17 @@ class AccountReconciliationTest {
         recordId = id,
         cleared = cleared,
     )
+
+    private companion object {
+        val US_DOLLARS =
+            BudgetDisplaySettings(
+                currencyCode = "USD",
+                currencySymbol = "$",
+                currencyFractionDigits = 2,
+                numberFormat = "comma-dot",
+                hideFraction = false,
+                currencySymbolPosition = null,
+                currencySpaceBetweenAmountAndSymbol = false,
+            )
+    }
 }

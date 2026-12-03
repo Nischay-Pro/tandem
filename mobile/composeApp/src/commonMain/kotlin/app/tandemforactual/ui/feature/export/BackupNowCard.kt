@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.AutomaticBackups
 import app.tandemforactual.ui.core.session.automaticBackupSummary
 import app.tandemforactual.ui.core.session.staleBackupNote
@@ -20,6 +23,9 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_backup_choose_folder
+import app.tandemforactual.ui.generated.resources.session_backup_paused_passphrase
 import com.composables.icons.lucide.History
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Share2
@@ -37,9 +43,9 @@ internal fun BackupNowCard(
             lastBackupDate(state)?.let { "Last backup: ${formatLiveDate(it)}" } ?: "No backup yet",
             listOfNotNull(
                 if (encryption.on) "Encrypted" else "Not encrypted",
-                automaticBackupProblem(state, encryption),
+                automaticBackupProblem(state, encryption)?.resolve(),
                 if (state.automaticBackup.enabled) {
-                    staleBackupNote(state.automaticBackupResult) { formatLiveDate(platformIsoDateAtEpochMilliseconds(it)) }
+                    staleBackupNote(state.automaticBackupResult) { formatLiveDate(platformIsoDateAtEpochMilliseconds(it)) }?.resolve()
                 } else {
                     null
                 },
@@ -68,7 +74,7 @@ internal fun lastBackupDate(state: AppState): String? =
 internal fun automaticBackupProblem(
     state: AppState,
     encryption: BackupEncryption,
-): String? {
+): UiText? {
     val settings = state.automaticBackup
     val result = state.automaticBackupResult
     return when {
@@ -77,11 +83,11 @@ internal fun automaticBackupProblem(
         }
 
         AutomaticBackups.needsPassphrase(encryption.budgetEncrypted, encryption.hasPassphrase) -> {
-            "Automatic backups paused until a passphrase is set"
+            uiText(Res.string.session_backup_paused_passphrase)
         }
 
         settings.folder == null && settings.webDavUrl == null -> {
-            "Choose a folder for automatic backups"
+            uiText(Res.string.session_backup_choose_folder)
         }
 
         result?.problem != null || result?.waiting?.isNotEmpty() == true -> {

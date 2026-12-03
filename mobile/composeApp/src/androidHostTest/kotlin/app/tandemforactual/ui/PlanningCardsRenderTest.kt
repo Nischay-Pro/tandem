@@ -9,9 +9,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.DebtTerms
@@ -23,6 +25,7 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.ui.DebtOverviewCard
+import app.tandemforactual.ui.core.ui.DebtTermsSheet
 import app.tandemforactual.ui.core.ui.SavingsGoalSheet
 import app.tandemforactual.ui.core.ui.SavingsGoalsCard
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -115,5 +118,48 @@ class PlanningCardsRenderTest {
                 .compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
         }
         assertEquals(null, saved)
+    }
+
+    @Test
+    fun aNewGoalStaysPrivateUntilSharingIsChosen() {
+        var goal: SavingsGoal? = null
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                SavingsGoalSheet(null, visible = true, month, null, onSave = { goal = it }, onDelete = {}, onDismiss = {})
+            }
+        }
+        composeTestRule.onNodeWithContentDescription("Name").performTextInput("Holiday")
+        composeTestRule.onNodeWithContentDescription("Target").performTextInput("500")
+        composeTestRule.onNodeWithText("Save").performClick()
+        assertEquals(false, goal?.shared)
+    }
+
+    @Test
+    fun newDebtTermsStayPrivateUntilSharingIsChosen() {
+        var debt: DebtTerms? = null
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                DebtTermsSheet(card, null, null, onSave = { debt = it }, onDismiss = {})
+            }
+        }
+        composeTestRule.onNodeWithText("Save").performClick()
+        assertEquals(false, debt?.shared)
+    }
+
+    @Test
+    fun deletingAGoalAsksFirst() {
+        var deleted: SavingsGoal? = null
+        val goal = SavingsGoal("g1", "Holiday", 100_000, "USD")
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                SavingsGoalSheet(goal, visible = true, month, null, onSave = {}, onDelete = { deleted = it }, onDismiss = {})
+            }
+        }
+        composeTestRule.onNodeWithText("Delete").performClick()
+        assertEquals(null, deleted)
+        composeTestRule.onNodeWithText("Delete savings goal?").assertExists()
+        composeTestRule.onNodeWithText("removed for everyone on this budget", substring = true).assertExists()
+        composeTestRule.onNodeWithText("Delete goal").performClick()
+        assertEquals(goal, deleted)
     }
 }

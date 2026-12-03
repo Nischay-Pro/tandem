@@ -43,6 +43,7 @@ import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -300,11 +301,16 @@ private fun IconTile(
                     if (artwork != null) {
                         Image(artwork, contentDescription = null, modifier = Modifier.size(30.dp), contentScale = ContentScale.Fit)
                     } else {
-                        Icon(choice.icon ?: Lucide.Store, contentDescription = null, modifier = Modifier.size(24.dp), tint = color)
+                        Icon(
+                            choice.icon ?: Lucide.Store,
+                            contentDescription = null,
+                            modifier = Modifier.size(TandemIconSize.large),
+                            tint = color,
+                        )
                     }
                 }
             } else {
-                Icon(choice.icon ?: Lucide.Store, contentDescription = null, modifier = Modifier.size(24.dp), tint = color)
+                Icon(choice.icon ?: Lucide.Store, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = color)
             }
             Text(
                 choice.label,

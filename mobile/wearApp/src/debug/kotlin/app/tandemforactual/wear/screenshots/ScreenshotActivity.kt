@@ -12,6 +12,7 @@ import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.WatchTransaction
 import app.tandemforactual.wear.WatchSurfaces
+import app.tandemforactual.wear.data.QuickAddDelivery
 import app.tandemforactual.wear.data.WatchStore
 import app.tandemforactual.wear.ui.TandemWearApp
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -29,8 +30,8 @@ class ScreenshotActivity : ComponentActivity() {
                 summaryFlow = MutableStateFlow(DEMO),
                 queueFlow = MutableStateFlow(QuickAddQueue()),
                 phoneFlow = MutableStateFlow(true),
-                startOnQuickAdd = startOnQuickAdd,
-                onAdd = { _, _, _ -> false },
+                quickAddRequest = if (startOnQuickAdd) 1 else 0,
+                onAdd = { _, _, _ -> QuickAddDelivery.SAVED },
                 onRefresh = {},
                 onInstallOnPhone = {},
             )

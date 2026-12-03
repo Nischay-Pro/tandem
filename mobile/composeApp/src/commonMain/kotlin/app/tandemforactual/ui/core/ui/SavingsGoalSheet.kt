@@ -32,6 +32,8 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
@@ -39,8 +41,15 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.savings_goal_delete_confirm
+import app.tandemforactual.ui.generated.resources.savings_goal_delete_dismiss
+import app.tandemforactual.ui.generated.resources.savings_goal_delete_private
+import app.tandemforactual.ui.generated.resources.savings_goal_delete_shared
+import app.tandemforactual.ui.generated.resources.savings_goal_delete_title
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalUuidApi::class)
 @Composable
@@ -57,7 +66,7 @@ internal fun SavingsGoalSheet(
     var target by remember(goal, visible) { mutableStateOf(goal?.targetMinor?.let { formatAmount(it, settings) }.orEmpty()) }
     var date by remember(goal, visible) { mutableStateOf(goal?.targetDate.orEmpty()) }
     var categoryId by remember(goal, visible) { mutableStateOf(goal?.categoryId) }
-    var keepPrivate by remember(goal, visible) { mutableStateOf(goal?.shared == false) }
+    var keepPrivate by remember(goal, visible) { mutableStateOf(goal?.shared != true) }
     var choosingCategory by remember { mutableStateOf(false) }
     var error by remember(visible) { mutableStateOf<String?>(null) }
     val categories = month?.groups.orEmpty().flatMap { it.categories }
@@ -68,9 +77,7 @@ internal fun SavingsGoalSheet(
             },
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    if (goal != null) {
-                        TandemActionButton("Delete", TandemActionButtonTone.DESTRUCTIVE, Modifier.weight(1f)) { onDelete(goal) }
-                    }
+                    if (goal != null) SavingsGoalDeleteButton(goal, Modifier.weight(1f)) { onDelete(goal) }
                     TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.weight(1f)) {
                         val amount = parseAmountMinorUnits(target, settings)
                         error =
@@ -113,6 +120,27 @@ internal fun SavingsGoalSheet(
         categoryId = it
         choosingCategory = false
     }
+}
+
+/** Deletes a goal once the person confirms, saying whether partners lose it too. */
+@Composable
+private fun SavingsGoalDeleteButton(
+    goal: SavingsGoal,
+    modifier: Modifier,
+    onDelete: () -> Unit,
+) {
+    val message = if (goal.shared) Res.string.savings_goal_delete_shared else Res.string.savings_goal_delete_private
+    ConfirmedDestructiveButton(
+        "Delete",
+        DestructiveConfirmation(
+            stringResource(Res.string.savings_goal_delete_title),
+            stringResource(message),
+            stringResource(Res.string.savings_goal_delete_confirm),
+            stringResource(Res.string.savings_goal_delete_dismiss),
+        ),
+        modifier,
+        onConfirm = onDelete,
+    )
 }
 
 /** Picks the budget category a goal tracks, or none. */

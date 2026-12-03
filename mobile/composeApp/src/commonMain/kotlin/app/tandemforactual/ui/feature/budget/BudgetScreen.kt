@@ -56,6 +56,7 @@ import app.tandemforactual.ui.design.rows.CollapsibleSectionCard
 import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
+import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -127,7 +128,7 @@ internal fun BudgetScreen(
             isLiveBudget = isLiveBudget,
             isTrackingBudget = isTrackingBudget,
             compact = state.homeLayout == "Compact",
-            billsDueMinor = billsStillDue(liveSchedules, platformTodayIsoDate()),
+            billsDue = billsStillDue(liveSchedules, platformTodayIsoDate()),
         )
     BudgetScrollToSummaryEffect(state)
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -148,7 +149,8 @@ internal fun BudgetScreen(
                 onAutoAssign = { dialogs.showAutoAssign = true },
             )
         }
-        BudgetScreenDock(state, navigation, reorder, isLiveBudget, Modifier.align(Alignment.BottomEnd)) {
+        val dockModifier = Modifier.align(Alignment.BottomEnd).padding(bottom = bottomBarOverlap())
+        BudgetScreenDock(state, navigation, reorder, isLiveBudget, dockModifier) {
             mobileSession.feedback.clearBudgetActionMessage()
             dialogs.openCreateCategoryGroup()
         }
@@ -297,7 +299,7 @@ private fun LazyListScope.budgetMonthItems(
     if (context.isTrackingBudget) {
         val summaryKey = "live:${state.selectedBudgetId}:tracking-summary:${state.selectedMonthId}"
         item(key = summaryKey) {
-            TrackingMonthSummaryCard(state, summaryKey, month.groups, context.billsDueMinor, sectionSpacing)
+            TrackingMonthSummaryCard(state, summaryKey, month.groups, context.billsDue, sectionSpacing)
         }
     } else {
         val summaryKey = "live:${state.selectedBudgetId}:summary:${state.selectedMonthId}"
@@ -310,7 +312,7 @@ private fun LazyListScope.budgetMonthItems(
                 heldForNextMonthMinor = month.figures.heldForNextMonthMinor,
                 heldPending = month.figures.heldPending,
                 isLiveBudget = context.isLiveBudget,
-                billsDueMinor = context.billsDueMinor,
+                billsDue = context.billsDue,
                 sectionSpacing = sectionSpacing,
                 onOpenHold = onOpenHold,
                 onAutoAssign = onAutoAssign,

@@ -40,6 +40,7 @@ internal fun ActualBudgetEdits.insertRule(
             "conditions_op" to conditionsOp,
             "conditions" to internal(conditions),
             "actions" to internal(actions),
+            "tombstone" to 0L,
         ),
     )
 }

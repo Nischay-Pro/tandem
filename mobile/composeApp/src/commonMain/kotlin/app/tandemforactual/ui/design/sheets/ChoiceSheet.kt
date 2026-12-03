@@ -29,6 +29,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -75,7 +76,7 @@ internal fun ChoiceSheet(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(label, Modifier.weight(1f), color = palette.text, fontSize = TandemTypography.body)
-                        if (selected) Icon(Lucide.Check, null, Modifier.size(18.dp), tint = palette.accent)
+                        if (selected) Icon(Lucide.Check, null, Modifier.size(TandemIconSize.medium), tint = palette.accent)
                     }
                 }
             }

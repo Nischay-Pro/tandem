@@ -13,6 +13,7 @@ internal class ScheduleSelectionState {
     var createKey by mutableIntStateOf(0)
     var createValues by mutableStateOf(ScheduleDraftValues())
     var linkTransactionId by mutableStateOf<String?>(null)
+    var editKey by mutableIntStateOf(0)
 
     fun startCreating(
         values: ScheduleDraftValues,
@@ -23,6 +24,12 @@ internal class ScheduleSelectionState {
         linkTransactionId = transactionId
         createKey += 1
         creating = true
+    }
+
+    /** Opens the edit form afresh from the schedule as it is now, dropping whatever an earlier edit left in it. */
+    fun startEditing(dialog: ScheduleDialogState) {
+        editKey += 1
+        dialog.dialogMode = "edit"
     }
 }
 

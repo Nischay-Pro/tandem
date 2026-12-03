@@ -1,11 +1,11 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.reports
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.BudgetDisplaySettings
@@ -15,7 +15,11 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.recordName
-import kotlinx.coroutines.flow.flowOf
+import app.tandemforactual.ui.design.feedback.LoadState
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.map
 
 internal data class ReportDataBundle(
     val categories: List<CategorySpendingPoint>,
@@ -24,6 +28,13 @@ internal data class ReportDataBundle(
     val budgetedSpent: List<BudgetedSpentPoint>,
     val netWorth: List<NetWorthPoint>,
     val displaySettings: BudgetDisplaySettings?,
+    val hideAmounts: Boolean = false,
+)
+
+/** The reports' data as it loads, with a way to query again after a failure. */
+internal class ReportDataLoad(
+    val state: LoadState<ReportDataBundle>,
+    val retry: () -> Unit,
 )
 
 internal class ReportsDataCache {
@@ -53,75 +64,87 @@ internal fun rememberReportData(
     window: ReportWindow,
     netWorthWindow: ReportWindow,
     reportsDataCache: ReportsDataCache,
-): ReportDataBundle {
+): ReportDataLoad {
+    var attempt by remember { mutableIntStateOf(0) }
     val budgetId = state.selectedBudgetId
     val reportViewModels = rememberReportViewModels(mobileSession)
     val categoryNames =
         remember(mobileSession.categoryRecords) {
             mobileSession.categoryRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
         }
+    val models = reportViewModels?.takeIf { budgetId.isNotBlank() }
     val categoryFlow =
-        remember(reportViewModels, budgetId, window, categoryNames) {
-            if (budgetId.isNotBlank() && reportViewModels != null) {
-                reportViewModels.spendingByCategory.observe(budgetId, window, categoryNames)
-            } else {
-                flowOf(emptyList())
-            }
+        remember(models, attempt, budgetId, window, categoryNames) {
+            reportFlow(models) { it.spendingByCategory.observe(budgetId, window, categoryNames) }
         }
-    val monthlyFlow =
-        remember(reportViewModels, budgetId, window) {
-            if (budgetId.isNotBlank() && reportViewModels != null) {
-                reportViewModels.spendingOverTime.observe(budgetId, window)
-            } else {
-                flowOf(emptyList())
-            }
-        }
+    val monthlyFlow = remember(models, attempt, budgetId, window) { reportFlow(models) { it.spendingOverTime.observe(budgetId, window) } }
     val incomeAndSpendingFlow =
-        remember(reportViewModels, budgetId, window) {
-            if (budgetId.isNotBlank() && reportViewModels != null) {
-                reportViewModels.incomeAndSpending.observe(budgetId, window)
-            } else {
-                flowOf(emptyList())
-            }
-        }
+        remember(models, attempt, budgetId, window) { reportFlow(models) { it.incomeAndSpending.observe(budgetId, window) } }
     val budgetedFlow =
-        remember(reportViewModels, budgetId, window, categoryNames) {
-            if (budgetId.isNotBlank() && reportViewModels != null) {
-                reportViewModels.budgetedAndSpent.observe(budgetId, window, categoryNames)
-            } else {
-                flowOf(emptyList())
-            }
+        remember(models, attempt, budgetId, window, categoryNames) {
+            reportFlow(models) { it.budgetedAndSpent.observe(budgetId, window, categoryNames) }
         }
     val today = platformTodayIsoDate()
     val converter = mobileSession.budgetCurrencyConverter(state)
     val netWorthFlow =
-        remember(reportViewModels, budgetId, netWorthWindow, today, accounts, converter) {
-            if (budgetId.isNotBlank() && reportViewModels != null) {
-                reportViewModels.netWorth.observe(budgetId, netWorthWindow.monthIds, today, accounts, converter)
-            } else {
-                flowOf(emptyList())
-            }
+        remember(models, attempt, budgetId, netWorthWindow, today, accounts, converter) {
+            reportFlow(models) { it.netWorth.observe(budgetId, netWorthWindow.monthIds, today, accounts, converter) }
         }
     val cacheKey =
         "$budgetId|${window.startDate}|${window.throughDate}|${window.allDates}|" +
-            "${netWorthWindow.monthIds}|${categoryNames.hashCode()}|${accounts.hashCode()}|${converter.hashCode()}"
+            "${netWorthWindow.monthIds}|${categoryNames.hashCode()}|${accounts.hashCode()}|${converter.hashCode()}|$attempt"
     val cachedData = reportsDataCache.get(cacheKey)
-    val categoryInitial = emptyList<CategorySpendingPoint>()
-    val monthlyInitial = emptyList<MonthlyMoneyPoint>()
-    val incomeAndSpendingInitial = emptyList<MonthlyMoneyPoint>()
-    val budgetedInitial = emptyList<BudgetedSpentPoint>()
-    val netWorthInitial = emptyList<NetWorthPoint>()
-    val categoriesBySpend by categoryFlow.collectAsState(cachedData?.categories ?: categoryInitial)
-    val monthly by monthlyFlow.collectAsState(cachedData?.monthly ?: monthlyInitial)
-    val incomeAndSpending by incomeAndSpendingFlow.collectAsState(cachedData?.incomeAndSpending ?: incomeAndSpendingInitial)
-    val budgetedSpent by budgetedFlow.collectAsState(cachedData?.budgetedSpent ?: budgetedInitial)
-    val netWorth by netWorthFlow.collectAsState(cachedData?.netWorth ?: netWorthInitial)
-    val data = ReportDataBundle(categoriesBySpend, monthly, incomeAndSpending, budgetedSpent, netWorth, state.budgetDisplaySettings)
+    val categoriesBySpend by categoryFlow.collectAsState(cachedData?.categories?.let { Result.success(it) })
+    val monthly by monthlyFlow.collectAsState(cachedData?.monthly?.let { Result.success(it) })
+    val incomeAndSpending by incomeAndSpendingFlow.collectAsState(cachedData?.incomeAndSpending?.let { Result.success(it) })
+    val budgetedSpent by budgetedFlow.collectAsState(cachedData?.budgetedSpent?.let { Result.success(it) })
+    val netWorth by netWorthFlow.collectAsState(cachedData?.netWorth?.let { Result.success(it) })
+    val loadState =
+        reportLoadState(
+            ReportResults(categoriesBySpend, monthly, incomeAndSpending, budgetedSpent, netWorth),
+            state.budgetDisplaySettings,
+            state.privacyModeEnabled,
+        )
     SideEffect {
-        if (reportsDataCache.get(cacheKey) != data) reportsDataCache.put(cacheKey, data)
+        val loaded = (loadState as? LoadState.Ready)?.value
+        if (loaded != null && reportsDataCache.get(cacheKey) != loaded) reportsDataCache.put(cacheKey, loaded)
     }
-    return data
+    return ReportDataLoad(loadState) { attempt += 1 }
 }
+
+internal class ReportResults(
+    val categories: Result<List<CategorySpendingPoint>>?,
+    val monthly: Result<List<MonthlyMoneyPoint>>?,
+    val incomeAndSpending: Result<List<MonthlyMoneyPoint>>?,
+    val budgetedSpent: Result<List<BudgetedSpentPoint>>?,
+    val netWorth: Result<List<NetWorthPoint>>?,
+)
+
+/** Loading until every report has its first value, failed if any report's query failed. */
+internal fun reportLoadState(
+    results: ReportResults,
+    displaySettings: BudgetDisplaySettings?,
+    hideAmounts: Boolean,
+): LoadState<ReportDataBundle> {
+    val all = listOf(results.categories, results.monthly, results.incomeAndSpending, results.budgetedSpent, results.netWorth)
+    all.firstNotNullOfOrNull { it?.exceptionOrNull() }?.let { return LoadState.Error(it.message.orEmpty()) }
+    val categories = results.categories?.getOrNull()
+    val monthly = results.monthly?.getOrNull()
+    val incomeAndSpending = results.incomeAndSpending?.getOrNull()
+    val budgetedSpent = results.budgetedSpent?.getOrNull()
+    val netWorth = results.netWorth?.getOrNull()
+    if (categories == null || monthly == null || incomeAndSpending == null || budgetedSpent == null || netWorth == null) {
+        return LoadState.Loading
+    }
+    return LoadState.Ready(ReportDataBundle(categories, monthly, incomeAndSpending, budgetedSpent, netWorth, displaySettings, hideAmounts))
+}
+
+/** A report's query as results, failing instead of throwing, or nothing while no budget is open. */
+private fun <T> reportFlow(
+    models: ReportsViewModels?,
+    observe: (ReportsViewModels) -> Flow<List<T>>,
+): Flow<Result<List<T>>> =
+    models?.let { observe(it).map { value -> Result.success(value) }.catch { error -> emit(Result.failure(error)) } } ?: emptyFlow()
 
 /** The report view models over the open budget's local database, rebuilt when the budget changes. */
 @Composable

@@ -32,6 +32,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.GripVertical
@@ -56,6 +59,7 @@ internal fun ReorderDragHandle(
     val latestOnDragStarted by rememberUpdatedState(onDragStarted)
     val latestOnDragStopped by rememberUpdatedState(onDragStopped)
     val dragDistance = remember { mutableFloatStateOf(0f) }
+    val haptics = rememberTandemHaptics()
     val dragState =
         rememberReorderDragState(
             stepPixels = stepPixels,
@@ -85,6 +89,7 @@ internal fun ReorderDragHandle(
                 enabled = enabled && (canMoveUp || canMoveDown),
                 onDragStarted = {
                     dragDistance.floatValue = 0f
+                    haptics.perform(HapticEvent.LONG_PRESS)
                     latestOnDragStarted?.invoke()
                 },
                 onDragStopped = {
@@ -96,7 +101,7 @@ internal fun ReorderDragHandle(
         modifier = handleModifier,
         contentAlignment = Alignment.Center,
     ) {
-        Icon(Lucide.GripVertical, contentDescription = null, modifier = Modifier.size(21.dp), tint = tandemPalette.muted)
+        Icon(Lucide.GripVertical, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
     }
 }
 

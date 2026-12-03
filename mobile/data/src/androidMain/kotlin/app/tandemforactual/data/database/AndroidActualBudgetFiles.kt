@@ -150,16 +150,17 @@ class AndroidActualBudgetFiles(
     override fun snapshot(
         budgetId: String,
         write: (path: String) -> Unit,
-    ): ByteArray {
-        ensureRoot()
-        val copy = File(file(budgetId).path + ".snapshot").apply { delete() }
-        try {
-            write(copy.absolutePath)
-            return copy.readBytes()
-        } finally {
-            deleteWithSidecars(copy)
+    ): ByteArray =
+        synchronized(lock) {
+            ensureRoot()
+            val copy = File(file(budgetId).path + SNAPSHOT).apply { delete() }
+            try {
+                write(copy.absolutePath)
+                copy.readBytes()
+            } finally {
+                deleteWithSidecars(copy)
+            }
         }
-    }
 
     override fun remove(budgetId: String) =
         synchronized(lock) {
@@ -224,5 +225,6 @@ class AndroidActualBudgetFiles(
 
     private companion object {
         const val STAGING = ".staging"
+        const val SNAPSHOT = ".snapshot$STAGING"
     }
 }

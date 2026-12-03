@@ -39,12 +39,17 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
 import app.tandemforactual.ui.design.theme.tandemRevealExit
+import app.tandemforactual.ui.feature.budget.BillsStillDue
 import app.tandemforactual.ui.feature.budget.stillToSpend
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bills_still_due
+import app.tandemforactual.ui.generated.resources.bills_still_due_overdue
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Gauge
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Sparkles
 import com.composables.icons.lucide.WalletCards
+import org.jetbrains.compose.resources.stringResource
 
 /** Collapsible month summary: amount to assign, held money and what can still be spent. */
 @Composable
@@ -56,7 +61,7 @@ internal fun BudgetMonthSummaryCard(
     heldForNextMonthMinor: Long,
     heldPending: Boolean,
     isLiveBudget: Boolean,
-    billsDueMinor: Long,
+    billsDue: BillsStillDue,
     sectionSpacing: Dp,
     onOpenHold: () -> Unit,
     onAutoAssign: () -> Unit = {},
@@ -79,6 +84,7 @@ internal fun BudgetMonthSummaryCard(
                     state.formatCurrency(displayedAssignmentMinor),
                     privacyModeEnabled = state.privacyModeEnabled,
                     fractionDigits = state.currencyFractionDigitsForDisplay,
+                    animateChanges = true,
                     color = readyToAssignColor,
                     fontSize = TandemTypography.label,
                     fontWeight = FontWeight.SemiBold,
@@ -111,7 +117,7 @@ internal fun BudgetMonthSummaryCard(
                         DividerLine()
                         BudgetHoldRow(state, heldForNextMonthMinor, heldPending, onOpenHold)
                     }
-                    BudgetStillToSpendRow(state, groups, isLiveBudget, billsDueMinor)
+                    BudgetStillToSpendRow(state, groups, isLiveBudget, billsDue)
                 }
             }
         }
@@ -135,6 +141,7 @@ private fun BudgetAssignmentRow(
                 state.formatCurrency(assignmentPresentation.amountMinor),
                 privacyModeEnabled = state.privacyModeEnabled,
                 fractionDigits = state.currencyFractionDigitsForDisplay,
+                animateChanges = true,
                 color = readyToAssignColor,
                 fontSize = TandemTypography.compactBody,
                 fontWeight = FontWeight.SemiBold,
@@ -163,6 +170,7 @@ private fun BudgetHoldRow(
                     state.formatCurrency(heldForNextMonthMinor),
                     privacyModeEnabled = state.privacyModeEnabled,
                     fractionDigits = state.currencyFractionDigitsForDisplay,
+                    animateChanges = true,
                     color = tandemPalette.muted,
                     fontSize = TandemTypography.compactBody,
                     fontWeight = FontWeight.SemiBold,
@@ -178,7 +186,7 @@ internal fun BudgetStillToSpendRow(
     state: AppState,
     groups: List<LiveCategoryGroupSummary>,
     isLiveBudget: Boolean,
-    billsDueMinor: Long,
+    billsDue: BillsStillDue,
 ) {
     val today = rememberTodayIsoDate()
     val left =
@@ -200,7 +208,7 @@ internal fun BudgetStillToSpendRow(
             } else {
                 listOfNotNull(
                     "About ${state.formatCurrency(left.perDayMinor)} a day",
-                    billsDueMinor.takeIf { it > 0 }?.let { "${state.formatCurrency(it)} of bills still due" },
+                    billsStillDueLabel(state, billsDue),
                 ).joinToString(" · ")
             },
             leading = RowLeading.Icon(Lucide.Gauge),
@@ -209,6 +217,7 @@ internal fun BudgetStillToSpendRow(
                     state.formatCurrency(left.totalMinor),
                     privacyModeEnabled = state.privacyModeEnabled,
                     fractionDigits = state.currencyFractionDigitsForDisplay,
+                    animateChanges = true,
                     color = tandemPalette.text,
                     fontSize = TandemTypography.compactBody,
                     fontWeight = FontWeight.SemiBold,
@@ -217,3 +226,26 @@ internal fun BudgetStillToSpendRow(
         )
     }
 }
+
+@Composable
+private fun billsStillDueLabel(
+    state: AppState,
+    billsDue: BillsStillDue,
+): String? =
+    when {
+        billsDue.totalMinor <= 0 -> {
+            null
+        }
+
+        billsDue.overdueMinor > 0 -> {
+            stringResource(
+                Res.string.bills_still_due_overdue,
+                state.formatCurrency(billsDue.totalMinor),
+                state.formatCurrency(billsDue.overdueMinor),
+            )
+        }
+
+        else -> {
+            stringResource(Res.string.bills_still_due, state.formatCurrency(billsDue.totalMinor))
+        }
+    }

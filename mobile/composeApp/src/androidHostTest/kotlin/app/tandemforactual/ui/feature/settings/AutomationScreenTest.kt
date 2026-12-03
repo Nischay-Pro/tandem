@@ -60,7 +60,8 @@ class AutomationScreenTest {
         val state = AppState()
         show(state)
 
-        composeTestRule.onNodeWithText("Let apps like Tasker add transactions or read your budget. Both start off.").assertExists()
+        composeTestRule.onNodeWithText("Let apps like Tasker add transactions or read your budget.", substring = true).assertExists()
+        composeTestRule.onNodeWithText("any automation app on this device can use it", substring = true).assertExists()
         composeTestRule.onNodeWithText("assistants", substring = true).assertDoesNotExist()
         composeTestRule.onNodeWithText("Encrypted budget", substring = true).assertDoesNotExist()
         composeTestRule.onNodeWithText("Add transactions").assertIsOff().performClick()

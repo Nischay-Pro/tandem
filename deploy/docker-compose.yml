@@ -20,7 +20,7 @@ services:
       - tandem-data
 
   tandem-api:
-    image: ghcr.io/nischay-pro/tandem-api:${TANDEM_API_TAG:-latest-nightly}
+    image: ghcr.io/nischay-pro/tandem-api:${TANDEM_API_TAG:-beta}
     restart: unless-stopped
     init: true
     read_only: true

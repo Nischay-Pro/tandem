@@ -1,6 +1,10 @@
 package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_read_only_mode
+import app.tandemforactual.ui.generated.resources.session_read_only_sample
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -27,9 +31,9 @@ class SampleBudgetTest {
         assertFalse(session.refuseWriteInReadOnlyMode())
         session.setReadOnlyMode(enabled = false, sample = true)
         assertTrue(session.refuseWriteInReadOnlyMode())
-        assertEquals("The sample budget can’t be changed. Sign in to your own budget to make changes.", session.transactionWriteMessage)
+        assertEquals(uiText(Res.string.session_read_only_sample), session.transactionWriteMessage)
         session.setReadOnlyMode(enabled = true)
         assertTrue(session.refuseWriteInReadOnlyMode())
-        assertEquals("Read-only mode is on. Turn it off before changing this data.", session.transactionWriteMessage)
+        assertEquals(uiText(Res.string.session_read_only_mode), session.transactionWriteMessage)
     }
 }

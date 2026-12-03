@@ -16,9 +16,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.TrendDirection
 import app.tandemforactual.ui.core.format.wholePercent
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -70,7 +70,7 @@ internal fun TrendBadge(
                     TrendDirection.DOWN -> "Down"
                     TrendDirection.FLAT -> null
                 },
-            modifier = Modifier.size(14.dp),
+            modifier = Modifier.size(TandemIconSize.small),
             tint = tint,
         )
         Text(

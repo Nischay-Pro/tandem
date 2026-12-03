@@ -33,13 +33,21 @@ import kotlinx.coroutines.launch
 /** Draws every widget that shows budget amounts from the budget on this device; nothing here uses the network. */
 internal object TandemWidgets {
     private const val ACTION_MONTH_CHANGED = "app.tandemforactual.android.WIDGET_MONTH_CHANGED"
-    private val dateActions = setOf(ACTION_MONTH_CHANGED, Intent.ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED)
+    private val dateActions =
+        setOf(
+            ACTION_MONTH_CHANGED,
+            Intent.ACTION_TIME_CHANGED,
+            Intent.ACTION_TIMEZONE_CHANGED,
+            Intent.ACTION_BOOT_COMPLETED,
+            Intent.ACTION_MY_PACKAGE_REPLACED,
+        )
     private val budgetProviders = listOf(BudgetWidget::class.java, BudgetCoverWidget::class.java)
     private val categoryProviders = listOf(CategoryWidget::class.java, CategoryCoverWidget::class.java)
     private val netWorthProviders = listOf(NetWorthWidget::class.java)
     private val billsProviders = listOf(UpcomingBillsWidget::class.java)
     private val spendingProviders = listOf(MonthlySpendingWidget::class.java)
     private val accountsProviders = listOf(AccountBalancesWidget::class.java)
+    internal val monthlyProviders = budgetProviders + categoryProviders + billsProviders + spendingProviders
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     fun refreshesOnAction(action: String?): Boolean = action in dateActions
@@ -73,11 +81,11 @@ internal object TandemWidgets {
         }
     }
 
-    /** Stops the month-change alarm once the last widget that shows amounts is removed. */
+    /** Stops the month-change alarm once the last widget that changes with the month is removed. */
     fun cancelMonthChangeIfUnused(context: Context) {
         val appContext = context.applicationContext
         val manager = AppWidgetManager.getInstance(appContext)
-        if (ids(appContext, manager, budgetProviders + categoryProviders, null).isEmpty()) {
+        if (ids(appContext, manager, monthlyProviders, null).isEmpty()) {
             appContext.getSystemService(AlarmManager::class.java)?.cancel(monthChangeIntent(appContext))
         }
     }
@@ -136,10 +144,10 @@ internal object TandemWidgets {
             val today = LocalDate.now().toString()
             val budget = if (wanted.budget) budgetWidgetSummary(repository, preferences, today) else null
             val categories = categoryChoices.mapValues { (_, ids) -> categoryWidgetSummary(repository, preferences, today, ids) }
-            val netWorth = if (wanted.netWorth) netWorthWidgetSummary(repository, preferences) else null
+            val netWorth = if (wanted.netWorth) netWorthWidgetSummary(repository, preferences, today) else null
             val bills = if (wanted.bills) upcomingBillsWidgetSummary(repository, preferences, today) else null
             val spending = if (wanted.spending) monthlySpendingWidgetSummary(repository, preferences, today) else null
-            val accounts = accountChoices.mapValues { (_, ids) -> accountBalancesWidgetSummary(repository, preferences, ids) }
+            val accounts = accountChoices.mapValues { (_, ids) -> accountBalancesWidgetSummary(repository, preferences, today, ids) }
             return WidgetData(budget, categories, netWorth, bills, spending, accounts)
         } finally {
             database.close()

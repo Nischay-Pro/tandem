@@ -26,9 +26,14 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import app.tandemforactual.ui.core.state.reorderItemToIndex
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_reorder_show_controls
+import org.jetbrains.compose.resources.stringResource
 
 internal data class DragReorderUpdate(
     val itemOrder: List<String>,
@@ -45,19 +50,22 @@ internal data class DragReorderResult(
 
 internal fun reorderModeConsumesItemTap(selectedItemId: String?): Boolean = selectedItemId != null
 
+@Composable
 internal fun Modifier.reorderAccessibilityAction(
     itemName: String,
     onEnableReorder: () -> Unit,
-): Modifier =
-    semantics {
+): Modifier {
+    val label = stringResource(Res.string.session_reorder_show_controls, itemName)
+    return semantics {
         customActions =
             listOf(
-                CustomAccessibilityAction("Show reorder controls for $itemName") {
+                CustomAccessibilityAction(label) {
                     onEnableReorder()
                     true
                 },
             )
     }
+}
 
 internal fun toggleReorderSelection(
     selectedItemId: String?,
@@ -213,6 +221,7 @@ internal fun LazyItemScope.dragReorderItemModifier(
     val latestOnDragStarted by rememberUpdatedState(onDragStarted)
     val latestOnDragBy by rememberUpdatedState(onDragBy)
     val latestOnDragStopped by rememberUpdatedState(onDragStopped)
+    val haptics by rememberUpdatedState(rememberTandemHaptics())
     val dragScale by
         animateFloatAsState(
             targetValue = if (isDragging) 1.035f else 1f,
@@ -245,7 +254,10 @@ internal fun LazyItemScope.dragReorderItemModifier(
         Modifier.pointerInput(itemId, dragEnabled) {
             if (dragEnabled) {
                 detectDragGesturesAfterLongPress(
-                    onDragStart = { latestOnDragStarted?.invoke() },
+                    onDragStart = {
+                        haptics.perform(HapticEvent.LONG_PRESS)
+                        latestOnDragStarted?.invoke()
+                    },
                     onDragEnd = { latestOnDragStopped?.invoke() },
                     onDragCancel = { latestOnDragStopped?.invoke() },
                     onDrag = { change, dragAmount ->

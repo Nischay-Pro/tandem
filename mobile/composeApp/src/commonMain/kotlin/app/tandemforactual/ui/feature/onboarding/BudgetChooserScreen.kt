@@ -14,6 +14,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -89,7 +90,6 @@ internal fun BudgetChooserScreen(
         )
 
     fun chooseBudget(budget: BudgetCatalogItem) {
-        if (chooserSelectedBudgetId != budget.budgetId) state.encryptedPassword = ""
         chooserSelectedBudgetId = budget.budgetId
     }
 
@@ -108,7 +108,7 @@ internal fun BudgetChooserScreen(
                 onSignIn = { navigation.open(AppRoute.SIGN_IN) },
             )
             mobileSession.budgetError?.takeIf { selectableBudgets.isNotEmpty() }?.let { error ->
-                InlineMessage(error, InlineMessageKind.ERROR)
+                InlineMessage(error.resolve(), InlineMessageKind.ERROR)
             }
         },
         actions = {
@@ -209,7 +209,7 @@ private fun BudgetChoices(
 
         mobileSession.budgets.isEmpty() && mobileSession.isAuthenticated -> {
             mobileSession.budgetError?.let { error ->
-                InlineMessage(error, InlineMessageKind.ERROR)
+                InlineMessage(error.resolve(), InlineMessageKind.ERROR)
             }
                 ?: EmptyStateCard(
                     stringResource(Res.string.setup_no_budgets_available),

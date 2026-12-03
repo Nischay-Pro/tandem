@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.format.convertedBalance
 import app.tandemforactual.ui.core.format.formatAccountMoney
 import app.tandemforactual.ui.core.format.formatConverted
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.ExchangeRateFetching
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -41,6 +42,8 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -49,10 +52,20 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.exchange_rate_remove_confirm
+import app.tandemforactual.ui.generated.resources.exchange_rate_remove_dismiss
+import app.tandemforactual.ui.generated.resources.exchange_rate_remove_message
+import app.tandemforactual.ui.generated.resources.exchange_rate_remove_title
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
+import kotlin.math.floor
+import kotlin.math.log10
+import kotlin.math.pow
+import kotlin.math.round
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 internal val COMMON_CURRENCIES =
     listOf(
@@ -199,8 +212,9 @@ private fun ForeignCurrencySections(
 /** How the last fetch went: when it worked, or what went wrong in plain words. */
 @Composable
 private fun ExchangeRateFetchStatus(fetching: ExchangeRateFetching) {
+    val error = fetching.errorMessage()
     when {
-        fetching.error.isNotEmpty() -> InlineMessage(fetching.error, InlineMessageKind.WARNING)
+        error != null -> InlineMessage(error.resolve(), InlineMessageKind.WARNING)
         fetching.fetchedOn.isNotEmpty() -> InlineMessage("Last fetched ${formatLiveDate(fetching.fetchedOn)}.", InlineMessageKind.INFO)
         else -> InlineMessage("Tandem fetches rates the next time this budget opens or syncs.", InlineMessageKind.INFO)
     }
@@ -242,7 +256,7 @@ private fun ExchangeRateDialog(
 ) {
     val history = currency?.let { rateHistory(it, budgetCurrency, rates) }.orEmpty()
     val existing = history.lastOrNull()
-    var rate by remember(currency) { mutableStateOf(existing?.value?.let(::formatRate).orEmpty()) }
+    var rate by remember(currency) { mutableStateOf(existing?.value?.let(::editableRate).orEmpty()) }
     var date by remember(currency) { mutableStateOf(platformTodayIsoDate()) }
     var error by remember(currency) { mutableStateOf<String?>(null) }
     TandemChoiceDialog(visible = currency != null, onDismissRequest = onDismiss) {
@@ -252,26 +266,29 @@ private fun ExchangeRateDialog(
             },
             actions = {
                 TandemActionButton("Save rate", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
-                    val parsed =
-                        rate
-                            .trim()
-                            .replace(',', '.')
-                            .toDoubleOrNull()
-                            ?.takeIf { it > 0 && it.isFinite() }
+                    val typed = typedRate(rate)
+                    val parsed = typed?.toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }
                     error =
                         when {
                             parsed == null -> "Enter a rate above zero, like 1.08."
                             !Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(date.trim()) -> "Use a date like 2026-11-21."
                             else -> null
                         }
-                    if (error == null && parsed != null && currency != null) {
-                        onSave(ExchangeRate(currency, budgetCurrency, parsed.toString(), date.trim()), false)
+                    if (error == null && typed != null && currency != null) {
+                        onSave(ExchangeRate(currency, budgetCurrency, typed, date.trim()), false)
                     }
                 }
                 if (existing != null && currency != null) {
-                    TandemActionButton("Remove rate", TandemActionButtonTone.DESTRUCTIVE, Modifier.fillMaxWidth()) {
-                        onSave(existing, true)
-                    }
+                    ConfirmedDestructiveButton(
+                        "Remove rate",
+                        DestructiveConfirmation(
+                            stringResource(Res.string.exchange_rate_remove_title),
+                            stringResource(Res.string.exchange_rate_remove_message, currency, formatLiveDate(existing.asOf)),
+                            stringResource(Res.string.exchange_rate_remove_confirm),
+                            stringResource(Res.string.exchange_rate_remove_dismiss),
+                        ),
+                        Modifier.fillMaxWidth(),
+                    ) { onSave(existing, true) }
                 }
             },
         ) {
@@ -307,8 +324,32 @@ private fun netWorthDetail(
     budgetCurrency: String,
 ): String = total.oldestRateDate?.let { "Approximate, in $budgetCurrency with rates from ${formatLiveDate(it)}" } ?: "In $budgetCurrency"
 
-/** Up to six significant decimals, without trailing zeros. */
-internal fun formatRate(value: Double): String {
-    val text = ((value * 1_000_000).let { kotlin.math.round(it) } / 1_000_000).toString()
-    return if ('.' in text) text.trimEnd('0').trimEnd('.') else text
+/** A rate as plain digits: at least six decimals and six significant digits, without trailing zeros. */
+internal fun formatRate(value: Double): String = plainRate(value, significantDigits = 6)
+
+/** A stored rate for editing, precise enough that saving it again keeps its value. */
+internal fun editableRate(value: Double): String = plainRate(value, significantDigits = 12)
+
+/** The typed rate as plain digits with a dot, or null when it isn't a plain decimal number. */
+internal fun typedRate(text: String): String? =
+    text
+        .trim()
+        .replace(',', '.')
+        .takeIf { Regex("^(\\d+\\.?\\d*|\\.\\d+)$").matches(it) }
+        ?.removeSuffix(".")
+
+private fun plainRate(
+    value: Double,
+    significantDigits: Int,
+): String {
+    val exponent = floor(log10(value)).toInt()
+    val decimals = maxOf(6, significantDigits - 1 - exponent).coerceAtMost(17 - exponent).coerceAtLeast(0)
+    val digits =
+        round(value * 10.0.pow(decimals))
+            .toLong()
+            .toString()
+            .padStart(decimals + 1, '0')
+    val fraction = digits.takeLast(decimals).trimEnd('0')
+    val whole = digits.dropLast(decimals)
+    return if (fraction.isEmpty()) whole else "$whole.$fraction"
 }

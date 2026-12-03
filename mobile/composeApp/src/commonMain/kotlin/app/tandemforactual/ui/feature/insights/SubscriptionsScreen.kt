@@ -4,9 +4,11 @@ package app.tandemforactual.ui.feature.insights
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.Cadence
 import app.tandemforactual.data.planning.RecurringCharge
@@ -16,11 +18,13 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.RecordNames
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.feedback.LoadState
+import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -45,20 +49,29 @@ internal fun SubscriptionsScreen(
     val names = mobileSession.rememberRecordNames()
     val today = platformTodayIsoDate()
     val found = remember(transactions, today) { transactions?.let { RecurringCharges.find(it, today) } }
-    if (found == null || found.isEmpty()) {
-        PageColumn(verticalSpacing = TandemSpacing.large) {
-            if (found == null) {
-                SkeletonRows()
-            } else {
+    LoadingContent(
+        LoadState.of(found, List<RecurringCharge>::isEmpty),
+        Modifier.fillMaxSize(),
+        loading = { PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() } },
+        empty = {
+            PageColumn(verticalSpacing = TandemSpacing.large) {
                 EmptyStateCard(
                     "No subscriptions found",
                     "Tandem looks for a payee charged at least three times, weekly, monthly, every quarter or yearly, " +
                         "for a similar amount.",
                 )
             }
-        }
-        return
-    }
+        },
+    ) { SubscriptionsPage(state, it, names, schedules) }
+}
+
+@Composable
+private fun SubscriptionsPage(
+    state: AppState,
+    found: List<RecurringCharge>,
+    names: RecordNames,
+    schedules: List<LiveScheduleSummary>,
+) {
     val (active, stopped) = found.partition { !it.stopped }
     val risen = active.filter { it.priceRise != null }
     val scheduled = schedules.mapNotNullTo(mutableSetOf()) { it.payeeId }
@@ -108,14 +121,14 @@ private fun SubscriptionsHeadline(
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Text("About each month", color = palette.muted, fontSize = TandemTypography.body)
         Text(
-            state.formatCurrency(monthly),
+            state.maskedCurrency(monthly),
             color = palette.text,
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
         )
         Text(
-            "${active.size} active · ${state.formatCurrency(monthly * 12)} a year",
+            "${active.size} active · ${state.maskedCurrency(monthly * 12)} a year",
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
         )
@@ -135,7 +148,7 @@ private fun ChargeRows(
         ListRow(
             name,
             detail(charge),
-            state.formatCurrency(charge.amountMinor),
+            state.maskedCurrency(charge.amountMinor),
             leading = RowLeading.Payee(name),
             options = ListRowOptions(showChevron = false),
         )
@@ -150,7 +163,7 @@ internal fun priceRiseDetail(
     val rise = charge.priceRise ?: return ""
     if (state.privacyModeEnabled) return "Up ${rise.percent}%"
     val yearly = (rise.toMinor - rise.fromMinor) * charge.cadence.perYear
-    return "Up from ${state.formatCurrency(rise.fromMinor)} · +${rise.percent}% · +${state.formatCurrency(yearly)} a year"
+    return "Up from ${state.maskedCurrency(rise.fromMinor)} · +${rise.percent}% · +${state.maskedCurrency(yearly)} a year"
 }
 
 private fun cadenceLabel(cadence: Cadence) =

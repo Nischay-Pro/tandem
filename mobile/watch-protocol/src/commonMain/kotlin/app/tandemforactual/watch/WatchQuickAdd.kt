@@ -56,9 +56,12 @@ data class PendingQuickAdd(
 data class QuickAddQueue(
     val items: List<PendingQuickAdd> = emptyList(),
 ) {
+    /** True once [MAX_ITEMS] entries wait for the phone; new ones are turned away rather than pushing out unsent ones. */
+    val isFull: Boolean get() = items.size >= MAX_ITEMS
+
     fun enqueue(entry: WatchQuickAdd): QuickAddQueue {
-        if (items.any { it.entry.entryId == entry.entryId }) return this
-        return copy(items = (items + PendingQuickAdd(entry)).takeLast(MAX_ITEMS))
+        if (isFull || items.any { it.entry.entryId == entry.entryId }) return this
+        return copy(items = items + PendingQuickAdd(entry))
     }
 
     fun due(nowEpochMs: Long): List<WatchQuickAdd> =

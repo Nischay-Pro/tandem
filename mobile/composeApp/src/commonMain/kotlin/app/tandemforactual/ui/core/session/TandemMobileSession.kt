@@ -8,6 +8,7 @@ import app.tandemforactual.api.client.AuthenticatedDevice
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.DirectBudgetSyncRemote
 import app.tandemforactual.api.client.ServerCapabilities
+import app.tandemforactual.api.client.ServerVersions
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.BudgetSyncStateEntity
@@ -19,7 +20,9 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.BudgetSyncCoordinator
 import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.activity.ActivityController
 import app.tandemforactual.ui.core.session.banking.BankingController
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
@@ -30,8 +33,12 @@ import app.tandemforactual.ui.core.session.insights.InsightsController
 import app.tandemforactual.ui.core.session.planning.PlanningController
 import app.tandemforactual.ui.core.session.schedules.ScheduleActionController
 import app.tandemforactual.ui.core.session.transactions.TransactionController
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_read_only_mode
+import app.tandemforactual.ui.generated.resources.session_read_only_sample
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -69,9 +76,9 @@ internal class TandemMobileSession(
     /** Messages, retries and the in-progress flag for budget changes made from any screen. */
     override val feedback = BudgetActionRunner(this)
 
-    override val budgetActionMessage: String? get() = feedback.budgetActionMessage
+    override val budgetActionMessage: UiText? get() = feedback.budgetActionMessage
 
-    override fun reportBudgetActionMessage(message: String?) {
+    override fun reportBudgetActionMessage(message: UiText?) {
         feedback.budgetActionMessage = message
     }
 
@@ -127,8 +134,9 @@ internal class TandemMobileSession(
 
     internal val boundEncryptedBudgetId: String? get() = budgetStorage?.budgetId
 
-    /** Unsent edits of an encrypted budget downloaded again, held until its new vault is created. */
-    internal val writesToReplay = mutableMapOf<String, List<app.tandemforactual.data.database.OutboxOperationEntity>>()
+    /** Keeps the bound vault's unsent-edits marker current in main storage, so it's known while the vault is locked. */
+    internal var vaultUnsentEditsWatch: Job? = null
+    internal val vaultUnsentEditsMutex = Mutex()
 
     /** The bound encrypted budget and the vault holding its inbox, set only once that vault is saved. */
     internal var sealedInboxSource: Pair<String, EncryptedBudgetVault>? = null
@@ -143,9 +151,12 @@ internal class TandemMobileSession(
 
     internal var capabilitiesCheckedAtEpochMs = 0L
 
+    var serverVersions by mutableStateOf<ServerVersions?>(null)
+        internal set
+
     override fun missingServerFeature(kind: BudgetReorderKind): String? = missingServerFeature(kind, serverCapabilities)
 
-    var localServerError by mutableStateOf<String?>(null)
+    var localServerError by mutableStateOf<UiText?>(null)
         internal set
 
     override var authenticatedDevice by mutableStateOf<AuthenticatedDevice?>(null)
@@ -176,10 +187,14 @@ internal class TandemMobileSession(
     var cachedSnapshotBudgetId by mutableStateOf("")
         internal set
 
+    internal var observedBudgetId = ""
+
+    internal var connectedServerHeaders: Map<String, String> = emptyMap()
+
     var isSigningIn by mutableStateOf(false)
         internal set
 
-    var signInError by mutableStateOf<String?>(null)
+    var signInError by mutableStateOf<UiText?>(null)
         internal set
 
     var actualLoginMethods by mutableStateOf<ActualLoginMethods?>(null)
@@ -188,16 +203,16 @@ internal class TandemMobileSession(
     var isLoadingLoginMethods by mutableStateOf(false)
         internal set
 
-    var credentialStorageError by mutableStateOf<String?>(null)
+    var credentialStorageError by mutableStateOf<UiText?>(null)
         internal set
 
-    var deviceRevocationError by mutableStateOf<String?>(null)
+    var deviceRevocationError by mutableStateOf<UiText?>(null)
         internal set
 
-    var signOutError by mutableStateOf<String?>(null)
+    var signOutError by mutableStateOf<UiText?>(null)
         internal set
 
-    var signOutNotice by mutableStateOf<String?>(null)
+    var signOutNotice by mutableStateOf<UiText?>(null)
         internal set
 
     override var isSigningOut by mutableStateOf(false)
@@ -215,7 +230,7 @@ internal class TandemMobileSession(
     var isLoadingBudgets by mutableStateOf(false)
         internal set
 
-    var budgetError by mutableStateOf<String?>(null)
+    var budgetError by mutableStateOf<UiText?>(null)
         internal set
 
     internal var syncPresentation by mutableStateOf(SyncPresentationState())
@@ -223,10 +238,12 @@ internal class TandemMobileSession(
 
     override val isSyncing: Boolean get() = syncPresentation.isSyncing
 
-    var syncComplete by mutableStateOf(false)
+    var syncCompleteBudgetId by mutableStateOf<String?>(null)
         internal set
 
-    override val syncError: String? get() = syncPresentation.error
+    fun syncComplete(budgetId: String): Boolean = budgetId.isNotEmpty() && syncCompleteBudgetId == budgetId
+
+    override val syncError: UiText? get() = syncPresentation.error
 
     val syncRecovery: SyncRecovery get() = syncRecovery(syncPresentation.errorCode, syncPresentation.errorStatus)
 
@@ -254,10 +271,10 @@ internal class TandemMobileSession(
         isSavingTransaction = saving
     }
 
-    override var transactionWriteMessage by mutableStateOf<String?>(null)
+    override var transactionWriteMessage by mutableStateOf<UiText?>(null)
         internal set
 
-    override fun reportTransactionWriteMessage(message: String?) {
+    override fun reportTransactionWriteMessage(message: UiText?) {
         transactionWriteMessage = message
     }
 
@@ -288,9 +305,9 @@ internal class TandemMobileSession(
         if (!readOnlyMode) return false
         transactionWriteMessage =
             if (sampleOpen) {
-                "The sample budget can’t be changed. Sign in to your own budget to make changes."
+                uiText(Res.string.session_read_only_sample)
             } else {
-                "Read-only mode is on. Turn it off before changing this data."
+                uiText(Res.string.session_read_only_mode)
             }
         return true
     }

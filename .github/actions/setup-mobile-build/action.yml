@@ -83,6 +83,26 @@ runs:
           echo "kotlin.daemon.jvmargs=-XX:MaxRAMPercentage=35 -XX:MaxMetaspaceSize=2g"
         } >> "$gradle_home/gradle.properties"
 
+    - name: Resolve Maven Central through Google's mirror
+      shell: bash
+      run: |
+        init_dir="${GRADLE_USER_HOME:-$HOME/.gradle}/init.d"
+        mkdir -p "$init_dir"
+        cat > "$init_dir/maven-central-mirror.gradle.kts" <<'KTS'
+        val mirror = uri("https://maven-central.storage-download.googleapis.com/maven2/")
+
+        fun RepositoryHandler.useMirror() {
+            withType<MavenArtifactRepository>().configureEach {
+                if (url.host == "repo.maven.apache.org") url = mirror
+            }
+        }
+
+        settingsEvaluated {
+            pluginManagement.repositories.useMirror()
+            dependencyResolutionManagement.repositories.useMirror()
+        }
+        KTS
+
     - name: Cache Kotlin/Native toolchain
       if: ${{ inputs.cache_kotlin_native == 'true' }}
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

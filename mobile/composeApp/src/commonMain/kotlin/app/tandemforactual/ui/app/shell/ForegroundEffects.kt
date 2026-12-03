@@ -10,6 +10,7 @@ import app.tandemforactual.ui.core.automation.AutomationBudgets
 import app.tandemforactual.ui.core.platform.runDueAutomaticBackup
 import app.tandemforactual.ui.core.session.hasLoadedBudget
 import app.tandemforactual.ui.core.session.refreshServerCapabilities
+import app.tandemforactual.ui.core.session.refreshServerVersions
 import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import kotlin.time.TimeSource
 import kotlinx.coroutines.delay
@@ -26,6 +27,9 @@ internal fun ForegroundEffects(
     val mobileSession = ctx.mobileSession
     LaunchedEffect(mobileSession.authenticatedDevice?.deviceId, isAppInForeground) {
         if (mobileSession.authenticatedDevice != null && isAppInForeground) mobileSession.refreshServerCapabilities(force = true)
+    }
+    LaunchedEffect(mobileSession.authenticatedDevice?.deviceId, isAppInForeground) {
+        if (mobileSession.authenticatedDevice != null && isAppInForeground) mobileSession.refreshServerVersions()
     }
     LaunchedEffect(isAppInForeground, state.settingsStorageReady) {
         if (!isAppInForeground || !state.settingsStorageReady) return@LaunchedEffect

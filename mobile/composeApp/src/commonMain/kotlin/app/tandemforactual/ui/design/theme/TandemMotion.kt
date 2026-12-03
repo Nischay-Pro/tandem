@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 /** Shared timing for app transitions so navigation and state changes feel like one system. */
 internal object TandemMotion {
     const val ROUTE_MILLIS = 340
+    const val CHART_REVEAL_MILLIS = 900
     const val SHEET_MILLIS = 360
     const val COLOR_MILLIS = 200
     const val CONTROL_MILLIS = 180
@@ -48,6 +49,12 @@ internal object TandemMotion {
     const val BACK_CANCEL_MILLIS = 200
     const val BREATH_MILLIS = 1_600
     const val CALM_BREATH_MILLIS = 2_000
+    const val SKELETON_PULSE_MILLIS = 900
+    const val FADE_THROUGH_MILLIS = 210
+    const val FADE_THROUGH_SCALE = 0.92f
+    const val PRESSED_SCALE = 0.97f
+    const val BACK_PREVIEW_SCALE = 0.9f
+    const val BACK_PREVIEW_ALPHA = 0.85f
 
     val enterEasing = LinearOutSlowInEasing
     val exitEasing = FastOutLinearInEasing
@@ -122,6 +129,15 @@ internal fun tandemFadeExit(
     reduceMotion: Boolean,
     durationMillis: Int = TandemMotion.REVEAL_MILLIS,
 ): ExitTransition = fadeOut(tandemMotionSpec(reduceMotion, durationMillis))
+
+/** The incoming half of a fade through: the new content fades in while settling from slightly smaller. */
+internal fun tandemFadeThroughEnter(reduceMotion: Boolean): EnterTransition =
+    if (reduceMotion) {
+        EnterTransition.None
+    } else {
+        fadeIn(tween(TandemMotion.FADE_THROUGH_MILLIS, easing = TandemMotion.enterEasing)) +
+            scaleIn(tween(TandemMotion.FADE_THROUGH_MILLIS, easing = TandemMotion.emphasizedEasing), TandemMotion.FADE_THROUGH_SCALE)
+    }
 
 internal fun tandemRevealEnter(
     reduceMotion: Boolean,

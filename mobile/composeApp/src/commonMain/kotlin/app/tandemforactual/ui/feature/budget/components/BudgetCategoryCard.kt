@@ -45,6 +45,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.BudgetItemReorderActions
+import app.tandemforactual.ui.feature.budget.categoryActivityShownMinor
 import app.tandemforactual.ui.feature.budget.categoryFundsMinor
 import app.tandemforactual.ui.feature.budget.categoryProgress
 import app.tandemforactual.ui.feature.budget.categorySpentMinor
@@ -195,7 +196,7 @@ private fun CategoryAssignedAndSpent(
             fontSize = TandemTypography.caption,
         )
         PrivacyAmountText(
-            state.formatCurrency(kotlin.math.abs(category.activityMinor)),
+            state.formatCurrency(categoryActivityShownMinor(category.activityMinor, words.isIncome)),
             privacyModeEnabled = state.privacyModeEnabled,
             fractionDigits = state.currencyFractionDigitsForDisplay,
             color = tandemPalette.muted,

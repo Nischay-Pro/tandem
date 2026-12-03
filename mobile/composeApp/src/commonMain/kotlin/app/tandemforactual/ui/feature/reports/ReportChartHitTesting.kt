@@ -34,9 +34,9 @@ internal fun reportSelectionAt(
     if (kind != ReportKind.SPENDING_OVER_TIME && kind != ReportKind.INCOME_AND_SPENDING) return null
     if (monthly.isEmpty()) return null
     if (kind == ReportKind.SPENDING_OVER_TIME) {
-        return spendingBarSelectionAt(monthly, axisValues, tap, width, chartBottom, chartHeight)
+        return spendingBarSelectionAt(monthly, axisValues, tap, width, chartBottom, chartHeight, density)
     }
-    return incomeAndSpendingSelectionAt(monthly, axisValues, tap, width, chartBottom, chartHeight)
+    return incomeAndSpendingSelectionAt(monthly, axisValues, tap, width, chartBottom, chartHeight, density)
 }
 
 private fun categoryRingSelectionAt(
@@ -99,13 +99,14 @@ private fun spendingBarSelectionAt(
     width: Float,
     chartBottom: Float,
     chartHeight: Float,
+    density: Float,
 ): ReportChartSelection? {
     val values = monthly.map(MonthlyMoneyPoint::spendingMinor)
     val maxValue =
         axisValues?.firstOrNull()?.coerceAtLeast(1L)?.toDouble()
             ?: maxOf(values.maxOrNull() ?: 0L, values.averageLong()).coerceAtLeast(1L).toDouble()
     val slot = width / monthly.size.coerceAtLeast(1)
-    val barWidth = slot * 0.5f
+    val barWidth = reportSpendingBarWidth(slot, density)
     val index = (tap.x / slot).toInt().coerceIn(0, monthly.lastIndex)
     val value = monthly[index].spendingMinor.coerceAtLeast(0L)
     val barHeight = (chartHeight * (value.toDouble() / maxValue).toFloat()).coerceAtLeast(2f)
@@ -124,6 +125,7 @@ private fun incomeAndSpendingSelectionAt(
     width: Float,
     chartBottom: Float,
     chartHeight: Float,
+    density: Float,
 ): ReportChartSelection? {
     val selectedMax =
         axisValues?.firstOrNull()?.coerceAtLeast(1L)?.toDouble() ?: monthly
@@ -131,14 +133,14 @@ private fun incomeAndSpendingSelectionAt(
             ?.coerceAtLeast(1L)
             ?.toDouble() ?: 1.0
     val slot = width / monthly.size.coerceAtLeast(1)
-    val barWidth = slot * 0.28f
-    val left = (tap.x / slot).toInt().coerceIn(0, monthly.lastIndex) * slot + slot * 0.2f
     val index = (tap.x / slot).toInt().coerceIn(0, monthly.lastIndex)
+    val bars = reportIncomeSpendingBars(index, slot, density)
+    val barWidth = bars.width
     val point = monthly[index]
     val incomeHeight = (chartHeight * (point.incomeMinor.coerceAtLeast(0L).toDouble() / selectedMax).toFloat()).coerceAtLeast(2f)
     val spendingHeight = (chartHeight * (point.spendingMinor.coerceAtLeast(0L).toDouble() / selectedMax).toFloat()).coerceAtLeast(2f)
-    val incomeLeft = left
-    val spendingLeft = left + barWidth + slot * 0.08f
+    val incomeLeft = bars.incomeLeft
+    val spendingLeft = bars.spendingLeft
     return when {
         tap.x in incomeLeft..(incomeLeft + barWidth) && tap.y in (chartBottom - incomeHeight)..chartBottom -> {
             ReportChartSelection(index, income = true)
@@ -163,6 +165,7 @@ internal fun reportSelectionAnchor(
     width: Float,
     height: Float,
     inset: Float,
+    density: Float,
 ): Offset? {
     val chartBottom = height - inset
     val chartHeight = (chartBottom - inset).coerceAtLeast(1f)
@@ -183,11 +186,9 @@ internal fun reportSelectionAnchor(
             val maxValue =
                 axisValues?.firstOrNull()?.coerceAtLeast(1L)?.toDouble()
                     ?: (monthly.maxOfOrNull { maxOf(it.incomeMinor, it.spendingMinor) }?.coerceAtLeast(1L)?.toDouble() ?: 1.0)
-            val slot = width / monthly.size.coerceAtLeast(1)
-            val barWidth = slot * 0.28f
-            val barLeft =
-                selection.index * slot + slot * 0.2f +
-                    if (selection.income) 0f else barWidth + slot * 0.08f
+            val bars = reportIncomeSpendingBars(selection.index, width / monthly.size.coerceAtLeast(1), density)
+            val barWidth = bars.width
+            val barLeft = if (selection.income) bars.incomeLeft else bars.spendingLeft
             val value = if (selection.income) point.incomeMinor else point.spendingMinor
             val barHeight = chartHeight * (value.coerceAtLeast(0L).toDouble() / maxValue).toFloat()
             return Offset(barLeft + barWidth / 2f, chartBottom - barHeight)
@@ -200,6 +201,33 @@ internal fun reportSelectionAnchor(
 
         else -> {
             return null
+        }
+    }
+}
+
+/** The month under [x] while a finger drags along a time chart, taking income or spending by whichever bar is nearer. */
+internal fun reportScrubSelectionAt(
+    kind: ReportKind,
+    pointCount: Int,
+    x: Float,
+    width: Float,
+    density: Float,
+): ReportChartSelection? {
+    if (pointCount <= 0 || width <= 0f) return null
+    val slot = width / pointCount
+    val index = (x / slot).toInt().coerceIn(0, pointCount - 1)
+    return when (kind) {
+        ReportKind.SPENDING_OVER_TIME, ReportKind.NET_WORTH -> {
+            ReportChartSelection(index)
+        }
+
+        ReportKind.INCOME_AND_SPENDING -> {
+            val bars = reportIncomeSpendingBars(index, slot, density)
+            ReportChartSelection(index, income = x < (bars.incomeLeft + bars.width + bars.spendingLeft) / 2f)
+        }
+
+        ReportKind.SPENDING_BY_CATEGORY, ReportKind.BUDGETED_AND_SPENT -> {
+            null
         }
     }
 }

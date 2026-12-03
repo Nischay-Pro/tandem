@@ -6,16 +6,21 @@ import app.tandemforactual.ui.app.activityDetailKey
 import app.tandemforactual.ui.app.isTransactionForm
 import app.tandemforactual.ui.app.listDetailPage
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.navigation.openGeneralActivitySearch
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.BackRequestDisposition
+import app.tandemforactual.ui.core.state.TabReselectAction
 import app.tandemforactual.ui.core.state.backRequestDisposition
 import app.tandemforactual.ui.core.state.defaultNewTransactionAccount
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.restorePendingBudgetSelectionOrigin
+import app.tandemforactual.ui.core.state.routeContentStateKey
+import app.tandemforactual.ui.core.state.routeHasUnsavedChanges
 import app.tandemforactual.ui.core.state.selectAppTabNavigation
 import app.tandemforactual.ui.core.state.selectAppTabRootNavigation
+import app.tandemforactual.ui.core.state.tabReselectAction
 import app.tandemforactual.ui.core.state.transactionFormHasUnsavedChanges
 import app.tandemforactual.ui.design.theme.TandemMotion
 import kotlinx.coroutines.CoroutineScope
@@ -123,6 +128,10 @@ internal class ShellNavigator(
 
     fun selectTab(selectedTab: AppRoute) {
         state.pendingScheduleToOpenId = null
+        if (backStack.lastOrNull()?.route == selectedTab) {
+            reselectTab(selectedTab)
+            return
+        }
         val tabSelection = selectAppTabNavigation(backStack.toList(), shell.savedTabBackStacks, selectedTab, ::newRouteEntry)
         if (tabSelection.backStack != backStack.toList()) {
             shell.routeTransitionDirection = 0f
@@ -130,6 +139,41 @@ internal class ShellNavigator(
             backStack.addAll(tabSelection.backStack)
         }
         shell.savedTabBackStacks = tabSelection.savedTabBackStacks
+    }
+
+    private fun reselectTab(tab: AppRoute) {
+        val key = routeContentStateKey(backStack.last(), state.selectedBudgetId)
+        val scroll = shell.routeScrollStates[key]
+        val list = shell.routeLazyListStates[key]
+        val atTop =
+            (scroll?.value ?: 0) == 0 &&
+                (list?.firstVisibleItemIndex ?: 0) == 0 &&
+                (list?.firstVisibleItemScrollOffset ?: 0) == 0
+        when (tabReselectAction(tab, atTop)) {
+            TabReselectAction.SCROLL_TO_TOP -> {
+                coroutineScope.launch {
+                    if (reduceMotion) {
+                        scroll?.scrollTo(0)
+                        list?.scrollToItem(0)
+                    } else {
+                        launch { scroll?.animateScrollTo(0) }
+                        list?.animateScrollToItem(0)
+                    }
+                }
+            }
+
+            TabReselectAction.OPEN_ACTIVITY_SEARCH -> {
+                openGeneralActivitySearch(state, appNavigation())
+            }
+
+            TabReselectAction.SHOW_ACCOUNT_SEARCH -> {
+                state.accountsSearchExpanded = true
+            }
+
+            TabReselectAction.NONE -> {
+                Unit
+            }
+        }
     }
 
     fun selectTabRoot(selectedTab: AppRoute) {
@@ -172,19 +216,26 @@ internal class ShellNavigator(
         }
     }
 
+    private fun cancelBackGesture() {
+        shell.backGestureCancelJob?.cancel()
+        shell.backGestureCancelJob = null
+        shell.backGestureCommitPending = false
+        shell.backButtonTransitionRunning = false
+        shell.backGestureProgress = 0f
+        shell.backGestureOutgoingEntry = null
+        shell.backPreviewRoute = null
+        shell.queuedBackPresses = 0
+    }
+
     fun handleBack() {
         val currentRoute = backStack.lastOrNull()?.route
         if (currentRoute == AppRoute.SCHEDULES) state.pendingScheduleToOpenId = null
         if (transactionFormHasUnsavedChanges(state, currentRoute)) {
-            shell.backGestureCancelJob?.cancel()
-            shell.backGestureCancelJob = null
-            shell.backGestureCommitPending = false
-            shell.backButtonTransitionRunning = false
-            shell.backGestureProgress = 0f
-            shell.backGestureOutgoingEntry = null
-            shell.backPreviewRoute = null
-            shell.queuedBackPresses = 0
+            cancelBackGesture()
             shell.showDiscardTransactionDialog = true
+        } else if (routeHasUnsavedChanges(state, currentRoute)) {
+            cancelBackGesture()
+            shell.showDiscardChangesDialog = true
         } else if (backStack.any { it.route.isTransactionForm() }) {
             val formIndex = backStack.indexOfLast { it.route.isTransactionForm() }
             if (backStack.lastIndex > formIndex) {

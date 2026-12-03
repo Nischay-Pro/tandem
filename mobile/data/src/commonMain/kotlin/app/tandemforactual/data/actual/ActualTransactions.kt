@@ -29,18 +29,21 @@ class ActualTransactions(
 
     /**
      * `accounts/sync.addTransactions`: resolves payee names, runs the budget's rules, expands splits and inserts the
-     * transactions, as Actual's API does for added and posted transactions.
+     * transactions, as Actual's API does for added and posted transactions. With [keepCategory] a category the caller
+     * chose stays, and rules may only fill one in.
      */
     fun addTransactions(
         accountId: String,
         transactions: List<Map<String, Any?>>,
         runTransfers: Boolean,
-    ): List<String> = batchRules { writer.batch { add(accountId, transactions, runTransfers) } }
+        keepCategory: Boolean = false,
+    ): List<String> = batchRules { writer.batch { add(accountId, transactions, runTransfers, keepCategory) } }
 
     private fun add(
         accountId: String,
         transactions: List<Map<String, Any?>>,
         runTransfers: Boolean,
+        keepCategory: Boolean,
     ): List<String> {
         val payeesToCreate = LinkedHashMap<String, Pair<String, String>>()
         val added = mutableListOf<MutableMap<String, Any?>>()
@@ -59,7 +62,8 @@ class ActualTransactions(
             trans["category"] = trans["category"]
             @Suppress("UNCHECKED_CAST")
             val given = (input["subtransactions"] as List<Map<String, Any?>>?)?.map { it + ("account" to accountId) }
-            val ruled = runRules(trans)
+            val chosen = trans["category"]?.takeIf { keepCategory }
+            val ruled = runRules(trans).let { if (chosen == null) it else it - "subtransactions" + ("category" to chosen) }
             val final = LinkedHashMap<String, Any?>()
             final["id"] = writer.uuid()
             final.putAll(ruled)

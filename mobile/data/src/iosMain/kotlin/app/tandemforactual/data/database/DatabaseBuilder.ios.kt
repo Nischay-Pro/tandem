@@ -66,6 +66,9 @@ fun encryptedTandemDatabasePath(fileName: String): String {
 @OptIn(ExperimentalForeignApi::class)
 fun encryptedTandemDatabaseBuilder(path: String): RoomDatabase.Builder<TandemDatabase> {
     val protection = mapOf<Any?, Any?>("NSFileProtectionKey" to "NSFileProtectionComplete")
+    if (!NSFileManager.defaultManager.fileExistsAtPath(path)) {
+        NSFileManager.defaultManager.createFileAtPath(path, contents = null, attributes = protection)
+    }
     listOf(path, "$path-wal", "$path-shm")
         .filter(NSFileManager.defaultManager::fileExistsAtPath)
         .forEach { NSFileManager.defaultManager.setAttributes(protection, ofItemAtPath = it, error = null) }

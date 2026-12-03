@@ -17,6 +17,8 @@ import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.UnsyncedPlanningRecord
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.eraseLossSummary
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -25,6 +27,11 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_erase_loss_other
+import app.tandemforactual.ui.generated.resources.session_erase_loss_other_budgets
+import app.tandemforactual.ui.generated.resources.session_erase_loss_saved_reports
+import app.tandemforactual.ui.generated.resources.session_list_and
 import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -97,8 +104,14 @@ class EraseDataConfirmationTest {
     fun summaryNamesKindsAndPointsAtOtherBudgets() {
         assertNull(eraseLossSummary(emptyList(), "budget-1"))
         assertEquals(
-            "1 saved report and 2 other planning details haven’t synced anywhere else. Erasing deletes them for good. " +
-                "Some belong to other budgets; open each one to back it up.",
+            uiText(
+                Res.string.session_erase_loss_other_budgets,
+                uiText(
+                    Res.string.session_list_and,
+                    pluralUiText(Res.plurals.session_erase_loss_saved_reports, 1, "1"),
+                    pluralUiText(Res.plurals.session_erase_loss_other, 2, "2"),
+                ),
+            ),
             eraseLossSummary(
                 listOf(
                     UnsyncedPlanningRecord("budget-1", "planning.custom_report"),

@@ -10,6 +10,9 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.database.openTandemDatabase
+import app.tandemforactual.data.planning.PlanningCipher
+import app.tandemforactual.data.planning.PlanningStore
+import app.tandemforactual.data.planning.SavingsGoal
 import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -23,6 +26,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -207,8 +211,13 @@ class LocalBudgetRepositoryTest {
                         AppPreferenceEntity(AppPreferencesStore.PENDING_BUDGET_REORDERS_KEY, "queued-reorders"),
                     ),
                 )
+                repository.applySnapshot(BUDGET, GENERATION, "1", listOf(transaction()))
+                val planning = PlanningStore(database.planningRecordDao(), BUDGET, PlanningCipher(PlanningCipher.newKey())) { 1L }
+                planning.put("goal-1", SavingsGoal.TYPE, JsonObject(emptyMap()))
                 repository.clearAllLocalData()
                 assertEquals(listOf(AppPreferenceEntity("theme", "dark")), preferences.readAll())
+                assertFalse(database.budgetSyncStateDao().hasAnyBudgetData())
+                assertTrue(database.planningRecordDao().all(BUDGET).isEmpty())
             } finally {
                 database.close()
             }
@@ -239,6 +248,25 @@ class LocalBudgetRepositoryTest {
                     ),
                     replay.single(),
                 )
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun removingABudgetCanKeepItsReplayInTheSameStep() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 300L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                repository.enqueueWrite(updateRequest(operationId = "keep-1", idempotencyKey = "keep-key-1"))
+                val replay = repository.unsentWrites(BUDGET)
+
+                repository.removeBudget(BUDGET, keeping = replay)
+
+                assertFalse(repository.hasCachedSnapshot(BUDGET))
+                assertEquals(replay, repository.budgetWrites(BUDGET))
             } finally {
                 database.close()
             }
@@ -1352,6 +1380,17 @@ class LocalBudgetRepositoryTest {
                     "1",
                     listOf(transaction(), transaction(recordId = "old-record")),
                 )
+                val settings =
+                    BudgetDisplaySettings(
+                        currencyCode = "JPY",
+                        currencySymbol = "¥",
+                        currencyFractionDigits = 0,
+                        numberFormat = "comma-dot",
+                        hideFraction = false,
+                        currencySymbolPosition = "before",
+                        currencySpaceBetweenAmountAndSymbol = false,
+                    )
+                repository.storeBudgetDisplaySettings(BUDGET, GENERATION, settings)
                 val expectedCheckpoint = assertNotNull(repository.readSyncCheckpoint(BUDGET))
                 val nextGeneration = "bcbf9837-9e95-4c34-86f4-2f90cdce943e"
                 val incoming =
@@ -1369,6 +1408,7 @@ class LocalBudgetRepositoryTest {
                     repository.finishPagedSnapshot(BUDGET, nextGeneration, "9", null),
                 )
                 assertEquals(listOf("new-record", "txn-1"), repository.findRecords(BUDGET, "transaction").map { it.recordId }.sorted())
+                assertEquals(settings, repository.readBudgetDisplaySettings(BUDGET))
                 assertEquals(nextGeneration, repository.readSyncCheckpoint(BUDGET)?.generation)
                 assertNull(database.budgetSnapshotDao().findProgress(BUDGET))
             } finally {
@@ -2295,6 +2335,41 @@ class LocalBudgetRepositoryTest {
         }
 
     @Test
+    fun aDiscardedNewTransactionCanBeRestoredUntilSomethingElseClaimsItsRecord() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                val created = repository.enqueueWrite(createRequest()).operation
+                repository.discardWrite(created.operationId)
+                assertNull(repository.findRecord(BUDGET, "transaction", "txn-local")?.localJson)
+
+                val restored = repository.restoreDiscardedCreate(created.operationId)
+                val record = assertNotNull(repository.findRecord(BUDGET, "transaction", "txn-local"))
+
+                assertEquals("queued", restored.status)
+                assertNull(restored.lastErrorCode)
+                assertEquals(created.optimisticJson, record.localJson)
+                assertEquals(1200L, record.amountMinor)
+                assertEquals("checking", record.accountId)
+                assertFailsWith<InvalidLocalWriteException> { repository.restoreDiscardedCreate(created.operationId) }
+                assertFailsWith<NoSuchElementException> { repository.restoreDiscardedCreate("missing") }
+
+                repository.discardWrite(created.operationId)
+                repository.enqueueWrite(createRequest(operationId = "create-op-2", idempotencyKey = "create-key-2"))
+                assertFailsWith<LocalOperationConflictException> { repository.restoreDiscardedCreate(created.operationId) }
+
+                val update = repository.enqueueWrite(updateRequest()).operation
+                repository.discardWrite(update.operationId)
+                assertFailsWith<InvalidLocalWriteException> { repository.restoreDiscardedCreate(update.operationId) }
+                Unit
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun editAfterRemotePullRebasesTheQueuedWriteOnTheNewRevision() =
         runBlocking {
             val database = newDatabase()
@@ -2962,6 +3037,93 @@ class LocalBudgetRepositoryTest {
                 assertTrue(deletedRecord.remoteDeleted)
                 assertNull(deletedRecord.localJson)
                 assertTrue(repository.findRecords(BUDGET, "transaction").isEmpty())
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun committedWritesTakeTheServerProjectionInsteadOfTheOptimisticOne() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                val update =
+                    repository.enqueueWrite(
+                        updateRequest(optimistic = """{"id":"txn-1","amount":1200,"notes":"draft","cleared":false}"""),
+                    )
+                repository.claimNextWrite(BUDGET)
+                repository.markWriteCommitted(
+                    update.operation.operationId,
+                    transaction(
+                        revision = "revision-2",
+                        bodyJson = """{"id":"txn-1","amount":1200,"notes":"set by rule","cleared":true}""",
+                    ),
+                )
+
+                val record = assertNotNull(repository.findRecord(BUDGET, "transaction", "txn-1"))
+                assertNull(record.localJson)
+                assertEquals("set by rule", record.notes)
+                assertEquals(true, record.cleared)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun resolvingAWriteKeepsTheOverlayOfANewerQueuedWrite() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val repository = LocalBudgetRepository(database) { 100L }
+                repository.applySnapshot(BUDGET, GENERATION, "c1", listOf(transaction()))
+                val newerOptimistic = """{"id":"txn-1","amount":1500,"notes":"newer"}"""
+                val newerProjection = LocalRecordProjection("2026-10-02", "checking", "food", "market", 1500L, null)
+
+                val first = repository.enqueueWrite(updateRequest())
+                repository.claimNextWrite(BUDGET)
+                repository.returnWriteToQueue(first.operation.operationId, "network", appliedLocally = true)
+                repository.enqueueWrite(
+                    updateRequest(
+                        operationId = "op-2",
+                        idempotencyKey = "key-2",
+                        patch = "{\"amount\":1500}",
+                        optimistic = newerOptimistic,
+                        projection = newerProjection,
+                    ),
+                )
+                assertEquals(first.operation.operationId, repository.claimNextWrite(BUDGET)?.operationId)
+                repository.markWriteCommitted(
+                    first.operation.operationId,
+                    transaction(revision = "revision-2", bodyJson = """{"id":"txn-1","amount":1200}""", amountMinor = 1200L),
+                )
+
+                val afterCommit = assertNotNull(repository.findRecord(BUDGET, "transaction", "txn-1"))
+                assertEquals(newerOptimistic, afterCommit.localJson)
+                assertEquals(1500L, afterCommit.amountMinor)
+                assertEquals("2026-10-02", afterCommit.recordDate)
+                assertEquals("newer", afterCommit.notes)
+
+                assertEquals("op-2", repository.claimNextWrite(BUDGET)?.operationId)
+                repository.returnWriteToQueue("op-2", "network", appliedLocally = true)
+                repository.enqueueWrite(
+                    updateRequest(
+                        operationId = "op-3",
+                        idempotencyKey = "key-3",
+                        baseRevision = "revision-2",
+                        baseSnapshot = """{"id":"txn-1","amount":1200}""",
+                        patch = "{\"amount\":1700}",
+                        optimistic = """{"id":"txn-1","amount":1700}""",
+                        projection = LocalRecordProjection("2026-10-01", "checking", "food", "market", 1700L, null),
+                    ),
+                )
+                assertEquals("op-2", repository.claimNextWrite(BUDGET)?.operationId)
+                repository.markWriteRejected("op-2", "validation-rejected")
+
+                val afterReject = assertNotNull(repository.findRecord(BUDGET, "transaction", "txn-1"))
+                assertEquals("""{"id":"txn-1","amount":1700}""", afterReject.localJson)
+                assertEquals(1700L, afterReject.amountMinor)
             } finally {
                 database.close()
             }
