@@ -205,7 +205,7 @@ private fun ColumnScope.ActivitySearchResults(
     } else if (evaluation.isEvaluatingSearch && evaluation.resultIndices.isEmpty()) {
         SkeletonRows(modifier = Modifier.weight(1f))
     } else if (evaluation.resultIndices.isEmpty()) {
-        ScheduledOccurrencesCard(state, navigation, scheduled)
+        ScheduledOccurrencesCard(state, mobileSession, navigation, scheduled)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             EmptyState(
                 if (filters.isEmpty() &&
@@ -221,6 +221,7 @@ private fun ColumnScope.ActivitySearchResults(
     } else {
         ActivitySearchResultList(
             state,
+            mobileSession,
             navigation,
             merchantIconMatcher,
             evaluation.sortedMatches.indices,
@@ -237,6 +238,7 @@ private fun ColumnScope.ActivitySearchResults(
 @Composable
 private fun ColumnScope.ActivitySearchResultList(
     state: AppState,
+    mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     merchantIconMatcher: MerchantIconMatcherPack?,
     sortedResultIndices: List<Int>,
@@ -263,7 +265,9 @@ private fun ColumnScope.ActivitySearchResultList(
         contentPadding = PaddingValues(bottom = if (selection.selectionMode) 88.dp else 0.dp),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
     ) {
-        if (scheduled.isNotEmpty()) item(key = "register-scheduled") { ScheduledOccurrencesCard(state, navigation, scheduled) }
+        if (scheduled.isNotEmpty()) {
+            item(key = "register-scheduled") { ScheduledOccurrencesCard(state, mobileSession, navigation, scheduled) }
+        }
         itemsIndexed(
             sortedResultIndices,
             key = { _, index ->
