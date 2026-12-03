@@ -25,6 +25,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
@@ -169,7 +171,12 @@ private fun ReconcileIntro(
             InlineMessage("Enter your statement balance", InlineMessageKind.INFO)
         }
         Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-            Text("Transactions", color = tandemPalette.text, style = TandemTextStyles.sectionTitle)
+            Text(
+                "Transactions",
+                modifier = Modifier.semantics { heading() },
+                color = tandemPalette.text,
+                style = TandemTextStyles.title,
+            )
             Text("Select the items on this statement", color = tandemPalette.muted, style = TandemTextStyles.caption)
         }
     }
