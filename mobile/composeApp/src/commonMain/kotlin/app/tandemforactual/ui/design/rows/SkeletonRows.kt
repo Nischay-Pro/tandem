@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemLayout
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -46,7 +47,12 @@ internal fun SkeletonRows(
             remember { mutableFloatStateOf(0.6f) }
         } else {
             rememberInfiniteTransition(label = "skeleton")
-                .animateFloat(0.45f, 0.85f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "skeleton-alpha")
+                .animateFloat(
+                    0.45f,
+                    0.85f,
+                    infiniteRepeatable(tween(TandemMotion.SKELETON_PULSE_MILLIS), RepeatMode.Reverse),
+                    label = "skeleton-alpha",
+                )
         }
     val shape = RoundedCornerShape(TandemShapes.small)
     Column(modifier.fillMaxWidth().graphicsLayer { alpha = pulse.value }.semantics { contentDescription = "Loading" }) {

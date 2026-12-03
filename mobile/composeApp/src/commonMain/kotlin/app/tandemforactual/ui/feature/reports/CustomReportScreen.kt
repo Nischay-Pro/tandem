@@ -52,6 +52,8 @@ import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.feedback.LoadState
+import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -59,7 +61,6 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.sheets.ChoiceSheet
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -105,11 +106,13 @@ internal fun CustomReportScreen(
         }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         ReportControls(draft, names, { draft = it }, { picking = it })
-        when {
-            !customValid -> InlineMessage("Enter both dates like 2026-01-31.", InlineMessageKind.INFO)
-            result == null -> SkeletonRows()
-            result.count == 0 -> EmptyStateCard("Nothing matches", "Try a longer period or fewer filters.")
-            else -> ReportResult(state, draft, result, names)
+        if (customValid) {
+            LoadingContent(
+                LoadState.of(result) { it.count == 0 },
+                empty = { EmptyStateCard("Nothing matches", "Try a longer period or fewer filters.") },
+            ) { ReportResult(state, draft, it, names) }
+        } else {
+            InlineMessage("Enter both dates like 2026-01-31.", InlineMessageKind.INFO)
         }
         CustomReportActions(saved, draft, onDelete = { confirmDelete = true }) {
             if (saved == null) {

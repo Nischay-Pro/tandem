@@ -34,9 +34,11 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
+import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LabelText
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.icons.labelWords
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.rows.ListRow
@@ -222,13 +224,18 @@ private fun ToggleRowContent(
     leadingIcon: ImageVector?,
     onChange: (Boolean) -> Unit,
 ) {
+    val haptics = rememberTandemHaptics()
     SettingRowLayout(
         title = title,
         subtitle = subtitle,
         enabled = enabled,
         compactTitle = true,
         leadingIcon = leadingIcon,
-        interactionModifier = Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange),
+        interactionModifier =
+            Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch) {
+                haptics.perform(HapticEvent.SELECTION)
+                onChange(it)
+            },
     ) {
         TandemSwitchTrack(checked, enabled)
     }
@@ -244,11 +251,16 @@ internal fun CheckBoxRow(
 ) {
     val palette = tandemPalette
     val accent = if (enabled) palette.accent else palette.muted
+    val haptics = rememberTandemHaptics()
     SettingRowLayout(
         title = title,
         subtitle = subtitle,
         enabled = enabled,
-        interactionModifier = Modifier.toggleable(value = checked, enabled = enabled, role = Role.Checkbox, onValueChange = onChange),
+        interactionModifier =
+            Modifier.toggleable(value = checked, enabled = enabled, role = Role.Checkbox) {
+                haptics.perform(HapticEvent.SELECTION)
+                onChange(it)
+            },
     ) {
         Box(
             Modifier

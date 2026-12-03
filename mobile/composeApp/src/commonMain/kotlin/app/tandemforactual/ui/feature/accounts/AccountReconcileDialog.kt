@@ -35,6 +35,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.HapticWhenReached
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -172,6 +173,7 @@ private fun ReconcileBalanceSummary(
     hasStatement: Boolean,
 ) {
     val balanceMatches = differenceMinor == 0L
+    HapticWhenReached(balanceMatches)
     SurfaceCard {
         Column {
             ListRow("Cleared balance", trailing = projectedClearedBalance?.let(state::formatCurrency) ?: "Unavailable")

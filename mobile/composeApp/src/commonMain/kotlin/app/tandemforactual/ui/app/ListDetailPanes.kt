@@ -2,6 +2,9 @@
 
 package app.tandemforactual.ui.app
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -37,7 +40,9 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.WindowWidthClass
+import app.tandemforactual.ui.design.theme.tandemFadeThroughEnter
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.design.theme.tandemReduceMotion
 
 /** Whether a list and its detail fit side by side in the space they share. */
 internal fun usesListDetailPanes(containerWidthDp: Float): Boolean =
@@ -187,15 +192,31 @@ internal fun ListDetailPanes(
             } else {
                 Box(Modifier.width(1.dp).fillMaxHeight().background(tandemPalette.border))
             }
-            Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                if (detailKey == null) {
-                    EmptyState(emptyTitle, emptyMessage)
-                } else {
-                    key(detailKey) {
-                        CompositionLocalProvider(LocalRouteScrollState provides rememberScrollState()) { detail() }
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                key(detailKey) {
+                    FadeThroughIn {
+                        if (detailKey == null) {
+                            EmptyState(emptyTitle, emptyMessage)
+                        } else {
+                            CompositionLocalProvider(LocalRouteScrollState provides rememberScrollState()) { detail() }
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+/** Brings a newly chosen detail in with a fade through, settling from slightly smaller, instead of swapping it in place. */
+@Composable
+private fun FadeThroughIn(content: @Composable () -> Unit) {
+    val shown = remember { MutableTransitionState(false).apply { targetState = true } }
+    AnimatedVisibility(
+        visibleState = shown,
+        modifier = Modifier.fillMaxSize(),
+        enter = tandemFadeThroughEnter(tandemReduceMotion),
+        exit = ExitTransition.None,
+    ) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { content() }
     }
 }

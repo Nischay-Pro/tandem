@@ -58,6 +58,8 @@ import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.backProgress
+import app.tandemforactual.ui.design.theme.rememberBackProgress
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemFadeEnter
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -174,19 +176,20 @@ internal fun RouteListDetailPanes(
     val show: (AppRoute) -> Unit = { detailName = it.name }
     val close: () -> Unit = { detailName = null }
     val paneNavigation = ctx.navigation.openingInPane(paneRoutes, show)
+    val back = rememberBackProgress(detailRoute != null)
     ListDetailPanes(
         detailKey = detailRoute?.name,
         emptyTitle = emptyTitle,
         emptyMessage = emptyMessage,
         list = { detailInPane ->
-            TandemBackHandler(enabled = detailInPane && detailRoute != null, onBack = close, onBackProgress = { _, _ -> })
+            TandemBackHandler(enabled = detailInPane && detailRoute != null, onBack = close, onBackProgress = back::update)
             CompositionLocalProvider(LocalPaneDetailRoute provides detailRoute.takeIf { detailInPane }) {
                 list(if (detailInPane) paneNavigation else ctx.navigation)
             }
         },
         detail = {
             if (detailRoute != null) {
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().backProgress(back)) {
                     PaneHeader(detailRoute.title, close)
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         PaneContent { detail(detailRoute, paneNavigation.closingPane(close)) }

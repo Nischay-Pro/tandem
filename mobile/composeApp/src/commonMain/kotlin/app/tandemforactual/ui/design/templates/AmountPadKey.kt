@@ -26,6 +26,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -59,13 +61,16 @@ internal fun AmountPadKey(
             else -> RoundedCornerShape(TandemShapes.capsule)
         }
     val interactions = remember { MutableInteractionSource() }
+    val haptics = rememberTandemHaptics()
     Box(
         modifier =
             modifier
                 .fillMaxSize()
                 .semantics(mergeDescendants = true) { contentDescription = accessibilityLabel }
-                .clickable(interactions, null, role = Role.Button, onClickLabel = accessibilityLabel, onClick = onClick)
-                .padding(TandemSpacing.xxSmall)
+                .clickable(interactions, null, role = Role.Button, onClickLabel = accessibilityLabel) {
+                    haptics.perform(HapticEvent.SELECTION)
+                    onClick()
+                }.padding(TandemSpacing.xxSmall)
                 .clip(shape)
                 .background(background)
                 .indication(interactions, LocalIndication.current),

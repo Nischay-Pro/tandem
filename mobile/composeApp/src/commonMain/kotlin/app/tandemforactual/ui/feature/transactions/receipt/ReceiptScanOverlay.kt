@@ -55,6 +55,8 @@ import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.backProgress
+import app.tandemforactual.ui.design.theme.rememberBackProgress
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
@@ -71,7 +73,8 @@ internal fun ReceiptScanOverlay(
     var shown by remember { mutableStateOf(preview) }
     if (preview != null) shown = preview
     val reduceMotion = tandemReduceMotion
-    TandemBackHandler(enabled = visible, onBack = onCancel, onBackProgress = { _, _ -> })
+    val back = rememberBackProgress(visible)
+    TandemBackHandler(enabled = visible, onBack = onCancel, onBackProgress = back::update)
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(tandemMotionSpec(reduceMotion, TandemMotion.CONTROL_MILLIS)),
@@ -81,6 +84,7 @@ internal fun ReceiptScanOverlay(
         Box(
             Modifier
                 .fillMaxSize()
+                .backProgress(back)
                 .background(palette.background.copy(alpha = 0.94f))
                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
                 .semantics {
