@@ -15,7 +15,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.rememberSharedBillPayments
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -90,8 +90,8 @@ private fun SharedBillSummary(
                     if (index > 0) DividerLine()
                     ListRow(
                         title = entry.member.name,
-                        subtitle = "Share ${state.formatCurrency(entry.member.shareMinor)}",
-                        trailingContent = { ShareStateBadge(entry) { state.formatCurrency(it) } },
+                        subtitle = "Share ${state.maskedCurrency(entry.member.shareMinor)}",
+                        trailingContent = { ShareStateBadge(entry) { state.maskedCurrency(it) } },
                         onClick = onOpen,
                     )
                 }

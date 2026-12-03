@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatCompactReportCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.inputs.wheelScrollsHorizontally
@@ -305,7 +306,7 @@ private fun ReportYAxis(
 internal fun reportAxisValue(
     amountMinor: Long,
     data: ReportDataBundle,
-): String = if (data.hideAmounts) REPORT_HIDDEN_AMOUNT else formatCompactReportCurrency(amountMinor, data.displaySettings)
+): String = if (data.hideAmounts) HIDDEN_AMOUNT else formatCompactReportCurrency(amountMinor, data.displaySettings)
 
 internal fun reportChartAxisValues(
     kind: ReportKind,

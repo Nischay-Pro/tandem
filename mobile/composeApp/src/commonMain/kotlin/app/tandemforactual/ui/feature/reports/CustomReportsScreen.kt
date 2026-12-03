@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.incomeCategoryIds
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -68,7 +69,7 @@ internal fun CustomReportsScreen(
                 ListRow(
                     report.name,
                     report.summary(),
-                    totals?.get(report.id)?.let(state::reportMoney),
+                    totals?.get(report.id)?.let(state::maskedCurrency),
                     leading = RowLeading.Icon(Lucide.ChartBar),
                     onClick = { open(report.id) },
                 )

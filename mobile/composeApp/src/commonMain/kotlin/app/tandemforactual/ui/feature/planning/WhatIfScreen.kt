@@ -21,14 +21,13 @@ import app.tandemforactual.data.planning.GoalTimeline
 import app.tandemforactual.data.planning.PayoffStrategy
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.monthLabel
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.cards.IntroCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -143,14 +142,14 @@ private fun WhatIfSummary(
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Text("Left over each month", color = palette.muted, fontSize = TandemTypography.body)
         Text(
-            state.formatCurrency(leftover),
+            state.maskedCurrency(leftover),
             color = if (leftover < 0) palette.negative else palette.text,
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
         )
         Text(
-            "$source: ${state.formatCurrency(income)} in, ${state.formatCurrency(spending)} out",
+            "$source: ${state.maskedCurrency(income)} in, ${state.maskedCurrency(spending)} out",
             color = palette.muted,
             fontSize = TandemTypography.compactBody,
         )
@@ -200,7 +199,7 @@ private fun WhatIfDebtCard(
     newPlan: DebtPlan?,
     monthLabel: (Int) -> String,
 ) {
-    SectionCard("Debt", "${state.formatCurrency(debtExtra)} extra a month") {
+    SectionCard("Debt", "${state.maskedCurrency(debtExtra)} extra a month") {
         ListRow(
             "Debt-free",
             basePlan?.let { "Now: ${monthLabel(it.months)}" } ?: "Now: not with minimums alone",
@@ -213,7 +212,7 @@ private fun WhatIfDebtCard(
             ListRow(
                 "Interest saved",
                 null,
-                state.formatCurrency(basePlan.totalInterestMinor - newPlan.totalInterestMinor),
+                state.maskedCurrency(basePlan.totalInterestMinor - newPlan.totalInterestMinor),
                 leading = RowLeading.None,
                 options = ListRowOptions(showChevron = false),
             )
@@ -232,13 +231,13 @@ private fun WhatIfGoalsCard(
 ) {
     val remaining = goals.map { (it.targetMinor - (saved(it) ?: 0)).coerceAtLeast(0) }
     val timeline = GoalTimeline.plan(goals.mapIndexed { i, goal -> GoalInput(goal.id, remaining[i]) }, goalExtra, GoalSplit.EVEN)
-    SectionCard("Savings goals", "${state.formatCurrency(goalExtra)} a month shared between them") {
+    SectionCard("Savings goals", "${state.maskedCurrency(goalExtra)} a month shared between them") {
         goals.forEachIndexed { index, goal ->
             if (index > 0) DividerLine()
             val months = timeline.goals[index].reachedMonth
             ListRow(
                 goal.name,
-                "${state.formatCurrency(remaining[index])} to go",
+                "${state.maskedCurrency(remaining[index])} to go",
                 when (months) {
                     null -> "Not yet"
                     0 -> "Reached"

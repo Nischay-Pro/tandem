@@ -28,8 +28,8 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -111,7 +111,7 @@ private fun PickPayment(
             ListRow(
                 title = payment.payee.ifBlank { "No payee" },
                 subtitle = candidateSubtitle(payment, member),
-                trailing = state.formatCurrency(payment.amountMinor),
+                trailing = state.maskedCurrency(payment.amountMinor),
                 leading = RowLeading.None,
                 onClick = {
                     if (!state.readOnlyMode) {

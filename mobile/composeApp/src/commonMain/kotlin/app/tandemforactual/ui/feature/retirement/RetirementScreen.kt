@@ -46,6 +46,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -111,7 +112,7 @@ internal fun RetirementScreen(
         val order = mobileSession.planning.settings.regions
         val periods = mobileSession.planning.jurisdictionPeriods
         val livingIn = JurisdictionTimeline.regionsIn(periods, PeriodKind.RESIDENCE, today.take(7))
-        val context = PlanContext(profiles, liveAccounts, movements, year, today, navigation)
+        val context = PlanContext(profiles, liveAccounts, movements, year, today, navigation, state.privacyModeEnabled)
         profiles
             .groupBy { RetirementPlans.byId(it.planId)!!.region }
             .entries
@@ -123,7 +124,7 @@ internal fun RetirementScreen(
         TandemActionButton("Advanced", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), icon = Lucide.Settings) {
             navigation.open(AppRoute.RETIREMENT_LIMITS)
         }
-        PublicPensionsSummary(mobileSession) { navigation.open(AppRoute.PUBLIC_PENSIONS) }
+        PublicPensionsSummary(mobileSession, state.privacyModeEnabled) { navigation.open(AppRoute.PUBLIC_PENSIONS) }
         TandemActionButton("Moving countries", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), icon = Lucide.Plane) {
             navigation.open(AppRoute.RELOCATION)
         }
@@ -143,6 +144,7 @@ private class PlanContext(
     val year: Int,
     val today: String,
     val navigation: AppNavigation,
+    val hideAmounts: Boolean,
 ) {
     val planAccountIds = profiles.mapNotNull { it.accountId }.toSet()
 
@@ -232,7 +234,7 @@ private fun PlanCard(
     val employer = result.employerMinor
     val label = planYearLabel(plan, year)
 
-    fun money(minor: Long) = planMoney(minor, plan.currency)
+    fun money(minor: Long) = if (context.hideAmounts) HIDDEN_AMOUNT else planMoney(minor, plan.currency)
     SectionCard(plan.displayName, accountName?.let { "Linked to $it" } ?: "No Actual account linked") {
         Column(
             Modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),

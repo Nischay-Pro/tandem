@@ -18,13 +18,12 @@ import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.data.planning.TrendBaseline
 import app.tandemforactual.data.planning.TrendDirection
 import app.tandemforactual.data.planning.TrendReport
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.RecordNames
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.incomeCategoryIds
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
@@ -34,7 +33,6 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
-import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SkeletonRows
@@ -51,6 +49,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 internal fun SpendingTrendsScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
+    onOpenCategoryActivity: (categoryId: String, categoryName: String) -> Unit,
 ) {
     val palette = tandemPalette
     var baseline by rememberSaveable { mutableStateOf(TrendBaseline.LAST_MONTH) }
@@ -111,7 +110,7 @@ internal fun SpendingTrendsScreen(
                 }
 
                 else -> {
-                    CategoryTrendsSection(state, report, names, baseline, comparedWith)
+                    CategoryTrendsSection(state, report, names, baseline, comparedWith, onOpenCategoryActivity)
                 }
             }
             Text(
@@ -134,7 +133,7 @@ private fun SpendingTrendsHeadline(
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Text("Spent in ${state.selectedMonth}", color = palette.muted, fontSize = TandemTypography.body)
         Text(
-            state.formatCurrency(report.total.currentMinor),
+            state.maskedCurrency(report.total.currentMinor),
             color = palette.text,
             fontSize = TandemTypography.heroTitle,
             fontWeight = FontWeight.SemiBold,
@@ -161,6 +160,7 @@ private fun CategoryTrendsSection(
     names: RecordNames,
     baseline: TrendBaseline,
     comparedWith: String,
+    onOpenCategoryActivity: (categoryId: String, categoryName: String) -> Unit,
 ) {
     val palette = tandemPalette
     val up = report.categories.count { it.direction == TrendDirection.UP }
@@ -171,18 +171,18 @@ private fun CategoryTrendsSection(
             val name = names.category(trend.categoryId)
             ListRow(
                 name,
-                "${state.formatCurrency(
+                "${state.maskedCurrency(
                     trend.baselineMinor,
                 )} ${if (baseline == TrendBaseline.LAST_MONTH) "last month" else "on average"}",
                 leading = RowLeading.Icon(financeIcon(name)),
-                options = ListRowOptions(showChevron = false),
+                onClick = { onOpenCategoryActivity(trend.categoryId, name) },
                 trailingContent = {
                     Column(
                         horizontalAlignment = Alignment.End,
                         verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
                     ) {
                         Text(
-                            state.formatCurrency(trend.currentMinor),
+                            state.maskedCurrency(trend.currentMinor),
                             color = palette.text,
                             fontSize = TandemTypography.body,
                             fontWeight = FontWeight.Medium,
@@ -205,6 +205,6 @@ private fun changeSentence(
 ): String =
     when (direction) {
         TrendDirection.FLAT -> "In line with $comparedWith"
-        TrendDirection.UP -> "${state.formatCurrency(changeMinor)} more than $comparedWith"
-        TrendDirection.DOWN -> "${state.formatCurrency(-changeMinor)} less than $comparedWith"
+        TrendDirection.UP -> "${state.maskedCurrency(changeMinor)} more than $comparedWith"
+        TrendDirection.DOWN -> "${state.maskedCurrency(-changeMinor)} less than $comparedWith"
     }

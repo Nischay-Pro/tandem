@@ -20,6 +20,7 @@ import app.tandemforactual.data.regions.global.pension.PublicPensions
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -116,6 +117,7 @@ private fun PensionCard(
 @Composable
 internal fun PublicPensionsSummary(
     mobileSession: TandemMobileSession,
+    hideAmounts: Boolean,
     onOpen: () -> Unit,
 ) {
     val estimates = mobileSession.planning.pensionEstimates.mapNotNull { e -> PublicPensions.byId(e.pensionId)?.let { it to e } }
@@ -136,7 +138,7 @@ internal fun PublicPensionsSummary(
             ListRow(
                 pension.displayName,
                 "From age ${estimate.startAge}",
-                "${planMoney(estimate.monthlyMinor, pension.currency)} a month",
+                "${if (hideAmounts) HIDDEN_AMOUNT else planMoney(estimate.monthlyMinor, pension.currency)} a month",
                 leading = RowLeading.Icon(Lucide.Landmark),
                 onClick = onOpen,
             )
