@@ -61,6 +61,7 @@ internal fun TransactionRow(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     onSwipeDelete: (() -> Unit)? = null,
+    swipeDeleteHeld: Boolean = false,
     highlighted: Boolean = false,
     selectionMenuActions: List<RowMenuAction> = emptyList(),
     runningBalance: String? = null,
@@ -93,7 +94,7 @@ internal fun TransactionRow(
             )
         }
         RowContextMenu(transactionRowMenuActions(selectionMode, onClick, onLongClick, onSwipeDelete, selectionMenuActions)) {
-            if (onSwipeDelete != null) SwipeToDeleteBox(onSwipeDelete) { row() } else row()
+            if (onSwipeDelete != null) SwipeToDeleteBox(onSwipeDelete, held = swipeDeleteHeld) { row() } else row()
         }
         if (showDivider) {
             Box(
