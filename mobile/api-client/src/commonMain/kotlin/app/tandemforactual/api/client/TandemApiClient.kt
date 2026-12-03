@@ -72,7 +72,8 @@ class TandemApiClient(
             field = value
             serverHttp = http.withHeaders(value)
         }
-    private var serverHttp: HttpClient = http
+    internal var serverHttp: HttpClient = http
+        private set
     private val budgetMutex = processBudgetMutex
     private var server: ActualServerClient? = null
     private var serverUrl: String? = null
@@ -101,12 +102,6 @@ class TandemApiClient(
 
     fun readServerCapabilities(): ServerCapabilities? =
         if (isAuthenticated) ServerCapabilities(CLIENT_API_VERSION, CLIENT_API_VERSION, DIRECT_FEATURES, actualVersion = null) else null
-
-    /** The versions Actual and the Tandem gateway report, read from the signed-in server only. */
-    suspend fun readServerVersions(): ServerVersions? {
-        val url = serverUrl?.takeIf { isAuthenticated } ?: return null
-        return fetchServerVersions(serverHttp, url)
-    }
 
     suspend fun <T> withExclusiveSession(block: suspend () -> T): T = sessionMutex.withLock { block() }
 
