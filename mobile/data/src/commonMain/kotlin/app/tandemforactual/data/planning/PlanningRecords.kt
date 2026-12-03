@@ -124,6 +124,9 @@ interface PlanningRecordDao {
 
     @Query("DELETE FROM planning_records WHERE budgetId = :budgetId")
     suspend fun deleteBudget(budgetId: String)
+
+    @Query("DELETE FROM planning_records")
+    suspend fun deleteAll()
 }
 
 /** Stores a copy received from sync unless this device holds an unsent edit or the same or a newer copy. */

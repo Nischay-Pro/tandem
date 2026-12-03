@@ -15,6 +15,9 @@ interface OutboxDao {
     @Query("DELETE FROM sync_outbox WHERE budgetId = :budgetId")
     suspend fun deleteBudget(budgetId: String): Int
 
+    @Query("DELETE FROM sync_outbox")
+    suspend fun deleteAll(): Int
+
     @Query("SELECT * FROM sync_outbox WHERE operationId = :operationId")
     suspend fun find(operationId: String): OutboxOperationEntity?
 
@@ -147,6 +150,9 @@ interface BudgetSyncStateDao {
     @Query("DELETE FROM budget_sync_state WHERE budgetId = :budgetId")
     suspend fun deleteBudget(budgetId: String): Int
 
+    @Query("DELETE FROM budget_sync_state")
+    suspend fun deleteAll(): Int
+
     @Query(
         """
         SELECT EXISTS(SELECT 1 FROM budget_records)
@@ -180,6 +186,9 @@ interface AppPreferenceDao {
 
     @Query("DELETE FROM app_preferences")
     suspend fun clearAll()
+
+    @Query("DELETE FROM app_preferences WHERE name = :name")
+    suspend fun delete(name: String)
 
     @Upsert
     suspend fun putAll(preferences: List<AppPreferenceEntity>)

@@ -76,6 +76,6 @@ class AndroidActualBudgetFilesTest {
         files.remove("budget-7")
         assertEquals(false, java.io.File(context.noBackupFilesDir, "actual/backups/budget-7-reset-2.sqlite").exists())
         assertEquals(false, files.canSeal)
-        assertEquals(false, context.noBackupFilesDir.resolve("actual/budget-5.sqlite.snapshot").exists())
+        assertEquals(false, context.noBackupFilesDir.resolve("actual/budget-5.sqlite.snapshot.staging").exists())
     }
 }

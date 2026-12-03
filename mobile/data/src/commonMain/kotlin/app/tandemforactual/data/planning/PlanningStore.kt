@@ -75,28 +75,30 @@ class PlanningStore(
         body: JsonObject,
         deleted: Boolean,
     ) {
-        val existing = dao.find(budgetId, recordId)
-        val revision = (existing?.revision ?: 0) + 1
-        val (iv, sealed) =
-            cipher.seal(
-                body.toString().encodeToByteArray(),
-                PlanningCipher.identity(budgetId, recordId, recordType, SCHEMA_VERSION, revision, deleted),
-            )
-        dao.upsert(
-            PlanningRecordEntity(
-                budgetId,
-                recordId,
-                recordType,
-                SCHEMA_VERSION,
-                revision,
-                now(),
-                deleted,
-                iv,
-                sealed,
-                pendingUpload = true,
-                syncedRevision = existing?.syncedRevision ?: 0,
-            ),
-        )
+        do {
+            val existing = dao.find(budgetId, recordId)
+            val revision = (existing?.revision ?: 0) + 1
+            val (iv, sealed) =
+                cipher.seal(
+                    body.toString().encodeToByteArray(),
+                    PlanningCipher.identity(budgetId, recordId, recordType, SCHEMA_VERSION, revision, deleted),
+                )
+            val record =
+                PlanningRecordEntity(
+                    budgetId,
+                    recordId,
+                    recordType,
+                    SCHEMA_VERSION,
+                    revision,
+                    now(),
+                    deleted,
+                    iv,
+                    sealed,
+                    pendingUpload = true,
+                    syncedRevision = existing?.syncedRevision ?: 0,
+                )
+            val stored = if (existing == null) dao.insertIfAbsent(record) != -1L else dao.replace(existing, record)
+        } while (!stored)
     }
 
     fun savingsGoals(): Flow<List<SavingsGoal>> =
