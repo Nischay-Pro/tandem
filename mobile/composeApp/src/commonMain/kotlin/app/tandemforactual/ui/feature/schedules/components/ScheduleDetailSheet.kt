@@ -1,0 +1,139 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.feature.schedules.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.core.ui.ScheduleActionMenu
+import app.tandemforactual.ui.core.ui.ScheduleDeleteHint
+import app.tandemforactual.ui.core.ui.ScheduleSheetHeader
+import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.theme.TandemSpacing
+import kotlinx.coroutines.CoroutineScope
+
+/** The selected schedule's sheet: its actions, the edit form, or a pointer to the delete alert. */
+@Composable
+internal fun ScheduleDetailSheet(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    selection: ScheduleSelectionState,
+    dialog: ScheduleDialogState,
+    selectedSchedule: LiveScheduleSummary?,
+    scope: CoroutineScope,
+    editForm: @Composable () -> Unit,
+) {
+    TandemTaskSheet(
+        visible = selection.showScheduleEditor && selectedSchedule != null,
+        onDismissRequest = {
+            if (!mobileSession.isPerformingBudgetAction) {
+                selection.showScheduleEditor = false
+                dialog.showDeleteScheduleConfirmation = false
+                selection.selectedScheduleId = null
+                dialog.dialogMode = "menu"
+                state.pendingScheduleToOpenId = null
+            }
+        },
+        onDismissed = {
+            dialog.showDeleteScheduleConfirmation = false
+            selection.selectedScheduleId = null
+            dialog.dialogMode = "menu"
+            state.pendingScheduleToOpenId = null
+        },
+    ) {
+        if (selectedSchedule != null) {
+            SheetCard(
+                maxWidth = 480.dp,
+                header = {
+                    ScheduleDetailHeader(state, mobileSession, selection, dialog, selectedSchedule)
+                },
+            ) {
+                ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+            }
+        }
+    }
+}
+
+/** The selected schedule's actions in the pane beside the list of upcoming bills. */
+@Composable
+internal fun ScheduleDetailPane(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    selection: ScheduleSelectionState,
+    dialog: ScheduleDialogState,
+    selectedSchedule: LiveScheduleSummary,
+    scope: CoroutineScope,
+    editForm: @Composable () -> Unit,
+) {
+    Column(
+        Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = TandemSpacing.screen, vertical = TandemSpacing.large),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+    ) {
+        ScheduleDetailHeader(state, mobileSession, selection, dialog, selectedSchedule)
+        ScheduleDetailBody(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+    }
+}
+
+@Composable
+private fun ScheduleDetailBody(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    selection: ScheduleSelectionState,
+    dialog: ScheduleDialogState,
+    selectedSchedule: LiveScheduleSummary,
+    scope: CoroutineScope,
+    editForm: @Composable () -> Unit,
+) {
+    when (dialog.dialogMode) {
+        "delete" -> {
+            ScheduleDeleteHint()
+        }
+
+        "edit" -> {
+            editForm()
+        }
+
+        else -> {
+            ScheduleActionMenu(
+                state,
+                mobileSession,
+                selectedSchedule,
+                scope,
+                onPosted = { selection.showScheduleEditor = false },
+                onEdit = { selection.startEditing(dialog) },
+                onDelete = {
+                    dialog.dialogMode = "delete"
+                    dialog.showDeleteScheduleConfirmation = true
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ScheduleDetailHeader(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    selection: ScheduleSelectionState,
+    dialog: ScheduleDialogState,
+    selectedSchedule: LiveScheduleSummary,
+) {
+    ScheduleSheetHeader(mobileSession, selectedSchedule.name, editing = dialog.dialogMode == "edit") {
+        selection.showScheduleEditor = false
+        state.pendingScheduleToOpenId = null
+        dialog.dialogMode = "menu"
+    }
+}

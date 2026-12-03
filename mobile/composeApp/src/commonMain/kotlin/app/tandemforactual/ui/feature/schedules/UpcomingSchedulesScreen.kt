@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.ui.ScheduleDeleteConfirmationDialog
 import app.tandemforactual.ui.core.ui.scheduleRowBadge
 import app.tandemforactual.ui.core.ui.scheduleRowSubtitle
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -45,11 +46,10 @@ import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
-import app.tandemforactual.ui.feature.schedules.components.ScheduleActionsPane
-import app.tandemforactual.ui.feature.schedules.components.ScheduleActionsSheet
 import app.tandemforactual.ui.feature.schedules.components.ScheduleCreatePane
 import app.tandemforactual.ui.feature.schedules.components.ScheduleCreateSheet
-import app.tandemforactual.ui.feature.schedules.components.ScheduleDeleteConfirmationDialog
+import app.tandemforactual.ui.feature.schedules.components.ScheduleDetailPane
+import app.tandemforactual.ui.feature.schedules.components.ScheduleDetailSheet
 import app.tandemforactual.ui.feature.schedules.components.ScheduleDialogState
 import app.tandemforactual.ui.feature.schedules.components.ScheduleDiscoverySheet
 import app.tandemforactual.ui.feature.schedules.components.ScheduleDiscoveryState
@@ -129,14 +129,14 @@ internal fun UpcomingSchedulesScreen(
         list = { detailInPane ->
             UpcomingScheduleList(state, mobileSession, schedules, selection, dialog, detailInPane, discovery, dateLabels)
             if (!detailInPane) {
-                ScheduleActionsSheet(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+                ScheduleDetailSheet(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
                 ScheduleCreateSheet(mobileSession, selection, createForm)
             }
         },
         detail = {
             when {
                 selection.creating -> ScheduleCreatePane(mobileSession, selection, createForm)
-                selectedSchedule != null -> ScheduleActionsPane(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+                selectedSchedule != null -> ScheduleDetailPane(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
             }
         },
     )
@@ -187,7 +187,7 @@ private fun ScheduleDeleteDialog(
     )
 }
 
-/** Opens a schedule another screen asked for, or a new schedule made from a transaction. */
+/** Opens a schedule another screen asked for (straight into its editor when asked), or a new schedule made from a transaction. */
 @Composable
 private fun ScheduleOpenRequests(
     state: AppState,
@@ -200,8 +200,16 @@ private fun ScheduleOpenRequests(
         if (schedules.any { it.id == requestedId }) {
             selection.selectedScheduleId = requestedId
             selection.showScheduleEditor = true
+            selection.editOnOpen = state.pendingScheduleEditId == requestedId
             dialog.dialogMode = "menu"
             state.pendingScheduleToOpenId = null
+            state.pendingScheduleEditId = null
+        }
+    }
+    LaunchedEffect(dialog, selection.editOnOpen) {
+        if (selection.editOnOpen) {
+            selection.editOnOpen = false
+            selection.startEditing(dialog)
         }
     }
     LaunchedEffect(state.pendingScheduleSeed) {

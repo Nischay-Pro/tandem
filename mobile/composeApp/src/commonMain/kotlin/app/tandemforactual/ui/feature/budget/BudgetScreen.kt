@@ -350,7 +350,7 @@ private fun LazyListScope.budgetActivityItems(
     val navigation = context.navigation
     if (context.isLiveBudget && liveSchedules.isNotEmpty()) {
         item(key = "actual-upcoming-schedules") {
-            LiveUpcomingBillsCard(state, navigation, liveSchedules)
+            LiveUpcomingBillsCard(state, context.mobileSession, navigation, liveSchedules)
         }
     }
     if (recentTransactions.isNotEmpty()) {

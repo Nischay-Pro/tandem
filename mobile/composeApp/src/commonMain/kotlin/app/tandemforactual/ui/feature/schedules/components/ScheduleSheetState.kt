@@ -14,6 +14,7 @@ internal class ScheduleSelectionState {
     var createValues by mutableStateOf(ScheduleDraftValues())
     var linkTransactionId by mutableStateOf<String?>(null)
     var editKey by mutableIntStateOf(0)
+    var editOnOpen by mutableStateOf(false)
 
     fun startCreating(
         values: ScheduleDraftValues,

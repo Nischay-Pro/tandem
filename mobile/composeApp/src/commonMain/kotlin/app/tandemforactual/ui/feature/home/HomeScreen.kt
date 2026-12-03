@@ -243,7 +243,7 @@ private fun HomeEntryCard(
     val open = accounts.filterNot { it.closed }
     when (module) {
         HomeModule.UPCOMING_BILLS -> {
-            LiveUpcomingBillsCard(state, navigation, schedules)
+            LiveUpcomingBillsCard(state, mobileSession, navigation, schedules)
         }
 
         HomeModule.REVIEW_INBOX -> {
