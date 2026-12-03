@@ -124,7 +124,25 @@ internal fun createReportWindow(
 ): ReportWindow? {
     if (mode == ReportPeriodMode.MONTH) return createReportWindow(endMonthId, mode, 1)
     rangePreset.monthCount?.let { count -> return createReportWindow(endMonthId, ReportPeriodMode.RANGE, count) }
-    return createReportHistoryWindow(availableMonthIds, todayIsoDate)
+    return when (rangePreset) {
+        ReportRangePreset.YEAR_TO_DATE -> createYearToDateWindow(todayIsoDate)
+        ReportRangePreset.LAST_YEAR -> createLastYearWindow(todayIsoDate)
+        else -> createReportHistoryWindow(availableMonthIds, todayIsoDate)
+    }
+}
+
+private fun createYearToDateWindow(todayIsoDate: String): ReportWindow? {
+    val today = todayIsoDate.takeIf { it.length >= 10 } ?: return null
+    val todayMonthId = today.take(7)
+    val year = parseReportMonth(todayMonthId)?.year ?: return null
+    val startMonthId = "${year.toString().padStart(4, '0')}-01"
+    return ReportWindow("$startMonthId-01", today, startMonthId, todayMonthId, reportMonthsBetween(startMonthId, todayMonthId))
+}
+
+private fun createLastYearWindow(todayIsoDate: String): ReportWindow? {
+    val year = parseReportMonth(todayIsoDate.take(7))?.year?.minus(1) ?: return null
+    val paddedYear = year.toString().padStart(4, '0')
+    return createReportWindow("$paddedYear-12", ReportPeriodMode.RANGE, 12)
 }
 
 /** The months the net worth report covers: the chosen run of months up to this one, or the budget's whole history. */

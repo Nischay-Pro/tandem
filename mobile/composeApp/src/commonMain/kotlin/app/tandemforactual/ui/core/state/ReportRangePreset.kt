@@ -8,4 +8,6 @@ internal enum class ReportRangePreset(
     LAST_12_MONTHS(12),
     LAST_3_YEARS(36),
     ALL_TIME(null),
+    YEAR_TO_DATE(null),
+    LAST_YEAR(null),
 }

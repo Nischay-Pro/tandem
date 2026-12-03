@@ -26,7 +26,9 @@ import app.tandemforactual.ui.generated.resources.report_range_3m
 import app.tandemforactual.ui.generated.resources.report_range_3y
 import app.tandemforactual.ui.generated.resources.report_range_6m
 import app.tandemforactual.ui.generated.resources.report_range_all
+import app.tandemforactual.ui.generated.resources.report_range_last_year
 import app.tandemforactual.ui.generated.resources.report_range_month
+import app.tandemforactual.ui.generated.resources.report_range_year_to_date
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -46,7 +48,7 @@ internal fun ReportPeriodSelector(
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
             FilterPills(
-                reportRangeOptions(includeMonth = true),
+                reportRangeOptions(includeMonth = true, includeCalendarYears = true),
                 if (mode == ReportPeriodMode.MONTH) null else rangePreset,
                 { choice -> onPeriodChange(if (choice == null) ReportPeriodMode.MONTH else ReportPeriodMode.RANGE, choice ?: rangePreset) },
                 contentPadding = PaddingValues(horizontal = TandemSpacing.large),
@@ -73,7 +75,7 @@ private fun ReportPeriodStepper(
             PeriodStepper(reportMonthLabel(monthId), "Previous month", "Next month", { step(-1) }, { step(1) })
         }
 
-        rangePreset == ReportRangePreset.ALL_TIME -> {
+        rangePreset.monthCount == null -> {
             window?.let {
                 Text(
                     reportMonthRangeLabel(it.startMonthId, it.endMonthId),
@@ -104,14 +106,26 @@ internal fun NetWorthRangePills(
     onSelect: (ReportRangePreset) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    FilterPills(reportRangeOptions(includeMonth = false), selected, { choice -> choice?.let(onSelect) }, modifier)
+    FilterPills(
+        reportRangeOptions(includeMonth = false, includeCalendarYears = false),
+        selected,
+        { choice -> choice?.let(onSelect) },
+        modifier,
+    )
 }
 
 @Composable
-private fun reportRangeOptions(includeMonth: Boolean): List<Pair<ReportRangePreset?, String>> {
+private fun reportRangeOptions(
+    includeMonth: Boolean,
+    includeCalendarYears: Boolean,
+): List<Pair<ReportRangePreset?, String>> {
     val month: Pair<ReportRangePreset?, String> = null to stringResource(Res.string.report_range_month)
-    return listOfNotNull(month.takeIf { includeMonth }) + ReportRangePreset.entries.map { it to stringResource(it.shortLabel) }
+    val presets = ReportRangePreset.entries.filter { includeCalendarYears || !it.isCalendarYear }
+    return listOfNotNull(month.takeIf { includeMonth }) + presets.map { it to stringResource(it.shortLabel) }
 }
+
+private val ReportRangePreset.isCalendarYear: Boolean
+    get() = this == ReportRangePreset.YEAR_TO_DATE || this == ReportRangePreset.LAST_YEAR
 
 private val ReportRangePreset.shortLabel: StringResource
     get() =
@@ -121,4 +135,6 @@ private val ReportRangePreset.shortLabel: StringResource
             ReportRangePreset.LAST_12_MONTHS -> Res.string.report_range_1y
             ReportRangePreset.LAST_3_YEARS -> Res.string.report_range_3y
             ReportRangePreset.ALL_TIME -> Res.string.report_range_all
+            ReportRangePreset.YEAR_TO_DATE -> Res.string.report_range_year_to_date
+            ReportRangePreset.LAST_YEAR -> Res.string.report_range_last_year
         }

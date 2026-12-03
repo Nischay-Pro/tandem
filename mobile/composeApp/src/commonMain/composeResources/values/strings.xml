@@ -286,7 +286,9 @@
     <string name="report_range_3y">3Y</string>
     <string name="report_range_6m">6M</string>
     <string name="report_range_all">All</string>
+    <string name="report_range_last_year">Last year</string>
     <string name="report_range_month">Month</string>
+    <string name="report_range_year_to_date">Year to date</string>
     <string name="report_view_transactions">View transactions</string>
     <string name="residence_period_delete_confirm">Delete period</string>
     <string name="residence_period_delete_dismiss">Keep period</string>
