@@ -4,7 +4,7 @@ package app.tandemforactual.ui.design.templates
 
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -39,6 +39,8 @@ internal fun AmountPadKey(
     modifier: Modifier = Modifier,
     style: AmountPadKeyStyle = AmountPadKeyStyle.NUMBER,
     accessibilityLabel: String = label,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -67,7 +69,21 @@ internal fun AmountPadKey(
             modifier
                 .fillMaxSize()
                 .semantics(mergeDescendants = true) { contentDescription = accessibilityLabel }
-                .clickable(interactions, null, role = Role.Button, onClickLabel = accessibilityLabel) {
+                .combinedClickable(
+                    interactionSource = interactions,
+                    indication = null,
+                    role = Role.Button,
+                    onClickLabel = accessibilityLabel,
+                    onLongClickLabel = onLongClickLabel,
+                    hapticFeedbackEnabled = false,
+                    onLongClick =
+                        onLongClick?.let { longClick ->
+                            {
+                                haptics.perform(HapticEvent.LONG_PRESS)
+                                longClick()
+                            }
+                        },
+                ) {
                     haptics.perform(HapticEvent.SELECTION)
                     onClick()
                 }.padding(TandemSpacing.xxSmall)

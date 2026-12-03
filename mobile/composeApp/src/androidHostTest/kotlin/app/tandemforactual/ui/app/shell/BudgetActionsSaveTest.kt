@@ -45,9 +45,9 @@ class BudgetActionsSaveTest {
         val haptics = TandemHaptics(NoHaptics, enabled = true)
         val actions = BudgetActions(AppState(), session, navigation, CoroutineScope(job + dispatcher), haptics)
 
-        actions.createTransaction(confirmedFutureDate = null)
+        actions.createTransaction(confirmedFutureDate = null, addAnother = false)
         assertTrue(session.isSavingTransaction)
-        actions.createTransaction(confirmedFutureDate = null)
+        actions.createTransaction(confirmedFutureDate = null, addAnother = false)
         assertEquals(1, job.children.count())
 
         job.cancel()

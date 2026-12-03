@@ -215,7 +215,11 @@ private fun PasswordUnlockForm(
             form.password = it
             form.error = null
         },
-        TextFieldOptions(placeholder = "Password", isSecret = true),
+        TextFieldOptions(
+            placeholder = "Password",
+            isSecret = true,
+            onSubmit = { if (form.password.isNotBlank() && !checking && waitSeconds == 0L) onSubmit() },
+        ),
     )
     FieldErrorMessage(form.error)
     if (canUseBiometrics) {

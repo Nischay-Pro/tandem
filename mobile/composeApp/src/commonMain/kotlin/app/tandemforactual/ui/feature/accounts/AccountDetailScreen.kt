@@ -1,12 +1,14 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.accounts
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.format.approximateInBudgetCurrency
 import app.tandemforactual.ui.core.format.formatAccountMoney
 import app.tandemforactual.ui.core.navigation.openAccountActivity
@@ -24,8 +26,12 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.ui.ScheduledOccurrencesCard
 import app.tandemforactual.ui.core.ui.TransactionRow
 import app.tandemforactual.ui.core.ui.rememberRegisterOccurrences
+import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.LoadState
+import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.SettingRow
@@ -89,7 +95,8 @@ internal fun AccountDetailScreen(
             if (!statementImport.showDialog) budgetActionFeedbackMessage(mobileSession)
             ScheduledOccurrencesCard(state, navigation, rememberRegisterOccurrences(mobileSession, liveAccount.id))
             ImportApprovalCard(review, activity.activity.filter { it.recordId in review.waiting }, state, navigation, mobileSession)
-            AccountRecentActivity(shownAccountActivity, state, navigation, liveAccount, entry) {
+            val activityLoadState = accountActivityLoadState(activity.loaded, shownAccountActivity)
+            AccountRecentActivity(activityLoadState, state, navigation, liveAccount, entry) {
                 scrollRestore.pending = routeScrollState?.value ?: -1
             }
             AccountDetailFooter(state, mobileSession, navigation, liveAccount)
@@ -143,19 +150,27 @@ private fun accountEntryActions(
     },
 )
 
-/** The account's six most recent transactions, or an empty state. */
+/** The account's six most recent transactions, skeleton rows until they load, or an empty state. */
 @Composable
 private fun AccountRecentActivity(
-    shownAccountActivity: List<TransactionItem>,
+    loadState: LoadState<List<TransactionItem>>,
     state: AppState,
     navigation: AppNavigation,
     liveAccount: LiveAccountSummary,
     entry: AccountEntryActions,
     onOpenTransaction: () -> Unit,
 ) {
-    if (shownAccountActivity.isEmpty()) {
-        AccountActivityEmptyState(entry.addTransaction.takeIf { entry.addEnabled }, entry.importStatement.takeIf { entry.importEnabled })
-    } else {
+    LoadingContent(
+        loadState,
+        Modifier.fillMaxWidth(),
+        loading = { SurfaceCard { SkeletonRows(count = 3) } },
+        empty = {
+            AccountActivityEmptyState(
+                entry.addTransaction.takeIf { entry.addEnabled },
+                entry.importStatement.takeIf { entry.importEnabled },
+            )
+        },
+    ) { shownAccountActivity ->
         SectionCard(
             "Recent activity",
             action = "See all",

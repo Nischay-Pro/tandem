@@ -27,10 +27,13 @@ import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
+import app.tandemforactual.ui.design.feedback.LoadState
+import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -55,16 +58,32 @@ internal fun LazyListScope.closedAccountsEmptyItem() {
     }
 }
 
-/** Empty state shown when the budget has no accounts or none is open. */
+/**
+ * Whether the selected budget's accounts are known: its records have loaded, or it has never synced and isn't syncing,
+ * so an empty list really means no accounts rather than accounts still on their way.
+ */
+internal fun accountsAreKnown(
+    hasLoadedBudget: Boolean,
+    isSyncing: Boolean,
+    hasSyncState: Boolean,
+): Boolean = hasLoadedBudget || (!isSyncing && !hasSyncState)
+
+/** Empty state shown when the budget has no accounts or none is open, with skeleton rows while its accounts load. */
 internal fun LazyListScope.accountsEmptyItem(
     isLiveBudget: Boolean,
+    accountsKnown: Boolean,
     navigation: AppNavigation,
     onSyncNow: (() -> Unit)?,
     onAddAccount: (() -> Unit)?,
 ) {
     item(key = "accounts-empty") {
         if (isLiveBudget) {
-            AccountsEmptyState(onSyncNow, onAddAccount)
+            LoadingContent(
+                if (accountsKnown) LoadState.Empty else LoadState.Loading,
+                Modifier.fillMaxWidth(),
+                loading = { SurfaceCard { SkeletonRows(count = 3) } },
+                empty = { AccountsEmptyState(onSyncNow, onAddAccount) },
+            ) {}
         } else {
             SurfaceCard {
                 EmptyState(

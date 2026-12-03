@@ -24,7 +24,7 @@ internal fun TransactionFormScreen(
     liveAccounts: List<LiveAccountSummary>,
     onSaveTransaction: (String?, (Boolean) -> Unit) -> Unit,
     onDeleteTransaction: ((Boolean) -> Unit) -> Unit,
-    onCreateTransaction: (String?) -> Unit,
+    onCreateTransaction: (String?, Boolean) -> Unit,
 ) {
     if (state.readOnlyMode) {
         PageColumn {

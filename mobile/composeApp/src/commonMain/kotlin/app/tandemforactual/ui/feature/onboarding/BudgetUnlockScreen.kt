@@ -34,6 +34,17 @@ internal fun BudgetUnlockScreen(
     navigation: AppNavigation,
     onOpenSelectedBudget: (BudgetCatalogItem) -> Unit,
 ) {
+    val unlock = {
+        if (state.encryptedPassword.isNotBlank()) {
+            onOpenSelectedBudget(
+                BudgetCatalogItem(
+                    budgetId = state.selectedBudgetId,
+                    name = state.selectedBudget,
+                    isEncrypted = state.selectedBudgetEncrypted,
+                ),
+            )
+        }
+    }
     OnboardingLayout(
         content = {
             SetupStepHeader(
@@ -52,7 +63,7 @@ internal fun BudgetUnlockScreen(
                 stringResource(Res.string.setup_budget_encryption_password),
                 state.encryptedPassword,
                 { state.encryptedPassword = it },
-                TextFieldOptions(placeholder = stringResource(Res.string.setup_password), isSecret = true),
+                TextFieldOptions(placeholder = stringResource(Res.string.setup_password), isSecret = true, onSubmit = unlock),
             )
             val canRemember = LocalDeviceAuthenticator.current?.canStoreSecrets() == true
             InfoBubble(
@@ -75,15 +86,7 @@ internal fun BudgetUnlockScreen(
                 stringResource(Res.string.setup_unlock_budget),
                 modifier = Modifier.fillMaxWidth(),
                 enabled = state.encryptedPassword.isNotBlank(),
-                onClick = {
-                    onOpenSelectedBudget(
-                        BudgetCatalogItem(
-                            budgetId = state.selectedBudgetId,
-                            name = state.selectedBudget,
-                            isEncrypted = state.selectedBudgetEncrypted,
-                        ),
-                    )
-                },
+                onClick = unlock,
             )
         },
     )

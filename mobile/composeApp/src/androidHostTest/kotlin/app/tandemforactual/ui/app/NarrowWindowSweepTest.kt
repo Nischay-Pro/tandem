@@ -239,7 +239,7 @@ internal fun sampleScreenContext(
         onBudgetGroupReorderModeChange = {},
         onSaveTransaction = { _, _ -> },
         onDeleteTransaction = {},
-        onCreateTransaction = {},
+        onCreateTransaction = { _, _ -> },
         onResolveConflict = { _, _, _ -> },
         onDiscardWrite = {},
         onRetryUncertainWrite = {},

@@ -19,6 +19,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.buildLiveTransactionItems
+import app.tandemforactual.ui.design.feedback.LoadState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.withContext
@@ -35,13 +36,22 @@ internal class AccountActivityState(
     hasMore: MutableState<Boolean>,
     loadingOlder: MutableState<Boolean>,
     clearedBalanceMinor: MutableState<Long?>,
+    loaded: MutableState<Boolean>,
 ) {
     var activity by activity
     var offset by offset
     var hasMore by hasMore
     var loadingOlder by loadingOlder
     var clearedBalanceMinor by clearedBalanceMinor
+    var loaded by loaded
 }
+
+/** Loading until the account's first page arrives, so an account with activity never flashes as empty. */
+internal fun accountActivityLoadState(
+    loaded: Boolean,
+    shown: List<TransactionItem>,
+): LoadState<List<TransactionItem>> =
+    if (!loaded && shown.isEmpty()) LoadState.Loading else LoadState.of(shown, List<TransactionItem>::isEmpty)
 
 @Composable
 internal fun rememberAccountActivityState(
@@ -68,9 +78,13 @@ internal fun rememberAccountActivityState(
                 mobileSession.activity.cachedAccountActivity(state.selectedBudgetId, liveAccount?.id.orEmpty())?.hasMore ?: false,
             )
         }
+    val loaded =
+        remember(mobileSession, state.selectedBudgetId, liveAccount?.id) {
+            mutableStateOf(mobileSession.activity.cachedAccountActivity(state.selectedBudgetId, liveAccount?.id.orEmpty()) != null)
+        }
     val loadingOlder = remember(state.selectedBudgetId, liveAccount?.id) { mutableStateOf(false) }
     val clearedBalanceMinor = remember(state.selectedBudgetId, liveAccount?.id) { mutableStateOf<Long?>(null) }
-    return AccountActivityState(activity, offset, hasMore, loadingOlder, clearedBalanceMinor)
+    return AccountActivityState(activity, offset, hasMore, loadingOlder, clearedBalanceMinor, loaded)
 }
 
 /** Keeps the account's activity pages and cleared balance in sync with the local database. */
@@ -101,7 +115,10 @@ internal fun AccountActivityEffects(
         val limit = accountActivityLimit(activity.offset)
         val accountActivityFlow =
             mobileSession.observeAccountActivityRecords(state.selectedBudgetId, accountId, limit = limit)
-                ?: return@LaunchedEffect
+        if (accountActivityFlow == null) {
+            activity.loaded = true
+            return@LaunchedEffect
+        }
         accountActivityFlow.collect { records ->
             val page =
                 withContext(Dispatchers.Default) {
@@ -125,6 +142,7 @@ internal fun AccountActivityEffects(
                 AccountActivitySnapshot(page, activity.offset, hasMore),
             )
             activity.loadingOlder = false
+            activity.loaded = true
         }
     }
     LaunchedEffect(state.selectedBudgetId, liveAccount?.id, mobileSession.databaseGeneration) {

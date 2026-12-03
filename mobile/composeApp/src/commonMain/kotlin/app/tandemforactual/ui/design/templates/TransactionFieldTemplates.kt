@@ -71,6 +71,8 @@ internal data class TextFieldOptions(
     val leadingIcon: ImageVector? = null,
     val leadingIconTint: Color? = null,
     val leadingIconDescription: String? = null,
+    val onSubmit: (() -> Unit)? = null,
+    val autoFocus: Boolean = false,
 )
 
 internal fun currencySymbolTransformation(

@@ -163,7 +163,12 @@ internal fun PassphraseSetupDialog(
             reason?.let { BodyText(it) }
             BodyText("Backups made from now on are encrypted with this passphrase. Tandem can’t recover it, so keep it somewhere safe.")
             TextFieldCard("Passphrase", passphrase, { passphrase = it }, TextFieldOptions(isSecret = true))
-            TextFieldCard("Confirm passphrase", confirmation, { confirmation = it }, TextFieldOptions(isSecret = true))
+            TextFieldCard(
+                "Confirm passphrase",
+                confirmation,
+                { confirmation = it },
+                TextFieldOptions(isSecret = true, onSubmit = { if (ready) onClose(passphrase) }),
+            )
             FieldErrorMessage(
                 when {
                     confirmation.isNotEmpty() && confirmation != passphrase -> "The passphrases don’t match."

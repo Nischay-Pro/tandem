@@ -9,10 +9,12 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertWidthIsEqualTo
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -25,6 +27,7 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.transactions.components.NewTransactionForm
 import app.tandemforactual.ui.feature.transactions.components.TransactionFormPickerState
+import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -40,7 +43,10 @@ class ShortWindowTransactionFormTest {
     private val enterAmount =
         SemanticsMatcher("opens the amount keypad") { it.config.getOrNull(SemanticsActions.OnClick)?.label == "Enter amount" }
 
-    private fun showNewTransaction(state: AppState = AppState()) {
+    private fun showNewTransaction(
+        state: AppState = AppState(),
+        onCreateTransaction: (String?, Boolean) -> Unit = { _, _ -> },
+    ) {
         val navigation =
             AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
         composeTestRule.setContent {
@@ -51,7 +57,7 @@ class ShortWindowTransactionFormTest {
                     TandemMobileSession(TandemApiClient(), null, { 0L }),
                     emptyList(),
                     TransactionFormPickerState(),
-                    onCreateTransaction = {},
+                    onCreateTransaction = onCreateTransaction,
                 )
             }
         }
@@ -73,6 +79,31 @@ class ShortWindowTransactionFormTest {
         showNewTransaction(state)
 
         composeTestRule.onNodeWithContentDescription("Save transaction").assertIsEnabled()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun savingWithoutACategoryPointsAtTheCategoryInsteadOfSaving() {
+        val saves = mutableListOf<Boolean>()
+        val state =
+            AppState().apply {
+                newTransactionAccountId = "checking"
+                transactionAccount = "Checking"
+                transactionAmount = "12.34"
+            }
+        showNewTransaction(state) { _, addAnother -> saves += addAnother }
+
+        composeTestRule.onNodeWithText("Choose a category to save this transaction.").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Save transaction").assertIsEnabled().performClick()
+
+        composeTestRule.onNodeWithText("Choose a category to save this transaction.").assertIsDisplayed()
+        assertTrue(saves.isEmpty())
+
+        state.transactionCategory = "Groceries"
+        state.newTransactionCategoryId = "groceries"
+        composeTestRule.onNodeWithText("Choose a category to save this transaction.").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Save transaction").performTouchInput { longClick() }
+        assertEquals(listOf(true), saves)
     }
 
     @Test

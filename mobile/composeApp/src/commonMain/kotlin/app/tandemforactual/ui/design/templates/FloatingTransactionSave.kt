@@ -5,7 +5,7 @@ package app.tandemforactual.ui.design.templates
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.feedback.HapticEvent
+import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.sheets.RegisterFormSubmit
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -48,7 +50,10 @@ internal fun FloatingTransactionSave(
     saved: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
+    val haptics = rememberTandemHaptics()
     val palette = tandemPalette
     RegisterFormSubmit(enabled && !saved, onClick)
     Row(
@@ -67,8 +72,21 @@ internal fun FloatingTransactionSave(
                     },
                 ).semantics(mergeDescendants = true) {
                     contentDescription = if (saved) "Saved on this device" else "Save transaction"
-                }.clickable(enabled = enabled && !saved, role = Role.Button, onClickLabel = "Save transaction", onClick = onClick)
-                .padding(horizontal = if (compact) TandemSpacing.large else TandemSpacing.extraLarge),
+                }.combinedClickable(
+                    enabled = enabled && !saved,
+                    role = Role.Button,
+                    onClickLabel = "Save transaction",
+                    onLongClickLabel = onLongClickLabel,
+                    hapticFeedbackEnabled = false,
+                    onLongClick =
+                        onLongClick?.let { longClick ->
+                            {
+                                haptics.perform(HapticEvent.LONG_PRESS)
+                                longClick()
+                            }
+                        },
+                    onClick = onClick,
+                ).padding(horizontal = if (compact) TandemSpacing.large else TandemSpacing.extraLarge),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else TandemSpacing.small),
     ) {

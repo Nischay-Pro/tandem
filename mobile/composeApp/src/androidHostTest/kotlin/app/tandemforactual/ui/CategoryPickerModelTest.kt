@@ -68,9 +68,37 @@ class CategoryPickerModelTest {
         val model = categoryPickerModel(true, false, month, categories, groups, recent)
         assertEquals(listOf("", "food", "rent"), model.values.map { it.id })
         assertEquals(listOf("Recent", "Bills"), model.groups.map { it.title })
-        assertEquals(listOf(SelectorItem("food", "Food")), model.groups.first().items)
+        assertEquals(listOf(SelectorItem("food", "Food", 0)), model.groups.first().items)
         assertEquals(listOf("Food", "Rent"), model.groups[1].items.map { it.label })
         assertEquals(listOf(SelectorItem("bills", "Bills")), model.categoryGroups)
+    }
+
+    @Test
+    fun spendingCategoriesShowWhatTheyHaveAndRecentOnesArePinned() {
+        val funded =
+            month.copy(
+                groups =
+                    listOf(
+                        LiveCategoryGroupSummary(
+                            "bills",
+                            "Bills",
+                            listOf(LiveCategorySummary("rent", "Rent", 0, 0, 120_00), LiveCategorySummary("food", "Food", 0, 0, -5_00)),
+                        ),
+                        LiveCategoryGroupSummary(
+                            "in",
+                            "Income",
+                            listOf(LiveCategorySummary("pay", "Paycheck", 0, 0, 900_00)),
+                            isIncome = true,
+                        ),
+                    ),
+            )
+        val spending = categoryPickerModel(true, false, funded, categories, groups, recent)
+        assertEquals(listOf(null, -5_00L, 120_00L), spending.values.map { it.balanceMinor })
+        assertEquals(listOf(true, false), spending.groups.map { it.pinned })
+        assertEquals(listOf(false, true), spending.groups.map { it.searchByTitle })
+
+        val income = categoryPickerModel(true, true, funded, categories, groups, emptyList())
+        assertEquals(listOf(null, null), income.values.map { it.balanceMinor })
     }
 
     @Test

@@ -3,12 +3,16 @@ package app.tandemforactual.ui.design.templates
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performKeyInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
@@ -60,6 +64,29 @@ class AmountKeypadKeysTest {
         keypad.performKeyInput { pressKey(Key.Enter) }
         composeTestRule.waitForIdle()
         assertFalse(entry.keypadVisible)
+    }
+
+    @Test
+    fun longPressingDeleteClearsTheAmountAndAnyPendingSum() {
+        val state = AppState()
+        val entry = TransactionAmountEntryState(keypadVisible = true)
+        val actions = entry.keypadActions(state, editing = false) {}
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                TransactionAmountKeypad(actions)
+            }
+        }
+        actions.onDigit(4)
+        actions.onDigit(2)
+        actions.onOperator("+")
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithContentDescription("Delete last digit").performTouchInput { longClick() }
+        composeTestRule.waitForIdle()
+
+        assertEquals(0L, state.parseAmountMinorUnits(state.transactionAmount))
+        assertNull(entry.calculatorOperator)
+        assertNull(entry.calculatorAccumulator)
     }
 
     @Test

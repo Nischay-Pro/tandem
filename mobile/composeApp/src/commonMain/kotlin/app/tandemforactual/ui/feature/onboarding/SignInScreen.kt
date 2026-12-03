@@ -106,7 +106,9 @@ internal fun SignInScreen(
             SignInServerRow(state, navigation)
             if (serverAddressIsValid(state.serverUrl)) SignInTransportWarning(state.serverUrl)
             if (loginMethods != null && mobileSession.signInError == null) ServerReachableNote()
-            SignInOptions(state, mobileSession, passwordActive, openIdActive)
+            SignInOptions(state, mobileSession, passwordActive, openIdActive) {
+                if (!mobileSession.isSigningIn && state.actualPassword.isNotBlank()) onSignIn()
+            }
         },
         actions = {
             SignInActions(
@@ -200,6 +202,7 @@ private fun SignInOptions(
     mobileSession: TandemMobileSession,
     passwordActive: Boolean,
     openIdActive: Boolean,
+    onSubmitPassword: () -> Unit,
 ) {
     val palette = tandemPalette
     when {
@@ -231,7 +234,11 @@ private fun SignInOptions(
                     stringResource(Res.string.setup_actual_password),
                     state.actualPassword,
                     { state.actualPassword = it },
-                    TextFieldOptions(placeholder = stringResource(Res.string.setup_password), isSecret = true),
+                    TextFieldOptions(
+                        placeholder = stringResource(Res.string.setup_password),
+                        isSecret = true,
+                        onSubmit = onSubmitPassword,
+                    ),
                 )
                 Text(
                     stringResource(Res.string.setup_your_password_is_only_used),
