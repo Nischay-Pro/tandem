@@ -113,7 +113,7 @@ internal fun CashFlowScreen(
                 accessibilityPointDescription = { index ->
                     "${formatLiveDate(ActualDates.addDays(today, index))}, ${state.maskedCurrency(projection.daily[index])}"
                 },
-                valueLabel = { if (state.privacyModeEnabled) "•••" else state.formatCurrency(it) },
+                valueLabel = { state.maskedCurrency(it) },
                 edgeLabels = formatLiveDate(today) to formatLiveDate(end),
                 onScrub = { scrub = it },
             )
