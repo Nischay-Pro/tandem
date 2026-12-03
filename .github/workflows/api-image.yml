@@ -44,10 +44,16 @@ jobs:
     outputs:
       build_date: ${{ steps.build_date.outputs.value }}
     steps:
-      - name: Check out the tested source commit
+      - name: Check out the workflow's own scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the tested source commit to build
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.source_sha }}
+          path: source
           persist-credentials: false
 
       - name: Set the build date
@@ -60,8 +66,8 @@ jobs:
       - name: Build the Linux x86_64 candidate image
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: .
-          file: services/api/Dockerfile
+          context: source
+          file: source/services/api/Dockerfile
           platforms: linux/amd64
           tags: ${{ env.IMAGE }}:candidate-${{ inputs.source_sha }}
           build-args: |
@@ -104,10 +110,16 @@ jobs:
     outputs:
       digest: ${{ steps.build.outputs.digest }}
     steps:
-      - name: Check out the tested source commit
+      - name: Check out the workflow's own scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check out the tested source commit to build
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.source_sha }}
+          path: source
           persist-credentials: false
 
       - name: Set up QEMU
@@ -141,8 +153,8 @@ jobs:
         id: build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: .
-          file: services/api/Dockerfile
+          context: source
+          file: source/services/api/Dockerfile
           platforms: linux/amd64,linux/arm64
           push: true
           tags: ${{ steps.tags.outputs.list }}
