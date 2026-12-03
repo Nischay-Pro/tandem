@@ -30,6 +30,7 @@ import app.tandemforactual.data.regions.global.bank.BrowserBankProvider
 import app.tandemforactual.data.regions.global.bank.BrowserLink
 import app.tandemforactual.data.regions.global.bank.BrowserLinkStatus
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.banking.BankingController
 import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
@@ -58,7 +59,7 @@ internal class BankingController(
     private val apiClient: TandemApiClient,
     private val nowEpochMillis: () -> Long,
     private val preferences: () -> AppPreferencesStore?,
-    private val performBudgetAction: suspend (String, String?, String, suspend () -> Unit) -> Boolean,
+    private val performBudgetAction: suspend (String, String?, UiText, suspend () -> Unit) -> Boolean,
 ) {
     suspend fun loadBankProviderAccounts(
         provider: BankProvider,
