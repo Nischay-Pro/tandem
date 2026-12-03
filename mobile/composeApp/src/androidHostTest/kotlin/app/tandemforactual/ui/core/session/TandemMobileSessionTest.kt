@@ -72,6 +72,7 @@ import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
+import app.tandemforactual.ui.core.session.transactions.undoNoticeActionLabel
 import app.tandemforactual.ui.core.session.transactions.undoTransactionDeletes
 import app.tandemforactual.ui.core.session.transactions.updateSplit
 import app.tandemforactual.ui.core.session.transactions.updateTransaction
@@ -829,9 +830,59 @@ class TandemMobileSessionTest {
                     ).filter { it.status == "queued" }
                     .forEach { repository.discardWrite(it.operationId) }
                 session.transactions.undoTransactionDeletes(second)
-                assertEquals("Already synced, so it can’t be undone here", session.transactions.undoNotice?.message)
-                session.transactions.dismissUndoNotice(assertNotNull(session.transactions.undoNotice).id)
+                val failed = assertNotNull(session.transactions.undoNotice)
+                assertEquals("Already synced, so it can’t be undone here. Change history can still undo it.", failed.message)
+                assertEquals(AppRoute.CHANGE_HISTORY, failed.openRoute)
+                assertEquals("Change history", undoNoticeActionLabel(failed))
+                assertEquals("Undo", undoNoticeActionLabel(second))
+                assertEquals("Undo", undoNoticeActionLabel(UndoNotice(9, "Archived", "budget-1", emptySet(), undo = {})))
+                assertNull(undoNoticeActionLabel(UndoNotice(10, "Saved", "budget-1", emptySet())))
+                session.transactions.dismissUndoNotice(failed.id)
                 assertNull(session.transactions.undoNotice)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun deletingAnUnsentNewTransactionCanBeUndoneAlongsideSyncedOnes() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                val preferences = AppPreferencesStore(database)
+                val repository = LocalBudgetRepository(database) { 1_000L }
+                seedCachedBudget(repository, preferences, withPendingWrite = false)
+                repository.enqueueWrite(
+                    LocalWriteRequest(
+                        operationId = "create-1",
+                        idempotencyKey = "create-key-1",
+                        budgetId = "budget-1",
+                        recordType = "transaction",
+                        recordId = "txn-new",
+                        action = LocalWriteAction.CREATE,
+                        baseRevision = null,
+                        baseSnapshotJson = null,
+                        patchJson = """{"id":"txn-new","amount":-500,"account":"checking"}""",
+                        optimisticJson = """{"id":"txn-new","amount":-500,"account":"checking"}""",
+                        createdAtEpochMs = 1_000L,
+                        optimisticProjection = LocalRecordProjection("2026-11-02", "checking", null, null, -500L, null),
+                    ),
+                )
+                val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                session.loadLocalRecords("budget-1")
+
+                assertTrue(session.transactions.deleteTransactionsWithUndo("budget-1", setOf("txn-new", "txn-1")))
+                val notice = assertNotNull(session.transactions.undoNotice)
+                assertEquals("2 transactions deleted", notice.message)
+                assertEquals(setOf("txn-new", "txn-1"), notice.transactionIds)
+                assertTrue(session.transactionRecords.none { it.recordId == "txn-new" })
+
+                session.transactions.undoTransactionDeletes(notice)
+                assertNull(session.transactions.undoNotice)
+                val writes = repository.readPendingWrites("budget-1")
+                assertEquals("queued", writes.single { it.operationId == "create-1" }.status)
+                assertTrue(writes.none { it.action == "DELETE" && it.status == "queued" })
+                assertEquals(setOf("txn-1", "txn-new"), session.transactionRecords.map { it.recordId }.toSet())
             } finally {
                 database.close()
             }

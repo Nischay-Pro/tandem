@@ -63,6 +63,11 @@ import app.tandemforactual.ui.feature.activity.components.activityEmptyItem
 import app.tandemforactual.ui.feature.activity.components.activityPageStatusItem
 import app.tandemforactual.ui.feature.activity.components.activitySearchEntryItem
 import app.tandemforactual.ui.feature.activity.components.activitySelectionMenuActions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_confirm
+import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_dismiss
+import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_message
+import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_title
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TriangleAlert
@@ -71,6 +76,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.put
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ActivityScreen(
@@ -148,6 +154,7 @@ internal fun ActivityScreen(
     val selectedIds = selection.selectedTransactionIds
     val bulkItems = remember(selectedIds, sortedTransactions) { activityBulkItems(selectedIds, sortedTransactions) }
     ActivityBulkDeleteEffect(mobileSession, state.selectedBudgetId, selection, bulkItems.count(ActivityBulkItem::reconciled))
+    ReconciledDeleteDialog(mobileSession, state.selectedBudgetId, selection)
     ActivityBulkActions(state, mobileSession, selection, bulkItems)
 }
 
@@ -189,6 +196,26 @@ internal fun ActivityBulkDeleteEffect(
                 selection.selectionMode = false
             }
         }
+    }
+}
+
+@Composable
+private fun ReconciledDeleteDialog(
+    mobileSession: TandemMobileSession,
+    budgetId: String,
+    selection: ActivitySelectionState,
+) {
+    val scope = rememberCoroutineScope()
+    val transactionId = selection.reconciledDeleteId ?: return
+    DestructiveConfirmationDialog(
+        title = stringResource(Res.string.activity_delete_reconciled_title),
+        message = stringResource(Res.string.activity_delete_reconciled_message),
+        confirmLabel = stringResource(Res.string.activity_delete_reconciled_confirm),
+        dismissLabel = stringResource(Res.string.activity_delete_reconciled_dismiss),
+        onDismissRequest = { selection.reconciledDeleteId = null },
+    ) {
+        selection.reconciledDeleteId = null
+        scope.launch { mobileSession.transactions.deleteTransactionsWithUndo(budgetId, setOf(transactionId)) }
     }
 }
 
@@ -326,8 +353,10 @@ private fun LazyListScope.activityTransactionItems(
             onSwipeDelete =
                 if (isLiveBudget && !state.readOnlyMode && !selection.selectionMode && transactionId != null) {
                     {
-                        context.scope.launch {
-                            context.mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId))
+                        selection.deleteOne(transactionId, transaction.reconciled == true) {
+                            context.scope.launch {
+                                context.mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId))
+                            }
                         }
                     }
                 } else {

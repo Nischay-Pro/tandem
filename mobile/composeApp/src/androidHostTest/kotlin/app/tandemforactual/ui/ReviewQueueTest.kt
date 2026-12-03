@@ -65,4 +65,20 @@ class ReviewQueueTest {
         assertEquals(listOf("b"), restored.history.map { it.transactionId })
         assertEquals(listOf("b", "c"), queue.restore("b").pending)
     }
+
+    @Test
+    fun aFailedUndoPutsTheTransactionBackAsCategorized() {
+        val queue =
+            ReviewQueue(listOf("a", "b", "c"))
+                .categorize("food")
+                .skip()
+                .restore("a")
+                .skip()
+        val marked = queue.markCategorized("a", "food")
+        assertEquals(listOf("c"), marked.pending)
+        assertEquals(listOf("b"), marked.skipped)
+        assertEquals(ReviewStep.Categorized("a", "food"), marked.history.last())
+        assertEquals(1, marked.history.count { it.transactionId == "a" })
+        assertEquals(listOf("c"), marked.refresh(listOf("b", "c")).pending)
+    }
 }

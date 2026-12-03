@@ -80,7 +80,10 @@ class ActualChangeHistory(
                             RowChange(
                                 key.first,
                                 key.second,
-                                cells.map { FieldChange(it.column, valueBefore(it), it.value, it.timestamp.toString()) },
+                                cells.groupBy { it.column }.values.map { writes ->
+                                    val last = writes.last()
+                                    FieldChange(last.column, valueBefore(writes.first()), last.value, last.timestamp.toString())
+                                },
                                 currentRow(key.first, key.second),
                                 tablesByRow.getValue(key.second).toSet() - key.first,
                             )

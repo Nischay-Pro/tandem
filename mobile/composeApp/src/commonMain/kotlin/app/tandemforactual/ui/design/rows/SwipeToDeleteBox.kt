@@ -43,6 +43,7 @@ import kotlinx.coroutines.delay
 
 private const val DELETE_THRESHOLD = 0.4f
 private const val FLING_VELOCITY = 1_800f
+private const val FLING_MIN_DISTANCE = 0.2f
 private const val RESTORE_AFTER_MILLIS = 4_000L
 
 /** Swipe the row left to delete it; screen readers get the same action as a custom action. */
@@ -100,7 +101,7 @@ internal fun SwipeToDeleteBox(
                         settle.snapTo(dragOffset)
                         settling = true
                         try {
-                            if (past(dragOffset) || velocity < -FLING_VELOCITY) {
+                            if (swipeDeletes(dragOffset, velocity, width)) {
                                 settle.animateTo(-width.toFloat())
                                 onDelete()
                                 delay(RESTORE_AFTER_MILLIS)
@@ -115,3 +116,12 @@ internal fun SwipeToDeleteBox(
         ) { content() }
     }
 }
+
+/** A drag past the threshold deletes, and so does a fast fling, but only once it has also moved a fifth of the row. */
+internal fun swipeDeletes(
+    offset: Float,
+    velocity: Float,
+    width: Int,
+): Boolean =
+    width > 0 &&
+        (-offset > width * DELETE_THRESHOLD || (velocity < -FLING_VELOCITY && -offset > width * FLING_MIN_DISTANCE))

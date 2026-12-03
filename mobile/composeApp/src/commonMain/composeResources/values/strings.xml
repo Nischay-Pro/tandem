@@ -26,6 +26,10 @@
     <string name="account_kind_other">Other</string>
     <string name="account_kind_savings">Savings</string>
     <string name="account_kind_type">Type</string>
+    <string name="activity_delete_reconciled_confirm">Delete</string>
+    <string name="activity_delete_reconciled_dismiss">Keep it</string>
+    <string name="activity_delete_reconciled_message">This transaction was reconciled against a statement. Deleting it can make the account stop matching that statement. You can undo until the budget syncs.</string>
+    <string name="activity_delete_reconciled_title">Delete a reconciled transaction?</string>
     <string name="activity_search_clear">Clear search</string>
     <string name="activity_search_date_is_prefix">Date is:</string>
     <string name="activity_search_date_prefix">Date:</string>
@@ -207,6 +211,8 @@
     <string name="reimbursement_marked_received">%1$s marked as paid back</string>
     <string name="review_categorize_failed">Couldn’t categorize</string>
     <string name="review_categorize_failed_detail">It’s back in the queue to try again.</string>
+    <string name="review_undo_failed">Couldn’t undo</string>
+    <string name="review_undo_failed_detail">The transaction keeps its category. Open it to change the category.</string>
     <string name="schedule_discovery_approx_amount">About %1$s</string>
     <string name="settings_about">About, help, and licenses</string>
     <string name="settings_about_detail">Version and open-source licenses</string>
