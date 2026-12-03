@@ -222,6 +222,31 @@ class StatementMatchingTest {
     }
 
     @Test
+    fun aReferenceColumnThatRepeatsIsNotProofOfADuplicate() {
+        val statement =
+            "Date,Amount,Reference\n2026-11-03,-3.20,PRET A MANGER LONDON\n2026-11-03,-3.20,PRET A MANGER LONDON\n"
+        val parsed = parseStatementImport("starling.csv", statement)
+        val review = reviewStatement(parsed.transactions, emptyList())
+
+        assertTrue(parsed.transactions.all { it.bankId == null })
+        assertEquals(StatementRowStatus.DUPLICATE, review.rows.last().status)
+        assertFalse(review.rows.last().provenDuplicate)
+        assertEquals(StatementRowAction.Later, review.rows.last().defaultAction())
+    }
+
+    @Test
+    fun aClearedReferenceColumnStaysCleared() {
+        val parsed =
+            parseStatementImport(
+                "statement.csv",
+                "Date,Payee,Amount,Reference\n2026-11-03,Cafe,-3.20,TX-1\n",
+                csvMapping = StatementCsvColumnMapping(dateColumn = 0, amountColumn = 2, payeeColumn = 1),
+            )
+
+        assertNull(parsed.transactions.single().bankId)
+    }
+
+    @Test
     fun describesDistancesAndActions() {
         assertEquals("same day", statementDayDistance(0))
         assertEquals("1 day earlier", statementDayDistance(-1))

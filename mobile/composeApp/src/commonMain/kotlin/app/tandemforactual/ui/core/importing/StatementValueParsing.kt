@@ -27,11 +27,36 @@ internal fun parseMoney(
     val decimalSeparator = decimalSeparatorOf(numeric, currencyFractionDigits, numberFormat ?: DEFAULT_NUMBER_FORMAT, trimmed)
     val split = decimalSeparator?.let(numeric::lastIndexOf) ?: -1
     val wholeText = if (split >= 0) numeric.substring(0, split) else numeric
-    val wholeDigits = wholeText.filter(Char::isDigit)
-    val fractionDigits = if (split >= 0) numeric.substring(split + 1).filter(Char::isDigit).take(currencyFractionDigits) else ""
+    val fractionDigits = if (split >= 0) numeric.substring(split + 1).filter(Char::isDigit) else ""
+    return storedAmount(negative, wholeText.filter(Char::isDigit), fractionDigits, currencyFractionDigits)
+}
+
+/** OFX's machine-written amount: an optional sign, digits and a `.` or `,` decimal mark, never grouped. */
+internal fun parseOfxAmount(
+    value: String,
+    currencyFractionDigits: Int,
+): Long {
+    val trimmed = value.trim()
+    val match = ofxAmount.matchEntire(trimmed) ?: throw invalidAmount(trimmed)
+    val (sign, wholeDigits, fraction) = match.destructured
+    if (wholeDigits.isEmpty() && fraction.isEmpty()) throw invalidAmount(trimmed)
+    if (fraction.drop(currencyFractionDigits).any { it != '0' }) throw invalidAmount(trimmed, "Check its decimal places.")
+    return storedAmount(sign == "-", wholeDigits, fraction, currencyFractionDigits)
+}
+
+private val ofxAmount = Regex("^([+-]?)(\\d*)(?:[.,](\\d*))?$")
+
+private fun storedAmount(
+    negative: Boolean,
+    wholeDigits: String,
+    fractionDigits: String,
+    currencyFractionDigits: Int,
+): Long {
     val scale = decimalScale(currencyFractionDigits)
-    val normalizedFraction = fractionDigits.padEnd(currencyFractionDigits, '0')
-    val whole = wholeDigits.toLongOrNull() ?: throw StatementImportParseException("This amount is too large. Use a smaller amount.")
+    val normalizedFraction = fractionDigits.take(currencyFractionDigits).padEnd(currencyFractionDigits, '0')
+    val whole =
+        wholeDigits.ifEmpty { "0" }.toLongOrNull()
+            ?: throw StatementImportParseException("This amount is too large. Use a smaller amount.")
     val fraction = normalizedFraction.toLongOrNull() ?: 0L
     if (whole > (Long.MAX_VALUE - fraction) / scale) throw StatementImportParseException("This amount is too large. Use a smaller amount.")
     val hundredths = toStoredHundredths((whole * scale) + fraction, currencyFractionDigits)

@@ -195,4 +195,63 @@ class StatementLocaleParsingTest {
         assertEquals("Café", parsed.transactions.single().payeeName)
         assertEquals(-450L, parsed.transactions.single().amountMinor)
     }
+
+    @Test
+    fun quotesInsideAnUnquotedFieldAreKeptAsText() {
+        val parsed =
+            parseStatementImport(
+                "inch-marks.csv",
+                "Date,Payee,Amount\n2026-10-01,Amazon 27\" Monitor,-199.99\n2026-10-02,\"Shelf, 12\"\" deep\",-20.00\n" +
+                    "2026-10-03,Board 4\" wide,-5.00\n",
+            )
+
+        assertEquals(0, parsed.skippedRows)
+        assertEquals(listOf("Amazon 27\" Monitor", "Shelf, 12\" deep", "Board 4\" wide"), parsed.transactions.map { it.payeeName })
+        assertEquals(listOf(-19_999L, -2_000L, -500L), parsed.transactions.map { it.amountMinor })
+        assertEquals(listOf(listOf("a", "b\"c", "d")), parseCsvRows(" \"a\",b\"c,d", ','))
+    }
+
+    @Test
+    fun amountsWithoutALeadingZeroAreRead() {
+        assertEquals(50L, parseMoney(".50", 2, "comma-dot"))
+        assertEquals(-99L, parseMoney("-.99", 2, "comma-dot"))
+        assertEquals(50L, parseMoney(",50", 2, "dot-comma"))
+        val parsed = parseStatementImport("cents.qif", "!Type:Bank\nD11/01/2026\nT-.50\nPParking\n^\n")
+
+        assertEquals(-50L, parsed.transactions.single().amountMinor)
+    }
+
+    @Test
+    fun ofxAmountsIgnoreTheBudgetNumberFormat() {
+        val parsed =
+            parseStatementImport(
+                "broker.ofx",
+                "<OFX><BANKTRANLIST><STMTTRN><DTPOSTED>20261104<TRNAMT>-100.000<FITID>b-1<NAME>Fund" +
+                    "<STMTTRN><DTPOSTED>20261105<TRNAMT>12,50<FITID>b-2<NAME>Interest</STMTTRN></BANKTRANLIST></OFX>",
+                numberFormat = "dot-comma",
+            )
+
+        assertEquals(listOf(-10_000L, 1_250L), parsed.transactions.map { it.amountMinor })
+        assertEquals(10_000L, parseOfxAmount("100", 2))
+        assertEquals(300L, parseOfxAmount("+3.", 2))
+        assertEquals(-50L, parseOfxAmount("-.5", 2))
+        assertFailsWith<StatementImportParseException> { parseOfxAmount("1,000.00", 2) }
+        assertFailsWith<StatementImportParseException> { parseOfxAmount("-", 2) }
+        assertFailsWith<StatementImportParseException> { parseOfxAmount("1.5", 0) }
+    }
+
+    @Test
+    fun qifCategoryClassAndMemorizedListsAreNotTransactions() {
+        val parsed =
+            parseStatementImport(
+                "with-lists.qif",
+                "!Type:Cat\nNGroceries\nDFood\nE\n^\n!Type:Class\nNHome\nDHousehold\n^\n" +
+                    "!Type:Bank\nD11/01/2026\nT-4.00\nPCafe\n^\n" +
+                    "!Type:Memorized\nKC\nT-9.00\nPGym\n^\n",
+            )
+
+        assertEquals(0, parsed.skippedRows)
+        assertEquals(null, parsed.firstSkippedReason)
+        assertEquals(listOf("Cafe"), parsed.transactions.map { it.payeeName })
+    }
 }
