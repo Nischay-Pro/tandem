@@ -35,8 +35,6 @@
     <string name="automation_encrypted_shortcuts">Nelze použít ze Zkratek</string>
     <string name="automation_encrypted_tasker">Funguje jen tehdy, když Plánovaná synchronizace na pozadí uchovává heslo v tomto zařízení</string>
     <string name="automation_exposed">Co aplikace mohou přidávat a číst</string>
-    <string name="automation_intro">Umožněte aplikacím jako Tasker přidávat transakce nebo číst rozpočet. Obojí je ve výchozím stavu vypnuté.</string>
-    <string name="automation_intro_assistants">Umožněte aplikaci Tasker a asistentům přidávat transakce nebo číst rozpočet. Obojí je ve výchozím stavu vypnuté.</string>
     <string name="automation_intro_shortcuts">Umožněte Zkratkám a Siri přidávat transakce nebo číst rozpočet. Obojí je ve výchozím stavu vypnuté.</string>
     <string name="automation_needs_background_key">Šifrovaný rozpočet: vyžaduje volbu Plánovaná synchronizace na pozadí</string>
     <string name="automation_no_encrypted">Pro šifrované rozpočty není k dispozici</string>
