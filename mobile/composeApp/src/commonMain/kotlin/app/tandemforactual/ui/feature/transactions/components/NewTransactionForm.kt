@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.transactions.components
 
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
@@ -67,6 +68,12 @@ private fun NewTransactionFormContent(
     val receiptScan = rememberTransactionReceiptScan(state, mobileSession) { amountEntry.keypadVisible = false }
     val dismissKeypad = dismissKeypadAction(amountEntry)
     val save = rememberNewTransactionSave(state, offBudget, budgetAmountPreview, dismissKeypad, onCreateTransaction)
+    val saveEnabled =
+        !mobileSession.isSavingTransaction &&
+            state.newTransactionAccountId.isNotBlank() &&
+            (transactionTargetIsValid || save.needsCategory) &&
+            amountMinorUnits > 0 &&
+            (parsedAmountMinorUnits ?: 0L) > 0
     TransactionFormScaffold(
         layout,
         amountEntry.keypadVisible,
@@ -94,17 +101,16 @@ private fun NewTransactionFormContent(
                 notesFocused = focused
                 if (focused) amountEntry.keypadVisible = false
             }
+            SecondaryButton(
+                stringResource(Res.string.transaction_save_add_another),
+                Modifier.fillMaxWidth(),
+                enabled = saveEnabled,
+            ) { save.request(addAnother = true) }
         }
         NewTransactionActionBar(
             amountEntry.keypadVisible && !layout.keypadBeside,
             compactSave,
-            saveEnabled =
-                !mobileSession.isSavingTransaction &&
-                    state.newTransactionAccountId.isNotBlank() &&
-                    (transactionTargetIsValid || save.needsCategory) &&
-                    parsedAmountMinorUnits != null &&
-                    parsedAmountMinorUnits > 0 &&
-                    amountMinorUnits > 0,
+            saveEnabled = saveEnabled,
             onCancel = {
                 dismissKeypad()
                 navigation.back()
@@ -136,7 +142,7 @@ private fun NewTransactionTools(
     TransactionReceiptScanMessage(receiptScan)
 }
 
-/** Cancel on the left, save on the right; long-pressing save keeps the form open for the next transaction. */
+/** Cancel on the left, save on the right; long-pressing save is a shortcut for Save and add another. */
 @Composable
 private fun NewTransactionActionBar(
     keypadVisible: Boolean,
