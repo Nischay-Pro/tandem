@@ -26,7 +26,7 @@ clean_status_bar() {
 
 focused() { adb shell dumpsys window | awk '/mCurrentFocus/ {print; exit}' | tr -d '\r'; }
 
-error_dialog() { adb shell dumpsys window windows | tr -d '\r' | grep -iE "Application Not Responding|Application Error|isn't responding" | head -n 1; }
+error_dialog() { adb shell dumpsys window windows | tr -d '\r' | { grep -iE "Application Not Responding|Application Error|isn't responding" || true; } | head -n 1; }
 
 # A busy runner can make the emulator's SystemUI stop responding; its dialog must never end up in a screenshot.
 ensure_app_clear() {
@@ -38,7 +38,7 @@ ensure_app_clear() {
       echo "Dismissing system dialog: $dialog" >&2
       adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null || true
       sleep 1
-      [ -n "$(error_dialog)" ] && adb shell input keyevent KEYCODE_BACK
+      if [ -n "$(error_dialog)" ]; then adb shell input keyevent KEYCODE_BACK; fi
     fi
     sleep 5
   done
