@@ -284,26 +284,7 @@ private fun PlanCard(
             Modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
-            Row {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(Res.string.retirement_room_left, label), color = palette.muted, fontSize = TandemTypography.label)
-                    Text(
-                        money(result.roomMinor),
-                        color = palette.text,
-                        fontSize = TandemTypography.cardTitle,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                Column {
-                    Text(stringResource(Res.string.retirement_your_limit), color = palette.muted, fontSize = TandemTypography.label)
-                    Text(
-                        money(result.allowanceMinor),
-                        color = palette.text,
-                        fontSize = TandemTypography.body,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-            }
+            PlanRoomHeader(label, money(result.roomMinor), money(result.allowanceMinor))
             PlanProgressBar(yours.toFloat() / result.allowanceMinor.coerceAtLeast(1))
             Text(
                 when {
@@ -335,6 +316,35 @@ private fun PlanCard(
                 val asOf = if (year == context.today.take(4).toInt()) context.today else "$year-12-31"
                 VestingStatus(profile.match, asOf, RetirementRoom.employerThrough(plan, profile, years, year), ::money)
             }
+        }
+    }
+}
+
+@Composable
+private fun PlanRoomHeader(
+    label: String,
+    room: String,
+    allowance: String,
+) {
+    val palette = tandemPalette
+    Row {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(Res.string.retirement_room_left, label), color = palette.muted, fontSize = TandemTypography.label)
+            Text(
+                room,
+                color = palette.text,
+                fontSize = TandemTypography.cardTitle,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Column {
+            Text(stringResource(Res.string.retirement_your_limit), color = palette.muted, fontSize = TandemTypography.label)
+            Text(
+                allowance,
+                color = palette.text,
+                fontSize = TandemTypography.body,
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }

@@ -133,19 +133,7 @@ internal fun CustomReportScreen(
         }
     PageColumn(verticalSpacing = TandemSpacing.large) {
         ReportControls(draft, names, { draft = it }, { picking = it })
-        if (customValid) {
-            LoadingContent(
-                LoadState.of(result) { it.count == 0 },
-                empty = {
-                    EmptyStateCard(
-                        stringResource(Res.string.reports_custom_nothing_matches),
-                        stringResource(Res.string.reports_custom_nothing_matches_detail),
-                    )
-                },
-            ) { ReportResult(state, draft, it, names) }
-        } else {
-            InlineMessage(stringResource(Res.string.reports_custom_enter_dates), InlineMessageKind.INFO)
-        }
+        CustomReportOutcome(state, draft, names, customValid, result)
         CustomReportActions(saved, draft, onDelete = { confirmDelete = true }) {
             if (saved == null) {
                 naming = true
@@ -181,6 +169,29 @@ internal fun CustomReportScreen(
             state.unsavedChangesRoute = null
             navigation.back()
         }
+    }
+}
+
+@Composable
+private fun CustomReportOutcome(
+    state: AppState,
+    draft: CustomReport,
+    names: RecordNames,
+    customValid: Boolean,
+    result: CustomReportResult?,
+) {
+    if (customValid) {
+        LoadingContent(
+            LoadState.of(result) { it.count == 0 },
+            empty = {
+                EmptyStateCard(
+                    stringResource(Res.string.reports_custom_nothing_matches),
+                    stringResource(Res.string.reports_custom_nothing_matches_detail),
+                )
+            },
+        ) { ReportResult(state, draft, it, names) }
+    } else {
+        InlineMessage(stringResource(Res.string.reports_custom_enter_dates), InlineMessageKind.INFO)
     }
 }
 

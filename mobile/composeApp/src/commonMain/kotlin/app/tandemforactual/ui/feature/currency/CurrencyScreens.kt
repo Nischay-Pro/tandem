@@ -354,19 +354,25 @@ private fun ExchangeRateDialog(
                 date.ifBlank { null },
                 stringResource(Res.string.exchange_rate_choose_date),
             ) { date = it.orEmpty() }
-            if (history.size > 1) {
-                Text(
-                    stringResource(Res.string.exchange_rate_earlier) + "\n" +
-                        history.dropLast(1).takeLast(5).asReversed().joinToString("\n") {
-                            "${formatRate(it.value!!)} $budgetCurrency · ${formatLiveDate(it.asOf)}"
-                        },
-                    color = tandemPalette.muted,
-                    fontSize = TandemTypography.compactBody,
-                )
-            }
+            if (history.size > 1) EarlierRates(history, budgetCurrency)
             error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
         }
     }
+}
+
+@Composable
+private fun EarlierRates(
+    history: List<ExchangeRate>,
+    budgetCurrency: String,
+) {
+    Text(
+        stringResource(Res.string.exchange_rate_earlier) + "\n" +
+            history.dropLast(1).takeLast(5).asReversed().joinToString("\n") {
+                "${formatRate(it.value!!)} $budgetCurrency · ${formatLiveDate(it.asOf)}"
+            },
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.compactBody,
+    )
 }
 
 @Composable

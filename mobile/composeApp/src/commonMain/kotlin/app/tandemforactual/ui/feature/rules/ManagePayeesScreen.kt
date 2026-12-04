@@ -81,13 +81,7 @@ internal fun ManagePayeesScreen(
     val mergeTarget = payees.firstOrNull { it.first == payee.mergeTargetId }
     val selectedDefaultCategories = payee.selectedPayeeId?.let(defaultCategories::get).orEmpty()
     val selectedDefaultCategoryId = selectedDefaultCategories.singleOrNull()
-    val noDefault = stringResource(Res.string.rules_no_default)
-    val selectedDefaultCategoryLabel =
-        when {
-            selectedDefaultCategories.size > 1 -> stringResource(Res.string.rules_multiple_rules)
-            else -> categoryOptions.firstOrNull { it.first == selectedDefaultCategoryId }?.second ?: noDefault
-        }
-
+    val selectedDefaultCategoryLabel = defaultCategoryLabel(selectedDefaultCategories, categoryOptions)
     val findPayee = stringResource(Res.string.rules_find_payee)
     PageLazyColumn {
         item(key = "manage-payees-search") {
@@ -137,6 +131,16 @@ internal fun ManagePayeesScreen(
         DeletePayeeDialog(payee, selectedPayee, state, mobileSession, scope)
     }
 }
+
+@Composable
+private fun defaultCategoryLabel(
+    defaults: List<String>,
+    categoryOptions: List<Pair<String, String>>,
+): String =
+    when {
+        defaults.size > 1 -> stringResource(Res.string.rules_multiple_rules)
+        else -> categoryOptions.firstOrNull { it.first == defaults.singleOrNull() }?.second ?: stringResource(Res.string.rules_no_default)
+    }
 
 /** Payee rows that open activity search on tap and the manage sheet from the edit action. */
 private fun LazyListScope.payeeItems(

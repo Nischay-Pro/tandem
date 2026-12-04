@@ -100,17 +100,7 @@ internal fun MatchEditorScreen(
 ) {
     val submit = rememberSubmitOnce()
     val profile = mobileSession.planning.retirementProfiles.firstOrNull { it.planId == K401.id } ?: RetirementProfile(K401.id)
-    val tiers =
-        remember {
-            mutableStateListOf<TierDraft>().apply {
-                addAll(
-                    profile.match
-                        ?.tiers
-                        .orEmpty()
-                        .map(TierDraft::of),
-                )
-            }
-        }
+    val tiers = rememberTierDrafts(profile.match)
     var salary by remember { mutableStateOf(wholeUnits(profile.salaryMinor)) }
     var cap by remember { mutableStateOf(wholeUnits(profile.match?.capMinor)) }
     var percent by remember { mutableStateOf(profile.contributionBasisPoints?.let { (it / 100).toString() }.orEmpty()) }
@@ -152,12 +142,7 @@ internal fun MatchEditorScreen(
         TextFieldCard(stringResource(Res.string.retirement_match_plan_percent), percent, { percent = it.filter(Char::isDigit) }, numbers)
         AdvancedMatchCard(steps, JoinedDate(joined, { joined = it }, joinedMonth, { joinedMonth = it }))
         if (salaryMinor != null && match.tiers.isNotEmpty()) MatchPreviewCard(year, profile, salaryMinor, percent, match)
-        TandemActionButton(
-            stringResource(Res.string.retirement_match_save),
-            TandemActionButtonTone.PRIMARY,
-            Modifier.fillMaxWidth(),
-            loading = submit.running,
-        ) {
+        MatchSaveButton(submit.running) {
             submit.launch {
                 mobileSession.planning.saveRetirementProfile(
                     state.selectedBudgetId,
@@ -172,6 +157,33 @@ internal fun MatchEditorScreen(
             }
         }
     }
+}
+
+@Composable
+private fun rememberTierDrafts(match: EmployerMatch?): MutableList<TierDraft> =
+    remember {
+        mutableStateListOf<TierDraft>().apply {
+            addAll(
+                match
+                    ?.tiers
+                    .orEmpty()
+                    .map(TierDraft::of),
+            )
+        }
+    }
+
+@Composable
+private fun MatchSaveButton(
+    loading: Boolean,
+    onSave: () -> Unit,
+) {
+    TandemActionButton(
+        stringResource(Res.string.retirement_match_save),
+        TandemActionButtonTone.PRIMARY,
+        Modifier.fillMaxWidth(),
+        loading = loading,
+        onClick = onSave,
+    )
 }
 
 private fun wholeUnits(minor: Long?): String = minor?.let { (it / 100).toString() }.orEmpty()

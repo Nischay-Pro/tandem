@@ -107,13 +107,7 @@ internal fun SharedBillEditScreen(
     val scope = rememberCoroutineScope()
     var confirmingDelete by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
-    val amountOptions =
-        TextFieldOptions(
-            placeholder = "0",
-            currencySymbol = settings?.currencySymbol ?: "$",
-            currencySymbolAfter = settings?.currencySymbolPosition == "after",
-            amountFractionDigits = settings?.currencyFractionDigits ?: 2,
-        )
+    val amountOptions = billAmountOptions(settings)
     val valid = name.isNotBlank() && members.any { it.name.isNotBlank() } && (dueDay.isBlank() || dueDay.toIntOrNull() in 1..28)
     PageColumn(verticalSpacing = TandemSpacing.large) {
         BillDetailsCard(name, dueDay, { name = it.take(40) }, { dueDay = it.filter(Char::isDigit).take(2) })
@@ -170,6 +164,14 @@ internal fun SharedBillEditScreen(
         }
     }
 }
+
+private fun billAmountOptions(settings: BudgetDisplaySettings?) =
+    TextFieldOptions(
+        placeholder = "0",
+        currencySymbol = settings?.currencySymbol ?: "$",
+        currencySymbolAfter = settings?.currencySymbolPosition == "after",
+        amountFractionDigits = settings?.currencyFractionDigits ?: 2,
+    )
 
 @Composable
 private fun DeleteSharedBillDialog(

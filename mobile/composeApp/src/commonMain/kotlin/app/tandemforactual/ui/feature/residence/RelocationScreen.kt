@@ -56,6 +56,22 @@ import org.jetbrains.compose.resources.stringResource
 private fun moveDetail(from: Region?): String =
     from?.let { stringResource(Res.string.residence_move_from, it.displayName) } ?: stringResource(Res.string.residence_move_add_current)
 
+@Composable
+private fun NewJobChoice(
+    newJob: Boolean,
+    onChange: (Boolean) -> Unit,
+) {
+    Text(stringResource(Res.string.relocation_new_job), color = tandemPalette.muted, fontSize = TandemTypography.label)
+    FilterPills(
+        listOf(
+            true to stringResource(Res.string.relocation_new_job_yes),
+            false to stringResource(Res.string.relocation_new_job_no),
+        ),
+        newJob,
+        onChange,
+    )
+}
+
 /**
  * Records a move to another country and lists what to look at: plans you hold there and here, plans you could add, the
  * split tax year and the new currency. Old plans and their history stay as they are.
@@ -90,15 +106,7 @@ internal fun RelocationScreen(
                 Text(stringResource(Res.string.relocation_moving_to), color = tandemPalette.muted, fontSize = TandemTypography.label)
                 PillGrid(countries.filter { it != from }.map { it.name to it.displayName }, to, { to = it }, columns = 2)
                 MonthField(stringResource(Res.string.residence_move_starting), year, month, { year = it }, { month = it })
-                Text(stringResource(Res.string.relocation_new_job), color = tandemPalette.muted, fontSize = TandemTypography.label)
-                FilterPills(
-                    listOf(
-                        true to stringResource(Res.string.relocation_new_job_yes),
-                        false to stringResource(Res.string.relocation_new_job_no),
-                    ),
-                    newJob,
-                    { newJob = it },
-                )
+                NewJobChoice(newJob) { newJob = it }
             }
         }
         RelocationChecklist(steps, destination) { step ->

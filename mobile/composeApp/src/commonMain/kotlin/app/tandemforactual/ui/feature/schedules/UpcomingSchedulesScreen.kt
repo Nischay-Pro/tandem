@@ -158,6 +158,17 @@ internal fun UpcomingSchedulesScreen(
         ScheduleDeleteDialog(state, mobileSession, selectedSchedule, selection, dialog)
     }
     ScheduleEditDatePicker(if (selection.creating) createDraft else editDraft)
+    ScheduleDiscovery(state, mobileSession, discovery, accounts, payeeRecords)
+}
+
+@Composable
+private fun ScheduleDiscovery(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    discovery: ScheduleDiscoveryState,
+    accounts: List<LiveAccountSummary>,
+    payeeRecords: List<BudgetRecordEntity>,
+) {
     val payeeFallback = stringResource(Res.string.sync_field_payee)
     val accountFallback = stringResource(Res.string.sync_field_account)
     ScheduleDiscoverySheet(state, mobileSession, discovery) { found ->

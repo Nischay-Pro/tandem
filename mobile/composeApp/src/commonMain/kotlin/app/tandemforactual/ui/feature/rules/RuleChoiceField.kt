@@ -49,7 +49,6 @@ internal fun RuleChoiceField(
     var picked by remember(expanded, selectedIds) { mutableStateOf(selectedIds) }
     val chooseTitle = stringResource(Res.string.rules_choose_field, label.lowercase())
     val findHint = stringResource(Res.string.rules_find_field, label.lowercase())
-    val selectedDescription = stringResource(Res.string.rules_selected)
     val doneLabel = stringResource(Res.string.rules_done)
     ListRow(
         label,
@@ -87,30 +86,41 @@ internal fun RuleChoiceField(
                     val needle = query.trim().lowercase()
                     if (needle.isEmpty()) options else options.filter { it.second.lowercase().contains(needle) }
                 }
-            LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 360.dp)) {
-                items(shown, key = { it.first }) { (id, name) ->
-                    val selected = id in picked
-                    ListRow(
-                        name,
-                        leading = RowLeading.None,
-                        options = ListRowOptions(dense = true),
-                        trailingContent =
-                            if (selected) {
-                                { Icon(Lucide.Check, contentDescription = selectedDescription, tint = tandemPalette.accent) }
-                            } else {
-                                null
-                            },
-                        onClick = {
-                            if (multiple) {
-                                picked = if (selected) picked - id else picked + id
-                            } else {
-                                onSelect(listOf(id))
-                                close()
-                            }
-                        },
-                    )
+            RuleChoiceList(Modifier.weight(1f, fill = false), shown, picked) { id, selected ->
+                if (multiple) {
+                    picked = if (selected) picked - id else picked + id
+                } else {
+                    onSelect(listOf(id))
+                    close()
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun RuleChoiceList(
+    modifier: Modifier,
+    shown: List<Pair<String, String>>,
+    picked: Set<String>,
+    onPick: (String, Boolean) -> Unit,
+) {
+    val selectedDescription = stringResource(Res.string.rules_selected)
+    LazyColumn(modifier.heightIn(max = 360.dp)) {
+        items(shown, key = { it.first }) { (id, name) ->
+            val selected = id in picked
+            ListRow(
+                name,
+                leading = RowLeading.None,
+                options = ListRowOptions(dense = true),
+                trailingContent =
+                    if (selected) {
+                        { Icon(Lucide.Check, contentDescription = selectedDescription, tint = tandemPalette.accent) }
+                    } else {
+                        null
+                    },
+                onClick = { onPick(id, selected) },
+            )
         }
     }
 }

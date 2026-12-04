@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,19 +63,7 @@ internal fun RrspRoomScreen(
     val rrsp = profiles.firstOrNull { it.planId == Rrsp.id }
     val carried = listOfNotNull(profiles.firstOrNull { it.planId == Tfsa.id }, profiles.firstOrNull { it.planId == Fhsa.id })
     val rrspDraft = remember { RrspDraft(rrsp?.rrspInputs) }
-    val starts =
-        remember {
-            carried.associate {
-                it.planId to
-                    mutableStateOf(
-                        it.roomStart
-                            ?.takeIf { s -> s.year == year }
-                            ?.amountMinor
-                            ?.let { m -> (m / 100).toString() }
-                            .orEmpty(),
-                    )
-            }
-        }
+    val starts = rememberRoomStarts(carried, year)
     PageColumn(verticalSpacing = TandemSpacing.large) {
         if (rrsp != null || carried.isEmpty()) RrspFields(year, rrspDraft)
         carried.forEach { profile ->
@@ -130,6 +119,24 @@ internal fun RrspRoomScreen(
         }
     }
 }
+
+@Composable
+private fun rememberRoomStarts(
+    carried: List<RetirementProfile>,
+    year: Int,
+): Map<String, MutableState<String>> =
+    remember {
+        carried.associate {
+            it.planId to
+                mutableStateOf(
+                    it.roomStart
+                        ?.takeIf { s -> s.year == year }
+                        ?.amountMinor
+                        ?.let { m -> (m / 100).toString() }
+                        .orEmpty(),
+                )
+        }
+    }
 
 /** Last year's figures from the notice of assessment, as typed. */
 private class RrspDraft(

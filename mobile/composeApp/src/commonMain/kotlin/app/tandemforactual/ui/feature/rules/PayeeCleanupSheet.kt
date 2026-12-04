@@ -151,20 +151,8 @@ internal fun PayeeCleanupSheet(
             header = { TandemModalHeader(title = title, enabled = !busy, onClose = { if (!busy) onClose() }) },
         ) {
             BodyText(stringResource(Res.string.rules_cleanup_intro))
-            when {
-                groups == null -> {
-                    PayeeCleanupStatusBadge(checking = true)
-                }
-
-                groups.isEmpty() -> {
-                    PayeeCleanupStatusBadge(checking = false)
-                }
-
-                else -> {
-                    DuplicateGroups(groups, usages.orEmpty(), enabled, { confirmMerge = it }) { group ->
-                        saveHidden((dismissed ?: emptySet()) + payeeGroupKey(group))
-                    }
-                }
+            DuplicateGroups(groups, usages.orEmpty(), enabled, { confirmMerge = it }) { group ->
+                saveHidden((dismissed ?: emptySet()) + payeeGroupKey(group))
             }
             dismissed?.takeIf { it.isNotEmpty() }?.let { hidden ->
                 TandemActionButton(
@@ -196,12 +184,16 @@ internal fun PayeeCleanupSheet(
 
 @Composable
 private fun DuplicateGroups(
-    groups: List<PayeeDuplicateGroup>,
+    groups: List<PayeeDuplicateGroup>?,
     usages: List<PayeeUsage>,
     enabled: Boolean,
     onMerge: (List<PayeeDuplicateGroup>) -> Unit,
     onNotDuplicates: (PayeeDuplicateGroup) -> Unit,
 ) {
+    if (groups.isNullOrEmpty()) {
+        PayeeCleanupStatusBadge(checking = groups == null)
+        return
+    }
     val safe = groups.filter { it.safe }
     if (safe.size > 1) {
         TandemActionButton(
