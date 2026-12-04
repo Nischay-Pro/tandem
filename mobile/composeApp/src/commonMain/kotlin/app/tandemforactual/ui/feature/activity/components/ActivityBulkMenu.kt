@@ -25,7 +25,6 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_action_duplicate
 import app.tandemforactual.ui.generated.resources.activity_bulk_add_tag
 import app.tandemforactual.ui.generated.resources.activity_bulk_delete_confirm
-import app.tandemforactual.ui.generated.resources.activity_bulk_duplicate
 import app.tandemforactual.ui.generated.resources.activity_bulk_edit_title
 import app.tandemforactual.ui.generated.resources.activity_bulk_link_schedule
 import app.tandemforactual.ui.generated.resources.activity_bulk_mark_cleared

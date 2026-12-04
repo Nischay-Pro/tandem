@@ -45,10 +45,8 @@ import app.tandemforactual.ui.generated.resources.accounts_balance
 import app.tandemforactual.ui.generated.resources.accounts_balance_owed
 import app.tandemforactual.ui.generated.resources.accounts_choose_a_budget
 import app.tandemforactual.ui.generated.resources.accounts_choose_budget
-import app.tandemforactual.ui.generated.resources.accounts_edit_named
 import app.tandemforactual.ui.generated.resources.accounts_import_statement
 import app.tandemforactual.ui.generated.resources.accounts_open_budget_to_view
-import app.tandemforactual.ui.generated.resources.accounts_quick_add
 import app.tandemforactual.ui.generated.resources.accounts_quick_import
 import app.tandemforactual.ui.generated.resources.accounts_reconcile
 import app.tandemforactual.ui.generated.resources.accounts_reconcile_account

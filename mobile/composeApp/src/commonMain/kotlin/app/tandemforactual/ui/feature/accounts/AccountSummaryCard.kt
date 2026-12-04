@@ -56,9 +56,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.accounts_edit_named
 import app.tandemforactual.ui.generated.resources.accounts_finish_reordering
-import app.tandemforactual.ui.generated.resources.accounts_open_named
 import app.tandemforactual.ui.generated.resources.accounts_reorder
 import app.tandemforactual.ui.generated.resources.budget_open_named
 import app.tandemforactual.ui.generated.resources.route_account_options

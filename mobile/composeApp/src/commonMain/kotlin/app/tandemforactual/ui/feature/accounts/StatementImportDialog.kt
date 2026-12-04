@@ -50,9 +50,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_filter_credit
 import app.tandemforactual.ui.generated.resources.accounts_import_choose_column
-import app.tandemforactual.ui.generated.resources.accounts_import_column_credit
 import app.tandemforactual.ui.generated.resources.accounts_import_column_debit
-import app.tandemforactual.ui.generated.resources.accounts_import_column_reference
 import app.tandemforactual.ui.generated.resources.accounts_import_comparing
 import app.tandemforactual.ui.generated.resources.accounts_import_csv_columns
 import app.tandemforactual.ui.generated.resources.accounts_import_date_format

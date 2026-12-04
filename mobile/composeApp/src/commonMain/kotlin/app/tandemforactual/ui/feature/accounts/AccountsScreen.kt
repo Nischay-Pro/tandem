@@ -41,7 +41,6 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.accounts_net_worth
 import app.tandemforactual.ui.generated.resources.accounts_net_worth_approximate
 import app.tandemforactual.ui.generated.resources.accounts_net_worth_missing_rates
 import app.tandemforactual.ui.generated.resources.module_net_worth

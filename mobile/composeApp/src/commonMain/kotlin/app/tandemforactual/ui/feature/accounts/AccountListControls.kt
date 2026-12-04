@@ -52,7 +52,6 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.account_kind_other
 import app.tandemforactual.ui.generated.resources.accounts_clear_search
-import app.tandemforactual.ui.generated.resources.accounts_filter_all
 import app.tandemforactual.ui.generated.resources.accounts_filter_bank
 import app.tandemforactual.ui.generated.resources.accounts_filter_click_label
 import app.tandemforactual.ui.generated.resources.accounts_filter_credit

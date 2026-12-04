@@ -55,7 +55,6 @@ import app.tandemforactual.ui.generated.resources.activity_search_date_prefix
 import app.tandemforactual.ui.generated.resources.activity_search_quick_filters
 import app.tandemforactual.ui.generated.resources.activity_search_remove_filter
 import app.tandemforactual.ui.generated.resources.activity_search_results
-import app.tandemforactual.ui.generated.resources.activity_search_suggestions
 import app.tandemforactual.ui.generated.resources.home_layout_more_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus

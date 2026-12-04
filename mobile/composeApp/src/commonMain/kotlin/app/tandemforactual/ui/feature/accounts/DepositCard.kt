@@ -34,14 +34,12 @@ import app.tandemforactual.ui.generated.resources.accounts_deposit_edit
 import app.tandemforactual.ui.generated.resources.accounts_deposit_in_a_year
 import app.tandemforactual.ui.generated.resources.accounts_deposit_interest
 import app.tandemforactual.ui.generated.resources.accounts_deposit_interest_added
-import app.tandemforactual.ui.generated.resources.accounts_deposit_monthly
 import app.tandemforactual.ui.generated.resources.accounts_deposit_quarterly
 import app.tandemforactual.ui.generated.resources.accounts_deposit_rate_monthly
 import app.tandemforactual.ui.generated.resources.accounts_deposit_rate_quarterly
 import app.tandemforactual.ui.generated.resources.accounts_deposit_rate_yearly
 import app.tandemforactual.ui.generated.resources.accounts_deposit_set_up
 import app.tandemforactual.ui.generated.resources.accounts_deposit_set_up_detail
-import app.tandemforactual.ui.generated.resources.accounts_deposit_yearly
 import app.tandemforactual.ui.generated.resources.backup_interval_monthly
 import app.tandemforactual.ui.generated.resources.shared_bills_yearly
 import com.composables.icons.lucide.Lucide

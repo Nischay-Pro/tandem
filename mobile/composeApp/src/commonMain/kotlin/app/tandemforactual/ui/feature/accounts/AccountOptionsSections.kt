@@ -49,7 +49,6 @@ import app.tandemforactual.ui.generated.resources.accounts_loan_terms
 import app.tandemforactual.ui.generated.resources.accounts_name
 import app.tandemforactual.ui.generated.resources.accounts_name_rename_placeholder
 import app.tandemforactual.ui.generated.resources.accounts_rename
-import app.tandemforactual.ui.generated.resources.accounts_reopen
 import app.tandemforactual.ui.generated.resources.accounts_scope
 import app.tandemforactual.ui.generated.resources.bank_off_budget
 import app.tandemforactual.ui.generated.resources.bank_on_budget

@@ -42,7 +42,6 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_add_account
 import app.tandemforactual.ui.generated.resources.accounts_choose_a_budget
 import app.tandemforactual.ui.generated.resources.accounts_choose_budget
-import app.tandemforactual.ui.generated.resources.accounts_closed
 import app.tandemforactual.ui.generated.resources.accounts_closed_count
 import app.tandemforactual.ui.generated.resources.accounts_closed_empty_message
 import app.tandemforactual.ui.generated.resources.accounts_closed_empty_title

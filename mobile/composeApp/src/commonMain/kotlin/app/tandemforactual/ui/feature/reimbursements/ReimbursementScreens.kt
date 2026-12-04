@@ -39,7 +39,6 @@ import app.tandemforactual.ui.generated.resources.reimbursement_from_name
 import app.tandemforactual.ui.generated.resources.reimbursement_marked_received
 import app.tandemforactual.ui.generated.resources.reimbursement_paid_back
 import app.tandemforactual.ui.generated.resources.reimbursement_paid_back_on
-import app.tandemforactual.ui.generated.resources.reimbursement_pending
 import app.tandemforactual.ui.generated.resources.reimbursement_pending_count
 import app.tandemforactual.ui.generated.resources.reimbursement_pending_detail
 import app.tandemforactual.ui.generated.resources.reimbursement_purchase

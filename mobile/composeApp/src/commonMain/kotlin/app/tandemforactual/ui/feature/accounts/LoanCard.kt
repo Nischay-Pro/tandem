@@ -30,7 +30,6 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_deposit_interest
 import app.tandemforactual.ui.generated.resources.accounts_loan
 import app.tandemforactual.ui.generated.resources.accounts_loan_detail
-import app.tandemforactual.ui.generated.resources.accounts_loan_extra_monthly
 import app.tandemforactual.ui.generated.resources.accounts_loan_more_payments
 import app.tandemforactual.ui.generated.resources.accounts_loan_never_paid_off
 import app.tandemforactual.ui.generated.resources.accounts_loan_paid_off_in

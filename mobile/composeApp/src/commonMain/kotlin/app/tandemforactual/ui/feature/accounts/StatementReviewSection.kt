@@ -48,7 +48,6 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_action_duplicate
 import app.tandemforactual.ui.generated.resources.accounts_import_action_later
 import app.tandemforactual.ui.generated.resources.accounts_import_action_new
-import app.tandemforactual.ui.generated.resources.accounts_import_action_skip
 import app.tandemforactual.ui.generated.resources.accounts_import_already_in_actual
 import app.tandemforactual.ui.generated.resources.accounts_import_candidate_paired
 import app.tandemforactual.ui.generated.resources.accounts_import_candidate_reconciled
