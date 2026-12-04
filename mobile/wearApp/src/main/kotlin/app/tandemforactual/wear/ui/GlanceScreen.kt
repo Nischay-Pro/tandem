@@ -5,6 +5,7 @@ package app.tandemforactual.wear.ui
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -21,8 +22,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.pager.HorizontalPager
 import androidx.wear.compose.foundation.pager.rememberPagerState
@@ -37,6 +40,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.tandemforactual.watch.WatchBill
@@ -96,6 +100,7 @@ private fun GlanceScreen(
             }
         },
     ) { padding ->
+        val roundInset = roundScreenInset(padding)
         TransformingLazyColumn(state = listState, contentPadding = padding) {
             item {
                 ListHeader(Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
@@ -122,10 +127,7 @@ private fun GlanceScreen(
                     )
                 }
             }
-            val nextBill = summary?.takeIf { it.nextBillOnGlance && it.state != WatchState.LOCKED }?.bills?.firstOrNull()
-            if (summary != null && nextBill != null) {
-                item(key = "next-bill") { NextBillPanel(summary, nextBill, Modifier.transformedHeight(this, spec)) }
-            }
+            nextBillItem(summary, spec, roundInset)
             summary?.categories?.takeIf { summary.categoriesOnGlance }?.forEach { category ->
                 item(key = category.id) {
                     CategoryCard(
@@ -191,15 +193,60 @@ private fun LeftToSpend(
     }
 }
 
+private fun TransformingLazyColumnScope.nextBillItem(
+    summary: WatchSummary?,
+    spec: TransformationSpec,
+    roundInset: Dp,
+) {
+    val nextBill = summary?.takeIf { it.nextBillOnGlance && it.state != WatchState.LOCKED }?.bills?.firstOrNull()
+    if (summary != null && nextBill != null) {
+        item(key = "next-bill") {
+            NextBillPanel(
+                summary,
+                nextBill,
+                Modifier.transformedHeight(this, spec).padding(horizontal = roundInset),
+                SurfaceTransformation(spec),
+            )
+        }
+    }
+}
+
+/** Sits low on the glance, so it's centred and kept inside the curve on round screens. */
 @Composable
 private fun NextBillPanel(
     summary: WatchSummary,
     bill: WatchBill,
     modifier: Modifier,
+    transformation: SurfaceTransformation,
 ) {
-    Panel(modifier) {
-        LabelledRow("Next: ${bill.name}", WatchText.billAmount(summary, bill.amountMinor))
-        Text(WatchText.billDate(bill.date), style = MaterialTheme.typography.labelSmall, color = WearColors.muted)
+    Panel(modifier, transformation, Alignment.CenterHorizontally) {
+        Row(
+            Modifier.padding(vertical = 2.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "Next: ${bill.name}",
+                modifier = Modifier.weight(1f, fill = false),
+                style = MaterialTheme.typography.bodyMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                WatchText.billAmount(summary, bill.amountMinor),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Text(
+            WatchText.billDate(bill.date),
+            style = MaterialTheme.typography.labelSmall,
+            color = WearColors.muted,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }
 

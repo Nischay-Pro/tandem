@@ -98,6 +98,9 @@ dependencies {
   testImplementation(libs.junit)
   testImplementation(libs.robolectric)
   testImplementation(libs.wearTilesTesting)
+  testImplementation(libs.composeUiTestJunit4)
+  debugImplementation(libs.composeUiTestManifest)
+  testImplementation(libs.espressoCore)
 }
 
 val robolectricSdk by configurations.creating { isTransitive = false }
