@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -18,6 +19,7 @@ import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
 import app.tandemforactual.watch.WatchBill
 import app.tandemforactual.watch.WatchSummary
+import app.tandemforactual.wear.R
 import app.tandemforactual.wear.data.WatchText
 
 /** Read out as one item; round screens stack it, square ones use [singleRow]. */
@@ -47,7 +49,7 @@ private fun StackedNextBillPanel(
 ) {
     Panel(modifier, transformation, Alignment.CenterHorizontally) {
         Text(
-            "Next: ${bill.name}",
+            stringResource(R.string.watch_next, bill.name),
             modifier = Modifier.padding(vertical = 2.dp),
             style = MaterialTheme.typography.bodyMedium,
             textAlign = TextAlign.Center,
