@@ -55,7 +55,7 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/actual"
           ACTUAL_PORT=5006 ACTUAL_DATA_DIR="$RUNNER_TEMP/actual" \
-            nohup npx --yes @actual-app/sync-server@26.11.0 > "$RUNNER_TEMP/actual.log" 2>&1 &
+            nohup npx --yes @actual-app/sync-server@26.12.0 > "$RUNNER_TEMP/actual.log" 2>&1 &
           for _ in $(seq 1 120); do curl -fs "$ACTUAL_URL/account/needs-bootstrap" >/dev/null && break; sleep 1; done
           curl -fs "$ACTUAL_URL/account/needs-bootstrap"
 
@@ -283,7 +283,7 @@ jobs:
 
       - name: Start Actual
         run: |
-          docker run -d --name tandem-actual -p 127.0.0.1:5006:5006 ghcr.io/actualbudget/actual:26.11.0
+          docker run -d --name tandem-actual -p 127.0.0.1:5006:5006 ghcr.io/actualbudget/actual:26.12.0
           for _ in $(seq 1 120); do curl -fs http://localhost:5006/account/needs-bootstrap >/dev/null && break; sleep 1; done
 
       - name: Seed the demo budget
@@ -404,7 +404,7 @@ jobs:
 
       - name: Start Actual
         run: |
-          docker run -d --name tandem-actual -p 127.0.0.1:5006:5006 ghcr.io/actualbudget/actual:26.11.0
+          docker run -d --name tandem-actual -p 127.0.0.1:5006:5006 ghcr.io/actualbudget/actual:26.12.0
           for _ in $(seq 1 120); do curl -fs http://localhost:5006/account/needs-bootstrap >/dev/null && break; sleep 1; done
 
       - name: Seed the demo budget

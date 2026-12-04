@@ -1,7 +1,7 @@
 # Actual compatibility
 
 Tandem syncs with Actual using Actual's own sync protocol, the one its web and
-desktop apps use. It is checked against **Actual server 26.11.0**, and `@actual-app/api` 26.11.0 records
+desktop apps use. It is checked against **Actual server 26.12.0**, and `@actual-app/api` 26.12.0 records
 the test fixtures.
 
 ## What the app implements
