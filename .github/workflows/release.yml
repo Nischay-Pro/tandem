@@ -30,6 +30,7 @@ jobs:
       sha: ${{ steps.version.outputs.sha }}
       name: ${{ steps.version.outputs.name }}
       code: ${{ steps.version.outputs.code }}
+      play_upload: ${{ vars.PLAY_UPLOAD }}
     permissions:
       actions: read
       attestations: write
@@ -207,7 +208,7 @@ jobs:
   play_phone:
     name: Upload the phone app to Google Play
     needs: prerelease_android
-    if: needs.prerelease_android.outputs.published == 'true' && vars.PLAY_UPLOAD == 'true'
+    if: needs.prerelease_android.outputs.published == 'true' && needs.prerelease_android.outputs.play_upload == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     environment: release
@@ -253,7 +254,7 @@ jobs:
   play_wear:
     name: Upload the watch app to Google Play
     needs: prerelease_android
-    if: needs.prerelease_android.outputs.published == 'true' && vars.PLAY_UPLOAD == 'true'
+    if: needs.prerelease_android.outputs.published == 'true' && needs.prerelease_android.outputs.play_upload == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     environment: release
@@ -299,7 +300,7 @@ jobs:
   play_listing:
     name: Upload the store listing to Google Play
     needs: prerelease_android
-    if: needs.prerelease_android.outputs.published == 'true' && vars.PLAY_UPLOAD == 'true'
+    if: needs.prerelease_android.outputs.published == 'true' && needs.prerelease_android.outputs.play_upload == 'true'
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     environment: release
