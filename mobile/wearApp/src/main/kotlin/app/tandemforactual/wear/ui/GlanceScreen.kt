@@ -201,12 +201,12 @@ private fun TransformingLazyColumnScope.nextBillItem(
     val nextBill = summary?.takeIf { it.nextBillOnGlance && it.state != WatchState.LOCKED }?.bills?.firstOrNull()
     if (summary != null && nextBill != null) {
         item(key = "next-bill") {
-            NextBillPanel(
+            NextBill(
                 summary,
                 nextBill,
                 Modifier.transformedHeight(this, spec).padding(horizontal = roundInset),
                 SurfaceTransformation(spec),
-            )
+            ) { modifier -> NextBillPanel(summary, nextBill, modifier, SurfaceTransformation(spec)) }
         }
     }
 }

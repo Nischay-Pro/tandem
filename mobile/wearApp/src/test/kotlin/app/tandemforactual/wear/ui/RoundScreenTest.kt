@@ -5,9 +5,14 @@ import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.AppScaffold
 import app.tandemforactual.watch.WatchBill
@@ -16,6 +21,7 @@ import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.wear.data.WatchText
 import kotlin.math.hypot
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -64,13 +70,16 @@ class RoundScreenTest {
         screen: Rect,
     ): List<Rect> =
         composeTestRule
-            .onAllNodesWithText(text)
+            .onAllNodesWithText(text, useUnmergedTree = true)
             .fetchSemanticsNodes()
             .map { it.boundsInRoot }
             .filter { it.overlaps(screen) }
 
     private fun nextBillRow(screen: Rect): List<Rect> {
-        val rows = shownBounds("Next: ${bill.name}", screen) + shownBounds(WatchText.billAmount(summary, bill.amountMinor), screen)
+        val rows =
+            shownBounds("Next: ${bill.name}", screen) +
+                shownBounds(WatchText.billAmount(summary, bill.amountMinor), screen) +
+                shownBounds(WatchText.billDate(bill.date), screen)
         assertTrue("the next bill row is on screen", rows.isNotEmpty())
         return rows
     }
@@ -86,9 +95,30 @@ class RoundScreenTest {
                 assertTrue("$corner of $row lies outside the circle", distance <= radius + 1f)
             }
         }
-        shownBounds(WatchText.billDate(bill.date), screen).forEach { date ->
-            assertEquals(screen.center.x, date.center.x, 2f)
-        }
+    }
+
+    @Test
+    @Config(qualifiers = "w227dp-h227dp-round-xhdpi")
+    fun theNextBillPayeeIsShownInFullOnARoundScreen() {
+        showGlance()
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeTestRule
+            .onNodeWithText("Next: ${bill.name}", useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val payee = layouts.single()
+        assertEquals(1, payee.lineCount)
+        assertFalse("the payee is cut short", payee.isLineEllipsized(0))
+        assertFalse("the payee overflows", payee.hasVisualOverflow)
+    }
+
+    @Test
+    @Config(qualifiers = "w227dp-h227dp-round-xhdpi")
+    fun theNextBillIsReadAsOneItem() {
+        showGlance()
+        composeTestRule
+            .onNodeWithText("Next: ${bill.name}")
+            .assertTextContains(WatchText.billAmount(summary, bill.amountMinor))
+            .assertTextContains(WatchText.billDate(bill.date))
     }
 
     @Test
