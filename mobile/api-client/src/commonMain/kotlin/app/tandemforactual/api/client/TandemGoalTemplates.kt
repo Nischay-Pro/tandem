@@ -1,5 +1,6 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.GoalTemplateOutcome
 import app.tandemforactual.data.actual.GoalTemplateStatus
 import app.tandemforactual.data.actual.applyGoalTemplates
@@ -42,3 +43,6 @@ suspend fun TandemApiClient.budgetGoalTemplateStatus(
     encryptionPassword: String?,
 ): GoalTemplateStatus =
     call { budget(budgetId, encryptionPassword).goalTemplates(today(), actualRelease()) { it.status(month, categoryId) } }
+
+/** The template rules of the Actual release the signed-in server runs. */
+internal suspend fun TandemApiClient.actualRelease(): ActualRelease = requireServer().actualRelease()
