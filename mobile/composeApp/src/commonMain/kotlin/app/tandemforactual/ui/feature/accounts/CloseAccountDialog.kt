@@ -33,6 +33,7 @@ import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.accounts_choose_account
 import app.tandemforactual.ui.generated.resources.accounts_close_account
 import app.tandemforactual.ui.generated.resources.accounts_close_category
+import app.tandemforactual.ui.generated.resources.accounts_close_future_dated
 import app.tandemforactual.ui.generated.resources.accounts_close_message
 import app.tandemforactual.ui.generated.resources.accounts_close_title
 import app.tandemforactual.ui.generated.resources.accounts_close_transfer_info
@@ -152,7 +153,7 @@ private fun CloseAccountTransferFields(
 ) {
     if (future != null) {
         InlineMessage(
-            "This account has $future in future-dated transactions, so its balance needs to go somewhere before it closes.",
+            stringResource(Res.string.accounts_close_future_dated, future),
             InlineMessageKind.INFO,
         )
     }

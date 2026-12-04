@@ -61,14 +61,24 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.accounts_reconcile
+import app.tandemforactual.ui.generated.resources.accounts_reconcile_cleared_balance
+import app.tandemforactual.ui.generated.resources.accounts_reconcile_difference
 import app.tandemforactual.ui.generated.resources.accounts_reconcile_enter_balance
+import app.tandemforactual.ui.generated.resources.accounts_reconcile_load_older
+import app.tandemforactual.ui.generated.resources.accounts_reconcile_mark
 import app.tandemforactual.ui.generated.resources.accounts_reconcile_select_items
+import app.tandemforactual.ui.generated.resources.accounts_reconcile_statement_balance
 import app.tandemforactual.ui.generated.resources.accounts_reconcile_transactions
+import app.tandemforactual.ui.generated.resources.accounts_reconcile_working
+import app.tandemforactual.ui.generated.resources.bank_loading
+import app.tandemforactual.ui.generated.resources.common_close
 import app.tandemforactual.ui.generated.resources.reconcile_difference_matched
 import app.tandemforactual.ui.generated.resources.reconcile_difference_unmatched
 import app.tandemforactual.ui.generated.resources.reconcile_sign_make_negative
 import app.tandemforactual.ui.generated.resources.reconcile_sign_make_positive
+import app.tandemforactual.ui.generated.resources.sync_value_unavailable
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.CircleDashed
@@ -204,7 +214,7 @@ private fun StatementBalanceField(
     Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Box(Modifier.weight(1f)) {
             TextFieldCard(
-                "Statement balance",
+                stringResource(Res.string.accounts_reconcile_statement_balance),
                 statementBalance,
                 onStatementBalanceChange,
                 TextFieldOptions(
@@ -257,7 +267,14 @@ private fun ReconcileHeader(
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
-        TandemIconButton(Lucide.X, "Close", sizeDp = 40, iconSizeDp = 18, enabled = !busy, onClick = onClose)
+        TandemIconButton(
+            Lucide.X,
+            stringResource(Res.string.common_close),
+            sizeDp = 40,
+            iconSizeDp = 18,
+            enabled = !busy,
+            onClick = onClose,
+        )
     }
 }
 
@@ -273,13 +290,13 @@ private fun ReconcileBalanceSummary(
     val palette = tandemPalette
     Column(Modifier.padding(vertical = TandemSpacing.extraSmall)) {
         ListRow(
-            "Cleared balance",
-            trailing = projectedClearedBalance?.let(state::formatCurrency) ?: "Unavailable",
+            stringResource(Res.string.accounts_reconcile_cleared_balance),
+            trailing = projectedClearedBalance?.let(state::formatCurrency) ?: stringResource(Res.string.sync_value_unavailable),
             leading = RowLeading.Icon(Lucide.Scale),
             options = ListRowOptions(dense = true, animateChanges = true),
         )
         ListRow(
-            "Difference",
+            stringResource(Res.string.accounts_reconcile_difference),
             subtitle = differenceMinor?.let { stringResource(differenceStatus(balanceMatches)) },
             trailing = differenceMinor?.let(state::formatCurrency) ?: "—",
             leading =
@@ -336,7 +353,7 @@ private fun ReconcileLoadMore(
         DividerLine()
         SectionCardBody {
             TandemActionButton(
-                if (loading) "Loading…" else "Load older transactions",
+                stringResource(if (loading) Res.string.bank_loading else Res.string.accounts_reconcile_load_older),
                 TandemActionButtonTone.NEUTRAL,
                 Modifier.fillMaxWidth(),
                 enabled = !busy && !loading,
@@ -360,14 +377,14 @@ private fun ReconcileActions(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         TandemActionButton(
-            "Cancel",
+            stringResource(Res.string.accounts_cancel),
             TandemActionButtonTone.NEUTRAL,
             Modifier.weight(1f),
             enabled = !busy,
             onClick = onCancel,
         )
         TandemActionButton(
-            if (busy) "Working…" else "Mark reconciled",
+            stringResource(if (busy) Res.string.accounts_reconcile_working else Res.string.accounts_reconcile_mark),
             TandemActionButtonTone.PRIMARY,
             Modifier.weight(1f),
             icon = Lucide.Check,

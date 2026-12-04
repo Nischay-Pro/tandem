@@ -31,10 +31,18 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_balance_adjustment
+import app.tandemforactual.ui.generated.resources.accounts_balance_already
+import app.tandemforactual.ui.generated.resources.accounts_balance_enter_number
+import app.tandemforactual.ui.generated.resources.accounts_new_balance
+import app.tandemforactual.ui.generated.resources.accounts_update_balance
+import app.tandemforactual.ui.generated.resources.bank_sync_save
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Scale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 internal const val BALANCE_ADJUSTMENT_NOTE = "Balance adjustment"
 
@@ -62,25 +70,30 @@ internal fun AccountBalanceDialog(
     TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
         SheetCard(
             header = {
-                TandemModalHeader("Update balance", onClose = onDismiss, leadingIcon = Lucide.Scale)
+                TandemModalHeader(stringResource(Res.string.accounts_update_balance), onClose = onDismiss, leadingIcon = Lucide.Scale)
             },
             actions = {
-                TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), enabled = adjustment != null) {
+                TandemActionButton(
+                    stringResource(Res.string.bank_sync_save),
+                    TandemActionButtonTone.PRIMARY,
+                    Modifier.fillMaxWidth(),
+                    enabled = adjustment != null,
+                ) {
                     adjustment?.let(onSave)
                 }
             },
         ) {
             TextFieldCard(
-                "New balance",
+                stringResource(Res.string.accounts_new_balance),
                 draft,
                 { draft = it },
                 TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
             )
             Text(
                 when {
-                    target == null -> "Enter the balance as a number."
-                    adjustment == null -> "That’s already the balance."
-                    else -> "Adds a ${state.formatAmount(adjustment)} adjustment dated today."
+                    target == null -> stringResource(Res.string.accounts_balance_enter_number)
+                    adjustment == null -> stringResource(Res.string.accounts_balance_already)
+                    else -> stringResource(Res.string.accounts_balance_adjustment, state.formatAmount(adjustment))
                 },
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.compactBody,

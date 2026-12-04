@@ -55,14 +55,19 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_cancel
+import app.tandemforactual.ui.generated.resources.budget_continue
 import app.tandemforactual.ui.generated.resources.budget_delete
 import app.tandemforactual.ui.generated.resources.budget_delete_category
 import app.tandemforactual.ui.generated.resources.budget_delete_category_message
 import app.tandemforactual.ui.generated.resources.budget_delete_named
 import app.tandemforactual.ui.generated.resources.budget_keep_category
+import app.tandemforactual.ui.generated.resources.budget_leave_unassigned
 import app.tandemforactual.ui.generated.resources.budget_move_to
+import app.tandemforactual.ui.generated.resources.budget_move_transactions_to
 import app.tandemforactual.ui.generated.resources.budget_selected
 import app.tandemforactual.ui.generated.resources.budget_unassigned
+import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CircleDot
 import com.composables.icons.lucide.Lucide
@@ -100,13 +105,13 @@ internal fun DeleteCategorySheet(
                     verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
                 ) {
                     DeleteCategoryHeader(category, mobileSession) { sheets.showDeleteDialog = false }
-                    LabelText("Move transactions to")
+                    LabelText(stringResource(Res.string.budget_move_transactions_to))
                     Column(
                         Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
                     ) {
                         val destinations: List<Pair<String?, String>> =
-                            listOf(null to "Leave unassigned") + deleteDestinations.map { it.id to it.name }
+                            listOf(null to stringResource(Res.string.budget_leave_unassigned)) + deleteDestinations.map { it.id to it.name }
                         destinations.forEach { (destinationId, destinationName) ->
                             DeleteDestinationTile(state, destinationId, destinationName, sheets)
                         }
@@ -114,13 +119,13 @@ internal fun DeleteCategorySheet(
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                         TandemActionButton(
-                            "Cancel",
+                            stringResource(Res.string.budget_cancel),
                             TandemActionButtonTone.NEUTRAL,
                             modifier = Modifier.weight(1f),
                             enabled = !mobileSession.isPerformingBudgetAction,
                         ) { sheets.showDeleteDialog = false }
                         TandemActionButton(
-                            "Continue",
+                            stringResource(Res.string.budget_continue),
                             TandemActionButtonTone.PRIMARY,
                             modifier = Modifier.weight(1f),
                             enabled = !state.readOnlyMode,
@@ -167,7 +172,7 @@ private fun DeleteCategoryHeader(
         }
         TandemIconButton(
             Lucide.X,
-            "Close",
+            stringResource(Res.string.common_close),
             sizeDp = 40,
             iconSizeDp = 18,
             containerColor = tandemPalette.raised,

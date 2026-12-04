@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -162,7 +163,7 @@ private fun EditTransactionFormContent(
                 amountMinorUnits,
                 amountEntry.keypadVisible,
                 budgetAmountPreview,
-                transactionAmountInputErrorMessage(state, parsedAmount) ?: amountEntry.amountEntryMessage,
+                (transactionAmountInputErrorMessage(state, parsedAmount) ?: amountEntry.amountEntryMessage)?.resolve(),
                 onShowKeypad = { amountEntry.keypadVisible = true },
                 onDismissKeypad = dismissKeypad,
             )

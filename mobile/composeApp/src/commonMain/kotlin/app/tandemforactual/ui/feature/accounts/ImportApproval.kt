@@ -38,7 +38,11 @@ import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_approve
 import app.tandemforactual.ui.generated.resources.accounts_import_approve_all
+import app.tandemforactual.ui.generated.resources.accounts_import_reject
+import app.tandemforactual.ui.generated.resources.accounts_import_review_first
+import app.tandemforactual.ui.generated.resources.accounts_import_review_first_detail
 import app.tandemforactual.ui.generated.resources.accounts_import_to_approve
 import app.tandemforactual.ui.generated.resources.accounts_import_waiting
 import com.composables.icons.lucide.Check
@@ -133,8 +137,8 @@ internal fun ImportReviewToggle(
     val review = rememberImportReview(state, mobileSession, accountId)
     SurfaceCard {
         ToggleRow(
-            "Review imports first",
-            "New bank-synced transactions wait under To approve on the account until you approve them.",
+            stringResource(Res.string.accounts_import_review_first),
+            stringResource(Res.string.accounts_import_review_first_detail),
             checked = review.enabled,
             enabled = !state.readOnlyMode,
         ) { review.setEnabled(it) }
@@ -176,11 +180,17 @@ internal fun ImportApprovalCard(
                 Modifier.padding(start = TandemSpacing.large, end = TandemSpacing.large, bottom = TandemSpacing.medium),
                 horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
             ) {
-                TandemActionButton("Approve", TandemActionButtonTone.NEUTRAL, Modifier.weight(1f), icon = Lucide.Check, enabled = enabled) {
+                TandemActionButton(
+                    stringResource(Res.string.accounts_import_approve),
+                    TandemActionButtonTone.NEUTRAL,
+                    Modifier.weight(1f),
+                    icon = Lucide.Check,
+                    enabled = enabled,
+                ) {
                     review.approve(setOf(id))
                 }
                 TandemActionButton(
-                    "Reject",
+                    stringResource(Res.string.accounts_import_reject),
                     TandemActionButtonTone.DESTRUCTIVE,
                     Modifier.weight(1f),
                     icon = Lucide.Trash2,

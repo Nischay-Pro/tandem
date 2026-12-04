@@ -33,7 +33,15 @@ import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.feature.budget.budgetPendingChangeBannerItems
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_copy_last_month
 import app.tandemforactual.ui.generated.resources.budget_loading_month
+import app.tandemforactual.ui.generated.resources.budget_no_plan
+import app.tandemforactual.ui.generated.resources.budget_no_plan_detail
+import app.tandemforactual.ui.generated.resources.budget_overview
+import app.tandemforactual.ui.generated.resources.budget_plan_templates
+import app.tandemforactual.ui.generated.resources.budget_sign_in
+import app.tandemforactual.ui.generated.resources.budget_sign_in_to_sync
+import app.tandemforactual.ui.generated.resources.budget_sign_in_to_sync_detail
 import app.tandemforactual.ui.generated.resources.budget_try_again
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
@@ -55,9 +63,9 @@ internal fun LazyListScope.budgetOverviewItems(
             item(key = "budget-reauthentication-alert") {
                 AnimatedReveal(visible = true) {
                     AttentionBanner(
-                        "Sign in to sync",
-                        "This budget is saved on this device. Sign in again to reconnect and sync it.",
-                        "Sign in",
+                        stringResource(Res.string.budget_sign_in_to_sync),
+                        stringResource(Res.string.budget_sign_in_to_sync_detail),
+                        stringResource(Res.string.budget_sign_in),
                     ) {
                         navigation.open(AppRoute.SIGN_IN)
                     }
@@ -67,7 +75,7 @@ internal fun LazyListScope.budgetOverviewItems(
         budgetPendingChangeBannerItems(state, navigation, mobileSession.pendingWrites)
     }
     item(key = "budget-overview-title") {
-        Heading("Overview")
+        Heading(stringResource(Res.string.budget_overview))
     }
     if (mobileSession.syncComplete(state.selectedBudgetId) && !state.hasDismissedBudgetHint) {
         item(key = "budget-getting-started-hint") {
@@ -109,7 +117,7 @@ private fun BudgetMonthActionsCard(
     SurfaceCard {
         Column(Modifier.fillMaxWidth().padding(TandemSpacing.small)) {
             TandemActionButton(
-                "Copy last month",
+                stringResource(Res.string.budget_copy_last_month),
                 TandemActionButtonTone.NEUTRAL,
                 modifier = Modifier.fillMaxWidth(),
                 icon = Lucide.CalendarDays,
@@ -121,7 +129,7 @@ private fun BudgetMonthActionsCard(
             )
             Spacer(Modifier.height(TandemSpacing.extraSmall))
             TandemActionButton(
-                "Plan templates",
+                stringResource(Res.string.budget_plan_templates),
                 TandemActionButtonTone.NEUTRAL,
                 modifier = Modifier.fillMaxWidth(),
                 icon = Lucide.CalendarDays,
@@ -140,8 +148,8 @@ private fun BudgetMonthActionsCard(
 internal fun BudgetMonthEmptyCard() {
     SurfaceCard {
         EmptyState(
-            "No plan for this month",
-            "Sync a month available in Actual, or choose a different planning period.",
+            stringResource(Res.string.budget_no_plan),
+            stringResource(Res.string.budget_no_plan_detail),
             modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
         )
     }

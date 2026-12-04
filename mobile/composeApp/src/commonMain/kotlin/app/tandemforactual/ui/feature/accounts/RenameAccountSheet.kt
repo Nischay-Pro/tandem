@@ -27,9 +27,13 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.accounts_name
 import app.tandemforactual.ui.generated.resources.accounts_name_rename_placeholder
 import app.tandemforactual.ui.generated.resources.accounts_rename
+import app.tandemforactual.ui.generated.resources.accounts_saving
+import app.tandemforactual.ui.generated.resources.bank_sync_save
+import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
@@ -67,7 +71,7 @@ internal fun RenameAccountSheet(
                         )
                         TandemIconButton(
                             Lucide.X,
-                            "Close",
+                            stringResource(Res.string.common_close),
                             sizeDp = 40,
                             iconSizeDp = 18,
                             enabled = !mobileSession.isPerformingBudgetAction,
@@ -78,14 +82,16 @@ internal fun RenameAccountSheet(
                 actions = {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                         TandemActionButton(
-                            "Cancel",
+                            stringResource(Res.string.accounts_cancel),
                             TandemActionButtonTone.NEUTRAL,
                             Modifier.weight(1f),
                             enabled = !mobileSession.isPerformingBudgetAction,
                             onClick = onClose,
                         )
                         TandemActionButton(
-                            if (mobileSession.isPerformingBudgetAction) "Saving…" else "Save",
+                            stringResource(
+                                if (mobileSession.isPerformingBudgetAction) Res.string.accounts_saving else Res.string.bank_sync_save,
+                            ),
                             TandemActionButtonTone.PRIMARY,
                             Modifier.weight(1f),
                             icon = Lucide.Check,

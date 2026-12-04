@@ -4,21 +4,31 @@ import app.tandemforactual.data.actual.GoalTemplate
 import app.tandemforactual.data.actual.GoalTemplateLimit
 import app.tandemforactual.data.actual.goalTemplateLine
 import app.tandemforactual.data.actual.goalTemplatesFromNote
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_template_kind_average
+import app.tandemforactual.ui.generated.resources.budget_template_kind_by_date
+import app.tandemforactual.ui.generated.resources.budget_template_kind_cap
+import app.tandemforactual.ui.generated.resources.budget_template_kind_fixed
+import app.tandemforactual.ui.generated.resources.budget_template_kind_goal
+import app.tandemforactual.ui.generated.resources.budget_template_kind_percent
+import app.tandemforactual.ui.generated.resources.budget_template_kind_remainder
+import app.tandemforactual.ui.generated.resources.budget_template_kind_schedule
 import kotlin.math.abs
 import kotlin.math.roundToLong
+import org.jetbrains.compose.resources.StringResource
 
 /** The kinds of template the editor builds, each written in Actual's note syntax. */
 internal enum class GoalTemplateKind(
-    val label: String,
+    val label: StringResource,
 ) {
-    FIXED("Fixed amount"),
-    BY_DATE("Save by a date"),
-    PERCENT("Percent of income"),
-    AVERAGE("Average spending"),
-    SCHEDULE("Schedule"),
-    CAP("Up to a cap"),
-    REMAINDER("Remainder"),
-    GOAL("Balance goal"),
+    FIXED(Res.string.budget_template_kind_fixed),
+    BY_DATE(Res.string.budget_template_kind_by_date),
+    PERCENT(Res.string.budget_template_kind_percent),
+    AVERAGE(Res.string.budget_template_kind_average),
+    SCHEDULE(Res.string.budget_template_kind_schedule),
+    CAP(Res.string.budget_template_kind_cap),
+    REMAINDER(Res.string.budget_template_kind_remainder),
+    GOAL(Res.string.budget_template_kind_goal),
 }
 
 /** What the editor's fields hold; [template] is null until the fields describe a whole template. */

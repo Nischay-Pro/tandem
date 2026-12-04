@@ -55,6 +55,7 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.date_field_clear
 import app.tandemforactual.ui.generated.resources.date_picker_choose_date
 import app.tandemforactual.ui.generated.resources.date_picker_next_month
 import app.tandemforactual.ui.generated.resources.date_picker_previous_month
@@ -234,7 +235,7 @@ internal fun DateField(
             fontSize = TandemTypography.action,
         )
         if (date != null) {
-            TandemIconButton(Lucide.X, "Clear $label", onClick = { onDateChange(null) })
+            TandemIconButton(Lucide.X, stringResource(Res.string.date_field_clear, label), onClick = { onDateChange(null) })
         } else {
             Icon(Lucide.Calendar, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
         }

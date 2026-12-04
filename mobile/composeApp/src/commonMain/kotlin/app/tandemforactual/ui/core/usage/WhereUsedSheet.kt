@@ -16,6 +16,8 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.usage_intro
+import app.tandemforactual.ui.generated.resources.usage_where_used
+import app.tandemforactual.ui.generated.resources.usage_where_used_detail
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
@@ -26,8 +28,8 @@ internal const val WHERE_USED_TITLE = "Where is this used?"
 @Composable
 internal fun WhereUsedRow(onClick: () -> Unit) {
     ListRow(
-        WHERE_USED_TITLE,
-        "Transactions, rules and more",
+        stringResource(Res.string.usage_where_used),
+        stringResource(Res.string.usage_where_used_detail),
         leading = RowLeading.Icon(Lucide.Link),
         onClick = onClick,
     )
@@ -59,7 +61,9 @@ internal fun WhereUsedSheet(
         val usage = rememberRecordUsage(mobileSession, target.budgetId, target.subject, target.recordId)
         SheetCard(
             maxWidth = 480.dp,
-            header = { TandemModalHeader(title = WHERE_USED_TITLE, onClose = onDismiss, leadingIcon = Lucide.Link) },
+            header = {
+                TandemModalHeader(title = stringResource(Res.string.usage_where_used), onClose = onDismiss, leadingIcon = Lucide.Link)
+            },
         ) {
             WhereUsedBody(target.name, usage, target.subject, target.formatBalance, links)
         }

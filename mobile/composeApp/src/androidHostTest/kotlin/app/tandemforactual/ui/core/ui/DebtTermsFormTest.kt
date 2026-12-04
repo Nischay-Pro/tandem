@@ -3,6 +3,16 @@ package app.tandemforactual.ui.core.ui
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.debt_terms_error_apr
+import app.tandemforactual.ui.generated.resources.debt_terms_error_close_day
+import app.tandemforactual.ui.generated.resources.debt_terms_error_due_day
+import app.tandemforactual.ui.generated.resources.debt_terms_error_limit
+import app.tandemforactual.ui.generated.resources.debt_terms_summary_apr
+import app.tandemforactual.ui.generated.resources.debt_terms_summary_due
+import app.tandemforactual.ui.generated.resources.debt_terms_summary_minimum
+import app.tandemforactual.ui.generated.resources.debt_terms_summary_paid_in_full
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -29,11 +39,11 @@ class DebtTermsFormTest {
 
     @Test
     fun badEntriesSayWhatToFix() {
-        fun problem(form: DebtTermsForm) = form.toTerms("t", "visa", null).exceptionOrNull()?.message
-        assertEquals("Enter a closing day between 1 and 31.", problem(card.copy(closeDay = "40")))
-        assertEquals("Enter the credit limit.", problem(card.copy(limit = "0")))
-        assertEquals("Enter a day between 1 and 31.", problem(card.copy(dueDay = "0")))
-        assertEquals("Enter the APR as a percentage, like 19.99.", problem(card.copy(apr = "abc")))
+        fun problem(form: DebtTermsForm) = (form.toTerms("t", "visa", null).exceptionOrNull() as? DebtTermsProblem)?.text
+        assertEquals(Res.string.debt_terms_error_close_day, problem(card.copy(closeDay = "40")))
+        assertEquals(Res.string.debt_terms_error_limit, problem(card.copy(limit = "0")))
+        assertEquals(Res.string.debt_terms_error_due_day, problem(card.copy(dueDay = "0")))
+        assertEquals(Res.string.debt_terms_error_apr, problem(card.copy(apr = "abc")))
         assertNull(problem(card.copy(closeDay = "", limit = "")))
     }
 
@@ -53,11 +63,18 @@ class DebtTermsFormTest {
         assertEquals(DebtKind.UNSPECIFIED, AccountKind.SAVINGS.debtKind())
         assertEquals(DebtKind.UNSPECIFIED, null.debtKind())
         val money = { minor: Long -> "$" + minor / 100 }
-        assertEquals("Add the APR, minimum payment and due day", debtTermsSummary(null, money))
+        assertEquals(emptyList(), debtTermsSummaryParts(null, money))
         assertEquals(
-            "19.99% APR · $25 minimum · due on day 12",
-            debtTermsSummary(DebtTerms("t", "card", aprBasisPoints = 1999, minimumPaymentMinor = 2500, dueDay = 12), money),
+            listOf(
+                uiText(Res.string.debt_terms_summary_apr, "19.99%"),
+                uiText(Res.string.debt_terms_summary_minimum, "\$25"),
+                uiText(Res.string.debt_terms_summary_due, 12),
+            ),
+            debtTermsSummaryParts(DebtTerms("t", "card", aprBasisPoints = 1999, minimumPaymentMinor = 2500, dueDay = 12), money),
         )
-        assertEquals("Paid in full each month", debtTermsSummary(DebtTerms("t", "card", paysInFull = true), money))
+        assertEquals(
+            listOf(uiText(Res.string.debt_terms_summary_paid_in_full)),
+            debtTermsSummaryParts(DebtTerms("t", "card", paysInFull = true), money),
+        )
     }
 }

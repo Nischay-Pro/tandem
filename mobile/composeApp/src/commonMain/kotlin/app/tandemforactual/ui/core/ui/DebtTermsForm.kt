@@ -4,6 +4,13 @@ import app.tandemforactual.data.planning.DebtKind
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.debt_terms_error_apr
+import app.tandemforactual.ui.generated.resources.debt_terms_error_close_day
+import app.tandemforactual.ui.generated.resources.debt_terms_error_due_day
+import app.tandemforactual.ui.generated.resources.debt_terms_error_limit
+import app.tandemforactual.ui.generated.resources.debt_terms_error_minimum
+import org.jetbrains.compose.resources.StringResource
 
 /** What the debt terms sheet holds as typed. */
 internal data class DebtTermsForm(
@@ -16,6 +23,11 @@ internal data class DebtTermsForm(
     val paysInFull: Boolean,
     val keepPrivate: Boolean,
 )
+
+/** The first thing to fix in the debt terms form. */
+internal class DebtTermsProblem(
+    val text: StringResource,
+) : IllegalArgumentException()
 
 /** The terms the form describes, or the first thing to fix. Closing day and limit only apply to cards. */
 internal fun DebtTermsForm.toTerms(
@@ -31,14 +43,14 @@ internal fun DebtTermsForm.toTerms(
     val creditLimit = limit.takeIf { card && it.isNotBlank() }?.let { parseAmountMinorUnits(it, settings) }
     val problem =
         when {
-            apr.isNotBlank() && rate == null -> "Enter the APR as a percentage, like 19.99."
-            minimum.isNotBlank() && (payment == null || payment < 0) -> "Enter the minimum payment."
-            dueDay.isNotBlank() && (due == null || due !in 1..31) -> "Enter a day between 1 and 31."
-            card && closeDay.isNotBlank() && (close == null || close !in 1..31) -> "Enter a closing day between 1 and 31."
-            card && limit.isNotBlank() && (creditLimit == null || creditLimit <= 0) -> "Enter the credit limit."
+            apr.isNotBlank() && rate == null -> Res.string.debt_terms_error_apr
+            minimum.isNotBlank() && (payment == null || payment < 0) -> Res.string.debt_terms_error_minimum
+            dueDay.isNotBlank() && (due == null || due !in 1..31) -> Res.string.debt_terms_error_due_day
+            card && closeDay.isNotBlank() && (close == null || close !in 1..31) -> Res.string.debt_terms_error_close_day
+            card && limit.isNotBlank() && (creditLimit == null || creditLimit <= 0) -> Res.string.debt_terms_error_limit
             else -> null
         }
-    if (problem != null) return Result.failure(IllegalArgumentException(problem))
+    if (problem != null) return Result.failure(DebtTermsProblem(problem))
     return Result.success(
         DebtTerms(
             id,

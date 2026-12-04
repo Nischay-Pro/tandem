@@ -51,9 +51,13 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
 import app.tandemforactual.ui.design.theme.tandemRevealExit
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.section_collapse
+import app.tandemforactual.ui.generated.resources.section_expand
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.stringResource
 
 internal data class ListRowOptions(
     val trailingColor: Color? = null,
@@ -304,7 +308,7 @@ private fun SectionCollapseChevron(
         )
     Icon(
         imageVector = Lucide.ChevronDown,
-        contentDescription = if (!collapse.expanded) "Expand $title" else "Collapse $title",
+        contentDescription = stringResource(if (!collapse.expanded) Res.string.section_expand else Res.string.section_collapse, title),
         modifier =
             Modifier
                 .size(MIN_TOUCH_TARGET)

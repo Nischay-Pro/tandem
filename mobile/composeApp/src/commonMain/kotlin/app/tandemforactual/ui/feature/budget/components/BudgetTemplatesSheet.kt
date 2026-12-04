@@ -51,14 +51,20 @@ import app.tandemforactual.ui.feature.budget.budgetTemplateReplacedCount
 import app.tandemforactual.ui.feature.budget.decodeBudgetTemplates
 import app.tandemforactual.ui.feature.budget.encodeBudgetTemplates
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_apply
 import app.tandemforactual.ui.generated.resources.budget_applying
+import app.tandemforactual.ui.generated.resources.budget_delete_template
 import app.tandemforactual.ui.generated.resources.budget_keep_amounts
 import app.tandemforactual.ui.generated.resources.budget_plan_templates
 import app.tandemforactual.ui.generated.resources.budget_replace_amounts
 import app.tandemforactual.ui.generated.resources.budget_replace_amounts_title
+import app.tandemforactual.ui.generated.resources.budget_save_month_plan
+import app.tandemforactual.ui.generated.resources.budget_template_name
 import app.tandemforactual.ui.generated.resources.budget_template_name_placeholder
 import app.tandemforactual.ui.generated.resources.budget_templates_none
 import app.tandemforactual.ui.generated.resources.budget_templates_replace_message
+import app.tandemforactual.ui.generated.resources.budget_templates_too_many
+import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
@@ -114,7 +120,10 @@ internal fun BudgetTemplatesSheet(
             GoalTemplatesSection(state, mobileSession, currentTemplateAssignments, onApplied = onDismiss)
             SaveTemplateSection(state, mobileSession, currentTemplateAssignments)
             if (currentTemplateAssignments.size > 500) {
-                InlineMessage("This plan has more than 500 categories and cannot be saved as a template.", InlineMessageKind.INFO)
+                InlineMessage(
+                    stringResource(Res.string.budget_templates_too_many),
+                    InlineMessageKind.INFO,
+                )
             }
             budgetActionFeedbackMessage(mobileSession)
             if (currentBudgetTemplates.isEmpty()) {
@@ -183,7 +192,7 @@ private fun BudgetTemplatesHeader(
         )
         TandemIconButton(
             Lucide.X,
-            "Close",
+            stringResource(Res.string.common_close),
             sizeDp = 40,
             iconSizeDp = 18,
             enabled = !mobileSession.isPerformingBudgetAction,
@@ -207,7 +216,7 @@ private fun BudgetTemplateCard(
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 TandemActionButton(
-                    if (mobileSession.isPerformingBudgetAction) "Applying…" else "Apply",
+                    stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.budget_applying else Res.string.budget_apply),
                     TandemActionButtonTone.PRIMARY,
                     modifier = Modifier.weight(1f),
                     icon = Lucide.Check,
@@ -216,7 +225,7 @@ private fun BudgetTemplateCard(
                 ) { onApply() }
                 TandemIconButton(
                     Lucide.Trash2,
-                    "Delete ${template.name}",
+                    stringResource(Res.string.budget_delete_template, template.name),
                     sizeDp = 48,
                     iconSizeDp = 20,
                     tint = tandemPalette.negative,
@@ -242,13 +251,13 @@ private fun SaveTemplateSection(
     var budgetTemplateNameDraft by rememberSaveable(state.selectedBudgetId) { mutableStateOf("") }
     val canSaveCurrentTemplate = currentTemplateAssignments.isNotEmpty() && currentTemplateAssignments.size <= 500
     TextFieldCard(
-        "Template name",
+        stringResource(Res.string.budget_template_name),
         budgetTemplateNameDraft,
         { budgetTemplateNameDraft = it.take(60) },
         TextFieldOptions(placeholder = stringResource(Res.string.budget_template_name_placeholder)),
     )
     TandemActionButton(
-        "Save ${state.selectedMonth} plan",
+        stringResource(Res.string.budget_save_month_plan, state.selectedMonth),
         TandemActionButtonTone.PRIMARY,
         modifier = Modifier.fillMaxWidth(),
         icon = Lucide.Check,

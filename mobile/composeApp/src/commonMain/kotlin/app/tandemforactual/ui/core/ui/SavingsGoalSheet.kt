@@ -42,18 +42,30 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_delete
+import app.tandemforactual.ui.generated.resources.debt_terms_save
+import app.tandemforactual.ui.generated.resources.planning_extra_savings_goal
+import app.tandemforactual.ui.generated.resources.planning_keep_private
+import app.tandemforactual.ui.generated.resources.planning_keep_private_detail
 import app.tandemforactual.ui.generated.resources.savings_goal_date
 import app.tandemforactual.ui.generated.resources.savings_goal_delete_confirm
 import app.tandemforactual.ui.generated.resources.savings_goal_delete_dismiss
 import app.tandemforactual.ui.generated.resources.savings_goal_delete_private
 import app.tandemforactual.ui.generated.resources.savings_goal_delete_shared
 import app.tandemforactual.ui.generated.resources.savings_goal_delete_title
+import app.tandemforactual.ui.generated.resources.savings_goal_error_date
+import app.tandemforactual.ui.generated.resources.savings_goal_error_name
+import app.tandemforactual.ui.generated.resources.savings_goal_error_target
 import app.tandemforactual.ui.generated.resources.savings_goal_name
 import app.tandemforactual.ui.generated.resources.savings_goal_name_placeholder
+import app.tandemforactual.ui.generated.resources.savings_goal_new
 import app.tandemforactual.ui.generated.resources.savings_goal_no_date
 import app.tandemforactual.ui.generated.resources.savings_goal_target
+import app.tandemforactual.ui.generated.resources.savings_goal_track_category
+import app.tandemforactual.ui.generated.resources.sync_value_none
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @OptIn(ExperimentalUuidApi::class)
@@ -73,25 +85,20 @@ internal fun SavingsGoalSheet(
     var categoryId by remember(goal, visible) { mutableStateOf(goal?.categoryId) }
     var keepPrivate by remember(goal, visible) { mutableStateOf(goal?.shared != true) }
     var choosingCategory by remember { mutableStateOf(false) }
-    var error by remember(visible) { mutableStateOf<String?>(null) }
+    var error by remember(visible) { mutableStateOf<StringResource?>(null) }
     val categories = month?.groups.orEmpty().flatMap { it.categories }
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
             header = {
-                TandemModalHeader(if (goal == null) "New savings goal" else "Savings goal", onClose = onDismiss)
+                val title = if (goal == null) Res.string.savings_goal_new else Res.string.planning_extra_savings_goal
+                TandemModalHeader(stringResource(title), onClose = onDismiss)
             },
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     if (goal != null) SavingsGoalDeleteButton(goal, Modifier.weight(1f)) { onDelete(goal) }
-                    TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.weight(1f)) {
+                    TandemActionButton(stringResource(Res.string.debt_terms_save), TandemActionButtonTone.PRIMARY, Modifier.weight(1f)) {
                         val amount = parseAmountMinorUnits(target, settings)
-                        error =
-                            when {
-                                name.isBlank() -> "Enter a name."
-                                amount == null || amount <= 0 -> "Enter a target amount."
-                                date.isNotBlank() && !Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(date) -> "Use a date like 2027-06-01."
-                                else -> null
-                            }
+                        error = savingsGoalProblem(name, amount, date)
                         if (error == null && amount != null) {
                             onSave(
                                 SavingsGoal(
@@ -122,12 +129,16 @@ internal fun SavingsGoalSheet(
                 stringResource(Res.string.savings_goal_no_date),
             ) { date = it.orEmpty() }
             ListRow(
-                "Track with category",
-                categories.firstOrNull { it.id == categoryId }?.name ?: "None",
+                stringResource(Res.string.savings_goal_track_category),
+                categories.firstOrNull { it.id == categoryId }?.name ?: stringResource(Res.string.sync_value_none),
                 onClick = { choosingCategory = true },
             )
-            ToggleRow("Keep private", "Stays on this device. Others on this budget won’t see it.", keepPrivate) { keepPrivate = it }
-            error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+            ToggleRow(
+                stringResource(Res.string.planning_keep_private),
+                stringResource(Res.string.planning_keep_private_detail),
+                keepPrivate,
+            ) { keepPrivate = it }
+            error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
         }
     }
     CategoryChoiceDialog(choosingCategory, categories, onDismiss = { choosingCategory = false }) {
@@ -135,6 +146,19 @@ internal fun SavingsGoalSheet(
         choosingCategory = false
     }
 }
+
+/** The first thing to fix before a goal can be saved, or null. */
+private fun savingsGoalProblem(
+    name: String,
+    amount: Long?,
+    date: String,
+): StringResource? =
+    when {
+        name.isBlank() -> Res.string.savings_goal_error_name
+        amount == null || amount <= 0 -> Res.string.savings_goal_error_target
+        date.isNotBlank() && !Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(date) -> Res.string.savings_goal_error_date
+        else -> null
+    }
 
 /** Deletes a goal once the person confirms, saying whether partners lose it too. */
 @Composable
@@ -145,7 +169,7 @@ private fun SavingsGoalDeleteButton(
 ) {
     val message = if (goal.shared) Res.string.savings_goal_delete_shared else Res.string.savings_goal_delete_private
     ConfirmedDestructiveButton(
-        "Delete",
+        stringResource(Res.string.budget_delete),
         DestructiveConfirmation(
             stringResource(Res.string.savings_goal_delete_title),
             stringResource(message),
@@ -168,7 +192,7 @@ private fun CategoryChoiceDialog(
     TandemChoiceDialog(visible, onDismissRequest = onDismiss) {
         SurfaceCard(Modifier.padding(horizontal = TandemSpacing.large).widthIn(max = 400.dp).fillMaxWidth()) {
             Column(Modifier.heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
-                ListRow("None", onClick = { onPick(null) })
+                ListRow(stringResource(Res.string.sync_value_none), onClick = { onPick(null) })
                 categories.forEach { category ->
                     DividerLine()
                     ListRow(category.name, onClick = { onPick(category.id) })

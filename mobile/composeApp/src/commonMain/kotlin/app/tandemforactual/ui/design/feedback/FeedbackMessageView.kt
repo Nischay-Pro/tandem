@@ -43,11 +43,16 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.feedback_dismiss
+import app.tandemforactual.ui.generated.resources.message_kind_error
+import app.tandemforactual.ui.generated.resources.message_kind_information
+import app.tandemforactual.ui.generated.resources.message_kind_success
+import app.tandemforactual.ui.generated.resources.message_kind_warning
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -74,7 +79,7 @@ internal fun FeedbackMessageView(
 
             InlineMessageKind.SUCCESS -> Lucide.Check
         }
-    val kindDescription = message.kind.accessibilityLabel()
+    val kindDescription = stringResource(message.kind.accessibilityLabel())
     val textModifier = Modifier.semantics { liveRegion = inlineMessageLiveRegion(message.kind) }
     when (presentation) {
         FeedbackPresentation.FIELD -> FieldFeedback(message, icon, color, kindDescription, textModifier, modifier)
@@ -210,10 +215,10 @@ private fun RowScope.BannerFeedbackText(
     }
 }
 
-private fun InlineMessageKind.accessibilityLabel(): String =
+private fun InlineMessageKind.accessibilityLabel(): StringResource =
     when (this) {
-        InlineMessageKind.ERROR -> "Error"
-        InlineMessageKind.WARNING -> "Warning"
-        InlineMessageKind.INFO -> "Information"
-        InlineMessageKind.SUCCESS -> "Success"
+        InlineMessageKind.ERROR -> Res.string.message_kind_error
+        InlineMessageKind.WARNING -> Res.string.message_kind_warning
+        InlineMessageKind.INFO -> Res.string.message_kind_information
+        InlineMessageKind.SUCCESS -> Res.string.message_kind_success
     }

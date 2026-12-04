@@ -50,8 +50,14 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.account_kind_other
+import app.tandemforactual.ui.generated.resources.accounts_clear_search
+import app.tandemforactual.ui.generated.resources.accounts_filter_bank
 import app.tandemforactual.ui.generated.resources.accounts_filter_click_label
+import app.tandemforactual.ui.generated.resources.accounts_filter_credit
+import app.tandemforactual.ui.generated.resources.accounts_filter_loans
 import app.tandemforactual.ui.generated.resources.accounts_search
+import app.tandemforactual.ui.generated.resources.report_range_all
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.X
@@ -68,7 +74,7 @@ internal fun AccountTypeFilters(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         ACCOUNT_FILTERS.forEach { filter ->
-            AccountFilterChip(filter, selected = selectedFilter == filter) {
+            AccountFilterChip(accountFilterLabel(filter), selected = selectedFilter == filter) {
                 onFilterChange(filter)
             }
         }
@@ -76,6 +82,18 @@ internal fun AccountTypeFilters(
 }
 
 internal val ACCOUNT_FILTERS = listOf("All", "Bank", "Credit", "Loans", "Other")
+
+@Composable
+private fun accountFilterLabel(filter: String): String =
+    stringResource(
+        when (filter) {
+            "Bank" -> Res.string.accounts_filter_bank
+            "Credit" -> Res.string.accounts_filter_credit
+            "Loans" -> Res.string.accounts_filter_loans
+            "Other" -> Res.string.account_kind_other
+            else -> Res.string.report_range_all
+        },
+    )
 
 /** The filter chip an account kind falls under. */
 internal fun accountFilterFor(kind: AccountKind): String =
@@ -174,7 +192,7 @@ internal fun AccountSearchField(
             )
             TandemIconButton(
                 Lucide.X,
-                "Clear account search",
+                stringResource(Res.string.accounts_clear_search),
                 sizeDp = 36,
                 iconSizeDp = 16,
                 enabled = value.isNotEmpty(),

@@ -10,6 +10,10 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.feature.accounts.accountBalanceLabel
 import app.tandemforactual.ui.feature.sync.ConflictDoneCopy
 import app.tandemforactual.ui.feature.sync.conflictDoneCopy
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_available_balance
+import app.tandemforactual.ui.generated.resources.accounts_balance
+import app.tandemforactual.ui.generated.resources.accounts_balance_owed
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -25,12 +29,12 @@ class HonestLabelsTest {
 
     @Test
     fun debtAccountsShowWhatIsOwed() {
-        assertEquals("Balance owed", accountBalanceLabel(AccountKind.CREDIT_CARD, -12_000))
-        assertEquals("Balance owed", accountBalanceLabel(AccountKind.MORTGAGE, null))
-        assertEquals("Balance", accountBalanceLabel(AccountKind.LOAN, 500))
-        assertEquals("Balance", accountBalanceLabel(AccountKind.BANK, -100))
-        assertEquals("Available balance", accountBalanceLabel(AccountKind.BANK, 2_500))
-        assertEquals("Available balance", accountBalanceLabel(null, null))
+        assertEquals(Res.string.accounts_balance_owed, accountBalanceLabel(AccountKind.CREDIT_CARD, -12_000))
+        assertEquals(Res.string.accounts_balance_owed, accountBalanceLabel(AccountKind.MORTGAGE, null))
+        assertEquals(Res.string.accounts_balance, accountBalanceLabel(AccountKind.LOAN, 500))
+        assertEquals(Res.string.accounts_balance, accountBalanceLabel(AccountKind.BANK, -100))
+        assertEquals(Res.string.accounts_available_balance, accountBalanceLabel(AccountKind.BANK, 2_500))
+        assertEquals(Res.string.accounts_available_balance, accountBalanceLabel(null, null))
     }
 
     @Test

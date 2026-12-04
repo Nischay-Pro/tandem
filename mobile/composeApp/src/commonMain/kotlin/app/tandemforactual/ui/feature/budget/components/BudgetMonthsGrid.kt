@@ -35,6 +35,14 @@ import app.tandemforactual.ui.feature.budget.grid.GridCellContext
 import app.tandemforactual.ui.feature.budget.grid.GridKey
 import app.tandemforactual.ui.feature.budget.grid.perform
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_copy_last_month
+import app.tandemforactual.ui.generated.resources.budget_fill_cover_overspending
+import app.tandemforactual.ui.generated.resources.budget_grid_budget_spent
+import app.tandemforactual.ui.generated.resources.budget_grid_edit_amount
+import app.tandemforactual.ui.generated.resources.budget_grid_fill_ellipsis
+import app.tandemforactual.ui.generated.resources.budget_grid_set_zero
+import app.tandemforactual.ui.generated.resources.budget_move_money
+import app.tandemforactual.ui.generated.resources.budget_open_category
 import app.tandemforactual.ui.generated.resources.budget_today_progress
 import com.composables.icons.lucide.Copy
 import com.composables.icons.lucide.ExternalLink
@@ -73,6 +81,7 @@ internal fun budgetGridData(
     }
 
 /** The same changes the keyboard makes, for right-click and long-press. */
+@Composable
 internal fun budgetGridMenu(
     cells: GridCellContext,
     key: GridKey,
@@ -84,14 +93,14 @@ internal fun budgetGridMenu(
             emptyList()
         } else {
             listOf(
-                RowMenuAction("Edit amount", Lucide.Pencil) { run(ShortcutAction.GRID_EDIT) },
-                RowMenuAction("Copy last month", Lucide.Copy) { run(ShortcutAction.GRID_COPY_PREVIOUS) },
-                RowMenuAction("Budget what was spent", Lucide.Receipt) { run(ShortcutAction.GRID_SET_SPENT) },
-                RowMenuAction("Set to zero", Lucide.RotateCcw) { run(ShortcutAction.GRID_CLEAR) },
-                RowMenuAction("Fill…", Lucide.Sparkles) { openBulkFill(cells, key) },
+                RowMenuAction(stringResource(Res.string.budget_grid_edit_amount), Lucide.Pencil) { run(ShortcutAction.GRID_EDIT) },
+                RowMenuAction(stringResource(Res.string.budget_copy_last_month), Lucide.Copy) { run(ShortcutAction.GRID_COPY_PREVIOUS) },
+                RowMenuAction(stringResource(Res.string.budget_grid_budget_spent), Lucide.Receipt) { run(ShortcutAction.GRID_SET_SPENT) },
+                RowMenuAction(stringResource(Res.string.budget_grid_set_zero), Lucide.RotateCcw) { run(ShortcutAction.GRID_CLEAR) },
+                RowMenuAction(stringResource(Res.string.budget_grid_fill_ellipsis), Lucide.Sparkles) { openBulkFill(cells, key) },
             ) + moveMoneyActions(cells, key, onOpen)
         }
-    return edits + RowMenuAction("Open category", Lucide.ExternalLink, onClick = onOpen)
+    return edits + RowMenuAction(stringResource(Res.string.budget_open_category), Lucide.ExternalLink, onClick = onOpen)
 }
 
 private fun openBulkFill(
@@ -104,6 +113,7 @@ private fun openBulkFill(
     cells.grid.bulkOpen = true
 }
 
+@Composable
 private fun moveMoneyActions(
     cells: GridCellContext,
     key: GridKey,
@@ -117,8 +127,8 @@ private fun moveMoneyActions(
     }
     val overspent = (cells.data.amounts(key)?.balance ?: 0L).takeIf { it < 0L }
     return listOfNotNull(
-        overspent?.let { RowMenuAction("Cover overspending", Lucide.ShieldCheck) { request(-it) } },
-        RowMenuAction("Move money", Lucide.WalletCards) { request(0L) },
+        overspent?.let { RowMenuAction(stringResource(Res.string.budget_fill_cover_overspending), Lucide.ShieldCheck) { request(-it) } },
+        RowMenuAction(stringResource(Res.string.budget_move_money), Lucide.WalletCards) { request(0L) },
     )
 }
 

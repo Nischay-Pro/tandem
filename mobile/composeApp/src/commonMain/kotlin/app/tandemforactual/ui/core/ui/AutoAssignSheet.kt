@@ -41,8 +41,11 @@ import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.auto_assign_amount
 import app.tandemforactual.ui.generated.resources.auto_assign_left
 import app.tandemforactual.ui.generated.resources.auto_assign_nothing
+import app.tandemforactual.ui.generated.resources.auto_assign_nothing_to_assign
+import app.tandemforactual.ui.generated.resources.auto_assign_title
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Sparkles
@@ -76,11 +79,15 @@ internal fun AutoAssignSheet(
         SheetCard(
             maxWidth = 460.dp,
             header = {
-                TandemModalHeader("Auto-assign", onClose = onDismiss, leadingIcon = Lucide.Sparkles)
+                TandemModalHeader(stringResource(Res.string.auto_assign_title), onClose = onDismiss, leadingIcon = Lucide.Sparkles)
             },
             actions = {
                 TandemActionButton(
-                    if (changes.isEmpty()) "Nothing to assign" else "Assign ${state.formatCurrency(changes.sumOf { it.addedMinor })}",
+                    if (changes.isEmpty()) {
+                        stringResource(Res.string.auto_assign_nothing_to_assign)
+                    } else {
+                        stringResource(Res.string.auto_assign_amount, state.formatCurrency(changes.sumOf { it.addedMinor }))
+                    },
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
                     icon = Lucide.Check,

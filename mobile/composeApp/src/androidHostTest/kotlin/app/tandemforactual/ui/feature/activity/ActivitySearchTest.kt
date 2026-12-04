@@ -26,6 +26,9 @@ import app.tandemforactual.ui.feature.onboarding.serverAddressMayBeInsecure
 import app.tandemforactual.ui.feature.onboarding.signInHttpTransportWarning
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.setup_public_http_warning
+import app.tandemforactual.ui.generated.resources.transaction_row_amount_income
+import app.tandemforactual.ui.generated.resources.transaction_row_amount_none
+import app.tandemforactual.ui.generated.resources.transaction_row_amount_spending
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Lucide
 import kotlin.test.Test
@@ -67,9 +70,9 @@ class ActivitySearchTest {
 
     @Test
     fun activityAmountAccessibilityIncludesDirectionWithoutDependingOnColor() {
-        assertEquals("Income, +$12.34", activityAmountAccessibilityDescription("+$12.34", 1_234))
-        assertEquals("Spending, -$12.34", activityAmountAccessibilityDescription("-$12.34", -1_234))
-        assertEquals("No money moved, $0.00", activityAmountAccessibilityDescription("$0.00", 0))
+        assertEquals(Res.string.transaction_row_amount_income, activityAmountAccessibilityDescription(1_234))
+        assertEquals(Res.string.transaction_row_amount_spending, activityAmountAccessibilityDescription(-1_234))
+        assertEquals(Res.string.transaction_row_amount_none, activityAmountAccessibilityDescription(0))
     }
 
     @Test

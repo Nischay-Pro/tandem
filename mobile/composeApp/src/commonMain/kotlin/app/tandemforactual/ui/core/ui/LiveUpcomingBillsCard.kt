@@ -18,8 +18,14 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.module_upcoming_bills
+import app.tandemforactual.ui.generated.resources.section_see_all
+import app.tandemforactual.ui.generated.resources.upcoming_bills_scheduled
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** The next few bills; tapping one posts, skips or changes it right here. */
 @Composable
@@ -34,9 +40,9 @@ internal fun LiveUpcomingBillsCard(
     val expanded = !state.isBudgetSectionCollapsed(sectionKey)
     val sheet = rememberScheduleActionsSheetState(state.selectedBudgetId)
     CollapsibleSectionCard(
-        "Upcoming bills",
-        "${schedules.size} scheduled",
-        "See all",
+        stringResource(Res.string.module_upcoming_bills),
+        pluralStringResource(Res.plurals.upcoming_bills_scheduled, schedules.size, schedules.size),
+        stringResource(Res.string.section_see_all),
         expanded = expanded,
         onToggleExpanded = { state.toggleBudgetSection(sectionKey) },
         onClick = { navigation.open(AppRoute.SCHEDULES) },

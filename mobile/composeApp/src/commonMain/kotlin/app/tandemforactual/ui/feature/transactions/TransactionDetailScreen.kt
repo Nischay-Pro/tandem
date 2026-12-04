@@ -67,7 +67,23 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.route_edit_transaction
+import app.tandemforactual.ui.generated.resources.sync_field_account
+import app.tandemforactual.ui.generated.resources.sync_field_category
+import app.tandemforactual.ui.generated.resources.sync_field_date
+import app.tandemforactual.ui.generated.resources.sync_field_notes
+import app.tandemforactual.ui.generated.resources.sync_value_no_notes
+import app.tandemforactual.ui.generated.resources.sync_value_uncategorized
+import app.tandemforactual.ui.generated.resources.transactions_add_again
 import app.tandemforactual.ui.generated.resources.transactions_choose_budget
+import app.tandemforactual.ui.generated.resources.transactions_edit_split
+import app.tandemforactual.ui.generated.resources.transactions_make_schedule
+import app.tandemforactual.ui.generated.resources.transactions_not_synced_to_actual
+import app.tandemforactual.ui.generated.resources.transactions_split
+import app.tandemforactual.ui.generated.resources.transactions_split_categories
+import app.tandemforactual.ui.generated.resources.transactions_synced_to_actual
+import app.tandemforactual.ui.generated.resources.transactions_unavailable
+import app.tandemforactual.ui.generated.resources.transactions_unavailable_detail
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CloudCheck
 import com.composables.icons.lucide.CloudOff
@@ -76,6 +92,7 @@ import com.composables.icons.lucide.NotepadText
 import com.composables.icons.lucide.Tags
 import org.jetbrains.compose.resources.DrawableResource
 import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -91,8 +108,8 @@ internal fun TransactionDetailScreen(
     if (!isLive || amount == null || state.selectedTransactionRecordId.isBlank()) {
         PageColumn {
             EmptyStateCard(
-                "Transaction unavailable",
-                "Choose a transaction from an open Actual budget.",
+                stringResource(Res.string.transactions_unavailable),
+                stringResource(Res.string.transactions_unavailable_detail),
                 actionLabel = stringResource(Res.string.transactions_choose_budget),
                 onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
             )
@@ -113,8 +130,8 @@ internal fun TransactionDetailScreen(
     val isSyncedToActual = isLive && state.selectedTransactionRecordId.isNotBlank() && !hasUnsentTransactionChange
     val syncDescription =
         when {
-            isSyncedToActual -> "Synced to Actual"
-            else -> "Changes not synced to Actual"
+            isSyncedToActual -> stringResource(Res.string.transactions_synced_to_actual)
+            else -> stringResource(Res.string.transactions_not_synced_to_actual)
         }
     PageColumn(verticalSpacing = 12.dp) {
         TransactionDetailHeader(
@@ -137,13 +154,13 @@ internal fun TransactionDetailScreen(
         ReimbursementCard(state, mobileSession, navigation)
         EditTransactionButton(state, mobileSession, navigation, split)
         state.addAgainDraft()?.let { draft ->
-            SecondaryButton("Add again", enabled = !state.readOnlyMode) {
+            SecondaryButton(stringResource(Res.string.transactions_add_again), enabled = !state.readOnlyMode) {
                 navigation.newTransaction(draft.accountId)
                 state.applyAddAgain(draft)
             }
         }
         state.selectedTransactionScheduleSeed(isSplit = split != null)?.let { seed ->
-            SecondaryButton("Make this a schedule", enabled = !state.readOnlyMode) {
+            SecondaryButton(stringResource(Res.string.transactions_make_schedule), enabled = !state.readOnlyMode) {
                 state.pendingScheduleSeed = seed
                 navigation.open(AppRoute.SCHEDULES)
             }
@@ -231,21 +248,29 @@ private fun TransactionDetailHeader(
 @Composable
 private fun TransactionDetailFields(state: AppState) {
     SectionCard(title = "") {
-        ListRow("Account", leading = RowLeading.Account(state.transactionAccount), trailing = state.transactionAccount)
-        DividerLine()
-        ListRow("Category", leading = RowLeading.Icon(Lucide.Tags), trailing = state.transactionCategory)
+        ListRow(
+            stringResource(Res.string.sync_field_account),
+            leading = RowLeading.Account(state.transactionAccount),
+            trailing = state.transactionAccount,
+        )
         DividerLine()
         ListRow(
-            "Date",
+            stringResource(Res.string.sync_field_category),
+            leading = RowLeading.Icon(Lucide.Tags),
+            trailing = state.transactionCategory,
+        )
+        DividerLine()
+        ListRow(
+            stringResource(Res.string.sync_field_date),
             leading = RowLeading.Icon(Lucide.CalendarDays),
             trailing = displayTransactionDate(state.transactionDate),
         )
         DividerLine()
         val notes = state.transactionNotes
         ListRow(
-            "Notes",
+            stringResource(Res.string.sync_field_notes),
             leading = RowLeading.Icon(Lucide.NotepadText),
-            trailing = "No notes".takeIf { notes.isBlank() },
+            trailing = stringResource(Res.string.sync_value_no_notes).takeIf { notes.isBlank() },
             subtitleContent =
                 if (notes.isBlank()) {
                     null
@@ -280,7 +305,10 @@ private fun EditTransactionButton(
         }
         navigation.open(AppRoute.EDIT_TRANSACTION)
     }
-    PrimaryButton(if (split != null) "Edit split" else "Edit transaction", enabled = !state.readOnlyMode) {
+    PrimaryButton(
+        stringResource(if (split != null) Res.string.transactions_edit_split else Res.string.route_edit_transaction),
+        enabled = !state.readOnlyMode,
+    ) {
         if (reconciled) confirming = true else edit()
     }
     ReconciledEditConfirmationDialog(confirming, onDismissRequest = { confirming = false }) {
@@ -308,11 +336,14 @@ private fun TransactionSplitParts(
     state: AppState,
     split: LoadedSplit,
 ) {
-    SectionCard("Split", "${split.lines.size} categories") {
+    SectionCard(
+        stringResource(Res.string.transactions_split),
+        pluralStringResource(Res.plurals.transactions_split_categories, split.lines.size, split.lines.size),
+    ) {
         split.lines.forEachIndexed { index, line ->
             if (index > 0) DividerLine()
             ListRow(
-                line.categoryName.ifBlank { "Uncategorized" },
+                line.categoryName.ifBlank { stringResource(Res.string.sync_value_uncategorized) },
                 trailing = line.amountText,
                 leading = state.categoryLeading(line.categoryId, line.categoryName),
             )

@@ -27,7 +27,10 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_choose_a_budget
 import app.tandemforactual.ui.generated.resources.accounts_choose_budget
+import app.tandemforactual.ui.generated.resources.accounts_not_on_device
 import app.tandemforactual.ui.generated.resources.accounts_open_budget_to_manage
+import app.tandemforactual.ui.generated.resources.accounts_unavailable
+import app.tandemforactual.ui.generated.resources.sync_value_unavailable
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -58,7 +61,7 @@ internal fun AccountOptionsScreen(
     var showUsage by rememberSaveable(state.selectedAccountId) { mutableStateOf(false) }
     PageColumn {
         if (liveAccount == null) {
-            EmptyStateCard("Account unavailable", "This account isn’t saved on this device.")
+            EmptyStateCard(stringResource(Res.string.accounts_unavailable), stringResource(Res.string.accounts_not_on_device))
         } else {
             AccountOptionsHeader(liveAccount.name, liveAccount, state, mobileSession) {
                 renameValue = liveAccount.name
@@ -68,7 +71,8 @@ internal fun AccountOptionsScreen(
             val currency = mobileSession.planning.accountCurrencies[liveAccount.id]
             AccountOptionsDetails(
                 liveAccount,
-                liveAccount.balanceMinor?.let { state.formatAccountMoney(it, currency) } ?: "Unavailable",
+                liveAccount.balanceMinor?.let { state.formatAccountMoney(it, currency) }
+                    ?: stringResource(Res.string.sync_value_unavailable),
                 currency ?: state.budgetCurrencyCode,
                 onKindChange = { scope.launch { mobileSession.planning.saveAccountKind(state.selectedBudgetId, liveAccount.id, it) } },
                 onNetworkChange = { scope.launch { mobileSession.planning.saveCardNetwork(state.selectedBudgetId, liveAccount.id, it) } },

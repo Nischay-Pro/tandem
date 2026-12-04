@@ -174,6 +174,7 @@ internal fun AmountFieldShell(
 @Composable
 internal fun TransactionTypeChip(
     type: String,
+    label: String,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -190,7 +191,7 @@ internal fun TransactionTypeChip(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         Icon(Lucide.Receipt, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = typeTint)
-        Text(type, color = typeTint, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
+        Text(label, color = typeTint, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
         Icon(
             Lucide.ChevronDown,
             contentDescription = null,

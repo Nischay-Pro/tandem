@@ -28,11 +28,17 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.selection_delete
+import app.tandemforactual.ui.generated.resources.selection_deselect_all
+import app.tandemforactual.ui.generated.resources.selection_edit
+import app.tandemforactual.ui.generated.resources.selection_select_all
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Square
 import com.composables.icons.lucide.Trash2
+import org.jetbrains.compose.resources.stringResource
 
 /** Select all and delete for selected transactions, as a compact pill on the left so the add button stays reachable. */
 @Composable
@@ -51,7 +57,7 @@ internal fun TransactionSelectionFloatingBar(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
-            val label = if (allSelected) "Deselect all" else "Select all"
+            val label = stringResource(if (allSelected) Res.string.selection_deselect_all else Res.string.selection_select_all)
             Row(
                 Modifier
                     .heightIn(min = 48.dp)
@@ -83,7 +89,7 @@ internal fun TransactionSelectionFloatingBar(
             if (onEdit != null) {
                 TandemIconButton(
                     Lucide.Pencil,
-                    "Edit selected transactions",
+                    stringResource(Res.string.selection_edit),
                     enabled = canDelete && !isWorking,
                     tint = tandemPalette.accent,
                     containerColor = tandemPalette.accentSurface,
@@ -92,7 +98,7 @@ internal fun TransactionSelectionFloatingBar(
             }
             TandemIconButton(
                 Lucide.Trash2,
-                "Delete selected transactions",
+                stringResource(Res.string.selection_delete),
                 enabled = canDelete && !isWorking,
                 tint = tandemPalette.negative,
                 containerColor = tandemPalette.negative.copy(alpha = 0.12f),

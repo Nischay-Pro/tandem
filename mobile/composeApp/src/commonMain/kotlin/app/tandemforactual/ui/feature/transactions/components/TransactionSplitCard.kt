@@ -50,9 +50,18 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.route_choose_category
+import app.tandemforactual.ui.generated.resources.transactions_remove_split
+import app.tandemforactual.ui.generated.resources.transactions_split
+import app.tandemforactual.ui.generated.resources.transactions_split_add_category
 import app.tandemforactual.ui.generated.resources.transactions_split_amount_for
+import app.tandemforactual.ui.generated.resources.transactions_split_assigned
+import app.tandemforactual.ui.generated.resources.transactions_split_incomplete
+import app.tandemforactual.ui.generated.resources.transactions_split_left
+import app.tandemforactual.ui.generated.resources.transactions_split_over
 import app.tandemforactual.ui.generated.resources.transactions_split_remove
 import app.tandemforactual.ui.generated.resources.transactions_split_this_part
+import app.tandemforactual.ui.generated.resources.transactions_split_transaction
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Split
@@ -66,7 +75,7 @@ internal fun TransactionSplitButton(
     state: AppState,
     onDismissKeypad: () -> Unit,
 ) {
-    TandemActionButton("Split transaction", TandemActionButtonTone.NEUTRAL, icon = Lucide.Split) {
+    TandemActionButton(stringResource(Res.string.transactions_split_transaction), TandemActionButtonTone.NEUTRAL, icon = Lucide.Split) {
         onDismissKeypad()
         state.transactionSplit =
             TransactionSplitDraft.start(state.transactionAmount, state.newTransactionCategoryId, state.transactionCategory)
@@ -88,9 +97,9 @@ internal fun TransactionSplitCard(
     val parse = state::parseAmountMinorUnits
     val remaining = split.remaining(totalMinor, parse)
     SectionCard(
-        "Split",
+        stringResource(Res.string.transactions_split),
         splitStatus(state, remaining, split.isReady(totalMinor, parse)),
-        action = "Remove split",
+        action = stringResource(Res.string.transactions_remove_split),
         onClick = {
             state.transactionCategory =
                 split.lines
@@ -115,23 +124,24 @@ internal fun TransactionSplitCard(
         }
         DividerLine()
         ListRow(
-            "Add a category",
+            stringResource(Res.string.transactions_split_add_category),
             leading = RowLeading.Icon(Lucide.Plus),
             onClick = { state.transactionSplit = split.addLine(if (remaining > 0) state.formatAmount(remaining) else "") },
         )
     }
 }
 
+@Composable
 private fun splitStatus(
     state: AppState,
     remaining: Long,
     isReady: Boolean,
 ): String =
     when {
-        remaining == 0L && isReady -> "Every part is assigned"
-        remaining == 0L -> "Complete each part before saving"
-        remaining > 0 -> "${state.formatAmount(remaining)} left to assign"
-        else -> "${state.formatAmount(-remaining)} more than the total"
+        remaining == 0L && isReady -> stringResource(Res.string.transactions_split_assigned)
+        remaining == 0L -> stringResource(Res.string.transactions_split_incomplete)
+        remaining > 0 -> stringResource(Res.string.transactions_split_left, state.formatAmount(remaining))
+        else -> stringResource(Res.string.transactions_split_over, state.formatAmount(-remaining))
     }
 
 /** A line's category and its share of the amount, with a way to drop the line when there are more than two. */
@@ -147,7 +157,9 @@ private fun SplitLineRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        Box(Modifier.weight(1f)) { TransactionPickerRow(line.categoryName, "Choose category", Lucide.Tags, onChooseCategory) }
+        Box(Modifier.weight(1f)) {
+            TransactionPickerRow(line.categoryName, stringResource(Res.string.route_choose_category), Lucide.Tags, onChooseCategory)
+        }
         SplitAmountField(state, line.amountText, line.categoryName) { text ->
             state.transactionSplit = state.transactionSplit?.setAmount(line.key, text)
         }

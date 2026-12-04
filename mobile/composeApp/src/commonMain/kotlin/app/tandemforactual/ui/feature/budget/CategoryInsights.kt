@@ -1,22 +1,36 @@
 package app.tandemforactual.ui.feature.budget
 
 import app.tandemforactual.data.planning.CashFlow
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.daysInMonth
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_last_month_less
+import app.tandemforactual.ui.generated.resources.budget_last_month_more
+import app.tandemforactual.ui.generated.resources.budget_last_month_same
+import app.tandemforactual.ui.generated.resources.budget_last_month_spent
+import app.tandemforactual.ui.generated.resources.budget_over_budget
+import app.tandemforactual.ui.generated.resources.budget_pace_ahead
+import app.tandemforactual.ui.generated.resources.budget_pace_left_per_day
+import app.tandemforactual.ui.generated.resources.budget_pace_left_today
+import app.tandemforactual.ui.generated.resources.budget_pace_more_than_assigned
+import app.tandemforactual.ui.generated.resources.budget_pace_on_track
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
+import org.jetbrains.compose.resources.StringResource
 
 internal enum class CategoryPaceStatus(
-    val title: String,
+    val title: StringResource,
 ) {
-    ON_TRACK("On track"),
-    AHEAD("Spending faster than planned"),
-    OVER("Over budget"),
+    ON_TRACK(Res.string.budget_pace_on_track),
+    AHEAD(Res.string.budget_pace_ahead),
+    OVER(Res.string.budget_over_budget),
 }
 
 internal data class CategoryPace(
@@ -116,11 +130,11 @@ internal fun previousMonthId(monthId: String): String? {
 internal fun categoryPaceDetail(
     pace: CategoryPace,
     format: (Long) -> String,
-): String =
+): UiText =
     when {
-        pace.status == CategoryPaceStatus.OVER -> "${format(-pace.remainingMinor)} more than assigned"
-        pace.daysLeft == 0 -> "${format(pace.remainingMinor)} left today"
-        else -> "${format(pace.remainingMinor)} left · about ${format(pace.remainingMinor / (pace.daysLeft + 1))} a day"
+        pace.status == CategoryPaceStatus.OVER -> uiText(Res.string.budget_pace_more_than_assigned, format(-pace.remainingMinor))
+        pace.daysLeft == 0 -> uiText(Res.string.budget_pace_left_today, format(pace.remainingMinor))
+        else -> uiText(Res.string.budget_pace_left_per_day, format(pace.remainingMinor), format(pace.remainingMinor / (pace.daysLeft + 1)))
     }
 
 /** Last month's spending, compared with this month once this month is over. */
@@ -129,14 +143,14 @@ internal fun lastMonthSpendingDetail(
     thisMonthMinor: Long,
     thisMonthComplete: Boolean,
     format: (Long) -> String,
-): String {
-    val spent = "${format(lastMonthMinor)} spent"
-    if (!thisMonthComplete) return spent
+): UiText {
+    val spent = format(lastMonthMinor)
+    if (!thisMonthComplete) return uiText(Res.string.budget_last_month_spent, spent)
     val difference = thisMonthMinor - lastMonthMinor
     return when {
-        difference > 0 -> "$spent · ${format(difference)} more this month"
-        difference < 0 -> "$spent · ${format(-difference)} less this month"
-        else -> "$spent · the same this month"
+        difference > 0 -> uiText(Res.string.budget_last_month_more, spent, format(difference))
+        difference < 0 -> uiText(Res.string.budget_last_month_less, spent, format(-difference))
+        else -> uiText(Res.string.budget_last_month_same, spent)
     }
 }
 

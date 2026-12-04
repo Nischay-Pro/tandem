@@ -50,6 +50,9 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_grid_edit_in_month
+import org.jetbrains.compose.resources.stringResource
 
 private val CELL_SHAPE = RoundedCornerShape(TandemShapes.small)
 private val FOCUS_RING = 1.5.dp
@@ -79,6 +82,7 @@ internal fun RowScope.BudgetGridCell(
     val requester = remember { FocusRequester() }
     val menuAnchor = remember { mutableStateOf<Offset?>(null) }
     val currentContext by rememberUpdatedState(context)
+    val editLabel = stringResource(Res.string.budget_grid_edit_in_month, name, reportMonthLabel(key.monthId))
     LaunchedEffect(focused, grid.focusRequested, grid.editing) {
         if (focused && grid.focusRequested && !grid.editing) {
             runCatching { requester.requestFocus() }
@@ -102,7 +106,7 @@ internal fun RowScope.BudgetGridCell(
                 }.semantics {
                     role = Role.Button
                     selected = focused
-                    onClick("Edit $name in ${reportMonthLabel(key.monthId)}") {
+                    onClick(editLabel) {
                         currentContext.let { grid.tap(key, it.data, it.io) }
                         true
                     }

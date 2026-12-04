@@ -35,12 +35,28 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_waiting_to_sync
+import app.tandemforactual.ui.generated.resources.sync_change_rejected
+import app.tandemforactual.ui.generated.resources.sync_needs_review
+import app.tandemforactual.ui.generated.resources.sync_rejected_title
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_sending
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
+import app.tandemforactual.ui.generated.resources.transaction_sync_conflict_detail
+import app.tandemforactual.ui.generated.resources.transaction_sync_queued_detail
+import app.tandemforactual.ui.generated.resources.transaction_sync_rejected_detail
+import app.tandemforactual.ui.generated.resources.transaction_sync_sending_detail
+import app.tandemforactual.ui.generated.resources.transaction_sync_uncertain_detail
+import app.tandemforactual.ui.generated.resources.transaction_sync_unconfirmed
+import app.tandemforactual.ui.generated.resources.transaction_sync_waiting
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.TriangleAlert
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private fun transactionSyncRank(status: String): Int =
     when (status) {
@@ -58,13 +74,13 @@ internal fun transactionSyncOperations(pendingWrites: List<OutboxOperationEntity
 
 internal fun transactionSyncNeedsReview(status: String): Boolean = transactionSyncRank(status) >= 2
 
-internal fun transactionSyncShortLabel(status: String): String =
+internal fun transactionSyncShortLabel(status: String): StringResource =
     when (status) {
-        "queued" -> "Waiting"
-        "sending" -> "Syncing"
-        "uncertain" -> "Unconfirmed"
-        "rejected" -> "Rejected"
-        else -> "Needs review"
+        "queued" -> Res.string.transaction_sync_waiting
+        "sending" -> Res.string.sync_uncertain_heading_sending
+        "uncertain" -> Res.string.transaction_sync_unconfirmed
+        "rejected" -> Res.string.sync_rejected_title
+        else -> Res.string.sync_needs_review
     }
 
 @Composable
@@ -79,7 +95,7 @@ internal fun transactionSyncColor(status: String): Color =
 internal fun TransactionSyncChip(status: String) {
     val color = transactionSyncColor(status)
     Text(
-        transactionSyncShortLabel(status),
+        stringResource(transactionSyncShortLabel(status)),
         Modifier
             .clip(RoundedCornerShape(TandemShapes.capsule))
             .background(color.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA))
@@ -134,26 +150,26 @@ internal fun TransactionSyncNotice(
     val (icon, title, detail) =
         when (status) {
             "queued" -> {
-                Triple(Lucide.Clock, "Waiting to sync", "Your edit is saved on this device and will be sent on the next sync.")
+                Triple(Lucide.Clock, Res.string.budget_waiting_to_sync, Res.string.transaction_sync_queued_detail)
             }
 
             "sending" -> {
-                Triple(Lucide.RefreshCw, "Syncing", "Sending your edit to Actual.")
+                Triple(Lucide.RefreshCw, Res.string.sync_uncertain_heading_sending, Res.string.transaction_sync_sending_detail)
             }
 
             "uncertain" -> {
-                Triple(Lucide.CircleAlert, "Status unknown", "Tandem couldn’t confirm that Actual saved this edit. Check its status.")
+                Triple(Lucide.CircleAlert, Res.string.sync_uncertain_heading_unknown, Res.string.transaction_sync_uncertain_detail)
             }
 
             "rejected" -> {
-                Triple(Lucide.TriangleAlert, "Change rejected", "Actual didn’t accept this edit. See what happened.")
+                Triple(Lucide.TriangleAlert, Res.string.sync_change_rejected, Res.string.transaction_sync_rejected_detail)
             }
 
             else -> {
-                Triple(Lucide.TriangleAlert, "Needs review", "This transaction also changed in Actual. Choose which version to keep.")
+                Triple(Lucide.TriangleAlert, Res.string.sync_needs_review, Res.string.transaction_sync_conflict_detail)
             }
         }
-    SyncNoticeCard(icon, transactionSyncColor(status), title, detail, onClick = {
+    SyncNoticeCard(icon, transactionSyncColor(status), stringResource(title), stringResource(detail), onClick = {
         if (transactionSyncNeedsReview(status)) {
             openNeedsReview(state, navigation, operation, null, null)
         } else {

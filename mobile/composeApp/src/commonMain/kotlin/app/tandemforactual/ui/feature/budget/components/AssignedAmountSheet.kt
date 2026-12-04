@@ -49,13 +49,19 @@ import app.tandemforactual.ui.feature.budget.categorySpendingInMonth
 import app.tandemforactual.ui.feature.budget.previousMonthId
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_amount
+import app.tandemforactual.ui.generated.resources.budget_cancel
 import app.tandemforactual.ui.generated.resources.budget_fill_all_to_budget
 import app.tandemforactual.ui.generated.resources.budget_fill_cover_overspending
 import app.tandemforactual.ui.generated.resources.budget_fill_last_month
 import app.tandemforactual.ui.generated.resources.budget_fill_last_month_spending
+import app.tandemforactual.ui.generated.resources.budget_save
+import app.tandemforactual.ui.generated.resources.budget_saving
+import app.tandemforactual.ui.generated.resources.budget_title_amount
 import app.tandemforactual.ui.generated.resources.budget_to_budget_left
 import app.tandemforactual.ui.generated.resources.budget_undo_set
 import app.tandemforactual.ui.generated.resources.budget_undo_set_hidden
+import app.tandemforactual.ui.generated.resources.budget_word_assigned
+import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.WalletCards
@@ -73,7 +79,7 @@ internal fun AssignedAmountSheet(
     category: LiveCategorySummary?,
     sheets: CategoryDetailSheetState,
     scope: CoroutineScope,
-    title: String = "Assigned",
+    title: String = stringResource(Res.string.budget_word_assigned),
     toBudgetMinor: Long? = null,
 ) {
     val haptics = rememberTandemHaptics()
@@ -98,7 +104,11 @@ internal fun AssignedAmountSheet(
             SheetCard(
                 maxWidth = 460.dp,
                 header = {
-                    BudgetSheetTitle(Lucide.WalletCards, "$title amount", mobileSession) { sheets.showAssignedAmountDialog = false }
+                    BudgetSheetTitle(
+                        Lucide.WalletCards,
+                        stringResource(Res.string.budget_title_amount, title),
+                        mobileSession,
+                    ) { sheets.showAssignedAmountDialog = false }
                 },
                 actions = { AssignedAmountActions(mobileSession, sheets, canSave, save) },
             ) {
@@ -131,13 +141,13 @@ private fun AssignedAmountActions(
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         TandemActionButton(
-            "Cancel",
+            stringResource(Res.string.budget_cancel),
             TandemActionButtonTone.NEUTRAL,
             Modifier.weight(1f),
             enabled = !mobileSession.isPerformingBudgetAction,
         ) { sheets.showAssignedAmountDialog = false }
         TandemActionButton(
-            if (mobileSession.isPerformingBudgetAction) "Saving…" else "Save",
+            stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.budget_saving else Res.string.budget_save),
             TandemActionButtonTone.PRIMARY,
             Modifier.weight(1f),
             icon = Lucide.Check,
@@ -248,7 +258,7 @@ internal fun BudgetSheetTitle(
         )
         TandemIconButton(
             Lucide.X,
-            "Close",
+            stringResource(Res.string.common_close),
             sizeDp = 40,
             iconSizeDp = 18,
             enabled = !mobileSession.isPerformingBudgetAction,

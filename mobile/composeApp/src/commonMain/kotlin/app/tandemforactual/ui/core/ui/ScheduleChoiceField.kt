@@ -31,6 +31,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.field_choose
 import app.tandemforactual.ui.generated.resources.field_selected
+import app.tandemforactual.ui.generated.resources.rules_find_field
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
@@ -55,7 +56,14 @@ internal fun ScheduleChoiceField(
         )
         Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
     }
-    ChoiceSearchDialog(expanded, "Choose $label", "Find ${label.lowercase()}", options, selectedLabel, onSelect) { expanded = false }
+    ChoiceSearchDialog(
+        expanded,
+        stringResource(Res.string.field_choose, label),
+        stringResource(Res.string.rules_find_field, label.lowercase()),
+        options,
+        selectedLabel,
+        onSelect,
+    ) { expanded = false }
 }
 
 /** A dialog of choices to pick one from, lazily listed and searchable once there are more than eight. */

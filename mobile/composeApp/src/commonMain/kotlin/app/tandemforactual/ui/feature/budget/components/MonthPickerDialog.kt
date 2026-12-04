@@ -28,6 +28,8 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_choose_month
+import app.tandemforactual.ui.generated.resources.budget_next_year
+import app.tandemforactual.ui.generated.resources.budget_previous_year
 import org.jetbrains.compose.resources.stringResource
 
 /** Year stepper and month grid for choosing the budget month. */
@@ -55,8 +57,8 @@ internal fun MonthPickerDialog(
         ) {
             PeriodStepper(
                 title = selectedYear.toString(),
-                previousLabel = "Previous year",
-                nextLabel = "Next year",
+                previousLabel = stringResource(Res.string.budget_previous_year),
+                nextLabel = stringResource(Res.string.budget_next_year),
                 onPrevious = { selectedYear -= 1 },
                 onNext = { selectedYear += 1 },
             )

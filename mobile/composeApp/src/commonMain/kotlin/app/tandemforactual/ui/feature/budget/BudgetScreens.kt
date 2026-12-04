@@ -12,7 +12,19 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.templates.AttentionBanner
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_conflict_choose_version
+import app.tandemforactual.ui.generated.resources.budget_conflict_review_count
+import app.tandemforactual.ui.generated.resources.budget_rejected_changes
+import app.tandemforactual.ui.generated.resources.budget_status_unknown_detail
+import app.tandemforactual.ui.generated.resources.menu_needs_review
+import app.tandemforactual.ui.generated.resources.sync_check_status
+import app.tandemforactual.ui.generated.resources.sync_rejected_title
+import app.tandemforactual.ui.generated.resources.sync_review
+import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
 import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 internal fun LazyListScope.budgetPendingChangeBannerItems(
     state: AppState,
@@ -28,9 +40,13 @@ internal fun LazyListScope.budgetPendingChangeBannerItems(
         item(key = "budget-conflict-alert") {
             AnimatedReveal(visible = true) {
                 AttentionBanner(
-                    "Needs review",
-                    if (conflictCount == 1) "Choose which version to keep." else "Review $conflictCount changes.",
-                    "Review",
+                    stringResource(Res.string.menu_needs_review),
+                    if (conflictCount == 1) {
+                        stringResource(Res.string.budget_conflict_choose_version)
+                    } else {
+                        stringResource(Res.string.budget_conflict_review_count, conflictCount)
+                    },
+                    stringResource(Res.string.sync_review),
                 ) {
                     state.selectedConflictOperationId = ""
                     navigation.open(AppRoute.CONFLICT_INBOX)
@@ -42,9 +58,9 @@ internal fun LazyListScope.budgetPendingChangeBannerItems(
         item(key = "budget-rejected-alert") {
             AnimatedReveal(visible = true) {
                 AttentionBanner(
-                    "Rejected",
-                    "${rejectedWrites.size} ${if (rejectedWrites.size == 1) "change" else "changes"} were rejected.",
-                    "Review",
+                    stringResource(Res.string.sync_rejected_title),
+                    pluralStringResource(Res.plurals.budget_rejected_changes, rejectedWrites.size, rejectedWrites.size),
+                    stringResource(Res.string.sync_review),
                 ) {
                     state.selectedConflictOperationId = rejectedWrites.firstOrNull()?.operationId.orEmpty()
                     navigation.open(AppRoute.UNCERTAIN_WRITE)
@@ -56,9 +72,9 @@ internal fun LazyListScope.budgetPendingChangeBannerItems(
         item(key = "budget-status-unknown-alert") {
             AnimatedReveal(visible = true) {
                 AttentionBanner(
-                    "Status unknown",
-                    "Tandem hasn’t confirmed these edits. Check their status.",
-                    "Check status",
+                    stringResource(Res.string.sync_uncertain_heading_unknown),
+                    stringResource(Res.string.budget_status_unknown_detail),
+                    stringResource(Res.string.sync_check_status),
                 ) {
                     state.selectedConflictOperationId = uncertainWrites.firstOrNull()?.operationId.orEmpty()
                     navigation.open(AppRoute.UNCERTAIN_WRITE)

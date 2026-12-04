@@ -61,6 +61,7 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.setup_cancel
 import app.tandemforactual.ui.generated.resources.transactions_receipt_finding
 import app.tandemforactual.ui.generated.resources.transactions_receipt_reading
 import app.tandemforactual.ui.generated.resources.transactions_receipt_reading_progress
@@ -140,7 +141,7 @@ internal fun ReceiptScanOverlay(
                 }
                 Text(readingProgress, color = palette.text, fontSize = TandemTypography.cardTitle, fontWeight = FontWeight.SemiBold)
                 Text(finding, color = palette.muted, fontSize = TandemTypography.compactBody)
-                TandemActionButton("Cancel", TandemActionButtonTone.NEUTRAL, onClick = onCancel)
+                TandemActionButton(stringResource(Res.string.setup_cancel), TandemActionButtonTone.NEUTRAL, onClick = onCancel)
             }
         }
     }

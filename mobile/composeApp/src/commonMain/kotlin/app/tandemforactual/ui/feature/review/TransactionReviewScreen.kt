@@ -28,8 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -47,14 +47,24 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemBreathing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_done
 import app.tandemforactual.ui.generated.resources.review_all_caught_up
+import app.tandemforactual.ui.generated.resources.review_all_done
+import app.tandemforactual.ui.generated.resources.review_categorize
 import app.tandemforactual.ui.generated.resources.review_categorize_failed
 import app.tandemforactual.ui.generated.resources.review_categorize_failed_detail
+import app.tandemforactual.ui.generated.resources.review_categorized
+import app.tandemforactual.ui.generated.resources.review_open_transaction
+import app.tandemforactual.ui.generated.resources.review_remaining
+import app.tandemforactual.ui.generated.resources.review_revisit_skipped
+import app.tandemforactual.ui.generated.resources.review_skip_for_now
 import app.tandemforactual.ui.generated.resources.review_undo_failed
 import app.tandemforactual.ui.generated.resources.review_undo_failed_detail
+import app.tandemforactual.ui.generated.resources.review_use_category
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -82,10 +92,6 @@ internal fun TransactionReviewScreen(
     val suggestion = rememberSuggestion(state, mobileSession, current)
     val categories = month?.groups.orEmpty().flatMap { group -> group.categories.map { it.id to it.name } }
     val categoryName = { id: String -> categories.firstOrNull { it.first == id }?.second }
-    val failedTitle = stringResource(Res.string.review_categorize_failed)
-    val failedDetail = stringResource(Res.string.review_categorize_failed_detail)
-    val undoFailedTitle = stringResource(Res.string.review_undo_failed)
-    val undoFailedDetail = stringResource(Res.string.review_undo_failed_detail)
 
     fun categorize(categoryId: String) {
         if (state.readOnlyMode) return
@@ -96,18 +102,18 @@ internal fun TransactionReviewScreen(
         scope.launch {
             if (!mobileSession.setReviewCategory(state, item, categoryId)) {
                 queue = queue.restore(id)
-                mobileSession.showCategorizeFailed(budgetId, failedTitle, failedDetail)
+                mobileSession.showCategorizeFailed(budgetId, undo = false)
                 return@launch
             }
             val name = categoryName(categoryId)
             mobileSession.transactions.showUndoNotice(
-                listOfNotNull(item.payee, name).joinToString(" → ").let { "Categorized $it" }.asUiText(),
+                uiText(Res.string.review_categorized, listOfNotNull(item.payee, name).joinToString(" → ")),
                 budgetId,
             ) {
                 queue = queue.restore(id)
                 if (!mobileSession.setReviewCategory(state, item, null)) {
                     queue = queue.markCategorized(id, categoryId)
-                    mobileSession.showCategorizeFailed(budgetId, undoFailedTitle, undoFailedDetail)
+                    mobileSession.showCategorizeFailed(budgetId, undo = true)
                 }
             }
         }
@@ -119,7 +125,9 @@ internal fun TransactionReviewScreen(
             AllCaughtUp(queue.skipped.size, onRevisit = { queue = queue.revisitSkipped() }, onDone = { navigation.back() })
             return@Column
         }
-        val accept = suggestion?.let(categoryName)?.let { "Use $it" } ?: "Categorize"
+        val accept =
+            suggestion?.let(categoryName)?.let { stringResource(Res.string.review_use_category, it) }
+                ?: stringResource(Res.string.review_categorize)
         ReviewCard(
             current,
             formatCurrency(current.amountMinorUnits, state.budgetDisplaySettings),
@@ -145,9 +153,14 @@ internal fun TransactionReviewScreen(
 
 private fun TandemMobileSession.showCategorizeFailed(
     budgetId: String,
-    title: String,
-    detail: String,
-) = transactions.showSaveNotice(budgetId, title.asUiText(), transactionWriteMessage ?: detail.asUiText(), InlineMessageKind.ERROR, null)
+    undo: Boolean,
+) = transactions.showSaveNotice(
+    budgetId,
+    uiText(if (undo) Res.string.review_undo_failed else Res.string.review_categorize_failed),
+    transactionWriteMessage ?: uiText(if (undo) Res.string.review_undo_failed_detail else Res.string.review_categorize_failed_detail),
+    InlineMessageKind.ERROR,
+    null,
+)
 
 @Composable
 private fun ReviewButtons(
@@ -162,10 +175,10 @@ private fun ReviewButtons(
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.large),
     ) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            SecondaryButton("Skip for now", Modifier.weight(1f), onClick = onSkip)
+            SecondaryButton(stringResource(Res.string.review_skip_for_now), Modifier.weight(1f), onClick = onSkip)
             PrimaryButton(accept, enabled = acceptEnabled, modifier = Modifier.weight(1f), onClick = onAccept)
         }
-        SecondaryButton("Open transaction", Modifier.fillMaxWidth(), onClick = onOpen)
+        SecondaryButton(stringResource(Res.string.review_open_transaction), Modifier.fillMaxWidth(), onClick = onOpen)
     }
 }
 
@@ -186,7 +199,11 @@ private fun rememberSuggestion(
 private fun ReviewHeader(remaining: Int) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            if (remaining == 0) "All done" else "$remaining to go",
+            if (remaining == 0) {
+                stringResource(Res.string.review_all_done)
+            } else {
+                pluralStringResource(Res.plurals.review_remaining, remaining, remaining)
+            },
             Modifier.weight(1f),
             color = tandemPalette.text,
             fontSize = TandemTypography.sectionTitle,
@@ -230,8 +247,14 @@ private fun AllCaughtUp(
         )
         Spacer(Modifier.size(48.dp))
         Column(Modifier.widthIn(max = 480.dp).fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            if (skipped > 0) SecondaryButton("Revisit $skipped skipped", Modifier.fillMaxWidth(), onClick = onRevisit)
-            PrimaryButton("Done", modifier = Modifier.fillMaxWidth(), onClick = onDone)
+            if (skipped > 0) {
+                SecondaryButton(
+                    pluralStringResource(Res.plurals.review_revisit_skipped, skipped, skipped),
+                    Modifier.fillMaxWidth(),
+                    onClick = onRevisit,
+                )
+            }
+            PrimaryButton(stringResource(Res.string.menu_done), modifier = Modifier.fillMaxWidth(), onClick = onDone)
         }
     }
 }
