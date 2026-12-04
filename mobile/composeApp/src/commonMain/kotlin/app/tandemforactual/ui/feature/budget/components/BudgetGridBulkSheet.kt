@@ -120,19 +120,31 @@ internal fun BudgetGridBulkSheet(
                     fractionDigits = 0,
                 )
             }
-            keys.forEach { key ->
-                val name = months.category(key.monthId, key.categoryId)?.name ?: return@forEach
-                val now = data.amounts(key)?.budgeted ?: 0L
-                MoneyAmountInput(
-                    stringResource(Res.string.budget_grid_bulk_cell, name, reportMonthLabel(key.monthId), state.formatAmount(now)),
-                    edited[key] ?: proposed(key)?.let { state.formatAmount(it) }.orEmpty(),
-                    stringResource(Res.string.budget_grid_unchanged),
-                    { edited[key] = it },
-                )
-            }
-            if (keys.isEmpty()) BodyText(stringResource(Res.string.budget_grid_select_cells))
+            BulkCellInputs(state, months, data, keys, edited, ::proposed)
         }
     }
+}
+
+@Composable
+private fun BulkCellInputs(
+    state: AppState,
+    months: BudgetMonthsView,
+    data: BudgetGridData,
+    keys: List<GridKey>,
+    edited: MutableMap<GridKey, String>,
+    proposed: (GridKey) -> Long?,
+) {
+    keys.forEach { key ->
+        val name = months.category(key.monthId, key.categoryId)?.name ?: return@forEach
+        val now = data.amounts(key)?.budgeted ?: 0L
+        MoneyAmountInput(
+            stringResource(Res.string.budget_grid_bulk_cell, name, reportMonthLabel(key.monthId), state.formatAmount(now)),
+            edited[key] ?: proposed(key)?.let { state.formatAmount(it) }.orEmpty(),
+            stringResource(Res.string.budget_grid_unchanged),
+            { edited[key] = it },
+        )
+    }
+    if (keys.isEmpty()) BodyText(stringResource(Res.string.budget_grid_select_cells))
 }
 
 @Composable

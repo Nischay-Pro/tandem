@@ -102,29 +102,38 @@ internal fun CategoryInsightsSection(
         if (lastMonth != null &&
             canQuickAssign(isIncome, state.readOnlyMode, category.assignedMinor, lastMonth, monthId >= today.take(7))
         ) {
-            val scope = rememberCoroutineScope()
             DividerLine()
-            ListRow(
-                stringResource(
-                    if (isTrackingBudget) Res.string.budget_quick_budget_last_month else Res.string.budget_quick_assign_last_month,
-                ),
-                leading = RowLeading.Icon(Lucide.WalletCards),
-                trailing = state.maskedCurrency(lastMonth),
-                options = ListRowOptions(trailingColor = tandemPalette.accent, muted = mobileSession.isPerformingBudgetAction),
-                onClick = {
-                    if (!mobileSession.isPerformingBudgetAction) {
-                        scope.launch {
-                            mobileSession.budgetEdits.setBudgetCategoryAmount(
-                                state.selectedBudgetId,
-                                category.id,
-                                monthId,
-                                lastMonth,
-                                state.encryptedPassword.takeIf { it.isNotBlank() },
-                            )
-                        }
-                    }
-                },
-            )
+            QuickAssignRow(state, mobileSession, category.id, lastMonth, isTrackingBudget)
         }
     }
+}
+
+@Composable
+private fun QuickAssignRow(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    categoryId: String,
+    lastMonth: Long,
+    isTrackingBudget: Boolean,
+) {
+    val scope = rememberCoroutineScope()
+    ListRow(
+        stringResource(if (isTrackingBudget) Res.string.budget_quick_budget_last_month else Res.string.budget_quick_assign_last_month),
+        leading = RowLeading.Icon(Lucide.WalletCards),
+        trailing = state.maskedCurrency(lastMonth),
+        options = ListRowOptions(trailingColor = tandemPalette.accent, muted = mobileSession.isPerformingBudgetAction),
+        onClick = {
+            if (!mobileSession.isPerformingBudgetAction) {
+                scope.launch {
+                    mobileSession.budgetEdits.setBudgetCategoryAmount(
+                        state.selectedBudgetId,
+                        categoryId,
+                        state.selectedMonthId,
+                        lastMonth,
+                        state.encryptedPassword.takeIf { it.isNotBlank() },
+                    )
+                }
+            }
+        },
+    )
 }

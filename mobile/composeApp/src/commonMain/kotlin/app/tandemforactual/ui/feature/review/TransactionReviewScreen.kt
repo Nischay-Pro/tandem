@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openTransaction
@@ -93,10 +92,6 @@ internal fun TransactionReviewScreen(
     val suggestion = rememberSuggestion(state, mobileSession, current)
     val categories = month?.groups.orEmpty().flatMap { group -> group.categories.map { it.id to it.name } }
     val categoryName = { id: String -> categories.firstOrNull { it.first == id }?.second }
-    val failedTitle = stringResource(Res.string.review_categorize_failed)
-    val failedDetail = stringResource(Res.string.review_categorize_failed_detail)
-    val undoFailedTitle = stringResource(Res.string.review_undo_failed)
-    val undoFailedDetail = stringResource(Res.string.review_undo_failed_detail)
 
     fun categorize(categoryId: String) {
         if (state.readOnlyMode) return
@@ -107,7 +102,7 @@ internal fun TransactionReviewScreen(
         scope.launch {
             if (!mobileSession.setReviewCategory(state, item, categoryId)) {
                 queue = queue.restore(id)
-                mobileSession.showCategorizeFailed(budgetId, failedTitle, failedDetail)
+                mobileSession.showCategorizeFailed(budgetId, undo = false)
                 return@launch
             }
             val name = categoryName(categoryId)
@@ -118,7 +113,7 @@ internal fun TransactionReviewScreen(
                 queue = queue.restore(id)
                 if (!mobileSession.setReviewCategory(state, item, null)) {
                     queue = queue.markCategorized(id, categoryId)
-                    mobileSession.showCategorizeFailed(budgetId, undoFailedTitle, undoFailedDetail)
+                    mobileSession.showCategorizeFailed(budgetId, undo = true)
                 }
             }
         }
@@ -158,9 +153,14 @@ internal fun TransactionReviewScreen(
 
 private fun TandemMobileSession.showCategorizeFailed(
     budgetId: String,
-    title: String,
-    detail: String,
-) = transactions.showSaveNotice(budgetId, title.asUiText(), transactionWriteMessage ?: detail.asUiText(), InlineMessageKind.ERROR, null)
+    undo: Boolean,
+) = transactions.showSaveNotice(
+    budgetId,
+    uiText(if (undo) Res.string.review_undo_failed else Res.string.review_categorize_failed),
+    transactionWriteMessage ?: uiText(if (undo) Res.string.review_undo_failed_detail else Res.string.review_categorize_failed_detail),
+    InlineMessageKind.ERROR,
+    null,
+)
 
 @Composable
 private fun ReviewButtons(
