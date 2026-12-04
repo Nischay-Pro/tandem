@@ -91,6 +91,10 @@ android {
     includeInApk = false
     includeInBundle = false
   }
+
+  packaging {
+    jniLibs.keepDebugSymbols += "**/*.so"
+  }
 }
 
 dependencies {
