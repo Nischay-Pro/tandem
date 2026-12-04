@@ -114,8 +114,12 @@ screens move over as they're touched.
 - Write values in the same style as the rest of this guide. `check-mobile-ui-apostrophes.py` and
   `check-mobile-ui-vocabulary.py` check `strings.xml` the same way they check Kotlin and Swift literals.
 - `check-mobile-ui-literals.py` fails when a composable passes an English literal to `Text(...)`,
-  `contentDescription`, or a display parameter such as `title`, `label`, `placeholder` or `onClickLabel`.
-  Example addresses that read the same in every language go in its short allowlist.
+  `contentDescription`, or a display parameter such as `title`, `label`, `placeholder` or `onClickLabel`. It
+  reads the text parameters of the `design/` and `core/` composables, such as a `ListRow` title, and checks
+  them whether the literal is passed by name or by position. It also fails on capitalised labels paired with
+  a value for pills and pickers, and on English sentences or phrases built in `core/` and `feature/` code.
+  Example addresses, license names, stored values and failure messages that never reach the screen go in
+  its short, commented allowlist.
 - A translation is a sibling folder with the same keys, such as `values-fr/strings.xml`. Compose picks it
   from the device language, and any key it lacks falls back to English.
 - Translations come from Crowdin as pull requests from `l10n_main`. CI fails a pull request that drops a
