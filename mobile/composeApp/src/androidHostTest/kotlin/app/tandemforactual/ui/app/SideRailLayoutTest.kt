@@ -3,6 +3,7 @@ package app.tandemforactual.ui.app
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
@@ -10,6 +11,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -18,6 +20,7 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
@@ -116,6 +119,43 @@ class SideRailLayoutTest {
         assertTrue(belowMenu in 0.dp..40.dp, "destinations should start right under the menu, found $belowMenu")
         val lastBottom = with(density) { tops.last().bottom.toDp() }
         assertTrue(lastBottom < 520.dp, "destinations should stay near the top, last ends at $lastBottom")
+    }
+
+    @Test
+    @Config(qualifiers = "w900dp-h800dp-xhdpi")
+    fun railSurfaceReachesTheWindowEdgesWhileItemsClearTheSystemBars() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true, interfaceMode = InterfaceMode.MINIMAL) {
+                Box(Modifier.fillMaxSize().testTag("window")) {
+                    SideNavigationRail(
+                        selected = AppRoute.ACTIVITY,
+                        selectTab = {},
+                        modifier = Modifier.testTag("rail"),
+                        layouts = listOf(WorkspaceLayout.SINGLE, WorkspaceLayout.TWO),
+                        onOpenMenu = {},
+                        contentInsets = WindowInsets(top = 32.dp, bottom = 48.dp),
+                    )
+                }
+            }
+        }
+        composeTestRule.waitForIdle()
+
+        val density = composeTestRule.density
+        val window = composeTestRule.onNodeWithTag("window").fetchSemanticsNode().boundsInRoot
+        val rail = composeTestRule.onNodeWithTag("rail").fetchSemanticsNode().boundsInRoot
+        assertEquals(window.top, rail.top)
+        assertEquals(window.bottom, rail.bottom)
+        val menu = composeTestRule.onNodeWithContentDescription("Menu").fetchSemanticsNode().boundsInRoot
+        val layoutItem =
+            composeTestRule
+                .onNodeWithContentDescription("Screen layout: One screen")
+                .fetchSemanticsNode()
+                .boundsInRoot
+        val topGap = with(density) { (menu.top - rail.top).toDp() }
+        val bottomGap = with(density) { (rail.bottom - layoutItem.bottom).toDp() }
+        assertTrue(topGap >= 31.dp + TandemSpacing.medium, "menu should clear the top inset, found $topGap")
+        assertTrue(bottomGap >= 47.dp + TandemSpacing.medium, "layout item should clear the bottom inset, found $bottomGap")
+        assertTrue(bottomGap < 48.dp + TandemSpacing.medium * 2, "layout item should sit just above the bottom inset, found $bottomGap")
     }
 
     @Test

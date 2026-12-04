@@ -104,11 +104,7 @@ internal fun ShellScaffold(
             tandemMotionSpec(ctx.reduceMotion, TandemMotion.ROUTE_MILLIS),
             label = "tandem-rail-inset",
         )
-        ShellRail(
-            chrome,
-            layout,
-            Modifier.align(Alignment.CenterStart).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical)),
-        )
+        ShellRail(chrome, layout, Modifier.align(Alignment.CenterStart))
         Column(
             Modifier
                 .fillMaxSize()
