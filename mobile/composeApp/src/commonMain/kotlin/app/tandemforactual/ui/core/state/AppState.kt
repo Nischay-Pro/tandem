@@ -413,6 +413,11 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         automaticBackupResult = AutomaticBackupResult.decode(saved[AutomaticBackupResult.KEY])
     }
 
+    private fun restoreEditingLock(saved: Map<String, String>) {
+        lockEditing = saved["readOnlyMode"]?.toBooleanStrictOrNull() ?: lockEditing
+        actualUnsupported = saved["actualUnsupported"]?.toBooleanStrictOrNull() ?: actualUnsupported
+    }
+
     fun restorePersistentSettings(saved: Map<String, String>) {
         theme = ThemeMode.entries.firstOrNull { it.name == saved["theme"] } ?: theme
         accent = AccentChoice.entries.firstOrNull { it.name == saved["accent"] } ?: accent
@@ -442,8 +447,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         pinnedCategoryIds = saved["pinnedCategoryIds"] ?: pinnedCategoryIds
         menuPins = saved["menuPins"] ?: menuPins
         categoryIconOverrides = saved["categoryIconOverrides"] ?: categoryIconOverrides
-        lockEditing = saved["readOnlyMode"]?.toBooleanStrictOrNull() ?: lockEditing
-        actualUnsupported = saved["actualUnsupported"]?.toBooleanStrictOrNull() ?: actualUnsupported
+        restoreEditingLock(saved)
         hasDismissedBudgetHint = saved["hasDismissedBudgetHint"]?.toBooleanStrictOrNull() ?: hasDismissedBudgetHint
         biometricLockEnabled = saved["biometricLockEnabled"]?.toBooleanStrictOrNull() ?: biometricLockEnabled
         appLockDelay = AppLockDelay.restore(saved["appLockDelay"]) ?: appLockDelay
