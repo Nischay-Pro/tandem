@@ -39,6 +39,13 @@ The extension sync image takes its version as the `TANDEM_VERSION`,
 environment variables and the `org.opencontainers.image.version`, `.revision`
 and `.created` labels.
 
+The image is reproducible: `TANDEM_BUILD_DATE` is the commit time, and the
+same time is used as `SOURCE_DATE_EPOCH` for file timestamps. To check a
+published image, rebuild it with
+`scripts/check-api-image-reproducible.sh https://github.com/Nischay-Pro/tandem.git#<commit> <version> <commit> <build date>`,
+using a `docker-container` Buildx builder. The printed config digest must
+match the published `linux/amd64` image's.
+
 ## Releases
 
 Android versions follow the calendar: `YYYY.M.N`, where `N` counts the
