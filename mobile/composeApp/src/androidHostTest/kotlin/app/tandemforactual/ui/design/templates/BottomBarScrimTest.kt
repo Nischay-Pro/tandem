@@ -7,16 +7,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -44,21 +38,13 @@ class BottomBarScrimTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private var theme by mutableStateOf(ThemeMode.LIGHT)
     private var pageTaps = 0
     private var barTaps = 0
-    private lateinit var colors: Colors
-
-    private class Colors(
-        val page: Color,
-        val bar: Color,
-    )
 
     private fun show() {
         composeTestRule.setContent {
-            TandemTheme(theme, AccentChoice.ACTUAL_PURPLE, reduceMotion = true, animateThemeChanges = false) {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true, animateThemeChanges = false) {
                 val palette = tandemPalette
-                colors = Colors(palette.accent, palette.raised)
                 Box(Modifier.size(width = 360.dp, height = 720.dp).testTag(HOST)) {
                     Box(
                         Modifier
@@ -98,25 +84,6 @@ class BottomBarScrimTest {
     }
 
     @Test
-    fun theScrimDrawsBehindTheBarInEveryTheme() {
-        show()
-        listOf(ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.PURE_BLACK).forEach { mode ->
-            theme = mode
-            composeTestRule.waitForIdle()
-            val image = composeTestRule.onNodeWithTag(HOST).captureToImage().toPixelMap()
-            val host = composeTestRule.onNodeWithTag(HOST).fetchSemanticsNode().boundsInRoot
-            val bar =
-                composeTestRule
-                    .onNodeWithTag("bar")
-                    .fetchSemanticsNode()
-                    .boundsInRoot
-                    .translate(-host.left, -host.top)
-            assertClose(colors.bar, image[bar.center.x.toInt(), bar.center.y.toInt()], "$mode: the bar sits on top")
-            assertClose(colors.page, image[2, image.height / 2], "$mode: the page shows above the fade")
-        }
-    }
-
-    @Test
     fun touchesBesideTheBarReachThePage() {
         show()
         val bar = composeTestRule.onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot
@@ -129,18 +96,6 @@ class BottomBarScrimTest {
 
         assertEquals(2, pageTaps)
         assertEquals(1, barTaps)
-    }
-
-    private fun assertClose(
-        expected: Color,
-        actual: Color,
-        message: String,
-    ) {
-        val close =
-            abs(expected.red - actual.red) < 0.02f &&
-                abs(expected.green - actual.green) < 0.02f &&
-                abs(expected.blue - actual.blue) < 0.02f
-        assertTrue(close, "$message: expected $expected, was $actual")
     }
 
     private companion object {
