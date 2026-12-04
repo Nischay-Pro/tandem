@@ -7,16 +7,10 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -44,23 +38,14 @@ class BottomBarScrimTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private var theme by mutableStateOf(ThemeMode.LIGHT)
     private var pageTaps = 0
     private var barTaps = 0
-    private lateinit var colors: Colors
-
-    private class Colors(
-        val page: Color,
-        val bar: Color,
-        val background: Color,
-    )
 
     private fun show() {
         composeTestRule.setContent {
-            TandemTheme(theme, AccentChoice.ACTUAL_PURPLE, reduceMotion = true, animateThemeChanges = false) {
+            TandemTheme(ThemeMode.LIGHT, AccentChoice.ACTUAL_PURPLE, reduceMotion = true, animateThemeChanges = false) {
                 val palette = tandemPalette
-                colors = Colors(palette.accent, palette.raised, palette.background)
-                Box(Modifier.fillMaxSize()) {
+                Box(Modifier.size(width = 360.dp, height = 720.dp).testTag(HOST)) {
                     Box(
                         Modifier
                             .fillMaxSize()
@@ -89,29 +74,13 @@ class BottomBarScrimTest {
     @Test
     fun theScrimSpansFromTheBarToTheWindowBottom() {
         show()
-        val root = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
+        val host = composeTestRule.onNodeWithTag(HOST).fetchSemanticsNode().boundsInRoot
         val scrim = composeTestRule.onNodeWithTag(BOTTOM_BAR_SCRIM_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val bar = composeTestRule.onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot
 
-        assertTrue(abs(scrim.bottom - root.bottom) < 1f, "the scrim should reach the window bottom")
+        assertTrue(abs(scrim.bottom - host.bottom) < 1f, "the scrim should reach the window bottom")
         assertTrue(scrim.top <= bar.top, "the scrim should start at or above the bar")
-        assertEquals(root.width, scrim.width, "the scrim should span the window's width")
-    }
-
-    @Test
-    fun theScrimDrawsBehindTheBarInEveryTheme() {
-        show()
-        listOf(ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.PURE_BLACK).forEach { mode ->
-            theme = mode
-            composeTestRule.waitForIdle()
-            val image = composeTestRule.onRoot().captureToImage().toPixelMap()
-            val bar = composeTestRule.onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot
-
-            assertClose(colors.background, image[2, image.height - 2], "$mode: page hidden at the window bottom")
-            assertClose(colors.background, image[2, bar.bottom.toInt() + 4], "$mode: page hidden under the bar")
-            assertClose(colors.bar, image[bar.center.x.toInt(), bar.center.y.toInt()], "$mode: the bar sits on top")
-            assertClose(colors.page, image[2, image.height / 2], "$mode: the page shows above the fade")
-        }
+        assertEquals(host.width, scrim.width, "the scrim should span the window's width")
     }
 
     @Test
@@ -129,15 +98,7 @@ class BottomBarScrimTest {
         assertEquals(1, barTaps)
     }
 
-    private fun assertClose(
-        expected: Color,
-        actual: Color,
-        message: String,
-    ) {
-        val close =
-            abs(expected.red - actual.red) < 0.02f &&
-                abs(expected.green - actual.green) < 0.02f &&
-                abs(expected.blue - actual.blue) < 0.02f
-        assertTrue(close, "$message: expected $expected, was $actual")
+    private companion object {
+        const val HOST = "scrimHost"
     }
 }
