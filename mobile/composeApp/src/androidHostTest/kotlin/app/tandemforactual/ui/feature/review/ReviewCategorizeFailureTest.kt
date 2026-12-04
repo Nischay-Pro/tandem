@@ -86,7 +86,7 @@ class ReviewCategorizeFailureTest {
         show(
             AppState().apply {
                 selectedBudgetId = "b1"
-                readOnlyMode = true
+                lockEditing = true
             },
             TandemMobileSession(TandemApiClient(), null, { 0L }),
         )

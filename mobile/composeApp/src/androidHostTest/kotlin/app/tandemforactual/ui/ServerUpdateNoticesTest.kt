@@ -5,6 +5,7 @@ import app.tandemforactual.ui.core.session.MINIMUM_ACTUAL_VERSION
 import app.tandemforactual.ui.core.session.ReleaseVersion
 import app.tandemforactual.ui.core.session.ServerUpdateNotice
 import app.tandemforactual.ui.core.session.TandemBuild
+import app.tandemforactual.ui.core.session.actualUnsupported
 import app.tandemforactual.ui.core.session.parseActualVersion
 import app.tandemforactual.ui.core.session.parseBuildDate
 import app.tandemforactual.ui.core.session.parseReleaseVersion
@@ -96,7 +97,7 @@ class ServerUpdateNoticesTest {
         for (actual in listOf("dev", "", "edge")) {
             assertEquals(emptyList(), serverUpdateNotices(ServerVersions(actual, null), "2026.12.4"), actual)
         }
-        assertEquals(emptyList(), serverUpdateNotices(ServerVersions("1.0.0", null), null, minimumActual = "latest"))
+        assertEquals(emptyList(), serverUpdateNotices(ServerVersions("1.0.0", null), null, supportedActual = listOf("latest")))
     }
 
     @Test
@@ -107,10 +108,32 @@ class ServerUpdateNoticesTest {
         )
         assertEquals(
             listOf(ServerUpdateNotice.Gateway("2026.11.0"), ServerUpdateNotice.Actual("26.10.0", "26.10.1")),
-            serverUpdateNotices(ServerVersions("26.10.0", "2026.11.0"), "2026.12.0", minimumActual = "26.10.1"),
+            serverUpdateNotices(ServerVersions("26.10.0", "2026.11.0"), "2026.12.0", supportedActual = listOf("26.10.1")),
         )
         for (actual in listOf(MINIMUM_ACTUAL_VERSION, "26.11.1", "26.12.0-nightly", "27.1.0")) {
             assertEquals(emptyList(), serverUpdateNotices(ServerVersions(actual, null), null), actual)
         }
+    }
+
+    @Test
+    fun theOldestReleaseOfAFullWindowIsToldItsSupportEndsSoon() {
+        val window = listOf("26.11.0", "26.12.0", "26.13.0")
+
+        fun notices(
+            actual: String,
+            supported: List<String> = window,
+        ) = serverUpdateNotices(ServerVersions(actual, null), null, supported)
+        assertEquals(listOf(ServerUpdateNotice.ActualEndingSoon("26.11.4", "26.12.0")), notices("26.11.4"))
+        assertEquals(listOf(ServerUpdateNotice.Actual("26.10.0", "26.11.0")), notices("26.10.0"))
+        assertEquals(emptyList(), notices("26.12.0"))
+        assertEquals(emptyList(), notices("26.11.4", window.take(2)))
+    }
+
+    @Test
+    fun onlyAnUnsupportedActualServerLocksEditing() {
+        assertTrue(actualUnsupported(ServerVersions("25.12.1", null)))
+        assertTrue(!actualUnsupported(ServerVersions(MINIMUM_ACTUAL_VERSION, null)))
+        assertTrue(!actualUnsupported(ServerVersions(null, "2026.12.4")))
+        assertTrue(!actualUnsupported(null))
     }
 }

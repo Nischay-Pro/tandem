@@ -8,7 +8,7 @@ class ActualReleaseTest {
     @Test
     fun aServerVersionPicksTheRulesOfTheReleaseItRuns() {
         ActualRelease.entries.forEach { release ->
-            assertEquals(release, ActualRelease.of("${release.major}.${release.minor}.0"))
+            assertEquals(release, ActualRelease.of(release.firstVersion))
             assertEquals(release, ActualRelease.of("${release.major}.${release.minor}.3-nightly"))
         }
         val newest = ActualRelease.entries.last()

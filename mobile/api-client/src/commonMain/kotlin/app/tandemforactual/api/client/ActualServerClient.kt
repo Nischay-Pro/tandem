@@ -98,7 +98,13 @@ class ActualServerClient(
     internal suspend fun actualRelease(): ActualRelease {
         release?.let { return it }
         val version = fetchServerVersions(http, base).actual
-        return ActualRelease.of(version).also { if (version != null) release = it }
+        rememberActualVersion(version)
+        return ActualRelease.of(version)
+    }
+
+    /** Follows the Actual [version] the server reports, keeping the last one known while it can't say. */
+    internal fun rememberActualVersion(version: String?) {
+        if (version != null) release = ActualRelease.of(version)
     }
 
     var token: String? = null

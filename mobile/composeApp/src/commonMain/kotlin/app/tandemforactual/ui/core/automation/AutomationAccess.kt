@@ -8,7 +8,9 @@ import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
+import app.tandemforactual.ui.core.state.actualUnsupportedSaved
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.automation_error_actual_unsupported
 import app.tandemforactual.ui.generated.resources.automation_error_amounts_hidden
 import app.tandemforactual.ui.generated.resources.automation_error_app_locked
 import app.tandemforactual.ui.generated.resources.automation_error_needs_background_sync
@@ -100,6 +102,9 @@ fun automationTarget(
         throw AutomationException(AutomationErrorCode.NO_BUDGET, uiText(Res.string.automation_error_sample_budget))
     }
     val chosen = automationInput(budgetId)?.takeIf { it != selected }?.let { AutomationBudgets.find(preferences, it) }
+    if (kind == AutomationKind.WRITE && actualUnsupportedSaved(preferences)) {
+        throw AutomationException(AutomationErrorCode.READ_ONLY, uiText(Res.string.automation_error_actual_unsupported))
+    }
     if (kind == AutomationKind.WRITE && preferences["readOnlyMode"] == "true") {
         throw AutomationException(AutomationErrorCode.READ_ONLY, uiText(Res.string.automation_error_read_only))
     }

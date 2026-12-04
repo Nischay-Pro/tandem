@@ -215,7 +215,15 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var pinnedCategoryIds by mutableStateOf("")
     var menuPins by mutableStateOf(MENU_PINS_UNSET)
     var categoryIconOverrides by mutableStateOf("")
-    var readOnlyMode by mutableStateOf(false)
+
+    /** The user's own "Lock editing" setting. */
+    var lockEditing by mutableStateOf(false)
+
+    /** Set while Tandem no longer supports the server's Actual release; it lifts once the server is updated. */
+    var actualUnsupported by mutableStateOf(false)
+
+    /** Editing is locked, by the user or by an Actual server Tandem no longer supports. */
+    val readOnlyMode get() = lockEditing || actualUnsupported
     var hasDismissedBudgetHint by mutableStateOf(false)
     var biometricLockEnabled by mutableStateOf(false)
     var appLockDelay by mutableStateOf(AppLockDelay.ONE_MINUTE)
@@ -361,7 +369,8 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
             "pinnedCategoryIds" to pinnedCategoryIds,
             "menuPins" to menuPins,
             "categoryIconOverrides" to categoryIconOverrides,
-            "readOnlyMode" to readOnlyMode.toString(),
+            "readOnlyMode" to lockEditing.toString(),
+            "actualUnsupported" to actualUnsupported.toString(),
             "hasDismissedBudgetHint" to hasDismissedBudgetHint.toString(),
             "biometricLockEnabled" to biometricLockEnabled.toString(),
             "appLockDelay" to appLockDelay.name,
@@ -433,7 +442,8 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         pinnedCategoryIds = saved["pinnedCategoryIds"] ?: pinnedCategoryIds
         menuPins = saved["menuPins"] ?: menuPins
         categoryIconOverrides = saved["categoryIconOverrides"] ?: categoryIconOverrides
-        readOnlyMode = saved["readOnlyMode"]?.toBooleanStrictOrNull() ?: readOnlyMode
+        lockEditing = saved["readOnlyMode"]?.toBooleanStrictOrNull() ?: lockEditing
+        actualUnsupported = saved["actualUnsupported"]?.toBooleanStrictOrNull() ?: actualUnsupported
         hasDismissedBudgetHint = saved["hasDismissedBudgetHint"]?.toBooleanStrictOrNull() ?: hasDismissedBudgetHint
         biometricLockEnabled = saved["biometricLockEnabled"]?.toBooleanStrictOrNull() ?: biometricLockEnabled
         appLockDelay = AppLockDelay.restore(saved["appLockDelay"]) ?: appLockDelay
@@ -561,7 +571,8 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                         "collapsedBudgetSections" to state.collapsedBudgetSections,
                         "pinnedCategoryIds" to state.pinnedCategoryIds,
                         "categoryIconOverrides" to state.categoryIconOverrides,
-                        "readOnlyMode" to state.readOnlyMode,
+                        "readOnlyMode" to state.lockEditing,
+                        "actualUnsupported" to state.actualUnsupported,
                         "hasDismissedBudgetHint" to state.hasDismissedBudgetHint,
                         "biometricLockEnabled" to state.biometricLockEnabled,
                         "reduceMotionOverride" to state.reduceMotionOverride,
@@ -646,7 +657,8 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                         collapsedBudgetSections = saved["collapsedBudgetSections"] as? String ?: collapsedBudgetSections
                         pinnedCategoryIds = saved["pinnedCategoryIds"] as? String ?: pinnedCategoryIds
                         categoryIconOverrides = saved["categoryIconOverrides"] as? String ?: categoryIconOverrides
-                        readOnlyMode = saved["readOnlyMode"] as? Boolean ?: readOnlyMode
+                        lockEditing = saved["readOnlyMode"] as? Boolean ?: lockEditing
+                        actualUnsupported = saved["actualUnsupported"] as? Boolean ?: actualUnsupported
                         hasDismissedBudgetHint = saved["hasDismissedBudgetHint"] as? Boolean ?: hasDismissedBudgetHint
                         biometricLockEnabled = saved["biometricLockEnabled"] as? Boolean ?: biometricLockEnabled
                         selectedBudgetId = saved["selectedBudgetId"] as? String ?: selectedBudgetId

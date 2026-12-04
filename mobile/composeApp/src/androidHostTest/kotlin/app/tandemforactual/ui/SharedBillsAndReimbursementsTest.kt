@@ -75,12 +75,12 @@ class SharedBillsAndReimbursementsTest {
                 val pending = Reimbursement("t1", 1_250, "Sam", "Dinner", "2026-11-01")
                 store.save(pending)
 
-                state.readOnlyMode = true
+                state.lockEditing = true
                 assertFalse(session.markReimbursementReceived(state, pending, "2026-11-20", "Dinner marked as paid back"))
                 assertNull(session.transactions.undoNotice)
                 assertEquals(listOf(pending), store.reimbursements().first())
 
-                state.readOnlyMode = false
+                state.lockEditing = false
                 assertTrue(session.markReimbursementReceived(state, pending, "2026-11-20", "Dinner marked as paid back"))
                 assertEquals(listOf("2026-11-20"), store.reimbursements().first().map { it.receivedOn })
                 val notice = session.transactions.undoNotice!!

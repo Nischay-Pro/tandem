@@ -17,10 +17,13 @@ data class ServerVersions(
     val gatewayBuildDate: String? = null,
 )
 
-/** The versions Actual and the Tandem gateway report, read from the signed-in server only. */
+/**
+ * The versions Actual and the Tandem gateway report, read from the signed-in server only. A newly reported Actual
+ * version also switches the template rules, so updating Actual takes effect without signing in again.
+ */
 suspend fun TandemApiClient.readServerVersions(): ServerVersions? {
     val url = currentServerUrl?.takeIf { isAuthenticated } ?: return null
-    return fetchServerVersions(serverHttp, url)
+    return fetchServerVersions(serverHttp, url).also { requireServer().rememberActualVersion(it.actual) }
 }
 
 internal suspend fun fetchServerVersions(

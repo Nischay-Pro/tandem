@@ -1,5 +1,6 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.actual.ActualRelease
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
@@ -72,5 +73,19 @@ class ServerVersionsTest {
             assertEquals(ServerVersions("26.11.0", null), client.readServerVersions())
             server.extension = true
             assertEquals(ServerVersions("26.11.0", "2026.12.4", "2026-12-06"), client.readServerVersions())
+        }
+
+    @Test
+    fun updatingActualSwitchesTheTemplateRulesWithoutSigningInAgain(): Unit =
+        runBlocking {
+            val (oldest, newest) = ActualRelease.entries.first() to ActualRelease.entries.last()
+            val server = FakeActualServer().apply { actualVersion = oldest.firstVersion }
+            val client = TandemApiClient(http = server.http, budgetFiles = TempBudgetFiles())
+            client.signInWithPassword("https://budget.example", "test", "Phone")
+            assertEquals(oldest, client.actualRelease())
+            server.actualVersion = newest.firstVersion
+            assertEquals(oldest, client.actualRelease())
+            client.readServerVersions()
+            assertEquals(newest, client.actualRelease())
         }
 }

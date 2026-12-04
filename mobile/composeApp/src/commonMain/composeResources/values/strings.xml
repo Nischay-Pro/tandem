@@ -605,6 +605,7 @@
     <string name="automation_encrypted">Encrypted budgets</string>
     <string name="automation_encrypted_shortcuts">Can’t be used from Shortcuts</string>
     <string name="automation_encrypted_tasker">Work only while Schedule background sync keeps the password on this device</string>
+    <string name="automation_error_actual_unsupported">Tandem no longer supports your Actual server’s version. Update Actual to add transactions again.</string>
     <string name="automation_error_amounts_hidden">Amounts are hidden in Tandem. Turn off Hide budget amounts to read them.</string>
     <string name="automation_error_app_locked">Tandem is locked. Turn off app lock in Tandem to read budget numbers.</string>
     <string name="automation_error_needs_background_sync">This encrypted budget is locked. In Tandem, turn on Schedule background sync for it so automation apps can use it while it’s locked.</string>
@@ -985,6 +986,7 @@
     <string name="biometric_unlock_budget">Use biometrics to unlock this budget</string>
     <string name="biometric_unlock_budget_detail">Stores the budget encryption password on this device, protected by your fingerprint or face</string>
     <string name="budget_activity">Activity</string>
+    <string name="budget_actual_update_details">Details</string>
     <string name="budget_add">Add</string>
     <string name="budget_add_category">Add category</string>
     <string name="budget_add_category_group">Add category group</string>
@@ -3366,6 +3368,7 @@
     <string name="security_lock_after_15_minutes">15 min</string>
     <string name="security_lock_after_immediately">Immediately</string>
     <string name="security_lock_editing">Lock editing</string>
+    <string name="security_lock_editing_actual_unsupported">Locked until your Actual server is updated</string>
     <string name="security_lock_editing_detail">Blocks budget changes on this device</string>
     <string name="security_lock_editing_sync_first">Sync pending edits first</string>
     <string name="security_privacy">Privacy</string>
@@ -3782,6 +3785,7 @@
     <string name="session_queue_waiting_recovery">Saved on this device. Waiting for Tandem to recover.</string>
     <string name="session_queue_waiting_refresh_retry">Saved on this device. Waiting to refresh Actual before trying again.</string>
     <string name="session_queue_waiting_server_update">Saved on this device. Waiting for your Tandem server to be updated.</string>
+    <string name="session_read_only_actual">Tandem no longer supports this Actual server’s version. Update Actual to make changes again.</string>
     <string name="session_read_only_mode">Read-only mode is on. Turn it off before changing this data.</string>
     <string name="session_read_only_mode_short">Read-only mode is on.</string>
     <string name="session_read_only_sample">The sample budget can’t be changed. Sign in to your own budget to make changes.</string>
@@ -4280,7 +4284,9 @@
         <item quantity="one">Waiting to sync · %1$d change</item>
         <item quantity="other">Waiting to sync · %1$d changes</item>
     </plurals>
-    <string name="sync_center_actual_outdated_detail">Tandem is tested with Actual %1$s and newer. Update your Actual server so every change syncs as expected.</string>
+    <string name="sync_center_actual_ending_detail">The next Tandem update that adds a newer Actual release drops support for this one. Update Actual to %1$s or newer to keep editing from Tandem.</string>
+    <string name="sync_center_actual_ending_title">Support for Actual %1$s ends soon</string>
+    <string name="sync_center_actual_outdated_detail">Tandem supports Actual %1$s and newer, so this budget is read-only for now. Update your Actual server and editing unlocks by itself.</string>
     <string name="sync_center_actual_outdated_title">Actual server %1$s is older than Tandem supports</string>
     <string name="sync_center_bank_failed">Failed: %1$s</string>
     <string name="sync_center_bank_links">Bank links</string>
@@ -4985,6 +4991,7 @@
     <string name="transactions_open_budget_first">Open an Actual budget before adding or editing a transaction.</string>
     <string name="transactions_payee_came_in_as">Came in as “%1$s”</string>
     <string name="transactions_payee_text">Payee text</string>
+    <string name="transactions_read_only_actual_detail">Tandem no longer supports your Actual server’s version. Update Actual to edit this transaction.</string>
     <string name="transactions_read_only_detail">Turn it off in Device protection to edit this transaction.</string>
     <string name="transactions_read_only_title">Read-only mode</string>
     <string name="transactions_reading_receipt">Reading receipt</string>

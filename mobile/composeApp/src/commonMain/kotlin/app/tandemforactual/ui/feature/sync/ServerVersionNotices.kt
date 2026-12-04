@@ -7,6 +7,8 @@ import app.tandemforactual.ui.design.templates.tandemListItemModifier
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_center_actual_ending_detail
+import app.tandemforactual.ui.generated.resources.sync_center_actual_ending_title
 import app.tandemforactual.ui.generated.resources.sync_center_actual_outdated_detail
 import app.tandemforactual.ui.generated.resources.sync_center_actual_outdated_title
 import app.tandemforactual.ui.generated.resources.sync_center_gateway_outdated_detail
@@ -40,6 +42,19 @@ internal fun LazyListScope.serverVersionNoticeItems(notices: List<ServerUpdateNo
                         tandemPalette.warning,
                         stringResource(Res.string.sync_center_actual_outdated_title, notice.version),
                         stringResource(Res.string.sync_center_actual_outdated_detail, notice.minimum),
+                        onClick = null,
+                        modifier = tandemListItemModifier(tandemReduceMotion),
+                    )
+                }
+            }
+
+            is ServerUpdateNotice.ActualEndingSoon -> {
+                item(key = "sync-center-actual-ending") {
+                    SyncNoticeCard(
+                        Lucide.CircleArrowUp,
+                        tandemPalette.warning,
+                        stringResource(Res.string.sync_center_actual_ending_title, notice.version),
+                        stringResource(Res.string.sync_center_actual_ending_detail, notice.next),
                         onClick = null,
                         modifier = tandemListItemModifier(tandemReduceMotion),
                     )
