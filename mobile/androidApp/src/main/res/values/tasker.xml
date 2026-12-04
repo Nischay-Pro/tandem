@@ -40,4 +40,40 @@
   <string name="tasker_output_error_detail">What went wrong and what to do next.</string>
   <string name="tasker_special_use_condition">Answers Tasker when it checks a Tandem event or state, such as a category going over budget, from this device’s copy of the budget.</string>
   <string name="running_tasker_plugin">Running a Tasker action</string>
+  <string name="tasker_failed">Tandem couldn’t finish this action. Open Tandem and try again.</string>
+  <string name="tasker_key_refused">Open this action in Tasker and save it again so Tandem knows it’s yours.</string>
+  <string name="tasker_setup_add_intro" formatted="false">Adds a transaction to the budget open in Tandem. Type a value or a Tasker variable, such as %amount.</string>
+  <string name="tasker_setup_read_intro" formatted="false">Reads this device’s copy of the open budget without going online. Results: %tandem_left_to_spend, %tandem_budgeted, %tandem_spent, %tandem_account_balance and %tandem_to_budget.</string>
+  <string name="tasker_setup_overspent_intro" formatted="false">Fires once when a category goes over budget this month, and again only if it recovers and goes over later. Results: %tandem_category and %tandem_overspent_by. Tandem checks after each background sync, so turn on Schedule background sync in Tandem.</string>
+  <string name="tasker_setup_schedule_due_intro" formatted="false">Fires once for each schedule whose next payment is today. Results: %tandem_schedule_name, %tandem_amount (negative for money out) and %tandem_due_date. Tandem checks after each background sync, so turn on Schedule background sync in Tandem.</string>
+  <string name="tasker_setup_sync_failed_intro" formatted="false">Fires when a background sync fails, once until a sync works again. Result: %tandem_error, which says what to do next. It names no amounts, so it fires even while app lock or Hide budget amounts is on.</string>
+  <string name="tasker_setup_over_budget_intro" formatted="false">True while the category, or any category when blank, is over budget this month on this device. Results: %tandem_category (names, comma-separated) and %tandem_overspent_by (in total).</string>
+  <string name="tasker_field_amount_hint">-12.40 for money out, +12.40 for money in</string>
+  <string name="tasker_field_payee">Payee (optional)</string>
+  <string name="tasker_field_payee_hint">A new name adds a payee</string>
+  <string name="tasker_field_category">Category (optional)</string>
+  <string name="tasker_field_category_add_hint">Unknown names stay uncategorized</string>
+  <string name="tasker_field_category_read_hint">Blank for the whole budget</string>
+  <string name="tasker_field_category_event_hint">Blank for any category</string>
+  <string name="tasker_field_account_hint">Name of an open account</string>
+  <string name="tasker_field_account">Account (optional)</string>
+  <string name="tasker_field_account_read_hint" formatted="false">For %tandem_account_balance</string>
+  <string name="tasker_field_date">Date (optional)</string>
+  <string name="tasker_field_date_hint">Today, or year-month-day such as 2026-11-26</string>
+  <string name="tasker_field_notes">Notes (optional)</string>
+  <string name="tasker_field_cleared">Cleared (optional)</string>
+  <string name="tasker_field_cleared_hint">true or false</string>
+  <string name="tasker_field_external_id">Repeat check ID (optional)</string>
+  <string name="tasker_field_external_id_hint">The same ID within 30 days adds nothing</string>
+  <string name="tasker_field_month">Month (optional)</string>
+  <string name="tasker_field_month_hint">This month, or year-month such as 2026-11</string>
+  <string name="tasker_notice_sample">Automation works with your own budgets, not the sample. Connect to Actual in Tandem to use it.</string>
+  <string name="tasker_notice_no_choices">Open a budget in Tandem to pick from its names. You can still type names or Tasker variables.</string>
+  <string name="tasker_notice_writes_off">Adding transactions is off. Turn it on in Tandem under Settings → Automation, or this action fails.</string>
+  <string name="tasker_notice_reads_off_action">Reading budget numbers is off. Turn it on in Tandem under Settings → Automation, or this action fails.</string>
+  <string name="tasker_notice_reads_off_event">Reading budget numbers is off. Turn it on in Tandem under Settings → Automation, or this event never fires.</string>
+  <string name="tasker_notice_reads_off_state">Reading budget numbers is off. Turn it on in Tandem under Settings → Automation, or this state is never true.</string>
+  <string name="tasker_notice_hidden_action">App lock or Hide budget amounts is on in Tandem, so this action returns an error instead of numbers.</string>
+  <string name="tasker_notice_hidden_event">App lock or Hide budget amounts is on in Tandem, so this event doesn’t fire.</string>
+  <string name="tasker_notice_hidden_state">App lock or Hide budget amounts is on in Tandem, so this state is never true.</string>
 </resources>

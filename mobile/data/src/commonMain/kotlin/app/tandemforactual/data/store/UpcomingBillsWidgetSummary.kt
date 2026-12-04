@@ -4,7 +4,7 @@ import app.tandemforactual.data.actual.ActualDates
 
 /** What the upcoming bills widget shows: the open budget's schedules due soon, soonest first; none while hidden. */
 data class UpcomingBillsWidgetSummary(
-    val budgetName: String,
+    val budgetName: String?,
     val bills: List<DueSchedule>,
     val amountsHidden: Boolean,
     val displaySettings: BudgetDisplaySettings?,

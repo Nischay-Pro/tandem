@@ -18,7 +18,7 @@ data class WidgetCategory(
 
 /** What a "left to spend" widget shows; [categories] is empty while amounts are hidden. */
 data class CategoryWidgetSummary(
-    val budgetName: String,
+    val budgetName: String?,
     val categories: List<WidgetCategory>,
     val amountsHidden: Boolean,
     val displaySettings: BudgetDisplaySettings?,

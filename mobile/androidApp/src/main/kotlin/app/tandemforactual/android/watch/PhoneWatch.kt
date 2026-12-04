@@ -2,6 +2,7 @@ package app.tandemforactual.android.watch
 
 import android.content.Context
 import app.tandemforactual.android.AndroidInboxFile
+import app.tandemforactual.android.R
 import app.tandemforactual.android.TandemProcess
 import app.tandemforactual.android.tasker.AutomationCalls
 import app.tandemforactual.android.tasker.AutomationNotifications
@@ -101,7 +102,7 @@ internal object PhoneWatch {
     suspend fun quickAdd(
         context: Context,
         entry: WatchQuickAdd,
-    ): WatchQuickAddResult = refusedOnFailure(entry) { addEntry(context, entry) }
+    ): WatchQuickAddResult = refusedOnFailure(entry, context.getString(R.string.watch_add_failed)) { addEntry(context, entry) }
 
     private suspend fun addEntry(
         context: Context,
@@ -145,11 +146,10 @@ internal object PhoneWatch {
     }
 }
 
-internal const val WATCH_FAILED_MESSAGE = "Tandem couldn’t add it. Open Tandem and try again."
-
 /** Any failure answers the watch with a refusal instead of escaping the listener and taking the app down. */
 internal suspend fun refusedOnFailure(
     entry: WatchQuickAdd,
+    failedMessage: String,
     add: suspend () -> WatchQuickAddResult,
 ): WatchQuickAddResult =
     try {
@@ -157,5 +157,5 @@ internal suspend fun refusedOnFailure(
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
-        WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.REFUSED, WATCH_FAILED_MESSAGE)
+        WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.REFUSED, failedMessage)
     }

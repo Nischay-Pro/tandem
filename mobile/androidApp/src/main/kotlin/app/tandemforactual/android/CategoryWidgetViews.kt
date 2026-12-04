@@ -11,7 +11,6 @@ import android.widget.RemoteViews
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.CategoryWidgetSummary
 import app.tandemforactual.data.store.WidgetCategory
-import app.tandemforactual.data.store.categoryBalanceText
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 
 /** How many categories fit at each widget size, by the smallest size in dp each needs; one row shows as a single large amount. */
@@ -64,21 +63,21 @@ private fun categoryViews(
     val needsSetup = summary != null && !summary.amountsHidden && categories.isEmpty()
     val message =
         when {
-            summary == null -> "Open Tandem to choose a budget."
-            summary.locked -> LOCKED_WIDGET_TEXT
-            summary.amountsHidden -> "Open Tandem to see your budget."
-            needsSetup -> "Tap to choose categories."
+            summary == null -> R.string.widget_choose_budget
+            summary.locked -> R.string.widget_locked
+            summary.amountsHidden -> R.string.widget_see_budget
+            needsSetup -> R.string.widget_choose_categories
             else -> null
         }
     views.setOnClickPendingIntent(android.R.id.background, if (needsSetup) widgetSetup(context, id) else openApp(context, null, 0))
     views.setViewVisibility(R.id.widget_locked, if (message != null) View.VISIBLE else View.GONE)
-    message?.let { views.setTextViewText(R.id.widget_locked, it) }
+    message?.let { views.setTextViewText(R.id.widget_locked, context.getString(it)) }
     val single = message == null && (rows == 1 || categories.size == 1)
     views.setViewVisibility(R.id.widget_single, if (single) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.widget_rows, if (message == null && !single) View.VISIBLE else View.GONE)
     val settings = summary?.displaySettings
     if (single) {
-        showSingle(views, categories.first(), settings)
+        showSingle(context, views, categories.first(), settings)
     } else if (message == null) {
         views.removeAllViews(R.id.widget_rows)
         categories.take(rows).forEach { views.addView(R.id.widget_rows, categoryRow(context, it, settings)) }
@@ -87,6 +86,7 @@ private fun categoryViews(
 }
 
 private fun showSingle(
+    context: Context,
     views: RemoteViews,
     category: WidgetCategory,
     settings: BudgetDisplaySettings?,
@@ -97,7 +97,10 @@ private fun showSingle(
     views.setTextViewText(R.id.widget_single_amount_negative, amount)
     views.setViewVisibility(R.id.widget_single_amount, if (overspent) View.GONE else View.VISIBLE)
     views.setViewVisibility(R.id.widget_single_amount_negative, if (overspent) View.VISIBLE else View.GONE)
-    views.setTextViewText(R.id.widget_single_caption, if (overspent) "${category.name} · overspent" else category.name)
+    views.setTextViewText(
+        R.id.widget_single_caption,
+        if (overspent) context.getString(R.string.widget_category_overspent, category.name) else category.name,
+    )
 }
 
 private fun categoryRow(
@@ -107,7 +110,8 @@ private fun categoryRow(
 ): RemoteViews {
     val row = RemoteViews(context.packageName, R.layout.widget_category_row)
     val overspent = category.balanceMinor < 0
-    val amount = categoryBalanceText(category.balanceMinor) { formatBudgetCurrency(it, settings) }
+    val balance = formatBudgetCurrency(kotlin.math.abs(category.balanceMinor), settings)
+    val amount = if (overspent) context.getString(R.string.widget_category_over, balance) else balance
     row.setTextViewText(R.id.widget_row_name, category.name)
     row.setTextViewText(R.id.widget_row_amount, amount)
     row.setTextViewText(R.id.widget_row_amount_negative, amount)

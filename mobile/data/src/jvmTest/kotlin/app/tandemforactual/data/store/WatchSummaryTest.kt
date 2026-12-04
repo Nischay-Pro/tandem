@@ -20,6 +20,7 @@ import kotlinx.serialization.json.jsonPrimitive
 class WatchSummaryTest {
     private val format = { minor: Long, _: BudgetDisplaySettings? -> "E$minor" }
     private val open = mapOf("selectedBudgetId" to "budget", "selectedBudget" to "Home")
+    private val summaryText = WatchSummaryText("Budget", "No payee")
 
     @Test
     fun privacyDecidesWhatTheWatchMayShow() {
@@ -119,17 +120,39 @@ class WatchSummaryTest {
     @Test
     fun summaryHoldsOnlyWhatItsStateAllows() =
         withBudget { repository ->
-            val none = decode(watchSummaryJson(repository, emptyMap(), TODAY, NOW, opened = true, format))
+            val none = decode(watchSummaryJson(repository, emptyMap(), TODAY, NOW, opened = true, summaryText, format))
             assertEquals("none", none.text("s"))
             assertNull(none["b"])
 
-            val locked = decode(watchSummaryJson(repository, open + ("biometricLockEnabled" to "true"), TODAY, NOW, false, format))
+            val locked =
+                decode(
+                    watchSummaryJson(
+                        repository,
+                        open + ("biometricLockEnabled" to "true"),
+                        TODAY,
+                        NOW,
+                        false,
+                        summaryText,
+                        format,
+                    ),
+                )
             assertEquals("locked", locked.text("s"))
             assertEquals("Home", locked.text("b"))
             assertNull(locked["c"])
             assertNull(locked["l"])
 
-            val hidden = decode(watchSummaryJson(repository, open + ("privacyModeEnabled" to "true"), TODAY, NOW, false, format))
+            val hidden =
+                decode(
+                    watchSummaryJson(
+                        repository,
+                        open + ("privacyModeEnabled" to "true"),
+                        TODAY,
+                        NOW,
+                        false,
+                        summaryText,
+                        format,
+                    ),
+                )
             assertEquals("hidden", hidden.text("s"))
             assertNull(hidden["l"])
             assertNull(hidden["pd"])
@@ -146,7 +169,7 @@ class WatchSummaryTest {
             val pins = WatchSettings(pinnedCategoryIds = listOf("rent", "food")).toPreferences()
             val pinned = open + pins + ("lastTransactionAccountId" to "savings")
 
-            val ready = decode(watchSummaryJson(repository, pinned, TODAY, NOW, opened = false, format))
+            val ready = decode(watchSummaryJson(repository, pinned, TODAY, NOW, opened = false, summaryText, format))
 
             assertEquals("ready", ready.text("s"))
             assertEquals("E32000", ready.text("l"))
@@ -154,12 +177,12 @@ class WatchSummaryTest {
             assertEquals("5", ready.text("dl"))
             assertEquals("true", ready.text("pf"))
             val monthFirst = pinned + WatchSettings(perDayFirst = false).toPreferences()
-            val monthly = decode(watchSummaryJson(repository, monthFirst, TODAY, NOW, opened = false, format))
+            val monthly = decode(watchSummaryJson(repository, monthFirst, TODAY, NOW, opened = false, summaryText, format))
             assertEquals("false", monthly.text("pf"))
             assertEquals("false", ready.text("gb"))
             assertEquals("true", ready.text("gc"))
             val billNoCategories = pinned + WatchSettings(nextBillOnGlance = true, categoriesOnGlance = false).toPreferences()
-            val glance = decode(watchSummaryJson(repository, billNoCategories, TODAY, NOW, opened = false, format))
+            val glance = decode(watchSummaryJson(repository, billNoCategories, TODAY, NOW, opened = false, summaryText, format))
             assertEquals("true", glance.text("gb"))
             assertEquals("false", glance.text("gc"))
             assertEquals("E-50", ready.text("r"))
@@ -196,10 +219,10 @@ class WatchSummaryTest {
     @Test
     fun everyRefusalNamesItsReason() {
         assertNull(watchQuickAddRefusal(open))
-        assertEquals("No budget is open. Open a budget in Tandem first.", watchQuickAddRefusal(emptyMap()))
-        assertTrue(watchQuickAddRefusal(open + ("readOnlyMode" to "true")).orEmpty().startsWith("Lock editing"))
+        assertEquals(WatchQuickAddRefusal.NO_BUDGET, watchQuickAddRefusal(emptyMap()))
+        assertEquals(WatchQuickAddRefusal.READ_ONLY, watchQuickAddRefusal(open + ("readOnlyMode" to "true")))
         val off = open + WatchSettings(quickAddEnabled = false).toPreferences()
-        assertTrue(watchQuickAddRefusal(off).orEmpty().startsWith("Quick add is off"))
+        assertEquals(WatchQuickAddRefusal.QUICK_ADD_OFF, watchQuickAddRefusal(off))
     }
 
     @Test
@@ -265,7 +288,18 @@ class WatchSummaryTest {
     @Test
     fun readOnlyBudgetsStillShowNumbersButOfferNoQuickAdd() =
         withBudget { repository ->
-            val ready = decode(watchSummaryJson(repository, open + ("readOnlyMode" to "true"), TODAY, NOW, opened = true, format))
+            val ready =
+                decode(
+                    watchSummaryJson(
+                        repository,
+                        open + ("readOnlyMode" to "true"),
+                        TODAY,
+                        NOW,
+                        opened = true,
+                        summaryText,
+                        format,
+                    ),
+                )
 
             assertEquals("ready", ready.text("s"))
             assertEquals("false", ready.getValue("q").jsonObject.text("on"))
@@ -275,7 +309,7 @@ class WatchSummaryTest {
     @Test
     fun aMonthNotOnTheDeviceLeavesNumbersOut() =
         withBudget { repository ->
-            val later = decode(watchSummaryJson(repository, open, "2027-03-01", NOW, opened = true, format))
+            val later = decode(watchSummaryJson(repository, open, "2027-03-01", NOW, opened = true, summaryText, format))
 
             assertEquals("ready", later.text("s"))
             assertNull(later["l"])

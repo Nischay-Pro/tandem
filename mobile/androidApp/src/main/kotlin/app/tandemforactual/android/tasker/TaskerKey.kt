@@ -1,6 +1,7 @@
 package app.tandemforactual.android.tasker
 
 import android.content.Context
+import app.tandemforactual.android.R
 import app.tandemforactual.ui.core.automation.AutomationErrorCode
 import app.tandemforactual.ui.core.automation.AutomationException
 import java.security.MessageDigest
@@ -35,10 +36,7 @@ internal object TaskerKey {
     ) {
         val expected = get(context).toByteArray()
         if (given == null || !MessageDigest.isEqual(given.toByteArray(), expected)) {
-            throw AutomationException(
-                AutomationErrorCode.NOT_SET_UP_IN_TANDEM,
-                "Open this action in Tasker and save it again so Tandem knows it’s yours.",
-            )
+            throw AutomationException(AutomationErrorCode.NOT_SET_UP_IN_TANDEM, context.getString(R.string.tasker_key_refused))
         }
     }
 }

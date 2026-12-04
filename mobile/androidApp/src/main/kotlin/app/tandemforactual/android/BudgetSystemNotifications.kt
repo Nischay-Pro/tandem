@@ -24,7 +24,8 @@ internal object BudgetSystemNotifications {
     private const val LOCAL_ALERT_BASE_ID = 4200
 
     fun initialize(context: Context) {
-        context.applicationContext.getSystemService(NotificationManager::class.java)?.let(::createChannel)
+        val applicationContext = context.applicationContext
+        applicationContext.getSystemService(NotificationManager::class.java)?.let { createChannel(applicationContext, it) }
     }
 
     fun notificationsEnabled(context: Context): Boolean {
@@ -46,8 +47,8 @@ internal object BudgetSystemNotifications {
         show(
             context,
             SYNC_FAILURE_ID,
-            "Budget sync needs attention",
-            "Tandem couldn’t refresh your budget. Open Tandem and try again.",
+            context.getString(R.string.notification_sync_failed_title),
+            context.getString(R.string.notification_sync_failed),
         )
     }
 
@@ -55,8 +56,8 @@ internal object BudgetSystemNotifications {
         show(
             context,
             SIGN_IN_REQUIRED_ID,
-            "Sign in to Tandem",
-            "Sign in again to sync this budget.",
+            context.getString(R.string.notification_sign_in_title),
+            context.getString(R.string.notification_sign_in),
         )
     }
 
@@ -65,13 +66,11 @@ internal object BudgetSystemNotifications {
         count: Int,
     ) {
         if (count <= 0) return
-        val noun = if (count == 1) "budget change" else "budget changes"
-        val verb = if (count == 1) "needs" else "need"
         show(
             context,
             CONFLICT_ID,
-            "Needs review",
-            "$count $noun $verb review in Tandem. Open Tandem to choose which version to keep.",
+            context.getString(R.string.notification_conflicts_title),
+            context.resources.getQuantityString(R.plurals.notification_conflicts, count, count),
         )
     }
 
@@ -80,14 +79,11 @@ internal object BudgetSystemNotifications {
         count: Int,
     ) {
         if (count <= 0) return
-        val noun = if (count == 1) "edit" else "edits"
-        val verb = if (count == 1) "needs" else "need"
-        val review = if (count == 1) "Review the edit" else "Review the edits"
         show(
             context,
             REJECTED_ID,
-            "Rejected",
-            "$count rejected $noun $verb review. $review in Tandem.",
+            context.getString(R.string.notification_rejected_title),
+            context.resources.getQuantityString(R.plurals.notification_rejected, count, count),
         )
     }
 
@@ -96,7 +92,7 @@ internal object BudgetSystemNotifications {
         message: String?,
     ) {
         if (message == null) return
-        show(context, OVERSPENDING_ID, "Over budget", message)
+        show(context, OVERSPENDING_ID, context.getString(R.string.notification_over_budget_title), message)
     }
 
     /** Posts a policy-checked alert; each kind replaces its own earlier notification. */
@@ -129,7 +125,7 @@ internal object BudgetSystemNotifications {
             return
         }
 
-        createChannel(manager)
+        createChannel(applicationContext, manager)
         val openApp =
             PendingIntent.getActivity(
                 applicationContext,
@@ -159,16 +155,20 @@ internal object BudgetSystemNotifications {
                         .Builder(applicationContext, CHANNEL_ID)
                         .setSmallIcon(R.drawable.ic_tandem_notification)
                         .setContentTitle(title)
-                        .setContentText("Unlock to see the details.")
+                        .setContentText(applicationContext.getString(R.string.notification_hidden_details))
                         .build(),
                 ).build()
         manager.notify(notificationId, notification)
     }
 
-    private fun createChannel(manager: NotificationManager) {
+    private fun createChannel(
+        context: Context,
+        manager: NotificationManager,
+    ) {
+        val name = context.getString(R.string.notification_channel_budget)
         manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Budget activity", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                description = "Background budget sync and review alerts"
+            NotificationChannel(CHANNEL_ID, name, NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = context.getString(R.string.notification_channel_budget_description)
             },
         )
     }

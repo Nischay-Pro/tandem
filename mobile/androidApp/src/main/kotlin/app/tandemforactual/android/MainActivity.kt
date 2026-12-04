@@ -263,7 +263,7 @@ class MainActivity : FragmentActivity() {
         val send =
             Intent(Intent.ACTION_SEND)
                 .setType("text/plain")
-                .putExtra(Intent.EXTRA_SUBJECT, "Tandem crash report")
+                .putExtra(Intent.EXTRA_SUBJECT, getString(R.string.crash_report_subject))
                 .putExtra(Intent.EXTRA_TEXT, text)
         val chooser =
             Intent

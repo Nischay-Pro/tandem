@@ -44,12 +44,19 @@ fun watchQuickAddOpen(
     state: WatchState,
 ): Boolean = state != WatchState.NONE && watchQuickAddRefusal(preferences) == null
 
+/** Why the phone won't take a watch entry. */
+enum class WatchQuickAddRefusal {
+    QUICK_ADD_OFF,
+    NO_BUDGET,
+    READ_ONLY,
+}
+
 /** Why the phone won't take a watch entry right now, or null when it will. */
-fun watchQuickAddRefusal(preferences: Map<String, String>): String? =
+fun watchQuickAddRefusal(preferences: Map<String, String>): WatchQuickAddRefusal? =
     when {
-        !WatchSettings.from(preferences).quickAddEnabled -> "Quick add is off. Turn it on in Tandem under Settings › Watch."
-        (sharedBudgetId(preferences) == null) -> "No budget is open. Open a budget in Tandem first."
-        preferences["readOnlyMode"] == "true" -> "Lock editing is on in Tandem. Turn it off to add from your watch."
+        !WatchSettings.from(preferences).quickAddEnabled -> WatchQuickAddRefusal.QUICK_ADD_OFF
+        (sharedBudgetId(preferences) == null) -> WatchQuickAddRefusal.NO_BUDGET
+        preferences["readOnlyMode"] == "true" -> WatchQuickAddRefusal.READ_ONLY
         else -> null
     }
 

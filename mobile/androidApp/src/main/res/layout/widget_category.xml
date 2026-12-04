@@ -34,7 +34,7 @@
       android:layout_width="40dp"
       android:layout_height="40dp"
       android:background="@drawable/widget_add_background"
-      android:contentDescription="Add transaction"
+      android:contentDescription="@string/widget_add_transaction"
       android:padding="9dp"
       android:src="@drawable/widget_add" />
   </LinearLayout>
@@ -45,7 +45,7 @@
     android:layout_height="0dp"
     android:layout_weight="1"
     android:gravity="center_vertical"
-    android:text="Open Tandem to see your budget."
+    android:text="@string/widget_see_budget"
     android:textColor="@color/widget_text"
     android:textSize="15sp"
     android:visibility="gone" />

@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.NotificationManager.IMPORTANCE_LOW
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -45,11 +46,9 @@ internal object AutomationNotifications {
         ) {
             return
         }
-        manager.createNotificationChannel(
-            NotificationChannel(CHANNEL_ID, "Added by automation apps", NotificationManager.IMPORTANCE_LOW).apply {
-                description = "Each transaction an app such as Tasker adds, with Undo"
-            },
-        )
+        val channel = NotificationChannel(CHANNEL_ID, appContext.getString(R.string.notification_channel_automation), IMPORTANCE_LOW)
+        channel.description = appContext.getString(R.string.notification_channel_automation_description)
+        manager.createNotificationChannel(channel)
         val id = added.transactionId.hashCode()
         val undo =
             Intent(appContext, AutomationUndoReceiver::class.java)
@@ -61,22 +60,26 @@ internal object AutomationNotifications {
         val open =
             Intent(appContext, MainActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+        val title =
+            if (added.sealed) appContext.getString(R.string.notification_automation_saved_title) else added.notificationSummary(hideAmounts)
+        val text = if (added.sealed) R.string.notification_automation_saved else R.string.notification_automation_added
+        val undoLabel = appContext.getString(R.string.notification_undo)
         val notification =
             Notification
                 .Builder(appContext, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_tandem_notification)
-                .setContentTitle(if (added.sealed) "Transaction saved" else added.notificationSummary(hideAmounts))
-                .setContentText(if (added.sealed) "From $source. Added when you open Tandem." else "Added by $source. Undo removes it.")
+                .setContentTitle(title)
+                .setContentText(appContext.getString(text, source))
                 .setContentIntent(PendingIntent.getActivity(appContext, id, open, flags))
-                .addAction(Notification.Action.Builder(null, "Undo", PendingIntent.getBroadcast(appContext, id, undo, flags)).build())
+                .addAction(Notification.Action.Builder(null, undoLabel, PendingIntent.getBroadcast(appContext, id, undo, flags)).build())
                 .setAutoCancel(true)
                 .setVisibility(Notification.VISIBILITY_PRIVATE)
                 .setPublicVersion(
                     Notification
                         .Builder(appContext, CHANNEL_ID)
                         .setSmallIcon(R.drawable.ic_tandem_notification)
-                        .setContentTitle("Transaction added")
-                        .setContentText("Unlock to see the details.")
+                        .setContentTitle(appContext.getString(R.string.notification_automation_hidden_title))
+                        .setContentText(appContext.getString(R.string.notification_hidden_details))
                         .build(),
                 ).build()
         manager.notify(id, notification)
@@ -101,9 +104,9 @@ class AutomationUndoReceiver : BroadcastReceiver() {
         scope.launch {
             val message =
                 when (runCatching { AutomationCalls.undo(appContext, target, transactionId) }.getOrNull()) {
-                    AutomationUndo.REMOVED -> "Transaction removed"
-                    AutomationUndo.DELETING -> "Transaction removed. Tandem deletes it in Actual on the next sync."
-                    else -> "Open Tandem to remove this transaction. It changed after it was added."
+                    AutomationUndo.REMOVED -> R.string.undo_removed
+                    AutomationUndo.DELETING -> R.string.undo_deleting
+                    else -> R.string.undo_changed
                 }
             withContext(Dispatchers.Main) { Toast.makeText(appContext, message, Toast.LENGTH_LONG).show() }
             pending.finish()

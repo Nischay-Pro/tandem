@@ -7,7 +7,7 @@ import kotlinx.serialization.json.booleanOrNull
 
 /** What the net worth widget shows for the open budget: what its open accounts hold and owe; amounts are null while hidden. */
 data class NetWorthWidgetSummary(
-    val budgetName: String,
+    val budgetName: String?,
     val netWorthMinor: Long?,
     val assetsMinor: Long?,
     val debtsMinor: Long?,

@@ -21,8 +21,8 @@ abstract class AssistantFunctions : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun logTransaction(transaction: AssistantTransaction): AssistantLoggedTransaction =
-        assistantCall {
-            val added = AutomationCalls.add(this, transaction.toAutomation(), ASSISTANT_SOURCE)
+        assistantCall(this) {
+            val added = AutomationCalls.add(this, transaction.toAutomation(this), ASSISTANT_SOURCE)
             val summary = if (added.repeated) "" else added.notificationSummary()
             AssistantLoggedTransaction(added.transactionId, summary, added.repeated)
         }
@@ -36,7 +36,7 @@ abstract class AssistantFunctions : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun transferMoney(transfer: AssistantTransfer): AssistantLoggedTransaction =
-        assistantCall {
+        assistantCall(this) {
             val added = AutomationCalls.add(this, transfer.toAutomation(), ASSISTANT_SOURCE)
             val summary = if (added.repeated) "" else added.notificationSummary()
             AssistantLoggedTransaction(added.transactionId, summary, added.repeated)
@@ -56,7 +56,7 @@ abstract class AssistantFunctions : AppFunctionService() {
         category: String,
         month: String? = null,
     ): AssistantLeftToSpend =
-        assistantCall {
+        assistantCall(this) {
             val numbers = AutomationCalls.read(this, AutomationReadInput(category = category, month = month))
             val left = numbers.leftToSpend(category.trim())
             AssistantLeftToSpend(
@@ -78,7 +78,7 @@ abstract class AssistantFunctions : AppFunctionService() {
      */
     @AppFunctionDeclaration(isDescribedByKDoc = true)
     suspend fun accountBalance(account: String): AssistantAccountBalance =
-        assistantCall {
+        assistantCall(this) {
             val balance = AutomationCalls.read(this, AutomationReadInput(account = account)).accountBalance(account.trim())
             AssistantAccountBalance(balance = balance.value, sentence = balance.sentence)
         }

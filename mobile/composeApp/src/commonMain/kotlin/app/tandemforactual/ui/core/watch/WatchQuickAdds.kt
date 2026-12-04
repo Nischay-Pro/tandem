@@ -3,8 +3,9 @@ package app.tandemforactual.ui.core.watch
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.data.store.LocalBudgetRepository
-import app.tandemforactual.data.store.WatchSettings
+import app.tandemforactual.data.store.WatchQuickAddRefusal
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.data.store.watchQuickAddRefusal
 import app.tandemforactual.ui.core.automation.AutomatedTransaction
 import app.tandemforactual.ui.core.automation.AutomationAmountFormat
 import app.tandemforactual.ui.core.automation.AutomationException
@@ -101,11 +102,11 @@ suspend fun sealFromWatch(
 
 /** Why the phone won't take a watch entry right now, in the device language, or null when it will. */
 internal suspend fun watchQuickAddRefusalText(preferences: Map<String, String>): String? =
-    when {
-        !WatchSettings.from(preferences).quickAddEnabled -> getString(Res.string.watch_quick_add_off)
-        sharedBudgetId(preferences) == null -> getString(Res.string.automation_error_no_budget)
-        preferences["readOnlyMode"] == "true" -> getString(Res.string.watch_quick_add_read_only)
-        else -> null
+    when (watchQuickAddRefusal(preferences)) {
+        WatchQuickAddRefusal.QUICK_ADD_OFF -> getString(Res.string.watch_quick_add_off)
+        WatchQuickAddRefusal.NO_BUDGET -> getString(Res.string.automation_error_no_budget)
+        WatchQuickAddRefusal.READ_ONLY -> getString(Res.string.watch_quick_add_read_only)
+        null -> null
     }
 
 private fun WatchQuickAdd.input(

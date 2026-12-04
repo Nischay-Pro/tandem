@@ -7,6 +7,16 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 
+/** The words widgets outside the app show, in the device language. */
+class WidgetSnapshotText(
+    val budget: String,
+    val savedThisMonth: String,
+    val spentThisMonth: String,
+    val moreThanLastMonth: suspend (String) -> String,
+    val lessThanLastMonth: suspend (String) -> String,
+    val over: suspend (String) -> String,
+)
+
 /**
  * The summary Tandem leaves for widgets that run outside the app, as JSON with amounts already formatted: this month's
  * totals and expense category balances, or only the budget's name while app lock, privacy mode or encryption protect it.
@@ -15,6 +25,7 @@ suspend fun widgetSnapshotJson(
     repository: LocalBudgetRepository,
     preferences: Map<String, String>,
     todayIso: String,
+    text: WidgetSnapshotText,
     format: (Long, BudgetDisplaySettings?) -> String,
 ): String {
     val budget = widgetBudget(preferences)
@@ -32,10 +43,10 @@ suspend fun widgetSnapshotJson(
                 else -> "ready"
             },
         )
-        budget?.let { put("budgetName", it.name) }
+        budget?.let { put("budgetName", it.name ?: text.budget) }
         if (summary != null) {
-            putAmounts(summary, categories, format)
-            putExtras(repository, preferences, todayIso, format)
+            putAmounts(summary, categories, text, format)
+            putExtras(repository, preferences, todayIso, text, format)
         }
     }.toString()
 }
@@ -45,6 +56,7 @@ private suspend fun JsonObjectBuilder.putExtras(
     repository: LocalBudgetRepository,
     preferences: Map<String, String>,
     todayIso: String,
+    text: WidgetSnapshotText,
     format: (Long, BudgetDisplaySettings?) -> String,
 ) {
     netWorthWidgetSummary(repository, preferences, todayIso)?.let { worth ->
@@ -69,9 +81,10 @@ private suspend fun JsonObjectBuilder.putExtras(
     }
     monthlySpendingWidgetSummary(repository, preferences, todayIso)?.let { spending ->
         val settings = spending.displaySettings
+        val compared = text.compared(spending.spentMinor, spending.lastMonthSpentMinor) { format(it, settings) }
         putJsonObject("spending") {
             spending.spentMinor?.let { put("spent", format(it, settings)) }
-            put("compared", spendingComparisonText(spending.spentMinor, spending.lastMonthSpentMinor) { format(it, settings) })
+            put("compared", compared)
             putJsonArray("top") {
                 spending.topCategories.forEach { category ->
                     addJsonObject {
@@ -106,32 +119,44 @@ private suspend fun JsonObjectBuilder.putAccounts(
     }
 }
 
-/** A category's balance as widgets show it: overspending says "over" so it never relies on colour alone. */
-fun categoryBalanceText(
-    balanceMinor: Long,
+/** "$90.00 less than last month", or just "Spent this month" when there's nothing to compare with. */
+internal suspend fun WidgetSnapshotText.compared(
+    spentMinor: Long?,
+    lastMonthMinor: Long?,
     format: (Long) -> String,
-): String = if (balanceMinor < 0) "${format(-balanceMinor)} over" else format(balanceMinor)
+): String {
+    val change = spendingChangeMinor(spentMinor, lastMonthMinor) ?: return spentThisMonth
+    val difference = format(kotlin.math.abs(change))
+    return if (change > 0) moreThanLastMonth(difference) else lessThanLastMonth(difference)
+}
 
-private fun JsonObjectBuilder.putAmounts(
+/** The month's totals and category balances; an overspent category says "over" so it never relies on colour alone. */
+private suspend fun JsonObjectBuilder.putAmounts(
     summary: BudgetWidgetSummary,
     categories: List<WidgetCategory>,
+    text: WidgetSnapshotText,
     format: (Long, BudgetDisplaySettings?) -> String,
 ) {
     val settings = summary.displaySettings
+    val balances =
+        categories.map { category ->
+            val amount = format(kotlin.math.abs(category.balanceMinor), settings)
+            if (category.balanceMinor < 0) text.over(amount) else amount
+        }
     summary.readyToAssignMinor?.let {
         put("readyToAssign", format(it, settings))
         put("readyToAssignNegative", it < 0)
     }
-    if (summary.tracking) put("readyLabel", summary.headline)
+    if (summary.tracking) put("readyLabel", text.savedThisMonth)
     summary.spentMinor?.let { put("spent", format(it, settings)) }
     putJsonArray("categories") {
-        categories.forEach { category ->
+        categories.zip(balances).forEach { (category, balance) ->
             addJsonObject {
                 put("id", category.id)
                 put("name", category.name)
                 put("group", category.groupName)
                 put("amount", format(category.balanceMinor, settings))
-                put("text", categoryBalanceText(category.balanceMinor) { format(it, settings) })
+                put("text", balance)
                 put("overspent", category.balanceMinor < 0)
             }
         }

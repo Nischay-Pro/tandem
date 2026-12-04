@@ -28,7 +28,7 @@
     android:layout_height="0dp"
     android:layout_weight="1"
     android:gravity="center_vertical"
-    android:text="Open Tandem to see your spending."
+    android:text="@string/widget_see_spending"
     android:textColor="@color/widget_text"
     android:textSize="15sp"
     android:visibility="gone" />
@@ -58,7 +58,7 @@
       android:layout_marginBottom="6dp"
       android:ellipsize="end"
       android:maxLines="1"
-      android:text="Spent this month"
+      android:text="@string/widget_spent_this_month"
       android:textColor="@color/widget_muted"
       android:textSize="12sp" />
 

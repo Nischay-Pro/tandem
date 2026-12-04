@@ -6,6 +6,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.WatchSettings
+import app.tandemforactual.data.store.WatchSummaryText
 import app.tandemforactual.data.store.dailyAllowance
 import app.tandemforactual.data.store.dueSchedules
 import app.tandemforactual.data.store.findRecord
@@ -106,6 +107,10 @@ suspend fun watchSummaryFromOpenSession(
     val visible = visibleSummary(repository, budgetId, base, settings, preferences, todayIso)
     return if (preferences["privacyModeEnabled"] == "true") visible.withoutAmounts() else visible
 }
+
+/** The names an Apple Watch summary falls back on, in the device language. */
+suspend fun watchSummaryText(): WatchSummaryText =
+    WatchSummaryText(getString(Res.string.menu_budget_fallback), getString(Res.string.accounts_no_payee))
 
 /** The same summary with every amount and recent transaction left out. */
 fun WatchSummary.withoutAmounts(): WatchSummary =
