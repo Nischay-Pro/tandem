@@ -159,6 +159,25 @@ jobs:
           done
           (cd "$out" && sha256sum Tandem-* > SHA256SUMS)
 
+      - name: Require the signed APKs to match an unsigned rebuild
+        if: steps.version.outputs.skip == 'false'
+        working-directory: mobile
+        env:
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+        run: |
+          set -euo pipefail
+          ./gradlew \
+            :androidApp:assembleRelease \
+            :wearApp:assembleRelease \
+            -PtandemVersionCode="$VERSION_CODE" \
+            -PtandemVersionName="$VERSION_NAME"
+          for module in androidApp wearApp; do
+            pipx run --spec apksigcopier==1.1.1 apksigcopier compare \
+              "$module/build/outputs/apk/release/$module-release.apk" \
+              --unsigned "$module/build/outputs/apk/release/$module-release-unsigned.apk"
+          done
+
       - name: Attest the release files
         if: steps.version.outputs.skip == 'false'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2

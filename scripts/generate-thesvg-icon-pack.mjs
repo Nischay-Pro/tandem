@@ -223,7 +223,7 @@ addSupplementalIcon({
 });
 licenseCounts.set("MIT", (licenseCounts.get("MIT") ?? 0) + 1);
 
-icons.sort((left, right) => left.slug.localeCompare(right.slug));
+icons.sort((left, right) => left.slug.localeCompare(right.slug, "en"));
 await rm(outputDirectory, { recursive: true, force: true });
 const drawableDirectory = join(outputDirectory, "drawable");
 const filesDirectory = join(outputDirectory, "files", "third_party");
@@ -311,7 +311,7 @@ if (failures.length > Math.max(20, Math.ceil(icons.length * 0.01))) {
 }
 
 const licenseSummary = [...licenseCounts.entries()].sort(([left], [right]) =>
-  left.localeCompare(right),
+  left.localeCompare(right, "en"),
 );
 const matchPriority = (license) => {
   if (license === "CC0-1.0") return 0;
