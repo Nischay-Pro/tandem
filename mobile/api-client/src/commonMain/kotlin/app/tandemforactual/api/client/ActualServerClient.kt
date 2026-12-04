@@ -427,7 +427,7 @@ class ActualServerClient(
     /** Signs a request; a request an API key can't make fails here instead of reading as an expired sign-in. */
     private fun io.ktor.client.request.HttpRequestBuilder.auth() {
         val token = token ?: throw ActualServerException("unauthorized")
-        val path = url.encodedPath.removePrefix(Url(base).encodedPath)
+        val path = url.build().encodedPath.removePrefix(Url(base).encodedPath)
         if (token.startsWith(API_KEY_PREFIX) && !acceptsApiKey(path)) throw ActualServerException("api-key-not-allowed")
         header("x-actual-token", token)
     }

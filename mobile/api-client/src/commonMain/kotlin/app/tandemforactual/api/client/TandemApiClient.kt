@@ -145,7 +145,7 @@ class TandemApiClient(
         val client = ActualServerClient(serverHttp, parse(serverUrl).toString())
         val status = this.call(serverUrl) { client.status() }
         return ActualLoginMethods(
-            apiKeys = client.actualRelease().legacy?.apiKeys != false,
+            apiKeys = client.actualRelease().apiKeys,
             bootstrapped = status.bootstrapped,
             loginMethod = status.loginMethods.firstOrNull { it.active }?.method,
             availableLoginMethods = status.loginMethods.map { ActualLoginMethodOption(it.method, it.displayName ?: it.method, it.active) },

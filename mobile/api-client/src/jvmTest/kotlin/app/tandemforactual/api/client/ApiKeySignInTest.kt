@@ -32,7 +32,7 @@ class ApiKeySignInTest {
             ActualRelease.entries.forEach { release ->
                 val server = FakeActualServer().apply { actualVersion = release.firstVersion }
                 val methods = TandemApiClient(http = server.http, budgetFiles = TempBudgetFiles()).readActualLoginMethods(url)
-                assertEquals(release.legacy?.apiKeys != false, methods.apiKeys, release.name)
+                assertEquals(release.apiKeys, methods.apiKeys, release.name)
             }
         }
 }
