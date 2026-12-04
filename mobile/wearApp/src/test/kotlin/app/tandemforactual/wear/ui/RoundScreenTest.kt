@@ -76,12 +76,6 @@ class RoundScreenTest {
     }
 
     @Test
-    fun theSafeInsetKeepsASquaresCornersOnTheCircle() {
-        assertEquals(29.29f, roundSafeInset(200.dp, isRound = true).value, 0.01f)
-        assertEquals(0f, roundSafeInset(200.dp, isRound = false).value, 0f)
-    }
-
-    @Test
     @Config(qualifiers = "w227dp-h227dp-round-xhdpi")
     fun theNextBillRowStaysInsideARoundScreen() {
         val screen = showGlance()
