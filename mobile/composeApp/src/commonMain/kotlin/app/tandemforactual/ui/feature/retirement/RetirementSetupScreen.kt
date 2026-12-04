@@ -66,24 +66,39 @@ import app.tandemforactual.ui.design.theme.tandemFadeExit
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.common_back
 import app.tandemforactual.ui.generated.resources.retirement_advanced
 import app.tandemforactual.ui.generated.resources.retirement_optional
+import app.tandemforactual.ui.generated.resources.retirement_setup_about_you
+import app.tandemforactual.ui.generated.resources.retirement_setup_about_you_detail
 import app.tandemforactual.ui.generated.resources.retirement_setup_birth_year
+import app.tandemforactual.ui.generated.resources.retirement_setup_browse_countries
 import app.tandemforactual.ui.generated.resources.retirement_setup_connect_bank_sync
+import app.tandemforactual.ui.generated.resources.retirement_setup_connect_it
+import app.tandemforactual.ui.generated.resources.retirement_setup_countries_detail
+import app.tandemforactual.ui.generated.resources.retirement_setup_countries_title
+import app.tandemforactual.ui.generated.resources.retirement_setup_country_detail
+import app.tandemforactual.ui.generated.resources.retirement_setup_country_title
 import app.tandemforactual.ui.generated.resources.retirement_setup_family
 import app.tandemforactual.ui.generated.resources.retirement_setup_find_country
 import app.tandemforactual.ui.generated.resources.retirement_setup_find_country_placeholder
+import app.tandemforactual.ui.generated.resources.retirement_setup_finish
 import app.tandemforactual.ui.generated.resources.retirement_setup_health_coverage
+import app.tandemforactual.ui.generated.resources.retirement_setup_hide_countries
 import app.tandemforactual.ui.generated.resources.retirement_setup_just_me
+import app.tandemforactual.ui.generated.resources.retirement_setup_no_country
 import app.tandemforactual.ui.generated.resources.retirement_setup_not_in_actual
 import app.tandemforactual.ui.generated.resources.retirement_setup_step
+import app.tandemforactual.ui.generated.resources.retirement_setup_suggested
 import app.tandemforactual.ui.generated.resources.retirement_setup_tracked_as
+import app.tandemforactual.ui.generated.resources.setup_continue
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Settings2
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private sealed interface SetupStep {
@@ -198,14 +213,18 @@ private fun RetirementSetupActions(
     onBack: () -> Unit,
     onFinish: () -> Unit,
 ) {
-    SetupPrimaryButton(if (isLastStep) "Finish" else "Continue", enabled = enabled && !saving, loading = saving) {
+    SetupPrimaryButton(
+        stringResource(if (isLastStep) Res.string.retirement_setup_finish else Res.string.setup_continue),
+        enabled = enabled && !saving,
+        loading = saving,
+    ) {
         if (!isLastStep) {
             onContinue()
             return@SetupPrimaryButton
         }
         onFinish()
     }
-    if (showBack) SecondaryButton("Back", Modifier.fillMaxWidth()) { onBack() }
+    if (showBack) SecondaryButton(stringResource(Res.string.common_back), Modifier.fillMaxWidth()) { onBack() }
 }
 
 private fun savedRegions(codes: List<String>): List<Region> = codes.mapNotNull { code -> Region.entries.firstOrNull { it.name == code } }
@@ -241,8 +260,8 @@ private fun CountriesStep(
     var browsing by rememberSaveable { mutableStateOf(false) }
     val available = RetirementPlans.regions
     val toggle: (Region) -> Unit = { region -> if (region in regions) regions.remove(region) else regions.add(region) }
-    Heading("Where do you save?")
-    BodyText("Pick every country you have retirement or tax-advantaged accounts in. Each has its own accounts and limits.")
+    Heading(stringResource(Res.string.retirement_setup_countries_title))
+    BodyText(stringResource(Res.string.retirement_setup_countries_detail))
     regions.forEach { CountryCard(it, true, toggle) }
     TextFieldCard(
         stringResource(Res.string.retirement_setup_find_country),
@@ -254,22 +273,21 @@ private fun CountriesStep(
         val found = searchRegions(available, query)
         if (found.isEmpty()) {
             BodyText(
-                "No country matches “${query.trim()}” yet. Tell us which one you need through Share feedback in the menu.",
+                stringResource(Res.string.retirement_setup_no_country, query.trim()),
             )
         }
         found.forEach { CountryCard(it, it in regions, toggle) }
         return
     }
     val suggested = suggestedRegions(available, lived, currencyCode, regions)
-    if (suggested.isNotEmpty()) SetupLabel("SUGGESTED")
+    if (suggested.isNotEmpty()) SetupLabel(stringResource(Res.string.retirement_setup_suggested))
     suggested.forEach { CountryCard(it, false, toggle) }
     val rest = available.filter { it !in regions && it !in suggested }
     if (rest.isEmpty()) return
     SecondaryButton(
         when {
-            browsing -> "Hide other countries"
-            rest.size == 1 -> "Browse 1 more country"
-            else -> "Browse ${rest.size} more countries"
+            browsing -> stringResource(Res.string.retirement_setup_hide_countries)
+            else -> pluralStringResource(Res.plurals.retirement_setup_browse_countries, rest.size, rest.size)
         },
         Modifier.fillMaxWidth(),
     ) {
@@ -313,8 +331,8 @@ private fun CountryStep(
     chosen: MutableMap<String, String?>,
     navigation: AppNavigation,
 ) {
-    Heading("Your ${region.displayName} accounts")
-    BodyText("Choose the ones you have, then the Actual account each one is tracked in.")
+    Heading(stringResource(Res.string.retirement_setup_country_title, region.displayName))
+    BodyText(stringResource(Res.string.retirement_setup_country_detail))
     val (advanced, common) = RetirementPlans.forRegion(region).partition { it.advanced }
     common.forEach { PlanChoice(it, accounts, chosen, navigation) }
     if (advanced.isEmpty()) return
@@ -399,7 +417,7 @@ private fun TrackedAccountPicker(
                 color = palette.muted,
                 fontSize = TandemTypography.label,
             )
-            SecondaryButton("Connect it") { navigation.open(AppRoute.BANK_CONNECTIONS) }
+            SecondaryButton(stringResource(Res.string.retirement_setup_connect_it)) { navigation.open(AppRoute.BANK_CONNECTIONS) }
         }
     }
 }
@@ -414,8 +432,8 @@ private fun AboutYouStep(
     showFamily: Boolean,
 ) {
     val palette = tandemPalette
-    Heading("A little about you")
-    BodyText("The year you were born sets catch-up limits as you get older. It stays in this budget’s encrypted planning data.")
+    Heading(stringResource(Res.string.retirement_setup_about_you))
+    BodyText(stringResource(Res.string.retirement_setup_about_you_detail))
     TextFieldCard(
         stringResource(Res.string.retirement_setup_birth_year),
         birthYear,

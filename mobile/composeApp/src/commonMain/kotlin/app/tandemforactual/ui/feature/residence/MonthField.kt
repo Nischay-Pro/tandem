@@ -17,6 +17,11 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.residence_since
+import app.tandemforactual.ui.generated.resources.residence_span
+import app.tandemforactual.ui.generated.resources.residence_year
+import org.jetbrains.compose.resources.stringResource
 
 /** A month typed as a year and picked from the twelve months, kept as yyyy-MM once the year is complete. */
 @Composable
@@ -30,7 +35,7 @@ internal fun MonthField(
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Text(label, color = tandemPalette.muted, fontSize = TandemTypography.label)
         TextFieldCard(
-            "Year",
+            stringResource(Res.string.residence_year),
             year,
             { onYear(it.filter(Char::isDigit).take(4)) },
             TextFieldOptions(placeholder = "e.g. 2021", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
@@ -49,5 +54,7 @@ internal fun monthId(
 internal fun monthText(monthId: String): String = formatShortMonth(monthId.take(4).toInt(), monthId.drop(5).toInt())
 
 /** "Jan 2018 to Jun 2023" or "Since Jul 2023". */
+@Composable
 internal fun spanText(period: JurisdictionPeriod): String =
-    period.through?.let { "${monthText(period.from)} to ${monthText(it)}" } ?: "Since ${monthText(period.from)}"
+    period.through?.let { stringResource(Res.string.residence_span, monthText(period.from), monthText(it)) }
+        ?: stringResource(Res.string.residence_since, monthText(period.from))

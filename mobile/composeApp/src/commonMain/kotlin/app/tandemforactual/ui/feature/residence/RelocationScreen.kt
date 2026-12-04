@@ -41,9 +41,20 @@ import app.tandemforactual.ui.generated.resources.relocation_new_job
 import app.tandemforactual.ui.generated.resources.relocation_new_job_no
 import app.tandemforactual.ui.generated.resources.relocation_new_job_yes
 import app.tandemforactual.ui.generated.resources.relocation_tax_note
+import app.tandemforactual.ui.generated.resources.residence_move_add_current
+import app.tandemforactual.ui.generated.resources.residence_move_from
+import app.tandemforactual.ui.generated.resources.residence_move_saved
+import app.tandemforactual.ui.generated.resources.residence_move_starting
+import app.tandemforactual.ui.generated.resources.residence_save_move
+import app.tandemforactual.ui.generated.resources.residence_the_move
+import app.tandemforactual.ui.generated.resources.session_save_saved
 import kotlin.random.Random
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+
+@Composable
+private fun moveDetail(from: Region?): String =
+    from?.let { stringResource(Res.string.residence_move_from, it.displayName) } ?: stringResource(Res.string.residence_move_add_current)
 
 /**
  * Records a move to another country and lists what to look at: plans you hold there and here, plans you could add, the
@@ -72,13 +83,13 @@ internal fun RelocationScreen(
     val scope = rememberCoroutineScope()
     PageColumn(verticalSpacing = TandemSpacing.large) {
         if (saved) {
-            InlineMessage("Move saved. ${destination.displayName} is now where you live.", InlineMessageKind.SUCCESS)
+            InlineMessage(stringResource(Res.string.residence_move_saved, destination.displayName), InlineMessageKind.SUCCESS)
         }
-        SectionCard("The move", from?.let { "From ${it.displayName}" } ?: "Add where you live now to compare plans") {
+        SectionCard(stringResource(Res.string.residence_the_move), moveDetail(from)) {
             Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                 Text(stringResource(Res.string.relocation_moving_to), color = tandemPalette.muted, fontSize = TandemTypography.label)
                 PillGrid(countries.filter { it != from }.map { it.name to it.displayName }, to, { to = it }, columns = 2)
-                MonthField("Starting", year, month, { year = it }, { month = it })
+                MonthField(stringResource(Res.string.residence_move_starting), year, month, { year = it }, { month = it })
                 Text(stringResource(Res.string.relocation_new_job), color = tandemPalette.muted, fontSize = TandemTypography.label)
                 FilterPills(
                     listOf(
@@ -98,7 +109,7 @@ internal fun RelocationScreen(
             }
         }
         TandemActionButton(
-            if (saved) "Saved" else "Save the move",
+            stringResource(if (saved) Res.string.session_save_saved else Res.string.residence_save_move),
             TandemActionButtonTone.PRIMARY,
             Modifier.fillMaxWidth(),
             enabled = moveMonth != null && !saved && !state.readOnlyMode,

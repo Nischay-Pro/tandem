@@ -27,10 +27,15 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_custom_empty_message
+import app.tandemforactual.ui.generated.resources.reports_custom_empty_title
 import app.tandemforactual.ui.generated.resources.reports_new_report
+import app.tandemforactual.ui.generated.resources.reports_saved_count
+import app.tandemforactual.ui.generated.resources.reports_saved_reports
 import com.composables.icons.lucide.ChartBar
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Every report the person has built and saved, with a way to start a new one. */
@@ -58,20 +63,28 @@ internal fun CustomReportsScreen(
     PageColumn(verticalSpacing = TandemSpacing.large) {
         if (reports.isEmpty()) {
             EmptyStateCard(
-                "Build your own report",
-                "Pick a period, group by category, payee or account, and filter down to what you want to see. Save it to come back later.",
+                stringResource(Res.string.reports_custom_empty_title),
+                stringResource(Res.string.reports_custom_empty_message),
                 actionLabel = stringResource(Res.string.reports_new_report),
                 onAction = { open("") },
             )
             return@PageColumn
         }
-        TandemActionButton("New report", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), icon = Lucide.Plus) { open("") }
-        SectionCard("Saved reports", "${reports.size} saved") {
+        TandemActionButton(
+            stringResource(Res.string.reports_new_report),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
+            icon = Lucide.Plus,
+        ) { open("") }
+        SectionCard(
+            stringResource(Res.string.reports_saved_reports),
+            pluralStringResource(Res.plurals.reports_saved_count, reports.size, reports.size),
+        ) {
             reports.forEachIndexed { index, report ->
                 if (index > 0) DividerLine()
                 ListRow(
                     report.name,
-                    report.summary(),
+                    report.summary().map { it.resolve() }.joinToString(" · "),
                     totals?.get(report.id)?.let(state::maskedCurrency),
                     leading = RowLeading.Icon(Lucide.ChartBar),
                     onClick = { open(report.id) },

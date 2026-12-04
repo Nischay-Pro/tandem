@@ -41,11 +41,13 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.shared_bills_add_person
 import app.tandemforactual.ui.generated.resources.shared_bills_bill
 import app.tandemforactual.ui.generated.resources.shared_bills_bill_detail
 import app.tandemforactual.ui.generated.resources.shared_bills_bill_name_placeholder
 import app.tandemforactual.ui.generated.resources.shared_bills_cancel
 import app.tandemforactual.ui.generated.resources.shared_bills_delete
+import app.tandemforactual.ui.generated.resources.shared_bills_delete_bill
 import app.tandemforactual.ui.generated.resources.shared_bills_delete_message
 import app.tandemforactual.ui.generated.resources.shared_bills_delete_title
 import app.tandemforactual.ui.generated.resources.shared_bills_due_day
@@ -64,6 +66,7 @@ import app.tandemforactual.ui.generated.resources.shared_bills_person_detail
 import app.tandemforactual.ui.generated.resources.shared_bills_remove
 import app.tandemforactual.ui.generated.resources.shared_bills_twice_a_year
 import app.tandemforactual.ui.generated.resources.shared_bills_yearly
+import app.tandemforactual.ui.generated.resources.templates_save
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import com.composables.icons.lucide.UserPlus
@@ -117,11 +120,16 @@ internal fun SharedBillEditScreen(
         members.forEachIndexed { index, member ->
             MemberEditor(index, member, amountOptions, removable = members.size > 1) { members.remove(member) }
         }
-        TandemActionButton("Add person", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), icon = Lucide.UserPlus) {
+        TandemActionButton(
+            stringResource(Res.string.shared_bills_add_person),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
+            icon = Lucide.UserPlus,
+        ) {
             members.add(MemberDraft())
         }
         TandemActionButton(
-            "Save",
+            stringResource(Res.string.templates_save),
             TandemActionButtonTone.PRIMARY,
             Modifier.fillMaxWidth(),
             enabled = valid && !state.readOnlyMode,
@@ -143,7 +151,7 @@ internal fun SharedBillEditScreen(
         }
         if (existing != null) {
             TandemActionButton(
-                "Delete bill",
+                stringResource(Res.string.shared_bills_delete_bill),
                 TandemActionButtonTone.DESTRUCTIVE,
                 Modifier.fillMaxWidth(),
                 enabled = !state.readOnlyMode,

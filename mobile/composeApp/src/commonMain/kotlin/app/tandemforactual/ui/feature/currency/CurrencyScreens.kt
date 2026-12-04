@@ -53,6 +53,29 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.connections_exchange_rates_short
+import app.tandemforactual.ui.generated.resources.currency_account_currencies
+import app.tandemforactual.ui.generated.resources.currency_account_currencies_detail
+import app.tandemforactual.ui.generated.resources.currency_all_open_accounts
+import app.tandemforactual.ui.generated.resources.currency_budget_suffix
+import app.tandemforactual.ui.generated.resources.currency_date_invalid
+import app.tandemforactual.ui.generated.resources.currency_estimates_note
+import app.tandemforactual.ui.generated.resources.currency_fetch_next_time
+import app.tandemforactual.ui.generated.resources.currency_intro
+import app.tandemforactual.ui.generated.resources.currency_last_fetched
+import app.tandemforactual.ui.generated.resources.currency_missing_rates
+import app.tandemforactual.ui.generated.resources.currency_needs_rate
+import app.tandemforactual.ui.generated.resources.currency_net_worth_approximate
+import app.tandemforactual.ui.generated.resources.currency_net_worth_in
+import app.tandemforactual.ui.generated.resources.currency_no_rate_yet
+import app.tandemforactual.ui.generated.resources.currency_rate_as_of
+import app.tandemforactual.ui.generated.resources.currency_rate_as_of_fetched
+import app.tandemforactual.ui.generated.resources.currency_rate_invalid
+import app.tandemforactual.ui.generated.resources.currency_rate_title
+import app.tandemforactual.ui.generated.resources.currency_rates_entered_detail
+import app.tandemforactual.ui.generated.resources.currency_rates_fetched_detail
+import app.tandemforactual.ui.generated.resources.currency_save_rate
+import app.tandemforactual.ui.generated.resources.currency_your_server
 import app.tandemforactual.ui.generated.resources.exchange_rate_as_of
 import app.tandemforactual.ui.generated.resources.exchange_rate_choose_date
 import app.tandemforactual.ui.generated.resources.exchange_rate_earlier
@@ -62,6 +85,7 @@ import app.tandemforactual.ui.generated.resources.exchange_rate_remove_confirm
 import app.tandemforactual.ui.generated.resources.exchange_rate_remove_dismiss
 import app.tandemforactual.ui.generated.resources.exchange_rate_remove_message
 import app.tandemforactual.ui.generated.resources.exchange_rate_remove_title
+import app.tandemforactual.ui.generated.resources.module_net_worth
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
@@ -70,6 +94,7 @@ import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.round
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 internal val COMMON_CURRENCIES =
@@ -126,11 +151,7 @@ internal fun ExchangeRatesScreen(
     var picking by remember { mutableStateOf<LiveAccountSummary?>(null) }
     var editing by remember { mutableStateOf<String?>(null) }
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        IntroCard(
-            "Actual keeps each budget in one currency. Mark accounts that hold another currency and add a rate, and " +
-                "Tandem shows their balances in their own currency and an approximate total in $budgetCurrency. " +
-                "Actual’s balances never change.",
-        )
+        IntroCard(stringResource(Res.string.currency_intro, budgetCurrency))
         if (foreign.isNotEmpty()) {
             ForeignCurrencySections(state, mobileSession, open, foreign, budgetCurrency) { editing = it }
         }
@@ -175,10 +196,10 @@ private fun ForeignCurrencySections(
 ) {
     val palette = tandemPalette
     val total = mobileSession.convertedBalance(state, open.map { it.id to it.balanceMinor })
-    SectionCard("Net worth", netWorthDetail(total, budgetCurrency)) {
+    SectionCard(stringResource(Res.string.module_net_worth), netWorthDetail(total, budgetCurrency)) {
         ListRow(
-            "All open accounts",
-            "Converted values are estimates. Rates move.",
+            stringResource(Res.string.currency_all_open_accounts),
+            stringResource(Res.string.currency_estimates_note),
             state.formatConverted(total),
             leading = RowLeading.Icon(Lucide.Coins),
             options = ListRowOptions(showChevron = false),
@@ -186,26 +207,34 @@ private fun ForeignCurrencySections(
     }
     if (total.missingRates.isNotEmpty()) {
         InlineMessage(
-            "Add a rate for ${total.missingRates.sorted().joinToString()} to include those accounts in the total.",
+            stringResource(Res.string.currency_missing_rates, total.missingRates.sorted().joinToString()),
             InlineMessageKind.WARNING,
         )
     }
     val fetching = state.exchangeRateFetching
-    val service = if (fetching.server.isBlank()) "Frankfurter" else "your server"
+    val service = if (fetching.server.isBlank()) "Frankfurter" else stringResource(Res.string.currency_your_server)
     SectionCard(
-        "Exchange rates",
-        if (fetching.enabled) "Fetched daily from $service, or entered by you" else "Entered by you, with the date you checked them",
+        stringResource(Res.string.connections_exchange_rates_short),
+        if (fetching.enabled) {
+            stringResource(Res.string.currency_rates_fetched_detail, service)
+        } else {
+            stringResource(Res.string.currency_rates_entered_detail)
+        },
     ) {
         foreign.forEachIndexed { index, code ->
             if (index > 0) DividerLine()
             val rate = rateBetween(code, budgetCurrency, mobileSession.planning.exchangeRates)
             ListRow(
                 "1 $code = ${rate?.let { "${formatRate(it.value!!)} $budgetCurrency" } ?: "?"}",
-                rate?.let { "As of ${formatLiveDate(it.asOf)}${if (it.fetched) " · Fetched" else ""}" } ?: "No rate yet · Tap to add one",
+                when {
+                    rate == null -> stringResource(Res.string.currency_no_rate_yet)
+                    rate.fetched -> stringResource(Res.string.currency_rate_as_of_fetched, formatLiveDate(rate.asOf))
+                    else -> stringResource(Res.string.currency_rate_as_of, formatLiveDate(rate.asOf))
+                },
                 leading = RowLeading.Icon(Lucide.ArrowLeftRight),
                 options =
                     ListRowOptions(
-                        badge = if (rate == null) RowBadge(null, palette.warning, "Needs a rate") else null,
+                        badge = if (rate == null) RowBadge(null, palette.warning, stringResource(Res.string.currency_needs_rate)) else null,
                     ),
                 onClick = { onEditRate(code) },
             )
@@ -219,9 +248,17 @@ private fun ForeignCurrencySections(
 private fun ExchangeRateFetchStatus(fetching: ExchangeRateFetching) {
     val error = fetching.errorMessage()
     when {
-        error != null -> InlineMessage(error.resolve(), InlineMessageKind.WARNING)
-        fetching.fetchedOn.isNotEmpty() -> InlineMessage("Last fetched ${formatLiveDate(fetching.fetchedOn)}.", InlineMessageKind.INFO)
-        else -> InlineMessage("Tandem fetches rates the next time this budget opens or syncs.", InlineMessageKind.INFO)
+        error != null -> {
+            InlineMessage(error.resolve(), InlineMessageKind.WARNING)
+        }
+
+        fetching.fetchedOn.isNotEmpty() -> {
+            InlineMessage(stringResource(Res.string.currency_last_fetched, formatLiveDate(fetching.fetchedOn)), InlineMessageKind.INFO)
+        }
+
+        else -> {
+            InlineMessage(stringResource(Res.string.currency_fetch_next_time), InlineMessageKind.INFO)
+        }
     }
 }
 
@@ -235,14 +272,14 @@ private fun AccountCurrenciesSection(
     onPick: (LiveAccountSummary) -> Unit,
 ) {
     val palette = tandemPalette
-    SectionCard("Account currencies", "Tap an account to change its currency") {
+    SectionCard(stringResource(Res.string.currency_account_currencies), stringResource(Res.string.currency_account_currencies_detail)) {
         open.forEachIndexed { index, account ->
             if (index > 0) DividerLine()
             val code = currencies[account.id]
             ListRow(
                 account.name,
                 account.balanceMinor?.let { state.formatAccountMoney(it, code) },
-                code ?: "$budgetCurrency · Budget",
+                code ?: stringResource(Res.string.currency_budget_suffix, budgetCurrency),
                 leading = RowLeading.Account(account.name, fallback = accountTypeIcon(account.name, account.kind)),
                 options = ListRowOptions(dense = true, trailingColor = if (code == null) palette.muted else palette.text),
                 onClick = { onPick(account) }.takeIf { !state.readOnlyMode },
@@ -263,20 +300,24 @@ private fun ExchangeRateDialog(
     val existing = history.lastOrNull()
     var rate by remember(currency) { mutableStateOf(existing?.value?.let(::editableRate).orEmpty()) }
     var date by remember(currency) { mutableStateOf(platformTodayIsoDate()) }
-    var error by remember(currency) { mutableStateOf<String?>(null) }
+    var error by remember(currency) { mutableStateOf<StringResource?>(null) }
     TandemChoiceDialog(visible = currency != null, onDismissRequest = onDismiss) {
         SheetCard(
             header = {
-                TandemModalHeader("$currency to $budgetCurrency", onClose = onDismiss, leadingIcon = Lucide.ArrowLeftRight)
+                TandemModalHeader(
+                    stringResource(Res.string.currency_rate_title, currency.orEmpty(), budgetCurrency),
+                    onClose = onDismiss,
+                    leadingIcon = Lucide.ArrowLeftRight,
+                )
             },
             actions = {
-                TandemActionButton("Save rate", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
+                TandemActionButton(stringResource(Res.string.currency_save_rate), TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
                     val typed = typedRate(rate)
                     val parsed = typed?.toDoubleOrNull()?.takeIf { it > 0 && it.isFinite() }
                     error =
                         when {
-                            parsed == null -> "Enter a rate above zero, like 1.08."
-                            !Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(date.trim()) -> "Use a date like 2026-11-21."
+                            parsed == null -> Res.string.currency_rate_invalid
+                            !Regex("^\\d{4}-\\d{2}-\\d{2}$").matches(date.trim()) -> Res.string.currency_date_invalid
                             else -> null
                         }
                     if (error == null && typed != null && currency != null) {
@@ -285,7 +326,7 @@ private fun ExchangeRateDialog(
                 }
                 if (existing != null && currency != null) {
                     ConfirmedDestructiveButton(
-                        "Remove rate",
+                        stringResource(Res.string.exchange_rate_remove_confirm),
                         DestructiveConfirmation(
                             stringResource(Res.string.exchange_rate_remove_title),
                             stringResource(Res.string.exchange_rate_remove_message, currency, formatLiveDate(existing.asOf)),
@@ -323,15 +364,18 @@ private fun ExchangeRateDialog(
                     fontSize = TandemTypography.compactBody,
                 )
             }
-            error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+            error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
         }
     }
 }
 
+@Composable
 private fun netWorthDetail(
     total: ConvertedTotal,
     budgetCurrency: String,
-): String = total.oldestRateDate?.let { "Approximate, in $budgetCurrency with rates from ${formatLiveDate(it)}" } ?: "In $budgetCurrency"
+): String =
+    total.oldestRateDate?.let { stringResource(Res.string.currency_net_worth_approximate, budgetCurrency, formatLiveDate(it)) }
+        ?: stringResource(Res.string.currency_net_worth_in, budgetCurrency)
 
 /** A rate as plain digits: at least six decimals and six significant digits, without trailing zeros. */
 internal fun formatRate(value: Double): String = plainRate(value, significantDigits = 6)

@@ -18,8 +18,12 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.currency_budget_currency
+import app.tandemforactual.ui.generated.resources.currency_current
 import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 /** Picks the currency an account is kept in. */
 @Composable
@@ -44,8 +48,8 @@ internal fun AccountCurrencyDialog(
                     val selected = (currencies[target?.id] ?: budgetCurrency) == code
                     ListRow(
                         code,
-                        if (code == budgetCurrency) "The budget’s currency" else null,
-                        if (selected) "Current" else null,
+                        if (code == budgetCurrency) stringResource(Res.string.currency_budget_currency) else null,
+                        if (selected) stringResource(Res.string.currency_current) else null,
                         leading = RowLeading.None,
                         options = ListRowOptions(dense = true, showChevron = false),
                         onClick = {

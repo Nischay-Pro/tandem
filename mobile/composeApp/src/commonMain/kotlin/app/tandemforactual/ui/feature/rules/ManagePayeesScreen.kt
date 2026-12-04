@@ -15,6 +15,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -37,7 +38,15 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.common_back
+import app.tandemforactual.ui.generated.resources.header_category
 import app.tandemforactual.ui.generated.resources.rules_find_payee
+import app.tandemforactual.ui.generated.resources.rules_manage_payee
+import app.tandemforactual.ui.generated.resources.rules_multiple_rules
+import app.tandemforactual.ui.generated.resources.rules_no_default
+import app.tandemforactual.ui.generated.resources.rules_payee_filter
+import app.tandemforactual.ui.generated.resources.rules_save
+import app.tandemforactual.ui.generated.resources.rules_saving
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
@@ -72,10 +81,11 @@ internal fun ManagePayeesScreen(
     val mergeTarget = payees.firstOrNull { it.first == payee.mergeTargetId }
     val selectedDefaultCategories = payee.selectedPayeeId?.let(defaultCategories::get).orEmpty()
     val selectedDefaultCategoryId = selectedDefaultCategories.singleOrNull()
+    val noDefault = stringResource(Res.string.rules_no_default)
     val selectedDefaultCategoryLabel =
         when {
-            selectedDefaultCategories.size > 1 -> "Multiple rules"
-            else -> categoryOptions.firstOrNull { it.first == selectedDefaultCategoryId }?.second ?: "No default"
+            selectedDefaultCategories.size > 1 -> stringResource(Res.string.rules_multiple_rules)
+            else -> categoryOptions.firstOrNull { it.first == selectedDefaultCategoryId }?.second ?: noDefault
         }
 
     val findPayee = stringResource(Res.string.rules_find_payee)
@@ -85,7 +95,7 @@ internal fun ManagePayeesScreen(
         }
         item(key = "manage-payees-summary") {
             PayeeListSummary(
-                payeeCountSummary(visiblePayees.size, payees.size, searchQuery.isNotBlank()),
+                payeeCountSummary(visiblePayees.size, payees.size, searchQuery.isNotBlank()).resolve(),
                 addEnabled = !state.readOnlyMode,
                 onCleanUp = { showCleanup = true }.takeIf { payees.size > 1 },
             ) {
@@ -140,6 +150,7 @@ private fun LazyListScope.payeeItems(
 ) {
     items(visiblePayees.size, key = { index -> visiblePayees[index].first }) { index ->
         val (payeeId, name) = visiblePayees[index]
+        val filterLabel = stringResource(Res.string.rules_payee_filter, name)
         val openManagePayee = {
             payee.selectedPayeeId = payeeId
             payee.sheetVisible = true
@@ -158,7 +169,7 @@ private fun LazyListScope.payeeItems(
                         trailingAction =
                             ListRowAction(
                                 Lucide.Pencil,
-                                "Manage $name",
+                                stringResource(Res.string.rules_manage_payee, name),
                                 enabled = !state.readOnlyMode,
                                 onClick = openManagePayee,
                             ),
@@ -167,7 +178,7 @@ private fun LazyListScope.payeeItems(
                     state.activitySearchQuery = ""
                     state.activitySearchFocusRequest += 1
                     state.activitySearchFilters =
-                        listOf(ActivitySearchFilter(ActivitySearchField.PAYEE_CONTAINS, payeeId, "Payee: $name"))
+                        listOf(ActivitySearchFilter(ActivitySearchField.PAYEE_CONTAINS, payeeId, filterLabel))
                     navigation.open(AppRoute.ACTIVITY_SEARCH)
                 },
             )
@@ -188,13 +199,13 @@ private fun DefaultCategorySection(
 ) {
     val selectedDefaultCategoryId = selectedDefaultCategories.singleOrNull()
     ScheduleChoiceField(
-        "Category",
-        categoryOptions.firstOrNull { it.first == payee.defaultCategoryDraft }?.second ?: "No default",
+        stringResource(Res.string.header_category),
+        categoryOptions.firstOrNull { it.first == payee.defaultCategoryDraft }?.second ?: stringResource(Res.string.rules_no_default),
         categoryOptions,
     ) { payee.defaultCategoryDraft = it }
     budgetActionFeedbackMessage(mobileSession)
     TandemActionButton(
-        if (mobileSession.isPerformingBudgetAction) "Saving…" else "Save",
+        if (mobileSession.isPerformingBudgetAction) stringResource(Res.string.rules_saving) else stringResource(Res.string.rules_save),
         TandemActionButtonTone.PRIMARY,
         modifier = Modifier.fillMaxWidth(),
         icon = Lucide.Check,
@@ -220,7 +231,7 @@ private fun DefaultCategorySection(
         }
     }
     TandemActionButton(
-        "Back",
+        stringResource(Res.string.common_back),
         TandemActionButtonTone.NEUTRAL,
         modifier = Modifier.fillMaxWidth(),
         enabled = !mobileSession.isPerformingBudgetAction,

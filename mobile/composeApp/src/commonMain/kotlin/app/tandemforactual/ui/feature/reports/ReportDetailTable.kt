@@ -38,7 +38,18 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_assets_amount
+import app.tandemforactual.ui.generated.resources.reports_budgeted_amount
+import app.tandemforactual.ui.generated.resources.reports_debts_amount
+import app.tandemforactual.ui.generated.resources.reports_details
+import app.tandemforactual.ui.generated.resources.reports_income_amount
+import app.tandemforactual.ui.generated.resources.reports_monthly_history
+import app.tandemforactual.ui.generated.resources.reports_net_amount
 import app.tandemforactual.ui.generated.resources.reports_over_budget
+import app.tandemforactual.ui.generated.resources.reports_spending_amount
+import app.tandemforactual.ui.generated.resources.reports_spent_amount
+import app.tandemforactual.ui.generated.resources.reports_view_category_activity
+import app.tandemforactual.ui.generated.resources.reports_view_month_transactions
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
@@ -51,7 +62,7 @@ internal fun ReportDataTable(
     drillDown: ReportDrillDownTarget,
 ) {
     val openMonth: (MonthlyMoneyPoint) -> Unit = { point -> reportMonthDrillDown(point)?.let(drillDown::open) }
-    SectionCard(if (kind == ReportKind.NET_WORTH) "Monthly history" else "Details") {
+    SectionCard(stringResource(if (kind == ReportKind.NET_WORTH) Res.string.reports_monthly_history else Res.string.reports_details)) {
         when (kind) {
             ReportKind.SPENDING_BY_CATEGORY -> {
                 data.categories.forEachIndexed { index, point ->
@@ -158,12 +169,12 @@ private fun NetWorthTableRow(
             fontWeight = FontWeight.SemiBold,
         )
         Text(
-            amountAnnotatedString("Assets: ${data.money(assets)}", digits),
+            amountAnnotatedString(stringResource(Res.string.reports_assets_amount, data.money(assets)), digits),
             color = tandemPalette.positive,
             fontSize = TandemTypography.caption,
         )
         Text(
-            amountAnnotatedString("Debts: ${data.money(debts)}", digits),
+            amountAnnotatedString(stringResource(Res.string.reports_debts_amount, data.money(debts)), digits),
             color = tandemPalette.negative,
             fontSize = TandemTypography.caption,
         )
@@ -204,11 +215,15 @@ private fun IncomeAndSpendingTableRow(
     onClick: () -> Unit,
 ) {
     val digits = data.displaySettings?.currencyFractionDigits ?: 2
-    Column(Modifier.reportRowClick("View ${point.month} transactions", onClick)) {
+    Column(Modifier.reportRowClick(stringResource(Res.string.reports_view_month_transactions, point.month), onClick)) {
         TableRowTitle(point.month)
-        TableAmountPair("Income ${data.money(point.incomeMinor)}", "Spending ${data.money(point.spendingMinor)}", digits)
+        TableAmountPair(
+            stringResource(Res.string.reports_income_amount, data.money(point.incomeMinor)),
+            stringResource(Res.string.reports_spending_amount, data.money(point.spendingMinor)),
+            digits,
+        )
         Text(
-            amountAnnotatedString("Net ${data.money(point.netMinor)}", digits),
+            amountAnnotatedString(stringResource(Res.string.reports_net_amount, data.money(point.netMinor)), digits),
             color = netAmountColor(point.netMinor),
             fontSize = TandemTypography.caption,
             fontWeight = FontWeight.SemiBold,
@@ -223,7 +238,7 @@ private fun BudgetedSpentTableRow(
     onClick: () -> Unit,
 ) {
     val digits = data.displaySettings?.currencyFractionDigits ?: 2
-    Column(Modifier.reportRowClick("View ${point.category} activity", onClick)) {
+    Column(Modifier.reportRowClick(stringResource(Res.string.reports_view_category_activity, point.category), onClick)) {
         TableRowTitle(point.category) {
             if (point.isOverBudget) {
                 Icon(
@@ -234,7 +249,11 @@ private fun BudgetedSpentTableRow(
                 )
             }
         }
-        TableAmountPair("Budgeted ${data.money(point.budgetedMinor)}", "Spent ${data.money(point.spentMinor)}", digits)
+        TableAmountPair(
+            stringResource(Res.string.reports_budgeted_amount, data.money(point.budgetedMinor)),
+            stringResource(Res.string.reports_spent_amount, data.money(point.spentMinor)),
+            digits,
+        )
         if (point.isOverBudget) {
             Text(stringResource(Res.string.reports_over_budget), color = tandemPalette.warning, fontSize = TandemTypography.caption)
         }

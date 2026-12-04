@@ -34,10 +34,17 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.debt_terms_save
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_assessment_note
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_carried_note
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_earned_income
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_fhsa_room
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_intro
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_pension_adjustment
 import app.tandemforactual.ui.generated.resources.retirement_rrsp_room_for
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_tfsa_room
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_unused_room
+import app.tandemforactual.ui.generated.resources.retirement_rrsp_use_limits
 import org.jetbrains.compose.resources.stringResource
 
 private val dollars = TextFieldOptions(placeholder = "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number))
@@ -73,7 +80,10 @@ internal fun RrspRoomScreen(
         carried.forEach { profile ->
             val field = starts.getValue(profile.planId)
             TextFieldCard(
-                if (profile.planId == Tfsa.id) "TFSA room on January 1, $year" else "FHSA participation room for $year",
+                stringResource(
+                    if (profile.planId == Tfsa.id) Res.string.retirement_rrsp_tfsa_room else Res.string.retirement_rrsp_fhsa_room,
+                    year.toString(),
+                ),
                 field.value,
                 { field.value = it.filter(Char::isDigit).take(9) },
                 dollars,
@@ -86,7 +96,8 @@ internal fun RrspRoomScreen(
                 fontSize = TandemTypography.label,
             )
         }
-        TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), loading = submit.running) {
+        val save = stringResource(Res.string.debt_terms_save)
+        TandemActionButton(save, TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), loading = submit.running) {
             submit.launch {
                 val planning = mobileSession.planning
                 if (rrsp != null || carried.isEmpty()) {
@@ -109,7 +120,7 @@ internal fun RrspRoomScreen(
             }
         }
         if (rrsp?.rrspInputs != null || carried.any { it.roomStart != null }) {
-            SecondaryButton("Use the yearly limits instead", Modifier.fillMaxWidth(), enabled = !submit.running) {
+            SecondaryButton(stringResource(Res.string.retirement_rrsp_use_limits), Modifier.fillMaxWidth(), enabled = !submit.running) {
                 submit.launch {
                     rrsp?.let { mobileSession.planning.saveRetirementProfile(state.selectedBudgetId, it.copy(rrspInputs = null)) }
                     carried.forEach { mobileSession.planning.saveRetirementProfile(state.selectedBudgetId, it.copy(roomStart = null)) }
@@ -155,9 +166,24 @@ private fun RrspFields(
         color = palette.muted,
         fontSize = TandemTypography.compactBody,
     )
-    TextFieldCard("Earned income in ${year - 1}", draft.income, { draft.income = it.filter(Char::isDigit).take(9) }, dollars)
-    TextFieldCard("Pension adjustment (T4 box 52)", draft.adjustment, { draft.adjustment = it.filter(Char::isDigit).take(9) }, dollars)
-    TextFieldCard("Unused room carried forward", draft.carried, { draft.carried = it.filter(Char::isDigit).take(9) }, dollars)
+    TextFieldCard(
+        stringResource(Res.string.retirement_rrsp_earned_income, (year - 1).toString()),
+        draft.income,
+        { draft.income = it.filter(Char::isDigit).take(9) },
+        dollars,
+    )
+    TextFieldCard(
+        stringResource(Res.string.retirement_rrsp_pension_adjustment),
+        draft.adjustment,
+        { draft.adjustment = it.filter(Char::isDigit).take(9) },
+        dollars,
+    )
+    TextFieldCard(
+        stringResource(Res.string.retirement_rrsp_unused_room),
+        draft.carried,
+        { draft.carried = it.filter(Char::isDigit).take(9) },
+        dollars,
+    )
     draft.inputs()?.let { entered ->
         Text(
             stringResource(

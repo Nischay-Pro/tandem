@@ -49,12 +49,31 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.account_kind_cash
+import app.tandemforactual.ui.generated.resources.account_kind_other
+import app.tandemforactual.ui.generated.resources.accounts_no_payee
+import app.tandemforactual.ui.generated.resources.budget_amount
+import app.tandemforactual.ui.generated.resources.date_picker_choose_date
+import app.tandemforactual.ui.generated.resources.payment_part_date
 import app.tandemforactual.ui.generated.resources.shared_bills_account
 import app.tandemforactual.ui.generated.resources.shared_bills_add_account_first
+import app.tandemforactual.ui.generated.resources.shared_bills_add_payment
+import app.tandemforactual.ui.generated.resources.shared_bills_matches_share
+import app.tandemforactual.ui.generated.resources.shared_bills_method_check
+import app.tandemforactual.ui.generated.resources.shared_bills_money_in
+import app.tandemforactual.ui.generated.resources.shared_bills_money_in_detail
+import app.tandemforactual.ui.generated.resources.shared_bills_months_of_share
+import app.tandemforactual.ui.generated.resources.shared_bills_nothing_to_tag
+import app.tandemforactual.ui.generated.resources.shared_bills_nothing_to_tag_detail
+import app.tandemforactual.ui.generated.resources.shared_bills_payment
+import app.tandemforactual.ui.generated.resources.shared_bills_payment_detail
 import app.tandemforactual.ui.generated.resources.shared_bills_payment_intro
+import app.tandemforactual.ui.generated.resources.shared_bills_person_unavailable
+import app.tandemforactual.ui.generated.resources.shared_bills_person_unavailable_detail
 import app.tandemforactual.ui.generated.resources.shared_bills_source_account
 import app.tandemforactual.ui.generated.resources.shared_bills_source_cash
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private enum class PaymentSource { ACCOUNTS, CASH }
@@ -73,7 +92,11 @@ internal fun SharedBillPaymentScreen(
     if (bill == null || member == null) {
         PageColumn {
             SurfaceCard {
-                EmptyState("Person unavailable", "They may have been removed from the bill.", Modifier.padding(TandemSpacing.large))
+                EmptyState(
+                    stringResource(Res.string.shared_bills_person_unavailable),
+                    stringResource(Res.string.shared_bills_person_unavailable_detail),
+                    Modifier.padding(TandemSpacing.large),
+                )
             }
         }
         return
@@ -116,14 +139,22 @@ private fun PickPayment(
         paymentCandidates(liveTransactions).filterNot { TaggedPayment(it.id, it.date, it.amountMinor, it.notes).hasTag(bill.tag) }
     val (likely, others) = untagged.partition { SharedBills.monthsCovered(member, it.amountMinor) != null }
     val rows = likely + others
-    SectionCard("Money in, last two months", "Tap the one from ${member.name}") {
+    val noPayee = stringResource(Res.string.accounts_no_payee)
+    SectionCard(
+        stringResource(Res.string.shared_bills_money_in),
+        stringResource(Res.string.shared_bills_money_in_detail, member.name),
+    ) {
         if (rows.isEmpty()) {
-            EmptyState("Nothing to tag", "No untagged money in over the last two months.", Modifier.padding(TandemSpacing.large))
+            EmptyState(
+                stringResource(Res.string.shared_bills_nothing_to_tag),
+                stringResource(Res.string.shared_bills_nothing_to_tag_detail),
+                Modifier.padding(TandemSpacing.large),
+            )
         }
         rows.forEachIndexed { index, payment ->
             if (index > 0) DividerLine()
             ListRow(
-                title = payment.payee.ifBlank { "No payee" },
+                title = payment.payee.ifBlank { noPayee },
                 subtitle = candidateSubtitle(payment, member),
                 trailing = state.maskedCurrency(payment.amountMinor),
                 leading = RowLeading.None,
@@ -139,6 +170,7 @@ private fun PickPayment(
     }
 }
 
+@Composable
 private fun candidateSubtitle(
     payment: PaymentCandidate,
     member: SharedBillMember,
@@ -147,8 +179,8 @@ private fun candidateSubtitle(
     val fit =
         when (months) {
             null -> null
-            1 -> "matches their share"
-            else -> "$months months of their share"
+            1 -> stringResource(Res.string.shared_bills_matches_share)
+            else -> pluralStringResource(Res.plurals.shared_bills_months_of_share, months, months)
         }
     return listOfNotNull(formatLiveDate(payment.date), fit, payment.notes.trim().ifBlank { null }).joinToString(" · ")
 }
@@ -171,16 +203,31 @@ private fun RecordPayment(
         mutableStateOf(accounts.firstOrNull { it.id == state.lastTransactionAccountId }?.id ?: accounts.firstOrNull()?.id.orEmpty())
     }
     val scope = rememberCoroutineScope()
-    SectionCard("Payment", "Added to the account you keep it in, tagged for ${member.name}") {
+    SectionCard(
+        stringResource(Res.string.shared_bills_payment),
+        stringResource(Res.string.shared_bills_payment_detail, member.name),
+    ) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-            FilterPills(listOf("Cash", "Check", "Other").map { it to it }, how, { how = it })
+            FilterPills(
+                listOf(
+                    "Cash" to stringResource(Res.string.account_kind_cash),
+                    "Check" to stringResource(Res.string.shared_bills_method_check),
+                    "Other" to stringResource(Res.string.account_kind_other),
+                ),
+                how,
+                { how = it },
+            )
             TextFieldCard(
-                "Amount",
+                stringResource(Res.string.budget_amount),
                 amount,
                 { amount = it },
                 settings.amountOptions(),
             )
-            DateField("Date", date.ifBlank { null }, "Choose date") { date = it.orEmpty() }
+            DateField(
+                stringResource(Res.string.payment_part_date),
+                date.ifBlank { null },
+                stringResource(Res.string.date_picker_choose_date),
+            ) { date = it.orEmpty() }
             if (accounts.isEmpty()) {
                 Text(
                     stringResource(Res.string.shared_bills_add_account_first),
@@ -195,7 +242,7 @@ private fun RecordPayment(
     }
     val amountMinor = cashPaymentMinor(amount, settings)
     TandemActionButton(
-        "Add payment",
+        stringResource(Res.string.shared_bills_add_payment),
         TandemActionButtonTone.PRIMARY,
         Modifier.fillMaxWidth(),
         enabled =

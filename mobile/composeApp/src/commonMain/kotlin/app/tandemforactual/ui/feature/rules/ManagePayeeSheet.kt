@@ -49,9 +49,22 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_name
+import app.tandemforactual.ui.generated.resources.common_back
+import app.tandemforactual.ui.generated.resources.common_close
 import app.tandemforactual.ui.generated.resources.rules_choose_payee_to_keep
 import app.tandemforactual.ui.generated.resources.rules_confirm_delete_in_alert
 import app.tandemforactual.ui.generated.resources.rules_confirm_merge_in_alert
+import app.tandemforactual.ui.generated.resources.rules_default_category
+import app.tandemforactual.ui.generated.resources.rules_delete
+import app.tandemforactual.ui.generated.resources.rules_delete_payee
+import app.tandemforactual.ui.generated.resources.rules_merge_into_another
+import app.tandemforactual.ui.generated.resources.rules_payee_filter
+import app.tandemforactual.ui.generated.resources.rules_rename
+import app.tandemforactual.ui.generated.resources.rules_rename_payee
+import app.tandemforactual.ui.generated.resources.rules_save
+import app.tandemforactual.ui.generated.resources.rules_saving
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_merge_payee
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
@@ -200,10 +213,10 @@ private fun ManagePayeeSheetHeader(
         )
         Text(
             when (mode) {
-                "rename" -> "Rename payee"
-                "merge", "confirm-merge" -> "Merge payee"
-                "default-category" -> "Default category"
-                "delete" -> "Delete payee?"
+                "rename" -> stringResource(Res.string.rules_rename_payee)
+                "merge", "confirm-merge" -> stringResource(Res.string.sync_mutation_summary_merge_payee)
+                "default-category" -> stringResource(Res.string.rules_default_category)
+                "delete" -> stringResource(Res.string.rules_delete_payee)
                 "usage" -> WHERE_USED_TITLE
                 else -> payeeName
             },
@@ -217,7 +230,7 @@ private fun ManagePayeeSheetHeader(
         )
         TandemIconButton(
             Lucide.X,
-            "Close",
+            stringResource(Res.string.common_close),
             sizeDp = 40,
             iconSizeDp = 18,
             containerColor = tandemPalette.raised,
@@ -236,10 +249,10 @@ private fun RenamePayeeSection(
     mobileSession: TandemMobileSession,
     scope: CoroutineScope,
 ) {
-    TextFieldCard("Name", payee.nameDraft, { payee.nameDraft = it })
+    TextFieldCard(stringResource(Res.string.accounts_name), payee.nameDraft, { payee.nameDraft = it })
     budgetActionFeedbackMessage(mobileSession)
     TandemActionButton(
-        if (mobileSession.isPerformingBudgetAction) "Saving…" else "Save",
+        if (mobileSession.isPerformingBudgetAction) stringResource(Res.string.rules_saving) else stringResource(Res.string.rules_save),
         TandemActionButtonTone.PRIMARY,
         modifier = Modifier.fillMaxWidth(),
         icon = Lucide.Check,
@@ -260,7 +273,7 @@ private fun RenamePayeeSection(
         }
     }
     TandemActionButton(
-        "Back",
+        stringResource(Res.string.common_back),
         TandemActionButtonTone.NEUTRAL,
         modifier = Modifier.fillMaxWidth(),
         enabled = !mobileSession.isPerformingBudgetAction,
@@ -290,7 +303,7 @@ private fun MergePayeeSection(
         }
     }
     TandemActionButton(
-        "Back",
+        stringResource(Res.string.common_back),
         TandemActionButtonTone.NEUTRAL,
         modifier = Modifier.fillMaxWidth(),
     ) { payee.mode = "menu" }
@@ -313,7 +326,7 @@ private fun ManagePayeeMenu(
     }
     SurfaceCard {
         ListRow(
-            "Default category",
+            stringResource(Res.string.rules_default_category),
             selectedDefaultCategoryLabel,
             leading = RowLeading.Icon(Lucide.Tags),
             onClick = {
@@ -324,7 +337,7 @@ private fun ManagePayeeMenu(
         )
     }
     TandemActionButton(
-        "Rename",
+        stringResource(Res.string.rules_rename),
         TandemActionButtonTone.NEUTRAL,
         modifier = Modifier.fillMaxWidth(),
         icon = Lucide.Pencil,
@@ -335,7 +348,7 @@ private fun ManagePayeeMenu(
         payee.mode = "rename"
     }
     TandemActionButton(
-        "Merge into another",
+        stringResource(Res.string.rules_merge_into_another),
         TandemActionButtonTone.NEUTRAL,
         modifier = Modifier.fillMaxWidth(),
         icon = Lucide.Tags,
@@ -345,7 +358,7 @@ private fun ManagePayeeMenu(
         payee.mode = "merge"
     }
     TandemActionButton(
-        "Delete",
+        stringResource(Res.string.rules_delete),
         TandemActionButtonTone.DESTRUCTIVE,
         modifier = Modifier.fillMaxWidth(),
         icon = Lucide.Trash2,
@@ -366,6 +379,7 @@ private fun PayeeUsageSection(
     mobileSession: TandemMobileSession,
 ) {
     val (payeeId, name) = selectedPayee
+    val filterLabel = stringResource(Res.string.rules_payee_filter, name)
     WhereUsedBody(
         name,
         rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.PAYEE, payeeId),
@@ -374,7 +388,7 @@ private fun PayeeUsageSection(
             UsageLinks(
                 transactions = {
                     payee.sheetVisible = false
-                    openActivityFor(state, navigation, ActivitySearchField.PAYEE_CONTAINS, payeeId, "Payee: $name")
+                    openActivityFor(state, navigation, ActivitySearchField.PAYEE_CONTAINS, payeeId, filterLabel)
                 },
                 rules = {
                     payee.sheetVisible = false
@@ -382,5 +396,7 @@ private fun PayeeUsageSection(
                 },
             ),
     )
-    TandemActionButton("Back", TandemActionButtonTone.NEUTRAL, modifier = Modifier.fillMaxWidth()) { payee.mode = "menu" }
+    TandemActionButton(stringResource(Res.string.common_back), TandemActionButtonTone.NEUTRAL, modifier = Modifier.fillMaxWidth()) {
+        payee.mode = "menu"
+    }
 }

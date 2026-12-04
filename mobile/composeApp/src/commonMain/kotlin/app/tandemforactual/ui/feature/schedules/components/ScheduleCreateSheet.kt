@@ -26,9 +26,14 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.common_close
+import app.tandemforactual.ui.generated.resources.schedules_make_schedule
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_create
 import com.composables.icons.lucide.CalendarPlus
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 /** The new-schedule form in a sheet over the list of bills. */
 @Composable
@@ -71,7 +76,9 @@ private fun ScheduleCreateHeader(
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Icon(Lucide.CalendarPlus, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
         Text(
-            if (selection.linkTransactionId != null) "Make this a schedule" else "New schedule",
+            stringResource(
+                if (selection.linkTransactionId != null) Res.string.schedules_make_schedule else Res.string.sync_schedule_action_create,
+            ),
             modifier = Modifier.weight(1f),
             color = tandemPalette.text,
             fontSize = TandemTypography.sectionTitle,
@@ -81,7 +88,7 @@ private fun ScheduleCreateHeader(
         )
         TandemIconButton(
             Lucide.X,
-            "Close",
+            stringResource(Res.string.common_close),
             sizeDp = 40,
             iconSizeDp = 18,
             containerColor = tandemPalette.raised,

@@ -70,6 +70,10 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.report_view_transactions
+import app.tandemforactual.ui.generated.resources.reports_selected_amount
+import app.tandemforactual.ui.generated.resources.reports_selected_income
+import app.tandemforactual.ui.generated.resources.reports_selected_net_worth
+import app.tandemforactual.ui.generated.resources.reports_selected_spending
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import kotlin.math.roundToInt
@@ -356,6 +360,7 @@ private fun reportAccessibilityPointCount(
         ReportKind.BUDGETED_AND_SPENT -> 0
     }
 
+@Composable
 private fun reportSelectedAccessibilityDescription(
     kind: ReportKind,
     position: Int,
@@ -391,6 +396,7 @@ private fun reportAccessibilityPosition(
         else -> selection.index
     }
 
+@Composable
 private fun reportAccessibilityPointDescription(
     kind: ReportKind,
     selection: ReportChartSelection,
@@ -401,21 +407,23 @@ private fun reportAccessibilityPointDescription(
     when (kind) {
         ReportKind.SPENDING_BY_CATEGORY -> {
             categories.getOrNull(selection.index)?.let {
-                "Selected: ${it.category}: ${data.money(it.spendingMinor)}"
+                stringResource(Res.string.reports_selected_amount, it.category, data.money(it.spendingMinor))
             }
         }
 
         ReportKind.SPENDING_OVER_TIME -> {
             monthly.getOrNull(selection.index)?.let {
-                "Selected: ${it.month}: ${data.money(it.spendingMinor)}"
+                stringResource(Res.string.reports_selected_amount, it.month, data.money(it.spendingMinor))
             }
         }
 
         ReportKind.INCOME_AND_SPENDING -> {
             monthly.getOrNull(selection.index)?.let { point ->
-                val metric = if (selection.income) "income" else "spending"
-                val amount = if (selection.income) point.incomeMinor else point.spendingMinor
-                "Selected: ${point.month}: $metric ${data.money(amount)}"
+                if (selection.income) {
+                    stringResource(Res.string.reports_selected_income, point.month, data.money(point.incomeMinor))
+                } else {
+                    stringResource(Res.string.reports_selected_spending, point.month, data.money(point.spendingMinor))
+                }
             }
         }
 
@@ -423,8 +431,13 @@ private fun reportAccessibilityPointDescription(
             data.netWorth.getOrNull(selection.index)?.let { point ->
                 val assets = point.allAccountsAssetsMinor
                 val debts = point.allAccountsDebtsMinor
-                "Selected: ${point.month}: net worth ${data.money(assets - debts)}, " +
-                    "assets ${data.money(assets)}, debts ${data.money(debts)}"
+                stringResource(
+                    Res.string.reports_selected_net_worth,
+                    point.month,
+                    data.money(assets - debts),
+                    data.money(assets),
+                    data.money(debts),
+                )
             }
         }
 

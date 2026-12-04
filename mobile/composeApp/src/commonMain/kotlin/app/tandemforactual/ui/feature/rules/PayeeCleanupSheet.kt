@@ -55,6 +55,14 @@ import app.tandemforactual.ui.generated.resources.payee_cleanup_remove_unused_di
 import app.tandemforactual.ui.generated.resources.payee_cleanup_remove_unused_message
 import app.tandemforactual.ui.generated.resources.payee_cleanup_remove_unused_title
 import app.tandemforactual.ui.generated.resources.rules_clean_up_payees
+import app.tandemforactual.ui.generated.resources.rules_cleanup_checking
+import app.tandemforactual.ui.generated.resources.rules_cleanup_intro
+import app.tandemforactual.ui.generated.resources.rules_cleanup_merge_all_safe
+import app.tandemforactual.ui.generated.resources.rules_cleanup_no_transactions
+import app.tandemforactual.ui.generated.resources.rules_cleanup_none_alike
+import app.tandemforactual.ui.generated.resources.rules_cleanup_remove_unused
+import app.tandemforactual.ui.generated.resources.rules_cleanup_show_hidden
+import app.tandemforactual.ui.generated.resources.rules_cleanup_unused_more
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Merge
@@ -142,7 +150,7 @@ internal fun PayeeCleanupSheet(
             maxWidth = 560.dp,
             header = { TandemModalHeader(title = title, enabled = !busy, onClose = { if (!busy) onClose() }) },
         ) {
-            BodyText("Payees that look like the same merchant once dates, card numbers and store numbers are set aside.")
+            BodyText(stringResource(Res.string.rules_cleanup_intro))
             when {
                 groups == null -> {
                     PayeeCleanupStatusBadge(checking = true)
@@ -159,7 +167,11 @@ internal fun PayeeCleanupSheet(
                 }
             }
             dismissed?.takeIf { it.isNotEmpty() }?.let { hidden ->
-                TandemActionButton("Show ${hidden.size} hidden again", TandemActionButtonTone.NEUTRAL, enabled = enabled) {
+                TandemActionButton(
+                    pluralStringResource(Res.plurals.rules_cleanup_show_hidden, hidden.size, hidden.size),
+                    TandemActionButtonTone.NEUTRAL,
+                    enabled = enabled,
+                ) {
                     saveHidden(emptySet())
                 }
             }
@@ -193,7 +205,7 @@ private fun DuplicateGroups(
     val safe = groups.filter { it.safe }
     if (safe.size > 1) {
         TandemActionButton(
-            "Merge all ${safe.size} that differ only by bank detail",
+            pluralStringResource(Res.plurals.rules_cleanup_merge_all_safe, safe.size, safe.size),
             TandemActionButtonTone.PRIMARY,
             icon = Lucide.Merge,
             enabled = enabled,
@@ -232,7 +244,7 @@ internal fun PayeeCleanupStatusBadge(checking: Boolean) {
     val palette = tandemPalette
     val tint = if (checking) palette.accent else palette.positive
     val icon = if (checking) Lucide.Merge else Lucide.CircleCheck
-    val message = if (checking) "Checking payees…" else "No payees look alike."
+    val message = stringResource(if (checking) Res.string.rules_cleanup_checking else Res.string.rules_cleanup_none_alike)
     Column(
         Modifier.fillMaxWidth().padding(vertical = TandemSpacing.large),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -272,11 +284,13 @@ internal fun UnusedPayeesCard(
     if (unused.isEmpty()) return
     var confirming by remember(unused) { mutableStateOf(false) }
     val names = unused.take(MAX_UNUSED_SHOWN).joinToString(", ") { it.second }
-    val more = if (unused.size > MAX_UNUSED_SHOWN) " and ${unused.size - MAX_UNUSED_SHOWN} more" else ""
-    SectionCard("No transactions", detail = "$names$more") {
+    val hiddenCount = unused.size - MAX_UNUSED_SHOWN
+    val detail =
+        if (hiddenCount > 0) pluralStringResource(Res.plurals.rules_cleanup_unused_more, hiddenCount, names, hiddenCount) else names
+    SectionCard(stringResource(Res.string.rules_cleanup_no_transactions), detail = detail) {
         SectionCardBody {
             TandemActionButton(
-                "Remove ${payeeCount(unused.size)} with no transactions",
+                pluralStringResource(Res.plurals.rules_cleanup_remove_unused, unused.size, unused.size),
                 TandemActionButtonTone.DESTRUCTIVE,
                 Modifier.fillMaxWidth(),
                 icon = Lucide.Trash2,
@@ -300,8 +314,6 @@ internal fun UnusedPayeesCard(
         }
     }
 }
-
-private fun payeeCount(count: Int): String = if (count == 1) "1 payee" else "$count payees"
 
 private fun merge(
     groups: List<PayeeDuplicateGroup>,

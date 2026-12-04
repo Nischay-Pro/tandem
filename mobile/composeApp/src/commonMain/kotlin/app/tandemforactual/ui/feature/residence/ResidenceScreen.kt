@@ -27,9 +27,24 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.planning_goals_now
+import app.tandemforactual.ui.generated.resources.residence_add_period
+import app.tandemforactual.ui.generated.resources.residence_empty_detail
+import app.tandemforactual.ui.generated.resources.residence_empty_title
+import app.tandemforactual.ui.generated.resources.residence_moving
+import app.tandemforactual.ui.generated.resources.residence_overlap_lived
+import app.tandemforactual.ui.generated.resources.residence_overlap_tax
+import app.tandemforactual.ui.generated.resources.residence_overlap_worked
+import app.tandemforactual.ui.generated.resources.residence_section_lived
+import app.tandemforactual.ui.generated.resources.residence_section_tax
+import app.tandemforactual.ui.generated.resources.residence_section_tax_detail
+import app.tandemforactual.ui.generated.resources.residence_section_worked
+import app.tandemforactual.ui.generated.resources.residence_section_worked_detail
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plane
 import com.composables.icons.lucide.Plus
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Where you've lived, worked and been a tax resident, each with its own dates. Plans keep the country they belong to, so
@@ -46,9 +61,8 @@ internal fun ResidenceScreen(
         if (periods.isEmpty()) {
             SurfaceCard {
                 EmptyState(
-                    "Add where you’ve lived",
-                    "Keep where you lived, worked and paid tax, with dates. Retirement plans from each country keep their history " +
-                        "when you move, and Tandem can walk you through a move.",
+                    stringResource(Res.string.residence_empty_title),
+                    stringResource(Res.string.residence_empty_detail),
                     Modifier.fillMaxWidth().padding(TandemSpacing.large),
                 )
             }
@@ -64,7 +78,12 @@ internal fun ResidenceScreen(
                             title = period.region.displayName,
                             subtitle = spanText(period),
                             leading = RowLeading.None,
-                            trailingContent = if (period.isCurrent) ({ Badge("Now", tandemPalette.positive) }) else null,
+                            trailingContent =
+                                if (period.isCurrent) {
+                                    { Badge(stringResource(Res.string.planning_goals_now), tandemPalette.positive) }
+                                } else {
+                                    null
+                                },
                             onClick = {
                                 state.selectedJurisdictionPeriodId = period.id
                                 navigation.open(AppRoute.RESIDENCE_PERIOD)
@@ -74,10 +93,20 @@ internal fun ResidenceScreen(
                 }
             }
         }
-        TandemActionButton("I’m moving", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), icon = Lucide.Plane) {
+        TandemActionButton(
+            stringResource(Res.string.residence_moving),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
+            icon = Lucide.Plane,
+        ) {
             navigation.open(AppRoute.RELOCATION)
         }
-        TandemActionButton("Add a period", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), icon = Lucide.Plus) {
+        TandemActionButton(
+            stringResource(Res.string.residence_add_period),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.fillMaxWidth(),
+            icon = Lucide.Plus,
+        ) {
             state.selectedJurisdictionPeriodId = ""
             navigation.open(AppRoute.RESIDENCE_PERIOD)
         }
@@ -89,35 +118,34 @@ private fun OverlapMessage(
     first: JurisdictionPeriod,
     second: JurisdictionPeriod,
 ) {
-    val countries = "${first.region.displayName} and ${second.region.displayName}"
     InlineMessage(
-        when (first.kind) {
-            PeriodKind.TAX_RESIDENCE -> {
-                "Tax resident of $countries in the same months. Cross-border tax is worth checking with a professional."
-            }
-
-            PeriodKind.RESIDENCE -> {
-                "Lived in $countries in the same months. Check the dates."
-            }
-
-            PeriodKind.EMPLOYMENT -> {
-                "Worked in $countries in the same months."
-            }
-        },
+        stringResource(
+            when (first.kind) {
+                PeriodKind.TAX_RESIDENCE -> Res.string.residence_overlap_tax
+                PeriodKind.RESIDENCE -> Res.string.residence_overlap_lived
+                PeriodKind.EMPLOYMENT -> Res.string.residence_overlap_worked
+            },
+            first.region.displayName,
+            second.region.displayName,
+        ),
         if (first.kind == PeriodKind.EMPLOYMENT) InlineMessageKind.INFO else InlineMessageKind.WARNING,
     )
 }
 
+@Composable
 private fun sectionTitle(kind: PeriodKind) =
-    when (kind) {
-        PeriodKind.RESIDENCE -> "Where you’ve lived"
-        PeriodKind.EMPLOYMENT -> "Where you’ve worked"
-        PeriodKind.TAX_RESIDENCE -> "Tax residence"
-    }
+    stringResource(
+        when (kind) {
+            PeriodKind.RESIDENCE -> Res.string.residence_section_lived
+            PeriodKind.EMPLOYMENT -> Res.string.residence_section_worked
+            PeriodKind.TAX_RESIDENCE -> Res.string.residence_section_tax
+        },
+    )
 
+@Composable
 private fun sectionDetail(kind: PeriodKind) =
     when (kind) {
         PeriodKind.RESIDENCE -> null
-        PeriodKind.EMPLOYMENT -> "Decides which employer plans you could join"
-        PeriodKind.TAX_RESIDENCE -> "What you’ve claimed; Tandem never works this out for you"
+        PeriodKind.EMPLOYMENT -> stringResource(Res.string.residence_section_worked_detail)
+        PeriodKind.TAX_RESIDENCE -> stringResource(Res.string.residence_section_tax_detail)
     }

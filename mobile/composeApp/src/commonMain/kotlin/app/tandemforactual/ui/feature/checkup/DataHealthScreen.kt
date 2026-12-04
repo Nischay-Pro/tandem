@@ -78,9 +78,40 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_no_payee
+import app.tandemforactual.ui.generated.resources.checkup_all_clear
+import app.tandemforactual.ui.generated.resources.checkup_all_clear_detail
+import app.tandemforactual.ui.generated.resources.checkup_all_clear_title
 import app.tandemforactual.ui.generated.resources.checkup_checked_now
 import app.tandemforactual.ui.generated.resources.checkup_checking
+import app.tandemforactual.ui.generated.resources.checkup_checking_again
 import app.tandemforactual.ui.generated.resources.checkup_checking_progress
+import app.tandemforactual.ui.generated.resources.checkup_checking_short
+import app.tandemforactual.ui.generated.resources.checkup_delete_failed
+import app.tandemforactual.ui.generated.resources.checkup_failed_message
+import app.tandemforactual.ui.generated.resources.checkup_failed_short
+import app.tandemforactual.ui.generated.resources.checkup_failed_title
+import app.tandemforactual.ui.generated.resources.checkup_hide
+import app.tandemforactual.ui.generated.resources.checkup_issue_duplicates
+import app.tandemforactual.ui.generated.resources.checkup_issue_duplicates_detail
+import app.tandemforactual.ui.generated.resources.checkup_issue_future_dated
+import app.tandemforactual.ui.generated.resources.checkup_issue_future_dated_detail
+import app.tandemforactual.ui.generated.resources.checkup_issue_missing_payee
+import app.tandemforactual.ui.generated.resources.checkup_issue_missing_payee_detail
+import app.tandemforactual.ui.generated.resources.checkup_issue_not_reconciled
+import app.tandemforactual.ui.generated.resources.checkup_issue_not_reconciled_detail
+import app.tandemforactual.ui.generated.resources.checkup_issue_old_uncleared
+import app.tandemforactual.ui.generated.resources.checkup_issue_old_uncleared_detail
+import app.tandemforactual.ui.generated.resources.checkup_issue_uncategorized
+import app.tandemforactual.ui.generated.resources.checkup_issue_uncategorized_detail
+import app.tandemforactual.ui.generated.resources.checkup_issue_unused_payees
+import app.tandemforactual.ui.generated.resources.checkup_issue_unused_payees_detail
+import app.tandemforactual.ui.generated.resources.checkup_merge_failed
+import app.tandemforactual.ui.generated.resources.checkup_not_shown
+import app.tandemforactual.ui.generated.resources.checkup_show
+import app.tandemforactual.ui.generated.resources.checkup_show_more
+import app.tandemforactual.ui.generated.resources.checkup_things_to_look_at
+import app.tandemforactual.ui.generated.resources.checkup_unnamed
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.CircleCheck
@@ -92,6 +123,9 @@ import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.UserX
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.PluralStringResource
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private fun HealthIssueKind.icon(): ImageVector =
@@ -105,26 +139,26 @@ private fun HealthIssueKind.icon(): ImageVector =
         HealthIssueKind.UNUSED_PAYEES -> Lucide.Store
     }
 
-private fun HealthIssueKind.title(count: Int): String =
+private fun HealthIssueKind.title(): PluralStringResource =
     when (this) {
-        HealthIssueKind.UNCATEGORIZED -> "$count uncategorized"
-        HealthIssueKind.POSSIBLE_DUPLICATES -> "$count possible duplicates"
-        HealthIssueKind.FUTURE_DATED -> "$count dated in the future"
-        HealthIssueKind.OLD_UNCLEARED -> "$count uncleared for over a month"
-        HealthIssueKind.NOT_RECONCILED -> if (count == 1) "1 account to reconcile" else "$count accounts to reconcile"
-        HealthIssueKind.MISSING_PAYEE -> "$count without a payee"
-        HealthIssueKind.UNUSED_PAYEES -> if (count == 1) "1 unused payee" else "$count unused payees"
+        HealthIssueKind.UNCATEGORIZED -> Res.plurals.checkup_issue_uncategorized
+        HealthIssueKind.POSSIBLE_DUPLICATES -> Res.plurals.checkup_issue_duplicates
+        HealthIssueKind.FUTURE_DATED -> Res.plurals.checkup_issue_future_dated
+        HealthIssueKind.OLD_UNCLEARED -> Res.plurals.checkup_issue_old_uncleared
+        HealthIssueKind.NOT_RECONCILED -> Res.plurals.checkup_issue_not_reconciled
+        HealthIssueKind.MISSING_PAYEE -> Res.plurals.checkup_issue_missing_payee
+        HealthIssueKind.UNUSED_PAYEES -> Res.plurals.checkup_issue_unused_payees
     }
 
-private fun HealthIssueKind.detail(): String =
+private fun HealthIssueKind.detail(): StringResource =
     when (this) {
-        HealthIssueKind.UNCATEGORIZED -> "On-budget transactions that don’t count toward any category yet"
-        HealthIssueKind.POSSIBLE_DUPLICATES -> "Same account, date, payee and amount"
-        HealthIssueKind.FUTURE_DATED -> "Not from a schedule, so they may be typos"
-        HealthIssueKind.OLD_UNCLEARED -> "Check them against your bank and clear them"
-        HealthIssueKind.NOT_RECONCILED -> "No reconciliation in the last 60 days"
-        HealthIssueKind.MISSING_PAYEE -> "Adding a payee helps rules and reports"
-        HealthIssueKind.UNUSED_PAYEES -> "No transactions or rules use them"
+        HealthIssueKind.UNCATEGORIZED -> Res.string.checkup_issue_uncategorized_detail
+        HealthIssueKind.POSSIBLE_DUPLICATES -> Res.string.checkup_issue_duplicates_detail
+        HealthIssueKind.FUTURE_DATED -> Res.string.checkup_issue_future_dated_detail
+        HealthIssueKind.OLD_UNCLEARED -> Res.string.checkup_issue_old_uncleared_detail
+        HealthIssueKind.NOT_RECONCILED -> Res.string.checkup_issue_not_reconciled_detail
+        HealthIssueKind.MISSING_PAYEE -> Res.string.checkup_issue_missing_payee_detail
+        HealthIssueKind.UNUSED_PAYEES -> Res.string.checkup_issue_unused_payees_detail
     }
 
 /** A checkup of the budget's bookkeeping: what looks off and where, with each item one tap away. */
@@ -217,7 +251,10 @@ private fun LazyListScope.dataHealthStatusItem(
         found == null -> {
             item(key = "error") {
                 Box(tandemListItemModifier(tandemReduceMotion)) {
-                    EmptyStateCard("Couldn’t check this budget", "Open it while connected to Actual, then pull to try again.")
+                    EmptyStateCard(
+                        stringResource(Res.string.checkup_failed_title),
+                        stringResource(Res.string.checkup_failed_message),
+                    )
                 }
             }
         }
@@ -244,7 +281,10 @@ internal fun DataHealthCheckingState() {
 @Composable
 internal fun DataHealthAllClearCard() {
     val palette = tandemPalette
-    SectionCard("Nothing needs attention", "Categories, payees, rules and reconciliation all look good") {
+    SectionCard(
+        stringResource(Res.string.checkup_all_clear_title),
+        stringResource(Res.string.checkup_all_clear_detail),
+    ) {
         Row(
             Modifier
                 .fillMaxWidth()
@@ -343,6 +383,7 @@ private fun RuleFindingActions(
     val scope = rememberCoroutineScope()
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     val budgetId = state.selectedBudgetId
+    val mergeFailed = stringResource(Res.string.checkup_merge_failed)
     RuleFindingDialog(
         finding,
         rules,
@@ -363,7 +404,7 @@ private fun RuleFindingActions(
                     mobileSession.insights.dropRuleFindings(setOf(shown.key))
                     onChanged()
                 } else {
-                    onFailure(mobileSession.budgetActionMessage?.load() ?: "Tandem couldn’t merge these rules. Pull to check again.")
+                    onFailure(mobileSession.budgetActionMessage?.load() ?: mergeFailed)
                 }
             }
         },
@@ -386,6 +427,7 @@ private fun CheckupActions(
 ) {
     val scope = rememberCoroutineScope()
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
+    val deleteFailed = stringResource(Res.string.checkup_delete_failed)
     val transaction = acting?.let { (issue, row) -> transactionFor(row, duplicatesOf(issue, row), liveTransactions) }
     CheckupActionDialog(
         acting,
@@ -424,7 +466,7 @@ private fun CheckupActions(
                 if (!deleted) {
                     onFailure(
                         (mobileSession.transactionWriteMessage ?: mobileSession.budgetActionMessage)?.load()
-                            ?: "Tandem couldn’t delete it. Pull to check again.",
+                            ?: deleteFailed,
                     )
                 }
             }
@@ -448,16 +490,28 @@ private fun DataHealthSummary(
     val palette = tandemPalette
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Text(
-            if (loading && found != null) "Checking again…" else budgetName,
+            if (loading && found != null) stringResource(Res.string.checkup_checking_again) else budgetName,
             color = palette.muted,
             fontSize = TandemTypography.body,
         )
         Text(
             when {
-                found == null && loading -> "Checking…"
-                found == null -> "Couldn’t check"
-                found.isEmpty() && ruleFindings == 0 -> "All clear"
-                else -> "${found.sumOf { it.rows.size } + ruleFindings} things to look at"
+                found == null && loading -> {
+                    stringResource(Res.string.checkup_checking_short)
+                }
+
+                found == null -> {
+                    stringResource(Res.string.checkup_failed_short)
+                }
+
+                found.isEmpty() && ruleFindings == 0 -> {
+                    stringResource(Res.string.checkup_all_clear)
+                }
+
+                else -> {
+                    val count = found.sumOf { it.rows.size } + ruleFindings
+                    pluralStringResource(Res.plurals.checkup_things_to_look_at, count, count)
+                }
             },
             color = palette.text,
             fontSize = TandemTypography.heroTitle,
@@ -481,8 +535,8 @@ internal fun HealthIssueCard(
     onOpen: (TransactionItem) -> Unit,
 ) {
     SectionCard(
-        issue.kind.title(issue.rows.size),
-        issue.kind.detail(),
+        pluralStringResource(issue.kind.title(), issue.rows.size, issue.rows.size),
+        stringResource(issue.kind.detail()),
         onClick = onToggle,
         actionContent = { CheckupRevealToggle(open, issue.kind.name) },
     ) {
@@ -501,8 +555,8 @@ internal fun HealthIssueCard(
                 if (issue.rows.size > limit) {
                     DividerLine()
                     ListRow(
-                        "Show ${minOf(PAGE, issue.rows.size - limit)} more",
-                        "${issue.rows.size - limit} not shown",
+                        stringResource(Res.string.checkup_show_more, minOf(PAGE, issue.rows.size - limit)),
+                        stringResource(Res.string.checkup_not_shown, issue.rows.size - limit),
                         leading = RowLeading.Icon(Lucide.ChevronDown),
                         options = ListRowOptions(showChevron = false, dense = true),
                         onClick = onShowMore,
@@ -533,7 +587,7 @@ internal fun CheckupRevealToggle(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
         Text(
-            if (open) "Hide" else "Show",
+            stringResource(if (open) Res.string.checkup_hide else Res.string.checkup_show),
             color = palette.accent,
             fontSize = TandemTypography.label,
             fontWeight = FontWeight.SemiBold,
@@ -558,7 +612,7 @@ private fun HealthRowItem(
 ) {
     val detail = listOfNotNull(row.date?.let(::formatLiveDate), row.account).joinToString(" · ").ifBlank { null }
     ListRow(
-        row.name ?: if (row.amount != null) "No payee" else "Unnamed",
+        row.name ?: stringResource(if (row.amount != null) Res.string.accounts_no_payee else Res.string.checkup_unnamed),
         detail,
         row.amount?.let(state::formatCurrency),
         leading = RowLeading.Icon(kind.icon()),

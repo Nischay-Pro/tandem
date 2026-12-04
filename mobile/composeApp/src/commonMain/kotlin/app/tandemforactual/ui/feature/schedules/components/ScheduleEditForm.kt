@@ -23,7 +23,27 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.feature.schedules.scheduleFieldErrorMessage
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_cancel
+import app.tandemforactual.ui.generated.resources.accounts_choose_account
+import app.tandemforactual.ui.generated.resources.accounts_name
+import app.tandemforactual.ui.generated.resources.budget_amount
+import app.tandemforactual.ui.generated.resources.header_category
+import app.tandemforactual.ui.generated.resources.route_choose_payee
+import app.tandemforactual.ui.generated.resources.schedules_add_automatically
+import app.tandemforactual.ui.generated.resources.schedules_add_automatically_detail
+import app.tandemforactual.ui.generated.resources.schedules_amount_approx
+import app.tandemforactual.ui.generated.resources.schedules_amount_between
+import app.tandemforactual.ui.generated.resources.schedules_amount_exact
+import app.tandemforactual.ui.generated.resources.schedules_amount_rule
+import app.tandemforactual.ui.generated.resources.schedules_maximum_amount
+import app.tandemforactual.ui.generated.resources.schedules_minimum_amount
+import app.tandemforactual.ui.generated.resources.schedules_money_in
+import app.tandemforactual.ui.generated.resources.schedules_money_out
 import app.tandemforactual.ui.generated.resources.schedules_name_placeholder
+import app.tandemforactual.ui.generated.resources.schedules_no_category
+import app.tandemforactual.ui.generated.resources.schedules_saving
+import app.tandemforactual.ui.generated.resources.sync_field_account
+import app.tandemforactual.ui.generated.resources.sync_field_payee
 import org.jetbrains.compose.resources.stringResource
 
 /** The choices the schedule form offers, as id-name pairs. */
@@ -44,9 +64,9 @@ internal fun ScheduleEditForm(
     onSave: () -> Unit,
     onCancel: () -> Unit,
 ) {
-    draft.editError?.takeIf { draft.editErrorField == null }?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+    draft.editError?.takeIf { draft.editErrorField == null }?.let { InlineMessage(stringResource(it.message), InlineMessageKind.ERROR) }
     TextFieldCard(
-        "Name",
+        stringResource(Res.string.accounts_name),
         draft.nameDraft,
         {
             draft.nameDraft = it
@@ -55,19 +75,24 @@ internal fun ScheduleEditForm(
         TextFieldOptions(placeholder = stringResource(Res.string.schedules_name_placeholder)),
     )
     ScheduleFieldError(draft, "name")
-    SegmentedSelector(listOf("Money out" to draft.outflowDraft, "Money in" to !draft.outflowDraft)) { draft.outflowDraft = it == 0 }
+    SegmentedSelector(
+        listOf(
+            stringResource(Res.string.schedules_money_out) to draft.outflowDraft,
+            stringResource(Res.string.schedules_money_in) to !draft.outflowDraft,
+        ),
+    ) { draft.outflowDraft = it == 0 }
     ScheduleAmountFields(state, draft)
     SchedulePartyFields(draft, options)
     ScheduleRepeatFields(draft)
     ScheduleUpcomingDates(draft)
     ToggleRow(
-        "Add automatically",
-        "Adds the transaction on its date, the next time Tandem syncs.",
+        stringResource(Res.string.schedules_add_automatically),
+        stringResource(Res.string.schedules_add_automatically_detail),
         checked = draft.postsTransactionDraft,
     ) { draft.postsTransactionDraft = it }
     budgetActionFeedbackMessage(mobileSession)
     TandemActionButton(
-        if (mobileSession.isPerformingBudgetAction) "Saving…" else saveLabel,
+        if (mobileSession.isPerformingBudgetAction) stringResource(Res.string.schedules_saving) else saveLabel,
         TandemActionButtonTone.PRIMARY,
         modifier = Modifier.fillMaxWidth(),
         enabled = !mobileSession.isPerformingBudgetAction,
@@ -75,7 +100,7 @@ internal fun ScheduleEditForm(
         onClick = onSave,
     )
     TandemActionButton(
-        "Cancel",
+        stringResource(Res.string.accounts_cancel),
         TandemActionButtonTone.NEUTRAL,
         modifier = Modifier.fillMaxWidth(),
         enabled = !mobileSession.isPerformingBudgetAction,
@@ -88,7 +113,10 @@ internal fun ScheduleFieldError(
     draft: ScheduleEditDraft,
     field: String,
 ) {
-    FieldErrorMessage(scheduleFieldErrorMessage(draft.editError, draft.editErrorField, field), owner = FeedbackMessageOwner.Field(field))
+    FieldErrorMessage(
+        scheduleFieldErrorMessage(draft.editError, draft.editErrorField, field)?.let { stringResource(it.message) },
+        owner = FeedbackMessageOwner.Field(field),
+    )
 }
 
 @Composable
@@ -97,8 +125,8 @@ private fun SchedulePartyFields(
     options: ScheduleFormOptions,
 ) {
     ScheduleChoiceField(
-        "Account",
-        options.accounts.firstOrNull { it.first == draft.accountIdDraft }?.second ?: "Choose account",
+        stringResource(Res.string.sync_field_account),
+        options.accounts.firstOrNull { it.first == draft.accountIdDraft }?.second ?: stringResource(Res.string.accounts_choose_account),
         options.accounts,
     ) {
         draft.accountIdDraft = it
@@ -106,18 +134,19 @@ private fun SchedulePartyFields(
     }
     ScheduleFieldError(draft, "account")
     ScheduleChoiceField(
-        "Payee",
-        options.payees.firstOrNull { it.first == draft.payeeIdDraft }?.second ?: "Choose payee",
+        stringResource(Res.string.sync_field_payee),
+        options.payees.firstOrNull { it.first == draft.payeeIdDraft }?.second ?: stringResource(Res.string.route_choose_payee),
         options.payees,
     ) {
         draft.payeeIdDraft = it
         draft.clearEditError("payee")
     }
     ScheduleFieldError(draft, "payee")
+    val noCategory = stringResource(Res.string.schedules_no_category)
     ScheduleChoiceField(
-        "Category",
-        options.categories.firstOrNull { it.first == draft.categoryIdDraft }?.second ?: "No category",
-        listOf("" to "No category") + options.categories,
+        stringResource(Res.string.header_category),
+        options.categories.firstOrNull { it.first == draft.categoryIdDraft }?.second ?: noCategory,
+        listOf("" to noCategory) + options.categories,
     ) { draft.categoryIdDraft = it }
 }
 
@@ -132,7 +161,7 @@ private fun ScheduleAmountFields(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
         )
     TextFieldCard(
-        if (draft.amountRuleDraft == "isbetween") "Minimum amount" else "Amount",
+        stringResource(if (draft.amountRuleDraft == "isbetween") Res.string.schedules_minimum_amount else Res.string.budget_amount),
         draft.amountDraft,
         {
             draft.amountDraft = it
@@ -141,21 +170,24 @@ private fun ScheduleAmountFields(
         amountOptions,
     )
     ScheduleFieldError(draft, "amount")
+    val exact = stringResource(Res.string.schedules_amount_exact)
+    val approx = stringResource(Res.string.schedules_amount_approx)
+    val between = stringResource(Res.string.schedules_amount_between)
     ScheduleChoiceField(
-        "Amount rule",
+        stringResource(Res.string.schedules_amount_rule),
         when (draft.amountRuleDraft) {
-            "isapprox" -> "About this amount"
-            "isbetween" -> "Between two amounts"
-            else -> "Exact amount"
+            "isapprox" -> approx
+            "isbetween" -> between
+            else -> exact
         },
-        listOf("is" to "Exact amount", "isapprox" to "About this amount", "isbetween" to "Between two amounts"),
+        listOf("is" to exact, "isapprox" to approx, "isbetween" to between),
     ) {
         draft.amountRuleDraft = it
         draft.clearEditError("maximum")
     }
     if (draft.amountRuleDraft == "isbetween") {
         TextFieldCard(
-            "Maximum amount",
+            stringResource(Res.string.schedules_maximum_amount),
             draft.amountMaxDraft,
             {
                 draft.amountMaxDraft = it

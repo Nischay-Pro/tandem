@@ -28,6 +28,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.rules_choose_field
+import app.tandemforactual.ui.generated.resources.rules_done
 import app.tandemforactual.ui.generated.resources.rules_find_field
 import app.tandemforactual.ui.generated.resources.rules_selected
 import com.composables.icons.lucide.Check
@@ -49,6 +50,7 @@ internal fun RuleChoiceField(
     val chooseTitle = stringResource(Res.string.rules_choose_field, label.lowercase())
     val findHint = stringResource(Res.string.rules_find_field, label.lowercase())
     val selectedDescription = stringResource(Res.string.rules_selected)
+    val doneLabel = stringResource(Res.string.rules_done)
     ListRow(
         label,
         trailing = selectedLabel,
@@ -70,7 +72,7 @@ internal fun RuleChoiceField(
             },
             actions = {
                 if (multiple) {
-                    PrimaryButton("Done", enabled = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+                    PrimaryButton(doneLabel, enabled = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
                         onSelect(options.map { it.first }.filter { it in picked })
                         close()
                     }

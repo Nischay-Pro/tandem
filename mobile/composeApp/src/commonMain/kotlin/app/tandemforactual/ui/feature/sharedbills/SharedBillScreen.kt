@@ -55,11 +55,30 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.shared_bills_bill_unavailable
+import app.tandemforactual.ui.generated.resources.shared_bills_bill_unavailable_detail
 import app.tandemforactual.ui.generated.resources.shared_bills_cancel
+import app.tandemforactual.ui.generated.resources.shared_bills_dot_missing
+import app.tandemforactual.ui.generated.resources.shared_bills_dot_not_due
+import app.tandemforactual.ui.generated.resources.shared_bills_dot_not_tracked
+import app.tandemforactual.ui.generated.resources.shared_bills_dot_paid
+import app.tandemforactual.ui.generated.resources.shared_bills_dot_partly_paid
+import app.tandemforactual.ui.generated.resources.shared_bills_history_detail
+import app.tandemforactual.ui.generated.resources.shared_bills_month_state
+import app.tandemforactual.ui.generated.resources.shared_bills_none_tagged
+import app.tandemforactual.ui.generated.resources.shared_bills_paid_streak
+import app.tandemforactual.ui.generated.resources.shared_bills_paid_through
+import app.tandemforactual.ui.generated.resources.shared_bills_pays_every
+import app.tandemforactual.ui.generated.resources.shared_bills_recent_payments
+import app.tandemforactual.ui.generated.resources.shared_bills_recent_payments_detail
 import app.tandemforactual.ui.generated.resources.shared_bills_remove
 import app.tandemforactual.ui.generated.resources.shared_bills_remove_payment_message
 import app.tandemforactual.ui.generated.resources.shared_bills_remove_payment_title
+import app.tandemforactual.ui.generated.resources.shared_bills_share_a_month
+import app.tandemforactual.ui.generated.resources.shared_bills_update_failed
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** One shared bill: each person's last six months, their streak, and the rules that tag their payments. */
@@ -74,7 +93,11 @@ internal fun SharedBillScreen(
     if (bill == null) {
         PageColumn {
             SurfaceCard {
-                EmptyState("Shared bill unavailable", "It may have been removed on another device.", Modifier.padding(TandemSpacing.large))
+                EmptyState(
+                    stringResource(Res.string.shared_bills_bill_unavailable),
+                    stringResource(Res.string.shared_bills_bill_unavailable_detail),
+                    Modifier.padding(TandemSpacing.large),
+                )
             }
         }
         return
@@ -85,9 +108,10 @@ internal fun SharedBillScreen(
     var message by remember { mutableStateOf<Pair<String, InlineMessageKind>?>(null) }
     var removing by remember { mutableStateOf<TaggedPayment?>(null) }
     val scope = rememberCoroutineScope()
+    val updateFailed = stringResource(Res.string.shared_bills_update_failed)
     PageColumn(verticalSpacing = TandemSpacing.large) {
         message?.let { (text, kind) -> InlineMessage(text, kind, onDismiss = { message = null }) }
-        SectionCard(bill.name, "Last ${months.size} months · tap someone to add a payment by hand") {
+        SectionCard(bill.name, pluralStringResource(Res.plurals.shared_bills_history_detail, months.size, months.size)) {
             bill.members.forEachIndexed { index, member ->
                 if (index > 0) DividerLine()
                 MemberHistory(bill, member, payments, months, today, { state.maskedCurrency(it) }) {
@@ -115,7 +139,7 @@ internal fun SharedBillScreen(
                     mobileSession.untagPayment(state, bill, payment, localPaymentId(payment, liveTransactions))
                 if (!removed) {
                     message =
-                        (mobileSession.transactionWriteMessage?.load() ?: "Tandem couldn’t update this payment.") to InlineMessageKind.ERROR
+                        (mobileSession.transactionWriteMessage?.load() ?: updateFailed) to InlineMessageKind.ERROR
                 }
                 removing = null
             }
@@ -136,14 +160,15 @@ private fun MemberHistory(
     val streak = SharedBills.streak(bill, member, payments, months, today)
     val current = SharedBills.month(bill, payments, months.last(), today).first { it.member == member }
     val ahead = SharedBills.paidThrough(bill, member, payments, today)?.takeIf { it > today.take(7) }
+    val aheadMonth = ahead?.let { formatShortMonth(it.take(4).toInt(), it.drop(5).toInt()) }
     val summary =
         listOfNotNull(
             when {
-                ahead != null -> "Paid through ${formatShortMonth(ahead.take(4).toInt(), ahead.drop(5).toInt())}"
-                streak > 1 -> "Paid in full $streak months in a row"
-                else -> "Share ${money(member.shareMinor)} a month"
+                aheadMonth != null -> stringResource(Res.string.shared_bills_paid_through, aheadMonth)
+                streak > 1 -> pluralStringResource(Res.plurals.shared_bills_paid_streak, streak, streak)
+                else -> stringResource(Res.string.shared_bills_share_a_month, money(member.shareMinor))
             },
-            member.everyMonths.takeIf { it > 1 }?.let { "pays every $it months" },
+            member.everyMonths.takeIf { it > 1 }?.let { pluralStringResource(Res.plurals.shared_bills_pays_every, it, it) },
         ).joinToString(" · ")
     ListRow(
         title = member.name,
@@ -174,17 +199,27 @@ private fun MonthDot(
     state: ShareState,
 ) {
     val label = formatShortMonthName(month.drop(5).toInt())
+    val description = stringResource(Res.string.shared_bills_month_state, label, stringResource(state.dotLabel()))
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier =
             Modifier.semantics(
                 mergeDescendants = true,
-            ) { contentDescription = "$label ${state.name.lowercase().replace('_', ' ')}" },
+            ) { contentDescription = description },
     ) {
         Box(Modifier.size(14.dp).clip(CircleShape).background(shareStateColor(state)))
         Text(label, color = tandemPalette.muted, fontSize = TandemTypography.micro)
     }
 }
+
+private fun ShareState.dotLabel(): StringResource =
+    when (this) {
+        ShareState.PAID -> Res.string.shared_bills_dot_paid
+        ShareState.PARTLY_PAID -> Res.string.shared_bills_dot_partly_paid
+        ShareState.NOT_YET_DUE -> Res.string.shared_bills_dot_not_due
+        ShareState.MISSING -> Res.string.shared_bills_dot_missing
+        ShareState.NOT_TRACKED -> Res.string.shared_bills_dot_not_tracked
+    }
 
 @Composable
 private fun RecentPayments(
@@ -192,7 +227,10 @@ private fun RecentPayments(
     money: (Long) -> String,
     onRemove: (TaggedPayment) -> Unit,
 ) {
-    SectionCard("Recent payments", if (payments.isEmpty()) "None tagged yet" else "Tap one that isn’t a share to remove it") {
+    SectionCard(
+        stringResource(Res.string.shared_bills_recent_payments),
+        stringResource(if (payments.isEmpty()) Res.string.shared_bills_none_tagged else Res.string.shared_bills_recent_payments_detail),
+    ) {
         payments.forEachIndexed { index, payment ->
             if (index > 0) DividerLine()
             ListRow(
