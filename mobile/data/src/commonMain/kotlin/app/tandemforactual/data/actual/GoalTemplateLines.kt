@@ -1,7 +1,7 @@
 package app.tandemforactual.data.actual
 
 /**
- * `templateToLine` in Actual 26.11's `template-notes.ts`: the note line that parses back into [template], so a template
+ * `templateToLine` in Actual's `template-notes.ts`: the note line that parses back into [template], so a template
  * built in Tandem's editor reads the same on the desktop. Errors and templates only the automations editor makes have
  * no line.
  */
@@ -39,6 +39,10 @@ fun goalTemplateLine(template: GoalTemplate): String? {
 
         "average" -> {
             "$prefix average ${template.numMonths} months${adjustmentText(template)}"
+        }
+
+        "weeklyAverage" -> {
+            "$prefix average ${template.numWeeks} weeks on ${template.weekday}${adjustmentText(template)}"
         }
 
         "copy" -> {

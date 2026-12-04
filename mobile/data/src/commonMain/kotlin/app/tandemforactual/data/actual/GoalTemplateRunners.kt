@@ -20,7 +20,8 @@ internal class GoalTemplateRunners(
             "periodic" -> periodic(template)
             "spend" -> spend(template)
             "percentage" -> percentage(template, availStart)
-            "average" -> average(template)
+            "average" -> average(template, categoryAverage(template.numMonths).toDouble(), 1)
+            "weeklyAverage" -> weeklyAverage(template)
             else -> 0L
         }
 
@@ -72,8 +73,15 @@ internal class GoalTemplateRunners(
         }
         val numMonths = GoalMonths.months(toMonth, budget.month)
         if (numMonths < 0) return 0
-        return jsMathRound((budget.integer(template.amount) - alreadyBudgeted).toDouble() / (numMonths + 1)).toLong()
+        return keepSetAside(jsMathRound((budget.integer(template.amount) - alreadyBudgeted).toDouble() / (numMonths + 1)).toLong())
     }
+
+    /** Since 26.12, money already set aside beyond a `by` or `spend` target stays in the category. */
+    private fun keepSetAside(amount: Long): Long =
+        when {
+            budget.release >= ActualRelease.ACTUAL_26_12 -> max(0L, amount)
+            else -> amount
+        }
 
     private fun percentage(
         template: GoalTemplate,
@@ -99,12 +107,56 @@ internal class GoalTemplateRunners(
         return max(0L, jsMathRound(income * (template.percent / PERCENT)).toLong())
     }
 
-    private fun average(template: GoalTemplate): Long {
-        var average = kotlin.math.abs(categoryAverage(template.numMonths).toDouble())
+    /** `runAverage`: a monthly average once, or a weekly one once per [occurrences] of its weekday in the month. */
+    private fun average(
+        template: GoalTemplate,
+        spent: Double,
+        occurrences: Int,
+    ): Long {
+        var average = kotlin.math.abs(spent)
         val adjustment = template.adjustment
         if (adjustment != null && template.adjustmentType == "percent") average *= 1 + adjustment / PERCENT
         if (adjustment != null && template.adjustmentType == "fixed") average += budget.integer(adjustment)
-        return jsMathRound(average).toLong()
+        return jsMathRound(average * occurrences).toLong()
+    }
+
+    private fun weeklyAverage(template: GoalTemplate): Long {
+        val weekday = WEEKDAYS.indexOf(template.weekday)
+        val start = GoalMonths.day("${budget.month}-01")
+        val offset = (weekday - start.weekday % DAYS_PER_WEEK + DAYS_PER_WEEK) % DAYS_PER_WEEK
+        val occurrences = if (offset < GoalMonths.days(budget.month) - FULL_WEEKS_DAYS) 5 else 4
+        return average(template, categoryWeeklyAverage(template.numWeeks), occurrences)
+    }
+
+    /**
+     * `getCategoryWeeklyAverage`: the category's spending over the [numWeeks] whole weeks before the month starts (or
+     * before today, if sooner), skipping weeks before its first transaction.
+     */
+    private fun categoryWeeklyAverage(numWeeks: Int): Double {
+        val monthStart = "${budget.month}-01"
+        val endExclusive = if (monthStart < budget.today) monthStart else budget.today
+        val end = GoalMonths.addDays(endExclusive, -1)
+        val first =
+            budget.db
+                .first(
+                    "SELECT MIN(t.date) AS date FROM v_transactions_internal_alive t LEFT JOIN accounts a ON a.id = t.account " +
+                        "WHERE t.category = ? AND t.date <= ? AND a.offbudget = 0",
+                    category.id,
+                    ActualMonths.dateInt(end),
+                )?.get("date")
+                ?.let { ActualMonths.dateString((it as Number).toLong()) }
+        if (first == null || first > end) return 0.0
+        val weeks = minOf(numWeeks.toLong(), (GoalMonths.daysBetween(end, first) + DAYS_PER_WEEK) / DAYS_PER_WEEK)
+        val total =
+            budget.db
+                .first(
+                    "SELECT SUM(t.amount) AS amount FROM v_transactions_internal_alive t LEFT JOIN accounts a ON a.id = t.account " +
+                        "WHERE t.category = ? AND t.date >= ? AND t.date <= ? AND a.offbudget = 0",
+                    category.id,
+                    ActualMonths.dateInt(GoalMonths.addDays(end, -(weeks * DAYS_PER_WEEK - 1))),
+                    ActualMonths.dateInt(end),
+                )?.get("amount") as Number?
+        return (total?.toDouble() ?: 0.0) / weeks
     }
 
     /** `getCategoryAverage`: up to [maxMonths] months back from last month, not before the category's first activity. */
@@ -155,10 +207,11 @@ internal class GoalTemplateRunners(
                     else -> amount.toLong()
                 }
             }
-        return jsMathRound((needed - fromLastMonth).toDouble() / (shortest + 1)).toLong()
+        return keepSetAside(jsMathRound((needed - fromLastMonth).toDouble() / (shortest + 1)).toLong())
     }
 
     private companion object {
+        const val FULL_WEEKS_DAYS = 28L
         const val DAYS_PER_WEEK = 7L
         const val MONTHS_PER_YEAR = 12
         const val PERCENT = 100.0

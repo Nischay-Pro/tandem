@@ -1,18 +1,19 @@
 package app.tandemforactual.data.actual
 
 /**
- * Actual's "Apply budget templates" (`budget/apply-goal-template`), which fills only categories with nothing budgeted,
- * or with [force] "Overwrite with budget templates". With [categoryIds] it applies just those categories, as
- * `budget/apply-multiple-templates` does. Nothing changes when any template has a problem.
+ * Actual's "Apply budget templates" (`budget/apply-goal-template`) as [release] runs it, which fills only categories
+ * with nothing budgeted, or with [force] "Overwrite with budget templates". With [categoryIds] it applies just those
+ * categories, as `budget/apply-multiple-templates` does. Nothing changes when any template has a problem.
  */
 fun ActualBudgetEdits.applyGoalTemplates(
     month: String,
     force: Boolean,
-    categoryIds: List<String>? = null,
+    categoryIds: List<String>?,
+    release: ActualRelease,
 ): GoalTemplateOutcome =
     writer.batch {
         if (!Regex("^\\d{4}-(0[1-9]|1[0-2])$").matches(month)) fail("Choose a valid budget month")
-        val engine = GoalTemplateEngine(db, today())
+        val engine = GoalTemplateEngine(db, today(), release)
         val computed = engine.compute(month, force || categoryIds != null, categoryIds)
         val outcome = with(engine) { computed.outcome() }
         if (outcome.errors.isNotEmpty()) throw ActualEditException(outcome.errors.joinToString("\n\n"), "template_errors")

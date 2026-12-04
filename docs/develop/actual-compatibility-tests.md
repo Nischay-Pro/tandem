@@ -17,3 +17,11 @@ CI runs it in the API client job. Run it locally with Docker and the Android SDK
 
 When Actual releases a new version, update the image digest in the script and
 the fixtures, then rerun.
+
+Tandem supports the three latest Actual releases. When a release changes logic
+Tandem ports, keep the old code path next to the new one, chosen by
+`ActualRelease`, and record that release's goal-template fixtures with
+`scripts/actual-fixtures/generate-goal-templates.mjs`. They go in their own
+`goal-templates/<major>.<minor>/` folder, and the parity test runs every folder.
+When a release leaves the window, delete its `ActualRelease` entry, its code
+paths and its fixtures, and raise `MINIMUM_ACTUAL_VERSION`.

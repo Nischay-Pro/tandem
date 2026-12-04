@@ -17,23 +17,42 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
-/** Replays each budget built by `generate-goal-templates.mjs` and checks Tandem writes what Actual wrote. */
-class GoalTemplateParityTest {
+/** The newest supported Actual release's fixtures. */
+class GoalTemplateParityTest : GoalTemplateParity(ActualRelease.entries.last())
+
+/** Actual 26.11's fixtures, kept while 26.11 is a supported release. */
+class GoalTemplateParity2611Test : GoalTemplateParity(ActualRelease.ACTUAL_26_11)
+
+/**
+ * Replays each budget built by `generate-goal-templates.mjs` with [release]'s `@actual-app/api` and checks Tandem, set
+ * to that release's rules, writes what Actual wrote.
+ */
+abstract class GoalTemplateParity(
+    internal val release: ActualRelease,
+) {
+    internal val folder = release.name.removePrefix("ACTUAL_").replace('_', '.')
     private val golden = Json.parseToJsonElement(resource("actual-golden.json").decodeToString()).jsonObject
     private val today = golden.getValue("today").jsonPrimitive.content
 
-    private fun resource(name: String) = checkNotNull(javaClass.getResource("/actual/goal-templates/$name")) { name }.readBytes()
+    private fun resource(name: String) = checkNotNull(javaClass.getResource("/actual/goal-templates/$folder/$name")) { name }.readBytes()
 
     internal class Fixture(
         val db: ActualDatabase,
         val edits: ActualBudgetEdits,
         val today: String,
+        val release: ActualRelease,
     ) {
         val tracking get() = db.first("SELECT value FROM preferences WHERE id = 'budgetType'")?.get("value") == "tracking"
 
         fun id(name: String) = db.first("SELECT id FROM categories WHERE name = ? AND tombstone = 0", name)!!["id"] as String
 
-        fun engine() = GoalTemplateEngine(db, today)
+        fun engine() = GoalTemplateEngine(db, today, release)
+
+        fun apply(
+            month: String,
+            force: Boolean,
+            categoryIds: List<String>? = null,
+        ) = edits.applyGoalTemplates(month, force, categoryIds, release)
 
         fun cell(
             month: String,
@@ -65,7 +84,7 @@ class GoalTemplateParityTest {
         val clock = store.loadClock()
         store.resetNode(clock)
         val writer = ActualWriter(store, clock, System::currentTimeMillis) { UUID.randomUUID().toString() }
-        return Fixture(db, ActualBudgetEdits(writer, { today }), today)
+        return Fixture(db, ActualBudgetEdits(writer, { today }), today, release)
     }
 
     @Test
@@ -98,7 +117,7 @@ class GoalTemplateParityTest {
                         .getValue("line")
                         .jsonPrimitive.content
                 val expected = entry.jsonObject["template"]?.takeIf { it !is JsonNull }?.jsonObject
-                val actual = goalTemplatesFromNote(line).firstOrNull()
+                val actual = goalTemplatesFromNote(line, release).firstOrNull()
                 val same =
                     when {
                         expected == null -> actual == null
@@ -110,9 +129,14 @@ class GoalTemplateParityTest {
         assertEquals(emptyList(), problems)
     }
 
+    @Test
+    fun scheduleForecastsMatchActual() = replay("forecast")
+
+    /** Replays [name] when this release's fixtures record it; a scenario added for a later release is skipped. */
     private fun replay(name: String) {
+        val steps = golden.getValue("scenarios").jsonObject[name] ?: return
         val f = fixture(name)
-        golden.getValue("scenarios").jsonObject.getValue(name).jsonArray.forEachIndexed { index, element ->
+        steps.jsonArray.forEachIndexed { index, element ->
             val step = element.jsonObject
             val label = "$name step $index: $step".take(200)
             val result = step["result"]?.takeIf { it !is JsonNull }?.jsonObject
@@ -156,11 +180,13 @@ class GoalTemplateParityTest {
         val force = step["overwrite"] != null
         val expectedErrors = expectedErrors(result)
         if (expectedErrors.isNotEmpty()) {
-            val error = assertFailsWith<ActualEditException>(label) { f.edits.applyGoalTemplates(month, force, ids) }
+            val error = assertFailsWith<ActualEditException>(label) { f.apply(month, force, ids) }
             assertEquals(expectedErrors.joinToString("\n\n"), error.message, label)
         } else {
-            val outcome = f.edits.applyGoalTemplates(month, force, ids)
+            val outcome = f.apply(month, force, ids)
             assertEquals(result["count"]?.jsonPrimitive?.longOrNull?.toInt() ?: 0, outcome.applied, label)
+            val warnings = if (result["type"]?.jsonPrimitive?.content == "warning") result.text("pre").split("\n\n") else emptyList()
+            assertEquals(warnings, outcome.warnings, label)
         }
         val cells = step.getValue("cells").jsonObject
         val mismatches =

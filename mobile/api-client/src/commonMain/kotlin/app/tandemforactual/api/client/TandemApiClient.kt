@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.ActualBudgetEdits
 import app.tandemforactual.data.actual.ActualBudgetKey
 import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.actual.ActualEditException
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.applyBudgetTemplate
 import app.tandemforactual.data.actual.closeAccount
 import app.tandemforactual.data.actual.copyBudgetMonth
@@ -82,6 +83,7 @@ class TandemApiClient(
     private var extensionAvailable: Boolean? = null
     private var extensionRetryAt = 0L
     private var extensionBackoff = 0L
+    private var actualRelease: ActualRelease? = null
     private val openBudgets = mutableMapOf<String, ActualDirectBudget>()
 
     val isAuthenticated: Boolean get() = server?.token != null
@@ -389,7 +391,15 @@ class TandemApiClient(
         return if (extensionAvailable == true) ExtensionSyncClient(serverHttp, url, budgetId) { server?.token } else null
     }
 
+    /** The Actual release the signed-in server runs, whose budgeting rules templates follow; the newest when unknown. */
+    internal suspend fun actualRelease(): ActualRelease {
+        actualRelease?.let { return it }
+        val version = serverUrl?.let { fetchServerVersions(serverHttp, it).actual }
+        return ActualRelease.of(version).also { if (version != null) actualRelease = it }
+    }
+
     private fun forgetExtension() {
+        actualRelease = null
         extensionAvailable = null
         extensionRetryAt = 0
         extensionBackoff = 0

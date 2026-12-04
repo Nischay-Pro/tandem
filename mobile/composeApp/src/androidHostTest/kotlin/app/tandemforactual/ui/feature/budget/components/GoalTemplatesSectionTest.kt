@@ -16,7 +16,8 @@ class GoalTemplatesSectionTest {
     private fun outcome(
         applied: Int,
         errors: List<String> = emptyList(),
-    ) = GoalTemplateOutcome(applied, errors, List(applied) { GoalTemplateValues("c$it", 100, 100, false) })
+        warnings: List<String> = emptyList(),
+    ) = GoalTemplateOutcome(applied, errors, List(applied) { GoalTemplateValues("c$it", 100, 100, false) }, warnings)
 
     @Test
     fun theSummarySaysWhatApplyingWouldDo() {
@@ -40,5 +41,12 @@ class GoalTemplatesSectionTest {
             GoalTemplatesPreview(outcome(0, listOf("Rent: x")), outcome(0, listOf("Rent: x")), listOf("Rent: x", "Food: #template ?"))
         assertEquals(uiText(Res.string.budget_templates_fix_notes), goalTemplateSummary(preview))
         assertEquals(listOf("Rent: x", "Food: #template ?"), goalTemplateMessages(preview))
+    }
+
+    @Test
+    fun skippedTargetsComeLast() {
+        val skipped = "Car: Ignoring 100 by 2026-01 because the target month has passed. You can remove it."
+        val preview = GoalTemplatesPreview(outcome(1), outcome(1, warnings = listOf(skipped)), listOf("Food: #template ?"))
+        assertEquals(listOf("Food: #template ?", skipped), goalTemplateMessages(preview))
     }
 }

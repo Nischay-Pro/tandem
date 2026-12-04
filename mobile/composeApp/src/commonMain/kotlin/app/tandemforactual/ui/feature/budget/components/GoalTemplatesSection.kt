@@ -69,8 +69,9 @@ internal data class GoalTemplatesPreview(
     val problems: List<String>,
 )
 
-/** Problems first: a run that can't apply explains why, then lines Actual's check would flag. */
-internal fun goalTemplateMessages(preview: GoalTemplatesPreview): List<String> = (preview.overwrite.errors + preview.problems).distinct()
+/** Problems first: a run that can't apply explains why, then lines Actual's check would flag, then targets it skips. */
+internal fun goalTemplateMessages(preview: GoalTemplatesPreview): List<String> =
+    (preview.overwrite.errors + preview.problems + preview.overwrite.warnings).distinct()
 
 internal fun goalTemplateSummary(preview: GoalTemplatesPreview): UiText {
     val applied = preview.overwrite.applied

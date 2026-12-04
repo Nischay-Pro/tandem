@@ -5,21 +5,23 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** What applying templates did: how many categories it filled, or why it filled none. */
+/** What applying templates did: how many categories it filled, or why it filled none, and targets it skipped. */
 data class GoalTemplateOutcome(
     val applied: Int,
     val errors: List<String>,
     val values: List<GoalTemplateValues>,
+    val warnings: List<String>,
 )
 
 /**
- * Actual 26.11's `goal-template.ts` and `template-notes.ts`: reads each category's templates from its note (or from
- * Actual's automations editor), checks them, and works out every category's amount and goal for a month exactly as
- * "Apply budget templates" does on the desktop.
+ * Actual's `goal-template.ts` and `template-notes.ts` as [release] runs them: reads each category's templates from its
+ * note (or from Actual's automations editor), checks them, and works out every category's amount and goal for a month
+ * exactly as "Apply budget templates" does on the desktop.
  */
 class GoalTemplateEngine(
     private val db: ActualDatabase,
     private val today: String,
+    private val release: ActualRelease,
 ) {
     private val tracking = db.first("SELECT value FROM preferences WHERE id = 'budgetType'")?.get("value") == "tracking"
 
@@ -27,7 +29,10 @@ class GoalTemplateEngine(
         val contexts: List<GoalTemplateContext>,
         val errors: List<String>,
         val orphans: List<String>,
+        val warnings: List<String>,
     )
+
+    private val since2612 = release >= ActualRelease.ACTUAL_26_12
 
     private class NoteTemplates(
         val id: String,
@@ -43,7 +48,7 @@ class GoalTemplateEngine(
                     "JOIN categories c ON n.id = c.id WHERE c.id = n.id AND c.tombstone = 0 " +
                     "AND (lower(note) LIKE '%#template%' OR lower(note) LIKE '%#goal%')",
             ).filter { source(it["settings"]) != "ui" }
-            .map { NoteTemplates(it["id"] as String, it["name"] as String, goalTemplatesFromNote(it["note"] as String)) }
+            .map { NoteTemplates(it["id"] as String, it["name"] as String, goalTemplatesFromNote(it["note"] as String, release)) }
             .filter { it.templates.isNotEmpty() }
 
     private fun source(settings: Any?): String? =
@@ -101,10 +106,11 @@ class GoalTemplateEngine(
             .map(::category)
     }
 
+    /** The categories asked for; since 26.12, an envelope budget's income categories are left out as they are everywhere. */
     private fun chosenCategories(ids: Collection<String>): List<GoalCategory> =
         db
             .query("SELECT * FROM categories WHERE tombstone = 0 ORDER BY sort_order, id")
-            .filter { (it["id"] as String) in ids }
+            .filter { (it["id"] as String) in ids && (!since2612 || tracking || !truthy(it["is_income"])) }
             .map(::category)
 
     /** What applying templates to [month] would budget, without changing anything. */
@@ -116,9 +122,9 @@ class GoalTemplateEngine(
 
     internal fun Computed.outcome(): GoalTemplateOutcome =
         if (errors.isNotEmpty()) {
-            GoalTemplateOutcome(0, errors, emptyList())
+            GoalTemplateOutcome(0, errors, emptyList(), warnings)
         } else {
-            contexts.map { it.values() }.let { GoalTemplateOutcome(it.size, emptyList(), it) }
+            contexts.map { it.values() }.let { GoalTemplateOutcome(it.size, emptyList(), it, warnings) }
         }
 
     /** The category's templates, what they ask for in [month], and the goal Actual shows for it. */
@@ -147,13 +153,13 @@ class GoalTemplateEngine(
         force: Boolean,
         categoryIds: Collection<String>?,
     ): Computed {
-        val budget =
-            GoalTemplateBudget(db, month, ActualMonths.fromIsoDate(today), tracking, ActualBudgetReader(db).budgetCells(today, tracking))
+        val budget = GoalTemplateBudget(db, month, today, release, tracking, ActualBudgetReader(db).budgetCells(today, tracking))
         val templates = templates()
         var available = budget.value(month, if (tracking) "total-saved" else "to-budget")
         val contexts = mutableListOf<GoalTemplateContext>()
         val errors = mutableListOf<String>()
         val orphans = mutableListOf<String>()
+        val warnings = mutableListOf<String>()
         for (category in categoryIds?.let(::chosenCategories) ?: visibleCategories()) {
             val list = templates[category.id]
             val budgeted = budget.value(month, "budget-${category.id}")
@@ -163,7 +169,17 @@ class GoalTemplateEngine(
             }
             if (budgeted != 0L && !force) continue
             try {
-                val context = GoalTemplateContext(category, budget, checked(budget, list), fromLastMonth(budget, category), budgeted)
+                val checked = checked(budget, list)
+                val expired = checked.filter { isExpired(it, month) }
+                val context = GoalTemplateContext(category, budget, checked - expired.toSet(), fromLastMonth(budget, category), budgeted)
+                expired.filter { isExpired(it, budget.currentMonth) }.forEach {
+                    warnings += "${category.name}: Ignoring ${jsText(it.amount)} by ${it.month} because the target month has passed. " +
+                        "You can remove it."
+                }
+                if (expired.isNotEmpty() && context.isEmpty) {
+                    orphans += category.id
+                    continue
+                }
                 if (!context.isGoalOnly) available += budgeted
                 available += context.limitExcess
                 contexts += context
@@ -172,7 +188,7 @@ class GoalTemplateEngine(
             }
         }
         if (errors.isEmpty()) run(contexts, available)
-        return Computed(contexts, errors, orphans)
+        return Computed(contexts, errors, orphans, warnings)
     }
 
     private fun run(
@@ -256,11 +272,23 @@ class GoalTemplateEngine(
                     "Fix by setting all Schedule and By templates to priority level $lowest",
             )
         }
-        templates.filter { it.type == "by" || it.type == "spend" }.forEach { template ->
-            val passed = GoalMonths.months(template.month, budget.month) < 0
-            if (passed && (template.repeat ?: 0) == 0 && template.annual != true) {
-                throw GoalTemplateException("Target month has passed, remove or update the target month")
-            }
+        if (since2612) return
+        if (templates.any { isPassed(it, budget.month) }) {
+            throw GoalTemplateException("Target month has passed, remove or update the target month")
         }
     }
+
+    /** `isTemplateExpired`: since 26.12 a `by` or `spend` target whose month has passed is left out instead of failing. */
+    private fun isExpired(
+        template: GoalTemplate,
+        month: String,
+    ) = since2612 && isPassed(template, month)
+
+    private fun isPassed(
+        template: GoalTemplate,
+        month: String,
+    ) = (template.type == "by" || template.type == "spend") &&
+        (template.repeat ?: 0) == 0 &&
+        template.annual != true &&
+        GoalMonths.months(template.month, month) < 0
 }

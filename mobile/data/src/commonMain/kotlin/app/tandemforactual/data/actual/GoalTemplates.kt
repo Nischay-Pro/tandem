@@ -43,6 +43,8 @@ data class GoalTemplate(
     val adjustment: Double? = null,
     val adjustmentType: String? = null,
     val numMonths: Int = 0,
+    val numWeeks: Int = 0,
+    val weekday: String? = null,
     val lookBack: Int = 0,
     val weight: Int = 1,
     val line: String = "",
@@ -90,6 +92,8 @@ data class GoalTemplate(
                 adjustment = number("adjustment"),
                 adjustmentType = text("adjustmentType"),
                 numMonths = number("numMonths")?.toInt() ?: 0,
+                numWeeks = number("numWeeks")?.toInt() ?: 0,
+                weekday = text("weekday"),
                 lookBack = number("lookBack")?.toInt() ?: 0,
                 weight = number("weight")?.toInt() ?: 1,
             )
@@ -118,9 +122,12 @@ private const val CLEANUP_PREFIX = "#cleanup"
 /**
  * `getCategoriesWithTemplates` in Actual's `template-notes.ts`: every line whose text from its first `#` starts with
  * `#template` or `#goal` becomes a template, and lines that don't parse become `error` templates. Plain lines just
- * above a template are kept as its description.
+ * above a template are kept as its description. Lines are read with [release]'s grammar.
  */
-fun goalTemplatesFromNote(note: String): List<GoalTemplate> {
+fun goalTemplatesFromNote(
+    note: String,
+    release: ActualRelease = ActualRelease.entries.last(),
+): List<GoalTemplate> {
     val parsed = mutableListOf<GoalTemplate>()
     var description = mutableListOf<String>()
     note.split("\n").forEach { line ->
@@ -139,7 +146,7 @@ fun goalTemplatesFromNote(note: String): List<GoalTemplate> {
         description = mutableListOf()
         val template =
             try {
-                GoalTemplateParser.parse(trimmed).also(::checkAdjustment)
+                GoalTemplateParser.parse(trimmed, release).also(::checkAdjustment)
             } catch (error: GoalTemplateSyntaxException) {
                 GoalTemplate("error", directive = "error", priority = null, line = line, error = error.message.orEmpty())
             }

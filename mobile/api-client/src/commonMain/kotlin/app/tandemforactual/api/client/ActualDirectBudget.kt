@@ -10,6 +10,7 @@ import app.tandemforactual.data.actual.ActualDatabase
 import app.tandemforactual.data.actual.ActualEditException
 import app.tandemforactual.data.actual.ActualImport
 import app.tandemforactual.data.actual.ActualMessageStore
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.ActualRuleDiagnostics
 import app.tandemforactual.data.actual.ActualRuleEngine
 import app.tandemforactual.data.actual.ActualStoreGuard
@@ -274,8 +275,9 @@ class ActualDirectBudget private constructor(
 
     suspend fun <T> goalTemplates(
         today: String,
+        release: ActualRelease,
         block: (GoalTemplateEngine) -> T,
-    ): T = locked { block(GoalTemplateEngine(db, today)) }
+    ): T = locked { block(GoalTemplateEngine(db, today, release)) }
 
     suspend fun dataHealth(today: String): List<HealthIssue> {
         syncWhenPossible()
