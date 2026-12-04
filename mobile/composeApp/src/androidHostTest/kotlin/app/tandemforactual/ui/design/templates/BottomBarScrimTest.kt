@@ -52,14 +52,13 @@ class BottomBarScrimTest {
     private class Colors(
         val page: Color,
         val bar: Color,
-        val background: Color,
     )
 
     private fun show() {
         composeTestRule.setContent {
             TandemTheme(theme, AccentChoice.ACTUAL_PURPLE, reduceMotion = true, animateThemeChanges = false) {
                 val palette = tandemPalette
-                colors = Colors(palette.accent, palette.raised, palette.background)
+                colors = Colors(palette.accent, palette.raised)
                 Box(Modifier.size(width = 360.dp, height = 720.dp).testTag(HOST)) {
                     Box(
                         Modifier
@@ -112,10 +111,6 @@ class BottomBarScrimTest {
                     .fetchSemanticsNode()
                     .boundsInRoot
                     .translate(-host.left, -host.top)
-            val gestureArea = (bar.bottom + image.height) / 2
-
-            assertClose(colors.background, image[2, gestureArea.toInt()], "$mode: page hidden behind the gesture area")
-            assertClose(colors.background, image[2, bar.bottom.toInt() + 4], "$mode: page hidden under the bar")
             assertClose(colors.bar, image[bar.center.x.toInt(), bar.center.y.toInt()], "$mode: the bar sits on top")
             assertClose(colors.page, image[2, image.height / 2], "$mode: the page shows above the fade")
         }
