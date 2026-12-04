@@ -9,7 +9,8 @@ RUN pnpm install --frozen-lockfile
 
 COPY . .
 RUN pnpm --filter @tandem-for-actual/api build \
-    && pnpm --filter @tandem-for-actual/api deploy --prod /production/api
+    && pnpm --filter @tandem-for-actual/api deploy --prod /production/api \
+    && rm -f /production/api/node_modules/.modules.yaml /production/api/node_modules/.pnpm-workspace-state-v1.json
 
 FROM node:26.13.1-trixie-slim@sha256:abe7e5a82b61a8ef67b315b85497c9e65173387ccf2f4a029248184b8e020be5 AS runtime
 
@@ -26,7 +27,8 @@ ARG TANDEM_BUILD_DATE=""
 ENV TANDEM_VERSION=$TANDEM_VERSION \
     TANDEM_COMMIT=$TANDEM_COMMIT \
     TANDEM_BUILD_DATE=$TANDEM_BUILD_DATE
-LABEL org.opencontainers.image.version=$TANDEM_VERSION \
+LABEL org.opencontainers.image.source=https://github.com/Nischay-Pro/tandem \
+      org.opencontainers.image.version=$TANDEM_VERSION \
       org.opencontainers.image.revision=$TANDEM_COMMIT \
       org.opencontainers.image.created=$TANDEM_BUILD_DATE
 
