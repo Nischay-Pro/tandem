@@ -18,6 +18,11 @@ CI runs it in the API client job. Run it locally with Docker and the Android SDK
 When Actual releases a new version, update the image digest in the script and
 the fixtures, then rerun.
 
+CI also runs `scripts/check-actual-fixtures.sh`. It re-records the parity
+fixtures with the pinned `@actual-app/api` and fails when Actual's results
+differ from the committed ones, so bumping `@actual-app/api` shows exactly what
+Tandem has to follow. Run it locally to re-record the fixtures.
+
 Tandem supports the three latest Actual releases. The code always follows the
 newest release. When a new release changes logic Tandem ports:
 

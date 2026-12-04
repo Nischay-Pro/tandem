@@ -169,6 +169,36 @@ jobs:
           compression-level: 0
           retention-days: 1
 
+  actual_fixtures:
+    name: Actual parity fixtures match the pinned release
+    needs: changes
+    if: needs.changes.outputs.docs_only == 'false'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .node-version
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.16.1
+          run_install: false
+          cache: true
+
+      - name: Install the pinned Actual client
+        run: pnpm install --frozen-lockfile
+
+      - name: Re-record the fixtures and require the committed results
+        run: ./scripts/check-actual-fixtures.sh
+
   mobile_static:
     name: Mobile text and design-token checks
     needs: changes
@@ -608,6 +638,7 @@ jobs:
       - docs
       - mobile_static
       - merchant_icon_pack
+      - actual_fixtures
       - api_android_jvm
       - data_android_jvm
       - compose_android
@@ -620,7 +651,7 @@ jobs:
     runs-on: ubuntu-26.04
     steps:
       - name: Require all mobile checks to pass
-        if: ${{ needs.docs.result != 'success' || needs.mobile_static.result != 'success' || needs.merchant_icon_pack.result != 'success' || needs.api_android_jvm.result != 'success' || needs.data_android_jvm.result != 'success' || needs.compose_android.result != 'success' || needs.android_app_unit_tests.result != 'success' || needs.android_app_release_lint.result != 'success' || needs.android_app_release.result != 'success' || (needs.changes.outputs.ios == 'true' && needs.ios.result != 'success') || (needs.changes.outputs.ios != 'true' && needs.ios.result != 'skipped') || needs.quality.result != 'success' }}
+        if: ${{ needs.docs.result != 'success' || needs.mobile_static.result != 'success' || needs.merchant_icon_pack.result != 'success' || needs.actual_fixtures.result != 'success' || needs.api_android_jvm.result != 'success' || needs.data_android_jvm.result != 'success' || needs.compose_android.result != 'success' || needs.android_app_unit_tests.result != 'success' || needs.android_app_release_lint.result != 'success' || needs.android_app_release.result != 'success' || (needs.changes.outputs.ios == 'true' && needs.ios.result != 'success') || (needs.changes.outputs.ios != 'true' && needs.ios.result != 'skipped') || needs.quality.result != 'success' }}
         run: exit 1
 
   quality:
