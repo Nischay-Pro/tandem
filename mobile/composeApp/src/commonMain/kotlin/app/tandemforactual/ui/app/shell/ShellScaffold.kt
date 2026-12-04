@@ -230,7 +230,7 @@ internal fun ShellChromeState.bottomBarShown(layout: ShellLayout): Boolean =
         ctx.backgroundRouteEntry.route.showsBottomNavigation() &&
         !layout.imeVisible
 
-/** The bottom tab bar, floating over the foot of the routes with the page fading out behind it, and sliding away on screens without it. */
+/** The bottom tab bar, floating over the foot of the routes and sliding away on screens without it. */
 @Composable
 internal fun ShellBottomBar(
     chrome: ShellChromeState,
