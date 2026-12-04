@@ -24,6 +24,8 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.auto_assign_title
+import app.tandemforactual.ui.generated.resources.home_auto_assign_detail
 import app.tandemforactual.ui.generated.resources.home_open_budget
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Sparkles
@@ -67,7 +69,12 @@ internal fun HomeToBudgetCard(
         }
         if (assignment.kind == BudgetAssignmentKind.TO_BUDGET && onAutoAssign != null) {
             DividerLine()
-            ListRow("Auto-assign", "Share out what’s left to budget", leading = RowLeading.Icon(Lucide.Sparkles), onClick = onAutoAssign)
+            ListRow(
+                stringResource(Res.string.auto_assign_title),
+                stringResource(Res.string.home_auto_assign_detail),
+                leading = RowLeading.Icon(Lucide.Sparkles),
+                onClick = onAutoAssign,
+            )
         }
     }
 }

@@ -74,7 +74,11 @@ import app.tandemforactual.ui.feature.activity.components.rememberActivityQuickF
 import app.tandemforactual.ui.feature.activity.components.rememberActivitySearchEvaluation
 import app.tandemforactual.ui.feature.activity.components.rememberActivitySearchIndex
 import app.tandemforactual.ui.feature.activity.components.rememberSaveActivitySearchState
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_empty_title
+import app.tandemforactual.ui.generated.resources.activity_search_no_matches
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ActivitySearchScreen(
@@ -209,13 +213,9 @@ private fun ColumnScope.ActivitySearchResults(
         ScheduledOccurrencesCard(state, mobileSession, navigation, scheduled)
         Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
             EmptyState(
-                if (filters.isEmpty() &&
-                    search.isBlank()
-                ) {
-                    "No transactions yet"
-                } else {
-                    "No matching transactions"
-                },
+                stringResource(
+                    if (filters.isEmpty() && search.isBlank()) Res.string.activity_empty_title else Res.string.activity_search_no_matches,
+                ),
                 modifier = Modifier.padding(TandemSpacing.large),
             )
         }

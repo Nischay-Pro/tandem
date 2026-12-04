@@ -34,6 +34,10 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.note_show_less
+import app.tandemforactual.ui.generated.resources.note_show_more
+import org.jetbrains.compose.resources.stringResource
 
 internal data class NoteLink(
     val range: IntRange,
@@ -103,7 +107,7 @@ internal fun NoteText(
         )
         if (overflows) {
             Text(
-                if (expanded) "Show less" else "Show more",
+                stringResource(if (expanded) Res.string.note_show_less else Res.string.note_show_more),
                 color = tandemPalette.accent,
                 fontSize = TandemTypography.caption,
                 fontWeight = FontWeight.SemiBold,

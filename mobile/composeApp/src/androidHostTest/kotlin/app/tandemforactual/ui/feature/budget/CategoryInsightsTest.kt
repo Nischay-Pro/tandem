@@ -1,6 +1,15 @@
 package app.tandemforactual.ui.feature.budget
 
 import app.tandemforactual.ui.core.format.daysInMonth
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_last_month_less
+import app.tandemforactual.ui.generated.resources.budget_last_month_more
+import app.tandemforactual.ui.generated.resources.budget_last_month_same
+import app.tandemforactual.ui.generated.resources.budget_last_month_spent
+import app.tandemforactual.ui.generated.resources.budget_pace_left_per_day
+import app.tandemforactual.ui.generated.resources.budget_pace_left_today
+import app.tandemforactual.ui.generated.resources.budget_pace_more_than_assigned
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -49,9 +58,9 @@ class CategoryInsightsTest {
         val onTrack = CategoryPace(CategoryPaceStatus.ON_TRACK, 40_00, 260_00, 15)
         val lastDay = CategoryPace(CategoryPaceStatus.ON_TRACK, 280_00, 20_00, 0)
         val over = CategoryPace(CategoryPaceStatus.OVER, 305_00, -5_00, 3)
-        assertEquals("$260 left · about $16 a day", categoryPaceDetail(onTrack, format))
-        assertEquals("$20 left today", categoryPaceDetail(lastDay, format))
-        assertEquals("$5 more than assigned", categoryPaceDetail(over, format))
+        assertEquals(uiText(Res.string.budget_pace_left_per_day, "$260", "$16"), categoryPaceDetail(onTrack, format))
+        assertEquals(uiText(Res.string.budget_pace_left_today, "$20"), categoryPaceDetail(lastDay, format))
+        assertEquals(uiText(Res.string.budget_pace_more_than_assigned, "$5"), categoryPaceDetail(over, format))
     }
 
     @Test
@@ -79,10 +88,22 @@ class CategoryInsightsTest {
 
     @Test
     fun lastMonthComparesOnlyOnceThisMonthIsOver() {
-        assertEquals("$100 spent", lastMonthSpendingDetail(100_00, 50_00, thisMonthComplete = false, format))
-        assertEquals("$100 spent · $20 more this month", lastMonthSpendingDetail(100_00, 120_00, thisMonthComplete = true, format))
-        assertEquals("$100 spent · $30 less this month", lastMonthSpendingDetail(100_00, 70_00, thisMonthComplete = true, format))
-        assertEquals("$100 spent · the same this month", lastMonthSpendingDetail(100_00, 100_00, thisMonthComplete = true, format))
+        assertEquals(
+            uiText(Res.string.budget_last_month_spent, "$100"),
+            lastMonthSpendingDetail(100_00, 50_00, thisMonthComplete = false, format),
+        )
+        assertEquals(
+            uiText(Res.string.budget_last_month_more, "$100", "$20"),
+            lastMonthSpendingDetail(100_00, 120_00, thisMonthComplete = true, format),
+        )
+        assertEquals(
+            uiText(Res.string.budget_last_month_less, "$100", "$30"),
+            lastMonthSpendingDetail(100_00, 70_00, thisMonthComplete = true, format),
+        )
+        assertEquals(
+            uiText(Res.string.budget_last_month_same, "$100"),
+            lastMonthSpendingDetail(100_00, 100_00, thisMonthComplete = true, format),
+        )
     }
 
     @Test

@@ -2,6 +2,10 @@ package app.tandemforactual.ui.feature.accounts
 
 import app.tandemforactual.data.planning.Compounding
 import app.tandemforactual.data.planning.DepositTerms
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_deposit_amount_problem
+import app.tandemforactual.ui.generated.resources.accounts_deposit_date_problem
+import app.tandemforactual.ui.generated.resources.accounts_deposit_rate_problem
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -30,9 +34,9 @@ class DepositCardTest {
             rate: String,
             amount: String,
             date: String,
-        ) = depositTermsFrom("d", "fd", rate, Compounding.MONTHLY, amount, date, null).exceptionOrNull()?.message
-        assertEquals("Enter the yearly rate as a percentage, like 7.25.", problem("abc", "", ""))
-        assertEquals("Enter the monthly amount.", problem("5", "-3", ""))
-        assertEquals("Enter the maturity date as YYYY-MM-DD.", problem("5", "", "June 2028"))
+        ) = (depositTermsFrom("d", "fd", rate, Compounding.MONTHLY, amount, date, null).exceptionOrNull() as? DepositTermsProblem)?.text
+        assertEquals(Res.string.accounts_deposit_rate_problem, problem("abc", "", ""))
+        assertEquals(Res.string.accounts_deposit_amount_problem, problem("5", "-3", ""))
+        assertEquals(Res.string.accounts_deposit_date_problem, problem("5", "", "June 2028"))
     }
 }

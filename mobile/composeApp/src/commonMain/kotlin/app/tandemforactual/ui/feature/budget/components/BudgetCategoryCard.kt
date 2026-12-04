@@ -50,7 +50,19 @@ import app.tandemforactual.ui.feature.budget.categoryFundsMinor
 import app.tandemforactual.ui.feature.budget.categoryProgress
 import app.tandemforactual.ui.feature.budget.categorySpentMinor
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_equation_budgeted
+import app.tandemforactual.ui.generated.resources.budget_equation_spent
+import app.tandemforactual.ui.generated.resources.budget_received_amount
+import app.tandemforactual.ui.generated.resources.budget_received_of_expected
+import app.tandemforactual.ui.generated.resources.budget_row_spent_available
+import app.tandemforactual.ui.generated.resources.budget_row_spent_remaining
 import app.tandemforactual.ui.generated.resources.budget_spent_of
+import app.tandemforactual.ui.generated.resources.budget_status_over
+import app.tandemforactual.ui.generated.resources.budget_status_remaining
+import app.tandemforactual.ui.generated.resources.budget_word_assigned
+import app.tandemforactual.ui.generated.resources.budget_word_expected
+import app.tandemforactual.ui.generated.resources.budget_word_received
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Reorder callbacks shared by both budget category card styles. */
@@ -65,12 +77,12 @@ internal class BudgetCategoryReorder(
     val onDragStopped: (() -> Unit)? = null,
 )
 
-/** The words a category row uses: its plan ("Assigned", "Budgeted", "Expected", none for envelope income) and what happened. */
+/** The words a category row uses: its plan (none for envelope income), what happened, and its spending line. */
 internal class BudgetCategoryWords(
     val isIncome: Boolean,
-    val plan: String?,
-    val actual: String,
-    val left: String = "available",
+    val plan: StringResource?,
+    val actual: StringResource,
+    val spentSummary: StringResource = Res.string.budget_row_spent_available,
 )
 
 internal fun budgetCategoryWords(
@@ -78,9 +90,22 @@ internal fun budgetCategoryWords(
     isTrackingBudget: Boolean,
 ): BudgetCategoryWords =
     when {
-        isIncome -> BudgetCategoryWords(true, "Expected".takeIf { isTrackingBudget }, "Received")
-        isTrackingBudget -> BudgetCategoryWords(false, "Budgeted", "Spent", "remaining")
-        else -> BudgetCategoryWords(false, "Assigned", "Spent")
+        isIncome -> {
+            BudgetCategoryWords(true, Res.string.budget_word_expected.takeIf { isTrackingBudget }, Res.string.budget_word_received)
+        }
+
+        isTrackingBudget -> {
+            BudgetCategoryWords(
+                false,
+                Res.string.budget_equation_budgeted,
+                Res.string.budget_equation_spent,
+                Res.string.budget_row_spent_remaining,
+            )
+        }
+
+        else -> {
+            BudgetCategoryWords(false, Res.string.budget_word_assigned, Res.string.budget_equation_spent)
+        }
     }
 
 /** A budget category row, drawn with or without a progress bar. */
@@ -184,7 +209,7 @@ private fun CategoryAssignedAndSpent(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
     ) {
         words.plan?.let { plan ->
-            Text(plan, color = tandemPalette.muted, fontSize = TandemTypography.caption)
+            Text(stringResource(plan), color = tandemPalette.muted, fontSize = TandemTypography.caption)
             PrivacyAmountText(
                 state.formatCurrency(category.assignedMinor),
                 privacyModeEnabled = state.privacyModeEnabled,
@@ -194,7 +219,7 @@ private fun CategoryAssignedAndSpent(
             )
         }
         Text(
-            if (words.plan == null) words.actual else "· ${words.actual}",
+            if (words.plan == null) stringResource(words.actual) else "· ${stringResource(words.actual)}",
             color = tandemPalette.muted,
             fontSize = TandemTypography.caption,
         )
@@ -265,7 +290,7 @@ private fun BudgetCategoryProgressCard(
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        if (overspent) "over" else "remaining",
+                        stringResource(if (overspent) Res.string.budget_status_over else Res.string.budget_status_remaining),
                         color = statusColor,
                         fontSize = TandemTypography.micro,
                     )
@@ -362,9 +387,9 @@ private fun IncomeCategoryProgressCard(
             if (state.privacyModeEnabled) {
                 null
             } else if (words.plan == null) {
-                "${state.formatCurrency(received)} received"
+                stringResource(Res.string.budget_received_amount, state.formatCurrency(received))
             } else {
-                "${state.formatCurrency(received)} received of ${state.formatCurrency(expected)} expected"
+                stringResource(Res.string.budget_received_of_expected, state.formatCurrency(received), state.formatCurrency(expected))
             },
             leading = state.categoryLeading(category.id, category.name),
             trailingContent = {

@@ -42,11 +42,16 @@ import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_amount
+import app.tandemforactual.ui.generated.resources.budget_cancel
 import app.tandemforactual.ui.generated.resources.budget_move_all
 import app.tandemforactual.ui.generated.resources.budget_move_choose_category
 import app.tandemforactual.ui.generated.resources.budget_move_find_category
+import app.tandemforactual.ui.generated.resources.budget_move_from
+import app.tandemforactual.ui.generated.resources.budget_move_money
 import app.tandemforactual.ui.generated.resources.budget_move_no_categories
 import app.tandemforactual.ui.generated.resources.budget_move_search_categories
+import app.tandemforactual.ui.generated.resources.budget_move_to_side
+import app.tandemforactual.ui.generated.resources.budget_moving
 import app.tandemforactual.ui.generated.resources.budget_to_budget
 import app.tandemforactual.ui.generated.resources.budget_undo_moved
 import app.tandemforactual.ui.generated.resources.budget_undo_moved_hidden
@@ -92,12 +97,26 @@ internal fun MoveMoneySheet(
             SheetCard(
                 maxWidth = 480.dp,
                 header = {
-                    BudgetSheetTitle(Lucide.WalletCards, "Move money", mobileSession) { sheets.showMoveMoneyDialog = false }
+                    BudgetSheetTitle(
+                        Lucide.WalletCards,
+                        stringResource(Res.string.budget_move_money),
+                        mobileSession,
+                    ) { sheets.showMoveMoneyDialog = false }
                 },
                 actions = { MoveMoneyActions(mobileSession, sheets, canMove, submit) },
             ) {
-                MoveMoneySideRow("From", Lucide.Minus, choices.item(sheets.moveMoneyFromId), balances) { picking = MoveMoneySide.FROM }
-                MoveMoneySideRow("To", Lucide.Plus, choices.item(sheets.moveMoneyToId), balances) { picking = MoveMoneySide.TO }
+                MoveMoneySideRow(
+                    stringResource(Res.string.budget_move_from),
+                    Lucide.Minus,
+                    choices.item(sheets.moveMoneyFromId),
+                    balances,
+                ) { picking = MoveMoneySide.FROM }
+                MoveMoneySideRow(
+                    stringResource(Res.string.budget_move_to_side),
+                    Lucide.Plus,
+                    choices.item(sheets.moveMoneyToId),
+                    balances,
+                ) { picking = MoveMoneySide.TO }
                 MoneyAmountInput(
                     label = stringResource(Res.string.budget_amount),
                     value = sheets.moveMoneyAmountDraft,
@@ -199,13 +218,13 @@ private fun MoveMoneyActions(
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         TandemActionButton(
-            "Cancel",
+            stringResource(Res.string.budget_cancel),
             TandemActionButtonTone.NEUTRAL,
             Modifier.weight(1f),
             enabled = !mobileSession.isPerformingBudgetAction,
         ) { sheets.showMoveMoneyDialog = false }
         TandemActionButton(
-            if (mobileSession.isPerformingBudgetAction) "Moving…" else "Move money",
+            stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.budget_moving else Res.string.budget_move_money),
             TandemActionButtonTone.PRIMARY,
             Modifier.weight(1f),
             icon = Lucide.Check,

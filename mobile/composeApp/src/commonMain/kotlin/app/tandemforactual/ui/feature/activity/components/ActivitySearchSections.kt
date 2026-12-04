@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
@@ -48,8 +49,13 @@ import app.tandemforactual.ui.feature.activity.summary
 import app.tandemforactual.ui.feature.activity.toggleActivitySearchFilter
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_save_search
+import app.tandemforactual.ui.generated.resources.activity_search_all_transactions
 import app.tandemforactual.ui.generated.resources.activity_search_date_is_prefix
 import app.tandemforactual.ui.generated.resources.activity_search_date_prefix
+import app.tandemforactual.ui.generated.resources.activity_search_quick_filters
+import app.tandemforactual.ui.generated.resources.activity_search_remove_filter
+import app.tandemforactual.ui.generated.resources.activity_search_results
+import app.tandemforactual.ui.generated.resources.home_layout_more_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.X
@@ -121,7 +127,7 @@ private fun ActivitySavedSearchesRow(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            savedSearch.summary(),
+                            savedSearch.summary().map { it.resolve() }.joinToString(" · "),
                             color = tandemPalette.muted,
                             fontSize = TandemTypography.caption,
                             maxLines = 1,
@@ -130,7 +136,7 @@ private fun ActivitySavedSearchesRow(
                     }
                     TandemIconButton(
                         Lucide.X,
-                        "Remove ${savedSearch.name}",
+                        stringResource(Res.string.activity_search_remove_filter, savedSearch.name),
                         sizeDp = 36,
                         iconSizeDp = 16,
                     ) {
@@ -187,7 +193,7 @@ internal fun ActivitySearchSuggestions(
         }
     if (shownSuggestions.isEmpty()) return
     Text(
-        if (search.isBlank()) "Quick filters" else "Suggestions",
+        stringResource(if (search.isBlank()) Res.string.activity_search_quick_filters else Res.string.home_layout_more_title),
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
         fontWeight = FontWeight.SemiBold,
@@ -268,7 +274,7 @@ private fun ActivitySearchResultsTitle(
     resultCount: Int,
 ) {
     Text(
-        if (hasActiveSearch) "Results" else "All transactions",
+        stringResource(if (hasActiveSearch) Res.string.activity_search_results else Res.string.activity_search_all_transactions),
         color = tandemPalette.text,
         fontSize = TandemTypography.cardTitle,
         fontWeight = FontWeight.SemiBold,

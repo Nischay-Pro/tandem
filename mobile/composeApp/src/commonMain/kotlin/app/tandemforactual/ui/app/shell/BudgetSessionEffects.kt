@@ -12,8 +12,11 @@ import app.tandemforactual.ui.core.session.observeSelectedBudgetMonth
 import app.tandemforactual.ui.core.session.unbindEncryptedBudgetDatabase
 import app.tandemforactual.ui.core.session.unlockSecret
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.auth_prompt_use_biometrics_for
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getString
 
 /** Loads the budget list, runs the first sync, and keeps the session bound to the selected budget and month. */
 @Composable
@@ -90,7 +93,7 @@ private fun FirstSyncEffect(ctx: ShellContext) {
                     deviceAuthenticator.storeSecret(
                         secretId,
                         unlockSecret(ctx.env.encryptedBudgetVault, state.selectedBudgetId, unlockedPassword),
-                        "Use biometrics for ${state.selectedBudget}",
+                        getString(Res.string.auth_prompt_use_biometrics_for, state.selectedBudget),
                     ) {}
                 } else {
                     deviceAuthenticator?.deleteSecret(secretId)

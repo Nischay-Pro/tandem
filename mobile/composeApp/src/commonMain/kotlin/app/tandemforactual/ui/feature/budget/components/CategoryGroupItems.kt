@@ -16,8 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderStatus
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
@@ -47,9 +49,19 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.budget.BudgetItemReorderActions
 import app.tandemforactual.ui.feature.budget.categorySpentMinor
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_amount_available
+import app.tandemforactual.ui.generated.resources.budget_amount_expected
+import app.tandemforactual.ui.generated.resources.budget_amount_remaining
+import app.tandemforactual.ui.generated.resources.budget_edit_category_group
+import app.tandemforactual.ui.generated.resources.budget_hero_assigned_this_month
+import app.tandemforactual.ui.generated.resources.budget_hero_budgeted_this_month
+import app.tandemforactual.ui.generated.resources.budget_hero_received_this_month
+import app.tandemforactual.ui.generated.resources.budget_row_received
+import app.tandemforactual.ui.generated.resources.budget_row_received_of_expected
 import app.tandemforactual.ui.generated.resources.budget_try_again
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** What the category group list sections need from the screen. */
@@ -84,7 +96,7 @@ internal fun LazyListScope.categoryGroupHeaderItems(
             if (context.isLiveBudget) {
                 TandemIconButton(
                     Lucide.Pencil,
-                    "Edit category group",
+                    stringResource(Res.string.budget_edit_category_group),
                     enabled = !state.readOnlyMode,
                 ) {
                     context.screen.groupNameDraft = group.name
@@ -101,7 +113,7 @@ internal fun LazyListScope.categoryGroupHeaderItems(
     }
     item(key = "category-group-summary:${group.id}") {
         val hero = categoryGroupHero(group, context.isTrackingBudget) { state.formatCurrency(it) }
-        AmountHero(hero.first, state.formatCurrency(hero.second), hero.third)
+        AmountHero(stringResource(hero.first), state.formatCurrency(hero.second), hero.third?.resolve())
     }
     if (context.isLiveBudget) {
         item(key = "category-group-note:${group.id}") { CategoryGroupNoteSection(state, mobileSession, group) }
@@ -213,7 +225,7 @@ private fun RowScope.CategoryGroupCategoryRow(
     val palette = tandemPalette
     ListRow(
         maskedName(category.name),
-        if (isReordering) null else categoryRowSummary(category, words) { state.formatCurrency(it) },
+        if (isReordering) null else categoryRowSummary(category, words) { state.formatCurrency(it) }.resolve(),
         if (isReordering || words.plan == null) null else state.formatCurrency(category.assignedMinor),
         leading = state.categoryLeading(category.id, category.name),
         options =
@@ -266,18 +278,30 @@ internal fun categoryGroupHero(
     group: LiveCategoryGroupSummary,
     isTrackingBudget: Boolean,
     format: (Long) -> String,
-): Triple<String, Long, String?> =
+): Triple<StringResource, Long, UiText?> =
     when {
         group.isIncome -> {
-            Triple("Received this month", group.activityMinor, "${format(group.assignedMinor)} expected".takeIf { isTrackingBudget })
+            Triple(
+                Res.string.budget_hero_received_this_month,
+                group.activityMinor,
+                uiText(Res.string.budget_amount_expected, format(group.assignedMinor)).takeIf { isTrackingBudget },
+            )
         }
 
         isTrackingBudget -> {
-            Triple("Budgeted this month", group.assignedMinor, "${format(group.balanceMinor)} remaining")
+            Triple(
+                Res.string.budget_hero_budgeted_this_month,
+                group.assignedMinor,
+                uiText(Res.string.budget_amount_remaining, format(group.balanceMinor)),
+            )
         }
 
         else -> {
-            Triple("Assigned this month", group.assignedMinor, "${format(group.balanceMinor)} available")
+            Triple(
+                Res.string.budget_hero_assigned_this_month,
+                group.assignedMinor,
+                uiText(Res.string.budget_amount_available, format(group.balanceMinor)),
+            )
         }
     }
 
@@ -286,9 +310,17 @@ internal fun categoryRowSummary(
     category: LiveCategorySummary,
     words: BudgetCategoryWords,
     format: (Long) -> String,
-): String =
+): UiText =
     when {
-        words.isIncome && words.plan != null -> "Received ${format(category.activityMinor)} of ${format(category.assignedMinor)} expected"
-        words.isIncome -> "Received ${format(category.activityMinor)}"
-        else -> "Spent ${format(categorySpentMinor(category.activityMinor))} · ${format(category.balanceMinor)} ${words.left}"
+        words.isIncome && words.plan != null -> {
+            uiText(Res.string.budget_row_received_of_expected, format(category.activityMinor), format(category.assignedMinor))
+        }
+
+        words.isIncome -> {
+            uiText(Res.string.budget_row_received, format(category.activityMinor))
+        }
+
+        else -> {
+            uiText(words.spentSummary, format(categorySpentMinor(category.activityMinor)), format(category.balanceMinor))
+        }
     }

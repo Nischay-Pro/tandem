@@ -35,6 +35,22 @@ import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.about_nothing_matches
+import app.tandemforactual.ui.generated.resources.accounts_no_payee
+import app.tandemforactual.ui.generated.resources.activity_bulk_add_named_tag
+import app.tandemforactual.ui.generated.resources.activity_bulk_add_tag
+import app.tandemforactual.ui.generated.resources.activity_bulk_link_schedule
+import app.tandemforactual.ui.generated.resources.activity_bulk_move_to_account
+import app.tandemforactual.ui.generated.resources.activity_bulk_no_category
+import app.tandemforactual.ui.generated.resources.activity_bulk_no_schedule
+import app.tandemforactual.ui.generated.resources.activity_bulk_no_schedule_detail
+import app.tandemforactual.ui.generated.resources.activity_bulk_remove_tag
+import app.tandemforactual.ui.generated.resources.activity_bulk_set_category
+import app.tandemforactual.ui.generated.resources.activity_bulk_set_payee
+import app.tandemforactual.ui.generated.resources.activity_bulk_tag
+import app.tandemforactual.ui.generated.resources.activity_bulk_type_to_filter
+import app.tandemforactual.ui.generated.resources.choice_sheet_search
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Eraser
 import com.composables.icons.lucide.Hash
@@ -43,6 +59,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.Tags
+import org.jetbrains.compose.resources.stringResource
 
 /** One value a bulk picker offers; a null id clears the field. */
 internal data class ActivityBulkOption(
@@ -50,6 +67,23 @@ internal data class ActivityBulkOption(
     val title: String,
     val subtitle: String? = null,
 )
+
+/** The words for the options that clear a field, read where the pickers are shown. */
+internal data class ActivityBulkNoneLabels(
+    val category: String,
+    val payee: String,
+    val schedule: String,
+    val scheduleDetail: String,
+)
+
+@Composable
+internal fun activityBulkNoneLabels() =
+    ActivityBulkNoneLabels(
+        stringResource(Res.string.activity_bulk_no_category),
+        stringResource(Res.string.accounts_no_payee),
+        stringResource(Res.string.activity_bulk_no_schedule),
+        stringResource(Res.string.activity_bulk_no_schedule_detail),
+    )
 
 /** The budget lists the pickers choose from. */
 internal class ActivityBulkSources(
@@ -65,10 +99,11 @@ internal fun activityBulkOptions(
     picker: ActivityBulkPicker,
     sources: ActivityBulkSources,
     items: List<ActivityBulkItem>,
+    none: ActivityBulkNoneLabels,
 ): List<ActivityBulkOption> =
     when (picker) {
         ActivityBulkPicker.CATEGORY -> {
-            listOf(ActivityBulkOption(null, "No category")) +
+            listOf(ActivityBulkOption(null, none.category)) +
                 sources.categories
                     .filterNot {
                         val body = it.recordBody()
@@ -77,7 +112,7 @@ internal fun activityBulkOptions(
         }
 
         ActivityBulkPicker.PAYEE -> {
-            listOf(ActivityBulkOption(null, "No payee")) +
+            listOf(ActivityBulkOption(null, none.payee)) +
                 sources.payees
                     .filter { it.recordBody()?.stringValue("transfer_acct") == null }
                     .mapNotNull { record -> record.recordName()?.let { ActivityBulkOption(record.recordId, it) } }
@@ -91,7 +126,7 @@ internal fun activityBulkOptions(
         }
 
         ActivityBulkPicker.SCHEDULE -> {
-            listOf(ActivityBulkOption(null, "No schedule", "Unlink them from any schedule")) +
+            listOf(ActivityBulkOption(null, none.schedule, none.scheduleDetail)) +
                 sources.schedules.map { ActivityBulkOption(it.id, it.name, it.accountName) }
         }
 
@@ -122,12 +157,12 @@ internal fun activityBulkPickedEdit(
 
 private fun ActivityBulkPicker.title() =
     when (this) {
-        ActivityBulkPicker.CATEGORY -> "Set category"
-        ActivityBulkPicker.PAYEE -> "Set payee"
-        ActivityBulkPicker.ACCOUNT -> "Move to account"
-        ActivityBulkPicker.SCHEDULE -> "Link to schedule"
-        ActivityBulkPicker.ADD_TAG -> "Add tag"
-        ActivityBulkPicker.REMOVE_TAG -> "Remove tag"
+        ActivityBulkPicker.CATEGORY -> Res.string.activity_bulk_set_category
+        ActivityBulkPicker.PAYEE -> Res.string.activity_bulk_set_payee
+        ActivityBulkPicker.ACCOUNT -> Res.string.activity_bulk_move_to_account
+        ActivityBulkPicker.SCHEDULE -> Res.string.activity_bulk_link_schedule
+        ActivityBulkPicker.ADD_TAG -> Res.string.activity_bulk_add_tag
+        ActivityBulkPicker.REMOVE_TAG -> Res.string.activity_bulk_remove_tag
     }
 
 private fun ActivityBulkPicker.icon() =
@@ -160,15 +195,18 @@ internal fun ActivityBulkPickerSheet(
             scrollBody = false,
             maxWidth = 480.dp,
             spacing = TandemSpacing.small,
-            header = { TandemModalHeader(current.title(), onClose = onDismiss, leadingIcon = current.icon()) },
+            header = { TandemModalHeader(stringResource(current.title()), onClose = onDismiss, leadingIcon = current.icon()) },
         ) {
             if (current != ActivityBulkPicker.REMOVE_TAG) {
                 TextFieldCard(
-                    if (current == ActivityBulkPicker.ADD_TAG) "Tag" else "Search",
+                    stringResource(
+                        if (current == ActivityBulkPicker.ADD_TAG) Res.string.activity_bulk_tag else Res.string.choice_sheet_search,
+                    ),
                     query,
                     { query = it },
                     TextFieldOptions(
-                        placeholder = if (current == ActivityBulkPicker.ADD_TAG) "work" else "Type to filter",
+                        placeholder =
+                            if (current == ActivityBulkPicker.ADD_TAG) "work" else stringResource(Res.string.activity_bulk_type_to_filter),
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                         keyboardActions = KeyboardActions(onDone = { typedTag?.let { onPick(current, ActivityBulkOption(it, "#$it")) } }),
                     ),
@@ -177,7 +215,7 @@ internal fun ActivityBulkPickerSheet(
             Column(Modifier.weight(1f, fill = false).heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
                 newTag?.let { tag ->
                     ListRow(
-                        "Add #$tag",
+                        stringResource(Res.string.activity_bulk_add_named_tag, tag),
                         leading = RowLeading.Icon(Lucide.Plus),
                         options = ListRowOptions(showChevron = false),
                         onClick = { onPick(current, ActivityBulkOption(tag, "#$tag")) },
@@ -193,7 +231,9 @@ internal fun ActivityBulkPickerSheet(
                         onClick = { onPick(current, option) },
                     )
                 }
-                if (matches.isEmpty() && newTag == null) ListRow("Nothing matches", leading = RowLeading.None)
+                if (matches.isEmpty() && newTag == null) {
+                    ListRow(stringResource(Res.string.about_nothing_matches), leading = RowLeading.None)
+                }
             }
         }
     }

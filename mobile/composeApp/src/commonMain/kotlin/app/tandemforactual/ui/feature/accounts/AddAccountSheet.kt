@@ -51,9 +51,15 @@ import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_add_account
+import app.tandemforactual.ui.generated.resources.accounts_adding
+import app.tandemforactual.ui.generated.resources.accounts_cancel
+import app.tandemforactual.ui.generated.resources.accounts_group
 import app.tandemforactual.ui.generated.resources.accounts_name
 import app.tandemforactual.ui.generated.resources.accounts_name_placeholder
 import app.tandemforactual.ui.generated.resources.accounts_no_group
+import app.tandemforactual.ui.generated.resources.accounts_off_budget_detail
+import app.tandemforactual.ui.generated.resources.bank_off_budget
+import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.FolderKey
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
@@ -120,13 +126,15 @@ internal fun AddAccountSheet(
             actions = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     TandemActionButton(
-                        "Cancel",
+                        stringResource(Res.string.accounts_cancel),
                         TandemActionButtonTone.NEUTRAL,
                         Modifier.weight(1f),
                         enabled = !mobileSession.isPerformingBudgetAction,
                     ) { sheet.visible = false }
                     TandemActionButton(
-                        if (mobileSession.isPerformingBudgetAction) "Adding…" else "Add account",
+                        stringResource(
+                            if (mobileSession.isPerformingBudgetAction) Res.string.accounts_adding else Res.string.accounts_add_account,
+                        ),
                         TandemActionButtonTone.PRIMARY,
                         Modifier.weight(1f),
                         icon = Lucide.Plus,
@@ -161,8 +169,8 @@ internal fun AddAccountSheet(
             AccountGroupPicker(mobileSession, sheet.groupId) { sheet.groupId = it }
             SurfaceCard {
                 CheckBoxRow(
-                    "Off budget",
-                    "Excluded from the budget",
+                    stringResource(Res.string.bank_off_budget),
+                    stringResource(Res.string.accounts_off_budget_detail),
                     checked = sheet.offBudget,
                     enabled = !mobileSession.isPerformingBudgetAction,
                     onChange = { sheet.offBudget = it },
@@ -203,7 +211,7 @@ private fun AddAccountSheetHeader(
         )
         TandemIconButton(
             Lucide.X,
-            "Close",
+            stringResource(Res.string.common_close),
             sizeDp = 40,
             iconSizeDp = 18,
             containerColor = tandemPalette.raised,
@@ -229,8 +237,8 @@ private fun AccountGroupPicker(
         }
     Box {
         ListRow(
-            "Account group",
-            trailing = accountGroupOptions.firstOrNull { it.first == groupId }?.second ?: "No group",
+            stringResource(Res.string.accounts_group),
+            trailing = accountGroupOptions.firstOrNull { it.first == groupId }?.second ?: stringResource(Res.string.accounts_no_group),
             leading = RowLeading.Icon(Lucide.FolderKey),
             onClick = { accountGroupMenuExpanded = true },
         )

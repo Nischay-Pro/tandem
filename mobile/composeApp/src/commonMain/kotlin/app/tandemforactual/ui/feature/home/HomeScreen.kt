@@ -59,10 +59,20 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_to_budget
 import app.tandemforactual.ui.generated.resources.home_more
+import app.tandemforactual.ui.generated.resources.home_overspent
+import app.tandemforactual.ui.generated.resources.home_saved
 import app.tandemforactual.ui.generated.resources.home_set_up
+import app.tandemforactual.ui.generated.resources.home_to_review
+import app.tandemforactual.ui.generated.resources.section_see_all
+import app.tandemforactual.ui.generated.resources.sync_needs_attention
+import app.tandemforactual.ui.generated.resources.sync_open_label
+import app.tandemforactual.ui.generated.resources.sync_review
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** What Home can show from the data on this device. */
@@ -171,7 +181,7 @@ private fun HomeSyncNotice(
     SyncNoticeCard(
         Lucide.CircleAlert,
         tandemPalette.warning,
-        "Needs attention",
+        stringResource(Res.string.sync_needs_attention),
         mobileSession.syncError
             ?.resolve()
             .orEmpty(),
@@ -321,12 +331,12 @@ private fun BudgetSummaryCard(
     SectionCard(
         stringResource(module.title()),
         stringResource(module.detail()),
-        "Open",
+        stringResource(Res.string.sync_open_label),
         onClick = { navigation.selectTab(AppRoute.BUDGET) },
     ) {
         val (label, amount) = homeBudgetFigure(state.isTrackingBudget, month)
         ListRow(
-            label,
+            stringResource(label),
             trailingContent = { money(amount) },
             leading = RowLeading.None,
             options = ListRowOptions(showChevron = false),
@@ -368,8 +378,8 @@ private fun ReviewInboxCard(
 ) {
     SectionCard(
         stringResource(module.title()),
-        "${items.size} to review",
-        "Review",
+        pluralStringResource(Res.plurals.home_to_review, items.size, items.size),
+        stringResource(Res.string.sync_review),
         onClick = { navigation.open(AppRoute.REVIEW_TRANSACTIONS) },
     ) {
         items.take(3).forEachIndexed { index, item ->
@@ -396,7 +406,12 @@ private fun RecentActivityCard(
     transactions: List<TransactionItem>,
     money: @Composable (Long) -> Unit,
 ) {
-    SectionCard(stringResource(module.title()), null, "See all", onClick = { navigation.selectTab(AppRoute.ACTIVITY) }) {
+    SectionCard(
+        stringResource(module.title()),
+        null,
+        stringResource(Res.string.section_see_all),
+        onClick = { navigation.selectTab(AppRoute.ACTIVITY) },
+    ) {
         transactions.take(4).forEachIndexed { index, item ->
             if (index > 0) DividerLine()
             ListRow(item.payee, item.dateLabel, trailingContent = {
@@ -413,10 +428,10 @@ internal fun HomeModule.setupRoute(): AppRoute = if (this == HomeModule.DEBT_OVE
 internal fun homeBudgetFigure(
     isTrackingBudget: Boolean,
     month: LiveBudgetMonthSummary?,
-): Pair<String, Long> =
+): Pair<StringResource, Long> =
     if (isTrackingBudget) {
         val figures = trackingMonthFigures(month?.groups.orEmpty())
-        (if (figures.savedMinor < 0) "Overspent" else "Saved") to figures.savedMinor
+        (if (figures.savedMinor < 0) Res.string.home_overspent else Res.string.home_saved) to figures.savedMinor
     } else {
-        "To budget" to (month?.toBudgetMinor ?: 0)
+        Res.string.budget_to_budget to (month?.toBudgetMinor ?: 0)
     }

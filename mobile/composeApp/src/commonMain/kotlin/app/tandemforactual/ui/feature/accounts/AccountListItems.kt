@@ -39,13 +39,22 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_add_account
 import app.tandemforactual.ui.generated.resources.accounts_choose_a_budget
 import app.tandemforactual.ui.generated.resources.accounts_choose_budget
+import app.tandemforactual.ui.generated.resources.accounts_closed_count
+import app.tandemforactual.ui.generated.resources.accounts_closed_empty_message
+import app.tandemforactual.ui.generated.resources.accounts_closed_empty_title
+import app.tandemforactual.ui.generated.resources.accounts_filter_empty_message
+import app.tandemforactual.ui.generated.resources.accounts_filter_empty_title
+import app.tandemforactual.ui.generated.resources.accounts_manage_bank_connections
 import app.tandemforactual.ui.generated.resources.accounts_open_budget_to_view
+import app.tandemforactual.ui.generated.resources.sync_history_field_closed
 import com.composables.icons.lucide.Archive
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 internal const val CLOSED_ACCOUNT_GROUP = "Closed"
@@ -55,8 +64,8 @@ internal fun LazyListScope.closedAccountsEmptyItem() {
     item(key = "closed-accounts-empty") {
         SurfaceCard {
             EmptyState(
-                "No closed accounts",
-                "Accounts you close in Tandem or Actual appear here.",
+                stringResource(Res.string.accounts_closed_empty_title),
+                stringResource(Res.string.accounts_closed_empty_message),
                 modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
             )
         }
@@ -108,8 +117,8 @@ internal fun LazyListScope.accountsFilterEmptyItem() {
     item(key = "accounts-filter-empty") {
         SurfaceCard {
             EmptyState(
-                "No matching accounts",
-                "Try a different search or account type.",
+                stringResource(Res.string.accounts_filter_empty_title),
+                stringResource(Res.string.accounts_filter_empty_message),
                 modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
             )
         }
@@ -221,7 +230,7 @@ internal fun LazyListScope.closedAccountsEntryItem(
     item(key = "closed-accounts-entry") {
         Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             Text(
-                CLOSED_ACCOUNT_GROUP,
+                stringResource(Res.string.sync_history_field_closed),
                 modifier = Modifier.padding(horizontal = TandemSpacing.small),
                 color = tandemPalette.text,
                 fontSize = TandemTypography.label,
@@ -229,7 +238,7 @@ internal fun LazyListScope.closedAccountsEntryItem(
             )
             SurfaceCard {
                 ListRow(
-                    if (closedAccountCount == 1) "1 closed account" else "$closedAccountCount closed accounts",
+                    pluralStringResource(Res.plurals.accounts_closed_count, closedAccountCount, closedAccountCount),
                     leading = RowLeading.Icon(Lucide.Archive),
                     onClick = { navigation.open(AppRoute.CLOSED_ACCOUNTS) },
                 )
@@ -250,7 +259,7 @@ internal fun LazyListScope.accountBottomActionsItem(
         Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             if (showAddAccount) {
                 TandemActionButton(
-                    "Add account",
+                    stringResource(Res.string.accounts_add_account),
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
                     icon = Lucide.Plus,
@@ -259,7 +268,7 @@ internal fun LazyListScope.accountBottomActionsItem(
                 )
             }
             TandemActionButton(
-                "Manage bank connections",
+                stringResource(Res.string.accounts_manage_bank_connections),
                 TandemActionButtonTone.NEUTRAL,
                 Modifier.fillMaxWidth(),
                 icon = Lucide.Landmark,

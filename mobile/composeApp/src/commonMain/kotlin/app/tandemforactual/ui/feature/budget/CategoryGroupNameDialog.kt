@@ -23,9 +23,18 @@ import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_cancel
+import app.tandemforactual.ui.generated.resources.budget_delete_group
+import app.tandemforactual.ui.generated.resources.budget_group_name_placeholder
+import app.tandemforactual.ui.generated.resources.budget_income_group
+import app.tandemforactual.ui.generated.resources.budget_income_group_detail
+import app.tandemforactual.ui.generated.resources.budget_name
+import app.tandemforactual.ui.generated.resources.budget_save
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun CategoryGroupNameDialog(
@@ -38,13 +47,13 @@ internal fun CategoryGroupNameDialog(
     messageKind: InlineMessageKind = InlineMessageKind.ERROR,
     messageActionLabel: String? = null,
     onMessageAction: (() -> Unit)? = null,
-    placeholder: String = "Essentials",
-    nameLabel: String = "Name",
+    placeholder: String = stringResource(Res.string.budget_group_name_placeholder),
+    nameLabel: String = stringResource(Res.string.budget_name),
     description: String? = null,
     leadingIcon: ImageVector? = null,
     isIncome: Boolean? = null,
     onIncomeChange: ((Boolean) -> Unit)? = null,
-    saveLabel: String = "Save",
+    saveLabel: String = stringResource(Res.string.budget_save),
     onDismiss: () -> Unit,
     onSave: () -> Unit,
     onDelete: (() -> Unit)? = null,
@@ -63,21 +72,7 @@ internal fun CategoryGroupNameDialog(
                     leadingIcon = leadingIcon,
                 )
             },
-            actions = {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    TandemActionButton("Cancel", TandemActionButtonTone.NEUTRAL, Modifier.weight(1f), enabled = !busy, onClick = onDismiss)
-                    TandemActionButton(
-                        saveLabel,
-                        TandemActionButtonTone.PRIMARY,
-                        Modifier.weight(1f),
-                        icon = Lucide.Check,
-                        enabled =
-                            name.isNotBlank() && !busy,
-                        loading = busy,
-                        onClick = onSave,
-                    )
-                }
-            },
+            actions = { CategoryGroupNameActions(saveLabel, name.isNotBlank() && !busy, busy, onDismiss, onSave) },
         ) {
             description?.let {
                 Text(
@@ -89,12 +84,18 @@ internal fun CategoryGroupNameDialog(
             }
             TextFieldCard(nameLabel, name, onNameChange, TextFieldOptions(placeholder = placeholder))
             if (isIncome != null && onIncomeChange != null) {
-                ToggleRow("Income group", "For income categories", isIncome, !busy, onIncomeChange)
+                ToggleRow(
+                    stringResource(Res.string.budget_income_group),
+                    stringResource(Res.string.budget_income_group_detail),
+                    isIncome,
+                    !busy,
+                    onIncomeChange,
+                )
             }
             message?.let { InlineMessage(it, messageKind, actionLabel = messageActionLabel, onAction = onMessageAction) }
             onDelete?.let { delete ->
                 TandemActionButton(
-                    "Delete group",
+                    stringResource(Res.string.budget_delete_group),
                     TandemActionButtonTone.DESTRUCTIVE,
                     Modifier.fillMaxWidth(),
                     icon = Lucide.Trash2,
@@ -103,5 +104,33 @@ internal fun CategoryGroupNameDialog(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun CategoryGroupNameActions(
+    saveLabel: String,
+    enabled: Boolean,
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onSave: () -> Unit,
+) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        TandemActionButton(
+            stringResource(Res.string.budget_cancel),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.weight(1f),
+            enabled = !busy,
+            onClick = onDismiss,
+        )
+        TandemActionButton(
+            saveLabel,
+            TandemActionButtonTone.PRIMARY,
+            Modifier.weight(1f),
+            icon = Lucide.Check,
+            enabled = enabled,
+            loading = busy,
+            onClick = onSave,
+        )
     }
 }

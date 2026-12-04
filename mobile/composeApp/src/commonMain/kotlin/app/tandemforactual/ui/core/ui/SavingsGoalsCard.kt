@@ -34,8 +34,17 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.module_savings_goals
+import app.tandemforactual.ui.generated.resources.module_savings_goals_detail
+import app.tandemforactual.ui.generated.resources.planning_goals_add
+import app.tandemforactual.ui.generated.resources.savings_goals_link_hint
+import app.tandemforactual.ui.generated.resources.savings_goals_percent_saved
+import app.tandemforactual.ui.generated.resources.savings_goals_saved_of_target
+import app.tandemforactual.ui.generated.resources.savings_goals_saved_of_target_monthly
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun SavingsGoalsCard(
@@ -48,7 +57,12 @@ internal fun SavingsGoalsCard(
     onEdit: (SavingsGoal?) -> Unit,
 ) {
     val palette = tandemPalette
-    SectionCard("Savings goals", "Progress toward what you’re saving for", "Add goal", onClick = { onEdit(null) }) {
+    SectionCard(
+        stringResource(Res.string.module_savings_goals),
+        stringResource(Res.string.module_savings_goals_detail),
+        stringResource(Res.string.planning_goals_add),
+        onClick = { onEdit(null) },
+    ) {
         goals.forEachIndexed { index, goal ->
             if (index > 0) DividerLine()
             val saved = goal.saved(month, accounts)
@@ -58,33 +72,7 @@ internal fun SavingsGoalsCard(
                 tandemMotionSpec(tandemReduceMotion, TandemMotion.REVEAL_MILLIS),
                 label = "goal-progress",
             )
-            val detail =
-                when {
-                    saved == null -> {
-                        "Link a category or account to track progress"
-                    }
-
-                    privacy -> {
-                        "${(fraction * 100).toInt()}% saved"
-                    }
-
-                    goal.targetDate != null && saved < goal.targetMinor -> {
-                        val monthly =
-                            PlanningMath.monthlyToTarget(
-                                goal.targetMinor,
-                                saved,
-                                PlanningMath.monthsBetween(today, goal.targetDate.orEmpty()),
-                            )
-                        "${formatCurrency(
-                            saved,
-                            settings,
-                        )} of ${formatCurrency(goal.targetMinor, settings)} · about ${formatCurrency(monthly, settings)} a month"
-                    }
-
-                    else -> {
-                        "${formatCurrency(saved, settings)} of ${formatCurrency(goal.targetMinor, settings)}"
-                    }
-                }
+            val detail = savingsGoalDetail(goal, saved, fraction, privacy, today, settings)
             Column(
                 Modifier.fillMaxWidth().padding(bottom = TandemSpacing.medium),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -119,3 +107,46 @@ internal fun SavingsGoalsCard(
         }
     }
 }
+
+/** How far along a goal is, in words: what to link, the share saved while amounts are hidden, or saved of target. */
+@Composable
+private fun savingsGoalDetail(
+    goal: SavingsGoal,
+    saved: Long?,
+    fraction: Float,
+    privacy: Boolean,
+    today: String,
+    settings: BudgetDisplaySettings?,
+): String =
+    when {
+        saved == null -> {
+            stringResource(Res.string.savings_goals_link_hint)
+        }
+
+        privacy -> {
+            stringResource(Res.string.savings_goals_percent_saved, (fraction * 100).toInt())
+        }
+
+        goal.targetDate != null && saved < goal.targetMinor -> {
+            val monthly =
+                PlanningMath.monthlyToTarget(
+                    goal.targetMinor,
+                    saved,
+                    PlanningMath.monthsBetween(today, goal.targetDate.orEmpty()),
+                )
+            stringResource(
+                Res.string.savings_goals_saved_of_target_monthly,
+                formatCurrency(saved, settings),
+                formatCurrency(goal.targetMinor, settings),
+                formatCurrency(monthly, settings),
+            )
+        }
+
+        else -> {
+            stringResource(
+                Res.string.savings_goals_saved_of_target,
+                formatCurrency(saved, settings),
+                formatCurrency(goal.targetMinor, settings),
+            )
+        }
+    }

@@ -43,8 +43,11 @@ import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun TandemIconButton(
@@ -61,7 +64,7 @@ internal fun TandemIconButton(
     hoveredContainerColor: Color? = null,
     shape: Shape = CircleShape,
     borderColor: Color? = null,
-    modalClose: Boolean = icon == Lucide.X && contentDescription == "Close",
+    modalClose: Boolean = icon == Lucide.X && contentDescription == stringResource(Res.string.common_close),
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette

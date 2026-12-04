@@ -14,6 +14,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -28,6 +29,7 @@ import app.tandemforactual.ui.design.templates.FloatingTransactionSave
 import app.tandemforactual.ui.feature.transactions.TransactionAccountPickerDialog
 import app.tandemforactual.ui.feature.transactions.receipt.ReceiptScanOverlay
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.setup_cancel
 import app.tandemforactual.ui.generated.resources.transaction_save_add_another
 import org.jetbrains.compose.resources.stringResource
 
@@ -84,7 +86,7 @@ private fun NewTransactionFormContent(
                 amountMinorUnits,
                 amountEntry.keypadVisible,
                 budgetAmountPreview,
-                transactionAmountInputErrorMessage(state, parsedAmountMinorUnits) ?: amountEntry.amountEntryMessage,
+                (transactionAmountInputErrorMessage(state, parsedAmountMinorUnits) ?: amountEntry.amountEntryMessage)?.resolve(),
                 onShowKeypad = { amountEntry.keypadVisible = true },
                 onDismissKeypad = dismissKeypad,
             )
@@ -150,7 +152,11 @@ private fun NewTransactionActionBar(
     onSave: (addAnother: Boolean) -> Unit,
 ) {
     TransactionFormActionBar(keypadVisible) {
-        SecondaryButton("Cancel", Modifier.widthIn(min = 112.dp).width(IntrinsicSize.Max), onClick = onCancel)
+        SecondaryButton(
+            stringResource(Res.string.setup_cancel),
+            Modifier.widthIn(min = 112.dp).width(IntrinsicSize.Max),
+            onClick = onCancel,
+        )
         Spacer(Modifier.weight(1f))
         FloatingTransactionSave(
             compact = compactSave,

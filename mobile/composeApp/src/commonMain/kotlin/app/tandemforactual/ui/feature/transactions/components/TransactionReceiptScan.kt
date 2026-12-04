@@ -29,12 +29,21 @@ import app.tandemforactual.ui.feature.transactions.receipt.ReceiptScanner
 import app.tandemforactual.ui.feature.transactions.receipt.fillNewTransaction
 import app.tandemforactual.ui.feature.transactions.receipt.parseReceiptText
 import app.tandemforactual.ui.feature.transactions.receipt.rememberReceiptScanner
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.account_icon_choose_photo
+import app.tandemforactual.ui.generated.resources.transactions_reading_receipt
+import app.tandemforactual.ui.generated.resources.transactions_receipt_filled_in
+import app.tandemforactual.ui.generated.resources.transactions_receipt_no_total
+import app.tandemforactual.ui.generated.resources.transactions_receipt_unreadable
+import app.tandemforactual.ui.generated.resources.transactions_scan_receipt
+import app.tandemforactual.ui.generated.resources.transactions_take_photo
 import com.composables.icons.lucide.Camera
 import com.composables.icons.lucide.Image
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Scan
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** A receipt being read into the new transaction: its progress, preview, menu and result message. */
 internal class TransactionReceiptScanState {
@@ -75,6 +84,9 @@ internal fun rememberTransactionReceiptScan(
 ): TransactionReceiptScanState {
     val scan = remember { TransactionReceiptScanState() }
     val scanScope = rememberCoroutineScope()
+    val unreadable = stringResource(Res.string.transactions_receipt_unreadable)
+    val noTotal = stringResource(Res.string.transactions_receipt_no_total)
+    val filledIn = stringResource(Res.string.transactions_receipt_filled_in)
     scan.receiptScanner =
         rememberReceiptScanner(
             onStarted = scan::started,
@@ -83,7 +95,7 @@ internal fun rememberTransactionReceiptScan(
             val lines = result.lines
             if (lines == null) {
                 scan.scanningReceipt = false
-                scan.receiptMessage = (result.errorMessage ?: "Couldn’t read this receipt.") to InlineMessageKind.ERROR
+                scan.receiptMessage = (result.errorMessage ?: unreadable) to InlineMessageKind.ERROR
                 return@rememberReceiptScanner
             }
             val receipt = parseReceiptText(lines, platformTodayIsoDate())
@@ -92,9 +104,9 @@ internal fun rememberTransactionReceiptScan(
                 scan.scanningReceipt = false
                 scan.receiptMessage =
                     if (receipt.isEmpty) {
-                        "No total found. Try a flatter, well-lit photo." to InlineMessageKind.WARNING
+                        noTotal to InlineMessageKind.WARNING
                     } else {
-                        "Filled in from the receipt. Check the details before saving." to InlineMessageKind.SUCCESS
+                        filledIn to InlineMessageKind.SUCCESS
                     }
             }
         }
@@ -126,7 +138,8 @@ internal fun TransactionReceiptScanButton(
     Box {
         TandemIconButton(
             Lucide.Scan,
-            contentDescription = if (scan.scanningReceipt) "Reading receipt" else "Scan receipt",
+            contentDescription =
+                stringResource(if (scan.scanningReceipt) Res.string.transactions_reading_receipt else Res.string.transactions_scan_receipt),
             sizeDp = 48,
             enabled = !scan.scanningReceipt,
             tint = if (scan.scanningReceipt) palette.muted else palette.text,
@@ -138,11 +151,11 @@ internal fun TransactionReceiptScanButton(
             scan.start()
         }
         TandemHeaderMenu(expanded = scan.showReceiptMenu, onDismiss = { scan.showReceiptMenu = false }) {
-            HeaderMenuAction(Lucide.Camera, "Take a photo") {
+            HeaderMenuAction(Lucide.Camera, stringResource(Res.string.transactions_take_photo)) {
                 scan.showReceiptMenu = false
                 scan.receiptScanner.takePhoto()
             }
-            HeaderMenuAction(Lucide.Image, "Choose a photo") {
+            HeaderMenuAction(Lucide.Image, stringResource(Res.string.account_icon_choose_photo)) {
                 scan.showReceiptMenu = false
                 scan.receiptScanner.choosePhoto()
             }

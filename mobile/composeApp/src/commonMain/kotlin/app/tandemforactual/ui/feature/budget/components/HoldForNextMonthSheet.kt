@@ -16,6 +16,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.holdBudgetForNextMonth
@@ -49,10 +50,17 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.holdAmountAllowed
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.assignment_overbudgeted
+import app.tandemforactual.ui.generated.resources.budget_equation_held
+import app.tandemforactual.ui.generated.resources.budget_hold_amount
 import app.tandemforactual.ui.generated.resources.budget_hold_next_month
+import app.tandemforactual.ui.generated.resources.budget_hold_overbudgeted
+import app.tandemforactual.ui.generated.resources.budget_hold_overbudgeted_release
+import app.tandemforactual.ui.generated.resources.budget_hold_release_all
+import app.tandemforactual.ui.generated.resources.budget_holding
 import app.tandemforactual.ui.generated.resources.budget_undo_held
 import app.tandemforactual.ui.generated.resources.budget_undo_held_hidden
 import app.tandemforactual.ui.generated.resources.budget_undo_released
+import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
@@ -131,7 +139,7 @@ private fun HoldSheetHeader(
         )
         TandemIconButton(
             Lucide.X,
-            "Close",
+            stringResource(Res.string.common_close),
             sizeDp = 40,
             iconSizeDp = 18,
             enabled = !mobileSession.isPerformingBudgetAction,
@@ -153,7 +161,7 @@ private fun HoldSheetSummary(
         leading = RowLeading.Icon(Lucide.WalletCards),
     )
     ListRow(
-        "Held",
+        stringResource(Res.string.budget_equation_held),
         leading = RowLeading.Icon(Lucide.CalendarDays),
         trailingContent = {
             Row(
@@ -173,9 +181,9 @@ private fun HoldSheetSummary(
     if (readyToAssignMinor < 0) {
         InfoBubble(
             if (heldForNextMonthMinor > 0) {
-                "This month is overbudgeted by ${state.formatCurrency(-readyToAssignMinor)}. Release the hold to cover it."
+                stringResource(Res.string.budget_hold_overbudgeted_release, state.formatCurrency(-readyToAssignMinor))
             } else {
-                "This month is overbudgeted. Move money back before holding it for next month."
+                stringResource(Res.string.budget_hold_overbudgeted)
             },
         )
     }
@@ -196,7 +204,7 @@ private fun HoldAmountEntry(
         amountColorOverride = tandemPalette.accent,
     )
     AnimatedReveal(visible = hold.message != null) {
-        InlineMessage(hold.message.orEmpty(), InlineMessageKind.ERROR)
+        InlineMessage(hold.message?.resolve().orEmpty(), InlineMessageKind.ERROR)
     }
     if (hold.keypadVisible) {
         TransactionAmountKeypad(
@@ -226,7 +234,7 @@ private fun HoldSheetActions(
     val haptics = rememberTandemHaptics()
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         TandemActionButton(
-            if (heldForNextMonthMinor > 0) "Release all" else "Close",
+            stringResource(if (heldForNextMonthMinor > 0) Res.string.budget_hold_release_all else Res.string.common_close),
             TandemActionButtonTone.NEUTRAL,
             Modifier.weight(1f),
             enabled =
@@ -242,8 +250,8 @@ private fun HoldSheetActions(
         }
         TandemActionButton(
             when {
-                mobileSession.isPerformingBudgetAction -> "Holding…"
-                else -> "Hold amount"
+                mobileSession.isPerformingBudgetAction -> stringResource(Res.string.budget_holding)
+                else -> stringResource(Res.string.budget_hold_amount)
             },
             TandemActionButtonTone.PRIMARY,
             Modifier.weight(1f),

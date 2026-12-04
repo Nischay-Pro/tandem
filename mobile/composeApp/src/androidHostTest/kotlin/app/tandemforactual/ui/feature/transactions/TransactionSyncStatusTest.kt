@@ -23,6 +23,8 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transaction_sync_unconfirmed
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.Lucide
 import java.io.File
@@ -60,7 +62,7 @@ class TransactionSyncStatusTest {
         assertTrue(transactionSyncNeedsReview("conflict"))
         assertTrue(transactionSyncNeedsReview("uncertain"))
         assertFalse(transactionSyncNeedsReview("queued"))
-        assertEquals("Unconfirmed", transactionSyncShortLabel("uncertain"))
+        assertEquals(Res.string.transaction_sync_unconfirmed, transactionSyncShortLabel("uncertain"))
     }
 
     @Test

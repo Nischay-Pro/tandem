@@ -16,6 +16,10 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.amount_pill_available
+import app.tandemforactual.ui.generated.resources.amount_pill_overspent
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AvailableAmountPill(
@@ -30,7 +34,7 @@ internal fun AvailableAmountPill(
         if (privacyModeEnabled) {
             Modifier
         } else {
-            val label = if (isOverspent) "Overspent, $amount available" else "$amount available"
+            val label = stringResource(if (isOverspent) Res.string.amount_pill_overspent else Res.string.amount_pill_available, amount)
             Modifier.clearAndSetSemantics { contentDescription = label }
         }
     Row(

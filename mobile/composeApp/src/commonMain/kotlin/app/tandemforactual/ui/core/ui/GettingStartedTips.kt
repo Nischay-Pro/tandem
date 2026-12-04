@@ -29,7 +29,13 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.getting_started_add_transaction
+import app.tandemforactual.ui.generated.resources.getting_started_add_transaction_detail
 import app.tandemforactual.ui.generated.resources.getting_started_done
+import app.tandemforactual.ui.generated.resources.getting_started_sync
+import app.tandemforactual.ui.generated.resources.getting_started_sync_detail
+import app.tandemforactual.ui.generated.resources.getting_started_tap_category
+import app.tandemforactual.ui.generated.resources.getting_started_tap_category_detail
 import app.tandemforactual.ui.generated.resources.getting_started_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
@@ -40,9 +46,21 @@ import org.jetbrains.compose.resources.stringResource
 /** The first-run tips, on the budget screen's card and in Settings. */
 @Composable
 internal fun GettingStartedTips() {
-    GettingStartedTip(Lucide.Tags, "Tap a category", "See its activity and change what’s assigned.")
-    GettingStartedTip(Lucide.Plus, "Add a transaction", "It’s saved on this device first, then synced.")
-    GettingStartedTip(Lucide.RefreshCw, "Sync with Actual", "Pull down on Budget or tap the cloud to sync now.")
+    GettingStartedTip(
+        Lucide.Tags,
+        stringResource(Res.string.getting_started_tap_category),
+        stringResource(Res.string.getting_started_tap_category_detail),
+    )
+    GettingStartedTip(
+        Lucide.Plus,
+        stringResource(Res.string.getting_started_add_transaction),
+        stringResource(Res.string.getting_started_add_transaction_detail),
+    )
+    GettingStartedTip(
+        Lucide.RefreshCw,
+        stringResource(Res.string.getting_started_sync),
+        stringResource(Res.string.getting_started_sync_detail),
+    )
 }
 
 /** The tips in a sheet, opened from Settings without leaving it. */

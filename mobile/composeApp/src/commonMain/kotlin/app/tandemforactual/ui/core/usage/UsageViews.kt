@@ -21,7 +21,11 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.store.RecordUsage
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
@@ -37,14 +41,23 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_categories
+import app.tandemforactual.ui.generated.resources.menu_rules
+import app.tandemforactual.ui.generated.resources.menu_schedules
+import app.tandemforactual.ui.generated.resources.server_checking
+import app.tandemforactual.ui.generated.resources.sync_history_filter_transactions
+import app.tandemforactual.ui.generated.resources.sync_value_none
+import app.tandemforactual.ui.generated.resources.usage_current_balance
+import app.tandemforactual.ui.generated.resources.usage_unavailable
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.FolderOpen
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.Wand
-
-internal const val USAGE_CHECKING_LABEL = "Checking…"
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 internal enum class UsageLineKind(
     val icon: ImageVector,
@@ -58,8 +71,8 @@ internal enum class UsageLineKind(
 
 internal data class UsageLine(
     val kind: UsageLineKind,
-    val title: String,
-    val value: String,
+    val title: StringResource,
+    val value: UiText,
     val count: Long,
 )
 
@@ -71,22 +84,31 @@ internal fun usageLines(
 ): List<UsageLine> =
     buildList {
         if (subject == UsageSubject.RULE) {
-            add(countLine(UsageLineKind.SCHEDULES, "Schedules", usage.schedules))
+            add(countLine(UsageLineKind.SCHEDULES, Res.string.menu_schedules, usage.schedules))
             return@buildList
         }
         if (subject == UsageSubject.ACCOUNT) {
-            usage.balanceMinor?.let { add(UsageLine(UsageLineKind.BALANCE, "Current balance", formatBalance(it), it)) }
+            usage.balanceMinor?.let {
+                add(UsageLine(UsageLineKind.BALANCE, Res.string.usage_current_balance, formatBalance(it).asUiText(), it))
+            }
         }
-        if (subject == UsageSubject.CATEGORY_GROUP) add(countLine(UsageLineKind.CATEGORIES, "Categories", usage.childCategories))
-        add(countLine(UsageLineKind.TRANSACTIONS, "Transactions", usage.transactions))
-        add(countLine(UsageLineKind.RULES, "Rules", usage.rules))
+        if (subject == UsageSubject.CATEGORY_GROUP) {
+            add(countLine(UsageLineKind.CATEGORIES, Res.string.budget_categories, usage.childCategories))
+        }
+        add(countLine(UsageLineKind.TRANSACTIONS, Res.string.sync_history_filter_transactions, usage.transactions))
+        add(countLine(UsageLineKind.RULES, Res.string.menu_rules, usage.rules))
     }
 
 private fun countLine(
     kind: UsageLineKind,
-    title: String,
+    title: StringResource,
     count: Long,
-) = UsageLine(kind, title, if (count == 0L) "None" else formatInteger(count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()), count)
+) = UsageLine(
+    kind,
+    title,
+    if (count == 0L) uiText(Res.string.sync_value_none) else formatInteger(count.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()).asUiText(),
+    count,
+)
 
 /** The counts shown inside a delete or close confirmation, with "Checking…" until they are known. */
 @Composable
@@ -126,7 +148,7 @@ internal fun UsageContent(
             }
 
             UsageState.Unavailable -> {
-                InlineMessage("Couldn’t count where this is used on this device.", InlineMessageKind.WARNING)
+                InlineMessage(stringResource(Res.string.usage_unavailable), InlineMessageKind.WARNING)
             }
 
             is UsageState.Ready -> {
@@ -144,7 +166,7 @@ private fun UsageChecking() {
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         TandemLoadingIndicator(Modifier.size(16.dp), tandemPalette.accent, 2.dp)
-        Text(USAGE_CHECKING_LABEL, color = tandemPalette.muted, fontSize = TandemTypography.body)
+        Text(stringResource(Res.string.server_checking), color = tandemPalette.muted, fontSize = TandemTypography.body)
     }
 }
 
@@ -158,8 +180,8 @@ private fun UsageRows(
             if (index > 0) DividerLine()
             val link = linkFor(line.kind)?.takeIf { line.count != 0L && line.kind != UsageLineKind.BALANCE }
             ListRow(
-                line.title,
-                trailing = line.value,
+                stringResource(line.title),
+                trailing = line.value.resolve(),
                 leading = RowLeading.Icon(line.kind.icon),
                 options =
                     ListRowOptions(

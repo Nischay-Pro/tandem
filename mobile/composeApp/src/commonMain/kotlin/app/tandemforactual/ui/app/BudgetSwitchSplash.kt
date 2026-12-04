@@ -58,7 +58,11 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.mode_advanced
+import app.tandemforactual.ui.generated.resources.mode_minimal
 import app.tandemforactual.ui.generated.resources.mode_switch_description
+import app.tandemforactual.ui.generated.resources.setup_tandem
+import app.tandemforactual.ui.generated.resources.splash_opening_budget
 import com.composables.icons.lucide.ChartCandlestick
 import com.composables.icons.lucide.Feather
 import com.composables.icons.lucide.Lucide
@@ -92,16 +96,19 @@ internal fun BudgetSwitchSplash(
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
                 TandemLogoLoader(
                     Modifier.size(88.dp),
-                    contentDescription = if (shownMode != null) "Tandem" else "Opening budget",
+                    contentDescription =
+                        stringResource(if (shownMode != null) Res.string.setup_tandem else Res.string.splash_opening_budget),
                 )
                 val target = shownMode
                 if (target != null) {
                     val alloFamily = tandemAlloFamily()
+                    val modeResource = if (target == InterfaceMode.ADVANCED) Res.string.mode_advanced else Res.string.mode_minimal
+                    val modeName = stringResource(modeResource).uppercase()
                     Text(
                         buildAnnotatedString {
                             append("TANDEM ")
                             withStyle(SpanStyle(fontWeight = FontWeight.Bold)) {
-                                append(if (target == InterfaceMode.ADVANCED) "ADVANCED" else "MINIMAL")
+                                append(modeName)
                             }
                         },
                         color = palette.text,

@@ -40,7 +40,12 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.reports.shiftReportMonthId
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.date_picker_next_month
+import app.tandemforactual.ui.generated.resources.date_picker_previous_month
+import app.tandemforactual.ui.generated.resources.header_budget_options
 import app.tandemforactual.ui.generated.resources.header_choose_month
+import app.tandemforactual.ui.generated.resources.nav_add_transaction
+import app.tandemforactual.ui.generated.resources.nav_read_only_on
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.ChevronRight
@@ -84,7 +89,7 @@ internal fun BudgetAppHeader(
                 if (onAddTransaction != null) {
                     TandemIconButton(
                         Lucide.Plus,
-                        if (addTransactionEnabled) "Add transaction" else "Read-only mode is on",
+                        stringResource(if (addTransactionEnabled) Res.string.nav_add_transaction else Res.string.nav_read_only_on),
                         enabled = addTransactionEnabled,
                         iconSizeDp = 20,
                         onClick = onAddTransaction,
@@ -94,7 +99,7 @@ internal fun BudgetAppHeader(
                 Box {
                     TandemIconButton(
                         Lucide.EllipsisVertical,
-                        "Budget options",
+                        stringResource(Res.string.header_budget_options),
                         onClick = { headerMenuExpanded = true },
                     )
                     BudgetHeaderMenu(
@@ -174,14 +179,14 @@ private fun BudgetMonthSwitcher(state: AppState) {
         Spacer(Modifier.weight(1f))
         TandemIconButton(
             Lucide.ChevronLeft,
-            "Previous month",
+            stringResource(Res.string.date_picker_previous_month),
             sizeDp = 36,
             iconSizeDp = 20,
             onClick = { state.shiftBudgetMonth(-1) },
         )
         TandemIconButton(
             Lucide.ChevronRight,
-            "Next month",
+            stringResource(Res.string.date_picker_next_month),
             sizeDp = 36,
             iconSizeDp = 20,
             onClick = { state.shiftBudgetMonth(1) },

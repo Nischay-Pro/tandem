@@ -48,7 +48,28 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.reports.label
 import app.tandemforactual.ui.feature.transactions.SelectorScreen
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.account_kind_other
+import app.tandemforactual.ui.generated.resources.accounts_no_payee
+import app.tandemforactual.ui.generated.resources.accounts_uncategorized
+import app.tandemforactual.ui.generated.resources.budget_move_find_category
+import app.tandemforactual.ui.generated.resources.budget_move_search_categories
+import app.tandemforactual.ui.generated.resources.header_category_group
+import app.tandemforactual.ui.generated.resources.header_search_accounts
+import app.tandemforactual.ui.generated.resources.rules_find_payee
+import app.tandemforactual.ui.generated.resources.selector_add_expense_group_first
+import app.tandemforactual.ui.generated.resources.selector_add_income_group_first
+import app.tandemforactual.ui.generated.resources.selector_adding_payee
+import app.tandemforactual.ui.generated.resources.selector_choose_group
 import app.tandemforactual.ui.generated.resources.selector_create_category
+import app.tandemforactual.ui.generated.resources.selector_create_named
+import app.tandemforactual.ui.generated.resources.selector_no_destination_account
+import app.tandemforactual.ui.generated.resources.selector_no_matches
+import app.tandemforactual.ui.generated.resources.selector_recent
+import app.tandemforactual.ui.generated.resources.selector_search_payees
+import app.tandemforactual.ui.generated.resources.selector_to_account
+import app.tandemforactual.ui.generated.resources.selector_type_category_name
+import app.tandemforactual.ui.generated.resources.sync_schedule_title_create
+import app.tandemforactual.ui.generated.resources.transactions_find_account
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Tags
@@ -64,6 +85,9 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                     val scope = rememberCoroutineScope()
                     val isLiveBudget = state.selectedBudgetId.isNotBlank()
                     val selectingTransferDestination = isLiveBudget && state.transactionType == "Transfer"
+                    val noPayee = stringResource(Res.string.accounts_no_payee)
+                    val toAccount = stringResource(Res.string.selector_to_account)
+                    val recentTitle = stringResource(Res.string.selector_recent)
                     val activePayees =
                         remember(mobileSession.payeeRecords) {
                             mobileSession.payeeRecords.filterNot { record ->
@@ -72,7 +96,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                             }
                         }
                     val values =
-                        remember(isLiveBudget, selectingTransferDestination, state.newTransactionAccountId, activePayees) {
+                        remember(isLiveBudget, selectingTransferDestination, state.newTransactionAccountId, activePayees, noPayee) {
                             if (!isLiveBudget) {
                                 listOf("Corner Market", "Electric Company", "Acme Corp", "Riverside Cafe", "City Transit")
                                     .map { SelectorItem(it, it) }
@@ -92,7 +116,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                                         }
                                     }.distinctBy { it.id }
                             } else {
-                                listOf(SelectorItem("", "No payee")) +
+                                listOf(SelectorItem("", noPayee)) +
                                     activePayees
                                         .filter { it.recordBody()?.stringValue("transfer_acct").isNullOrBlank() }
                                         .mapNotNull { record -> record.recordName()?.let { SelectorItem(record.recordId, it) } }
@@ -121,11 +145,11 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                         }
                     }
                     val payeeGroups =
-                        remember(selectingTransferDestination, values, recentPayeeIds) {
+                        remember(selectingTransferDestination, values, recentPayeeIds, toAccount, recentTitle) {
                             when {
-                                selectingTransferDestination && values.isNotEmpty() -> listOf(SelectorGroup("To account", values))
+                                selectingTransferDestination && values.isNotEmpty() -> listOf(SelectorGroup(toAccount, values))
                                 selectingTransferDestination -> emptyList()
-                                else -> recentPayeeGroup(values, recentPayeeIds)
+                                else -> recentPayeeGroup(values, recentPayeeIds, recentTitle)
                             }
                         }
                     SelectorScreen(
@@ -133,26 +157,42 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                         if (isLiveBudget) state.newTransactionPayeeId else state.transactionPayee,
                         live = isLiveBudget,
                         groups = payeeGroups,
-                        searchLabel = if (selectingTransferDestination) "Search accounts" else "Search payees",
-                        searchPlaceholder = if (selectingTransferDestination) "Find an account" else "Find a payee",
+                        searchLabel =
+                            stringResource(
+                                if (selectingTransferDestination) Res.string.header_search_accounts else Res.string.selector_search_payees,
+                            ),
+                        searchPlaceholder =
+                            stringResource(
+                                if (selectingTransferDestination) Res.string.transactions_find_account else Res.string.rules_find_payee,
+                            ),
                         noMatches =
                             if (isLiveBudget) {
                                 { query ->
                                     val newName = query.trim()
                                     if (selectingTransferDestination) {
-                                        EmptyState("No destination account found", modifier = Modifier.padding(TandemSpacing.large))
+                                        EmptyState(
+                                            stringResource(Res.string.selector_no_destination_account),
+                                            modifier = Modifier.padding(TandemSpacing.large),
+                                        )
                                     } else {
                                         Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                                             if (newName.isNotEmpty()) {
                                                 SurfaceCard {
                                                     ListRow(
-                                                        if (mobileSession.isPerformingBudgetAction) "Adding payee…" else "Add $newName",
+                                                        if (mobileSession.isPerformingBudgetAction) {
+                                                            stringResource(Res.string.selector_adding_payee)
+                                                        } else {
+                                                            stringResource(Res.string.sync_schedule_title_create, newName)
+                                                        },
                                                         leading = RowLeading.Icon(Lucide.Plus),
                                                         onClick = { addPayee(newName) },
                                                     )
                                                 }
                                             } else {
-                                                EmptyState("No matches", modifier = Modifier.padding(TandemSpacing.large))
+                                                EmptyState(
+                                                    stringResource(Res.string.selector_no_matches),
+                                                    modifier = Modifier.padding(TandemSpacing.large),
+                                                )
                                             }
                                             budgetActionFeedbackMessage(mobileSession)
                                         }
@@ -163,7 +203,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                             },
                         onCreate = addPayee.takeIf { isLiveBudget && !selectingTransferDestination },
                         onSelect = { item ->
-                            state.transactionPayee = if (item.label == "No payee") "" else item.label
+                            state.transactionPayee = if (item.label == noPayee) "" else item.label
                             state.newTransactionPayeeId = if (isLiveBudget) item.id else ""
                             if (isLiveBudget && !selectingTransferDestination && state.newTransactionCategoryId.isBlank()) {
                                 scope.launch {
@@ -185,6 +225,14 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                 with(ctx) {
                     val isLiveBudget = state.selectedBudgetId.isNotBlank()
                     val income = state.transactionType == "Income"
+                    val groupFirst = if (income) Res.string.selector_add_income_group_first else Res.string.selector_add_expense_group_first
+                    val chooseGroup = stringResource(Res.string.selector_choose_group)
+                    val pickerLabels =
+                        CategoryPickerLabels(
+                            uncategorized = stringResource(Res.string.accounts_uncategorized),
+                            recent = stringResource(Res.string.selector_recent),
+                            other = stringResource(Res.string.account_kind_other),
+                        )
                     val picker =
                         remember(
                             isLiveBudget,
@@ -193,6 +241,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                             mobileSession.categoryRecords,
                             mobileSession.categoryGroupRecords,
                             liveTransactions,
+                            pickerLabels,
                         ) {
                             categoryPickerModel(
                                 isLiveBudget,
@@ -201,6 +250,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                                 mobileSession.categoryRecords,
                                 mobileSession.categoryGroupRecords,
                                 liveTransactions,
+                                pickerLabels,
                             )
                         }
                     val visibleMonthGroups = picker.visibleMonthGroups
@@ -252,8 +302,8 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                         },
                         live = isLiveBudget,
                         groups = categorySelectorGroups,
-                        searchLabel = "Search categories",
-                        searchPlaceholder = "Find a category",
+                        searchLabel = stringResource(Res.string.budget_move_search_categories),
+                        searchPlaceholder = stringResource(Res.string.budget_move_find_category),
                         balances = state.categoryBalances(),
                         onCreate = createCategory.takeIf { isLiveBudget && categoryGroups.isNotEmpty() },
                         noMatches =
@@ -261,7 +311,10 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                                 { query ->
                                     val newName = query.trim()
                                     if (newName.isBlank()) {
-                                        EmptyState("Type a category name", modifier = Modifier.padding(TandemSpacing.large))
+                                        EmptyState(
+                                            stringResource(Res.string.selector_type_category_name),
+                                            modifier = Modifier.padding(TandemSpacing.large),
+                                        )
                                     } else {
                                         SurfaceCard {
                                             Column(
@@ -275,14 +328,14 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                                                     fontWeight = FontWeight.SemiBold,
                                                 )
                                                 if (categoryGroups.isEmpty()) {
-                                                    BodyText("Add a ${state.transactionType.lowercase()} category group in Actual first.")
+                                                    BodyText(stringResource(groupFirst))
                                                 } else {
                                                     Box {
                                                         val selectedGroup = categoryGroups.firstOrNull { it.id == createGroupId }
                                                         ListRow(
-                                                            "Category group",
+                                                            stringResource(Res.string.header_category_group),
                                                             leading = RowLeading.Icon(Lucide.Tags),
-                                                            trailing = selectedGroup?.label ?: "Choose group",
+                                                            trailing = selectedGroup?.label ?: chooseGroup,
                                                             onClick = { createGroupMenuExpanded = true },
                                                         )
                                                         DropdownMenu(
@@ -307,7 +360,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                                                     }
                                                     budgetActionFeedbackMessage(mobileSession)
                                                     TandemActionButton(
-                                                        "Create \"$newName\"",
+                                                        stringResource(Res.string.selector_create_named, newName),
                                                         TandemActionButtonTone.PRIMARY,
                                                         modifier = Modifier.fillMaxWidth(),
                                                         enabled =
@@ -327,7 +380,7 @@ internal val selectorScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                         chooseTransactionCategory(
                             state,
                             if (!isLiveBudget) "" else item.id,
-                            if (item.label == "Uncategorized") "" else item.label,
+                            if (item.id.isEmpty()) "" else item.label,
                         )
                         navigation.back()
                     }

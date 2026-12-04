@@ -10,7 +10,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openActivityFor
 import app.tandemforactual.ui.core.navigation.openRulesUsing
 import app.tandemforactual.ui.core.search.ActivitySearchField
@@ -57,12 +60,26 @@ import app.tandemforactual.ui.feature.budget.components.categoryPlanTitle
 import app.tandemforactual.ui.feature.budget.components.moveMoneyPreset
 import app.tandemforactual.ui.feature.budget.components.rememberCategoryDetailSheetState
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_amount_assigned
+import app.tandemforactual.ui.generated.resources.budget_amount_budgeted
+import app.tandemforactual.ui.generated.resources.budget_amount_expected
+import app.tandemforactual.ui.generated.resources.budget_category_not_in_plan
+import app.tandemforactual.ui.generated.resources.budget_category_not_in_plan_detail
 import app.tandemforactual.ui.generated.resources.budget_choose_a_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_categories_detail
+import app.tandemforactual.ui.generated.resources.budget_edit_category
+import app.tandemforactual.ui.generated.resources.budget_equation_available
+import app.tandemforactual.ui.generated.resources.budget_for_selected_month
+import app.tandemforactual.ui.generated.resources.budget_pin
+import app.tandemforactual.ui.generated.resources.budget_unpin
+import app.tandemforactual.ui.generated.resources.budget_word_assigned
+import app.tandemforactual.ui.generated.resources.budget_word_received
+import app.tandemforactual.ui.generated.resources.budget_word_remaining
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import kotlinx.coroutines.CoroutineScope
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -114,7 +131,10 @@ internal fun CategoryDetailScreen(
     }
     PageColumn {
         if (category == null) {
-            EmptyStateCard("Not in this month’s plan", "This category isn’t in the saved plan for ${state.selectedMonth}.")
+            EmptyStateCard(
+                stringResource(Res.string.budget_category_not_in_plan),
+                stringResource(Res.string.budget_category_not_in_plan_detail, state.selectedMonth),
+            )
         } else {
             CategoryDetailContent(
                 state,
@@ -210,14 +230,14 @@ private fun CategoryDetailContent(
         if (isLiveBudget) {
             TandemIconButton(
                 Lucide.Pencil,
-                "Edit category",
+                stringResource(Res.string.budget_edit_category),
                 enabled = !state.readOnlyMode,
                 tint = tandemPalette.accent,
             ) { onEdit() }
         }
     }
     val hero = categoryHero(category, model.currentIncomeType, isTrackingBudget) { state.formatCurrency(it) }
-    AmountHero(hero.first, state.formatCurrency(hero.second), hero.third)
+    AmountHero(stringResource(hero.first), state.formatCurrency(hero.second), hero.third.resolve())
     CategoryInsightsSection(state, mobileSession, category, isTrackingBudget, model.currentIncomeType)
     CategoryThisMonthSection(
         state,
@@ -236,7 +256,7 @@ private fun CategoryDetailContent(
     if (isLiveBudget) SurfaceCard { WhereUsedRow { sheets.showUsageSheet = true } }
     if (isLiveBudget) {
         SecondaryButton(
-            if (state.isCategoryPinned(category.id)) "Unpin" else "Pin",
+            stringResource(if (state.isCategoryPinned(category.id)) Res.string.budget_unpin else Res.string.budget_pin),
         ) { state.togglePinnedCategory(category.id) }
     }
 }
@@ -261,7 +281,7 @@ private fun CategoryDetailSheets(
         category = category,
         sheets = sheets,
         scope = scope,
-        title = categoryPlanTitle(model.currentIncomeType, isTrackingBudget) ?: "Assigned",
+        title = stringResource(categoryPlanTitle(model.currentIncomeType, isTrackingBudget) ?: Res.string.budget_word_assigned),
         toBudgetMinor = liveBudgetMonth?.toBudgetMinor?.takeUnless { isTrackingBudget || model.currentIncomeType },
     )
     MoveMoneySheet(
@@ -332,10 +352,14 @@ internal fun categoryHero(
     isIncome: Boolean,
     isTrackingBudget: Boolean,
     format: (Long) -> String,
-): Triple<String, Long, String> =
-    when {
-        isIncome && isTrackingBudget -> Triple("Received", category.activityMinor, "${format(category.assignedMinor)} expected")
-        isIncome -> Triple("Received", category.activityMinor, "For the selected month")
-        isTrackingBudget -> Triple("Remaining", category.balanceMinor, "${format(category.assignedMinor)} budgeted")
-        else -> Triple("Available", category.balanceMinor, "${format(category.assignedMinor)} assigned")
+): Triple<StringResource, Long, UiText> {
+    val planned = format(category.assignedMinor)
+    val received = Res.string.budget_word_received
+    val remaining = Res.string.budget_word_remaining
+    return when {
+        isIncome && isTrackingBudget -> Triple(received, category.activityMinor, uiText(Res.string.budget_amount_expected, planned))
+        isIncome -> Triple(received, category.activityMinor, uiText(Res.string.budget_for_selected_month))
+        isTrackingBudget -> Triple(remaining, category.balanceMinor, uiText(Res.string.budget_amount_budgeted, planned))
+        else -> Triple(Res.string.budget_equation_available, category.balanceMinor, uiText(Res.string.budget_amount_assigned, planned))
     }
+}

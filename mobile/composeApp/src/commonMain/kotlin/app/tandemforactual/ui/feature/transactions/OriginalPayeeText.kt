@@ -21,6 +21,7 @@ import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.transactions_payee_came_in_as
 import app.tandemforactual.ui.generated.resources.transactions_payee_text
+import app.tandemforactual.ui.generated.resources.transactions_use_as_payee
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Undo2
 import kotlinx.coroutines.launch
@@ -69,7 +70,7 @@ private fun UsePayeeTextButton(
 ) {
     val scope = rememberCoroutineScope()
     TandemActionButton(
-        "Use this as the payee",
+        stringResource(Res.string.transactions_use_as_payee),
         TandemActionButtonTone.NEUTRAL,
         Modifier.fillMaxWidth(),
         icon = Lucide.Undo2,

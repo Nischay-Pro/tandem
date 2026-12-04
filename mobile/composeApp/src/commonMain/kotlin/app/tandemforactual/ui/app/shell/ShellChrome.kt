@@ -46,7 +46,10 @@ import app.tandemforactual.ui.design.theme.WindowSizeInfo
 import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.isDarkTheme
 import app.tandemforactual.ui.feature.sync.conflictPayeeTitle
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.shell_sample_caption
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 /** Window and sync status values the shell chrome shares within one composition. */
 internal class ShellChromeState(
@@ -57,9 +60,13 @@ internal class ShellChromeState(
 ) {
     val useRail get() = window.usesRail
 
-    fun syncCaption(templates: MomentFormatTemplates = MomentFormatTemplates.ENGLISH): String? =
+    /** The sample budget never syncs, so it shows [sampleCaption] instead of a sync status. */
+    fun syncCaption(
+        sampleCaption: String,
+        templates: MomentFormatTemplates = MomentFormatTemplates.ENGLISH,
+    ): String? =
         if (isDemoBudgetId(ctx.state.selectedBudgetId)) {
-            SAMPLE_CAPTION
+            sampleCaption
         } else {
             headerSyncCaption(
                 mainCloudStatus,
@@ -210,7 +217,7 @@ internal fun ShellHeader(
                     null
                 },
             addTransactionEnabled = !state.readOnlyMode,
-            syncCaption = chrome.syncCaption(syncMomentFormatTemplates()),
+            syncCaption = chrome.syncCaption(stringResource(Res.string.shell_sample_caption), syncMomentFormatTemplates()),
             onRefreshBudgets =
                 ctx.signInActions::refreshBudgets.takeIf { mobileSession.isAuthenticated && mobileSession.isServerReachable },
             refreshingBudgets = mobileSession.isLoadingBudgets,
@@ -218,6 +225,3 @@ internal fun ShellHeader(
         )
     }
 }
-
-/** Under the sample budget's name instead of a sync status: it never syncs. */
-internal const val SAMPLE_CAPTION = "Sample data · stays on this device"

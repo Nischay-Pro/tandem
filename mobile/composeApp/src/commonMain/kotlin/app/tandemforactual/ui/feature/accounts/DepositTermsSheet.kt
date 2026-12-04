@@ -37,14 +37,29 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_deposit_added_monthly
+import app.tandemforactual.ui.generated.resources.accounts_deposit_amount_problem
+import app.tandemforactual.ui.generated.resources.accounts_deposit_date_problem
+import app.tandemforactual.ui.generated.resources.accounts_deposit_matures_on
+import app.tandemforactual.ui.generated.resources.accounts_deposit_no_maturity
+import app.tandemforactual.ui.generated.resources.accounts_deposit_rate_problem
+import app.tandemforactual.ui.generated.resources.accounts_deposit_yearly_rate
+import app.tandemforactual.ui.generated.resources.bank_sync_save
 import app.tandemforactual.ui.generated.resources.deposit_terms_remove_confirm
 import app.tandemforactual.ui.generated.resources.deposit_terms_remove_dismiss
 import app.tandemforactual.ui.generated.resources.deposit_terms_remove_message
 import app.tandemforactual.ui.generated.resources.deposit_terms_remove_title
+import app.tandemforactual.ui.generated.resources.transactions_remove
 import kotlin.uuid.Uuid
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 private val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
+
+/** A deposit form field that needs fixing, and what to say about it. */
+internal class DepositTermsProblem(
+    val text: StringResource,
+) : IllegalArgumentException()
 
 /** The deposit the form describes, or the first thing to fix. */
 internal fun depositTermsFrom(
@@ -59,14 +74,16 @@ internal fun depositTermsFrom(
     val rateBasisPoints = parseRateBasisPoints(rate)
     val monthly = contribution.takeIf { it.isNotBlank() }?.let { parseAmountMinorUnits(it, settings) } ?: 0L
     val date = maturesOn.trim().takeIf { it.isNotEmpty() }
+    val badAmount = contribution.isNotBlank() && (parseAmountMinorUnits(contribution, settings) ?: -1) < 0
     val problem =
         when {
-            rateBasisPoints == null || rateBasisPoints < 0 -> "Enter the yearly rate as a percentage, like 7.25."
-            contribution.isNotBlank() && (parseAmountMinorUnits(contribution, settings) ?: -1) < 0 -> "Enter the monthly amount."
-            date != null && !ISO_DATE.matches(date) -> "Enter the maturity date as YYYY-MM-DD."
+            rateBasisPoints == null || rateBasisPoints < 0 -> Res.string.accounts_deposit_rate_problem
+            badAmount -> Res.string.accounts_deposit_amount_problem
+            date != null && !ISO_DATE.matches(date) -> Res.string.accounts_deposit_date_problem
             else -> null
         }
-    if (problem != null || rateBasisPoints == null) return Result.failure(IllegalArgumentException(problem))
+    if (problem != null) return Result.failure(DepositTermsProblem(problem))
+    if (rateBasisPoints == null) return Result.failure(DepositTermsProblem(Res.string.accounts_deposit_rate_problem))
     return Result.success(DepositTerms(id, accountId, rateBasisPoints, compounding, monthly, date))
 }
 
@@ -89,7 +106,7 @@ internal fun DepositTermsSheet(
         mutableStateOf(monthly?.let { formatAmount(it, settings) }.orEmpty())
     }
     var maturesOn by remember(terms, visible) { mutableStateOf(terms?.maturesOn.orEmpty()) }
-    var error by remember(terms, visible) { mutableStateOf<String?>(null) }
+    var error by remember(terms, visible) { mutableStateOf<StringResource?>(null) }
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
             header = { TandemModalHeader(account.name, onClose = onDismiss) },
@@ -97,7 +114,7 @@ internal fun DepositTermsSheet(
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     if (terms != null) {
                         ConfirmedDestructiveButton(
-                            "Remove",
+                            stringResource(Res.string.transactions_remove),
                             DestructiveConfirmation(
                                 stringResource(Res.string.deposit_terms_remove_title),
                                 stringResource(Res.string.deposit_terms_remove_message),
@@ -107,25 +124,34 @@ internal fun DepositTermsSheet(
                             Modifier.weight(1f),
                         ) { onSave(null) }
                     }
-                    TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.weight(1f)) {
+                    TandemActionButton(stringResource(Res.string.bank_sync_save), TandemActionButtonTone.PRIMARY, Modifier.weight(1f)) {
                         val id = terms?.id ?: Uuid.random().toString()
                         val result = depositTermsFrom(id, account.id, rate, compounding, contribution, maturesOn, settings)
-                        error = result.exceptionOrNull()?.message
+                        error = (result.exceptionOrNull() as? DepositTermsProblem)?.text
                         result.getOrNull()?.let(onSave)
                     }
                 }
             },
         ) {
             TextFieldCard(
-                "Yearly rate (%)",
+                stringResource(Res.string.accounts_deposit_yearly_rate),
                 rate,
                 { rate = it.take(6) },
                 TextFieldOptions(placeholder = "7.25", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
             )
-            FilterPills(compoundingLabels, compounding, { compounding = it })
-            TextFieldCard("Added each month", contribution, { contribution = it }, settings.amountOptions())
-            DateField("Matures on", maturesOn.ifBlank { null }, "No maturity date") { maturesOn = it.orEmpty() }
-            error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+            FilterPills(compoundingLabels(), compounding, { compounding = it })
+            TextFieldCard(
+                stringResource(Res.string.accounts_deposit_added_monthly),
+                contribution,
+                { contribution = it },
+                settings.amountOptions(),
+            )
+            DateField(
+                stringResource(Res.string.accounts_deposit_matures_on),
+                maturesOn.ifBlank { null },
+                stringResource(Res.string.accounts_deposit_no_maturity),
+            ) { maturesOn = it.orEmpty() }
+            error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
         }
     }
 }

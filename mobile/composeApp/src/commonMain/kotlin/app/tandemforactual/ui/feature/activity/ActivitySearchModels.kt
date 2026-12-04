@@ -8,7 +8,11 @@ import app.tandemforactual.data.planning.SavedSearchFilter
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
 import app.tandemforactual.ui.core.format.TransactionDateLabels
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
@@ -16,6 +20,9 @@ import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatTransactionListDate
 import app.tandemforactual.ui.design.templates.financeIcon
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_saved_search_filters
+import app.tandemforactual.ui.generated.resources.activity_search_all_transactions
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 
@@ -127,11 +134,11 @@ private val ACTIVITY_DATE_FILTER_FIELDS =
         ActivitySearchField.DATE_MONTH_DAY,
     )
 
-internal fun SavedSearch.summary(): String =
+internal fun SavedSearch.summary(): List<UiText> =
     listOfNotNull(
-        query.trim().takeIf { it.isNotEmpty() }?.let { "“$it”" },
-        filters.size.takeIf { it > 0 }?.let { if (it == 1) "1 filter" else "$it filters" },
-    ).joinToString(" · ").ifEmpty { "All transactions" }
+        query.trim().takeIf { it.isNotEmpty() }?.let { "“$it”".asUiText() },
+        filters.size.takeIf { it > 0 }?.let { pluralUiText(Res.plurals.activity_saved_search_filters, it, it) },
+    ).ifEmpty { listOf(uiText(Res.string.activity_search_all_transactions)) }
 
 @OptIn(ExperimentalUuidApi::class)
 internal fun newSavedSearchId(): String = Uuid.random().toString()

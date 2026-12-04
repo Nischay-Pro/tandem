@@ -61,8 +61,15 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_cancel
 import app.tandemforactual.ui.generated.resources.budget_category_group
+import app.tandemforactual.ui.generated.resources.budget_delete
 import app.tandemforactual.ui.generated.resources.budget_edit_category
+import app.tandemforactual.ui.generated.resources.budget_icon
+import app.tandemforactual.ui.generated.resources.budget_icon_automatic
+import app.tandemforactual.ui.generated.resources.budget_name
+import app.tandemforactual.ui.generated.resources.budget_save
+import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Receipt
@@ -108,7 +115,12 @@ internal fun EditCategorySheet(
                         Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
                     ) {
-                        TextFieldCard("Name", sheets.editName, { sheets.editName = it }, TextFieldOptions(placeholder = category.name))
+                        TextFieldCard(
+                            stringResource(Res.string.budget_name),
+                            sheets.editName,
+                            { sheets.editName = it },
+                            TextFieldOptions(placeholder = category.name),
+                        )
                         val destinationGroups =
                             liveBudgetMonth!!.groups.filter { candidateGroup ->
                                 candidateGroup.isIncome == currentIncomeType
@@ -148,7 +160,7 @@ private fun EditCategoryHeader(
         )
         TandemIconButton(
             Lucide.X,
-            "Close",
+            stringResource(Res.string.common_close),
             sizeDp = 40,
             iconSizeDp = 18,
             containerColor = tandemPalette.raised,
@@ -198,8 +210,8 @@ private fun CategoryIconPicker(
     val color = tandemPalette.colorFor(category.id)
     val thesvgIcon = thesvgIconResourceForChoice(choice)
     ListRow(
-        "Icon",
-        choice ?: "Automatic",
+        stringResource(Res.string.budget_icon),
+        choice ?: stringResource(Res.string.budget_icon_automatic),
         leading =
             thesvgIcon?.let { RowLeading.Merchant(it, automatic) }
                 ?: RowLeading.Icon(choice?.let(::categoryIconVector) ?: automatic, tint = color),
@@ -228,7 +240,7 @@ private fun EditCategoryActions(
 ) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         TandemActionButton(
-            "Delete",
+            stringResource(Res.string.budget_delete),
             TandemActionButtonTone.DESTRUCTIVE,
             modifier = Modifier.weight(1f),
             icon = Lucide.Trash2,
@@ -240,13 +252,13 @@ private fun EditCategoryActions(
             sheets.showDeleteDialog = true
         }
         TandemActionButton(
-            "Cancel",
+            stringResource(Res.string.budget_cancel),
             TandemActionButtonTone.NEUTRAL,
             modifier = Modifier.weight(1f),
             enabled = true,
         ) { sheets.showEditDialog = false }
         TandemActionButton(
-            "Save",
+            stringResource(Res.string.budget_save),
             TandemActionButtonTone.PRIMARY,
             modifier = Modifier.weight(1f),
             enabled = !state.readOnlyMode && sheets.editName.isNotBlank(),
