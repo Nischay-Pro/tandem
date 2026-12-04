@@ -106,8 +106,9 @@ class BottomBarScrimTest {
             composeTestRule.waitForIdle()
             val image = composeTestRule.onRoot().captureToImage().toPixelMap()
             val bar = composeTestRule.onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot
+            val gestureArea = (bar.bottom + image.height) / 2
 
-            assertClose(colors.background, image[2, image.height - 2], "$mode: page hidden at the window bottom")
+            assertClose(colors.background, image[2, gestureArea.toInt()], "$mode: page hidden behind the gesture area")
             assertClose(colors.background, image[2, bar.bottom.toInt() + 4], "$mode: page hidden under the bar")
             assertClose(colors.bar, image[bar.center.x.toInt(), bar.center.y.toInt()], "$mode: the bar sits on top")
             assertClose(colors.page, image[2, image.height / 2], "$mode: the page shows above the fade")
