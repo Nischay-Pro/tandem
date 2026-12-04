@@ -97,7 +97,7 @@ class ActualServerClient(
     /** The Actual release this server runs, read once from `/info`; the newest while it can't be read. */
     internal suspend fun actualRelease(): ActualRelease {
         release?.let { return it }
-        val version = fetchServerVersions(http, base).actual
+        val version = fetchActualVersion(http, base)
         rememberActualVersion(version)
         return ActualRelease.of(version)
     }
