@@ -1,5 +1,9 @@
 package app.tandemforactual.ui.core.automation
 
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.automation_wallet_amount
+import app.tandemforactual.ui.generated.resources.automation_wallet_card
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -67,13 +71,10 @@ fun cardPaymentInput(
 ): AutomationTransactionInput {
     val plain =
         walletAmountText(amount)
-            ?: throw AutomationException(AutomationErrorCode.AMOUNT, "Wallet didn’t give an amount Tandem can read.")
+            ?: throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_wallet_amount))
     val account =
         WalletCards.accountFor(WalletCards.decode(preferences[WalletCards.PREFERENCE]), budgetId, card)
-            ?: throw AutomationException(
-                AutomationErrorCode.ACCOUNT,
-                "Link this card to an account in Tandem under Settings → Automation → Tap to pay.",
-            )
+            ?: throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_wallet_card))
     return AutomationTransactionInput(
         amount = plain,
         payee = merchant,

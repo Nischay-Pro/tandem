@@ -4,10 +4,12 @@ import android.content.ComponentName
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.ui.res.stringResource
 import androidx.wear.compose.material3.AppScaffold
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceService
 import androidx.wear.watchface.complications.datasource.ComplicationDataSourceUpdateRequester
 import app.tandemforactual.watch.WatchChoice
+import app.tandemforactual.wear.R
 import app.tandemforactual.wear.data.WatchStore
 import app.tandemforactual.wear.ui.CategoryChoiceScreen
 import app.tandemforactual.wear.ui.TandemWearTheme
@@ -25,7 +27,8 @@ class ComplicationCategoryActivity : ComponentActivity() {
         setContent {
             TandemWearTheme {
                 AppScaffold {
-                    CategoryChoiceScreen(categories.map { WatchChoice(it.id, it.name) }, "Whole budget") { choice ->
+                    val choices = categories.map { WatchChoice(it.id, it.name) }
+                    CategoryChoiceScreen(choices, stringResource(R.string.watch_whole_budget)) { choice ->
                         store.setComplicationCategory(complicationId, choice?.id)
                         ComplicationDataSourceUpdateRequester
                             .create(

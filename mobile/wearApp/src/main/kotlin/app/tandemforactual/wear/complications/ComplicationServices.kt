@@ -18,24 +18,25 @@ class LeftToSpendComplicationService : SuspendingComplicationDataSourceService()
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData {
         val store = WatchStore.load(this)
         val categoryId = store.complicationCategory(request.complicationInstanceId)
-        return WatchComplications.leftToSpend(store.summary.value, categoryId, request.complicationType, openApp(this))
+        return WatchComplications.leftToSpend(resources, store.summary.value, categoryId, request.complicationType, openApp(this))
     }
 
-    override fun getPreviewData(type: ComplicationType): ComplicationData = WatchComplications.leftToSpend(PREVIEW, null, type, null)
+    override fun getPreviewData(type: ComplicationType): ComplicationData =
+        WatchComplications.leftToSpend(resources, PREVIEW, null, type, null)
 }
 
 class ToBudgetComplicationService : SuspendingComplicationDataSourceService() {
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData =
-        WatchComplications.toBudget(WatchStore.load(this).summary.value, openApp(this))
+        WatchComplications.toBudget(resources, WatchStore.load(this).summary.value, openApp(this))
 
-    override fun getPreviewData(type: ComplicationType): ComplicationData = WatchComplications.toBudget(PREVIEW, null)
+    override fun getPreviewData(type: ComplicationType): ComplicationData = WatchComplications.toBudget(resources, PREVIEW, null)
 }
 
 class NextBillComplicationService : SuspendingComplicationDataSourceService() {
     override suspend fun onComplicationRequest(request: ComplicationRequest): ComplicationData =
-        WatchComplications.nextBill(WatchStore.load(this).summary.value, request.complicationType, openApp(this))
+        WatchComplications.nextBill(resources, WatchStore.load(this).summary.value, request.complicationType, openApp(this))
 
-    override fun getPreviewData(type: ComplicationType): ComplicationData = WatchComplications.nextBill(PREVIEW, type, null)
+    override fun getPreviewData(type: ComplicationType): ComplicationData = WatchComplications.nextBill(resources, PREVIEW, type, null)
 }
 
 private fun openApp(context: Context): PendingIntent =

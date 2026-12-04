@@ -23,6 +23,10 @@ import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_no_payee
+import app.tandemforactual.ui.generated.resources.header_account
+import app.tandemforactual.ui.generated.resources.menu_budget_fallback
 import app.tandemforactual.watch.WatchBill
 import app.tandemforactual.watch.WatchCategory
 import app.tandemforactual.watch.WatchChoice
@@ -32,6 +36,7 @@ import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.WatchTransaction
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.getString
 
 private const val RECENT_DAYS = 60
 private const val BILL_DAYS = 31
@@ -62,7 +67,7 @@ suspend fun watchSummary(
         WatchSummary(
             version = WatchSummary.VERSION,
             state = WatchState.LOCKED,
-            budgetName = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: "Budget",
+            budgetName = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: getString(Res.string.menu_budget_fallback),
             sentAtEpochMs = nowEpochMs,
             quickAdd = settings.quickAddEnabled && preferences["readOnlyMode"] != "true",
         )
@@ -94,7 +99,7 @@ suspend fun watchSummaryFromOpenSession(
         WatchSummary(
             version = WatchSummary.VERSION,
             state = WatchState.LOCKED,
-            budgetName = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: "Budget",
+            budgetName = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: getString(Res.string.menu_budget_fallback),
             sentAtEpochMs = nowEpochMs,
             quickAdd = settings.quickAddEnabled && preferences["readOnlyMode"] != "true",
         )
@@ -131,6 +136,7 @@ private suspend fun visibleSummary(
             .filter { it.transfer != true && !it.isParent && it.amountMinor != null }
             .sortedByDescending { it.recordDate }
     val payees = payeeNames(repository, budgetId, recent)
+    val noPayee = getString(Res.string.accounts_no_payee)
     val pinnedIds = pinned.map { it.id }.toSet()
     val allowance = month?.longValue("totalBalance")?.let { dailyAllowance(it, todayIso) }
     return base.copy(
@@ -143,7 +149,7 @@ private suspend fun visibleSummary(
         perDayFirst = settings.perDayFirst,
         nextBillOnGlance = settings.nextBillOnGlance,
         categoriesOnGlance = settings.categoriesOnGlance,
-        categories = pinned.map { it.toWatch(recent.filter { record -> record.categoryId == it.id }, payees) },
+        categories = pinned.map { it.toWatch(recent.filter { record -> record.categoryId == it.id }, payees, noPayee) },
         quickCategories =
             recent
                 .mapNotNull { it.categoryId?.takeUnless(pinnedIds::contains)?.let(byId::get) }
@@ -163,6 +169,7 @@ private suspend fun visibleSummary(
 private fun MonthCategory.toWatch(
     transactions: List<BudgetRecordEntity>,
     payees: Map<String, String>,
+    noPayee: String,
 ): WatchCategory =
     WatchCategory(
         id = id,
@@ -172,7 +179,7 @@ private fun MonthCategory.toWatch(
         leftMinor = balance,
         recent =
             transactions.take(WatchSummary.MAX_RECENT).map {
-                WatchTransaction(it.payeeId?.let(payees::get) ?: "No payee", it.amountMinor ?: 0, it.recordDate.orEmpty())
+                WatchTransaction(it.payeeId?.let(payees::get) ?: noPayee, it.amountMinor ?: 0, it.recordDate.orEmpty())
             },
     )
 
@@ -239,7 +246,8 @@ internal suspend fun watchAccount(
             .findRecords(budgetId, "account")
             .filterNot { it.recordBody()?.booleanValue("closed") == true }
     val account = open.firstOrNull { it.recordId == preferences["lastTransactionAccountId"] } ?: open.firstOrNull()
-    return account?.let { it.recordId to (it.recordName() ?: it.recordBody()?.stringValue("name") ?: "Account") }
+    account ?: return null
+    return account.recordId to (account.recordName() ?: account.recordBody()?.stringValue("name") ?: getString(Res.string.header_account))
 }
 
 /** The budget's symbol, separators and decimals, read off how Tandem writes a sample amount. */

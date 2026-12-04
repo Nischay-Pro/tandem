@@ -3,7 +3,11 @@ package app.tandemforactual.ui.core.automation
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.inbox.InboxFile
 import app.tandemforactual.data.store.sharedBudgetId
-import app.tandemforactual.data.store.watchQuickAddRefusal
+import app.tandemforactual.ui.core.watch.watchQuickAddRefusalText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.watch_quick_add_repeated
+import app.tandemforactual.ui.generated.resources.watch_quick_add_retry
+import org.jetbrains.compose.resources.getString
 
 /** A transaction typed on the watch; [id] is made on the watch, so a resend of the same entry adds nothing new. */
 data class WatchQuickAddEntry(
@@ -38,8 +42,10 @@ suspend fun addWatchQuickAdd(
     nowEpochMs: Long,
     inbox: InboxFile,
 ): WatchQuickAddReply {
-    if (!ENTRY_ID.matches(entry.id)) return WatchQuickAddReply(entry.id, added = false, message = "Try adding it again.")
-    val refusal = watchQuickAddRefusal(preferences)
+    if (!ENTRY_ID.matches(entry.id)) {
+        return WatchQuickAddReply(entry.id, added = false, message = getString(Res.string.watch_quick_add_retry))
+    }
+    val refusal = watchQuickAddRefusalText(preferences)
     if (refusal != null) return WatchQuickAddReply(entry.id, added = false, message = refusal)
     val budgetId = sharedBudgetId(preferences).orEmpty()
     val input =
@@ -63,12 +69,12 @@ suspend fun addWatchQuickAdd(
             added = true,
             message =
                 if (added.repeated) {
-                    "Already added."
+                    getString(Res.string.watch_quick_add_repeated)
                 } else {
                     added.notificationSummary(hideAmounts = preferences["privacyModeEnabled"] == "true")
                 },
         )
     } catch (error: AutomationException) {
-        WatchQuickAddReply(entry.id, added = false, message = error.message.orEmpty())
+        WatchQuickAddReply(entry.id, added = false, message = error.loadMessage())
     }
 }

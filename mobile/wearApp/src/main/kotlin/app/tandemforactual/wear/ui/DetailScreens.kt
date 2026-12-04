@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -29,6 +30,7 @@ import app.tandemforactual.watch.WatchCategory
 import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.money
+import app.tandemforactual.wear.R
 import app.tandemforactual.wear.data.WatchText
 
 @Composable
@@ -39,14 +41,14 @@ fun BillsScreen(summary: WatchSummary?) {
         TransformingLazyColumn(state = listState, contentPadding = padding) {
             item {
                 ListHeader(Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    Text("Upcoming bills")
+                    Text(stringResource(R.string.watch_upcoming_bills))
                 }
             }
             val bills = summary?.bills.orEmpty()
             when {
-                summary == null -> item { Hint(WatchText.NO_BUDGET) }
-                summary.state == WatchState.LOCKED -> item { Hint(WatchText.LOCKED) }
-                bills.isEmpty() -> item { Hint("Nothing due in the next month") }
+                summary == null -> item { Hint(stringResource(R.string.watch_no_budget)) }
+                summary.state == WatchState.LOCKED -> item { Hint(stringResource(R.string.watch_locked_detail)) }
+                bills.isEmpty() -> item { Hint(stringResource(R.string.watch_no_bills)) }
             }
             bills.forEach { bill ->
                 item {
@@ -71,19 +73,19 @@ fun CategoryScreen(
         TransformingLazyColumn(state = listState, contentPadding = padding) {
             item {
                 ListHeader(Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    Text(category?.name ?: "Category", maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(category?.name ?: stringResource(R.string.watch_category), maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
             if (summary == null || category == null) {
-                item { Hint("This category is no longer on the watch") }
+                item { Hint(stringResource(R.string.watch_category_gone)) }
                 return@TransformingLazyColumn
             }
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp).transformedHeight(this, spec)) {
-                    LabelledRow("Budgeted", summary.money(category.budgetedMinor))
-                    LabelledRow("Spent", summary.money(category.spentMinor))
+                    LabelledRow(stringResource(R.string.watch_budgeted), summary.money(category.budgetedMinor))
+                    LabelledRow(stringResource(R.string.watch_spent), summary.money(category.spentMinor))
                     LabelledRow(
-                        if (category.over) "Over" else "Left",
+                        stringResource(if (category.over) R.string.watch_over else R.string.watch_left),
                         summary.money(category.leftMinor?.let { kotlin.math.abs(it) }),
                         category.over,
                     )
@@ -93,7 +95,7 @@ fun CategoryScreen(
             if (category.recent.isNotEmpty()) {
                 item {
                     ListHeader(Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                        Text("Recent", color = WearColors.muted)
+                        Text(stringResource(R.string.watch_recent), color = WearColors.muted)
                     }
                 }
             }

@@ -12,7 +12,11 @@ import app.tandemforactual.data.store.automationReviewKey
 import app.tandemforactual.data.store.decodeHeldTransactions
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.automation_error_amounts_hidden
+import app.tandemforactual.ui.generated.resources.automation_error_app_locked
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -61,31 +65,35 @@ class AutomationTest {
         val appLock = open + ("biometricLockEnabled" to "true")
         val appLockError = assertFailsWith<AutomationException> { automationTarget(appLock, AutomationKind.READ) }
         assertEquals(AutomationErrorCode.APP_LOCKED, appLockError.code)
-        assertTrue(appLockError.message.orEmpty().startsWith("Tandem is locked"))
+        assertEquals(uiText(Res.string.automation_error_app_locked), appLockError.text)
         val hidden = open + ("privacyModeEnabled" to "true")
         val hiddenError = assertFailsWith<AutomationException> { automationTarget(hidden, AutomationKind.READ) }
         assertEquals(AutomationErrorCode.AMOUNTS_HIDDEN, hiddenError.code)
-        assertTrue(hiddenError.message.orEmpty().startsWith("Amounts are hidden in Tandem"))
+        assertEquals(uiText(Res.string.automation_error_amounts_hidden), hiddenError.text)
         assertEquals(BUDGET, automationTarget(appLock + hidden, AutomationKind.WRITE).budgetId)
     }
 
     @Test
-    fun automationNotificationSummaryHidesAmountsWhenPrivacyModeIsOn() {
-        val added =
-            AutomatedTransaction(
-                transactionId = "tandem:privacy-test",
-                operationId = "privacy-test",
-                amountMinor = -1240,
-                payeeName = "Corner Café",
-                categoryName = "Coffee",
-                repeated = false,
-                displaySettings = null,
-            )
+    fun automationNotificationSummaryHidesAmountsWhenPrivacyModeIsOn() =
+        runBlocking {
+            val added =
+                AutomatedTransaction(
+                    transactionId = "tandem:privacy-test",
+                    operationId = "privacy-test",
+                    amountMinor = -1240,
+                    payeeName = "Corner Café",
+                    categoryName = "Coffee",
+                    repeated = false,
+                    displaySettings = null,
+                )
 
-        assertEquals("Transaction added · Corner Café · Coffee", added.notificationSummary(hideAmounts = true))
-        assertTrue(added.notificationSummary(hideAmounts = false).contains("12.40"))
-        assertEquals(AutomatedTransaction.SEALED_SUMMARY, added.copy(sealed = true).notificationSummary(hideAmounts = true))
-    }
+            assertEquals("Transaction added · Corner Café · Coffee", added.notificationSummary(hideAmounts = true))
+            assertTrue(added.notificationSummary(hideAmounts = false).contains("12.40"))
+            assertEquals(
+                "Saved. It will be added when you next open Tandem.",
+                added.copy(sealed = true).notificationSummary(hideAmounts = true),
+            )
+        }
 
     @Test
     fun aLockedEncryptedBudgetFailsInsteadOfAsking() =
@@ -147,7 +155,8 @@ class AutomationTest {
             assertNull(patch["payee_name"])
             assertEquals(-1240L, repository(database).findRecord(BUDGET, "transaction", added.transactionId)?.amountMinor)
             assertEquals("Corner Café", added.payeeName)
-            assertTrue(added.summary.startsWith("Added ") && added.summary.endsWith("12.40 · Corner Café · Groceries"), added.summary)
+            val summary = added.notificationSummary()
+            assertTrue(summary.startsWith("Added ") && summary.endsWith("12.40 · Corner Café · Groceries"), summary)
             assertEquals(mapOf(added.transactionId to "Tasker"), automatedTransactionSources(database, BUDGET))
         }
 
@@ -161,7 +170,8 @@ class AutomationTest {
             assertEquals(setOf(held.transactionId), decodeHeldTransactions(stored))
             assertTrue(held.held)
             assertFalse(straight.held)
-            assertTrue(held.summary.startsWith("To approve ") && held.summary.endsWith("12.40 · Corner Café · Groceries"), held.summary)
+            val summary = held.notificationSummary()
+            assertTrue(summary.startsWith("To approve ") && summary.endsWith("12.40 · Corner Café · Groceries"), summary)
             assertEquals("Waiting for approval · Corner Café · Groceries", held.notificationSummary(hideAmounts = true))
             assertTrue(approveHeldTransaction(database, BUDGET, held.transactionId))
             assertFalse(approveHeldTransaction(database, BUDGET, held.transactionId))
@@ -223,7 +233,7 @@ class AutomationTest {
             assertEquals(JsonPrimitive("to-savings"), patch["payee"])
             assertEquals(JsonNull, patch["category"])
             assertNull(patch["payee_name"])
-            assertTrue(moved.summary.endsWith("25.00 · Transfer to Savings"), moved.summary)
+            assertTrue(moved.notificationSummary().endsWith("25.00 · Transfer to Savings"), moved.notificationSummary())
             assertEquals(-2500L, add(database, AutomationTransactionInput("-25", account = "Checking", transferTo = "Savings")).amountMinor)
             assertEquals(2500L, add(database, AutomationTransactionInput("+25", account = "Checking", transferTo = "Savings")).amountMinor)
             val refused = listOf("Checking" to "Checking", "Checking" to "Old card", "Savings" to "Checking", "Checking" to "Brokerage")
@@ -286,15 +296,16 @@ class AutomationTest {
         }
 
     @Test
-    fun anAccountBalanceReadsAsHeldOrOwed() {
-        val held = AutomationBudgetNumbers(null, null, null, 124_000, null, null).accountBalance("Checking")
-        assertEquals("1240.00", held.value)
-        assertTrue(held.sentence.startsWith("Checking has ") && held.sentence.endsWith("1,240.00."), held.sentence)
-        val owed = AutomationBudgetNumbers(null, null, null, -4_050, null, null).accountBalance("Card")
-        assertEquals("-40.50", owed.value)
-        assertTrue(owed.sentence.startsWith("Card owes ") && owed.sentence.endsWith("40.50."), owed.sentence)
-        assertEquals("0.00", AutomationBudgetNumbers(null, null, null, null, null, null).accountBalance("Cash").value)
-    }
+    fun anAccountBalanceReadsAsHeldOrOwed() =
+        runBlocking {
+            val held = AutomationBudgetNumbers(null, null, null, 124_000, null, null).accountBalance("Checking")
+            assertEquals("1240.00", held.value)
+            assertTrue(held.sentence.startsWith("Checking has ") && held.sentence.endsWith("1,240.00."), held.sentence)
+            val owed = AutomationBudgetNumbers(null, null, null, -4_050, null, null).accountBalance("Card")
+            assertEquals("-40.50", owed.value)
+            assertTrue(owed.sentence.startsWith("Card owes ") && owed.sentence.endsWith("40.50."), owed.sentence)
+            assertEquals("0.00", AutomationBudgetNumbers(null, null, null, null, null, null).accountBalance("Cash").value)
+        }
 
     @Test
     fun readsBudgetNumbersFromThisDevice() =
@@ -484,7 +495,7 @@ class AutomationTest {
             assertTrue(ask(AutomationQuestion("ready")).endsWith("75.25 is ready to assign this month."))
             assertEquals("Groceries is over budget this month.", ask(AutomationQuestion("overspent")))
             assertEquals("Nothing is due in the next week.", ask(AutomationQuestion("bills")))
-            assertEquals(UNKNOWN_QUESTION, ask(AutomationQuestion("weather")))
+            assertTrue(ask(AutomationQuestion("weather")).startsWith("Tandem can answer what’s left"))
             assertEquals(
                 "This device has no budget for October 2026 yet. Open Tandem to sync it.",
                 ask(AutomationQuestion("overspent", month = "last")),

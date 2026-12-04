@@ -65,10 +65,10 @@ class WearManifestTest {
 
     @Test
     fun aFullWatchSaysSoInsteadOfClaimingTheEntryWasSaved() {
-        assertEquals("Watch is full", WatchText.deliveryTitle(QuickAddDelivery.FULL))
-        assertTrue(WatchText.deliveryDetail(QuickAddDelivery.FULL).orEmpty().contains("add this again"))
-        assertEquals("Saved on the watch", WatchText.deliveryTitle(QuickAddDelivery.SAVED))
-        assertEquals("Sent to your phone", WatchText.deliveryTitle(QuickAddDelivery.SENT))
-        assertNull(WatchText.deliveryDetail(QuickAddDelivery.SENT))
+        assertEquals("Watch is full", WatchText.deliveryTitle(context.resources, QuickAddDelivery.FULL))
+        assertTrue(WatchText.deliveryDetail(context.resources, QuickAddDelivery.FULL).orEmpty().contains("add this again"))
+        assertEquals("Saved on the watch", WatchText.deliveryTitle(context.resources, QuickAddDelivery.SAVED))
+        assertEquals("Sent to your phone", WatchText.deliveryTitle(context.resources, QuickAddDelivery.SENT))
+        assertNull(WatchText.deliveryDetail(context.resources, QuickAddDelivery.SENT))
     }
 }

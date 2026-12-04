@@ -13,16 +13,20 @@ import app.tandemforactual.ui.core.automation.AutomationTransactionInput
 import app.tandemforactual.ui.core.automation.addAutomatedTransaction
 import app.tandemforactual.ui.core.automation.automationDecimal
 import app.tandemforactual.ui.core.automation.sealAutomatedTransaction
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.automation_error_no_budget
+import app.tandemforactual.ui.generated.resources.watch_quick_add_failed
+import app.tandemforactual.ui.generated.resources.watch_quick_add_locked
+import app.tandemforactual.ui.generated.resources.watch_quick_add_off
+import app.tandemforactual.ui.generated.resources.watch_quick_add_read_only
+import app.tandemforactual.ui.generated.resources.watch_quick_add_sealed
 import app.tandemforactual.watch.WatchQuickAdd
 import app.tandemforactual.watch.WatchQuickAddResult
 import app.tandemforactual.watch.WatchQuickAddStatus
+import org.jetbrains.compose.resources.getString
 
 /** How Change History and the automation log name transactions added on a watch. */
 const val WATCH_SOURCE = "Watch"
-
-const val WATCH_LOCKED_MESSAGE = "Open Tandem to unlock"
-
-const val WATCH_SEALED_MESSAGE = "Saved · added when you unlock"
 
 class WatchQuickAddOutcome(
     val result: WatchQuickAddResult,
@@ -45,26 +49,27 @@ suspend fun addFromWatch(
     whenLocked: suspend (AutomationTarget, WatchQuickAdd) -> WatchQuickAddOutcome? = { _, _ -> null },
 ): WatchQuickAddOutcome {
     fun refused(message: String) = WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.REFUSED, message))
-    if (!WatchSettings.from(preferences).quickAddEnabled) return refused("Quick add is off. Turn it on in Tandem under Settings › Watch.")
-    val budgetId =
-        sharedBudgetId(preferences)
-            ?: return refused("No budget is open. Open a budget in Tandem first.")
-    if (preferences["readOnlyMode"] == "true") return refused("Lock editing is on in Tandem. Turn it off to add from your watch.")
+    watchQuickAddRefusalText(preferences)?.let { return refused(it) }
+    val budgetId = sharedBudgetId(preferences) ?: return refused(getString(Res.string.automation_error_no_budget))
     val target = AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true")
     val database =
         try {
             openBudget(target)
         } catch (_: AutomationException) {
             return whenLocked(target, entry)
-                ?: WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.LOCKED, WATCH_LOCKED_MESSAGE), target)
+                ?: WatchQuickAddOutcome(
+                    WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.LOCKED, getString(Res.string.watch_quick_add_locked)),
+                    target,
+                )
         }
     return try {
         val account = watchAccount(LocalBudgetRepository(database) { nowEpochMs }, budgetId, preferences)?.first
         val added = addAutomatedTransaction(database, budgetId, entry.input(account, entryDateIso), WATCH_SOURCE, entryDateIso, nowEpochMs)
         val status = if (added.repeated) WatchQuickAddStatus.REPEATED else WatchQuickAddStatus.ADDED
-        WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, status, added.summary.takeUnless { added.repeated }), target, added)
+        val message = if (added.repeated) null else added.notificationSummary()
+        WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, status, message), target, added)
     } catch (error: AutomationException) {
-        refused(error.message ?: "Tandem couldn’t add it. Open Tandem and try again.")
+        refused(error.loadMessage().ifEmpty { getString(Res.string.watch_quick_add_failed) })
     } finally {
         if (database !== mainDatabase) database.close()
     }
@@ -90,8 +95,18 @@ suspend fun sealFromWatch(
         } catch (_: AutomationException) {
             return null
         }
-    return WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.ADDED, WATCH_SEALED_MESSAGE), target, sealed)
+    val message = getString(Res.string.watch_quick_add_sealed)
+    return WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.ADDED, message), target, sealed)
 }
+
+/** Why the phone won't take a watch entry right now, in the device language, or null when it will. */
+internal suspend fun watchQuickAddRefusalText(preferences: Map<String, String>): String? =
+    when {
+        !WatchSettings.from(preferences).quickAddEnabled -> getString(Res.string.watch_quick_add_off)
+        sharedBudgetId(preferences) == null -> getString(Res.string.automation_error_no_budget)
+        preferences["readOnlyMode"] == "true" -> getString(Res.string.watch_quick_add_read_only)
+        else -> null
+    }
 
 private fun WatchQuickAdd.input(
     account: String?,

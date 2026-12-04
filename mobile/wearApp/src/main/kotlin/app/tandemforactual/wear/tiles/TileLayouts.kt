@@ -22,6 +22,7 @@ import app.tandemforactual.watch.WatchCategory
 import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.wear.MainActivity
+import app.tandemforactual.wear.R
 import app.tandemforactual.wear.data.WatchText
 
 private const val ARC_SWEEP = 300f
@@ -39,11 +40,11 @@ fun leftToSpendLayout(
     summary: WatchSummary?,
 ): LayoutElement =
     materialScope(context, device) {
-        val headline = summary?.takeIf { it.state != WatchState.LOCKED }?.let(WatchText::headline)
+        val headline = summary?.takeIf { it.state != WatchState.LOCKED }?.let { WatchText.headline(context.resources, it) }
         primaryLayout(
-            titleSlot = { text((headline?.short ?: WatchText.LEFT_TO_SPEND).layoutString) },
+            titleSlot = { text((headline?.short ?: context.getString(R.string.tile_left_to_spend)).layoutString) },
             mainSlot = {
-                val message = message(summary)
+                val message = message(context, summary)
                 if (message != null || summary == null || headline == null) {
                     text(message.orEmpty().layoutString, maxLines = 3, typography = Typography.BODY_MEDIUM)
                 } else {
@@ -65,9 +66,9 @@ fun nextBillLayout(
     materialScope(context, device) {
         val bill = summary?.bills?.firstOrNull()
         primaryLayout(
-            titleSlot = { text("Next bill".layoutString) },
+            titleSlot = { text(context.getString(R.string.tile_next_bill).layoutString) },
             mainSlot = {
-                val message = message(summary) ?: if (bill == null) "Nothing due in the next month" else null
+                val message = message(context, summary) ?: if (bill == null) context.getString(R.string.watch_no_bills) else null
                 if (message != null || bill == null || summary == null) {
                     text(message.orEmpty().layoutString, maxLines = 3, typography = Typography.BODY_MEDIUM)
                 } else {
@@ -78,17 +79,30 @@ fun nextBillLayout(
                     )
                 }
             },
-            bottomSlot = { textEdgeButton(onClick = openApp(context, quickAdd = false), labelContent = { text("Open".layoutString) }) },
+            bottomSlot = {
+                textEdgeButton(
+                    onClick = openApp(context, quickAdd = false),
+                    labelContent = { text(context.getString(R.string.watch_open).layoutString) },
+                )
+            },
         )
     }
 
 private fun addButton(context: Context): MaterialScope.() -> LayoutElement =
-    { textEdgeButton(onClick = openApp(context, quickAdd = true), labelContent = { text("+ Add".layoutString) }) }
+    {
+        textEdgeButton(
+            onClick = openApp(context, quickAdd = true),
+            labelContent = { text(context.getString(R.string.watch_add_button).layoutString) },
+        )
+    }
 
-private fun message(summary: WatchSummary?): String? =
+private fun message(
+    context: Context,
+    summary: WatchSummary?,
+): String? =
     when {
-        summary == null -> WatchText.NO_BUDGET
-        summary.state == WatchState.LOCKED -> WatchText.LOCKED
+        summary == null -> context.getString(R.string.watch_no_budget)
+        summary.state == WatchState.LOCKED -> context.getString(R.string.watch_locked_detail)
         else -> null
     }
 

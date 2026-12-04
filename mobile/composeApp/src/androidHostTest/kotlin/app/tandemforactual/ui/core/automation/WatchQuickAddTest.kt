@@ -82,7 +82,7 @@ class WatchQuickAddTest {
                 openSealedInbox(vault, main, inbox, BUDGET, PASSWORD, TODAY)
                 val sealed = addWatchQuickAdd(main, encrypted, WatchQuickAddEntry(ENTRY, "-4.50"), TODAY, NOW, inbox)
                 assertTrue(sealed.added)
-                assertEquals(AutomatedTransaction.SEALED_SUMMARY, sealed.message)
+                assertEquals("Saved. It will be added when you next open Tandem.", sealed.message)
                 assertTrue(LocalBudgetRepository(main) { NOW }.readPendingWrites(BUDGET).isEmpty())
 
                 assertEquals(1, openSealedInbox(vault, main, inbox, BUDGET, PASSWORD, TODAY).added)

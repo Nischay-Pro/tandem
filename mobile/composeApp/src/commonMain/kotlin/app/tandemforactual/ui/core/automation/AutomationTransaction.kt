@@ -17,9 +17,13 @@ import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.learnPayeeBoilerplate
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.ui.core.format.TransactionDateValidationStatus
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
+import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.transactionAmountInputError
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.format.validateTransactionDate
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.isOffBudgetAccount
@@ -27,6 +31,29 @@ import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.automation_account_closed
+import app.tandemforactual.ui.generated.resources.automation_account_missing
+import app.tandemforactual.ui.generated.resources.automation_account_unknown
+import app.tandemforactual.ui.generated.resources.automation_added_hidden
+import app.tandemforactual.ui.generated.resources.automation_added_sealed
+import app.tandemforactual.ui.generated.resources.automation_added_to_approve
+import app.tandemforactual.ui.generated.resources.automation_added_waiting
+import app.tandemforactual.ui.generated.resources.automation_amount_decimals
+import app.tandemforactual.ui.generated.resources.automation_amount_missing
+import app.tandemforactual.ui.generated.resources.automation_amount_sign
+import app.tandemforactual.ui.generated.resources.automation_amount_whole
+import app.tandemforactual.ui.generated.resources.automation_amount_zero
+import app.tandemforactual.ui.generated.resources.automation_cleared_value
+import app.tandemforactual.ui.generated.resources.automation_date_format
+import app.tandemforactual.ui.generated.resources.automation_date_too_far
+import app.tandemforactual.ui.generated.resources.automation_save_failed_open
+import app.tandemforactual.ui.generated.resources.automation_transfer_payee
+import app.tandemforactual.ui.generated.resources.automation_transfer_same
+import app.tandemforactual.ui.generated.resources.automation_transfer_to
+import app.tandemforactual.ui.generated.resources.automation_transfer_unknown
+import app.tandemforactual.ui.generated.resources.session_amount_largest
+import app.tandemforactual.ui.generated.resources.sync_history_added
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
@@ -37,6 +64,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.jetbrains.compose.resources.getString
 
 private val automationWrites = Mutex()
 
@@ -74,27 +102,25 @@ data class AutomatedTransaction(
     val sealed: Boolean = false,
     val held: Boolean = false,
 ) {
-    /** The notification line, such as "Added −€12.40 · Corner Café · Coffee"; a sealed entry says only when it's added. */
-    val summary: String get() = notificationSummary(hideAmounts = false)
-
-    /** Keeps automation notifications consistent with the app's Hide budget amounts setting. */
-    fun notificationSummary(hideAmounts: Boolean): String =
+    /**
+     * The notification line, such as "Added −€12.40 · Corner Café · Coffee", kept consistent with the app's Hide budget
+     * amounts setting; a sealed entry says only when it's added.
+     */
+    suspend fun notificationSummary(hideAmounts: Boolean = false): String =
         if (sealed) {
-            SEALED_SUMMARY
+            getString(Res.string.automation_added_sealed)
         } else {
-            val amount = formatCurrency(amountMinor, displaySettings)
-            val leading =
-                when {
-                    held && hideAmounts -> "Waiting for approval"
-                    held -> "To approve $amount"
-                    hideAmounts -> "Transaction added"
-                    else -> "Added $amount"
-                }
-            listOfNotNull(leading, payeeName, categoryName).joinToString(" · ")
+            listOfNotNull(summaryLead(hideAmounts).load(), payeeName, categoryName).joinToString(" · ")
         }
 
-    companion object {
-        const val SEALED_SUMMARY = "Saved. It will be added when you next open Tandem."
+    private fun summaryLead(hideAmounts: Boolean): UiText {
+        val amount = formatCurrency(amountMinor, displaySettings)
+        return when {
+            held && hideAmounts -> uiText(Res.string.automation_added_waiting)
+            held -> uiText(Res.string.automation_added_to_approve, amount)
+            hideAmounts -> uiText(Res.string.automation_added_hidden)
+            else -> uiText(Res.string.sync_history_added, amount)
+        }
     }
 }
 
@@ -143,10 +169,7 @@ suspend fun addAutomatedTransaction(
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            throw AutomationException(
-                AutomationErrorCode.SAVE_FAILED,
-                "Tandem couldn’t save the transaction on this device. Open Tandem and try again.",
-            )
+            throw AutomationException(AutomationErrorCode.SAVE_FAILED, uiText(Res.string.automation_save_failed_open))
         }
         log.add(AutomatedWrite(transactionId, operationId, externalId, source, nowEpochMs))
         if (reviewFirst) holdForReview(database, budgetId, transactionId)
@@ -225,7 +248,7 @@ private suspend fun resolveTransaction(
             category = null,
             notes = automationInput(input.notes).orEmpty(),
             cleared = automationCleared(input.cleared),
-            transferLabel = "Transfer to ${destination.recordName() ?: name}",
+            transferLabel = getString(Res.string.automation_transfer_to, destination.recordName() ?: name),
         )
     }
     val payeeChoice = automationInput(input.payee)?.let { automationPayeeChoice(repository.findRecords(budgetId, "payee"), it) }
@@ -251,9 +274,9 @@ internal fun automationAmount(
     text: String?,
     settings: BudgetDisplaySettings?,
 ): Long {
-    val value = automationInput(text) ?: throw AutomationException(AutomationErrorCode.AMOUNT, "Enter an amount, such as -12.40.")
+    val value = automationInput(text) ?: throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_missing))
     if (value.first() !in "+-−") {
-        throw AutomationException(AutomationErrorCode.AMOUNT, "Start the amount with - for money out or + for money in, such as -12.40.")
+        throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_sign))
     }
     val amount =
         parseAmountMinorUnits(value, settings)
@@ -270,20 +293,21 @@ internal fun automationPlainAmount(
 ): Long {
     val value =
         automationInput(text)?.replace('−', '-')
-            ?: throw AutomationException(AutomationErrorCode.AMOUNT, "Enter an amount, such as -12.40.")
+            ?: throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_missing))
     val match =
         PLAIN_AMOUNT.matchEntire(value)
-            ?: throw AutomationException(
-                AutomationErrorCode.AMOUNT,
-                "Start the amount with - for money out or + for money in, such as -12.40.",
-            )
+            ?: throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_sign))
     val (sign, whole, fraction) = match.destructured
     val digits = (settings?.currencyFractionDigits ?: 2).coerceIn(0, 2)
     val kept = fraction.trimEnd('0')
     if (kept.length > digits) {
         throw AutomationException(
             AutomationErrorCode.AMOUNT,
-            if (digits == 0) "Use a whole amount, without decimals." else "Use at most $digits decimal places.",
+            if (digits == 0) {
+                uiText(Res.string.automation_amount_whole)
+            } else {
+                pluralUiText(Res.plurals.automation_amount_decimals, digits, digits)
+            },
         )
     }
     val magnitude = whole.toLong() * 100 + kept.padEnd(2, '0').toLong()
@@ -294,11 +318,11 @@ private fun checkedAmount(
     amount: Long,
     settings: BudgetDisplaySettings?,
 ): Long {
-    if (amount == 0L) throw AutomationException(AutomationErrorCode.AMOUNT, "Enter an amount other than zero.")
+    if (amount == 0L) throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_zero))
     if (amount == Long.MIN_VALUE || kotlin.math.abs(amount) > MAX_TRANSACTION_AMOUNT_MINOR_UNITS) {
         throw AutomationException(
             AutomationErrorCode.AMOUNT,
-            "Largest amount is ${formatCurrency(MAX_TRANSACTION_AMOUNT_MINOR_UNITS, settings)}.",
+            uiText(Res.string.session_amount_largest, formatCurrency(MAX_TRANSACTION_AMOUNT_MINOR_UNITS, settings)),
         )
     }
     return amount
@@ -308,11 +332,12 @@ internal fun automationAccount(
     accounts: List<BudgetRecordEntity>,
     text: String?,
 ): BudgetRecordEntity {
-    val name = text ?: throw AutomationException(AutomationErrorCode.ACCOUNT, "Choose an account to add the transaction to.")
+    val name = text ?: throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_missing))
     val account =
-        accounts.matching(name) ?: throw AutomationException(AutomationErrorCode.ACCOUNT, "No account named “$name” in this budget.")
+        accounts.matching(name)
+            ?: throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_unknown, name))
     if (account.recordBody()?.booleanValue("closed") == true) {
-        throw AutomationException(AutomationErrorCode.ACCOUNT, "“${account.recordName() ?: name}” is closed. Choose an open account.")
+        throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_closed, account.recordName() ?: name))
     }
     return account
 }
@@ -353,12 +378,12 @@ internal fun transferPayee(
     destination: BudgetRecordEntity,
 ): BudgetRecordEntity {
     if (destination.recordId == account.recordId) {
-        throw AutomationException(AutomationErrorCode.ACCOUNT, "Choose two different accounts for a transfer.")
+        throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_transfer_same))
     }
     return payees.firstOrNull { !it.localDeleted && it.recordBody()?.stringValue("transfer_acct") == destination.recordId }
         ?: throw AutomationException(
             AutomationErrorCode.ACCOUNT,
-            "Tandem can’t transfer to “${destination.recordName()}” yet. Sync the budget, then try again.",
+            uiText(Res.string.automation_transfer_unknown, destination.recordName() ?: destination.recordId),
         )
 }
 
@@ -369,10 +394,7 @@ internal fun automationPayee(
 ): BudgetRecordEntity? {
     val payee = payees.matching(text) ?: return null
     if (!payee.recordBody()?.stringValue("transfer_acct").isNullOrBlank()) {
-        throw AutomationException(
-            AutomationErrorCode.PAYEE,
-            "Use Transfer to for money moved between accounts, and a payee that isn’t an account here.",
-        )
+        throw AutomationException(AutomationErrorCode.PAYEE, uiText(Res.string.automation_transfer_payee))
     }
     return payee
 }
@@ -389,11 +411,11 @@ internal fun automationDate(
         }
 
         TransactionDateValidationStatus.CONFIRMATION_REQUIRED -> {
-            throw AutomationException(AutomationErrorCode.DATE, "That date is too far ahead. Use a date in the next few years.")
+            throw AutomationException(AutomationErrorCode.DATE, uiText(Res.string.automation_date_too_far))
         }
 
         else -> {
-            throw AutomationException(AutomationErrorCode.DATE, "Use a date written as year-month-day, such as $todayIso.")
+            throw AutomationException(AutomationErrorCode.DATE, uiText(Res.string.automation_date_format, todayIso))
         }
     }
 }
@@ -402,7 +424,7 @@ internal fun automationCleared(text: String?): Boolean =
     when (automationInput(text)?.lowercase()) {
         null, "false", "no", "0", "off" -> false
         "true", "yes", "1", "on" -> true
-        else -> throw AutomationException(AutomationErrorCode.CLEARED, "Set cleared to true or false.")
+        else -> throw AutomationException(AutomationErrorCode.CLEARED, uiText(Res.string.automation_cleared_value))
     }
 
 /** The record with this id, or else the first with this name, ignoring case. */

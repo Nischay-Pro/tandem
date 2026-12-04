@@ -3,7 +3,20 @@ package app.tandemforactual.ui.core.automation
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.automation_error_amounts_hidden
+import app.tandemforactual.ui.generated.resources.automation_error_app_locked
+import app.tandemforactual.ui.generated.resources.automation_error_needs_background_sync
+import app.tandemforactual.ui.generated.resources.automation_error_no_budget
+import app.tandemforactual.ui.generated.resources.automation_error_read_only
+import app.tandemforactual.ui.generated.resources.automation_error_reads_off
+import app.tandemforactual.ui.generated.resources.automation_error_sample_budget
+import app.tandemforactual.ui.generated.resources.automation_error_writes_off
 
 /** What Settings → Automation lets other apps do; both stay off until the user turns them on. */
 object AutomationAccess {
@@ -20,10 +33,15 @@ object AutomationAccess {
 }
 
 /** A failed automation call; [code] and the message reach the caller, such as Tasker's %err and %errmsg. */
-class AutomationException(
+class AutomationException internal constructor(
     val code: Int,
-    message: String,
-) : Exception(message)
+    internal val text: UiText,
+) : Exception((text as? UiText.Plain)?.text) {
+    constructor(code: Int, message: String) : this(code, message.asUiText())
+
+    /** The message in the device language. */
+    suspend fun loadMessage(): String = text.load()
+}
 
 object AutomationErrorCode {
     const val WRITES_OFF = 1
@@ -65,37 +83,25 @@ fun automationTarget(
     when (kind) {
         AutomationKind.WRITE -> {
             if (!AutomationAccess.writesAllowed(preferences)) {
-                throw AutomationException(
-                    AutomationErrorCode.WRITES_OFF,
-                    "Adding transactions is off. Turn it on in Tandem under Settings → Automation.",
-                )
+                throw AutomationException(AutomationErrorCode.WRITES_OFF, uiText(Res.string.automation_error_writes_off))
             }
         }
 
         AutomationKind.READ -> {
             if (!AutomationAccess.readsAllowed(preferences)) {
-                throw AutomationException(
-                    AutomationErrorCode.READS_OFF,
-                    "Reading budget numbers is off. Turn it on in Tandem under Settings → Automation.",
-                )
+                throw AutomationException(AutomationErrorCode.READS_OFF, uiText(Res.string.automation_error_reads_off))
             }
         }
     }
     val selected =
         preferences["selectedBudgetId"]?.takeIf(String::isNotBlank)
-            ?: throw AutomationException(AutomationErrorCode.NO_BUDGET, "No budget is open. Open a budget in Tandem first.")
+            ?: throw AutomationException(AutomationErrorCode.NO_BUDGET, uiText(Res.string.automation_error_no_budget))
     if (isDemoBudgetId(selected)) {
-        throw AutomationException(
-            AutomationErrorCode.NO_BUDGET,
-            "The sample budget stays inside Tandem. Open one of your own budgets to use it from other apps.",
-        )
+        throw AutomationException(AutomationErrorCode.NO_BUDGET, uiText(Res.string.automation_error_sample_budget))
     }
     val chosen = automationInput(budgetId)?.takeIf { it != selected }?.let { AutomationBudgets.find(preferences, it) }
     if (kind == AutomationKind.WRITE && preferences["readOnlyMode"] == "true") {
-        throw AutomationException(
-            AutomationErrorCode.READ_ONLY,
-            "Lock editing is on in Tandem. Turn it off under Settings → Security and privacy to add transactions.",
-        )
+        throw AutomationException(AutomationErrorCode.READ_ONLY, uiText(Res.string.automation_error_read_only))
     }
     if (kind == AutomationKind.READ) requireAmountsVisible(preferences)
     return chosen?.let { AutomationTarget(it.id, it.encrypted) }
@@ -127,13 +133,10 @@ fun automationNamesTarget(
 /** Reads stay closed whenever the home-screen widget would hide amounts too. */
 private fun requireAmountsVisible(preferences: Map<String, String>) {
     if (preferences["biometricLockEnabled"] == "true") {
-        throw AutomationException(AutomationErrorCode.APP_LOCKED, "Tandem is locked. Turn off app lock in Tandem to read budget numbers.")
+        throw AutomationException(AutomationErrorCode.APP_LOCKED, uiText(Res.string.automation_error_app_locked))
     }
     if (preferences["privacyModeEnabled"] == "true") {
-        throw AutomationException(
-            AutomationErrorCode.AMOUNTS_HIDDEN,
-            "Amounts are hidden in Tandem. Turn off Hide budget amounts to read them.",
-        )
+        throw AutomationException(AutomationErrorCode.AMOUNTS_HIDDEN, uiText(Res.string.automation_error_amounts_hidden))
     }
 }
 
@@ -150,10 +153,7 @@ suspend fun automationDatabase(
     if (!target.encrypted) return mainDatabase
     val password = BackgroundBudgetKey.decode(backgroundKey)?.takeIf { it.first == target.budgetId }?.second
     return password?.let { openVault(target.budgetId, it) }
-        ?: throw AutomationException(
-            AutomationErrorCode.BUDGET_LOCKED,
-            "This encrypted budget is locked. In Tandem, turn on Schedule background sync for it so automation apps can use it while it’s locked.",
-        )
+        ?: throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, uiText(Res.string.automation_error_needs_background_sync))
 }
 
 private val UNSET_VARIABLE = Regex("^%[A-Za-z0-9_]+$")

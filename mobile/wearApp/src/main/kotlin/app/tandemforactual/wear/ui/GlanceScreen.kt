@@ -19,7 +19,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -95,7 +98,7 @@ private fun GlanceScreen(
         edgeButton = {
             if (canAdd) {
                 EdgeButton(onClick = onAdd) {
-                    Icon(painterResource(R.drawable.ic_add), contentDescription = "Add a transaction")
+                    Icon(painterResource(R.drawable.ic_add), contentDescription = stringResource(R.string.watch_add_transaction))
                 }
             }
         },
@@ -104,7 +107,7 @@ private fun GlanceScreen(
         TransformingLazyColumn(state = listState, contentPadding = padding) {
             item {
                 ListHeader(Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    Text(summary?.budgetName ?: "Tandem", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(summary?.budgetName ?: stringResource(R.string.app_name), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
             item { LeftToSpend(summary, missingOnPhone, Modifier.transformedHeight(this, spec)) }
@@ -114,7 +117,7 @@ private fun GlanceScreen(
                         onClick = onInstallOnPhone,
                         modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                         transformation = SurfaceTransformation(spec),
-                        label = { Text("Install on phone") },
+                        label = { Text(stringResource(R.string.watch_install_on_phone)) },
                     )
                 }
             } else if (summary == null || summary.state == WatchState.LOCKED) {
@@ -123,7 +126,7 @@ private fun GlanceScreen(
                         onClick = onRefresh,
                         modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                         transformation = SurfaceTransformation(spec),
-                        label = { Text("Check again") },
+                        label = { Text(stringResource(R.string.watch_check_again)) },
                     )
                 }
             }
@@ -141,7 +144,7 @@ private fun GlanceScreen(
             if (waiting > 0) {
                 item {
                     Text(
-                        if (waiting == 1) "1 transaction waiting for your phone" else "$waiting transactions waiting for your phone",
+                        pluralStringResource(R.plurals.watch_waiting, waiting, waiting),
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -162,19 +165,20 @@ private fun LeftToSpend(
     Column(modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
         when {
             missingOnPhone -> {
-                Hint(WatchText.NO_PHONE_APP)
+                Hint(stringResource(R.string.watch_no_phone_app))
             }
 
             summary == null -> {
-                Hint(WatchText.NO_BUDGET)
+                Hint(stringResource(R.string.watch_no_budget))
             }
 
             summary.state == WatchState.LOCKED -> {
-                Hint(WatchText.LOCKED)
+                Hint(stringResource(R.string.watch_locked_detail))
             }
 
             else -> {
-                val headline = WatchText.headline(summary)
+                val res = LocalResources.current
+                val headline = WatchText.headline(res, summary)
                 Text(
                     summary.money(headline.minor),
                     style = MaterialTheme.typography.displayMedium,
@@ -185,7 +189,7 @@ private fun LeftToSpend(
                 headline.secondary?.let {
                     Text(it, style = MaterialTheme.typography.labelSmall, color = WearColors.muted, textAlign = TextAlign.Center)
                 }
-                WatchText.synced(summary)?.let {
+                WatchText.synced(res, summary)?.let {
                     Text(it, style = MaterialTheme.typography.labelSmall, color = WearColors.muted)
                 }
             }
@@ -226,7 +230,7 @@ private fun NextBillPanel(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                "Next: ${bill.name}",
+                stringResource(R.string.watch_next, bill.name),
                 modifier = Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.bodyMedium,
                 maxLines = 1,
@@ -279,7 +283,7 @@ private fun CategoryCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                WatchText.categoryStatus(summary, category),
+                WatchText.categoryStatus(LocalResources.current, summary, category),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (category.over && summary.amountsShown) WearColors.over else WearColors.muted,
                 maxLines = 1,

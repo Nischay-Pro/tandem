@@ -32,6 +32,7 @@ import org.robolectric.RuntimeEnvironment
 @RunWith(RobolectricTestRunner::class)
 class WatchSurfacesTest {
     private val context = RuntimeEnvironment.getApplication()
+    private val res = context.resources
     private val device =
         DeviceParametersBuilders.DeviceParameters
             .Builder()
@@ -63,29 +64,29 @@ class WatchSurfacesTest {
         val texts = texts(leftToSpendLayout(context, device, summary()))
 
         assertTrue(texts.toString(), "$1234" in texts)
-        assertTrue(texts.toString(), WatchText.LEFT_TO_SPEND in texts)
+        assertTrue(texts.toString(), LEFT_TO_SPEND in texts)
         assertTrue(texts.toString(), "+ Add" in texts)
     }
 
     @Test
     fun theGlanceSplitsWhatIsLeftOverTheDaysLeft() {
-        assertEquals("$93.62 a day · 9 days left", WatchText.perDay(summary().copy(perDayMinor = 9_362, daysLeft = 9)))
-        assertEquals("$10.00 for today", WatchText.perDay(summary().copy(perDayMinor = 1_000, daysLeft = 1)))
-        assertNull(WatchText.perDay(summary(WatchState.AMOUNTS_HIDDEN).copy(perDayMinor = 1_000, daysLeft = 3)))
-        assertNull(WatchText.perDay(summary()))
+        assertEquals("$93.62 a day · 9 days left", WatchText.perDay(res, summary().copy(perDayMinor = 9_362, daysLeft = 9)))
+        assertEquals("$10.00 for today", WatchText.perDay(res, summary().copy(perDayMinor = 1_000, daysLeft = 1)))
+        assertNull(WatchText.perDay(res, summary(WatchState.AMOUNTS_HIDDEN).copy(perDayMinor = 1_000, daysLeft = 3)))
+        assertNull(WatchText.perDay(res, summary()))
     }
 
     @Test
     fun theGlanceLeadsWithTheAmountADayUnlessThePhoneSaysOtherwise() {
         val split = summary().copy(perDayMinor = 9_362, daysLeft = 9)
-        assertEquals(Headline(9_362, "A day · 9 days left", "$1,234.56 left this month", "A day"), WatchText.headline(split))
-        assertEquals("Left for today", WatchText.headline(split.copy(daysLeft = 1)).label)
+        assertEquals(Headline(9_362, "A day · 9 days left", "$1,234.56 left this month", "A day"), WatchText.headline(res, split))
+        assertEquals("Left for today", WatchText.headline(res, split.copy(daysLeft = 1)).label)
         assertEquals(
-            Headline(123_456, WatchText.LEFT_TO_SPEND, "$93.62 a day · 9 days left", WatchText.LEFT_TO_SPEND),
-            WatchText.headline(split.copy(perDayFirst = false)),
+            Headline(123_456, LEFT_TO_SPEND, "$93.62 a day · 9 days left", LEFT_TO_SPEND, perDayFirst = false),
+            WatchText.headline(res, split.copy(perDayFirst = false)),
         )
         val hidden = summary(WatchState.AMOUNTS_HIDDEN).copy(perDayMinor = 1, daysLeft = 3)
-        assertEquals(WatchText.LEFT_TO_SPEND, WatchText.headline(hidden).label)
+        assertEquals(LEFT_TO_SPEND, WatchText.headline(res, hidden).label)
     }
 
     @Test
@@ -94,9 +95,9 @@ class WatchSurfacesTest {
         val tile = texts(leftToSpendLayout(context, device, split))
         assertTrue(tile.toString(), "A day" in tile && "$93" in tile)
         val monthTile = texts(leftToSpendLayout(context, device, split.copy(perDayFirst = false)))
-        assertTrue(monthTile.toString(), WatchText.LEFT_TO_SPEND in monthTile && "$1234" in monthTile)
+        assertTrue(monthTile.toString(), LEFT_TO_SPEND in monthTile && "$1234" in monthTile)
 
-        val complication = WatchComplications.leftToSpend(split, null, ComplicationType.SHORT_TEXT, null) as ShortTextComplicationData
+        val complication = WatchComplications.leftToSpend(res, split, null, ComplicationType.SHORT_TEXT, null) as ShortTextComplicationData
         assertEquals("$93", text(complication))
         assertEquals("A day", shown(complication.title))
     }
@@ -115,10 +116,10 @@ class WatchSurfacesTest {
 
         assertTrue(hidden.toString(), HIDDEN_AMOUNT in hidden)
         assertFalse(hidden.toString(), hidden.any { "1,234" in it })
-        assertTrue(locked.toString(), WatchText.LOCKED in locked)
+        assertTrue(locked.toString(), LOCKED in locked)
         assertFalse(locked.toString(), locked.any { "1,234" in it })
         assertTrue(bill.toString(), "Internet" in bill && HIDDEN_AMOUNT in bill)
-        assertTrue(texts(leftToSpendLayout(context, device, null)).contains(WatchText.NO_BUDGET))
+        assertTrue(texts(leftToSpendLayout(context, device, null)).contains(NO_BUDGET))
     }
 
     @Test
@@ -130,11 +131,13 @@ class WatchSurfacesTest {
 
     @Test
     fun complicationsFollowTheChosenCategory() {
-        val whole = WatchComplications.leftToSpend(summary(), null, ComplicationType.SHORT_TEXT, null) as ShortTextComplicationData
-        val overspent = WatchComplications.leftToSpend(summary(), "fun", ComplicationType.SHORT_TEXT, null) as ShortTextComplicationData
-        val ranged = WatchComplications.leftToSpend(summary(), null, ComplicationType.RANGED_VALUE, null) as RangedValueComplicationData
+        val whole = leftToSpend(null, ComplicationType.SHORT_TEXT) as ShortTextComplicationData
+        val overspent = leftToSpend("fun", ComplicationType.SHORT_TEXT) as ShortTextComplicationData
+        val ranged = leftToSpend(null, ComplicationType.RANGED_VALUE) as RangedValueComplicationData
 
         assertEquals("$1234", text(whole))
+        assertEquals("Left", shown(whole.title))
+        assertEquals("Left to spend: $1234", shown(whole.contentDescription))
         assertEquals("−$20", text(overspent))
         assertEquals(10_000f, ranged.value)
         assertEquals(40_000f, ranged.max)
@@ -142,21 +145,21 @@ class WatchSurfacesTest {
 
     @Test
     fun complicationsHideAmountsTheWayTheAppDoes() {
-        val hidden = WatchComplications.toBudget(summary(WatchState.AMOUNTS_HIDDEN), null) as ShortTextComplicationData
-        val locked = WatchComplications.toBudget(summary(WatchState.LOCKED), null) as ShortTextComplicationData
+        val hidden = WatchComplications.toBudget(res, summary(WatchState.AMOUNTS_HIDDEN), null) as ShortTextComplicationData
+        val locked = WatchComplications.toBudget(res, summary(WatchState.LOCKED), null) as ShortTextComplicationData
 
         assertEquals(HIDDEN_AMOUNT, text(hidden))
         assertEquals("Locked", text(locked))
-        assertTrue(WatchComplications.toBudget(null, null) is NoDataComplicationData)
+        assertTrue(WatchComplications.toBudget(res, null, null) is NoDataComplicationData)
     }
 
     @Test
     fun theNextBillComplicationNamesTheBillAndHidesItsAmountTheWayTheAppDoes() {
-        val short = WatchComplications.nextBill(summary(), ComplicationType.SHORT_TEXT, null) as ShortTextComplicationData
-        val long = WatchComplications.nextBill(summary(), ComplicationType.LONG_TEXT, null) as LongTextComplicationData
-        val hidden = WatchComplications.nextBill(summary(WatchState.AMOUNTS_HIDDEN), ComplicationType.SHORT_TEXT, null)
-        val locked = WatchComplications.nextBill(summary(WatchState.LOCKED), ComplicationType.LONG_TEXT, null)
-        val none = WatchComplications.nextBill(summary().copy(bills = emptyList()), ComplicationType.SHORT_TEXT, null)
+        val short = WatchComplications.nextBill(res, summary(), ComplicationType.SHORT_TEXT, null) as ShortTextComplicationData
+        val long = WatchComplications.nextBill(res, summary(), ComplicationType.LONG_TEXT, null) as LongTextComplicationData
+        val hidden = WatchComplications.nextBill(res, summary(WatchState.AMOUNTS_HIDDEN), ComplicationType.SHORT_TEXT, null)
+        val locked = WatchComplications.nextBill(res, summary(WatchState.LOCKED), ComplicationType.LONG_TEXT, null)
+        val none = WatchComplications.nextBill(res, summary().copy(bills = emptyList()), ComplicationType.SHORT_TEXT, null)
 
         assertEquals("$60", text(short))
         assertEquals("Internet", shown(short.title))
@@ -164,8 +167,14 @@ class WatchSurfacesTest {
         assertEquals(HIDDEN_AMOUNT, text(hidden as ShortTextComplicationData))
         assertEquals("Locked", text(locked as ShortTextComplicationData))
         assertEquals("None", text(none as ShortTextComplicationData))
-        assertTrue(WatchComplications.nextBill(null, ComplicationType.SHORT_TEXT, null) is NoDataComplicationData)
+        assertEquals("Next bill: None", shown(none.contentDescription))
+        assertTrue(WatchComplications.nextBill(res, null, ComplicationType.SHORT_TEXT, null) is NoDataComplicationData)
     }
+
+    private fun leftToSpend(
+        categoryId: String?,
+        type: ComplicationType,
+    ) = WatchComplications.leftToSpend(res, summary(), categoryId, type, null)
 
     private fun shown(text: ComplicationText?) = text?.getTextAt(context.resources, Instant.now()).toString()
 
@@ -179,4 +188,10 @@ class WatchSurfacesTest {
             is LayoutElementBuilders.Row -> element.contents.flatMap(::texts)
             else -> emptyList()
         }
+
+    private companion object {
+        const val LEFT_TO_SPEND = "Left to spend"
+        const val LOCKED = "Locked · open Tandem on your phone"
+        const val NO_BUDGET = "Open Tandem on your phone to choose a budget"
+    }
 }

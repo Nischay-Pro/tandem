@@ -8,11 +8,24 @@ import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.readAccountBalance
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.automation_balance_has
+import app.tandemforactual.ui.generated.resources.automation_balance_owes
+import app.tandemforactual.ui.generated.resources.automation_category_unknown
+import app.tandemforactual.ui.generated.resources.automation_left_category
+import app.tandemforactual.ui.generated.resources.automation_left_category_over
+import app.tandemforactual.ui.generated.resources.automation_left_detail
+import app.tandemforactual.ui.generated.resources.automation_left_month
+import app.tandemforactual.ui.generated.resources.automation_left_month_over
+import app.tandemforactual.ui.generated.resources.automation_month_format
+import app.tandemforactual.ui.generated.resources.automation_month_missing
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.getString
 
 data class AutomationReadInput(
     val category: String? = null,
@@ -33,15 +46,15 @@ data class AutomationBudgetNumbers(
     fun text(minor: Long?): String = minor?.let { automationDecimal(it, displaySettings?.currencyFractionDigits ?: 2) }.orEmpty()
 
     /** Left to spend as Siri says and shows it, for [categoryName] or, without one, the whole month. */
-    fun leftToSpend(categoryName: String?): AutomationLeftToSpend {
+    suspend fun leftToSpend(categoryName: String?): AutomationLeftToSpend {
         val left = leftToSpendMinor ?: 0L
         val amount = formatCurrency(kotlin.math.abs(left), displaySettings)
         val sentence =
             when {
-                categoryName == null && left < 0 -> "This month is $amount over budget."
-                categoryName == null -> "$amount left to spend this month."
-                left < 0 -> "$categoryName is $amount over budget."
-                else -> "$amount left for $categoryName."
+                categoryName == null && left < 0 -> getString(Res.string.automation_left_month_over, amount)
+                categoryName == null -> getString(Res.string.automation_left_month, amount)
+                left < 0 -> getString(Res.string.automation_left_category_over, categoryName, amount)
+                else -> getString(Res.string.automation_left_category, amount, categoryName)
             }
         val budgeted = formatCurrency(budgetedMinor ?: 0L, displaySettings)
         val spent = formatCurrency(spentMinor ?: 0L, displaySettings)
@@ -49,7 +62,7 @@ data class AutomationBudgetNumbers(
             amountText = amount,
             overspent = left < 0,
             sentence = sentence,
-            detail = "$budgeted budgeted · $spent spent",
+            detail = getString(Res.string.automation_left_detail, budgeted, spent),
             value = text(left),
         )
     }
@@ -63,10 +76,11 @@ data class AutomationAccountBalance(
 )
 
 /** The account's balance as Siri says and shows it; a balance below zero reads as owed. */
-fun AutomationBudgetNumbers.accountBalance(accountName: String): AutomationAccountBalance {
+suspend fun AutomationBudgetNumbers.accountBalance(accountName: String): AutomationAccountBalance {
     val balance = accountBalanceMinor ?: 0L
     val amount = formatCurrency(kotlin.math.abs(balance), displaySettings)
-    val sentence = if (balance < 0) "$accountName owes $amount." else "$accountName has $amount."
+    val sentence =
+        getString(if (balance < 0) Res.string.automation_balance_owes else Res.string.automation_balance_has, accountName, amount)
     return AutomationAccountBalance(formatCurrency(balance, displaySettings), sentence, text(balance))
 }
 
@@ -90,18 +104,12 @@ suspend fun readAutomationBudget(
 ): AutomationBudgetNumbers {
     val repository = LocalBudgetRepository(database) { 0L }
     val month = automationInput(input.month) ?: todayIso.take(7)
-    if (!MONTH.matches(
-            month,
-        )
-    ) {
-        throw AutomationException(AutomationErrorCode.MONTH, "Use a month written as year-month, such as ${todayIso.take(7)}.")
+    if (!MONTH.matches(month)) {
+        throw AutomationException(AutomationErrorCode.MONTH, uiText(Res.string.automation_month_format, todayIso.take(7)))
     }
     val body =
         repository.findRecord(budgetId, "budget-month", month)?.recordBody()
-            ?: throw AutomationException(
-                AutomationErrorCode.NOT_ON_DEVICE,
-                "This device has no budget for $month yet. Open Tandem to sync it.",
-            )
+            ?: throw AutomationException(AutomationErrorCode.NOT_ON_DEVICE, uiText(Res.string.automation_month_missing, month))
     val categoryText = automationInput(input.category)
     val scope = categoryText?.let { budgetMonthCategory(body, it) } ?: body
     val leftKey = if (categoryText == null) "totalBalance" else "balance"
@@ -133,7 +141,7 @@ private fun budgetMonthCategory(
             .flatMap { group -> (group["categories"] as? JsonArray).orEmpty().mapNotNull { it as? JsonObject } }
     return categories.firstOrNull { it.stringValue("id") == text }
         ?: categories.firstOrNull { it.stringValue("name")?.trim().equals(text, ignoreCase = true) }
-        ?: throw AutomationException(AutomationErrorCode.CATEGORY, "No category named “$text” in this budget.")
+        ?: throw AutomationException(AutomationErrorCode.CATEGORY, uiText(Res.string.automation_category_unknown, text))
 }
 
 /** Hundredths as plain decimal text with a period and no grouping, rounded to the budget's [fractionDigits]. */

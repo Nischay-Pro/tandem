@@ -1,6 +1,9 @@
 package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.automation_error_unknown_budget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -29,6 +32,7 @@ class AutomationBudgetsTest {
         assertEquals(AutomationTarget("home", false), automationTarget(stored, AutomationKind.READ, "%budget"))
         val unknown = assertFailsWith<AutomationException> { automationTarget(stored, AutomationKind.WRITE, "Holiday") }
         assertEquals(AutomationErrorCode.NO_BUDGET, unknown.code)
+        assertEquals(uiText(Res.string.automation_error_unknown_budget, "Holiday"), unknown.text)
     }
 
     @Test
