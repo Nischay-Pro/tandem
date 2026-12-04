@@ -99,7 +99,7 @@ dependencies {
   testImplementation(libs.robolectric)
   testImplementation(libs.wearTilesTesting)
   testImplementation(libs.composeUiTestJunit4)
-  testImplementation(libs.composeUiTestManifest)
+  debugImplementation(libs.composeUiTestManifest)
   testImplementation(libs.espressoCore)
 }
 
