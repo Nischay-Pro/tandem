@@ -10,7 +10,6 @@ object Eps : RetirementPlan() {
     override val displayName = "EPS"
     override val region = Region.IN
     override val currency = "INR"
-    override val description = "Employees’ Pension Scheme, the pension part of your employer’s PF share"
     override val accountKeywords = listOf("EPS", "Pension Scheme")
     override val yearStartMonth = 4
     override val source = "Employees’ Pension Scheme, 1995 (epfindia.gov.in)"

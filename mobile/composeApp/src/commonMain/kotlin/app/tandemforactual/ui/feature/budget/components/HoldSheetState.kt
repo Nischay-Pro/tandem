@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.UiTextSaver
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
@@ -162,7 +163,7 @@ internal fun rememberHoldSheetState(
     val accumulator = rememberSaveable(budgetId, monthId) { mutableStateOf<Long?>(null) }
     val operator = rememberSaveable(budgetId, monthId) { mutableStateOf<String?>(null) }
     val enterNewOperand = rememberSaveable(budgetId, monthId) { mutableStateOf(false) }
-    val message = remember(budgetId, monthId) { mutableStateOf<UiText?>(null) }
+    val message = rememberSaveable(budgetId, monthId, stateSaver = UiTextSaver) { mutableStateOf<UiText?>(null) }
     return remember(showDialog, mounted, amountMinor, keypadVisible, accumulator, operator, enterNewOperand, message) {
         HoldSheetState(showDialog, mounted, amountMinor, keypadVisible, accumulator, operator, enterNewOperand, message)
     }

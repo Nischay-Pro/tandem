@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.PeriodKind
 import app.tandemforactual.data.regions.Region
+import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -90,7 +91,7 @@ internal fun PeriodEditScreen(
         SectionCard(stringResource(Res.string.residence_period)) {
             Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                 FilterPills(PeriodKind.entries.map { it to it.displayLabel() }, kind, { kind = it })
-                PillGrid(countries.map { it to it.displayName }, region, { region = it }, columns = 2)
+                PillGrid(countries.map { it to it.displayName() }, region, { region = it }, columns = 2)
             }
         }
         SectionCard(stringResource(Res.string.residence_dates)) {

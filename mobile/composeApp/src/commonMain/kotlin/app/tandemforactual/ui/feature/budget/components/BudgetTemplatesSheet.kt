@@ -22,6 +22,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyBudgetTemplate
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
@@ -211,7 +212,7 @@ private fun BudgetTemplateCard(
         Column(Modifier.fillMaxWidth().padding(TandemSpacing.small)) {
             ListRow(
                 template.name,
-                subtitle = categoryCountLabel(template.assignments.size),
+                subtitle = categoryCountLabel(template.assignments.size).resolve(),
                 leading = RowLeading.Icon(Lucide.CalendarDays),
             )
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {

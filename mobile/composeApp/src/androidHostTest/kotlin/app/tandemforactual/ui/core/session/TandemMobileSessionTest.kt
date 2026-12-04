@@ -161,6 +161,8 @@ import app.tandemforactual.ui.generated.resources.sync_rejected_title
 import app.tandemforactual.ui.generated.resources.sync_try_again
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_queued
 import app.tandemforactual.ui.generated.resources.sync_uncertain_heading_unknown
+import app.tandemforactual.ui.generated.resources.transactions_date_before_minimum
+import app.tandemforactual.ui.generated.resources.transactions_date_confirm_future
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
 import kotlin.test.Test
@@ -2205,7 +2207,10 @@ class TandemMobileSessionTest {
                     null,
                 ),
             )
-            assertEquals("Choose a date on or after ${displayTransactionDate("1995-01-01")}.".asUiText(), session.transactionWriteMessage)
+            assertEquals(
+                uiText(Res.string.transactions_date_before_minimum, displayTransactionDate("1995-01-01")),
+                session.transactionWriteMessage,
+            )
 
             assertFalse(
                 session.transactions.updateTransaction(
@@ -2220,7 +2225,10 @@ class TandemMobileSessionTest {
                     updateDetails = true,
                 ),
             )
-            assertEquals("Choose a date on or after ${displayTransactionDate("1995-01-01")}.".asUiText(), session.transactionWriteMessage)
+            assertEquals(
+                uiText(Res.string.transactions_date_before_minimum, displayTransactionDate("1995-01-01")),
+                session.transactionWriteMessage,
+            )
 
             for (futureDate in listOf("2036-11-11", "2062-03-04")) {
                 for (create in listOf(true, false)) {
@@ -2252,7 +2260,7 @@ class TandemMobileSessionTest {
                             ),
                         )
                     }
-                    assertEquals("Confirm this future date before saving.".asUiText(), session.transactionWriteMessage)
+                    assertEquals(uiText(Res.string.transactions_date_confirm_future), session.transactionWriteMessage)
                 }
             }
 

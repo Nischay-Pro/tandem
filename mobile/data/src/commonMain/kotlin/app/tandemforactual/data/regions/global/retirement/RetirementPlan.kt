@@ -30,7 +30,6 @@ abstract class RetirementPlan {
     abstract val displayName: String
     abstract val region: Region
     abstract val currency: String
-    abstract val description: String
 
     /** Where the limits come from, so they can be checked each year. */
     abstract val source: String

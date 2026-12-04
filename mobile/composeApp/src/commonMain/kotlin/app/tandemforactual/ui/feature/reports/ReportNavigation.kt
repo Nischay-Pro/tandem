@@ -1,11 +1,17 @@
 package app.tandemforactual.ui.feature.reports
 
 import app.tandemforactual.ui.core.format.reportMonthLabel
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_search_all_dates
+import app.tandemforactual.ui.generated.resources.activity_search_category
+import app.tandemforactual.ui.generated.resources.activity_search_date
+import app.tandemforactual.ui.generated.resources.activity_search_date_between
 
 /** Opens Activity filtered to [window], and to the category when [categoryId] or [categoryName] is given. */
 internal fun openReportCategoryActivity(
@@ -23,7 +29,7 @@ internal fun openReportCategoryActivity(
                 ActivitySearchFilter(
                     ActivitySearchField.DATE_RANGE,
                     "${window.startDate}..${window.throughDate}",
-                    "Date: All dates",
+                    uiText(Res.string.activity_search_date, uiText(Res.string.activity_search_all_dates)),
                 )
             }
 
@@ -31,7 +37,7 @@ internal fun openReportCategoryActivity(
                 ActivitySearchFilter(
                     ActivitySearchField.DATE_MONTH,
                     window.endMonthId,
-                    "Date: ${reportMonthLabel(window.endMonthId)}",
+                    uiText(Res.string.activity_search_date, reportMonthLabel(window.endMonthId)),
                 )
             }
 
@@ -39,7 +45,11 @@ internal fun openReportCategoryActivity(
                 ActivitySearchFilter(
                     ActivitySearchField.DATE_RANGE,
                     "${window.startDate}..${window.throughDate}",
-                    "Date: ${reportMonthLabel(window.startMonthId)} – ${reportMonthLabel(window.endMonthId)}",
+                    uiText(
+                        Res.string.activity_search_date_between,
+                        reportMonthLabel(window.startMonthId),
+                        reportMonthLabel(window.endMonthId),
+                    ),
                 )
             }
         }
@@ -50,7 +60,7 @@ internal fun openReportCategoryActivity(
             ActivitySearchFilter(
                 ActivitySearchField.CATEGORY,
                 if (state.selectedBudgetId.isBlank()) categoryName else categoryId.ifBlank { categoryName },
-                "Category: $categoryName",
+                uiText(Res.string.activity_search_category, categoryName),
             )
         }
     state.activitySearchFilters = listOfNotNull(categoryFilter, dateFilter)

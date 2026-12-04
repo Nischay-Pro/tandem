@@ -1,5 +1,14 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_csv_amount_column
+import app.tandemforactual.ui.generated.resources.accounts_import_csv_date_column
+import app.tandemforactual.ui.generated.resources.accounts_import_csv_no_header
+import app.tandemforactual.ui.generated.resources.accounts_import_csv_unfinished_quote
+import app.tandemforactual.ui.generated.resources.accounts_import_row_zero_skipped
+
 internal data class StatementCsvStructure(
     val delimiter: Char,
     val rows: List<List<String>>,
@@ -19,7 +28,7 @@ internal data class StatementCsvStructure(
 internal fun readStatementCsvStructure(content: String): StatementCsvStructure {
     val delimiter = detectCsvDelimiter(content)
     val rows = parseCsvRows(content, delimiter).filter { row -> row.any(String::isNotBlank) }
-    if (rows.isEmpty()) throw StatementImportParseException("The CSV has no header row.")
+    if (rows.isEmpty()) throw StatementImportParseException(Res.string.accounts_import_csv_no_header)
     val transactionRows = rows.indices.filter { looksLikeTransactionRow(rows[it]) }
     if (transactionRows.isEmpty()) return StatementCsvStructure(delimiter, rows, 0, 1)
     val width =
@@ -123,7 +132,7 @@ internal fun parseCsvRows(
     }
     row += cell.toString().trim()
     if (row.any(String::isNotBlank)) rows += row.toList()
-    if (quoted && strict) throw StatementImportParseException("The CSV contains an unfinished quoted value.")
+    if (quoted && strict) throw StatementImportParseException(Res.string.accounts_import_csv_unfinished_quote)
     return rows
 }
 
@@ -137,7 +146,7 @@ internal fun parseCsv(
     val structure = readStatementCsvStructure(content)
     val columns = resolveCsvColumns(structure.header, csvMapping ?: suggestedCsvMapping(structure))
     var skipped = 0
-    var firstSkippedReason: String? = null
+    var firstSkippedReason: UiText? = null
     val ids = StatementImportIds()
     val dataRows = structure.dataRows
     val fileDateOrder = statementDateOrderFor(dataRows.map { it.value.cell(columns.date) }, dateOrder)
@@ -149,7 +158,7 @@ internal fun parseCsv(
                 val amount = csvRowAmount(row, columns, currencyFractionDigits, numberFormat)
                 if (amount == 0L) {
                     skipped++
-                    if (firstSkippedReason == null) firstSkippedReason = "Row $rowNumber: Zero-value transactions are skipped."
+                    if (firstSkippedReason == null) firstSkippedReason = uiText(Res.string.accounts_import_row_zero_skipped, rowNumber)
                     return@mapNotNull null
                 }
                 val payee = row.cell(columns.payee).ifBlank { "Imported transaction" }.take(200)
@@ -193,13 +202,13 @@ private fun resolveCsvColumns(
     fun validColumn(index: Int?): Int? = index?.takeIf { it in header.indices }
     val dateColumn = validColumn(mapping.dateColumn)
     if (dateColumn == null) {
-        throw StatementImportParseException("Choose the column that contains each transaction date.")
+        throw StatementImportParseException(Res.string.accounts_import_csv_date_column)
     }
     val amountColumn = validColumn(mapping.amountColumn)
     val debitColumn = validColumn(mapping.debitColumn)
     val creditColumn = validColumn(mapping.creditColumn)
     if (amountColumn == null && debitColumn == null && creditColumn == null) {
-        throw StatementImportParseException("The CSV needs an Amount, Debit, or Credit column.")
+        throw StatementImportParseException(Res.string.accounts_import_csv_amount_column)
     }
     val normalizedColumns = header.map(::normalizeColumn)
     return CsvColumns(

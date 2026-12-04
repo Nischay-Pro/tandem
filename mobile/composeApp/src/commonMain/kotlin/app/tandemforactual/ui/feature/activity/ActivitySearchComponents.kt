@@ -31,8 +31,6 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.activity_search_date_is_prefix
-import app.tandemforactual.ui.generated.resources.activity_search_date_prefix
 import app.tandemforactual.ui.generated.resources.activity_search_remove_filter
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Check
@@ -54,12 +52,7 @@ internal fun ActivitySearchFilterChip(
     onRemove: () -> Unit,
 ) {
     val palette = tandemPalette
-    val label =
-        localizedActivitySearchFilterLabel(
-            filter,
-            stringResource(Res.string.activity_search_date_prefix),
-            stringResource(Res.string.activity_search_date_is_prefix),
-        )
+    val label = filter.label.resolve()
     Row(
         Modifier
             .clip(RoundedCornerShape(TandemShapes.pill))
@@ -99,12 +92,7 @@ internal fun ActivitySearchSuggestion(
     suggestion: ActivitySearchFilter,
     onClick: () -> Unit,
 ) {
-    val label =
-        localizedActivitySearchFilterLabel(
-            suggestion,
-            stringResource(Res.string.activity_search_date_prefix),
-            stringResource(Res.string.activity_search_date_is_prefix),
-        )
+    val label = suggestion.label.resolve()
     SurfaceCard(onClick = onClick) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 42.dp).padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
@@ -166,12 +154,7 @@ internal fun ActivitySearchQuickFilter(
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
-    val label =
-        localizedActivitySearchFilterLabel(
-            filter,
-            stringResource(Res.string.activity_search_date_prefix),
-            stringResource(Res.string.activity_search_date_is_prefix),
-        )
+    val label = filter.label.resolve()
     Row(
         Modifier
             .heightIn(min = MIN_TOUCH_TARGET)

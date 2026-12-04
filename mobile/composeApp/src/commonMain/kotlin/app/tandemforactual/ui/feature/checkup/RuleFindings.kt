@@ -19,7 +19,12 @@ import app.tandemforactual.data.actual.RuleFinding
 import app.tandemforactual.data.actual.RuleFindingKind
 import app.tandemforactual.data.actual.RuleSeverity
 import app.tandemforactual.ui.core.format.RuleText
-import app.tandemforactual.ui.core.format.ruleFieldLabel
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.ruleFieldNoun
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -33,6 +38,46 @@ import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.checkup_ignore
+import app.tandemforactual.ui.generated.resources.checkup_rule_always_overridden
+import app.tandemforactual.ui.generated.resources.checkup_rule_broad_detail
+import app.tandemforactual.ui.generated.resources.checkup_rule_changes_nothing
+import app.tandemforactual.ui.generated.resources.checkup_rule_contradictory_detail
+import app.tandemforactual.ui.generated.resources.checkup_rule_could_be_one
+import app.tandemforactual.ui.generated.resources.checkup_rule_deletes_copy
+import app.tandemforactual.ui.generated.resources.checkup_rule_deletes_others
+import app.tandemforactual.ui.generated.resources.checkup_rule_does_nothing
+import app.tandemforactual.ui.generated.resources.checkup_rule_duplicate
+import app.tandemforactual.ui.generated.resources.checkup_rule_duplicate_detail
+import app.tandemforactual.ui.generated.resources.checkup_rule_first
+import app.tandemforactual.ui.generated.resources.checkup_rule_identical
+import app.tandemforactual.ui.generated.resources.checkup_rule_keep_one
+import app.tandemforactual.ui.generated.resources.checkup_rule_matches_most
+import app.tandemforactual.ui.generated.resources.checkup_rule_merge
+import app.tandemforactual.ui.generated.resources.checkup_rule_merge_detail
+import app.tandemforactual.ui.generated.resources.checkup_rule_missing
+import app.tandemforactual.ui.generated.resources.checkup_rule_missing_action
+import app.tandemforactual.ui.generated.resources.checkup_rule_missing_condition
+import app.tandemforactual.ui.generated.resources.checkup_rule_near_duplicate_detail
+import app.tandemforactual.ui.generated.resources.checkup_rule_needs_fixing
+import app.tandemforactual.ui.generated.resources.checkup_rule_never_runs
+import app.tandemforactual.ui.generated.resources.checkup_rule_no_actions_detail
+import app.tandemforactual.ui.generated.resources.checkup_rule_no_conditions_detail
+import app.tandemforactual.ui.generated.resources.checkup_rule_no_op_detail
+import app.tandemforactual.ui.generated.resources.checkup_rule_number
+import app.tandemforactual.ui.generated.resources.checkup_rule_points_to_deleted
+import app.tandemforactual.ui.generated.resources.checkup_rule_shadowed_detail
+import app.tandemforactual.ui.generated.resources.checkup_rule_step_changes_nothing
+import app.tandemforactual.ui.generated.resources.checkup_rule_stop_listing
+import app.tandemforactual.ui.generated.resources.checkup_rule_suggestion
+import app.tandemforactual.ui.generated.resources.checkup_rule_summary
+import app.tandemforactual.ui.generated.resources.checkup_rule_worth_a_look
+import app.tandemforactual.ui.generated.resources.checkup_rules_may_not_do_what_you_meant
+import app.tandemforactual.ui.generated.resources.checkup_rules_to_check
+import app.tandemforactual.ui.generated.resources.checkup_rules_wont_work
+import app.tandemforactual.ui.generated.resources.session_list_and
+import app.tandemforactual.ui.generated.resources.session_list_comma
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.GitMerge
@@ -40,6 +85,9 @@ import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.TriangleAlert
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private fun RuleSeverity.icon(): ImageVector =
     when (this) {
@@ -48,11 +96,11 @@ private fun RuleSeverity.icon(): ImageVector =
         RuleSeverity.SUGGESTION -> Lucide.Info
     }
 
-private fun RuleSeverity.label(): String =
+private fun RuleSeverity.label(): StringResource =
     when (this) {
-        RuleSeverity.PROBLEM -> "Needs fixing"
-        RuleSeverity.WARNING -> "Worth a look"
-        RuleSeverity.SUGGESTION -> "Suggestion"
+        RuleSeverity.PROBLEM -> Res.string.checkup_rule_needs_fixing
+        RuleSeverity.WARNING -> Res.string.checkup_rule_worth_a_look
+        RuleSeverity.SUGGESTION -> Res.string.checkup_rule_suggestion
     }
 
 @Composable
@@ -63,79 +111,110 @@ private fun RuleSeverity.color(): Color =
         RuleSeverity.SUGGESTION -> tandemPalette.accent
     }
 
-private fun fieldList(fields: List<String>): String {
-    val names = fields.map { ruleFieldLabel(it).lowercase() }
-    return if (names.size < 2) names.joinToString() else names.dropLast(1).joinToString(", ") + " and " + names.last()
+private fun fieldList(fields: List<String>): UiText {
+    val names = fields.map(::ruleFieldNoun)
+    if (names.size < 2) return names.firstOrNull() ?: "".asUiText()
+    val leading = names.dropLast(1).reduce { joined, next -> uiText(Res.string.session_list_comma, joined, next) }
+    return uiText(Res.string.session_list_and, leading, names.last())
 }
 
-internal fun RuleFinding.title(): String =
+internal fun RuleFinding.title(): UiText =
     when (kind) {
-        RuleFindingKind.MISSING_REFERENCE -> "Points to something deleted"
-        RuleFindingKind.CONTRADICTORY, RuleFindingKind.NO_CONDITIONS -> "Never runs"
-        RuleFindingKind.NO_ACTIONS -> "Does nothing"
-        RuleFindingKind.NO_OP_ACTIONS -> if (severity == RuleSeverity.WARNING) "Changes nothing" else "Has a step that changes nothing"
-        RuleFindingKind.SHADOWED -> "Always overridden"
-        RuleFindingKind.DUPLICATE -> if (related.size == 1) "Duplicate rule" else "${related.size + 1} identical rules"
-        RuleFindingKind.NEAR_DUPLICATE -> "Could be one rule"
-        RuleFindingKind.BROAD -> "Matches most transactions"
+        RuleFindingKind.MISSING_REFERENCE -> {
+            uiText(Res.string.checkup_rule_points_to_deleted)
+        }
+
+        RuleFindingKind.CONTRADICTORY, RuleFindingKind.NO_CONDITIONS -> {
+            uiText(Res.string.checkup_rule_never_runs)
+        }
+
+        RuleFindingKind.NO_ACTIONS -> {
+            uiText(Res.string.checkup_rule_does_nothing)
+        }
+
+        RuleFindingKind.NO_OP_ACTIONS -> {
+            val warning = severity == RuleSeverity.WARNING
+            uiText(if (warning) Res.string.checkup_rule_changes_nothing else Res.string.checkup_rule_step_changes_nothing)
+        }
+
+        RuleFindingKind.SHADOWED -> {
+            uiText(Res.string.checkup_rule_always_overridden)
+        }
+
+        RuleFindingKind.DUPLICATE -> {
+            if (related.size == 1) {
+                uiText(Res.string.checkup_rule_duplicate)
+            } else {
+                pluralUiText(Res.plurals.checkup_rule_identical, related.size + 1, related.size + 1)
+            }
+        }
+
+        RuleFindingKind.NEAR_DUPLICATE -> {
+            uiText(Res.string.checkup_rule_could_be_one)
+        }
+
+        RuleFindingKind.BROAD -> {
+            uiText(Res.string.checkup_rule_matches_most)
+        }
     }
 
-internal fun RuleFinding.explanation(): String =
+internal fun RuleFinding.explanation(): UiText =
     when (kind) {
         RuleFindingKind.MISSING_REFERENCE -> {
             if (severity == RuleSeverity.PROBLEM) {
-                "It uses a ${fieldList(fields)} that no longer exists, so it can’t make the change it promises."
+                uiText(Res.string.checkup_rule_missing_action, fieldList(fields))
             } else {
-                "It looks for a ${fieldList(fields)} that no longer exists, so that part never matches."
+                uiText(Res.string.checkup_rule_missing_condition, fieldList(fields))
             }
         }
 
         RuleFindingKind.CONTRADICTORY -> {
-            "Its conditions can’t all be true at once, so it never matches a transaction."
+            uiText(Res.string.checkup_rule_contradictory_detail)
         }
 
         RuleFindingKind.NO_CONDITIONS -> {
-            "It has no conditions, and Actual only runs rules that have at least one."
+            uiText(Res.string.checkup_rule_no_conditions_detail)
         }
 
         RuleFindingKind.NO_ACTIONS -> {
-            "It has no actions, so transactions it matches stay as they are."
+            uiText(Res.string.checkup_rule_no_actions_detail)
         }
 
         RuleFindingKind.NO_OP_ACTIONS -> {
-            "Setting the ${fieldList(fields)} has no effect: it’s empty, matches what the rule looks for, " +
-                "or a later step in the same rule replaces it."
+            uiText(Res.string.checkup_rule_no_op_detail, fieldList(fields))
         }
 
         RuleFindingKind.SHADOWED -> {
-            "Whenever it runs, the rule below also runs afterwards in the same stage and sets the ${fieldList(fields)}, " +
-                "so its changes never stick."
+            uiText(Res.string.checkup_rule_shadowed_detail, fieldList(fields))
         }
 
         RuleFindingKind.DUPLICATE -> {
-            "These rules match the same transactions and make the same changes. One is enough."
+            uiText(Res.string.checkup_rule_duplicate_detail)
         }
 
         RuleFindingKind.NEAR_DUPLICATE -> {
-            "These rules make the same changes and differ only in the ${fieldList(fields)} they look for. " +
-                "One rule that matches any of them does the same job."
+            uiText(Res.string.checkup_rule_near_duplicate_detail, fieldList(fields))
         }
 
         RuleFindingKind.BROAD -> {
-            "It matches $matched of your last $checked transactions (${matched * 100 / checked.coerceAtLeast(1)}%). " +
-                "Check its conditions are as narrow as you meant."
+            pluralUiText(Res.plurals.checkup_rule_broad_detail, checked, matched, checked, matched * 100 / checked.coerceAtLeast(1))
         }
     }
 
 /** What merging a duplicate group does, or null when the finding has nothing to merge. */
-internal fun RuleFinding.mergeLabel(): Pair<String, String>? =
+internal fun RuleFinding.mergeLabel(): Pair<UiText, UiText>? =
     when (kind) {
         RuleFindingKind.DUPLICATE -> {
-            "Keep one rule" to if (related.size == 1) "Deletes the copy" else "Deletes the other ${related.size}"
+            uiText(Res.string.checkup_rule_keep_one) to
+                if (related.size == 1) {
+                    uiText(Res.string.checkup_rule_deletes_copy)
+                } else {
+                    pluralUiText(Res.plurals.checkup_rule_deletes_others, related.size, related.size)
+                }
         }
 
         RuleFindingKind.NEAR_DUPLICATE -> {
-            "Merge into one rule" to "Updates the first and deletes the other ${if (related.size == 1) "one" else "${related.size}"}"
+            uiText(Res.string.checkup_rule_merge) to pluralUiText(Res.plurals.checkup_rule_merge_detail, related.size, related.size)
         }
 
         else -> {
@@ -154,19 +233,27 @@ internal fun RuleFindingsSection(
 ) {
     val problems = findings.count { it.severity == RuleSeverity.PROBLEM }
     SectionCard(
-        if (findings.size == 1) "1 rule to check" else "${findings.size} rules to check",
-        if (problems > 0) "$problems won’t work as written" else "They run, but may not do what you meant",
+        pluralStringResource(Res.plurals.checkup_rules_to_check, findings.size, findings.size),
+        if (problems > 0) {
+            pluralStringResource(Res.plurals.checkup_rules_wont_work, problems, problems)
+        } else {
+            stringResource(Res.string.checkup_rules_may_not_do_what_you_meant)
+        },
         onClick = onToggle,
         actionContent = { CheckupRevealToggle(open, "rules") },
     ) {
+        val missingRule = stringResource(Res.string.checkup_rule_missing)
         AnimatedReveal(visible = open) {
             Column {
                 findings.forEachIndexed { index, finding ->
                     if (index > 0) DividerLine()
+                    val rule = rules[finding.ruleId]
+                    val summary =
+                        rule?.let { stringResource(Res.string.checkup_rule_summary, it.conditions.resolve(), it.actions.resolve()) }
                     ListRow(
-                        finding.title(),
-                        rules[finding.ruleId]?.let { "${it.conditions} → ${it.actions}" } ?: "Rule no longer on this device",
-                        finding.severity.label(),
+                        finding.title().resolve(),
+                        summary ?: missingRule,
+                        stringResource(finding.severity.label()),
                         leading = RowLeading.Icon(finding.severity.icon()),
                         options = ListRowOptions(trailingColor = finding.severity.color(), subtitleMaxLines = 2),
                         onClick = { onOpen(finding) },
@@ -193,16 +280,16 @@ internal fun RuleFindingDialog(
         SheetCard(
             maxWidth = 520.dp,
             spacing = TandemSpacing.small,
-            header = { TandemModalHeader(shown.title(), onClose = onDismiss, leadingIcon = shown.severity.icon()) },
+            header = { TandemModalHeader(shown.title().resolve(), onClose = onDismiss, leadingIcon = shown.severity.icon()) },
         ) {
             SeverityLabel(shown.severity)
-            Text(shown.explanation(), color = tandemPalette.text, fontSize = TandemTypography.compactBody)
+            Text(shown.explanation().resolve(), color = tandemPalette.text, fontSize = TandemTypography.compactBody)
             (listOf(shown.ruleId) + shown.related).forEachIndexed { index, id ->
                 val label =
                     when {
                         shown.related.isEmpty() -> null
-                        index == 0 -> "First rule"
-                        else -> "Rule ${index + 1}"
+                        index == 0 -> stringResource(Res.string.checkup_rule_first)
+                        else -> stringResource(Res.string.checkup_rule_number, index + 1)
                     }
                 RuleCard(rules[id], label = label) {
                     onEdit(id)
@@ -210,16 +297,16 @@ internal fun RuleFindingDialog(
             }
             shown.mergeLabel()?.takeIf { canEdit && rules.keys.containsAll(listOf(shown.ruleId) + shown.related) }?.let { (title, detail) ->
                 ListRow(
-                    title,
-                    detail,
+                    title.resolve(),
+                    detail.resolve(),
                     leading = RowLeading.Icon(Lucide.GitMerge),
                     options = ListRowOptions(showChevron = false),
                     onClick = { onMerge(shown) },
                 )
             }
             ListRow(
-                "Ignore",
-                "Stop listing this here",
+                stringResource(Res.string.checkup_ignore),
+                stringResource(Res.string.checkup_rule_stop_listing),
                 leading = RowLeading.Icon(Lucide.EyeOff),
                 options = ListRowOptions(showChevron = false),
                 onClick = { onIgnore(shown) },
@@ -233,7 +320,7 @@ private fun SeverityLabel(severity: RuleSeverity) {
     val color = severity.color()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Icon(severity.icon(), contentDescription = null, Modifier.size(TandemSpacing.medium), tint = color)
-        Text(severity.label(), color = color, fontSize = TandemTypography.caption, fontWeight = FontWeight.SemiBold)
+        Text(stringResource(severity.label()), color = color, fontSize = TandemTypography.caption, fontWeight = FontWeight.SemiBold)
     }
 }
 
@@ -246,9 +333,9 @@ private fun RuleCard(
     val palette = tandemPalette
     SurfaceCard {
         ListRow(
-            rule?.conditions ?: "Rule no longer on this device",
-            rule?.actions,
-            listOfNotNull(label, rule?.stage).joinToString(" · ").ifBlank { null },
+            rule?.conditions?.resolve() ?: stringResource(Res.string.checkup_rule_missing),
+            rule?.actions?.resolve(),
+            listOfNotNull(label, rule?.stage?.resolve()).joinToString(" · ").ifBlank { null },
             leading = RowLeading.Icon(Lucide.Pencil),
             options = ListRowOptions(trailingColor = palette.muted, dense = true),
             onClick = if (rule != null) onEdit else null,

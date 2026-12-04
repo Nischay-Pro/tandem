@@ -138,7 +138,7 @@ private fun TemplatesBody(
             ?.let { goalTemplateStatusText(it, category.assignedMinor, category.balanceMinor, state::formatCurrency) }
             ?.let { (good, text) -> StatusRow(good, text.resolve()) }
         templates.forEachIndexed { index, template ->
-            TemplateRow(describeGoalTemplate(template, money), canEdit) {
+            TemplateRow(describeGoalTemplate(template, money).resolve(), canEdit) {
                 scope.launch {
                     mobileSession.budgetEdits.setBudgetCategoryNote(
                         state.selectedBudgetId,

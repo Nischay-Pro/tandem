@@ -20,6 +20,7 @@ import app.tandemforactual.data.regions.global.bank.BankProviderAccount
 import app.tandemforactual.data.regions.global.bank.BankProviders
 import app.tandemforactual.data.regions.us.bank.simplefin.SimpleFin
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.regionNames
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -98,12 +99,13 @@ internal fun BankProviderSections(
             onSetUp = onSetUpSimpleFin.takeIf { provider == SimpleFin },
         ) { providerAccount -> onLink(provider, providerAccount) }
     }
-    ProviderGroups(nearby, card)
+    val regionNames = regionNames()
+    ProviderGroups(nearby, regionNames, card)
     if (elsewhere.isEmpty()) return
     SurfaceCard {
         ListRow(
             stringResource(Res.string.bank_other_countries),
-            elsewhere.flatMap { it.regions }.distinct().joinToString(", ") { it.displayName },
+            elsewhere.flatMap { it.regions }.distinct().joinToString(", ") { regionNames.getValue(it) },
             stringResource(if (showOthers) Res.string.bank_hide else Res.string.bank_show),
             leading = RowLeading.Icon(Lucide.Globe),
             options = ListRowOptions(showChevron = false),
@@ -111,7 +113,7 @@ internal fun BankProviderSections(
         )
     }
     AnimatedVisibility(showOthers, enter = tandemRevealEnter(tandemReduceMotion), exit = tandemRevealExit(tandemReduceMotion)) {
-        Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) { ProviderGroups(elsewhere, card) }
+        Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) { ProviderGroups(elsewhere, regionNames, card) }
     }
 }
 
@@ -119,9 +121,10 @@ internal fun BankProviderSections(
 @Composable
 private fun ProviderGroups(
     providers: List<BankProvider>,
+    regionNames: Map<Region, String>,
     card: @Composable (BankProvider) -> Unit,
 ) {
-    providers.groupBy { it.regions.joinToString(" & ") { region -> region.displayName } }.forEach { (regionLabel, group) ->
+    providers.groupBy { it.regions.joinToString(" & ") { region -> regionNames.getValue(region) } }.forEach { (regionLabel, group) ->
         Text(regionLabel.uppercase(), color = tandemPalette.muted, fontSize = TandemTypography.caption)
         group.forEach { card(it) }
     }

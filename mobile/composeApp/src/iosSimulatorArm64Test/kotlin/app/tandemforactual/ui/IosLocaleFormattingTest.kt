@@ -19,11 +19,20 @@ import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformParseDecimalMinorUnits
 import app.tandemforactual.ui.core.format.transactionAmountInputError
 import app.tandemforactual.ui.core.format.transactionAmountNeedsFormatConfirmation
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.format.validateTransactionDate
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.formatTransactionListDate
 import app.tandemforactual.ui.feature.accounts.accountListSubtitle
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_subtitle_off_budget
+import app.tandemforactual.ui.generated.resources.bank_not_synced_yet
+import app.tandemforactual.ui.generated.resources.sync_history_field_closed
+import app.tandemforactual.ui.generated.resources.sync_last_synced_at
+import app.tandemforactual.ui.generated.resources.transactions_amount_use_comma
+import app.tandemforactual.ui.generated.resources.transactions_amount_use_period
+import app.tandemforactual.ui.generated.resources.transactions_amount_whole_only
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -98,7 +107,7 @@ class IosLocaleFormattingTest {
         assertNull(platformParseDecimalMinorUnits("12,50", dotBudget))
         assertNull(platformParseDecimalMinorUnits("1,5", dotBudget))
         assertEquals(
-            "Use a period for decimals in this budget, such as 12.00.",
+            uiText(Res.string.transactions_amount_use_period, "12.00"),
             transactionAmountInputError("1,5", dotBudget),
         )
 
@@ -106,11 +115,11 @@ class IosLocaleFormattingTest {
         assertNull(platformParseDecimalMinorUnits("12.50", commaBudget))
         assertNull(platformParseDecimalMinorUnits("12.5", commaBudget))
         assertEquals(
-            "Use a comma for decimals in this budget, such as 12,00.",
+            uiText(Res.string.transactions_amount_use_comma, "12,00"),
             transactionAmountInputError("12.50", commaBudget),
         )
         assertEquals(
-            "Use a comma for decimals in this budget, such as 12,00.",
+            uiText(Res.string.transactions_amount_use_comma, "12,00"),
             transactionAmountInputError("12.5", commaBudget),
         )
     }
@@ -239,8 +248,8 @@ class IosLocaleFormattingTest {
                 currencyFractionDigits = 0,
             )
 
-        assertEquals("Use a comma for decimals in this budget, such as 12,00.", transactionAmountInputError("12.50", german))
-        assertEquals("This budget doesn’t use decimals. Enter a whole amount, such as 12.", transactionAmountInputError("12.50", yen))
+        assertEquals(uiText(Res.string.transactions_amount_use_comma, "12,00"), transactionAmountInputError("12.50", german))
+        assertEquals(uiText(Res.string.transactions_amount_whole_only), transactionAmountInputError("12.50", yen))
         assertTrue(transactionAmountNeedsFormatConfirmation("1234,56", 123_456, german))
         assertFalse(transactionAmountNeedsFormatConfirmation("1.234,56", 123_456, german))
         assertEquals("1.234,56", platformFormatDecimal(123_456, german))
@@ -389,13 +398,11 @@ class IosLocaleFormattingTest {
         val closed = LiveAccountSummary("closed", "Closed", 0, AccountKind.SAVINGS, offBudget = false, closed = true)
         val offBudget = LiveAccountSummary("tracking", "Tracking", 4_500, AccountKind.INVESTMENT, offBudget = true)
 
-        assertTrue(accountListSubtitle(checking, 1_794_087_360_000)?.startsWith("Last synced ") == true)
-        assertEquals("Not synced yet", accountListSubtitle(checking, null))
-        assertEquals(
-            "Off budget · Last synced ${keepTogether(formatDateAtEpochMilliseconds(1_794_087_360_000))}",
-            accountListSubtitle(offBudget, 1_794_087_360_000),
-        )
-        assertEquals("Closed", accountListSubtitle(closed, 1_794_087_360_000))
+        val synced = uiText(Res.string.sync_last_synced_at, keepTogether(formatDateAtEpochMilliseconds(1_794_087_360_000)))
+        assertEquals(synced, accountListSubtitle(checking, 1_794_087_360_000))
+        assertEquals(uiText(Res.string.bank_not_synced_yet), accountListSubtitle(checking, null))
+        assertEquals(uiText(Res.string.accounts_subtitle_off_budget, synced), accountListSubtitle(offBudget, 1_794_087_360_000))
+        assertEquals(uiText(Res.string.sync_history_field_closed), accountListSubtitle(closed, 1_794_087_360_000))
     }
 
     private fun settings(

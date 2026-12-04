@@ -10,6 +10,7 @@ import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -103,36 +104,26 @@ internal fun ActivitySearchRecord.toTransactionItem(
         isTransfer = transfer,
     )
 
-internal fun SavedActivitySearch.toSavedSearch(id: String): SavedSearch =
-    SavedSearch(id, name.take(80), query.take(300), filters.take(20).map { SavedSearchFilter(it.field.name, it.value, it.label) })
+/** The search for the planning store, with each filter's label in the language it was saved in. */
+internal suspend fun SavedActivitySearch.toSavedSearch(id: String): SavedSearch =
+    SavedSearch(
+        id,
+        name.take(80),
+        query.take(300),
+        filters.take(20).map { SavedSearchFilter(it.field.name, it.value, it.label.load()) },
+    )
 
 /** The search's filters, skipping any whose field this version of Tandem doesn't know. */
 internal fun SavedSearch.activityFilters(): List<ActivitySearchFilter> =
     filters.mapNotNull { filter ->
-        ActivitySearchField.entries.firstOrNull { it.name == filter.field }?.let { ActivitySearchFilter(it, filter.value, filter.label) }
+        ActivitySearchField.entries.firstOrNull { it.name == filter.field }?.let {
+            ActivitySearchFilter(
+                it,
+                filter.value,
+                filter.label.asUiText(),
+            )
+        }
     }
-
-internal fun localizedActivitySearchFilterLabel(
-    filter: ActivitySearchFilter,
-    datePrefix: String,
-    dateIsPrefix: String,
-): String {
-    if (filter.field !in ACTIVITY_DATE_FILTER_FIELDS) return filter.label
-    return when {
-        filter.label.startsWith("Date is:") -> dateIsPrefix + filter.label.removePrefix("Date is:")
-        filter.label.startsWith("Date:") -> datePrefix + filter.label.removePrefix("Date:")
-        else -> filter.label
-    }
-}
-
-private val ACTIVITY_DATE_FILTER_FIELDS =
-    setOf(
-        ActivitySearchField.DATE_MONTH,
-        ActivitySearchField.DATE_ON,
-        ActivitySearchField.DATE_RANGE,
-        ActivitySearchField.DATE_MONTH_OF_YEAR,
-        ActivitySearchField.DATE_MONTH_DAY,
-    )
 
 internal fun SavedSearch.summary(): List<UiText> =
     listOfNotNull(

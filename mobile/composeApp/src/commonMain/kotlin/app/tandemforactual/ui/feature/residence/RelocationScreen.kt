@@ -19,6 +19,7 @@ import app.tandemforactual.data.planning.JurisdictionTimeline
 import app.tandemforactual.data.planning.PeriodKind
 import app.tandemforactual.data.planning.RelocationStep
 import app.tandemforactual.data.regions.Region
+import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -54,7 +55,7 @@ import org.jetbrains.compose.resources.stringResource
 
 @Composable
 private fun moveDetail(from: Region?): String =
-    from?.let { stringResource(Res.string.residence_move_from, it.displayName) } ?: stringResource(Res.string.residence_move_add_current)
+    from?.let { stringResource(Res.string.residence_move_from, it.displayName()) } ?: stringResource(Res.string.residence_move_add_current)
 
 @Composable
 private fun NewJobChoice(
@@ -99,12 +100,12 @@ internal fun RelocationScreen(
     val scope = rememberCoroutineScope()
     PageColumn(verticalSpacing = TandemSpacing.large) {
         if (saved) {
-            InlineMessage(stringResource(Res.string.residence_move_saved, destination.displayName), InlineMessageKind.SUCCESS)
+            InlineMessage(stringResource(Res.string.residence_move_saved, destination.displayName()), InlineMessageKind.SUCCESS)
         }
         SectionCard(stringResource(Res.string.residence_the_move), moveDetail(from)) {
             Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                 Text(stringResource(Res.string.relocation_moving_to), color = tandemPalette.muted, fontSize = TandemTypography.label)
-                PillGrid(countries.filter { it != from }.map { it.name to it.displayName }, to, { to = it }, columns = 2)
+                PillGrid(countries.filter { it != from }.map { it.name to it.displayName() }, to, { to = it }, columns = 2)
                 MonthField(stringResource(Res.string.residence_move_starting), year, month, { year = it }, { month = it })
                 NewJobChoice(newJob) { newJob = it }
             }

@@ -195,12 +195,12 @@ private fun MatchPresetPills(
     match: EmployerMatch,
 ) {
     FilterPills(
-        EmployerMatch.presets.mapIndexed { index, (label, _) -> index to label },
-        EmployerMatch.presets.indexOfFirst { it.second.tiers == match.tiers },
+        matchPresets.mapIndexed { index, (label, _) -> index to stringResource(label) },
+        matchPresets.indexOfFirst { it.second.tiers == match.tiers },
         { index ->
             tiers.clear()
             tiers.addAll(
-                EmployerMatch.presets[index]
+                matchPresets[index]
                     .second.tiers
                     .map(TierDraft::of),
             )

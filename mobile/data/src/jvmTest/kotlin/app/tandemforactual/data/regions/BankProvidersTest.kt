@@ -28,7 +28,6 @@ class BankProvidersTest {
         assertEquals(listOf(SimpleFin), BankProviders.forRegion(Region.US))
         assertEquals(listOf(GoCardless, EnableBanking), BankProviders.forRegion(Region.EU))
         assertTrue(BankProviders.forRegion(Region.IN).isEmpty())
-        assertEquals("Everywhere", Region.GLOBAL.displayName)
         assertEquals(
             5,
             BankProviders.all

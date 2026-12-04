@@ -44,7 +44,7 @@ internal fun ActivitySortControl(
     Box {
         TextButton(onClick = { expanded = true }, modifier = Modifier.heightIn(min = MIN_TOUCH_TARGET)) {
             Text(
-                stringResource(Res.string.activity_sort_label, selected.label),
+                stringResource(Res.string.activity_sort_label, stringResource(selected.label)),
                 color = tandemPalette.text,
                 fontSize = TandemTypography.caption,
             )
@@ -63,7 +63,7 @@ internal fun ActivitySortControl(
                         onSelect(option)
                     },
                 ) {
-                    Text(option.label, color = tandemPalette.text, fontSize = TandemTypography.compactBody)
+                    Text(stringResource(option.label), color = tandemPalette.text, fontSize = TandemTypography.compactBody)
                 }
             }
         }

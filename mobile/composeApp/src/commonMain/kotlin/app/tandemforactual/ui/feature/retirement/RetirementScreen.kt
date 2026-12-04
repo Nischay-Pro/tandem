@@ -41,6 +41,7 @@ import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.data.regions.us.retirement.k401.EmployerMatch
 import app.tandemforactual.data.regions.us.retirement.k401.K401
+import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -225,7 +226,7 @@ private fun RegionPlans(
     context: PlanContext,
 ) {
     val palette = tandemPalette
-    Text(region.displayName.uppercase(), color = palette.muted, fontSize = TandemTypography.caption)
+    Text(region.displayName().uppercase(), color = palette.muted, fontSize = TandemTypography.caption)
     if (livingIn.isNotEmpty() && region !in livingIn) {
         Text(
             stringResource(Res.string.retirement_not_living_here),

@@ -1,11 +1,12 @@
 package app.tandemforactual.ui.core.platform
 
 import androidx.compose.runtime.Composable
+import app.tandemforactual.ui.core.format.UiText
 
 internal class PickedStatementFile(
     val name: String,
     val contents: String?,
-    val errorMessage: String? = null,
+    val errorMessage: UiText? = null,
     val bytes: ByteArray? = null,
 )
 

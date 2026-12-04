@@ -1,0 +1,35 @@
+package app.tandemforactual.ui.core.format
+
+import androidx.compose.runtime.Composable
+import app.tandemforactual.data.regions.Region
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bank_country_gb
+import app.tandemforactual.ui.generated.resources.region_br
+import app.tandemforactual.ui.generated.resources.region_ca
+import app.tandemforactual.ui.generated.resources.region_eu
+import app.tandemforactual.ui.generated.resources.region_everywhere
+import app.tandemforactual.ui.generated.resources.region_in
+import app.tandemforactual.ui.generated.resources.region_nz
+import app.tandemforactual.ui.generated.resources.region_us
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+internal val Region.nameResource: StringResource
+    get() =
+        when (this) {
+            Region.GLOBAL -> Res.string.region_everywhere
+            Region.US -> Res.string.region_us
+            Region.CA -> Res.string.region_ca
+            Region.EU -> Res.string.region_eu
+            Region.UK -> Res.string.bank_country_gb
+            Region.BR -> Res.string.region_br
+            Region.NZ -> Res.string.region_nz
+            Region.IN -> Res.string.region_in
+        }
+
+@Composable
+internal fun Region.displayName(): String = stringResource(nameResource)
+
+/** Every region's name in the device language, for joining or searching outside composable lambdas. */
+@Composable
+internal fun regionNames(): Map<Region, String> = Region.entries.associateWith { it.displayName() }

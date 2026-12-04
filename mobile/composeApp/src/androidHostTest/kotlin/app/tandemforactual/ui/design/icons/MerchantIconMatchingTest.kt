@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.design.icons
 
 import app.tandemforactual.data.planning.AccountKind
+import app.tandemforactual.ui.core.format.formatDateAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.keepTogether
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.liveAccountSummaries
@@ -14,6 +16,10 @@ import app.tandemforactual.ui.feature.accounts.sortAccountsForList
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_balance_negative_a11y
 import app.tandemforactual.ui.generated.resources.accounts_balance_unavailable_a11y
+import app.tandemforactual.ui.generated.resources.accounts_subtitle_off_budget
+import app.tandemforactual.ui.generated.resources.bank_not_synced_yet
+import app.tandemforactual.ui.generated.resources.sync_history_field_closed
+import app.tandemforactual.ui.generated.resources.sync_last_synced_at
 import com.composables.icons.lucide.Banknote
 import com.composables.icons.lucide.CarFront
 import com.composables.icons.lucide.Carrot
@@ -162,25 +168,22 @@ class MerchantIconMatchingTest {
 
     @Test
     fun accountSubtitleOnlyAddsTheOffBudgetTagWhenItAddsInformation() {
+        val synced = uiText(Res.string.sync_last_synced_at, keepTogether(formatDateAtEpochMilliseconds(0)))
         assertEquals(
-            "Off budget · Not synced yet",
+            uiText(Res.string.accounts_subtitle_off_budget, uiText(Res.string.bank_not_synced_yet)),
             accountListSubtitle(LiveAccountSummary("off", "Tracking", 100, AccountKind.INVESTMENT, true), null),
         )
-        assertTrue(
-            accountListSubtitle(LiveAccountSummary("off", "Tracking", 100, AccountKind.INVESTMENT, true), 0)
-                .startsWith("Off budget · Last synced "),
-        )
-        assertTrue(
-            accountListSubtitle(LiveAccountSummary("on", "Checking", 100, AccountKind.BANK, false), 0)
-                .orEmpty()
-                .startsWith("Last synced "),
-        )
         assertEquals(
-            "Not synced yet",
+            uiText(Res.string.accounts_subtitle_off_budget, synced),
+            accountListSubtitle(LiveAccountSummary("off", "Tracking", 100, AccountKind.INVESTMENT, true), 0),
+        )
+        assertEquals(synced, accountListSubtitle(LiveAccountSummary("on", "Checking", 100, AccountKind.BANK, false), 0))
+        assertEquals(
+            uiText(Res.string.bank_not_synced_yet),
             accountListSubtitle(LiveAccountSummary("on", "Checking", 100, AccountKind.BANK, false), null),
         )
         assertEquals(
-            "Closed",
+            uiText(Res.string.sync_history_field_closed),
             accountListSubtitle(LiveAccountSummary("closed", "Closed", 0, AccountKind.SAVINGS, false, closed = true), 0),
         )
     }

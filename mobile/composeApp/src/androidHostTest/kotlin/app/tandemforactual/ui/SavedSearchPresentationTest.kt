@@ -1,4 +1,5 @@
 package app.tandemforactual.ui
+
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavedSearchFilter
 import app.tandemforactual.ui.core.format.asUiText
@@ -16,16 +17,22 @@ import app.tandemforactual.ui.generated.resources.activity_saved_search_filters
 import app.tandemforactual.ui.generated.resources.activity_search_all_transactions
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlinx.coroutines.runBlocking
 
 class SavedSearchPresentationTest {
     @Test
-    fun savedSearchesKeepTheirFiltersAndDescribeThemselves() {
+    fun savedSearchesKeepTheirFiltersAndDescribeThemselves() =
+        runBlocking {
+            savedSearchesRoundTrip()
+        }
+
+    private suspend fun savedSearchesRoundTrip() {
         val legacy =
             SavedActivitySearch(
                 "budget",
                 "Coffee",
                 "cafe",
-                listOf(ActivitySearchFilter(ActivitySearchField.TAG, "treat", "#treat")),
+                listOf(ActivitySearchFilter(ActivitySearchField.TAG, "treat", "#treat".asUiText())),
             )
         val saved = legacy.toSavedSearch("s1")
         assertEquals(SavedSearch("s1", "Coffee", "cafe", listOf(SavedSearchFilter("TAG", "treat", "#treat"))), saved)

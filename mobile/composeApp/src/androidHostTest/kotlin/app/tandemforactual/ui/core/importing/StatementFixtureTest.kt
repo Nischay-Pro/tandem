@@ -1,6 +1,9 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.decodeStatementBytes
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_pdf
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
@@ -167,7 +170,7 @@ class StatementFixtureTest {
     @Test
     fun pdfsAndBinaryFilesAreRefusedWithAWayForward() {
         val pdf = assertThrows(StatementImportParseException::class.java) { detectStatementFormat("%PDF-1.7\n...") }
-        assertTrue(pdf.message!!.contains("CSV"))
+        assertEquals(uiText(Res.string.accounts_import_pdf), pdf.text)
         assertThrows(StatementImportParseException::class.java) { detectStatementFormat("PK\u0003\u0004binary") }
     }
 

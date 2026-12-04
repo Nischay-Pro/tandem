@@ -12,6 +12,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -19,6 +20,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.ruleNamesByField
 import app.tandemforactual.ui.core.format.ruleText
 import app.tandemforactual.ui.core.state.RulesReferenceFilter
@@ -79,11 +83,7 @@ internal fun BudgetRulesScreen(
         remember(activeRules, namesByField, displaySettings) {
             activeRules.map { rule -> ruleSummary(rule, namesByField, displaySettings) }
         }
-    val visibleRules =
-        remember(summaries, searchQuery) {
-            val needle = searchQuery.trim().lowercase()
-            if (needle.isEmpty()) summaries else summaries.filter { "${it.conditions} ${it.actions}".lowercase().contains(needle) }
-        }
+    val visibleRules = rememberMatchingRules(summaries, searchQuery)
     PageLazyColumn {
         item(key = "budget-rules-search") {
             ActivitySearchInput(searchQuery, onValueChange = { searchQuery = it }, placeholder = stringResource(Res.string.rules_find_rule))
@@ -123,9 +123,9 @@ internal fun BudgetRulesScreen(
                     val rule = visibleRules[index]
                     SurfaceCard(highlighted = rule.id == selectedRuleId) {
                         ListRow(
-                            rule.conditions,
-                            rule.actions,
-                            rule.stage,
+                            rule.conditions.resolve(),
+                            rule.actions.resolve(),
+                            rule.stage?.resolve(),
                             leading = RowLeading.Icon(Lucide.ListChecks),
                             options = ListRowOptions(trailingColor = tandemPalette.muted),
                             onClick = { onOpenRule(rule.id) },
@@ -134,6 +134,21 @@ internal fun BudgetRulesScreen(
                 }
             }
         }
+    }
+}
+
+/** The rules whose conditions or actions, in the device language, contain [searchQuery]. */
+@Composable
+private fun rememberMatchingRules(
+    summaries: List<RuleSummary>,
+    searchQuery: String,
+): List<RuleSummary> {
+    val searchTexts by produceState(emptyMap<String, String>(), summaries) {
+        value = summaries.associate { it.id to "${it.conditions.load()} ${it.actions.load()}".lowercase() }
+    }
+    return remember(summaries, searchTexts, searchQuery) {
+        val needle = searchQuery.trim().lowercase()
+        if (needle.isEmpty()) summaries else summaries.filter { searchTexts[it.id].orEmpty().contains(needle) }
     }
 }
 
@@ -153,7 +168,7 @@ private fun RulesReferenceRow(
 ) {
     SurfaceCard {
         ListRow(
-            filter.label,
+            filter.label.resolve(),
             stringResource(Res.string.rules_only_naming_it),
             leading = RowLeading.Icon(Lucide.Link),
             options =
@@ -208,7 +223,7 @@ private fun RulesCountRow(
 
 private data class RuleSummary(
     val id: String,
-    val conditions: String,
-    val actions: String,
-    val stage: String?,
+    val conditions: UiText,
+    val actions: UiText,
+    val stage: UiText?,
 )

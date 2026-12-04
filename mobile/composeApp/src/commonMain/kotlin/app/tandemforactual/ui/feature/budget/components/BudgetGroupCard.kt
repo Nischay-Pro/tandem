@@ -24,6 +24,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.dragReorderItemModifier
 import app.tandemforactual.ui.core.session.reorderAccessibilityAction
 import app.tandemforactual.ui.core.state.AppRoute
@@ -158,7 +159,7 @@ private fun RowScope.BudgetGroupHeading(
         when {
             isReordering || headingAmount == null -> {
                 Text(
-                    categoryCountLabel(group.categories.size),
+                    categoryCountLabel(group.categories.size).resolve(),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
                     maxLines = 1,
@@ -176,7 +177,7 @@ private fun RowScope.BudgetGroupHeading(
                         fontSize = TandemTypography.caption,
                     )
                     Text(
-                        "${stringResource(headingAmount.second)} · ${categoryCountLabel(group.categories.size)}",
+                        "${stringResource(headingAmount.second)} · ${categoryCountLabel(group.categories.size).resolve()}",
                         color = palette.muted,
                         fontSize = TandemTypography.caption,
                         maxLines = 1,

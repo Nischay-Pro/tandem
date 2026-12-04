@@ -9,6 +9,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_file_unreadable
+import app.tandemforactual.ui.generated.resources.accounts_import_too_large
 import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import kotlinx.coroutines.CancellationException
@@ -61,14 +65,14 @@ internal fun readStatementFile(
         val limit = if (binary) MAX_BINARY_FILE_BYTES else MAX_STATEMENT_IMPORT_BYTES
         val bytes =
             resolver.openInputStream(uri)?.use { it.readBoundedStatementBytes(limit) }
-                ?: return PickedStatementFile(name, null, "Couldn’t read this file. Choose another statement.")
+                ?: return PickedStatementFile(name, null, uiText(Res.string.accounts_import_file_unreadable))
         if (binary) PickedStatementFile(name, null, bytes = bytes) else PickedStatementFile(name, decodeStatementBytes(bytes))
     } catch (_: StatementFileTooLargeException) {
-        PickedStatementFile(name, null, "Choose a statement smaller than 10 MB.")
+        PickedStatementFile(name, null, uiText(Res.string.accounts_import_too_large))
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
-        PickedStatementFile(name, null, "Couldn’t read this file. Choose another statement.")
+        PickedStatementFile(name, null, uiText(Res.string.accounts_import_file_unreadable))
     }
 }
 

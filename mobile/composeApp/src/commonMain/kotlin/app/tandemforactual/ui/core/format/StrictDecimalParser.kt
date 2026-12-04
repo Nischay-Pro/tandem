@@ -1,6 +1,11 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_amount_format_hint
+import app.tandemforactual.ui.generated.resources.transactions_amount_use_comma
+import app.tandemforactual.ui.generated.resources.transactions_amount_use_period
+import app.tandemforactual.ui.generated.resources.transactions_amount_whole_only
 
 internal data class DecimalSeparators(
     val decimal: Char,
@@ -73,11 +78,11 @@ internal fun parseStrictMinorUnits(
 internal fun transactionAmountInputError(
     value: String,
     displaySettings: BudgetDisplaySettings?,
-): String {
+): UiText {
     val fractionDigits = displaySettings?.currencyFractionDigits ?: 2
     val input = value.trim()
     if (fractionDigits == 0 && ('.' in input || ',' in input)) {
-        return "This budget doesn’t use decimals. Enter a whole amount, such as 12."
+        return uiText(Res.string.transactions_amount_whole_only)
     }
 
     val decimalSeparator =
@@ -90,13 +95,14 @@ internal fun transactionAmountInputError(
     if (wrongDecimalSeparator != null && fractionDigits > 0 && decimalSeparator !in input) {
         val possibleFraction = input.substringAfterLast(wrongDecimalSeparator, "")
         if (possibleFraction.length in 1..fractionDigits && possibleFraction.all(Char::isDigit)) {
-            val expectedMark = if (decimalSeparator == ',') "a comma" else "a period"
             val example = "12$decimalSeparator${"0".repeat(fractionDigits)}"
-            return "Use $expectedMark for decimals in this budget, such as $example."
+            val message =
+                if (decimalSeparator == ',') Res.string.transactions_amount_use_comma else Res.string.transactions_amount_use_period
+            return uiText(message, example)
         }
     }
 
-    return "Enter an amount using this budget’s number format."
+    return uiText(Res.string.transactions_amount_format_hint)
 }
 
 internal fun transactionAmountNeedsFormatConfirmation(

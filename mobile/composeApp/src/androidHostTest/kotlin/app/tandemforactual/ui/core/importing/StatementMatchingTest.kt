@@ -1,7 +1,27 @@
 package app.tandemforactual.ui.core.importing
 
 import app.tandemforactual.api.client.StatementLedgerTransaction
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.decodeStatementBytes
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_action_duplicate
+import app.tandemforactual.ui.generated.resources.accounts_import_action_later
+import app.tandemforactual.ui.generated.resources.accounts_import_action_matched
+import app.tandemforactual.ui.generated.resources.accounts_import_action_new
+import app.tandemforactual.ui.generated.resources.accounts_import_already_in_actual_label
+import app.tandemforactual.ui.generated.resources.accounts_import_apply_changes
+import app.tandemforactual.ui.generated.resources.accounts_import_days_earlier
+import app.tandemforactual.ui.generated.resources.accounts_import_days_later
+import app.tandemforactual.ui.generated.resources.accounts_import_explain_opposite_sign
+import app.tandemforactual.ui.generated.resources.accounts_import_likely_duplicate
+import app.tandemforactual.ui.generated.resources.accounts_import_nothing_to_apply
+import app.tandemforactual.ui.generated.resources.accounts_import_proven_duplicate
+import app.tandemforactual.ui.generated.resources.accounts_import_same_day
+import app.tandemforactual.ui.generated.resources.accounts_import_summary_matched
+import app.tandemforactual.ui.generated.resources.accounts_import_summary_new
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -114,10 +134,12 @@ class StatementMatchingTest {
         assertEquals(listOf(StatementRowStatus.NEW, StatementRowStatus.DUPLICATE), pret.map { it.status })
         assertFalse(pret[1].provenDuplicate)
         assertEquals(StatementRowAction.Later, pret[1].defaultAction())
-        assertEquals("Looks the same as row 8. Import it only if you made both.", uk.explanation(pret[1], null))
+        assertEquals(uiText(Res.string.accounts_import_likely_duplicate, 8), uk.explanation(pret[1], null))
 
         val ofx = reviewStatement(fixture("sgml-checking.ofx").transactions, emptyList())
         assertTrue(ofx.rows.last().provenDuplicate)
+        val proven = ofx.explanation(ofx.rows.last(), null) as UiText.Resource
+        assertEquals(Res.string.accounts_import_proven_duplicate, proven.resource)
         assertEquals(StatementRowAction.Duplicate, ofx.rows.last().defaultAction())
 
         val tsv = reviewStatement(fixture("tab-separated.tsv").transactions, emptyList())
@@ -137,7 +159,10 @@ class StatementMatchingTest {
 
         assertTrue(review.spendingLooksPositive)
         assertTrue(review.rows.first().reason is StatementNoMatchReason.OppositeSign)
-        assertTrue(noMatchExplanation(review.rows.first().reason!!, null).contains("spending as positive"))
+        assertEquals(
+            Res.string.accounts_import_explain_opposite_sign,
+            (noMatchExplanation(review.rows.first().reason!!, null) as UiText.Resource).resource,
+        )
 
         val flipped = reviewStatement(parsed.withFlippedSigns().transactions, ledger)
         assertFalse(flipped.spendingLooksPositive)
@@ -209,8 +234,19 @@ class StatementMatchingTest {
         assertEquals(listOf(null, "u1"), items.map { it.matchId })
         assertTrue(items.none { it.importedId.startsWith("fit") })
         assertEquals(StatementApplySummary(matched = 1, created = 1, skipped = 0, later = 0), review.summary(actions))
-        assertEquals("Apply 2 changes", statementApplyLabel(review.summary(actions), busy = false))
-        assertEquals("1 matched · 1 new", review.summary(actions).description())
+        assertEquals(
+            pluralUiText(Res.plurals.accounts_import_apply_changes, 2, 2),
+            statementApplyLabel(review.summary(actions), busy = false),
+        )
+        assertEquals(
+            uiText(
+                Res.string.session_dot_pair,
+                pluralUiText(Res.plurals.accounts_import_summary_matched, 1, 1),
+                pluralUiText(Res.plurals.accounts_import_summary_new, 1, 1),
+            ),
+            review.summary(actions).description(),
+        )
+        assertEquals(uiText(Res.string.accounts_import_nothing_to_apply), StatementApplySummary(0, 0, 0, 0).description())
     }
 
     @Test
@@ -248,12 +284,19 @@ class StatementMatchingTest {
 
     @Test
     fun describesDistancesAndActions() {
-        assertEquals("same day", statementDayDistance(0))
-        assertEquals("1 day earlier", statementDayDistance(-1))
-        assertEquals("3 days later", statementDayDistance(3))
+        assertEquals(uiText(Res.string.accounts_import_same_day), statementDayDistance(0))
+        assertEquals(pluralUiText(Res.plurals.accounts_import_days_earlier, 1, 1), statementDayDistance(-1))
+        assertEquals(pluralUiText(Res.plurals.accounts_import_days_later, 3, 3), statementDayDistance(3))
         val imported = StatementRowReview(0, row("2026-11-01", 1, "a"), StatementRowStatus.IMPORTED)
-        assertEquals("Already in Actual", statementActionLabel(imported, StatementRowAction.Duplicate))
-        assertEquals("Matched", statementActionLabel(imported, StatementRowAction.Match("x")))
+        val fresh = StatementRowReview(0, row("2026-11-01", 1, "a"), StatementRowStatus.NEW)
+        assertEquals(
+            uiText(Res.string.accounts_import_already_in_actual_label),
+            statementActionLabel(imported, StatementRowAction.Duplicate),
+        )
+        assertEquals(uiText(Res.string.accounts_import_action_duplicate), statementActionLabel(fresh, StatementRowAction.Duplicate))
+        assertEquals(uiText(Res.string.accounts_import_action_matched), statementActionLabel(imported, StatementRowAction.Match("x")))
+        assertEquals(uiText(Res.string.accounts_import_action_new), statementActionLabel(fresh, StatementRowAction.Create))
+        assertEquals(uiText(Res.string.accounts_import_action_later), statementActionLabel(fresh, StatementRowAction.Later))
     }
 
     private fun row(

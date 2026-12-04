@@ -1,5 +1,10 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_row_zero_skipped
+
 internal fun parseQif(
     content: String,
     dateOrder: StatementDateOrder,
@@ -33,7 +38,7 @@ internal fun parseQif(
     }
     if (current.isNotEmpty() && inTransactions) records += current
     var skipped = 0
-    var firstSkippedReason: String? = null
+    var firstSkippedReason: UiText? = null
     val ids = StatementImportIds()
     val fileDateOrder = statementDateOrderFor(records.map { it['D'].orEmpty() }, dateOrder)
     val transactions =
@@ -44,7 +49,7 @@ internal fun parseQif(
                 val amount = parseMoney(fields['T'].orEmpty(), currencyFractionDigits, numberFormat)
                 if (amount == 0L) {
                     skipped++
-                    if (firstSkippedReason == null) firstSkippedReason = "Row $rowNumber: Zero-value transactions are skipped."
+                    if (firstSkippedReason == null) firstSkippedReason = uiText(Res.string.accounts_import_row_zero_skipped, rowNumber)
                     return@mapIndexedNotNull null
                 }
                 val payee = fields['P'].orEmpty().ifBlank { "Imported transaction" }.take(200)
@@ -78,7 +83,7 @@ internal fun parseOfx(
             .map(MatchResult::value)
             .toList()
     var skipped = 0
-    var firstSkippedReason: String? = null
+    var firstSkippedReason: UiText? = null
     val ids = StatementImportIds()
     val transactions =
         records.mapIndexedNotNull { index, record ->
@@ -88,7 +93,7 @@ internal fun parseOfx(
                 val amount = parseOfxAmount(ofxField(record, "TRNAMT"), currencyFractionDigits)
                 if (amount == 0L) {
                     skipped++
-                    if (firstSkippedReason == null) firstSkippedReason = "Row $rowNumber: Zero-value transactions are skipped."
+                    if (firstSkippedReason == null) firstSkippedReason = uiText(Res.string.accounts_import_row_zero_skipped, rowNumber)
                     return@mapIndexedNotNull null
                 }
                 val payee = ofxField(record, "NAME").ifBlank { ofxField(record, "MEMO") }.ifBlank { "Imported transaction" }.take(200)

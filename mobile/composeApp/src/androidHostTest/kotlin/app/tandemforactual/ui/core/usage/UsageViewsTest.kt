@@ -138,7 +138,7 @@ class UsageViewsTest {
 
     @Test
     fun rulesFilterMatchesIdsInConditionsListsAndActions() {
-        val filter = RulesReferenceFilter(setOf("coffee"), "Using Coffee")
+        val filter = RulesReferenceFilter(setOf("coffee"), "Using Coffee".asUiText())
 
         assertTrue(filter.matches(rule("""{"conditions":[{"field":"payee","value":"coffee"}],"actions":[]}""")))
         assertTrue(filter.matches(rule("""{"conditions":[{"field":"payee","value":["rent","coffee"]}]}""")))

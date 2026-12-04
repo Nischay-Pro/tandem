@@ -2,6 +2,9 @@ package app.tandemforactual.ui.feature.activity
 
 import androidx.compose.ui.unit.em
 import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -25,6 +28,11 @@ import app.tandemforactual.ui.feature.onboarding.serverAddressIsValid
 import app.tandemforactual.ui.feature.onboarding.serverAddressMayBeInsecure
 import app.tandemforactual.ui.feature.onboarding.signInHttpTransportWarning
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_search_anything_contains
+import app.tandemforactual.ui.generated.resources.activity_search_date
+import app.tandemforactual.ui.generated.resources.activity_search_income_at_least
+import app.tandemforactual.ui.generated.resources.activity_search_notes_contain
+import app.tandemforactual.ui.generated.resources.activity_search_spending_is
 import app.tandemforactual.ui.generated.resources.setup_public_http_warning
 import app.tandemforactual.ui.generated.resources.transaction_row_amount_income
 import app.tandemforactual.ui.generated.resources.transaction_row_amount_none
@@ -140,8 +148,8 @@ class ActivitySearchTest {
                 query = "hardware",
                 filters =
                     listOf(
-                        ActivitySearchFilter(ActivitySearchField.TAG, "home", "Tag: #home"),
-                        ActivitySearchFilter(ActivitySearchField.DATE_RANGE, "2026-05-01..2026-05-31", "Date: May 2026"),
+                        ActivitySearchFilter(ActivitySearchField.TAG, "home", "Tag: #home".asUiText()),
+                        ActivitySearchFilter(ActivitySearchField.DATE_RANGE, "2026-05-01..2026-05-31", "Date: May 2026".asUiText()),
                     ),
             )
 
@@ -176,9 +184,9 @@ class ActivitySearchTest {
     fun actualHashTagsCanBeFilteredAndCombinedWithOtherFilters() {
         val tagged = record(notes = "hardware run #home #DIY #home")
         val escaped = record(notes = "literal ##not-a-tag")
-        val tagFilter = ActivitySearchFilter(ActivitySearchField.TAG, "home", "Tag: #home")
-        val categoryFilter = ActivitySearchFilter(ActivitySearchField.CATEGORY, "category-groceries", "Category: Groceries")
-        val dateFilter = ActivitySearchFilter(ActivitySearchField.DATE_RANGE, "2026-05-01..2026-05-31", "Date: May 2026")
+        val tagFilter = ActivitySearchFilter(ActivitySearchField.TAG, "home", "Tag: #home".asUiText())
+        val categoryFilter = ActivitySearchFilter(ActivitySearchField.CATEGORY, "category-groceries", "Category: Groceries".asUiText())
+        val dateFilter = ActivitySearchFilter(ActivitySearchField.DATE_RANGE, "2026-05-01..2026-05-31", "Date: May 2026".asUiText())
 
         assertEquals(listOf("home", "DIY"), parseActivitySearchTags(tagged.notes))
         assertEquals(emptyList(), parseActivitySearchTags(escaped.notes))
@@ -258,7 +266,7 @@ class ActivitySearchTest {
                 record(date = "2024-08-14"),
             )
         val monthFilters = recentActivitySearchMonthFilters(records)
-        val category = ActivitySearchFilter(ActivitySearchField.CATEGORY, "rent", "Category: Rent")
+        val category = ActivitySearchFilter(ActivitySearchField.CATEGORY, "rent", "Category: Rent".asUiText())
         val may = monthFilters.first { it.value == "2026-05" }
         val april = monthFilters.first { it.value == "2026-04" }
         val filters = toggleActivitySearchFilter(listOf(category, may), april)
@@ -314,7 +322,7 @@ class ActivitySearchTest {
         val monthSuggestion = activitySearchSuggestions("Date: November 2026", listOf(november)).single()
         assertEquals(ActivitySearchField.DATE_MONTH, monthSuggestion.field)
         assertEquals("2026-11", monthSuggestion.value)
-        assertTrue(monthSuggestion.label.contains("November 2026"))
+        assertEquals(uiText(Res.string.activity_search_date, formatMonth(2026, 11)), monthSuggestion.label)
     }
 
     @Test
@@ -374,7 +382,7 @@ class ActivitySearchTest {
             ActivitySearchFilter(
                 ActivitySearchField.DATE_RANGE,
                 "2026-11-01..2026-11-30",
-                "Date: November 2026",
+                "Date: November 2026".asUiText(),
             )
 
         assertTrue(isActivitySearchFilterActive(listOf(dateRange), november))
@@ -425,8 +433,8 @@ class ActivitySearchTest {
         val rentMay = record(category = "Rent", categoryId = "cat-rent", date = "2026-05-01")
         val filters =
             listOf(
-                ActivitySearchFilter(ActivitySearchField.CATEGORY, "cat-grocery", "Category: Groceries"),
-                ActivitySearchFilter(ActivitySearchField.DATE_MONTH, "2026-05", "Date: May 2026"),
+                ActivitySearchFilter(ActivitySearchField.CATEGORY, "cat-grocery", "Category: Groceries".asUiText()),
+                ActivitySearchFilter(ActivitySearchField.DATE_MONTH, "2026-05", "Date: May 2026".asUiText()),
             )
 
         assertTrue(matchesActivitySearch(groceriesMay, "", filters))
@@ -439,7 +447,8 @@ class ActivitySearchTest {
         val record = record(payee = "Target", date = "2026-05-14", amount = -5_000)
 
         val textSuggestions = activitySearchSuggestions("Tar", listOf(record))
-        assertTrue(textSuggestions.any { it.field == ActivitySearchField.ANY_CONTAINS && it.label == "Anything contains: Tar" })
+        val anything = uiText(Res.string.activity_search_anything_contains, "Tar")
+        assertTrue(textSuggestions.any { it.field == ActivitySearchField.ANY_CONTAINS && it.label == anything })
         assertTrue(textSuggestions.any { it.field == ActivitySearchField.PAYEE_CONTAINS })
         assertTrue(activitySearchSuggestions("2026-05", listOf(record)).any { it.field == ActivitySearchField.DATE_MONTH })
         assertTrue(activitySearchSuggestions("May", listOf(record)).any { it.field == ActivitySearchField.DATE_MONTH })
@@ -493,16 +502,15 @@ class ActivitySearchTest {
     fun suggestionsUseTheAppTermsForNotesSpendingAndIncome() {
         val labels = activitySearchSuggestions("12", listOf(record())).map(ActivitySearchFilter::label)
 
-        assertTrue("Notes contain: 12" in labels)
-        assertTrue(labels.any { it.startsWith("Spending is:") })
-        assertTrue(labels.any { it.startsWith("Income at least:") })
-        assertTrue(labels.none { it.contains("Memo") || it.contains("Outflow") || it.contains("Inflow") })
+        assertTrue(uiText(Res.string.activity_search_notes_contain, "12") in labels)
+        assertTrue(labels.any { (it as? UiText.Resource)?.resource == Res.string.activity_search_spending_is })
+        assertTrue(labels.any { (it as? UiText.Resource)?.resource == Res.string.activity_search_income_at_least })
     }
 
     @Test
     fun preparedSearchNormalizesQueryAndParsesFilterAmountsOnce() {
         val transaction = record(payee = "Panera Bread", amount = -5_000)
-        val outflow = ActivitySearchFilter(ActivitySearchField.OUTFLOW_IS, "5000", "Outflow is $50.00")
+        val outflow = ActivitySearchFilter(ActivitySearchField.OUTFLOW_IS, "5000", "Outflow is $50.00".asUiText())
         val prepared = prepareActivitySearch("  PANERA  ", listOf(outflow))
 
         assertEquals("panera", prepared.normalizedQuery)
@@ -514,8 +522,8 @@ class ActivitySearchTest {
     fun amountBoundsSeparateInflowsAndOutflows() {
         val expense = record(amount = -12_000)
         val income = record(amount = 12_000)
-        val atLeastTen = ActivitySearchFilter(ActivitySearchField.OUTFLOW_AT_LEAST, "1000", "Outflow ≥ $10.00")
-        val exactIncome = ActivitySearchFilter(ActivitySearchField.INFLOW_IS, "12000", "Inflow is $120.00")
+        val atLeastTen = ActivitySearchFilter(ActivitySearchField.OUTFLOW_AT_LEAST, "1000", "Outflow ≥ $10.00".asUiText())
+        val exactIncome = ActivitySearchFilter(ActivitySearchField.INFLOW_IS, "12000", "Inflow is $120.00".asUiText())
 
         assertTrue(matchesActivitySearch(expense, "", listOf(atLeastTen)))
         assertFalse(matchesActivitySearch(income, "", listOf(atLeastTen)))
@@ -586,8 +594,8 @@ class ActivitySearchTest {
 
     @Test
     fun aMonthNameMatchesOnlyThatMonth() {
-        val january = ActivitySearchFilter(ActivitySearchField.DATE_MONTH_OF_YEAR, "1", "January")
-        val november = ActivitySearchFilter(ActivitySearchField.DATE_MONTH_OF_YEAR, "11", "November")
+        val january = ActivitySearchFilter(ActivitySearchField.DATE_MONTH_OF_YEAR, "1", "January".asUiText())
+        val november = ActivitySearchFilter(ActivitySearchField.DATE_MONTH_OF_YEAR, "11", "November".asUiText())
         assertTrue(matchesActivitySearch(record(date = "2026-01-14"), "", listOf(january)))
         assertFalse(matchesActivitySearch(record(date = "2026-05-14"), "", listOf(january)))
         assertFalse(matchesActivitySearch(record(date = "2026-10-14"), "", listOf(january)))
@@ -622,5 +630,5 @@ class ActivitySearchTest {
             reconciled = reconciled,
         )
 
-    private fun filter(field: ActivitySearchField) = ActivitySearchFilter(field, "", field.name)
+    private fun filter(field: ActivitySearchField) = ActivitySearchFilter(field, "", field.name.asUiText())
 }

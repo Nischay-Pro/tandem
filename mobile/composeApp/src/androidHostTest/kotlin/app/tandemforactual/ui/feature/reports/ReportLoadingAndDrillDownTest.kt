@@ -1,11 +1,17 @@
 package app.tandemforactual.ui.feature.reports
 
+import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.feedback.LoadState
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_chart_point_income_spending
+import app.tandemforactual.ui.generated.resources.reports_summary_category_spending
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -62,9 +68,14 @@ class ReportLoadingAndDrillDownTest {
     fun hideAmountsMasksSummariesCalloutsAndDescriptions() {
         val data = ReportDataBundle(categories, monthly, monthly, emptyList(), emptyList(), null, hideAmounts = true)
         assertEquals(HIDDEN_AMOUNT, data.money(124_000))
-        assertFalse(reportSummary(ReportKind.SPENDING_BY_CATEGORY, data).contains("2,000"))
-        assertTrue(reportSummary(ReportKind.SPENDING_BY_CATEGORY, data).contains(HIDDEN_AMOUNT))
-        assertFalse(reportChartDescription(ReportKind.INCOME_AND_SPENDING, data).contains("3,000"))
+        assertEquals(
+            pluralUiText(Res.plurals.reports_summary_category_spending, 2, HIDDEN_AMOUNT, formatInteger(2)),
+            reportSummary(ReportKind.SPENDING_BY_CATEGORY, data),
+        )
+        assertEquals(
+            uiText(Res.string.reports_chart_point_income_spending, "February 2026", HIDDEN_AMOUNT, HIDDEN_AMOUNT),
+            reportChartPoints(ReportKind.INCOME_AND_SPENDING, data).first(),
+        )
         val callout = reportCallout(ReportKind.SPENDING_OVER_TIME, ReportChartSelection(0), null, monthly, emptyList(), data)
         assertEquals("${reportMonthLabelShort("2026-02")} · $HIDDEN_AMOUNT", callout)
     }

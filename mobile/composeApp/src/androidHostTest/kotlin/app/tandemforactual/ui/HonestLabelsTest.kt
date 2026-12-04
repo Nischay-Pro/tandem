@@ -3,6 +3,7 @@ package app.tandemforactual.ui
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.importing.StatementApplySummary
 import app.tandemforactual.ui.core.importing.statementApplyLabel
 import app.tandemforactual.ui.core.session.ConflictResolutionFeedback
@@ -18,6 +19,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
 import org.junit.Rule
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -39,10 +41,12 @@ class HonestLabelsTest {
 
     @Test
     fun applyButtonCountsOnlyRowsThatChangeActual() {
-        assertEquals("Apply 1 change", statementApplyLabel(StatementApplySummary(1, 0, 3, 2), busy = false))
-        assertEquals("Apply 3 changes", statementApplyLabel(StatementApplySummary(1, 2, 0, 0), busy = false))
-        assertEquals("Nothing to apply", statementApplyLabel(StatementApplySummary(0, 0, 4, 1), busy = false))
-        assertEquals("Applying…", statementApplyLabel(StatementApplySummary(1, 0, 0, 0), busy = true))
+        runBlocking {
+            assertEquals("Apply 1 change", statementApplyLabel(StatementApplySummary(1, 0, 3, 2), busy = false).load())
+            assertEquals("Apply 3 changes", statementApplyLabel(StatementApplySummary(1, 2, 0, 0), busy = false).load())
+            assertEquals("Nothing to apply", statementApplyLabel(StatementApplySummary(0, 0, 4, 1), busy = false).load())
+            assertEquals("Applying…", statementApplyLabel(StatementApplySummary(1, 0, 0, 0), busy = true).load())
+        }
     }
 
     @Test

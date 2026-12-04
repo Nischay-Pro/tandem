@@ -8,6 +8,7 @@ import kotlin.test.assertEquals
 
 class CountryChoiceTest {
     private val available = listOf(Region.US, Region.CA, Region.IN)
+    private val names = mapOf(Region.US to "United States", Region.CA to "Canada", Region.IN to "India")
 
     @Test
     fun suggestsWhereYouLivedThenTheBudgetCurrencySkippingPickedOnes() {
@@ -18,10 +19,10 @@ class CountryChoiceTest {
 
     @Test
     fun findsCountriesByNameCodeOrAccount() {
-        assertEquals(listOf(Region.CA), searchRegions(available, "rrsp"))
-        assertEquals(listOf(Region.US), searchRegions(available, "401k"))
-        assertEquals(listOf(Region.IN), searchRegions(available, " ind "))
-        assertEquals(emptyList(), searchRegions(available, "japan"))
-        assertEquals(emptyList(), searchRegions(available, "  "))
+        assertEquals(listOf(Region.CA), searchRegions(available, "rrsp", names::getValue))
+        assertEquals(listOf(Region.US), searchRegions(available, "401k", names::getValue))
+        assertEquals(listOf(Region.IN), searchRegions(available, " ind ", names::getValue))
+        assertEquals(emptyList(), searchRegions(available, "japan", names::getValue))
+        assertEquals(emptyList(), searchRegions(available, "  ", names::getValue))
     }
 }

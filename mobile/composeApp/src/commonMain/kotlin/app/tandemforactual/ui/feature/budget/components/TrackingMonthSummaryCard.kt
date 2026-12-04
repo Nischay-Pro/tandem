@@ -75,7 +75,7 @@ internal fun TrackingMonthSummaryCard(
     Column {
         CollapsibleSectionCard(
             stringResource(Res.string.budget_month_summary, state.selectedMonth),
-            "${categoryCountLabel(groups.sumOf { it.categories.size })} · ${stringResource(savedLabel(figures))}",
+            "${categoryCountLabel(groups.sumOf { it.categories.size }).resolve()} · ${stringResource(savedLabel(figures))}",
             actionContent = { SummaryAmount(state, figures.savedMinor, savedColor, TandemTypography.label) },
             actionColor = savedColor,
             expanded = expanded,
@@ -197,7 +197,7 @@ private fun TrackingOverspentRow(
     DividerLine()
     ListRow(
         stringResource(Res.string.budget_over_budget),
-        categoryCountLabel(figures.overspentCategories),
+        categoryCountLabel(figures.overspentCategories).resolve(),
         leading = RowLeading.Icon(Lucide.TriangleAlert),
         trailingContent = { SummaryAmount(state, figures.overspentMinor, tandemPalette.negative, TandemTypography.compactBody) },
     )

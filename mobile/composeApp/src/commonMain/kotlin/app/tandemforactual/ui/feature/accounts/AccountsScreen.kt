@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.convertedBalance
 import app.tandemforactual.ui.core.format.formatAccountMoney
 import app.tandemforactual.ui.core.format.formatConverted
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.DragReorderState
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -179,11 +180,13 @@ private fun rememberAccountListModel(
     orderedLiveAccounts: List<LiveAccountSummary>,
 ): AccountListUi {
     val unavailable = stringResource(Res.string.sync_value_unavailable)
+    val lastSyncedAtEpochMs = mobileSession.localSyncState?.lastSyncedAtEpochMs
+    val subtitles = orderedLiveAccounts.associate { it.id to accountListSubtitle(it, lastSyncedAtEpochMs).resolve() }
     return remember(
         isLiveBudget,
         orderedLiveAccounts,
         state.budgetDisplaySettings,
-        mobileSession.localSyncState?.lastSyncedAtEpochMs,
+        subtitles,
         mobileSession.planning.accountCurrencies,
         mobileSession.planning.exchangeRates,
         unavailable,
@@ -207,7 +210,7 @@ private fun rememberAccountListModel(
                                     account.id,
                                     account.name,
                                     account.kind,
-                                    accountListSubtitle(account, mobileSession.localSyncState?.lastSyncedAtEpochMs),
+                                    subtitles.getValue(account.id),
                                     account.balanceMinor?.let {
                                         state.formatAccountMoney(
                                             it,

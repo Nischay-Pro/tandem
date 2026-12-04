@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_date_before_minimum
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -27,7 +29,7 @@ class TransactionDateValidationTest {
             ).status,
         )
         assertEquals(
-            "Choose a date on or after ${displayTransactionDate("1995-01-01")}.",
+            uiText(Res.string.transactions_date_before_minimum, displayTransactionDate("1995-01-01")),
             transactionDateValidationMessage(
                 validateTransactionDate("1994-12-31", "2026-11-10"),
             ),

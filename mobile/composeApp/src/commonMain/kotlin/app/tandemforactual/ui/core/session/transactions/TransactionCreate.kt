@@ -14,7 +14,6 @@ import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findWrite
 import app.tandemforactual.ui.core.format.TransactionDateValidationStatus
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.transactionAmountInputError
@@ -230,7 +229,7 @@ private fun TransactionController.parseNewTransactionAmount(
 ): Long? {
     val amount = parseAmountMinorUnits(amountText, displaySettings)
     if (amount == null) {
-        host.reportTransactionWriteMessage(transactionAmountInputError(amountText, displaySettings).asUiText())
+        host.reportTransactionWriteMessage(transactionAmountInputError(amountText, displaySettings))
         return null
     }
     if (amount == 0L) {
@@ -252,7 +251,7 @@ private fun TransactionController.validNewTransactionDate(
 ): String? {
     val dateValidation = validateTransactionDate(dateText, host.currentDateIso(), confirmedFutureDate)
     if (dateValidation.status != TransactionDateValidationStatus.VALID) {
-        host.reportTransactionWriteMessage(transactionDateValidationMessage(dateValidation)?.asUiText())
+        host.reportTransactionWriteMessage(transactionDateValidationMessage(dateValidation))
         return null
     }
     return checkNotNull(dateValidation.date)

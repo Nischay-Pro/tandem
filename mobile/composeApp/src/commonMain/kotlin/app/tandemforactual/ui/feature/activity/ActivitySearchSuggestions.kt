@@ -1,7 +1,9 @@
 package app.tandemforactual.ui.feature.activity
 
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatMonth
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchDateQuery
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -13,6 +15,30 @@ import app.tandemforactual.ui.core.search.parseActivitySearchDatePrefixes
 import app.tandemforactual.ui.core.search.parseActivitySearchDateQuery
 import app.tandemforactual.ui.core.search.searchDateMonthId
 import app.tandemforactual.ui.core.search.stripActivitySearchDatePrefix
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_action_matched
+import app.tandemforactual.ui.generated.resources.activity_search_account_is
+import app.tandemforactual.ui.generated.resources.activity_search_anything_contains
+import app.tandemforactual.ui.generated.resources.activity_search_approved
+import app.tandemforactual.ui.generated.resources.activity_search_category_is
+import app.tandemforactual.ui.generated.resources.activity_search_date_is
+import app.tandemforactual.ui.generated.resources.activity_search_income_at_least
+import app.tandemforactual.ui.generated.resources.activity_search_income_at_most
+import app.tandemforactual.ui.generated.resources.activity_search_income_is
+import app.tandemforactual.ui.generated.resources.activity_search_notes_contain
+import app.tandemforactual.ui.generated.resources.activity_search_payee_contains
+import app.tandemforactual.ui.generated.resources.activity_search_payee_is
+import app.tandemforactual.ui.generated.resources.activity_search_spending_at_least
+import app.tandemforactual.ui.generated.resources.activity_search_spending_at_most
+import app.tandemforactual.ui.generated.resources.activity_search_spending_is
+import app.tandemforactual.ui.generated.resources.activity_search_tag
+import app.tandemforactual.ui.generated.resources.activity_search_unapproved
+import app.tandemforactual.ui.generated.resources.activity_search_unmatched
+import app.tandemforactual.ui.generated.resources.activity_search_unreconciled
+import app.tandemforactual.ui.generated.resources.sync_value_cleared
+import app.tandemforactual.ui.generated.resources.sync_value_reconciled
+import app.tandemforactual.ui.generated.resources.sync_value_uncleared
+import app.tandemforactual.ui.generated.resources.transactions_type_transfer
 
 internal fun activitySearchSuggestions(
     query: String,
@@ -28,8 +54,8 @@ internal fun activitySearchSuggestions(
     val dateQuery = parseActivitySearchDateQuery(value)
     val rawDateLabel = stripActivitySearchDatePrefix(value)
     val bareMonthQuery = dateQuery?.monthOfYear != null && !explicitDatePrefix
-    val dateLabel = if (bareMonthQuery) rawDateLabel else dateQuery?.label ?: rawDateLabel
-    if (explicitDatePrefix && dateLabel.isBlank()) return emptyList()
+    val dateLabel = rawDateLabel
+    if (explicitDatePrefix && dateQuery == null && dateLabel.isBlank()) return emptyList()
 
     val suggestions = ActivitySearchSuggestionList()
     if (dateQuery != null && !bareMonthQuery) {
@@ -37,9 +63,9 @@ internal fun activitySearchSuggestions(
         return suggestions.items
     }
     if (!explicitDatePrefix) {
-        suggestions.add(ActivitySearchField.ANY_CONTAINS, value, "Anything contains: $value")
-        suggestions.add(ActivitySearchField.PAYEE_CONTAINS, value, "Payee contains: $value")
-        suggestions.add(ActivitySearchField.NOTES_CONTAIN, value, "Notes contain: $value")
+        suggestions.add(ActivitySearchField.ANY_CONTAINS, value, uiText(Res.string.activity_search_anything_contains, value))
+        suggestions.add(ActivitySearchField.PAYEE_CONTAINS, value, uiText(Res.string.activity_search_payee_contains, value))
+        suggestions.add(ActivitySearchField.NOTES_CONTAIN, value, uiText(Res.string.activity_search_notes_contain, value))
     }
     suggestions.addRecordMatches(records, dateLabel)
     suggestions.addDateMatches(records, dateLabel)
@@ -55,7 +81,7 @@ private class ActivitySearchSuggestionList {
     fun add(
         field: ActivitySearchField,
         filterValue: String,
-        label: String,
+        label: UiText,
     ) {
         if (items.none { it.field == field && it.value == filterValue }) {
             items += ActivitySearchFilter(field, filterValue, label)
@@ -75,7 +101,7 @@ private fun tagSuggestions(
         .distinct()
         .filter { it.startsWith(requestedTag, ignoreCase = true) }
         .take(8)
-        .map { ActivitySearchFilter(ActivitySearchField.TAG, it, "Tag: #$it") }
+        .map { ActivitySearchFilter(ActivitySearchField.TAG, it, uiText(Res.string.activity_search_tag, it)) }
         .toList()
 }
 
@@ -116,7 +142,7 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
         .filter { it.first.contains(dateLabel, ignoreCase = true) }
         .take(3)
         .forEach { (name, id) ->
-            add(ActivitySearchField.ACCOUNT, id ?: name, "Account is: $name")
+            add(ActivitySearchField.ACCOUNT, id ?: name, uiText(Res.string.activity_search_account_is, name))
         }
     records
         .asSequence()
@@ -125,7 +151,7 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
         .filter { it.first.contains(dateLabel, ignoreCase = true) }
         .take(4)
         .forEach { (name, id) ->
-            add(ActivitySearchField.CATEGORY, id ?: name, "Category is: $name")
+            add(ActivitySearchField.CATEGORY, id ?: name, uiText(Res.string.activity_search_category_is, name))
         }
     records
         .asSequence()
@@ -134,7 +160,7 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
         .filter { it.first.contains(dateLabel, ignoreCase = true) }
         .take(3)
         .forEach { (name, id) ->
-            add(ActivitySearchField.PAYEE_CONTAINS, id ?: name, "Payee is: $name")
+            add(ActivitySearchField.PAYEE_CONTAINS, id ?: name, uiText(Res.string.activity_search_payee_is, name))
         }
     records
         .asSequence()
@@ -142,7 +168,7 @@ private fun ActivitySearchSuggestionList.addRecordMatches(
         .distinct()
         .filter { it.contains(dateLabel, ignoreCase = true) }
         .take(4)
-        .forEach { tag -> add(ActivitySearchField.TAG, tag, "Tag: #$tag") }
+        .forEach { tag -> add(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, tag)) }
 }
 
 private fun ActivitySearchSuggestionList.addDateMatches(
@@ -151,12 +177,12 @@ private fun ActivitySearchSuggestionList.addDateMatches(
 ) {
     val month = dateLabel.takeIf(::isActivitySearchMonthId)
     val date = dateLabel.takeIf { it.matches(Regex("\\d{4}-\\d{2}-\\d{2}")) }
-    if (month != null) add(ActivitySearchField.DATE_MONTH, month, "Date is: $month")
-    if (date != null) add(ActivitySearchField.DATE_ON, date, "Date is: $date")
+    if (month != null) add(ActivitySearchField.DATE_MONTH, month, uiText(Res.string.activity_search_date_is, month))
+    if (date != null) add(ActivitySearchField.DATE_ON, date, uiText(Res.string.activity_search_date_is, date))
     parseActivitySearchDatePrefixes(dateLabel)
         .filterNot { it == date }
         .forEach { datePrefix ->
-            add(ActivitySearchField.DATE_ON, datePrefix, "Date is: $datePrefix")
+            add(ActivitySearchField.DATE_ON, datePrefix, uiText(Res.string.activity_search_date_is, datePrefix))
         }
     if (month == null && date == null) {
         records
@@ -171,7 +197,7 @@ private fun ActivitySearchSuggestionList.addDateMatches(
             }.take(3)
             .forEach { monthId ->
                 val (year, monthNumber) = monthId.split('-').map(String::toInt)
-                add(ActivitySearchField.DATE_MONTH, monthId, "Date is: ${formatMonth(year, monthNumber)}")
+                add(ActivitySearchField.DATE_MONTH, monthId, uiText(Res.string.activity_search_date_is, formatMonth(year, monthNumber)))
             }
     }
 }
@@ -184,12 +210,12 @@ private fun ActivitySearchSuggestionList.addAmounts(
 ) {
     parseActivitySearchAmount(value, currencyCode, numberFormat)?.let { amount ->
         val amountText = formatAmount(amount)
-        add(ActivitySearchField.OUTFLOW_IS, amount.toString(), "Spending is: $amountText")
-        add(ActivitySearchField.OUTFLOW_AT_LEAST, amount.toString(), "Spending at least: $amountText")
-        add(ActivitySearchField.OUTFLOW_AT_MOST, amount.toString(), "Spending at most: $amountText")
-        add(ActivitySearchField.INFLOW_IS, amount.toString(), "Income is: $amountText")
-        add(ActivitySearchField.INFLOW_AT_LEAST, amount.toString(), "Income at least: $amountText")
-        add(ActivitySearchField.INFLOW_AT_MOST, amount.toString(), "Income at most: $amountText")
+        add(ActivitySearchField.OUTFLOW_IS, amount.toString(), uiText(Res.string.activity_search_spending_is, amountText))
+        add(ActivitySearchField.OUTFLOW_AT_LEAST, amount.toString(), uiText(Res.string.activity_search_spending_at_least, amountText))
+        add(ActivitySearchField.OUTFLOW_AT_MOST, amount.toString(), uiText(Res.string.activity_search_spending_at_most, amountText))
+        add(ActivitySearchField.INFLOW_IS, amount.toString(), uiText(Res.string.activity_search_income_is, amountText))
+        add(ActivitySearchField.INFLOW_AT_LEAST, amount.toString(), uiText(Res.string.activity_search_income_at_least, amountText))
+        add(ActivitySearchField.INFLOW_AT_MOST, amount.toString(), uiText(Res.string.activity_search_income_at_most, amountText))
     }
 }
 
@@ -197,15 +223,20 @@ private fun ActivitySearchSuggestionList.addStatus(
     value: String,
     records: List<ActivitySearchRecord>,
 ) {
-    when (value.lowercase()) {
-        "cleared" -> if (records.any { it.cleared != null }) add(ActivitySearchField.CLEARED, "", "Cleared")
-        "uncleared" -> if (records.any { it.cleared != null }) add(ActivitySearchField.UNCLEARED, "", "Uncleared")
-        "reconciled" -> if (records.any { it.reconciled != null }) add(ActivitySearchField.RECONCILED, "", "Reconciled")
-        "unreconciled" -> if (records.any { it.reconciled != null }) add(ActivitySearchField.UNRECONCILED, "", "Unreconciled")
-        "approved" -> add(ActivitySearchField.APPROVED, "", "Approved")
-        "unapproved" -> add(ActivitySearchField.UNAPPROVED, "", "Unapproved")
-        "matched" -> add(ActivitySearchField.MATCHED, "", "Matched")
-        "unmatched" -> add(ActivitySearchField.UNMATCHED, "", "Unmatched")
-        "transfer", "transfers" -> add(ActivitySearchField.TRANSFER, "", "Transfer")
-    }
+    val hasCleared = records.any { it.cleared != null }
+    val hasReconciled = records.any { it.reconciled != null }
+    val status =
+        when (value.lowercase()) {
+            "cleared" -> (ActivitySearchField.CLEARED to Res.string.sync_value_cleared).takeIf { hasCleared }
+            "uncleared" -> (ActivitySearchField.UNCLEARED to Res.string.sync_value_uncleared).takeIf { hasCleared }
+            "reconciled" -> (ActivitySearchField.RECONCILED to Res.string.sync_value_reconciled).takeIf { hasReconciled }
+            "unreconciled" -> (ActivitySearchField.UNRECONCILED to Res.string.activity_search_unreconciled).takeIf { hasReconciled }
+            "approved" -> ActivitySearchField.APPROVED to Res.string.activity_search_approved
+            "unapproved" -> ActivitySearchField.UNAPPROVED to Res.string.activity_search_unapproved
+            "matched" -> ActivitySearchField.MATCHED to Res.string.accounts_import_action_matched
+            "unmatched" -> ActivitySearchField.UNMATCHED to Res.string.activity_search_unmatched
+            "transfer", "transfers" -> ActivitySearchField.TRANSFER to Res.string.transactions_type_transfer
+            else -> null
+        }
+    status?.let { (field, label) -> add(field, "", uiText(label)) }
 }

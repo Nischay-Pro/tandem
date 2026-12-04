@@ -44,14 +44,11 @@ import app.tandemforactual.ui.feature.activity.ActivitySearchSuggestion
 import app.tandemforactual.ui.feature.activity.ActivitySortControl
 import app.tandemforactual.ui.feature.activity.activityFilters
 import app.tandemforactual.ui.feature.activity.isActivitySearchFilterActive
-import app.tandemforactual.ui.feature.activity.localizedActivitySearchFilterLabel
 import app.tandemforactual.ui.feature.activity.summary
 import app.tandemforactual.ui.feature.activity.toggleActivitySearchFilter
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_save_search
 import app.tandemforactual.ui.generated.resources.activity_search_all_transactions
-import app.tandemforactual.ui.generated.resources.activity_search_date_is_prefix
-import app.tandemforactual.ui.generated.resources.activity_search_date_prefix
 import app.tandemforactual.ui.generated.resources.activity_search_quick_filters
 import app.tandemforactual.ui.generated.resources.activity_search_remove_filter
 import app.tandemforactual.ui.generated.resources.activity_search_results
@@ -73,10 +70,9 @@ internal fun ActivitySavedSearchControls(
     saveSearch: SaveActivitySearchState,
     onSearchChange: (String) -> Unit,
 ) {
-    val datePrefix = stringResource(Res.string.activity_search_date_prefix)
-    val dateIsPrefix = stringResource(Res.string.activity_search_date_is_prefix)
     val savedSearches = mobileSession.planning.savedSearches
     val filters = state.activitySearchFilters
+    val filterLabels = filters.map { it.label.resolve() }
     if (savedSearches.isNotEmpty()) {
         ActivitySavedSearchesRow(
             savedSearches,
@@ -93,7 +89,7 @@ internal fun ActivitySavedSearchControls(
         ActivitySaveSearchButton {
             saveSearch.savedSearchNameDraft =
                 search.trim().ifBlank {
-                    filters.joinToString(" · ") { localizedActivitySearchFilterLabel(it, datePrefix, dateIsPrefix) }.take(80)
+                    filterLabels.joinToString(" · ").take(80)
                 }
             saveSearch.showSaveSearchDialog = true
         }
@@ -189,7 +185,7 @@ internal fun ActivitySearchSuggestions(
         if (search.isBlank()) {
             quickFilters
         } else {
-            suggestions.filterNot { it.label.equals(search.trim(), ignoreCase = true) }
+            suggestions.filterNot { it.label.resolve().equals(search.trim(), ignoreCase = true) }
         }
     if (shownSuggestions.isEmpty()) return
     Text(

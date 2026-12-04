@@ -1,5 +1,25 @@
 package app.tandemforactual.ui.feature.rules
 
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_bulk_set_category
+import app.tandemforactual.ui.generated.resources.rules_action_append_notes
+import app.tandemforactual.ui.generated.resources.rules_problem_amount
+import app.tandemforactual.ui.generated.resources.rules_problem_both_amounts
+import app.tandemforactual.ui.generated.resources.rules_problem_choose_account
+import app.tandemforactual.ui.generated.resources.rules_problem_choose_category
+import app.tandemforactual.ui.generated.resources.rules_problem_choose_payee
+import app.tandemforactual.ui.generated.resources.rules_problem_field_set_twice
+import app.tandemforactual.ui.generated.resources.rules_problem_lower_amount_first
+import app.tandemforactual.ui.generated.resources.rules_problem_no_action
+import app.tandemforactual.ui.generated.resources.rules_problem_no_condition
+import app.tandemforactual.ui.generated.resources.rules_problem_pattern
+import app.tandemforactual.ui.generated.resources.rules_problem_text
+import app.tandemforactual.ui.generated.resources.rules_problem_value
+import app.tandemforactual.ui.generated.resources.schedules_money_in
+import app.tandemforactual.ui.generated.resources.schedules_money_out
+import app.tandemforactual.ui.generated.resources.sync_field_amount
+import app.tandemforactual.ui.generated.resources.sync_field_notes
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -143,15 +163,26 @@ class RuleDraftsTest {
 
     @Test
     fun explainsWhatStillNeedsFillingIn() {
-        fun problem(draft: RuleDraft) = draft.toRequestBody(parse).exceptionOrNull()?.message
+        fun problem(draft: RuleDraft) = (draft.toRequestBody(parse).exceptionOrNull() as? RuleDraftProblem)?.text
 
-        assertEquals("Add at least one condition.", problem(RuleDraft(conditions = emptyList())))
-        assertEquals("Add at least one action.", problem(RuleDraft(actions = emptyList())))
-        assertEquals("Choose a payee for this condition.", problem(RuleDraft()))
-        val filled = listOf(RuleConditionDraft(RuleConditionField.NOTES, "contains", text = "rent"))
-        assertEquals("Choose a value for “Set category”.", problem(RuleDraft(conditions = filled)))
+        assertEquals(uiText(Res.string.rules_problem_no_condition), problem(RuleDraft(conditions = emptyList())))
+        assertEquals(uiText(Res.string.rules_problem_no_action), problem(RuleDraft(actions = emptyList())))
+        assertEquals(uiText(Res.string.rules_problem_choose_payee), problem(RuleDraft()))
         assertEquals(
-            "Enter the lower amount first for “Amount”.",
+            uiText(Res.string.rules_problem_choose_account),
+            problem(RuleDraft(conditions = listOf(RuleConditionDraft(RuleConditionField.ACCOUNT)))),
+        )
+        assertEquals(
+            uiText(Res.string.rules_problem_choose_category),
+            problem(RuleDraft(conditions = listOf(RuleConditionDraft(RuleConditionField.CATEGORY)))),
+        )
+        val filled = listOf(RuleConditionDraft(RuleConditionField.NOTES, "contains", text = "rent"))
+        assertEquals(
+            uiText(Res.string.rules_problem_value, uiText(Res.string.activity_bulk_set_category)),
+            problem(RuleDraft(conditions = filled)),
+        )
+        assertEquals(
+            uiText(Res.string.rules_problem_lower_amount_first, uiText(Res.string.sync_field_amount)),
             problem(
                 RuleDraft(
                     conditions = listOf(RuleConditionDraft(RuleConditionField.AMOUNT, "isbetween", amountText = "5", amountMaxText = "1")),
@@ -159,23 +190,23 @@ class RuleDraftsTest {
             ),
         )
         assertEquals(
-            "Enter both amounts for “Money in”.",
+            uiText(Res.string.rules_problem_both_amounts, uiText(Res.string.schedules_money_in)),
             problem(RuleDraft(conditions = listOf(RuleConditionDraft(RuleConditionField.MONEY_IN, "isbetween", amountText = "5")))),
         )
         assertEquals(
-            "Enter an amount for “Money out”.",
+            uiText(Res.string.rules_problem_amount, uiText(Res.string.schedules_money_out)),
             problem(RuleDraft(conditions = listOf(RuleConditionDraft(RuleConditionField.MONEY_OUT, "is", amountText = "abc")))),
         )
         assertEquals(
-            "Enter a valid pattern for “Notes”.",
+            uiText(Res.string.rules_problem_pattern, uiText(Res.string.sync_field_notes)),
             problem(RuleDraft(conditions = listOf(RuleConditionDraft(RuleConditionField.NOTES, "matches", text = "(")))),
         )
         assertEquals(
-            "Enter text for “Add to end of notes”.",
+            uiText(Res.string.rules_problem_text, uiText(Res.string.rules_action_append_notes)),
             problem(RuleDraft(conditions = filled, actions = listOf(RuleActionDraft(RuleActionKind.APPEND_NOTES)))),
         )
         assertEquals(
-            "Each field can only be set once in a rule.",
+            uiText(Res.string.rules_problem_field_set_twice),
             problem(
                 RuleDraft(
                     conditions = filled,

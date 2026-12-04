@@ -3,12 +3,25 @@ package app.tandemforactual.ui
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import app.tandemforactual.ui.app.MainCloudStatusButton
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.mainCloudStatusAccessibilityDescription
 import app.tandemforactual.ui.core.state.resolveMainCloudStatus
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_list_comma
+import app.tandemforactual.ui.generated.resources.sync_cloud_attention
+import app.tandemforactual.ui.generated.resources.sync_cloud_conflicts
+import app.tandemforactual.ui.generated.resources.sync_cloud_off
+import app.tandemforactual.ui.generated.resources.sync_cloud_reasons_three
+import app.tandemforactual.ui.generated.resources.sync_cloud_rejected_edits
+import app.tandemforactual.ui.generated.resources.sync_cloud_review
+import app.tandemforactual.ui.generated.resources.sync_cloud_syncing
+import app.tandemforactual.ui.generated.resources.sync_cloud_unknown_edits
+import app.tandemforactual.ui.generated.resources.sync_cloud_waiting
 import kotlin.test.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -23,43 +36,55 @@ class MainCloudStatusButtonTest {
     @Test
     fun cloudDescriptionCountsEachReviewReasonAndIgnoresOtherWriteStates() {
         assertEquals(
-            "4 changes need review: 2 conflicts, 1 edit with unknown status, 1 rejected edit.",
+            pluralUiText(
+                Res.plurals.sync_cloud_review,
+                4,
+                4,
+                uiText(
+                    Res.string.sync_cloud_reasons_three,
+                    pluralUiText(Res.plurals.sync_cloud_conflicts, 2, 2),
+                    pluralUiText(Res.plurals.sync_cloud_unknown_edits, 1, 1),
+                    pluralUiText(Res.plurals.sync_cloud_rejected_edits, 1, 1),
+                ),
+            ),
             mainCloudStatusAccessibilityDescription(
                 MainCloudStatus.ERROR,
                 listOf("conflict", "conflict", "uncertain", "rejected", "queued", "sending"),
             ),
         )
         assertEquals(
-            "4 changes need review: 2 edits with unknown status, 2 rejected edits.",
+            pluralUiText(
+                Res.plurals.sync_cloud_review,
+                4,
+                4,
+                uiText(
+                    Res.string.session_list_comma,
+                    pluralUiText(Res.plurals.sync_cloud_unknown_edits, 2, 2),
+                    pluralUiText(Res.plurals.sync_cloud_rejected_edits, 2, 2),
+                ),
+            ),
             mainCloudStatusAccessibilityDescription(
                 MainCloudStatus.ERROR,
                 listOf("uncertain", "uncertain", "rejected", "rejected"),
             ),
         )
-        assertEquals(
-            "1 change needs review: 1 conflict.",
-            mainCloudStatusAccessibilityDescription(MainCloudStatus.ERROR, listOf("conflict")),
-        )
-        assertEquals(
-            "1 change needs review: 1 conflict.",
-            mainCloudStatusAccessibilityDescription(MainCloudStatus.OFF, listOf("conflict")),
-        )
+        val oneConflict = pluralUiText(Res.plurals.sync_cloud_review, 1, 1, pluralUiText(Res.plurals.sync_cloud_conflicts, 1, 1))
+        assertEquals(oneConflict, mainCloudStatusAccessibilityDescription(MainCloudStatus.ERROR, listOf("conflict")))
+        assertEquals(oneConflict, mainCloudStatusAccessibilityDescription(MainCloudStatus.OFF, listOf("conflict")))
     }
 
     @Test
     fun cloudDescriptionKeepsGenericSyncMessagesWhenNoReviewItemsExist() {
         assertEquals(
-            "Sync needs attention",
+            uiText(Res.string.sync_cloud_attention),
             mainCloudStatusAccessibilityDescription(MainCloudStatus.ERROR, listOf("queued", "sending")),
         )
+        assertEquals(uiText(Res.string.sync_cloud_syncing), mainCloudStatusAccessibilityDescription(MainCloudStatus.SYNCING, emptyList()))
         assertEquals(
-            "Syncing changes",
-            mainCloudStatusAccessibilityDescription(MainCloudStatus.SYNCING, emptyList()),
-        )
-        assertEquals(
-            "Changes waiting to sync",
+            uiText(Res.string.sync_cloud_waiting),
             mainCloudStatusAccessibilityDescription(MainCloudStatus.WAITING, listOf("queued")),
         )
+        assertEquals(uiText(Res.string.sync_cloud_off), mainCloudStatusAccessibilityDescription(MainCloudStatus.OFF, emptyList()))
     }
 
     @Test

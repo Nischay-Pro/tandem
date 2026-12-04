@@ -1,5 +1,10 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_date_before_minimum
+import app.tandemforactual.ui.generated.resources.transactions_date_confirm_future
+import app.tandemforactual.ui.generated.resources.transactions_date_invalid
+
 internal const val MIN_TRANSACTION_DATE = "1995-01-01"
 internal const val TRANSACTION_DATE_CONFIRMATION_YEARS = 10
 
@@ -40,22 +45,22 @@ internal fun validateTransactionDate(
     }
 }
 
-internal fun transactionDateValidationMessage(validation: TransactionDateValidation): String? =
+internal fun transactionDateValidationMessage(validation: TransactionDateValidation): UiText? =
     when (validation.status) {
         TransactionDateValidationStatus.VALID -> {
             null
         }
 
         TransactionDateValidationStatus.INVALID -> {
-            "Choose a valid transaction date."
+            uiText(Res.string.transactions_date_invalid)
         }
 
         TransactionDateValidationStatus.BEFORE_MINIMUM -> {
-            "Choose a date on or after ${displayTransactionDate(MIN_TRANSACTION_DATE)}."
+            uiText(Res.string.transactions_date_before_minimum, displayTransactionDate(MIN_TRANSACTION_DATE))
         }
 
         TransactionDateValidationStatus.CONFIRMATION_REQUIRED -> {
-            "Confirm this future date before saving."
+            uiText(Res.string.transactions_date_confirm_future)
         }
     }
 

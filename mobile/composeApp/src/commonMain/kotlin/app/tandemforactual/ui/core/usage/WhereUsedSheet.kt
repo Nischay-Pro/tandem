@@ -22,8 +22,6 @@ import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
-internal const val WHERE_USED_TITLE = "Where is this used?"
-
 /** The row on a detail screen that opens [WhereUsedSheet]. */
 @Composable
 internal fun WhereUsedRow(onClick: () -> Unit) {
