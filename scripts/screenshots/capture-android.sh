@@ -105,7 +105,12 @@ case "$set_name" in
     adb emu fold || true
     sleep 5
     orient portrait
+    # The emulator's foldables keep their one large panel when folded, so the outer screen is stood in for by the Pixel Fold's 1080x2092.
+    adb shell wm size 1080x2092
+    adb shell wm density 420
     shoot "$set_name-outer" 2
+    adb shell wm size reset
+    adb shell wm density reset
     adb emu unfold || true
     ;;
   tablet)
