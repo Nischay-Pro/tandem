@@ -403,7 +403,7 @@ jobs:
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
+    timeout-minutes: 120
     steps:
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -447,6 +447,18 @@ jobs:
               exit 1
             fi
           done
+
+      - name: Rebuild from another path, time zone, and locale and require identical APKs
+        run: ./scripts/check-android-reproducible.sh
+
+      - name: Upload the differing APKs
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-reproducibility-report
+          path: ${{ runner.temp }}/tandem-reproducible/report
+          if-no-files-found: ignore
+          retention-days: 7
 
   ios:
     name: iOS · Kotlin and Xcode simulator tests
