@@ -3,7 +3,6 @@ package app.tandemforactual.data.actual
 /**
  * Actual's `goal-template.pegjs` for [release], by hand. Like the generated PEG parser, a choice keeps its first match
  * and never retries another branch when what follows fails, and a line is valid only when the match uses all of it.
- * Since 26.12 `by` and `spend` amounts can't be negative and `average N weeks on <weekday>` is a template.
  */
 internal class GoalTemplateParser private constructor(
     private val input: String,
@@ -234,7 +233,7 @@ internal class GoalTemplateParser private constructor(
     private fun byOrSpend(): GoalTemplate? {
         val priority = template() ?: return null
         spaces()
-        val amount = amount(signed = release < ActualRelease.ACTUAL_26_12) ?: return null
+        val amount = amount(signed = release.legacy?.negativeTargets == true) ?: return null
         spaces()
         if (!literal("by")) return null
         spaces()
@@ -346,7 +345,7 @@ internal class GoalTemplateParser private constructor(
     }
 
     private fun weeklyAverage(): GoalTemplate? {
-        if (release < ActualRelease.ACTUAL_26_12) return null
+        if (release.legacy?.weeklyAverages == false) return null
         val priority = template() ?: return null
         spaces()
         if (!literal("average")) return null
@@ -357,7 +356,7 @@ internal class GoalTemplateParser private constructor(
         spaces()
         if (!literal("on")) return null
         spaces()
-        val weekday = WEEKDAYS.firstOrNull { literal(it) } ?: return null
+        val weekday = TEMPLATE_WEEKDAYS.firstOrNull { literal(it) } ?: return null
         val adjustment = optional { modifiers() }
         return GoalTemplate(
             "weeklyAverage",
@@ -405,4 +404,4 @@ internal class GoalTemplateParser private constructor(
 }
 
 /** Actual's `WEEKDAYS`: Sunday first, as `Date.getDay()` counts them. */
-internal val WEEKDAYS = listOf("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")
+internal val TEMPLATE_WEEKDAYS = listOf("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")

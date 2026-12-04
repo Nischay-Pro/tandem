@@ -32,7 +32,7 @@ class GoalTemplateEngine(
         val warnings: List<String>,
     )
 
-    private val since2612 = release >= ActualRelease.ACTUAL_26_12
+    private val legacy = release.legacy
 
     private class NoteTemplates(
         val id: String,
@@ -106,11 +106,11 @@ class GoalTemplateEngine(
             .map(::category)
     }
 
-    /** The categories asked for; since 26.12, an envelope budget's income categories are left out as they are everywhere. */
+    /** The categories asked for; an envelope budget's income categories are left out as they are everywhere. */
     private fun chosenCategories(ids: Collection<String>): List<GoalCategory> =
         db
             .query("SELECT * FROM categories WHERE tombstone = 0 ORDER BY sort_order, id")
-            .filter { (it["id"] as String) in ids && (!since2612 || tracking || !truthy(it["is_income"])) }
+            .filter { (it["id"] as String) in ids && (legacy?.chosenIncomeCategories == true || tracking || !truthy(it["is_income"])) }
             .map(::category)
 
     /** What applying templates to [month] would budget, without changing anything. */
@@ -272,17 +272,17 @@ class GoalTemplateEngine(
                     "Fix by setting all Schedule and By templates to priority level $lowest",
             )
         }
-        if (since2612) return
+        if (legacy?.passedTargetsFail != true) return
         if (templates.any { isPassed(it, budget.month) }) {
             throw GoalTemplateException("Target month has passed, remove or update the target month")
         }
     }
 
-    /** `isTemplateExpired`: since 26.12 a `by` or `spend` target whose month has passed is left out instead of failing. */
+    /** `isTemplateExpired`: a `by` or `spend` target whose month has passed is left out instead of failing. */
     private fun isExpired(
         template: GoalTemplate,
         month: String,
-    ) = since2612 && isPassed(template, month)
+    ) = legacy?.passedTargetsFail != true && isPassed(template, month)
 
     private fun isPassed(
         template: GoalTemplate,

@@ -76,11 +76,11 @@ internal class GoalTemplateRunners(
         return keepSetAside(jsMathRound((budget.integer(template.amount) - alreadyBudgeted).toDouble() / (numMonths + 1)).toLong())
     }
 
-    /** Since 26.12, money already set aside beyond a `by` or `spend` target stays in the category. */
+    /** Money already set aside beyond a `by` or `spend` target stays in the category. */
     private fun keepSetAside(amount: Long): Long =
-        when {
-            budget.release >= ActualRelease.ACTUAL_26_12 -> max(0L, amount)
-            else -> amount
+        when (budget.legacy?.negativeTargets) {
+            true -> amount
+            else -> max(0L, amount)
         }
 
     private fun percentage(
@@ -121,7 +121,7 @@ internal class GoalTemplateRunners(
     }
 
     private fun weeklyAverage(template: GoalTemplate): Long {
-        val weekday = WEEKDAYS.indexOf(template.weekday)
+        val weekday = TEMPLATE_WEEKDAYS.indexOf(template.weekday)
         val start = GoalMonths.day("${budget.month}-01")
         val offset = (weekday - start.weekday % DAYS_PER_WEEK + DAYS_PER_WEEK) % DAYS_PER_WEEK
         val occurrences = if (offset < GoalMonths.days(budget.month) - FULL_WEEKS_DAYS) 5 else 4

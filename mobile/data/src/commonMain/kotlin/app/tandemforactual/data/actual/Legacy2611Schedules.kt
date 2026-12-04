@@ -10,9 +10,9 @@ import kotlinx.serialization.json.jsonObject
 
 /**
  * Actual 26.11's `schedule-template.ts`: what a category's `schedule` templates need this month, either paid in the
- * month they fall due or saved up for over the months before.
+ * month they fall due or saved up for over the months before. Part of [Legacy2611].
  */
-internal class GoalScheduleTemplates(
+internal class Legacy2611Schedules(
     private val budget: GoalTemplateBudget,
     private val category: GoalCategory,
 ) {

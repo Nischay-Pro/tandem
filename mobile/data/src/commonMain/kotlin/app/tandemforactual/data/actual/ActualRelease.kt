@@ -1,16 +1,17 @@
 package app.tandemforactual.data.actual
 
 /**
- * The Actual releases whose budgeting rules Tandem follows, oldest first. Tandem supports the three latest releases: a
- * behaviour that changed between them follows the release the server runs, and a release that leaves the window goes
- * with its rules.
+ * The Actual releases whose budgeting rules Tandem follows, oldest first. Tandem supports the three latest releases. The
+ * code follows the newest; an older release that budgets differently carries its [legacy] rules, and leaving the
+ * window removes the entry along with them.
  */
 enum class ActualRelease(
-    private val major: Int,
-    private val minor: Int,
+    internal val major: Int,
+    internal val minor: Int,
+    internal val legacy: ActualLegacyRules?,
 ) {
-    ACTUAL_26_11(26, 11),
-    ACTUAL_26_12(26, 12),
+    ACTUAL_26_11(26, 11, Legacy2611),
+    ACTUAL_26_12(26, 12, null),
     ;
 
     companion object {

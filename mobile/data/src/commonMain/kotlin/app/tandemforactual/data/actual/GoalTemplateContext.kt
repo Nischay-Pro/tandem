@@ -19,18 +19,20 @@ internal class GoalTemplateBudget(
     val db: ActualDatabase,
     val month: String,
     val today: String,
-    val release: ActualRelease,
+    release: ActualRelease,
     val tracking: Boolean,
     private val cells: Map<String, Map<String, Any?>>,
 ) {
     private val preferences = db.query("SELECT id, value FROM preferences").associate { it["id"] as String to it["value"] as String? }
     val currentMonth = ActualMonths.fromIsoDate(today)
 
-    /** Since 26.12 every amount has two implied decimals; before, a template amount took its currency's own. */
+    val legacy = release.legacy
+
+    /** Every amount has two implied decimals, whatever the currency. */
     private val decimals =
-        when {
-            release >= ActualRelease.ACTUAL_26_12 -> 2
-            else -> ACTUAL_CURRENCIES[preferences["defaultCurrencyCode"]]?.decimalPlaces ?: 2
+        when (legacy?.currencyDecimals) {
+            true -> ACTUAL_CURRENCIES[preferences["defaultCurrencyCode"]]?.decimalPlaces ?: 2
+            else -> 2
         }
     val hideDecimal = preferences["hideFraction"] == "true"
     val table = if (tracking) "reflect_budgets" else "zero_budgets"
@@ -187,10 +189,8 @@ internal class GoalTemplateContext(
         atPriority: List<GoalTemplate>,
         toBudget: Long,
     ): Long =
-        when {
-            budget.release >= ActualRelease.ACTUAL_26_12 -> GoalScheduleForecast(budget, category).run(atPriority, fromLastMonth + toBudget)
-            else -> GoalScheduleTemplates(budget, category).run(atPriority, fromLastMonth + toBudget, fromLastMonth)
-        }
+        budget.legacy?.schedules(budget, category, atPriority, fromLastMonth + toBudget, fromLastMonth)
+            ?: GoalScheduleForecast(budget, category).run(atPriority, fromLastMonth + toBudget)
 
     fun runRemainder(
         budgetAvail: Long,

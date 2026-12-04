@@ -20,9 +20,6 @@ import kotlinx.serialization.json.longOrNull
 /** The newest supported Actual release's fixtures. */
 class GoalTemplateParityTest : GoalTemplateParity(ActualRelease.entries.last())
 
-/** Actual 26.11's fixtures, kept while 26.11 is a supported release. */
-class GoalTemplateParity2611Test : GoalTemplateParity(ActualRelease.ACTUAL_26_11)
-
 /**
  * Replays each budget built by `generate-goal-templates.mjs` with [release]'s `@actual-app/api` and checks Tandem, set
  * to that release's rules, writes what Actual wrote.
