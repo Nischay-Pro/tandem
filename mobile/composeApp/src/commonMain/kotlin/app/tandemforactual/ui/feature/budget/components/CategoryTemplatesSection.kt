@@ -20,6 +20,10 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.GoalTemplateStatus
 import app.tandemforactual.data.actual.goalTemplatesFromNote
 import app.tandemforactual.data.actual.noteWithoutTemplateLine
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.applyGoalTemplates
@@ -42,7 +46,15 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.describeGoalTemplate
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_add
+import app.tandemforactual.ui.generated.resources.budget_apply_to_month
 import app.tandemforactual.ui.generated.resources.budget_category_templates_none
+import app.tandemforactual.ui.generated.resources.budget_remove_template
+import app.tandemforactual.ui.generated.resources.budget_template_goal
+import app.tandemforactual.ui.generated.resources.budget_template_on_track
+import app.tandemforactual.ui.generated.resources.budget_template_this_month
+import app.tandemforactual.ui.generated.resources.budget_template_underfunded
+import app.tandemforactual.ui.generated.resources.budget_templates
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TriangleAlert
@@ -59,11 +71,16 @@ internal fun goalTemplateStatusText(
     budgeted: Long,
     balance: Long,
     money: (Long) -> String,
-): Pair<Boolean, String>? {
-    if (status.problems.isNotEmpty()) return false to status.problems.joinToString("\n")
+): Pair<Boolean, UiText>? {
+    if (status.problems.isNotEmpty()) return false to status.problems.joinToString("\n").asUiText()
     val shortfall = status.shortfall(budgeted, balance) ?: return null
-    val target = if (status.longGoal) "Goal ${money(status.goal ?: 0)}" else "Template ${money(status.goal ?: 0)} this month"
-    return if (shortfall == 0L) true to "On track · $target" else false to "Underfunded by ${money(shortfall)} · $target"
+    val goal = money(status.goal ?: 0)
+    val target = if (status.longGoal) uiText(Res.string.budget_template_goal, goal) else uiText(Res.string.budget_template_this_month, goal)
+    return if (shortfall == 0L) {
+        true to uiText(Res.string.budget_template_on_track, target)
+    } else {
+        false to uiText(Res.string.budget_template_underfunded, money(shortfall), target)
+    }
 }
 
 /** The category's `#template` and `#goal` lines, its standing against them, and ways to add, remove and apply them. */
@@ -87,7 +104,11 @@ internal fun CategoryTemplatesSection(
         status = mobileSession.budgetEdits.goalTemplateStatus(state.selectedBudgetId, state.selectedMonthId, category.id, password)
     }
     val canEdit = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
-    SectionCard("Templates", action = if (canEdit) "Add" else null, onClick = if (canEdit) ({ adding = true }) else null) {
+    SectionCard(
+        stringResource(Res.string.budget_templates),
+        action = if (canEdit) stringResource(Res.string.budget_add) else null,
+        onClick = if (canEdit) ({ adding = true }) else null,
+    ) {
         SectionCardBody { TemplatesBody(state, mobileSession, category, status, note, canEdit, scope) }
     }
     GoalTemplateEditorSheet(adding, state, mobileSession, category, note, scope) { adding = false }
@@ -115,7 +136,7 @@ private fun TemplatesBody(
     } else {
         status
             ?.let { goalTemplateStatusText(it, category.assignedMinor, category.balanceMinor, state::formatCurrency) }
-            ?.let { (good, text) -> StatusRow(good, text) }
+            ?.let { (good, text) -> StatusRow(good, text.resolve()) }
         templates.forEachIndexed { index, template ->
             TemplateRow(describeGoalTemplate(template, money), canEdit) {
                 scope.launch {
@@ -129,7 +150,7 @@ private fun TemplatesBody(
             }
         }
         TandemActionButton(
-            "Apply to ${state.selectedMonth}",
+            stringResource(Res.string.budget_apply_to_month, state.selectedMonth),
             TandemActionButtonTone.NEUTRAL,
             Modifier.fillMaxWidth(),
             icon = Lucide.Wand,
@@ -174,7 +195,15 @@ private fun TemplateRow(
 ) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(text, modifier = Modifier.weight(1f), color = tandemPalette.text, fontSize = TandemTypography.body)
-        if (canEdit) TandemIconButton(Lucide.X, "Remove “$text”", sizeDp = 40, iconSizeDp = 16, tint = tandemPalette.muted) { onRemove() }
+        if (canEdit) {
+            TandemIconButton(
+                Lucide.X,
+                stringResource(Res.string.budget_remove_template, text),
+                sizeDp = 40,
+                iconSizeDp = 16,
+                tint = tandemPalette.muted,
+            ) { onRemove() }
+        }
     }
 }
 

@@ -13,12 +13,21 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.RecordUsage
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.RulesReferenceFilter
 import app.tandemforactual.ui.core.state.matches
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_categories
+import app.tandemforactual.ui.generated.resources.menu_rules
+import app.tandemforactual.ui.generated.resources.menu_schedules
+import app.tandemforactual.ui.generated.resources.sync_history_filter_transactions
+import app.tandemforactual.ui.generated.resources.sync_value_none
+import app.tandemforactual.ui.generated.resources.usage_current_balance
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -51,13 +60,13 @@ class UsageViewsTest {
             }
         }
 
-        composeTestRule.onNodeWithText(USAGE_CHECKING_LABEL).assertExists()
+        composeTestRule.onNodeWithText("Checking…").assertExists()
         composeTestRule.onNodeWithText("Delete").assertIsNotEnabled()
 
         usage = UsageState.Ready(RecordUsage(transactions = 1_204, rules = 0))
         composeTestRule.waitForIdle()
 
-        composeTestRule.onNodeWithText(USAGE_CHECKING_LABEL).assertDoesNotExist()
+        composeTestRule.onNodeWithText("Checking…").assertDoesNotExist()
         composeTestRule.onNodeWithText("Transactions").assertExists()
         composeTestRule.onNodeWithText("1,204").assertExists()
         composeTestRule.onNodeWithText("None").assertExists()
@@ -104,29 +113,21 @@ class UsageViewsTest {
     fun linesFollowWhatEachKindOfItemCanAffect() {
         val usage = RecordUsage(transactions = 2, rules = 1, childCategories = 4, schedules = 1, balanceMinor = -1_500)
         val balance: (Long) -> String = { "€$it" }
+        val transactions = Res.string.sync_history_filter_transactions to "2".asUiText()
+        val rules = Res.string.menu_rules to "1".asUiText()
 
-        assertEquals(
-            listOf("Transactions" to "2", "Rules" to "1"),
-            usageLines(usage, UsageSubject.PAYEE, balance).map { it.title to it.value },
-        )
-        assertEquals(
-            listOf("Transactions" to "2", "Rules" to "1"),
-            usageLines(usage, UsageSubject.CATEGORY, balance).map { it.title to it.value },
-        )
-        assertEquals(
-            listOf("Categories" to "4", "Transactions" to "2", "Rules" to "1"),
-            usageLines(usage, UsageSubject.CATEGORY_GROUP, balance).map { it.title to it.value },
-        )
-        assertEquals(
-            listOf("Current balance" to "€-1500", "Transactions" to "2", "Rules" to "1"),
-            usageLines(usage, UsageSubject.ACCOUNT, balance).map { it.title to it.value },
-        )
-        assertEquals(
-            listOf("Transactions" to "2", "Rules" to "1"),
-            usageLines(usage.copy(balanceMinor = null), UsageSubject.ACCOUNT, balance).map { it.title to it.value },
-        )
-        assertEquals(listOf("Schedules" to "1"), usageLines(usage, UsageSubject.RULE, balance).map { it.title to it.value })
-        assertEquals(listOf("Schedules" to "None"), usageLines(RecordUsage(), UsageSubject.RULE, balance).map { it.title to it.value })
+        fun lines(
+            subject: UsageSubject,
+            from: RecordUsage = usage,
+        ) = usageLines(from, subject, balance).map { it.title to it.value }
+
+        assertEquals(listOf(transactions, rules), lines(UsageSubject.PAYEE))
+        assertEquals(listOf(transactions, rules), lines(UsageSubject.CATEGORY))
+        assertEquals(listOf(Res.string.budget_categories to "4".asUiText(), transactions, rules), lines(UsageSubject.CATEGORY_GROUP))
+        assertEquals(listOf(Res.string.usage_current_balance to "€-1500".asUiText(), transactions, rules), lines(UsageSubject.ACCOUNT))
+        assertEquals(listOf(transactions, rules), lines(UsageSubject.ACCOUNT, usage.copy(balanceMinor = null)))
+        assertEquals(listOf(Res.string.menu_schedules to "1".asUiText()), lines(UsageSubject.RULE))
+        assertEquals(listOf(Res.string.menu_schedules to uiText(Res.string.sync_value_none)), lines(UsageSubject.RULE, RecordUsage()))
     }
 
     @Test

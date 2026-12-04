@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryGroupCrea
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.feature.budget.CategoryGroupNameDialog
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_create_group
 import app.tandemforactual.ui.generated.resources.budget_group_description
 import app.tandemforactual.ui.generated.resources.budget_group_name
 import app.tandemforactual.ui.generated.resources.budget_group_placeholder
@@ -61,7 +62,7 @@ internal fun CreateCategoryGroupDialog(
         leadingIcon = Lucide.Tags,
         isIncome = isIncome,
         onIncomeChange = onIncomeChange,
-        saveLabel = "Create group",
+        saveLabel = stringResource(Res.string.budget_create_group),
         onDismiss = onDismiss,
         onSave = {
             if (!isCreatingCategoryGroup) {

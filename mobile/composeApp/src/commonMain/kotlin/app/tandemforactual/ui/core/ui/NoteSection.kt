@@ -46,8 +46,12 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.debt_terms_save
 import app.tandemforactual.ui.generated.resources.note_edit
 import app.tandemforactual.ui.generated.resources.note_empty_removes
+import app.tandemforactual.ui.generated.resources.note_title
+import app.tandemforactual.ui.generated.resources.setup_cancel
+import app.tandemforactual.ui.generated.resources.transactions_add_note
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.NotebookPen
@@ -87,7 +91,7 @@ internal fun NoteSection(
     }
     when {
         note.isNotBlank() -> {
-            SectionCard("Note", actionContent = { if (!editor.readOnly) NoteEditAction(open) }) {
+            SectionCard(stringResource(Res.string.note_title), actionContent = { if (!editor.readOnly) NoteEditAction(open) }) {
                 NoteText(note, Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium))
             }
         }
@@ -95,7 +99,7 @@ internal fun NoteSection(
         !editor.readOnly -> {
             SurfaceCard {
                 ListRow(
-                    "Add a note",
+                    stringResource(Res.string.transactions_add_note),
                     editor.placeholder,
                     leading = RowLeading.Icon(Lucide.NotebookPen),
                     onClick = open,
@@ -151,9 +155,14 @@ private fun NoteEditSheet(
             header = { TandemModalHeader(editor.title, onClose, enabled = !busy, leadingIcon = Lucide.NotebookPen) },
             actions = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    TandemActionButton("Cancel", TandemActionButtonTone.NEUTRAL, Modifier.weight(1f), enabled = !busy) { onClose() }
                     TandemActionButton(
-                        "Save",
+                        stringResource(Res.string.setup_cancel),
+                        TandemActionButtonTone.NEUTRAL,
+                        Modifier.weight(1f),
+                        enabled = !busy,
+                    ) { onClose() }
+                    TandemActionButton(
+                        stringResource(Res.string.debt_terms_save),
                         TandemActionButtonTone.PRIMARY,
                         Modifier.weight(1f),
                         icon = Lucide.Check,
@@ -166,7 +175,7 @@ private fun NoteEditSheet(
         ) {
             Text(editor.subject, color = tandemPalette.muted, fontSize = TandemTypography.caption)
             TextFieldCard(
-                "Note",
+                stringResource(Res.string.note_title),
                 draft,
                 onDraftChange,
                 TextFieldOptions(placeholder = editor.placeholder, singleLine = false),

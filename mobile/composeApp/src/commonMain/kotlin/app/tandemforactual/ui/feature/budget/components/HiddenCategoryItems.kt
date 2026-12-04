@@ -23,10 +23,19 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.budget.BudgetItemReorderActions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_hidden
+import app.tandemforactual.ui.generated.resources.budget_hidden_category
+import app.tandemforactual.ui.generated.resources.budget_hidden_category_group
+import app.tandemforactual.ui.generated.resources.budget_hidden_category_group_detail
+import app.tandemforactual.ui.generated.resources.budget_hide_hidden_items
+import app.tandemforactual.ui.generated.resources.budget_show
+import app.tandemforactual.ui.generated.resources.budget_show_hidden_items
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Hidden categories and category groups that are shown again when tapped. */
 internal class HiddenCategoryLists(
@@ -46,7 +55,8 @@ internal fun LazyListScope.hiddenCategoryItems(
     val screen = context.screen
     if (context.isLiveBudget && (hidden.hiddenCategoryRecords.isNotEmpty() || hidden.hiddenGroupRecords.isNotEmpty())) {
         item(key = "category-group-hidden-toggle:${group.id}") {
-            SecondaryButton(if (screen.showHidden) "Hide hidden items" else "Show hidden items") {
+            val toggleLabel = if (screen.showHidden) Res.string.budget_hide_hidden_items else Res.string.budget_show_hidden_items
+            SecondaryButton(stringResource(toggleLabel)) {
                 screen.showHidden = !screen.showHidden
             }
         }
@@ -62,10 +72,10 @@ internal fun LazyListScope.hiddenCategoryItems(
             items(hidden.hiddenGroupRecords, key = { "hidden-group:${it.recordId}" }) { record ->
                 SurfaceCard {
                     ListRow(
-                        record.recordName() ?: "Hidden category group",
-                        "Category group · hidden",
+                        record.recordName() ?: stringResource(Res.string.budget_hidden_category_group),
+                        stringResource(Res.string.budget_hidden_category_group_detail),
                         leading = RowLeading.Icon(Lucide.EyeOff),
-                        trailing = "Show",
+                        trailing = stringResource(Res.string.budget_show),
                         onClick = {
                             scope.launch {
                                 context.mobileSession.budgetQueue.enqueueBudgetCategoryGroupVisibilityChange(
@@ -110,8 +120,8 @@ private fun LazyItemScope.HiddenCategoryCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             ListRow(
-                hidden.recordName() ?: "Hidden category",
-                if (isReordering) null else "Hidden",
+                hidden.recordName() ?: stringResource(Res.string.budget_hidden_category),
+                if (isReordering) null else stringResource(Res.string.budget_hidden),
                 leading = RowLeading.Icon(Lucide.EyeOff),
                 options = ListRowOptions(showChevron = !isReordering),
                 // With drag enabled, a long press starts dragging (which also shows the controls).
@@ -136,7 +146,7 @@ private fun LazyItemScope.HiddenCategoryCard(
             )
             if (isReordering) {
                 BudgetItemReorderActions(
-                    itemName = hidden.recordName() ?: "Hidden category",
+                    itemName = hidden.recordName() ?: stringResource(Res.string.budget_hidden_category),
                     isHidden = true,
                     canMoveUp = hiddenIndex > 0,
                     canMoveDown = hiddenIndex >= 0 && hiddenIndex < lists.hiddenCategoryRecords.lastIndex,

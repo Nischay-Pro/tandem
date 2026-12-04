@@ -29,9 +29,18 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_bulk_reconciled_message
+import app.tandemforactual.ui.generated.resources.activity_bulk_reconciled_title
+import app.tandemforactual.ui.generated.resources.activity_delete_selected
+import app.tandemforactual.ui.generated.resources.activity_edit_selected
+import app.tandemforactual.ui.generated.resources.activity_save_search_cancel
+import app.tandemforactual.ui.generated.resources.setup_continue
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Trash2
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** The bulk menu, its pickers, the reconciled check and the running action for the selected transactions. */
 @Composable
@@ -55,9 +64,10 @@ internal fun ActivityBulkActions(
         }
     }
     val picker = selection.bulkPicker
+    val none = activityBulkNoneLabels()
     val options =
-        remember(picker, items, mobileSession.categoryRecords, mobileSession.payeeRecords, mobileSession.accountRecords) {
-            picker?.let { activityBulkOptions(it, activityBulkSources(mobileSession), items) }.orEmpty()
+        remember(picker, items, mobileSession.categoryRecords, mobileSession.payeeRecords, mobileSession.accountRecords, none) {
+            picker?.let { activityBulkOptions(it, activityBulkSources(mobileSession), items, none) }.orEmpty()
         }
     ActivityBulkPickerSheet(picker, options, onDismiss = { selection.bulkPicker = null }) { picked, option ->
         selection.bulkPicker = null
@@ -90,10 +100,15 @@ internal fun activitySearchBulkItems(
 }
 
 /** Right-click choices for the whole selection, beside the row's own. */
+@Composable
 internal fun activitySelectionMenuActions(selection: ActivitySelectionState): List<RowMenuAction> =
     listOf(
-        RowMenuAction("Edit selected", Lucide.Pencil) { selection.bulkMenuOpen = true },
-        RowMenuAction("Delete selected", Lucide.Trash2, destructive = true) { selection.askingToDelete = true },
+        RowMenuAction(stringResource(Res.string.activity_edit_selected), Lucide.Pencil) { selection.bulkMenuOpen = true },
+        RowMenuAction(
+            stringResource(Res.string.activity_delete_selected),
+            Lucide.Trash2,
+            destructive = true,
+        ) { selection.askingToDelete = true },
     )
 
 private fun activityBulkSources(mobileSession: TandemMobileSession) =
@@ -131,20 +146,23 @@ private fun ActivityBulkReconciledDialog(
         SheetCard(
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader("Change reconciled transactions?", titleSize = TandemTypography.cardTitle, onClose = dismiss)
+                TandemModalHeader(
+                    stringResource(Res.string.activity_bulk_reconciled_title),
+                    titleSize = TandemTypography.cardTitle,
+                    onClose = dismiss,
+                )
             },
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    SecondaryButton("Cancel", Modifier.weight(1f), onClick = dismiss)
-                    PrimaryButton("Continue", modifier = Modifier.weight(1f)) {
+                    SecondaryButton(stringResource(Res.string.activity_save_search_cancel), Modifier.weight(1f), onClick = dismiss)
+                    PrimaryButton(stringResource(Res.string.setup_continue), modifier = Modifier.weight(1f)) {
                         selection.runningBulkAction = selection.confirmingBulkAction
                         selection.confirmingBulkAction = null
                     }
                 }
             },
         ) {
-            val count = if (reconciled == 1) "1 of them is" else "${formatInteger(reconciled)} of them are"
-            BodyText("$count reconciled. Changing them can change a balance you already reconciled.")
+            BodyText(pluralStringResource(Res.plurals.activity_bulk_reconciled_message, reconciled, formatInteger(reconciled)))
         }
     }
 }

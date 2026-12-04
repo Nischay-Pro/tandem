@@ -84,6 +84,9 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_choose_a_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_plan_detail
+import app.tandemforactual.ui.generated.resources.budget_see_all
+import app.tandemforactual.ui.generated.resources.budget_synced_transactions
+import app.tandemforactual.ui.generated.resources.module_recent_activity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
@@ -364,9 +367,9 @@ private fun LazyListScope.budgetActivityItems(
         item(key = "$recentSectionKey:section") {
             Column {
                 CollapsibleSectionCard(
-                    "Recent activity",
-                    "${formatInteger(liveTransactions.size)} synced transactions",
-                    "See all",
+                    stringResource(Res.string.module_recent_activity),
+                    stringResource(Res.string.budget_synced_transactions, formatInteger(liveTransactions.size)),
+                    stringResource(Res.string.budget_see_all),
                     onClick = { openRecentActivity(state, navigation) },
                     expanded = recentExpanded,
                     onToggleExpanded = { state.toggleBudgetSection(recentSectionKey) },

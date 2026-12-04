@@ -1,6 +1,7 @@
 package app.tandemforactual.ui
 
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.app.routes.CategoryPickerLabels
 import app.tandemforactual.ui.app.routes.categoryPickerModel
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
@@ -11,6 +12,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class CategoryPickerModelTest {
+    private val labels = CategoryPickerLabels("Uncategorized", "Recent", "Other")
+
     private fun record(
         type: String,
         id: String,
@@ -65,7 +68,7 @@ class CategoryPickerModelTest {
 
     @Test
     fun listsTheMonthsSpendingCategoriesWithRecentOnesFirst() {
-        val model = categoryPickerModel(true, false, month, categories, groups, recent)
+        val model = categoryPickerModel(true, false, month, categories, groups, recent, labels)
         assertEquals(listOf("", "food", "rent"), model.values.map { it.id })
         assertEquals(listOf("Recent", "Bills"), model.groups.map { it.title })
         assertEquals(listOf(SelectorItem("food", "Food", 0)), model.groups.first().items)
@@ -92,29 +95,29 @@ class CategoryPickerModelTest {
                         ),
                     ),
             )
-        val spending = categoryPickerModel(true, false, funded, categories, groups, recent)
+        val spending = categoryPickerModel(true, false, funded, categories, groups, recent, labels)
         assertEquals(listOf(null, -5_00L, 120_00L), spending.values.map { it.balanceMinor })
         assertEquals(listOf(true, false), spending.groups.map { it.pinned })
         assertEquals(listOf(false, true), spending.groups.map { it.searchByTitle })
 
-        val income = categoryPickerModel(true, true, funded, categories, groups, emptyList())
+        val income = categoryPickerModel(true, true, funded, categories, groups, emptyList(), labels)
         assertEquals(listOf(null, null), income.values.map { it.balanceMinor })
     }
 
     @Test
     fun doesNotOfferDeletedGroupsWhenFallingBackToStoredGroups() {
         val deletedGroup = record("category-group", "deleted", "Deleted group", """{"deleted":true}""")
-        val model = categoryPickerModel(true, false, null, categories, groups + deletedGroup, emptyList())
+        val model = categoryPickerModel(true, false, null, categories, groups + deletedGroup, emptyList(), labels)
 
         assertEquals(listOf(SelectorItem("bills", "Bills")), model.categoryGroups)
     }
 
     @Test
     fun fallsBackToStoredCategoriesAndGroupsWithoutAMonth() {
-        val model = categoryPickerModel(true, true, null, categories, groups, emptyList())
+        val model = categoryPickerModel(true, true, null, categories, groups, emptyList(), labels)
         assertEquals(listOf("", "food", "rent", "pay"), model.values.map { it.id })
         assertEquals(listOf(SelectorItem("in", "Income")), model.categoryGroups)
-        assertEquals(6, categoryPickerModel(false, false, null, categories, groups, recent).values.size)
+        assertEquals(6, categoryPickerModel(false, false, null, categories, groups, recent, labels).values.size)
     }
 
     @Test
@@ -125,7 +128,7 @@ class CategoryPickerModelTest {
                 "Recent",
                 listOf(LiveCategorySummary("food", "Food", 0, 0, 0)),
             )
-        val model = categoryPickerModel(true, false, month.copy(groups = listOf(recentNamedGroup)), categories, groups, recent)
+        val model = categoryPickerModel(true, false, month.copy(groups = listOf(recentNamedGroup)), categories, groups, recent, labels)
 
         assertEquals(listOf("Recent", "Recent"), model.groups.map { it.title })
         assertEquals(listOf("section:recent", "category-group:recent-group"), model.groups.map { it.key })

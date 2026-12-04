@@ -13,6 +13,9 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.TrackingMonthFigures
@@ -37,11 +40,25 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
 import app.tandemforactual.ui.design.theme.tandemRevealExit
 import app.tandemforactual.ui.feature.budget.BillsStillDue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_equation_income
+import app.tandemforactual.ui.generated.resources.budget_equation_saved
+import app.tandemforactual.ui.generated.resources.budget_month_summary
+import app.tandemforactual.ui.generated.resources.budget_over_budget
+import app.tandemforactual.ui.generated.resources.budget_overspent
+import app.tandemforactual.ui.generated.resources.budget_plan_ahead
+import app.tandemforactual.ui.generated.resources.budget_plan_behind
+import app.tandemforactual.ui.generated.resources.budget_plan_on_plan
+import app.tandemforactual.ui.generated.resources.budget_received_of_expected
+import app.tandemforactual.ui.generated.resources.budget_spent_of_budgeted
+import app.tandemforactual.ui.generated.resources.budget_tracking_spending
 import com.composables.icons.lucide.Banknote
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.TriangleAlert
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** A tracking budget's month: income against what was expected, spending against the plan, and what was saved. */
 @Composable
@@ -57,8 +74,8 @@ internal fun TrackingMonthSummaryCard(
     val expanded = !state.isBudgetSectionCollapsed(summaryKey)
     Column {
         CollapsibleSectionCard(
-            "${state.selectedMonth} summary",
-            "${categoryCountLabel(groups.sumOf { it.categories.size })} · ${savedLabel(figures)}",
+            stringResource(Res.string.budget_month_summary, state.selectedMonth),
+            "${categoryCountLabel(groups.sumOf { it.categories.size })} · ${stringResource(savedLabel(figures))}",
             actionContent = { SummaryAmount(state, figures.savedMinor, savedColor, TandemTypography.label) },
             actionColor = savedColor,
             expanded = expanded,
@@ -73,18 +90,21 @@ internal fun TrackingMonthSummaryCard(
                 Column {
                     TrackingMeterRow(
                         state,
-                        TrackingMeter("Income", Lucide.Banknote, figures.receivedIncomeMinor, figures.expectedIncomeMinor),
-                        "received of",
-                        "expected",
+                        TrackingMeter(
+                            Res.string.budget_equation_income,
+                            Lucide.Banknote,
+                            figures.receivedIncomeMinor,
+                            figures.expectedIncomeMinor,
+                        ),
+                        Res.string.budget_received_of_expected,
                         tandemPalette.positive,
                     )
                     DividerLine()
                     val over = figures.spentMinor > figures.budgetedMinor
                     TrackingMeterRow(
                         state,
-                        TrackingMeter("Spending", Lucide.Receipt, figures.spentMinor, figures.budgetedMinor),
-                        "spent of",
-                        "budgeted",
+                        TrackingMeter(Res.string.budget_tracking_spending, Lucide.Receipt, figures.spentMinor, figures.budgetedMinor),
+                        Res.string.budget_spent_of_budgeted,
                         if (over) tandemPalette.negative else tandemPalette.accent,
                     )
                     DividerLine()
@@ -98,24 +118,25 @@ internal fun TrackingMonthSummaryCard(
 }
 
 /** "Saved" or "Overspent" for the month, which is what Actual's tracking budget shows at the top. */
-internal fun savedLabel(figures: TrackingMonthFigures): String = if (figures.savedMinor < 0) "Overspent" else "Saved"
+internal fun savedLabel(figures: TrackingMonthFigures): StringResource =
+    if (figures.savedMinor < 0) Res.string.budget_overspent else Res.string.budget_equation_saved
 
 /** How this month's savings compare with what the plan leaves over. */
 internal fun savedAgainstPlanLabel(
     figures: TrackingMonthFigures,
     format: (Long) -> String,
-): String {
+): UiText {
     val difference = figures.savedAgainstPlanMinor
-    val plan = "Plan ${format(figures.plannedSavingsMinor)}"
+    val plan = format(figures.plannedSavingsMinor)
     return when {
-        difference > 0 -> "$plan · ${format(difference)} ahead"
-        difference < 0 -> "$plan · ${format(-difference)} behind"
-        else -> "$plan · on plan"
+        difference > 0 -> uiText(Res.string.budget_plan_ahead, plan, format(difference))
+        difference < 0 -> uiText(Res.string.budget_plan_behind, plan, format(-difference))
+        else -> uiText(Res.string.budget_plan_on_plan, plan)
     }
 }
 
 private class TrackingMeter(
-    val title: String,
+    val title: StringResource,
     val icon: ImageVector,
     val actualMinor: Long,
     val plannedMinor: Long,
@@ -125,8 +146,7 @@ private class TrackingMeter(
 private fun TrackingMeterRow(
     state: AppState,
     meter: TrackingMeter,
-    actualWord: String,
-    plannedWord: String,
+    sentence: StringResource,
     color: Color,
 ) {
     val fraction =
@@ -137,11 +157,11 @@ private fun TrackingMeterRow(
         }
     Column(Modifier.padding(bottom = TandemSpacing.medium)) {
         ListRow(
-            meter.title,
+            stringResource(meter.title),
             if (state.privacyModeEnabled) {
                 null
             } else {
-                "${state.formatCurrency(meter.actualMinor)} $actualWord ${state.formatCurrency(meter.plannedMinor)} $plannedWord"
+                stringResource(sentence, state.formatCurrency(meter.actualMinor), state.formatCurrency(meter.plannedMinor))
             },
             leading = RowLeading.Icon(meter.icon),
             trailingContent = { SummaryAmount(state, meter.actualMinor, tandemPalette.text, TandemTypography.compactBody) },
@@ -161,8 +181,8 @@ private fun TrackingSavedRow(
     color: Color,
 ) {
     ListRow(
-        savedLabel(figures),
-        if (state.privacyModeEnabled) null else savedAgainstPlanLabel(figures) { state.formatCurrency(it) },
+        stringResource(savedLabel(figures)),
+        if (state.privacyModeEnabled) null else savedAgainstPlanLabel(figures) { state.formatCurrency(it) }.resolve(),
         leading = RowLeading.Icon(Lucide.PiggyBank),
         trailingContent = { SummaryAmount(state, figures.savedMinor, color, TandemTypography.compactBody) },
     )
@@ -176,7 +196,7 @@ private fun TrackingOverspentRow(
     if (figures.overspentCategories == 0) return
     DividerLine()
     ListRow(
-        "Over budget",
+        stringResource(Res.string.budget_over_budget),
         categoryCountLabel(figures.overspentCategories),
         leading = RowLeading.Icon(Lucide.TriangleAlert),
         trailingContent = { SummaryAmount(state, figures.overspentMinor, tandemPalette.negative, TandemTypography.compactBody) },

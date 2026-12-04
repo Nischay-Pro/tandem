@@ -39,13 +39,16 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.reorder_description
+import app.tandemforactual.ui.generated.resources.reorder_item
+import app.tandemforactual.ui.generated.resources.reorder_move_down
+import app.tandemforactual.ui.generated.resources.reorder_move_up
 import com.composables.icons.lucide.GripVertical
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun ReorderDragHandle(
-    itemName: String = "item",
+    itemName: String = stringResource(Res.string.reorder_item),
     enabled: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
@@ -74,7 +77,15 @@ internal fun ReorderDragHandle(
             onDragBy = onDragBy,
         )
     val actionList =
-        reorderAccessibilityActions(itemName, enabled, canMoveUp, canMoveDown, { latestMoveUp() }, { latestMoveDown() })
+        reorderAccessibilityActions(
+            stringResource(Res.string.reorder_move_up, itemName),
+            stringResource(Res.string.reorder_move_down, itemName),
+            enabled,
+            canMoveUp,
+            canMoveDown,
+            { latestMoveUp() },
+            { latestMoveDown() },
+        )
     val description = stringResource(Res.string.reorder_description, itemName)
     val reorderSemantics =
         Modifier.semantics(mergeDescendants = true) {
@@ -166,7 +177,8 @@ private fun Modifier.reorderKeyboardActions(
         }
 
 private fun reorderAccessibilityActions(
-    itemName: String,
+    moveUpLabel: String,
+    moveDownLabel: String,
     enabled: Boolean,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
@@ -176,7 +188,7 @@ private fun reorderAccessibilityActions(
     buildList {
         if (enabled && canMoveUp) {
             add(
-                CustomAccessibilityAction("Move $itemName up") {
+                CustomAccessibilityAction(moveUpLabel) {
                     latestMoveUp()
                     true
                 },
@@ -184,7 +196,7 @@ private fun reorderAccessibilityActions(
         }
         if (enabled && canMoveDown) {
             add(
-                CustomAccessibilityAction("Move $itemName down") {
+                CustomAccessibilityAction(moveDownLabel) {
                     latestMoveDown()
                     true
                 },

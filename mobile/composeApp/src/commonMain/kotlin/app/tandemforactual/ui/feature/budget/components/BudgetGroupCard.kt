@@ -45,10 +45,19 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.budget.BudgetItemReorderActions
 import app.tandemforactual.ui.feature.budget.categorySpentMinor
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_collapse_named
+import app.tandemforactual.ui.generated.resources.budget_equation_available
+import app.tandemforactual.ui.generated.resources.budget_expand_named
+import app.tandemforactual.ui.generated.resources.budget_heading_assigned
+import app.tandemforactual.ui.generated.resources.budget_heading_budgeted
+import app.tandemforactual.ui.generated.resources.budget_heading_expected
 import app.tandemforactual.ui.generated.resources.budget_open_named
+import app.tandemforactual.ui.generated.resources.budget_word_received
+import app.tandemforactual.ui.generated.resources.budget_word_remaining
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Draggable header card for a budget category group. */
@@ -167,7 +176,7 @@ private fun RowScope.BudgetGroupHeading(
                         fontSize = TandemTypography.caption,
                     )
                     Text(
-                        "${headingAmount.second} · ${categoryCountLabel(group.categories.size)}",
+                        "${stringResource(headingAmount.second)} · ${categoryCountLabel(group.categories.size)}",
                         color = palette.muted,
                         fontSize = TandemTypography.caption,
                         maxLines = 1,
@@ -228,7 +237,7 @@ private fun BudgetGroupBalance(
     }
     TandemIconButton(
         if (groupExpanded) Lucide.ChevronDown else Lucide.ChevronRight,
-        if (groupExpanded) "Collapse $visibleName" else "Expand $visibleName",
+        stringResource(if (groupExpanded) Res.string.budget_collapse_named else Res.string.budget_expand_named, visibleName),
         onClick = { state.toggleBudgetSection(groupSectionKey) },
     )
 }
@@ -254,7 +263,7 @@ private fun BudgetGroupTotal(
             overflow = TextOverflow.Ellipsis,
         )
         Text(
-            budgetBalanceWord(group.isIncome, isTrackingBudget),
+            stringResource(budgetBalanceWord(group.isIncome, isTrackingBudget)),
             color = tandemPalette.muted,
             fontSize = TandemTypography.micro,
             maxLines = 1,
@@ -267,21 +276,21 @@ private fun BudgetGroupTotal(
 internal fun budgetGroupHeadingAmount(
     group: LiveCategoryGroupSummary,
     isTrackingBudget: Boolean,
-): Pair<Long, String>? =
+): Pair<Long, StringResource>? =
     when {
         group.isIncome && !isTrackingBudget -> null
-        group.isIncome -> group.assignedMinor to "expected"
-        isTrackingBudget -> group.assignedMinor to "budgeted"
-        else -> group.assignedMinor to "assigned"
+        group.isIncome -> group.assignedMinor to Res.string.budget_heading_expected
+        isTrackingBudget -> group.assignedMinor to Res.string.budget_heading_budgeted
+        else -> group.assignedMinor to Res.string.budget_heading_assigned
     }
 
 /** What the amount beside a group or category means: money received, left of the plan, or left in the envelope. */
 internal fun budgetBalanceWord(
     isIncome: Boolean,
     isTrackingBudget: Boolean,
-): String =
+): StringResource =
     when {
-        isIncome -> "Received"
-        isTrackingBudget -> "Remaining"
-        else -> "Available"
+        isIncome -> Res.string.budget_word_received
+        isTrackingBudget -> Res.string.budget_word_remaining
+        else -> Res.string.budget_equation_available
     }

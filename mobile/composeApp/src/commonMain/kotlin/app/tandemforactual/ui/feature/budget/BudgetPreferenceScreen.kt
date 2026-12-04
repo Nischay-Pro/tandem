@@ -30,6 +30,34 @@ import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_pref_available_amounts
+import app.tandemforactual.ui.generated.resources.budget_pref_background_sync_unavailable
+import app.tandemforactual.ui.generated.resources.budget_pref_currency
+import app.tandemforactual.ui.generated.resources.budget_pref_device_locale_fallback
+import app.tandemforactual.ui.generated.resources.budget_pref_follows_device_locale
+import app.tandemforactual.ui.generated.resources.budget_pref_from_actual
+import app.tandemforactual.ui.generated.resources.budget_pref_number_format
+import app.tandemforactual.ui.generated.resources.budget_pref_per_category
+import app.tandemforactual.ui.generated.resources.budget_pref_planning
+import app.tandemforactual.ui.generated.resources.budget_pref_remaining_amounts
+import app.tandemforactual.ui.generated.resources.budget_pref_rollover_detail
+import app.tandemforactual.ui.generated.resources.budget_pref_rollover_envelope_note
+import app.tandemforactual.ui.generated.resources.budget_pref_rollover_tracking_note
+import app.tandemforactual.ui.generated.resources.budget_pref_selected_actual_budget
+import app.tandemforactual.ui.generated.resources.budget_pref_start_of_week
+import app.tandemforactual.ui.generated.resources.budget_pref_sync_center_detail
+import app.tandemforactual.ui.generated.resources.budget_pref_sync_on_open
+import app.tandemforactual.ui.generated.resources.budget_pref_sync_on_open_detail
+import app.tandemforactual.ui.generated.resources.budget_pref_sync_over
+import app.tandemforactual.ui.generated.resources.budget_pref_sync_over_detail
+import app.tandemforactual.ui.generated.resources.budget_pref_uses_actual
+import app.tandemforactual.ui.generated.resources.budget_pref_when_to_sync
+import app.tandemforactual.ui.generated.resources.budget_rollover_balance
+import app.tandemforactual.ui.generated.resources.budget_rollover_overspending
+import app.tandemforactual.ui.generated.resources.budget_sync_locked_title
+import app.tandemforactual.ui.generated.resources.menu_sync_center
+import app.tandemforactual.ui.generated.resources.setup_about_every_six_hours_even
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
@@ -43,35 +71,53 @@ internal fun BudgetPreferencesScreen(
     val isTrackingBudget = state.budgetDisplaySettings?.budgetType == "tracking"
     PageColumn {
         SectionCard(
-            "Number format",
-            if (state.budgetDisplaySettings != null) "Uses Actual budget settings" else "Device locale fallback",
+            stringResource(Res.string.budget_pref_number_format),
+            stringResource(
+                if (state.budgetDisplaySettings != null) {
+                    Res.string.budget_pref_uses_actual
+                } else {
+                    Res.string.budget_pref_device_locale_fallback
+                },
+            ),
         ) {
             ListRow(
-                "Currency",
-                if (mobileSession.budgetDisplaySettings != null) "Selected Actual budget" else "Follows the device locale",
+                stringResource(Res.string.budget_pref_currency),
+                stringResource(
+                    if (mobileSession.budgetDisplaySettings != null) {
+                        Res.string.budget_pref_selected_actual_budget
+                    } else {
+                        Res.string.budget_pref_follows_device_locale
+                    },
+                ),
                 currencyCode,
             )
             DividerLine()
-            ListRow("Start of week", "Follows the device locale", formatFirstWeekday())
+            ListRow(
+                stringResource(Res.string.budget_pref_start_of_week),
+                stringResource(Res.string.budget_pref_follows_device_locale),
+                formatFirstWeekday(),
+            )
         }
         if (state.selectedBudgetId.isNotBlank()) BudgetTypeSection(state, mobileSession)
-        SectionCard("Planning") {
+        SectionCard(stringResource(Res.string.budget_pref_planning)) {
             ListRow(
-                if (isTrackingBudget) "Remaining category amounts" else "Available category amounts",
-                "From the Actual budget",
+                stringResource(
+                    if (isTrackingBudget) Res.string.budget_pref_remaining_amounts else Res.string.budget_pref_available_amounts,
+                ),
+                stringResource(Res.string.budget_pref_from_actual),
             )
             DividerLine()
             ListRow(
-                if (isTrackingBudget) "Roll the balance into next month" else "Roll overspending into next month",
-                "Turn on for a category from its page in Budget",
-                "Per category",
+                stringResource(if (isTrackingBudget) Res.string.budget_rollover_balance else Res.string.budget_rollover_overspending),
+                stringResource(Res.string.budget_pref_rollover_detail),
+                stringResource(Res.string.budget_pref_per_category),
             )
         }
         PreviewNote(
             if (isTrackingBudget) {
-                "Without rollover, each month starts from its own plan. With it, a category’s leftover or overspending carries forward."
+                stringResource(Res.string.budget_pref_rollover_tracking_note)
             } else {
-                "Unused money always stays in its category. Overspending rollover only changes where a shortfall comes from."
+                stringResource(Res.string.budget_pref_rollover_envelope_note)
             },
         )
     }
@@ -85,34 +131,38 @@ internal fun SyncPreferencesScreen(
     backgroundSyncSupported: Boolean,
 ) {
     PageColumn {
-        SectionCard("When to sync") {
-            ToggleRow("Sync when opening a budget", "Check for server changes when returning to a budget", state.syncOnOpen) {
-                state.syncOnOpen =
-                    it
-            }
+        SectionCard(stringResource(Res.string.budget_pref_when_to_sync)) {
+            ToggleRow(
+                stringResource(Res.string.budget_pref_sync_on_open),
+                stringResource(Res.string.budget_pref_sync_on_open_detail),
+                state.syncOnOpen,
+            ) { state.syncOnOpen = it }
             if (backgroundSyncSupported && state.selectedBudgetEncrypted) {
                 DividerLine()
                 EncryptedBackgroundSyncToggle(state)
             } else if (backgroundSyncSupported) {
                 DividerLine()
                 ToggleRow(
-                    "Schedule background sync",
-                    "About every six hours, even when Tandem is closed",
+                    stringResource(Res.string.budget_sync_locked_title),
+                    stringResource(Res.string.setup_about_every_six_hours_even),
                     state.backgroundSyncEnabled,
                 ) { state.backgroundSyncEnabled = it }
             } else {
-                InfoBubble("Background sync isn’t available on this device.")
+                InfoBubble(stringResource(Res.string.budget_pref_background_sync_unavailable))
             }
         }
-        SectionCard("Sync over", "Automatic syncs use this. Sync now always works.") {
+        SectionCard(
+            stringResource(Res.string.budget_pref_sync_over),
+            stringResource(Res.string.budget_pref_sync_over_detail),
+        ) {
             Column(Modifier.padding(TandemSpacing.large)) {
                 SyncNetworkChoices(state.syncNetwork) { state.syncNetwork = it }
             }
         }
         SurfaceCard {
             ListRow(
-                "Sync Center",
-                "Sync now, see status, and review changes",
+                stringResource(Res.string.menu_sync_center),
+                stringResource(Res.string.budget_pref_sync_center_detail),
                 leading = RowLeading.Icon(Lucide.CloudSync),
                 onClick = { navigation.open(AppRoute.SYNC_CENTER) },
             )

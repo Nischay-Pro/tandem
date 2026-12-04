@@ -44,6 +44,15 @@ import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_loan_choose_account
+import app.tandemforactual.ui.generated.resources.accounts_loan_escrow
+import app.tandemforactual.ui.generated.resources.accounts_loan_escrow_optional
+import app.tandemforactual.ui.generated.resources.accounts_loan_interest
+import app.tandemforactual.ui.generated.resources.accounts_loan_paid_from
+import app.tandemforactual.ui.generated.resources.accounts_loan_payment_explainer
+import app.tandemforactual.ui.generated.resources.accounts_loan_principal
+import app.tandemforactual.ui.generated.resources.accounts_loan_record_amount
+import app.tandemforactual.ui.generated.resources.accounts_loan_record_title
 import app.tandemforactual.ui.generated.resources.loan_payment_partly_recorded
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -188,10 +197,10 @@ internal fun LoanPaymentSheet(
     val transferPayee = transferPayeeFor(mobileSession.payeeRecords, loan.id)
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
-            header = { TandemModalHeader("Record a loan payment", onClose = onDismiss) },
+            header = { TandemModalHeader(stringResource(Res.string.accounts_loan_record_title), onClose = onDismiss) },
             actions = {
                 TandemActionButton(
-                    "Record ${state.formatCurrency(payment.totalMinor)}",
+                    stringResource(Res.string.accounts_loan_record_amount, state.formatCurrency(payment.totalMinor)),
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
                     enabled = sourceId.isNotBlank() && transferPayee != null && !state.readOnlyMode && !mobileSession.isSavingTransaction,
@@ -217,16 +226,24 @@ internal fun LoanPaymentSheet(
             if (started == null) {
                 SourcePicker(sources, sourceId) { sourceId = it }
             } else {
-                PaymentRow("Paid from", sources.firstOrNull { it.first == started.sourceId }?.second.orEmpty())
+                PaymentRow(
+                    stringResource(Res.string.accounts_loan_paid_from),
+                    sources.firstOrNull { it.first == started.sourceId }?.second.orEmpty(),
+                )
             }
-            PaymentRow("Principal", state.formatCurrency(payment.principalMinor))
-            PaymentRow("Interest", state.formatCurrency(payment.interestMinor))
+            PaymentRow(stringResource(Res.string.accounts_loan_principal), state.formatCurrency(payment.principalMinor))
+            PaymentRow(stringResource(Res.string.accounts_loan_interest), state.formatCurrency(payment.interestMinor))
             if (started == null) {
-                MoneyAmountInput("Escrow (optional)", escrowText, state.formatCurrency(0), { escrowText = it })
+                MoneyAmountInput(
+                    stringResource(Res.string.accounts_loan_escrow_optional),
+                    escrowText,
+                    state.formatCurrency(0),
+                    { escrowText = it },
+                )
             } else {
-                PaymentRow("Escrow", state.formatCurrency(payment.escrowMinor))
+                PaymentRow(stringResource(Res.string.accounts_loan_escrow), state.formatCurrency(payment.escrowMinor))
             }
-            BodyText("The whole amount moves into ${loan.name}; the interest and escrow are then charged there.")
+            BodyText(stringResource(Res.string.accounts_loan_payment_explainer, loan.name))
             if (started != null) {
                 InlineMessage(stringResource(Res.string.loan_payment_partly_recorded, loan.name), InlineMessageKind.WARNING)
             }
@@ -311,8 +328,8 @@ private fun SourcePicker(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        val name = sources.firstOrNull { it.first == selected }?.second ?: "Choose an account"
-        ListRow("Paid from", trailing = name, onClick = { expanded = true })
+        val name = sources.firstOrNull { it.first == selected }?.second ?: stringResource(Res.string.accounts_loan_choose_account)
+        ListRow(stringResource(Res.string.accounts_loan_paid_from), trailing = name, onClick = { expanded = true })
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             sources.forEach { (id, name) ->
                 DropdownMenuItem(onClick = {

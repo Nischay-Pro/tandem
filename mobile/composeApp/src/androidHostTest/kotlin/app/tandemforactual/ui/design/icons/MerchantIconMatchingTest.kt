@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.design.icons
 
 import app.tandemforactual.data.planning.AccountKind
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.liveAccountSummaries
 import app.tandemforactual.ui.core.ui.accountKindIcon
@@ -10,6 +11,9 @@ import app.tandemforactual.ui.feature.accounts.accountBalanceAccessibilityDescri
 import app.tandemforactual.ui.feature.accounts.accountGroupOrder
 import app.tandemforactual.ui.feature.accounts.accountListSubtitle
 import app.tandemforactual.ui.feature.accounts.sortAccountsForList
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_balance_negative_a11y
+import app.tandemforactual.ui.generated.resources.accounts_balance_unavailable_a11y
 import com.composables.icons.lucide.Banknote
 import com.composables.icons.lucide.CarFront
 import com.composables.icons.lucide.Carrot
@@ -183,8 +187,11 @@ class MerchantIconMatchingTest {
 
     @Test
     fun accountCardsExposeTypeAndSignedBalanceAccessibly() {
-        assertEquals("Negative balance, -\$315.45", accountBalanceAccessibilityDescription(-31545, "-\$315.45"))
-        assertEquals("Balance unavailable", accountBalanceAccessibilityDescription(null, "Unavailable"))
+        assertEquals(
+            uiText(Res.string.accounts_balance_negative_a11y, "-\$315.45"),
+            accountBalanceAccessibilityDescription(-31545, "-\$315.45"),
+        )
+        assertEquals(uiText(Res.string.accounts_balance_unavailable_a11y), accountBalanceAccessibilityDescription(null, "Unavailable"))
     }
 
     @Test

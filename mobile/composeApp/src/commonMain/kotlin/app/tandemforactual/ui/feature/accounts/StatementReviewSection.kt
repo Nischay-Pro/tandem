@@ -29,7 +29,6 @@ import app.tandemforactual.ui.core.importing.explanation
 import app.tandemforactual.ui.core.importing.pairedRow
 import app.tandemforactual.ui.core.importing.rowLabel
 import app.tandemforactual.ui.core.importing.statementActionLabel
-import app.tandemforactual.ui.core.importing.statementCount
 import app.tandemforactual.ui.core.importing.statementDayDistance
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -46,10 +45,30 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_action_duplicate
+import app.tandemforactual.ui.generated.resources.accounts_import_action_later
+import app.tandemforactual.ui.generated.resources.accounts_import_action_new
+import app.tandemforactual.ui.generated.resources.accounts_import_already_in_actual
+import app.tandemforactual.ui.generated.resources.accounts_import_candidate_paired
+import app.tandemforactual.ui.generated.resources.accounts_import_candidate_reconciled
+import app.tandemforactual.ui.generated.resources.accounts_import_candidate_similar
+import app.tandemforactual.ui.generated.resources.accounts_import_filter_all
+import app.tandemforactual.ui.generated.resources.accounts_import_filter_matched
+import app.tandemforactual.ui.generated.resources.accounts_import_filter_new
+import app.tandemforactual.ui.generated.resources.accounts_import_filter_review
+import app.tandemforactual.ui.generated.resources.accounts_import_filter_skipped
 import app.tandemforactual.ui.generated.resources.accounts_import_in_actual
 import app.tandemforactual.ui.generated.resources.accounts_import_no_rows
+import app.tandemforactual.ui.generated.resources.accounts_import_repeated
+import app.tandemforactual.ui.generated.resources.accounts_import_reverse_signs
+import app.tandemforactual.ui.generated.resources.accounts_import_show_more
+import app.tandemforactual.ui.generated.resources.accounts_import_signs_reversed
+import app.tandemforactual.ui.generated.resources.accounts_import_spending_positive
 import app.tandemforactual.ui.generated.resources.accounts_import_transactions_in_actual
 import app.tandemforactual.ui.generated.resources.accounts_no_payee
+import app.tandemforactual.ui.generated.resources.session_undo
+import app.tandemforactual.ui.generated.resources.sync_schedule_action_skip
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private enum class StatementReviewFilter {
@@ -98,14 +117,17 @@ internal fun StatementReviewSection(
     var expanded by remember(review) { mutableStateOf<Int?>(null) }
 
     fun count(filter: StatementReviewFilter) = review.rows.count { filter.includes(it, actions.getValue(it.index)) }
+    val reviewLabel = stringResource(Res.string.accounts_import_filter_review, count(StatementReviewFilter.REVIEW))
     FilterPills(
         options =
             listOfNotNull(
-                (StatementReviewFilter.REVIEW to "To review ${count(StatementReviewFilter.REVIEW)}").takeIf { toReview > 0 },
-                StatementReviewFilter.ALL to "All ${review.rows.size}",
-                StatementReviewFilter.MATCHED to "Matched ${count(StatementReviewFilter.MATCHED)}",
-                StatementReviewFilter.NEW to "New ${count(StatementReviewFilter.NEW)}",
-                StatementReviewFilter.SKIPPED to "Skipped ${count(StatementReviewFilter.SKIPPED)}",
+                (StatementReviewFilter.REVIEW to reviewLabel).takeIf { toReview > 0 },
+                StatementReviewFilter.ALL to stringResource(Res.string.accounts_import_filter_all, review.rows.size),
+                StatementReviewFilter.MATCHED to
+                    stringResource(Res.string.accounts_import_filter_matched, count(StatementReviewFilter.MATCHED)),
+                StatementReviewFilter.NEW to stringResource(Res.string.accounts_import_filter_new, count(StatementReviewFilter.NEW)),
+                StatementReviewFilter.SKIPPED to
+                    stringResource(Res.string.accounts_import_filter_skipped, count(StatementReviewFilter.SKIPPED)),
             ),
         selected = filter,
         onSelect = { filter = it },
@@ -128,7 +150,7 @@ internal fun StatementReviewSection(
     }
     if (shown.size > limit) {
         TandemActionButton(
-            "Show ${minOf(STATEMENT_ROWS_PER_PAGE, shown.size - limit)} more",
+            stringResource(Res.string.accounts_import_show_more, minOf(STATEMENT_ROWS_PER_PAGE, shown.size - limit)),
             TandemActionButtonTone.NEUTRAL,
             modifier = Modifier.fillMaxWidth(),
             onClick = { limit += STATEMENT_ROWS_PER_PAGE },
@@ -145,28 +167,28 @@ private fun StatementReviewNotices(
 ) {
     when {
         review.repeatedStatement -> {
-            InlineMessage("You’ve imported this statement before. Rows already in Actual are skipped.", InlineMessageKind.INFO)
+            InlineMessage(stringResource(Res.string.accounts_import_repeated), InlineMessageKind.INFO)
         }
 
         review.alreadyImported > 0 -> {
             InlineMessage(
-                "${statementCount(review.alreadyImported, "row")} already in Actual will be skipped.",
+                pluralStringResource(Res.plurals.accounts_import_already_in_actual, review.alreadyImported, review.alreadyImported),
                 InlineMessageKind.INFO,
             )
         }
     }
     if (flipSigns) {
         InlineMessage(
-            "Signs reversed, so spending on this statement is money out.",
+            stringResource(Res.string.accounts_import_signs_reversed),
             InlineMessageKind.INFO,
-            actionLabel = if (enabled) "Undo" else null,
+            actionLabel = if (enabled) stringResource(Res.string.session_undo) else null,
             onAction = onFlipSigns,
         )
     } else if (review.spendingLooksPositive) {
         InlineMessage(
-            "This statement seems to show spending as positive amounts, so its rows don’t match this account.",
+            stringResource(Res.string.accounts_import_spending_positive),
             InlineMessageKind.WARNING,
-            actionLabel = if (enabled) "Reverse signs" else null,
+            actionLabel = if (enabled) stringResource(Res.string.accounts_import_reverse_signs) else null,
             onAction = onFlipSigns,
         )
     }
@@ -264,9 +286,16 @@ private fun StatementRowChoices(
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             listOf(
-                StatementRowAction.Create to "New",
-                StatementRowAction.Duplicate to if (row.status == StatementRowStatus.IMPORTED) "Skip" else "Duplicate",
-                StatementRowAction.Later to "Later",
+                StatementRowAction.Create to stringResource(Res.string.accounts_import_action_new),
+                StatementRowAction.Duplicate to
+                    stringResource(
+                        if (row.status == StatementRowStatus.IMPORTED) {
+                            Res.string.sync_schedule_action_skip
+                        } else {
+                            Res.string.accounts_import_action_duplicate
+                        },
+                    ),
+                StatementRowAction.Later to stringResource(Res.string.accounts_import_action_later),
             ).forEach { (choice, label) ->
                 TandemActionButton(
                     label,
@@ -280,19 +309,25 @@ private fun StatementRowChoices(
     }
 }
 
+@Composable
 private fun candidateName(candidate: StatementCandidate): String =
     candidate.transaction.payeeName?.takeIf(String::isNotBlank)
         ?: candidate.transaction.importedPayee?.takeIf(String::isNotBlank)
-        ?: "No payee"
+        ?: stringResource(Res.string.accounts_no_payee)
 
+@Composable
 private fun candidateDetail(
     review: StatementReview,
     candidate: StatementCandidate,
     pairedRow: Int?,
-): String =
-    buildList {
+): String {
+    val similar = stringResource(Res.string.accounts_import_candidate_similar)
+    val reconciled = stringResource(Res.string.accounts_import_candidate_reconciled)
+    val paired = pairedRow?.let { stringResource(Res.string.accounts_import_candidate_paired, review.rowLabel(it)) }
+    return buildList {
         add("${displayTransactionDate(candidate.transaction.date)}, ${statementDayDistance(candidate.days)}")
-        if (candidate.sharedWords > 0) add("similar name")
-        if (candidate.transaction.reconciled) add("reconciled")
-        pairedRow?.let { add("paired with ${review.rowLabel(it)}") }
+        if (candidate.sharedWords > 0) add(similar)
+        if (candidate.transaction.reconciled) add(reconciled)
+        paired?.let(::add)
     }.joinToString(" · ")
+}

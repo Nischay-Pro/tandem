@@ -9,7 +9,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.typedAmountDigits
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
@@ -24,6 +26,9 @@ import app.tandemforactual.ui.design.inputs.removeAmountFractionDigit
 import app.tandemforactual.ui.design.inputs.startAmountFraction
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.design.templates.AmountKeypadActions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_divide_by_zero
+import app.tandemforactual.ui.generated.resources.transactions_largest_amount
 
 /** The amount keypad and its calculator, kept across recreation. */
 internal class TransactionAmountEntryState(
@@ -31,7 +36,7 @@ internal class TransactionAmountEntryState(
     calculatorAccumulator: Long? = null,
     calculatorOperator: String? = null,
     enterNewOperand: Boolean = false,
-    amountEntryMessage: String? = null,
+    amountEntryMessage: UiText? = null,
     fractionDigitsTyped: Int? = null,
 ) {
     var keypadVisible by mutableStateOf(keypadVisible)
@@ -50,7 +55,6 @@ internal class TransactionAmountEntryState(
                         it.calculatorAccumulator,
                         it.calculatorOperator,
                         it.enterNewOperand,
-                        it.amountEntryMessage,
                         it.fractionDigitsTyped,
                     )
                 },
@@ -60,8 +64,7 @@ internal class TransactionAmountEntryState(
                         calculatorAccumulator = it[1] as Long?,
                         calculatorOperator = it[2] as String?,
                         enterNewOperand = it[3] as Boolean,
-                        amountEntryMessage = it[4] as String?,
-                        fractionDigitsTyped = it[5] as Int?,
+                        fractionDigitsTyped = it[4] as Int?,
                     )
                 },
             )
@@ -101,12 +104,15 @@ private fun setAmount(
 private fun AppState.calculatorErrorMessage(
     operator: String,
     currentAmount: Long,
-): String =
+): UiText =
     if (operator == "÷" && currentAmount == 0L) {
-        "Can’t divide by zero."
+        uiText(Res.string.transactions_divide_by_zero)
     } else {
-        "Largest amount is ${formatCurrency(MAX_TRANSACTION_AMOUNT_MINOR_UNITS)}."
+        largestAmountMessage()
     }
+
+private fun AppState.largestAmountMessage(): UiText =
+    uiText(Res.string.transactions_largest_amount, formatCurrency(MAX_TRANSACTION_AMOUNT_MINOR_UNITS))
 
 private fun AppState.currentAmountMagnitude(editing: Boolean): Long =
     transactionAmountInputMagnitude(
@@ -156,7 +162,7 @@ private fun TransactionAmountEntryState.enterAmountDigit(
     setAmount(state, appendAmountDigit(current, digit))
     amountEntryMessage =
         if (exceededLimit) {
-            "Largest amount is ${state.formatCurrency(MAX_TRANSACTION_AMOUNT_MINOR_UNITS)}."
+            state.largestAmountMessage()
         } else {
             null
         }
@@ -274,7 +280,7 @@ internal fun TransactionAmountEntryState.enterDecimalSeparator(
     val current = if (enterNewOperand) 0L else state.currentAmountMagnitude(editing)
     val whole = startAmountFraction(current, state.amountFractionDigits)
     if (whole == null) {
-        amountEntryMessage = "Largest amount is ${state.formatCurrency(MAX_TRANSACTION_AMOUNT_MINOR_UNITS)}."
+        amountEntryMessage = state.largestAmountMessage()
         return
     }
     setAmount(state, whole)

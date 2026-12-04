@@ -40,12 +40,18 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.reimbursement_amount_invalid
+import app.tandemforactual.ui.generated.resources.reimbursement_card_from
+import app.tandemforactual.ui.generated.resources.reimbursement_card_received
 import app.tandemforactual.ui.generated.resources.reimbursement_claim_by
+import app.tandemforactual.ui.generated.resources.reimbursement_expect
+import app.tandemforactual.ui.generated.resources.reimbursement_expect_detail
 import app.tandemforactual.ui.generated.resources.reimbursement_from
 import app.tandemforactual.ui.generated.resources.reimbursement_from_placeholder
 import app.tandemforactual.ui.generated.resources.reimbursement_no_deadline
 import app.tandemforactual.ui.generated.resources.reimbursement_owed
+import app.tandemforactual.ui.generated.resources.reimbursement_pending
 import app.tandemforactual.ui.generated.resources.reimbursement_private_note
+import app.tandemforactual.ui.generated.resources.reimbursement_track_it
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.HandCoins
 import com.composables.icons.lucide.Lucide
@@ -68,12 +74,16 @@ internal fun ReimbursementCard(
     SectionCard(title = "") {
         ListRow(
             when {
-                existing == null -> "Expect a reimbursement"
-                existing.received -> "Reimbursement received"
-                else -> "Reimbursement pending"
+                existing == null -> stringResource(Res.string.reimbursement_expect)
+                existing.received -> stringResource(Res.string.reimbursement_card_received)
+                else -> stringResource(Res.string.reimbursement_pending)
             },
-            existing?.let { listOfNotNull(it.from?.let { from -> "From $from" }, state.formatCurrency(it.amountMinor)).joinToString(" · ") }
-                ?: "Track money someone will pay back",
+            existing?.let {
+                listOfNotNull(
+                    it.from?.let { from -> stringResource(Res.string.reimbursement_card_from, from) },
+                    state.formatCurrency(it.amountMinor),
+                ).joinToString(" · ")
+            } ?: stringResource(Res.string.reimbursement_expect_detail),
             leading = RowLeading.Icon(if (existing?.received == true) Lucide.CircleCheck else Lucide.HandCoins),
             onClick = { if (existing == null) editing = true else navigation.open(AppRoute.REIMBURSEMENTS) },
         )
@@ -107,11 +117,11 @@ private fun ReimbursementDialog(
         SheetCard(
             maxWidth = 480.dp,
             header = {
-                TandemModalHeader("Expect a reimbursement", onClose = onClose, leadingIcon = Lucide.HandCoins)
+                TandemModalHeader(stringResource(Res.string.reimbursement_expect), onClose = onClose, leadingIcon = Lucide.HandCoins)
             },
             actions = {
                 TandemActionButton(
-                    "Track it",
+                    stringResource(Res.string.reimbursement_track_it),
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
                     enabled = minor != null && !state.readOnlyMode,

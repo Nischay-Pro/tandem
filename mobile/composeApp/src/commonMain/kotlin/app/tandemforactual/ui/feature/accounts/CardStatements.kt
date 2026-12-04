@@ -18,6 +18,18 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_card_billing_cycle
+import app.tandemforactual.ui.generated.resources.accounts_card_closing_day
+import app.tandemforactual.ui.generated.resources.accounts_card_current_cycle
+import app.tandemforactual.ui.generated.resources.accounts_card_cycle_spend
+import app.tandemforactual.ui.generated.resources.accounts_card_due
+import app.tandemforactual.ui.generated.resources.accounts_card_due_in
+import app.tandemforactual.ui.generated.resources.accounts_card_paid
+import app.tandemforactual.ui.generated.resources.accounts_card_statement_due
+import app.tandemforactual.ui.generated.resources.accounts_card_statement_summary
+import app.tandemforactual.ui.generated.resources.accounts_card_unpaid
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * One closed card statement: the days it covers, when it's due, what was charged and paid in it, what was owed at
@@ -170,21 +182,34 @@ internal fun CardStatementsCard(
     val cycle = remember(dated, closeDay, today) { currentCycle(dated, closeDay, today) }
     val money = { minor: Long -> if (state.privacyModeEnabled) "•••" else state.formatCurrency(minor) }
     val due = nextCardDue(statements.firstOrNull(), cycle, terms.dueDay, today)
-    val heading = due?.let { "Due ${displayTransactionDate(it)} (${daysBetween(today, it)}d)" } ?: "Closing on day $closeDay"
-    SectionCard("Billing cycle", detail = heading) {
+    val heading =
+        due?.let { stringResource(Res.string.accounts_card_due_in, displayTransactionDate(it), daysBetween(today, it)) }
+            ?: stringResource(Res.string.accounts_card_closing_day, closeDay)
+    SectionCard(stringResource(Res.string.accounts_card_billing_cycle), detail = heading) {
         cycle?.let {
-            CycleRow("Current cycle", dateRange(it.openedOn, it.closesOn))
+            CycleRow(stringResource(Res.string.accounts_card_current_cycle), dateRange(it.openedOn, it.closesOn))
             DividerLine()
-            CycleRow("Statement due", money(statements.firstOrNull()?.stillOwedMinor ?: 0L))
+            CycleRow(stringResource(Res.string.accounts_card_statement_due), money(statements.firstOrNull()?.stillOwedMinor ?: 0L))
             DividerLine()
-            CycleRow("Cycle spend", money(it.spentMinor))
+            CycleRow(stringResource(Res.string.accounts_card_cycle_spend), money(it.spentMinor))
         }
         statements.forEach { statement ->
             DividerLine()
-            val status = if (statement.paid) "Paid" else statement.dueOn?.let { "Due ${displayTransactionDate(it)}" } ?: "Unpaid"
+            val status =
+                if (statement.paid) {
+                    stringResource(Res.string.accounts_card_paid)
+                } else {
+                    statement.dueOn?.let { stringResource(Res.string.accounts_card_due, displayTransactionDate(it)) }
+                        ?: stringResource(Res.string.accounts_card_unpaid)
+                }
             ListRow(
                 dateRange(statement.openedOn, statement.closedOn),
-                "$status · ${money(statement.chargesMinor)} charged · ${money(statement.paymentsMinor)} paid",
+                stringResource(
+                    Res.string.accounts_card_statement_summary,
+                    status,
+                    money(statement.chargesMinor),
+                    money(statement.paymentsMinor),
+                ),
                 trailing = money(statement.owedMinor.coerceAtLeast(0)),
                 onClick = { openAccountActivity(state, navigation, account.id, account.name, statement.openedOn to statement.closedOn) },
             )

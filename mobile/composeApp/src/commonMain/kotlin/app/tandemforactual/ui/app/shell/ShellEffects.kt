@@ -38,11 +38,15 @@ import app.tandemforactual.ui.feature.onboarding.abandonedServerAddressFix
 import app.tandemforactual.ui.feature.onboarding.changeServerAddress
 import app.tandemforactual.ui.feature.transactions.receipt.fillFromSharedText
 import app.tandemforactual.ui.feature.transactions.receipt.fillNewTransaction
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.shell_icon_sources_load_failed
+import app.tandemforactual.ui.generated.resources.shell_merchant_icons_load_failed
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getString
 
 /** Replays queued budget and schedule work for a new session and posts bank sync failure alerts. */
 @Composable
@@ -247,7 +251,7 @@ private fun MerchantIconEffects(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                shell.merchantIconMatcherLoadError = "Couldn’t load merchant icons."
+                shell.merchantIconMatcherLoadError = getString(Res.string.shell_merchant_icons_load_failed)
             }
         }
     }
@@ -259,7 +263,7 @@ private fun MerchantIconEffects(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                shell.merchantIconCatalogLoadError = "Couldn’t load icon sources."
+                shell.merchantIconCatalogLoadError = getString(Res.string.shell_icon_sources_load_failed)
             }
         }
     }

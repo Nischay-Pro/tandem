@@ -30,7 +30,12 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.common_close
+import app.tandemforactual.ui.generated.resources.schedule_delete
 import app.tandemforactual.ui.generated.resources.schedule_delete_hint
+import app.tandemforactual.ui.generated.resources.schedule_menu_edit
+import app.tandemforactual.ui.generated.resources.schedule_menu_post_now
+import app.tandemforactual.ui.generated.resources.schedule_menu_skip_next
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
@@ -56,7 +61,7 @@ internal fun ScheduleSheetHeader(
             tint = tandemPalette.accent,
         )
         Text(
-            if (editing) "Edit schedule" else title,
+            if (editing) stringResource(Res.string.schedule_menu_edit) else title,
             modifier = Modifier.weight(1f),
             color = tandemPalette.text,
             fontSize = TandemTypography.sectionTitle,
@@ -67,7 +72,7 @@ internal fun ScheduleSheetHeader(
         )
         TandemIconButton(
             Lucide.X,
-            "Close",
+            stringResource(Res.string.common_close),
             sizeDp = 40,
             iconSizeDp = 18,
             containerColor = tandemPalette.raised,
@@ -137,7 +142,7 @@ internal fun ScheduleActionMenu(
     }
     val run = { action: String -> runScheduleAction(state, mobileSession, scope, schedule, action) { if (it) onPosted() } }
     TandemActionButton(
-        "Post now",
+        stringResource(Res.string.schedule_menu_post_now),
         TandemActionButtonTone.PRIMARY,
         modifier = Modifier.fillMaxWidth(),
         icon = Lucide.CalendarDays,
@@ -146,7 +151,7 @@ internal fun ScheduleActionMenu(
     ) { run("post") }
     if (schedule.canSkip) {
         TandemActionButton(
-            "Skip next date",
+            stringResource(Res.string.schedule_menu_skip_next),
             TandemActionButtonTone.NEUTRAL,
             modifier = Modifier.fillMaxWidth(),
             icon = Lucide.CalendarDays,
@@ -154,11 +159,23 @@ internal fun ScheduleActionMenu(
             loading = busy,
         ) { run("skip") }
     }
-    TandemActionButton("Edit schedule", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), icon = Lucide.Pencil, enabled = !busy) {
+    TandemActionButton(
+        stringResource(Res.string.schedule_menu_edit),
+        TandemActionButtonTone.NEUTRAL,
+        Modifier.fillMaxWidth(),
+        icon = Lucide.Pencil,
+        enabled = !busy,
+    ) {
         mobileSession.feedback.clearBudgetActionMessage()
         onEdit()
     }
-    TandemActionButton("Delete", TandemActionButtonTone.DESTRUCTIVE, Modifier.fillMaxWidth(), icon = Lucide.Trash2, enabled = !busy) {
+    TandemActionButton(
+        stringResource(Res.string.schedule_delete),
+        TandemActionButtonTone.DESTRUCTIVE,
+        Modifier.fillMaxWidth(),
+        icon = Lucide.Trash2,
+        enabled = !busy,
+    ) {
         mobileSession.feedback.clearBudgetActionMessage()
         onDelete()
     }

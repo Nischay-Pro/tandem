@@ -10,6 +10,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.pressKey
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
@@ -19,6 +20,9 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.transactions.components.TransactionAmountEntryState
 import app.tandemforactual.ui.feature.transactions.components.keypadActions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_divide_by_zero
+import app.tandemforactual.ui.generated.resources.transactions_largest_amount
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -195,7 +199,7 @@ class AmountKeypadKeysTest {
         val actions = entry.keypadActions(state, editing = true) {}
 
         actions.onDigit(1)
-        assertEquals("Largest amount is $10,000,000.00.", entry.amountEntryMessage)
+        assertEquals(uiText(Res.string.transactions_largest_amount, "$10,000,000.00"), entry.amountEntryMessage)
 
         actions.onDelete()
         assertNull(entry.amountEntryMessage)
@@ -212,11 +216,11 @@ class AmountKeypadKeysTest {
         calcActions.onOperator("÷")
         calcActions.onDigit(0)
         calcActions.onOperator("+")
-        assertEquals("Can’t divide by zero.", calcEntry.amountEntryMessage)
+        assertEquals(uiText(Res.string.transactions_divide_by_zero), calcEntry.amountEntryMessage)
         assertEquals("÷", calcEntry.calculatorOperator)
 
         calcActions.onEquals()
-        assertEquals("Can’t divide by zero.", calcEntry.amountEntryMessage)
+        assertEquals(uiText(Res.string.transactions_divide_by_zero), calcEntry.amountEntryMessage)
         assertEquals("÷", calcEntry.calculatorOperator)
         assertEquals(500L, calcEntry.calculatorAccumulator)
 
@@ -230,9 +234,9 @@ class AmountKeypadKeysTest {
         calcActions.onOperator("+")
         calcActions.onDigit(1)
         calcActions.onOperator("−")
-        assertEquals("Largest amount is $10,000,000.00.", calcEntry.amountEntryMessage)
+        assertEquals(uiText(Res.string.transactions_largest_amount, "$10,000,000.00"), calcEntry.amountEntryMessage)
         assertEquals("+", calcEntry.calculatorOperator)
         calcActions.onEquals()
-        assertEquals("Largest amount is $10,000,000.00.", calcEntry.amountEntryMessage)
+        assertEquals(uiText(Res.string.transactions_largest_amount, "$10,000,000.00"), calcEntry.amountEntryMessage)
     }
 }

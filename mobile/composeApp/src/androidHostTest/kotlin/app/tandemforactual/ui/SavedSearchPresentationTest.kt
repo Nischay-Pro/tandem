@@ -1,6 +1,9 @@
 package app.tandemforactual.ui
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavedSearchFilter
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.feature.activity.SavedActivitySearch
@@ -8,6 +11,9 @@ import app.tandemforactual.ui.feature.activity.activityFilters
 import app.tandemforactual.ui.feature.activity.summary
 import app.tandemforactual.ui.feature.activity.toSavedSearch
 import app.tandemforactual.ui.feature.reports.summary
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_saved_search_filters
+import app.tandemforactual.ui.generated.resources.activity_search_all_transactions
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -25,8 +31,11 @@ class SavedSearchPresentationTest {
         assertEquals(SavedSearch("s1", "Coffee", "cafe", listOf(SavedSearchFilter("TAG", "treat", "#treat"))), saved)
         assertEquals(legacy.filters, saved.activityFilters())
         assertEquals(emptyList(), saved.copy(filters = listOf(SavedSearchFilter("GONE", "", ""))).activityFilters())
-        assertEquals("“cafe” · 1 filter", saved.summary())
-        assertEquals("All transactions", SavedSearch("s2", "Empty").summary())
-        assertEquals("3 filters", SavedSearch("s3", "x", " ", List(3) { SavedSearchFilter("TAG", "$it", "$it") }).summary())
+        assertEquals(listOf("“cafe”".asUiText(), pluralUiText(Res.plurals.activity_saved_search_filters, 1, 1)), saved.summary())
+        assertEquals(listOf(uiText(Res.string.activity_search_all_transactions)), SavedSearch("s2", "Empty").summary())
+        assertEquals(
+            listOf(pluralUiText(Res.plurals.activity_saved_search_filters, 3, 3)),
+            SavedSearch("s3", "x", " ", List(3) { SavedSearchFilter("TAG", "$it", "$it") }).summary(),
+        )
     }
 }

@@ -39,6 +39,7 @@ import app.tandemforactual.ui.generated.resources.transactions_remove
 import app.tandemforactual.ui.generated.resources.transactions_remove_template
 import app.tandemforactual.ui.generated.resources.transactions_remove_template_message
 import app.tandemforactual.ui.generated.resources.transactions_remove_template_title
+import app.tandemforactual.ui.generated.resources.transactions_save_as_template
 import kotlin.math.abs
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
@@ -107,7 +108,7 @@ internal fun TransactionTemplatesRow(
                 ) { state.applyTemplate(template, mobileSession.accountRecords) }
             }
             if (current != null && templates.none { it.payeeName == current.payeeName && it.amountMinor == current.amountMinor }) {
-                TemplateChip("Save as template") {
+                TemplateChip(stringResource(Res.string.transactions_save_as_template)) {
                     val saved = current.copy(id = Uuid.random().toString())
                     scope.launch { mobileSession.planning.saveTransactionTemplate(budgetId, saved) }
                 }

@@ -16,6 +16,9 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.transactionConflicts
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.shell_sample_caption
+import org.jetbrains.compose.resources.stringResource
 
 /** The full-screen app menu with its counts, shortcuts and budget links. */
 @Composable
@@ -40,7 +43,7 @@ internal fun ShellMenu(chrome: ShellChromeState) {
         visible = state.menuOpen && state.selectedBudgetId.isNotBlank(),
         state = state,
         syncStatus = chrome.mainCloudStatus,
-        syncCaption = chrome.syncCaption(syncMomentFormatTemplates()),
+        syncCaption = chrome.syncCaption(stringResource(Res.string.shell_sample_caption), syncMomentFormatTemplates()),
         syncUpdateAvailable = serverUpdateNotices(mobileSession.serverVersions, platformBuildVersionName()).isNotEmpty(),
         items =
             appMenuItems(

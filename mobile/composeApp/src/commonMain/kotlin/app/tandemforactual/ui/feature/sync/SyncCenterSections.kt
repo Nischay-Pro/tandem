@@ -206,7 +206,7 @@ internal fun SyncCenterServices(
             ),
             when (status) {
                 PlanningSyncStatus.OFF -> stringResource(Res.string.sync_center_extension_off_detail)
-                else -> planningSyncDetail(status)?.second
+                else -> planningSyncDetail(status)?.let { stringResource(it) }
             },
             leading = RowLeading.Icon(if (status == PlanningSyncStatus.NEEDS_RECOVERY_KEY) Lucide.KeyRound else Lucide.Puzzle),
             options =

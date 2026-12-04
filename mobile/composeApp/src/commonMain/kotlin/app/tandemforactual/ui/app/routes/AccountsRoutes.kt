@@ -43,6 +43,8 @@ import app.tandemforactual.ui.generated.resources.menu_accounts
 import app.tandemforactual.ui.generated.resources.menu_closed_accounts
 import app.tandemforactual.ui.generated.resources.menu_import_a_statement
 import app.tandemforactual.ui.generated.resources.menu_import_a_statement_hint
+import app.tandemforactual.ui.generated.resources.panes_account_details
+import app.tandemforactual.ui.generated.resources.panes_choose_account
 import com.composables.icons.lucide.FileUp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.WalletCards
@@ -56,8 +58,8 @@ internal val accountsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                 with(ctx) {
                     ListDetailPanes(
                         detailKey = accountDetailKey(state, liveAccounts),
-                        emptyTitle = "Choose an account",
-                        emptyMessage = "Its balance and activity appear here.",
+                        emptyTitle = stringResource(Res.string.panes_choose_account),
+                        emptyMessage = stringResource(Res.string.panes_account_details),
                         list = { detailInPane ->
                             AccountsScreen(state, navigation, liveAccounts, merchantIconMatcher, mobileSession, detailInPane)
                         },

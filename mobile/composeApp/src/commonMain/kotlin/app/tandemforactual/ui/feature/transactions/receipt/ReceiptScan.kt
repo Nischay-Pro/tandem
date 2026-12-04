@@ -1,11 +1,11 @@
 package app.tandemforactual.ui.feature.transactions.receipt
 import androidx.compose.runtime.Composable
 import app.tandemforactual.ui.core.format.SharedTransactionText
-import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.matchAccountByDigits
 import app.tandemforactual.ui.core.format.matchSharedPayee
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.suggestedCategoryForPayee
 import app.tandemforactual.ui.core.state.AppState
@@ -13,6 +13,9 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_duplicate_reference
+import app.tandemforactual.ui.generated.resources.transactions_duplicate_reference_on
 
 /** What Tandem read from a receipt photo. */
 internal data class ScannedReceipt(
@@ -194,9 +197,9 @@ internal suspend fun fillFromSharedText(
                 KnownPayment(record.recordDate, body?.stringValue("notes"), body?.stringValue("importedId"))
             }
     findByReference(reference, known)?.let { match ->
-        val on = match.date?.let { " on $it" }.orEmpty()
         mobileSession.reportTransactionWriteMessage(
-            "A payment with reference $reference was already added$on. Check this isn’t a duplicate.".asUiText(),
+            match.date?.let { uiText(Res.string.transactions_duplicate_reference_on, reference, it) }
+                ?: uiText(Res.string.transactions_duplicate_reference, reference),
         )
     }
 }

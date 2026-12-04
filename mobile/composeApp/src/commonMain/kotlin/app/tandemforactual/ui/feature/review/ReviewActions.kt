@@ -29,6 +29,7 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.review_choose_category
+import app.tandemforactual.ui.generated.resources.review_no_matching_categories
 import app.tandemforactual.ui.generated.resources.review_search
 import app.tandemforactual.ui.generated.resources.review_search_placeholder
 import com.composables.icons.lucide.Lucide
@@ -93,7 +94,7 @@ internal fun ReviewCategoryPicker(
                     if (index > 0) DividerLine()
                     ListRow(name, onClick = { onPick(id) })
                 }
-                if (shown.isEmpty()) ListRow("No matching categories")
+                if (shown.isEmpty()) ListRow(stringResource(Res.string.review_no_matching_categories))
             }
         }
     }

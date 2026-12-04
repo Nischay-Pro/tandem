@@ -39,15 +39,27 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.account_activity_empty_add
+import app.tandemforactual.ui.generated.resources.accounts_available_balance
+import app.tandemforactual.ui.generated.resources.accounts_balance
+import app.tandemforactual.ui.generated.resources.accounts_balance_owed
 import app.tandemforactual.ui.generated.resources.accounts_choose_a_budget
 import app.tandemforactual.ui.generated.resources.accounts_choose_budget
+import app.tandemforactual.ui.generated.resources.accounts_import_statement
 import app.tandemforactual.ui.generated.resources.accounts_open_budget_to_view
+import app.tandemforactual.ui.generated.resources.accounts_quick_import
+import app.tandemforactual.ui.generated.resources.accounts_reconcile
+import app.tandemforactual.ui.generated.resources.accounts_reconcile_account
+import app.tandemforactual.ui.generated.resources.accounts_update_balance
+import app.tandemforactual.ui.generated.resources.sync_schedule_title_edit
+import app.tandemforactual.ui.generated.resources.tools_add_short
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Scale
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Prompt to choose a budget when none is open. */
@@ -84,14 +96,14 @@ internal fun AccountDetailHeader(
         if (account != null) {
             TandemIconButton(
                 Lucide.Pencil,
-                "Edit $accountName",
+                stringResource(Res.string.sync_schedule_title_edit, accountName),
                 enabled = editEnabled,
                 onClick = onEdit,
             )
         }
     }
     AmountHero(
-        accountBalanceLabel(account?.kind, account?.balanceMinor),
+        stringResource(accountBalanceLabel(account?.kind, account?.balanceMinor)),
         balance,
         listOfNotNull(converted, accountName, description).joinToString(" · "),
     )
@@ -101,12 +113,12 @@ internal fun AccountDetailHeader(
 internal fun accountBalanceLabel(
     kind: AccountKind?,
     balanceMinor: Long?,
-): String {
+): StringResource {
     val debt = kind?.owesMoney == true
     return when {
-        debt && (balanceMinor == null || balanceMinor <= 0) -> "Balance owed"
-        debt || (balanceMinor != null && balanceMinor < 0) -> "Balance"
-        else -> "Available balance"
+        debt && (balanceMinor == null || balanceMinor <= 0) -> Res.string.accounts_balance_owed
+        debt || (balanceMinor != null && balanceMinor < 0) -> Res.string.accounts_balance
+        else -> Res.string.accounts_available_balance
     }
 }
 
@@ -125,8 +137,8 @@ internal fun AccountQuickActions(
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         AccountQuickAction(
             Lucide.Plus,
-            "Add",
-            "Add transaction",
+            stringResource(Res.string.tools_add_short),
+            stringResource(Res.string.account_activity_empty_add),
             enabled = addEnabled,
             emphasized = true,
             modifier = Modifier.weight(1f),
@@ -135,24 +147,24 @@ internal fun AccountQuickActions(
         if (showAccountActions) {
             AccountQuickAction(
                 Lucide.Check,
-                "Reconcile",
-                "Reconcile account",
+                stringResource(Res.string.accounts_reconcile),
+                stringResource(Res.string.accounts_reconcile_account),
                 enabled = reconcileEnabled,
                 modifier = Modifier.weight(1f),
                 onClick = onReconcile,
             )
             AccountQuickAction(
                 Lucide.Receipt,
-                "Import",
-                "Import statement",
+                stringResource(Res.string.accounts_quick_import),
+                stringResource(Res.string.accounts_import_statement),
                 enabled = importEnabled,
                 modifier = Modifier.weight(1f),
                 onClick = onImport,
             )
             AccountQuickAction(
                 Lucide.Scale,
-                "Balance",
-                "Update balance",
+                stringResource(Res.string.accounts_balance),
+                stringResource(Res.string.accounts_update_balance),
                 enabled = addEnabled,
                 modifier = Modifier.weight(1f),
                 onClick = onUpdateBalance,

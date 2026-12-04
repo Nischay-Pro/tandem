@@ -2,6 +2,13 @@ package app.tandemforactual.ui.feature.budget.components
 
 import app.tandemforactual.data.actual.GoalTemplateOutcome
 import app.tandemforactual.data.actual.GoalTemplateValues
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_templates_all_filled
+import app.tandemforactual.ui.generated.resources.budget_templates_fix_notes
+import app.tandemforactual.ui.generated.resources.budget_templates_none_in_notes
+import app.tandemforactual.ui.generated.resources.budget_templates_still_empty
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -14,15 +21,15 @@ class GoalTemplatesSectionTest {
     @Test
     fun theSummarySaysWhatApplyingWouldDo() {
         assertEquals(
-            "3 categories with templates · 2 still empty",
+            pluralUiText(Res.plurals.budget_templates_still_empty, 3, 3, 2),
             goalTemplateSummary(GoalTemplatesPreview(outcome(2), outcome(3), emptyList())),
         )
         assertEquals(
-            "1 category with templates. All already have amounts.",
+            pluralUiText(Res.plurals.budget_templates_all_filled, 1, 1),
             goalTemplateSummary(GoalTemplatesPreview(outcome(0), outcome(1), emptyList())),
         )
         assertEquals(
-            "No category notes have #template or #goal lines yet.",
+            uiText(Res.string.budget_templates_none_in_notes),
             goalTemplateSummary(GoalTemplatesPreview(outcome(0), outcome(0), emptyList())),
         )
     }
@@ -31,7 +38,7 @@ class GoalTemplatesSectionTest {
     fun problemsComeFirstAndOnlyOnce() {
         val preview =
             GoalTemplatesPreview(outcome(0, listOf("Rent: x")), outcome(0, listOf("Rent: x")), listOf("Rent: x", "Food: #template ?"))
-        assertEquals("Fix these notes before applying templates.", goalTemplateSummary(preview))
+        assertEquals(uiText(Res.string.budget_templates_fix_notes), goalTemplateSummary(preview))
         assertEquals(listOf("Rent: x", "Food: #template ?"), goalTemplateMessages(preview))
     }
 }

@@ -15,6 +15,10 @@ import app.tandemforactual.ui.feature.settings.SecurityScreen
 import app.tandemforactual.ui.feature.settings.ServerDeviceScreen
 import app.tandemforactual.ui.feature.settings.SettingsScreen
 import app.tandemforactual.ui.feature.settings.WatchScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.panes_choose_setting
+import app.tandemforactual.ui.generated.resources.panes_setting_details
+import org.jetbrains.compose.resources.stringResource
 
 /** Settings pages that open beside the settings list when both fit. */
 private val settingsPaneRoutes =
@@ -47,8 +51,8 @@ internal val settingsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                 RouteListDetailPanes(
                     ctx,
                     paneRoutes = settingsPaneRoutes,
-                    emptyTitle = "Choose a setting",
-                    emptyMessage = "Its options appear here.",
+                    emptyTitle = stringResource(Res.string.panes_choose_setting),
+                    emptyMessage = stringResource(Res.string.panes_setting_details),
                     list = { navigation -> SettingsScreen(ctx.state, navigation, ctx.mobileSession) },
                 )
             },

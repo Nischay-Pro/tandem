@@ -33,6 +33,9 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
 import app.tandemforactual.ui.design.theme.tandemRevealExit
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_pinned
+import org.jetbrains.compose.resources.stringResource
 
 /** Collapsible section listing the pinned budget categories. */
 @Composable
@@ -46,7 +49,7 @@ internal fun BudgetPinnedCategoriesSection(
 ) {
     Column {
         CollapsibleSectionCard(
-            "Pinned",
+            stringResource(Res.string.budget_pinned),
             categoryCountLabel(pinnedCategories.size),
             expanded = pinnedExpanded,
             onToggleExpanded = { state.toggleBudgetSection(pinnedSectionKey) },

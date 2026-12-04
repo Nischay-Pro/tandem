@@ -15,6 +15,14 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.ui.NoteEditor
 import app.tandemforactual.ui.core.ui.NoteSection
 import app.tandemforactual.ui.core.ui.noteWithPendingEdit
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_category_note
+import app.tandemforactual.ui.generated.resources.budget_category_note_placeholder
+import app.tandemforactual.ui.generated.resources.budget_group_note
+import app.tandemforactual.ui.generated.resources.budget_group_note_placeholder
+import app.tandemforactual.ui.generated.resources.budget_month_note
+import app.tandemforactual.ui.generated.resources.budget_month_note_placeholder
+import org.jetbrains.compose.resources.stringResource
 
 private fun AppState.password() = encryptedPassword.takeIf { it.isNotBlank() }
 
@@ -32,7 +40,12 @@ internal fun CategoryNoteSection(
             category.id,
         )
     val editor =
-        NoteEditor("Category note", category.name, "What this category is for", state.readOnlyMode) { draft ->
+        NoteEditor(
+            stringResource(Res.string.budget_category_note),
+            category.name,
+            stringResource(Res.string.budget_category_note_placeholder),
+            state.readOnlyMode,
+        ) { draft ->
             mobileSession.budgetEdits.setBudgetCategoryNote(budgetId, category.id, draft, state.password())
         }
     NoteSection(note, editor, mobileSession, "category-note:$budgetId:${category.id}")
@@ -52,7 +65,12 @@ internal fun CategoryGroupNoteSection(
             group.id,
         )
     val editor =
-        NoteEditor("Group note", group.name, "What this group covers", state.readOnlyMode) { draft ->
+        NoteEditor(
+            stringResource(Res.string.budget_group_note),
+            group.name,
+            stringResource(Res.string.budget_group_note_placeholder),
+            state.readOnlyMode,
+        ) { draft ->
             mobileSession.budgetEdits.setBudgetCategoryGroupNote(budgetId, group.id, draft, state.password())
         }
     NoteSection(note, editor, mobileSession, "group-note:$budgetId:${group.id}")
@@ -74,7 +92,12 @@ internal fun MonthNoteSection(
             month,
         )
     val editor =
-        NoteEditor("Month note", label, "Plans or reminders for $label", state.readOnlyMode) { draft ->
+        NoteEditor(
+            stringResource(Res.string.budget_month_note),
+            label,
+            stringResource(Res.string.budget_month_note_placeholder, label),
+            state.readOnlyMode,
+        ) { draft ->
             mobileSession.budgetEdits.setBudgetMonthNote(budgetId, month, draft, state.password(), label)
         }
     NoteSection(note, editor, mobileSession, "month-note:$budgetId:$month")

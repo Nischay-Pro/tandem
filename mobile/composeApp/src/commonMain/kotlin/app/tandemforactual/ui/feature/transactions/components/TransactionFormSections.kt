@@ -25,10 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.transactionAmountInputError
 import app.tandemforactual.ui.core.format.transactionAmountNeedsFormatConfirmation
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -57,8 +60,17 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.transactions.TransactionTypePicker
 import app.tandemforactual.ui.feature.transactions.selectTransactionType
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.date_picker_choose_date
+import app.tandemforactual.ui.generated.resources.route_choose_category
+import app.tandemforactual.ui.generated.resources.route_choose_payee
+import app.tandemforactual.ui.generated.resources.session_amount_positive
+import app.tandemforactual.ui.generated.resources.sync_field_notes
 import app.tandemforactual.ui.generated.resources.transaction_category_required
 import app.tandemforactual.ui.generated.resources.transactions_add_note
+import app.tandemforactual.ui.generated.resources.transactions_budget_format
+import app.tandemforactual.ui.generated.resources.transactions_choose_account
+import app.tandemforactual.ui.generated.resources.transactions_choose_destination_account
+import app.tandemforactual.ui.generated.resources.transactions_choose_source_account
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
@@ -69,11 +81,11 @@ import org.jetbrains.compose.resources.stringResource
 internal fun transactionAmountInputErrorMessage(
     state: AppState,
     parsedAmount: Long?,
-): String? =
+): UiText? =
     when {
         state.transactionAmount.isBlank() -> null
-        parsedAmount == null -> transactionAmountInputError(state.transactionAmount, state.budgetDisplaySettings)
-        parsedAmount < 0 -> "Enter a positive amount."
+        parsedAmount == null -> transactionAmountInputError(state.transactionAmount, state.budgetDisplaySettings).asUiText()
+        parsedAmount < 0 -> uiText(Res.string.session_amount_positive)
         else -> null
     }
 
@@ -159,7 +171,7 @@ internal fun TransactionAmountHeader(
         fractionDigits = state.amountFractionDigits,
         onShowKeypad = onShowKeypad,
     )
-    budgetAmountPreview?.let { BodyText("Budget format: $it") }
+    budgetAmountPreview?.let { BodyText(stringResource(Res.string.transactions_budget_format, it)) }
     val transactionActionError = mobileSession.transactionWriteMessage?.resolve()
     AnimatedReveal(visible = transactionFieldError != null || transactionActionError != null) {
         TransactionFormFeedback(transactionFieldError, transactionActionError)
@@ -211,26 +223,28 @@ internal fun TransactionFormDetailsCard(
     showCategory: Boolean = true,
     category: TransactionCategoryField? = null,
 ) {
+    val chooseSource = stringResource(Res.string.transactions_choose_source_account)
+    val chooseDestination = stringResource(Res.string.transactions_choose_destination_account)
     SectionCard(title = "") {
         if (state.transactionType == "Transfer") {
-            TransactionPickerRow(state.transactionAccount, "Choose source account", Lucide.WalletCards) {
+            TransactionPickerRow(state.transactionAccount, chooseSource, Lucide.WalletCards) {
                 onDismissKeypad()
                 pickers.showAccountPicker = true
             }
             DividerLine()
-            TransactionPickerRow(state.transactionPayee, "Choose destination account", Lucide.WalletCards) {
+            TransactionPickerRow(state.transactionPayee, chooseDestination, Lucide.WalletCards) {
                 onDismissKeypad()
                 navigation.open(AppRoute.CHOOSE_PAYEE)
             }
         } else {
-            TransactionPickerRow(state.transactionPayee, "Choose payee", Lucide.Receipt) {
+            TransactionPickerRow(state.transactionPayee, stringResource(Res.string.route_choose_payee), Lucide.Receipt) {
                 onDismissKeypad()
                 navigation.open(AppRoute.CHOOSE_PAYEE)
             }
             if (!offBudget && showCategory) {
                 DividerLine()
                 Column(category?.modifier ?: Modifier) {
-                    TransactionPickerRow(state.transactionCategory, "Choose category", Lucide.Tags) {
+                    TransactionPickerRow(state.transactionCategory, stringResource(Res.string.route_choose_category), Lucide.Tags) {
                         onDismissKeypad()
                         navigation.open(AppRoute.CHOOSE_CATEGORY)
                     }
@@ -245,13 +259,14 @@ internal fun TransactionFormDetailsCard(
                 }
             }
             DividerLine()
-            TransactionPickerRow(state.transactionAccount, "Choose account", Lucide.WalletCards) {
+            TransactionPickerRow(state.transactionAccount, stringResource(Res.string.transactions_choose_account), Lucide.WalletCards) {
                 onDismissKeypad()
                 pickers.showAccountPicker = true
             }
         }
         DividerLine()
-        TransactionPickerRow(displayTransactionDate(state.transactionDate), "Choose date", Lucide.CalendarDays) {
+        val chooseDate = stringResource(Res.string.date_picker_choose_date)
+        TransactionPickerRow(displayTransactionDate(state.transactionDate), chooseDate, Lucide.CalendarDays) {
             onDismissKeypad()
             pickers.showDatePicker = true
         }
@@ -265,7 +280,7 @@ internal fun TransactionNotesField(
     onFocusedChange: (Boolean) -> Unit,
 ) {
     TextFieldCard(
-        "Notes",
+        stringResource(Res.string.sync_field_notes),
         state.transactionNotes,
         { state.transactionNotes = it },
         TextFieldOptions(

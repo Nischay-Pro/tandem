@@ -44,6 +44,13 @@ import app.tandemforactual.ui.feature.budget.stillToSpend
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.bills_still_due
 import app.tandemforactual.ui.generated.resources.bills_still_due_overdue
+import app.tandemforactual.ui.generated.resources.budget_auto_assign
+import app.tandemforactual.ui.generated.resources.budget_auto_assign_detail
+import app.tandemforactual.ui.generated.resources.budget_hold_next_month
+import app.tandemforactual.ui.generated.resources.budget_month_summary
+import app.tandemforactual.ui.generated.resources.budget_pace_on_track
+import app.tandemforactual.ui.generated.resources.budget_still_to_spend
+import app.tandemforactual.ui.generated.resources.budget_still_to_spend_per_day
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Gauge
 import com.composables.icons.lucide.Lucide
@@ -77,7 +84,7 @@ internal fun BudgetMonthSummaryCard(
     val summaryExpanded = !state.isBudgetSectionCollapsed(summaryKey)
     Column {
         CollapsibleSectionCard(
-            "${state.selectedMonth} summary",
+            stringResource(Res.string.budget_month_summary, state.selectedMonth),
             "${categoryCountLabel(groups.sumOf { it.categories.size })} · ${stringResource(assignmentPresentation.label)}",
             actionContent = {
                 PrivacyAmountText(
@@ -107,8 +114,8 @@ internal fun BudgetMonthSummaryCard(
                     if (isLiveBudget && assignmentPresentation.kind == BudgetAssignmentKind.TO_BUDGET && !state.readOnlyMode) {
                         DividerLine()
                         ListRow(
-                            "Auto-assign",
-                            "Share out what’s left to budget",
+                            stringResource(Res.string.budget_auto_assign),
+                            stringResource(Res.string.budget_auto_assign_detail),
                             leading = RowLeading.Icon(Lucide.Sparkles),
                             onClick = onAutoAssign,
                         )
@@ -133,7 +140,7 @@ private fun BudgetAssignmentRow(
 ) {
     ListRow(
         stringResource(assignmentPresentation.label),
-        if (isLiveBudget) state.selectedMonth else "On track",
+        if (isLiveBudget) state.selectedMonth else stringResource(Res.string.budget_pace_on_track),
         leading = RowLeading.Icon(Lucide.WalletCards),
         options = ListRowOptions(trailingColor = readyToAssignColor),
         trailingContent = {
@@ -158,7 +165,7 @@ private fun BudgetHoldRow(
     onOpenHold: () -> Unit,
 ) {
     ListRow(
-        "Hold for next month",
+        stringResource(Res.string.budget_hold_next_month),
         leading = RowLeading.Icon(Lucide.CalendarDays),
         trailingContent = {
             Row(
@@ -202,12 +209,12 @@ internal fun BudgetStillToSpendRow(
     if (left != null) {
         DividerLine()
         ListRow(
-            "You can still spend",
+            stringResource(Res.string.budget_still_to_spend),
             if (state.privacyModeEnabled) {
                 null
             } else {
                 listOfNotNull(
-                    "About ${state.formatCurrency(left.perDayMinor)} a day",
+                    stringResource(Res.string.budget_still_to_spend_per_day, state.formatCurrency(left.perDayMinor)),
                     billsStillDueLabel(state, billsDue),
                 ).joinToString(" · ")
             },

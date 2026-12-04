@@ -27,6 +27,9 @@ import app.tandemforactual.ui.feature.budget.BudgetScreen
 import app.tandemforactual.ui.feature.budget.CategoryDetailScreen
 import app.tandemforactual.ui.feature.budget.CategoryGroupScreen
 import app.tandemforactual.ui.feature.budget.SyncPreferencesScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.header_category
+import org.jetbrains.compose.resources.stringResource
 
 /** Screens for the budget routes. */
 internal val budgetScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
@@ -87,7 +90,7 @@ private fun BudgetWithCategoryPane(ctx: ScreenContext) {
             },
             pane = {
                 Column(Modifier.fillMaxSize().backProgress(back)) {
-                    PaneHeader(categoryName(liveBudgetMonth, state.selectedCategoryId), close)
+                    PaneHeader(categoryName(liveBudgetMonth, state.selectedCategoryId) ?: stringResource(Res.string.header_category), close)
                     Box(Modifier.weight(1f).fillMaxWidth()) {
                         CategoryDetailScreen(state, navigation.closingPane(close), liveBudgetMonth, mobileSession)
                     }
@@ -100,11 +103,11 @@ private fun BudgetWithCategoryPane(ctx: ScreenContext) {
 private fun categoryName(
     month: LiveBudgetMonthSummary?,
     categoryId: String,
-): String =
+): String? =
     month
         ?.groups
         .orEmpty()
         .asSequence()
         .flatMap { it.categories.asSequence() }
         .firstOrNull { it.id == categoryId }
-        ?.name ?: "Category"
+        ?.name

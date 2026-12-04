@@ -14,10 +14,15 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.encodeCachedBudgetCatalog
 import app.tandemforactual.ui.core.watch.WatchPairing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.shell_settings_load_failed
+import app.tandemforactual.ui.generated.resources.shell_settings_save_failed
+import app.tandemforactual.ui.generated.resources.shell_settings_still_unsaved
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 
 /** Restores and saves app settings, and reports background sync and budget catalog changes to the host. */
 @Composable
@@ -83,7 +88,7 @@ private suspend fun CoroutineScope.persistAppSettings(
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            state.settingsStorageError = "Couldn’t load app settings. Try again."
+            state.settingsStorageError = getString(Res.string.shell_settings_load_failed)
             snapshotFlow { state.settingsStorageRetry }.first { it != retryAtRead }
         }
     }
@@ -134,9 +139,9 @@ private suspend fun saveAppSettingsChanges(
             } catch (_: Exception) {
                 state.settingsStorageError =
                     if (retryRequested) {
-                        "App settings still couldn’t be saved. Check local storage and try again."
+                        getString(Res.string.shell_settings_still_unsaved)
                     } else {
-                        "Couldn’t save app settings. Try again."
+                        getString(Res.string.shell_settings_save_failed)
                     }
             }
         }

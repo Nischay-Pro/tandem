@@ -15,7 +15,11 @@ import app.tandemforactual.ui.feature.transactions.components.EditTransactionFor
 import app.tandemforactual.ui.feature.transactions.components.NewTransactionForm
 import app.tandemforactual.ui.feature.transactions.components.rememberTransactionFormPickerState
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.sync_choose_budget_title
 import app.tandemforactual.ui.generated.resources.transactions_choose_budget
+import app.tandemforactual.ui.generated.resources.transactions_open_budget_first
+import app.tandemforactual.ui.generated.resources.transactions_read_only_detail
+import app.tandemforactual.ui.generated.resources.transactions_read_only_title
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -31,8 +35,8 @@ internal fun TransactionFormScreen(
 ) {
     if (state.readOnlyMode) {
         PageColumn {
-            Heading("Read-only mode")
-            BodyText("Turn it off in Device protection to edit this transaction.")
+            Heading(stringResource(Res.string.transactions_read_only_title))
+            BodyText(stringResource(Res.string.transactions_read_only_detail))
         }
         return
     }
@@ -48,8 +52,8 @@ internal fun TransactionFormScreen(
     }
     PageColumn {
         EmptyStateCard(
-            "Choose a budget",
-            "Open an Actual budget before adding or editing a transaction.",
+            stringResource(Res.string.sync_choose_budget_title),
+            stringResource(Res.string.transactions_open_budget_first),
             actionLabel = stringResource(Res.string.transactions_choose_budget),
             onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
         )

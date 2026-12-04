@@ -46,9 +46,16 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bank_no_accounts_found
 import app.tandemforactual.ui.generated.resources.transactions_choose_account
 import app.tandemforactual.ui.generated.resources.transactions_find_account
+import app.tandemforactual.ui.generated.resources.transactions_find_item
+import app.tandemforactual.ui.generated.resources.transactions_no_matches
 import app.tandemforactual.ui.generated.resources.transactions_search_accounts
+import app.tandemforactual.ui.generated.resources.transactions_search_items
+import app.tandemforactual.ui.generated.resources.transactions_type_income
+import app.tandemforactual.ui.generated.resources.transactions_type_spending
+import app.tandemforactual.ui.generated.resources.transactions_type_transfer
 import org.jetbrains.compose.resources.stringResource
 
 /** A full-page picker; long lists get a focused search whose Done picks the only match or adds what was typed. */
@@ -60,8 +67,8 @@ internal fun SelectorScreen(
     topContent: (@Composable () -> Unit)? = null,
     noMatches: (@Composable (String) -> Unit)? = null,
     groups: List<SelectorGroup> = emptyList(),
-    searchLabel: String = "Search items",
-    searchPlaceholder: String = "Find an item",
+    searchLabel: String = stringResource(Res.string.transactions_search_items),
+    searchPlaceholder: String = stringResource(Res.string.transactions_find_item),
     balances: SelectorBalances? = null,
     onCreate: ((String) -> Unit)? = null,
     onSelect: (SelectorItem) -> Unit,
@@ -82,7 +89,9 @@ internal fun SelectorScreen(
                 if (noMatches != null) {
                     noMatches(query)
                 } else {
-                    SurfaceCard { EmptyState("No matches", modifier = Modifier.padding(TandemSpacing.large)) }
+                    SurfaceCard {
+                        EmptyState(stringResource(Res.string.transactions_no_matches), modifier = Modifier.padding(TandemSpacing.large))
+                    }
                 }
             }
         } else {
@@ -100,7 +109,7 @@ internal fun TransactionTypePicker(
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box(contentAlignment = Alignment.Center) {
-        TransactionTypeChip(type) {
+        TransactionTypeChip(type, transactionTypeLabel(type)) {
             onBeforeOpen()
             expanded = true
         }
@@ -113,7 +122,7 @@ internal fun TransactionTypePicker(
                     },
                 ) {
                     Text(
-                        choice,
+                        transactionTypeLabel(choice),
                         color = transactionTypeColor(choice, tandemPalette),
                         fontSize = TandemTypography.compactBody,
                         fontWeight = FontWeight.SemiBold,
@@ -123,6 +132,16 @@ internal fun TransactionTypePicker(
         }
     }
 }
+
+/** The transaction type in the device language; [type] stays the English value the form stores. */
+@Composable
+internal fun transactionTypeLabel(type: String): String =
+    when (type) {
+        "Income" -> stringResource(Res.string.transactions_type_income)
+        "Transfer" -> stringResource(Res.string.transactions_type_transfer)
+        "Spending" -> stringResource(Res.string.transactions_type_spending)
+        else -> type
+    }
 
 @Composable
 internal fun TransactionAccountPickerDialog(
@@ -168,7 +187,7 @@ internal fun TransactionAccountPickerDialog(
                 )
             }
             if (filtered.isEmpty()) {
-                EmptyState("No accounts found", modifier = Modifier.padding(TandemSpacing.large))
+                EmptyState(stringResource(Res.string.bank_no_accounts_found), modifier = Modifier.padding(TandemSpacing.large))
             } else {
                 LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                     items(filtered, key = { "account-choice-${it.id}" }) { item ->

@@ -12,6 +12,10 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.ui.NoteEditor
 import app.tandemforactual.ui.core.ui.NoteSection
 import app.tandemforactual.ui.core.ui.noteWithPendingEdit
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_note_placeholder
+import app.tandemforactual.ui.generated.resources.accounts_note_title
+import org.jetbrains.compose.resources.stringResource
 
 /** The account's note, which Actual keeps as `account-<id>`. */
 @Composable
@@ -28,7 +32,12 @@ internal fun AccountNoteSection(
             account.id,
         )
     val editor =
-        NoteEditor("Account note", account.name, "Who uses it, what it’s for", state.readOnlyMode) { draft ->
+        NoteEditor(
+            stringResource(Res.string.accounts_note_title),
+            account.name,
+            stringResource(Res.string.accounts_note_placeholder),
+            state.readOnlyMode,
+        ) { draft ->
             mobileSession.budgetEdits.setBudgetAccountNote(budgetId, account.id, draft, state.encryptedPassword.takeIf { it.isNotBlank() })
         }
     NoteSection(note, editor, mobileSession, "account-note:$budgetId:${account.id}")

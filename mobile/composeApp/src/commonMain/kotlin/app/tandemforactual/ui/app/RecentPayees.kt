@@ -11,8 +11,9 @@ import app.tandemforactual.ui.core.state.SelectorItem
 internal fun recentPayeeGroup(
     values: List<SelectorItem>,
     recentPayeeIds: List<String>,
+    title: String,
 ): List<SelectorGroup> {
     val byId = values.associateBy { it.id }
     val recent = recentPayeeIds.mapNotNull { byId[it] }
-    return if (recent.isEmpty() || values.size <= 8) emptyList() else listOf(SelectorGroup("Recent", recent, pinned = true))
+    return if (recent.isEmpty() || values.size <= 8) emptyList() else listOf(SelectorGroup(title, recent, pinned = true))
 }

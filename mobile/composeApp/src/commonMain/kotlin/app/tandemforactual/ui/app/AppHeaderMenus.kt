@@ -33,7 +33,24 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_add_account
+import app.tandemforactual.ui.generated.resources.header_account_actions
+import app.tandemforactual.ui.generated.resources.header_category_amounts
+import app.tandemforactual.ui.generated.resources.header_custom_order
+import app.tandemforactual.ui.generated.resources.header_fully_spent_categories
+import app.tandemforactual.ui.generated.resources.header_group_totals
+import app.tandemforactual.ui.generated.resources.header_hide_amounts
+import app.tandemforactual.ui.generated.resources.header_lock_budget
+import app.tandemforactual.ui.generated.resources.header_manage_bank_connections
+import app.tandemforactual.ui.generated.resources.header_numbers
+import app.tandemforactual.ui.generated.resources.header_progress_bars
 import app.tandemforactual.ui.generated.resources.header_selected
+import app.tandemforactual.ui.generated.resources.header_show
+import app.tandemforactual.ui.generated.resources.header_sort_accounts
+import app.tandemforactual.ui.generated.resources.header_status_colours
+import app.tandemforactual.ui.generated.resources.menu_switch_budget
+import app.tandemforactual.ui.generated.resources.menu_sync_center
+import app.tandemforactual.ui.generated.resources.security_privacy
 import com.composables.icons.lucide.ArrowDown
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.ArrowUp
@@ -62,36 +79,44 @@ internal fun BudgetHeaderMenu(
 ) {
     TandemHeaderMenu(expanded = expanded, onDismiss = onDismiss) {
         if (state.selectedBudgetEncrypted && state.encryptedPassword.isNotBlank()) {
-            HeaderMenuAction(Lucide.Lock, "Lock budget", onClick = {
+            HeaderMenuAction(Lucide.Lock, stringResource(Res.string.header_lock_budget), onClick = {
                 onDismiss()
                 state.encryptedPassword = ""
             })
         }
-        HeaderMenuAction(Lucide.ArrowLeftRight, "Switch budget", onClick = onSwitchBudget)
+        HeaderMenuAction(Lucide.ArrowLeftRight, stringResource(Res.string.menu_switch_budget), onClick = onSwitchBudget)
         HeaderMenuDivider()
-        HeaderMenuLabel("Category amounts")
-        HeaderMenuChoice(Lucide.Hash, "Numbers", selected = !state.budgetShowProgressBars, onClick = {
+        HeaderMenuLabel(stringResource(Res.string.header_category_amounts))
+        HeaderMenuChoice(Lucide.Hash, stringResource(Res.string.header_numbers), selected = !state.budgetShowProgressBars, onClick = {
             state.budgetShowProgressBars = false
             onDismiss()
         })
-        HeaderMenuChoice(Lucide.ChartNoAxesColumn, "Progress bars", selected = state.budgetShowProgressBars, onClick = {
-            state.budgetShowProgressBars = true
-            onDismiss()
-        })
+        HeaderMenuChoice(
+            Lucide.ChartNoAxesColumn,
+            stringResource(Res.string.header_progress_bars),
+            selected = state.budgetShowProgressBars,
+            onClick = {
+                state.budgetShowProgressBars = true
+                onDismiss()
+            },
+        )
         HeaderMenuDivider()
-        HeaderMenuLabel("Show")
-        HeaderMenuChoice(Lucide.CircleCheck, "Fully spent categories", selected = !state.budgetHideSpentCategories, onClick = {
-            state.budgetHideSpentCategories = !state.budgetHideSpentCategories
-        })
-        HeaderMenuChoice(Lucide.Palette, "Status colours", selected = state.budgetStatusColors, onClick = {
+        HeaderMenuLabel(stringResource(Res.string.header_show))
+        HeaderMenuChoice(
+            Lucide.CircleCheck,
+            stringResource(Res.string.header_fully_spent_categories),
+            selected = !state.budgetHideSpentCategories,
+            onClick = { state.budgetHideSpentCategories = !state.budgetHideSpentCategories },
+        )
+        HeaderMenuChoice(Lucide.Palette, stringResource(Res.string.header_status_colours), selected = state.budgetStatusColors, onClick = {
             state.budgetStatusColors = !state.budgetStatusColors
         })
-        HeaderMenuChoice(Lucide.Sigma, "Group totals", selected = state.budgetGroupTotals, onClick = {
+        HeaderMenuChoice(Lucide.Sigma, stringResource(Res.string.header_group_totals), selected = state.budgetGroupTotals, onClick = {
             state.budgetGroupTotals = !state.budgetGroupTotals
         })
         HeaderMenuDivider()
-        HeaderMenuLabel("Privacy")
-        HeaderMenuChoice(Lucide.EyeOff, "Hide amounts", selected = state.privacyModeEnabled, onClick = {
+        HeaderMenuLabel(stringResource(Res.string.security_privacy))
+        HeaderMenuChoice(Lucide.EyeOff, stringResource(Res.string.header_hide_amounts), selected = state.privacyModeEnabled, onClick = {
             state.privacyModeEnabled = !state.privacyModeEnabled
             onDismiss()
         })
@@ -111,19 +136,24 @@ internal fun AccountHeaderMenu(
     onSort: (AccountSort) -> Unit,
 ) {
     TandemHeaderMenu(expanded = expanded, onDismiss = onDismiss) {
-        HeaderMenuLabel("Account actions")
-        HeaderMenuAction(Lucide.Plus, "Add account", onClick = onAddAccount)
-        HeaderMenuAction(Lucide.Landmark, "Manage bank connections", onClick = onManageBanks)
+        HeaderMenuLabel(stringResource(Res.string.header_account_actions))
+        HeaderMenuAction(Lucide.Plus, stringResource(Res.string.accounts_add_account), onClick = onAddAccount)
+        HeaderMenuAction(Lucide.Landmark, stringResource(Res.string.header_manage_bank_connections), onClick = onManageBanks)
         HeaderMenuDivider()
-        HeaderMenuLabel("Sort accounts")
-        HeaderMenuChoice(Lucide.GripVertical, "Custom order", selected = activeSort == null, onClick = onDismiss)
+        HeaderMenuLabel(stringResource(Res.string.header_sort_accounts))
+        HeaderMenuChoice(
+            Lucide.GripVertical,
+            stringResource(Res.string.header_custom_order),
+            selected = activeSort == null,
+            onClick = onDismiss,
+        )
         AccountSort.entries.forEach { option ->
             val icon = if (option.ascending) Lucide.ArrowUp else Lucide.ArrowDown
             HeaderMenuChoice(icon, option.label, selected = activeSort == option, onClick = { onSort(option) })
         }
         HeaderMenuDivider()
-        HeaderMenuAction(Lucide.ArrowLeftRight, "Switch budget", onClick = onSwitchBudget)
-        HeaderMenuAction(Lucide.CloudSync, "Sync Center", onClick = onOpenSync)
+        HeaderMenuAction(Lucide.ArrowLeftRight, stringResource(Res.string.menu_switch_budget), onClick = onSwitchBudget)
+        HeaderMenuAction(Lucide.CloudSync, stringResource(Res.string.menu_sync_center), onClick = onOpenSync)
     }
 }
 
