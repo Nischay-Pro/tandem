@@ -45,6 +45,7 @@ import app.tandemforactual.ui.core.state.Workspace
 import app.tandemforactual.ui.core.state.WorkspaceLayout
 import app.tandemforactual.ui.core.state.isSetupRoute
 import app.tandemforactual.ui.core.state.isTab
+import app.tandemforactual.ui.design.templates.ScrimmedBottomBar
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -241,13 +242,12 @@ internal fun ShellBottomBar(
             enter = tandemBottomBarEnter(reduceMotion),
             exit = tandemBottomBarExit(reduceMotion),
         ) {
-            Box(
+            ScrimmedBottomBar(
+                insets = bottomBarInsets(),
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .onSizeChanged { chrome.ctx.shell.bottomBarHeightPx = it.height.toFloat() }
-                        .windowInsetsPadding(bottomBarInsets()),
-                contentAlignment = Alignment.BottomCenter,
+                        .onSizeChanged { chrome.ctx.shell.bottomBarHeightPx = it.height.toFloat() },
             ) {
                 BottomNavigation(
                     tabShellRoute,
