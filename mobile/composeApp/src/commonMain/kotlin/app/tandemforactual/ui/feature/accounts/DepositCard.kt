@@ -29,9 +29,21 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_deposit
+import app.tandemforactual.ui.generated.resources.accounts_deposit_at_maturity
+import app.tandemforactual.ui.generated.resources.accounts_deposit_edit
+import app.tandemforactual.ui.generated.resources.accounts_deposit_in_a_year
+import app.tandemforactual.ui.generated.resources.accounts_deposit_interest
+import app.tandemforactual.ui.generated.resources.accounts_deposit_interest_added
+import app.tandemforactual.ui.generated.resources.accounts_deposit_monthly
+import app.tandemforactual.ui.generated.resources.accounts_deposit_quarterly
 import app.tandemforactual.ui.generated.resources.accounts_deposit_rate_monthly
 import app.tandemforactual.ui.generated.resources.accounts_deposit_rate_quarterly
 import app.tandemforactual.ui.generated.resources.accounts_deposit_rate_yearly
+import app.tandemforactual.ui.generated.resources.accounts_deposit_set_up
+import app.tandemforactual.ui.generated.resources.accounts_deposit_set_up_detail
+import app.tandemforactual.ui.generated.resources.accounts_deposit_yearly
+import app.tandemforactual.ui.generated.resources.backup_interval_monthly
+import app.tandemforactual.ui.generated.resources.shared_bills_yearly
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
 import kotlinx.coroutines.launch
@@ -79,8 +91,8 @@ internal fun DepositCard(
         if (account.kind != AccountKind.SAVINGS || state.readOnlyMode) return
         SurfaceCard {
             ListRow(
-                "Set up as a deposit",
-                "Add its rate and maturity to see how it grows",
+                stringResource(Res.string.accounts_deposit_set_up),
+                stringResource(Res.string.accounts_deposit_set_up_detail),
                 leading = RowLeading.Icon(Lucide.PiggyBank),
                 onClick = { editing = true },
             )
@@ -115,8 +127,13 @@ private fun DepositGrowth(
         detail = stringResource(rateDetail, formatRateBasisPoints(terms.rateBasisPoints)),
     ) {
         ListRow(
-            terms.maturesOn?.let { "At maturity, ${displayTransactionDate(it)}" } ?: "In a year",
-            "${money(final - balance - added)} interest" + if (added > 0) " · ${money(added)} added" else "",
+            terms.maturesOn?.let { stringResource(Res.string.accounts_deposit_at_maturity, displayTransactionDate(it)) }
+                ?: stringResource(Res.string.accounts_deposit_in_a_year),
+            if (added > 0) {
+                stringResource(Res.string.accounts_deposit_interest_added, money(final - balance - added), money(added))
+            } else {
+                stringResource(Res.string.accounts_deposit_interest, money(final - balance - added))
+            },
             trailing = money(final),
             options = ListRowOptions(showChevron = false),
         )
@@ -130,7 +147,7 @@ private fun DepositGrowth(
             )
         }
         DividerLine()
-        ListRow("Edit deposit", onClick = onEdit.takeUnless { state.readOnlyMode })
+        ListRow(stringResource(Res.string.accounts_deposit_edit), onClick = onEdit.takeUnless { state.readOnlyMode })
     }
 }
 
@@ -138,5 +155,10 @@ internal const val MONTHS_IN_YEAR = 12
 private const val QUARTER = 3
 private const val CHECKPOINTS = 8
 
-internal val compoundingLabels =
-    listOf(Compounding.MONTHLY to "Monthly", Compounding.QUARTERLY to "Quarterly", Compounding.YEARLY to "Yearly")
+@Composable
+internal fun compoundingLabels(): List<Pair<Compounding, String>> =
+    listOf(
+        Compounding.MONTHLY to stringResource(Res.string.backup_interval_monthly),
+        Compounding.QUARTERLY to stringResource(Res.string.accounts_deposit_quarterly),
+        Compounding.YEARLY to stringResource(Res.string.shared_bills_yearly),
+    )

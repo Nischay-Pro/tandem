@@ -75,6 +75,10 @@ import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_con
 import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_dismiss
 import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_message
 import app.tandemforactual.ui.generated.resources.activity_delete_reconciled_title
+import app.tandemforactual.ui.generated.resources.activity_sync_needs_review
+import app.tandemforactual.ui.generated.resources.activity_sync_needs_review_detail
+import app.tandemforactual.ui.generated.resources.activity_sync_waiting
+import app.tandemforactual.ui.generated.resources.activity_sync_waiting_detail
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TriangleAlert
@@ -291,16 +295,16 @@ private fun LazyListScope.activitySyncItem(
                 SyncNoticeCard(
                     Lucide.TriangleAlert,
                     tandemPalette.warning,
-                    if (needsReview == 1) "1 change needs review" else "$needsReview changes need review",
-                    "Open Sync Center to choose what to keep.",
+                    pluralStringResource(Res.plurals.activity_sync_needs_review, needsReview, needsReview),
+                    stringResource(Res.string.activity_sync_needs_review_detail),
                     onClick = { navigation.open(AppRoute.SYNC_CENTER) },
                 )
             } else {
                 SyncNoticeCard(
                     Lucide.Clock,
                     tandemPalette.accent,
-                    if (waiting == 1) "1 change waiting to sync" else "$waiting changes waiting to sync",
-                    "Saved on this device. Sent on the next sync.",
+                    pluralStringResource(Res.plurals.activity_sync_waiting, waiting, waiting),
+                    stringResource(Res.string.activity_sync_waiting_detail),
                     onClick = { navigation.open(AppRoute.PENDING_CHANGES) },
                 )
             }

@@ -25,8 +25,25 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.debt_overview_add_terms
+import app.tandemforactual.ui.generated.resources.debt_overview_credit_use
+import app.tandemforactual.ui.generated.resources.debt_overview_estimate
+import app.tandemforactual.ui.generated.resources.debt_overview_minimum_too_low
+import app.tandemforactual.ui.generated.resources.debt_terms_summary_apr
+import app.tandemforactual.ui.generated.resources.module_debt_overview
+import app.tandemforactual.ui.generated.resources.module_debt_overview_detail
+import app.tandemforactual.ui.generated.resources.planning_sync_busy_detail
+import app.tandemforactual.ui.generated.resources.planning_sync_no_access_detail
+import app.tandemforactual.ui.generated.resources.planning_sync_recovery_key_detail
+import app.tandemforactual.ui.generated.resources.planning_sync_sign_in_expired_detail
+import app.tandemforactual.ui.generated.resources.planning_sync_synced_detail
+import app.tandemforactual.ui.generated.resources.planning_sync_waiting_detail
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 internal fun BudgetDisplaySettings?.amountOptions() =
     TextFieldOptions(
@@ -73,7 +90,7 @@ internal fun DebtOverviewCard(
     money: @Composable (Long) -> Unit,
     onEdit: (LiveAccountSummary) -> Unit,
 ) {
-    SectionCard("Debt overview", "Balances owed across your accounts") {
+    SectionCard(stringResource(Res.string.module_debt_overview), stringResource(Res.string.module_debt_overview_detail)) {
         debts.forEachIndexed { index, account ->
             if (index > 0) DividerLine()
             val owed = -(account.balanceMinor ?: 0)
@@ -83,17 +100,25 @@ internal fun DebtOverviewCard(
             val detail =
                 when {
                     apr == null || minimum == null -> {
-                        "Add the APR and minimum payment to estimate payoff"
+                        stringResource(Res.string.debt_overview_add_terms)
                     }
 
                     privacy -> {
-                        "${formatRateBasisPoints(apr)} APR"
+                        stringResource(Res.string.debt_terms_summary_apr, formatRateBasisPoints(apr))
                     }
 
                     else -> {
-                        PlanningMath.payoff(owed, apr, minimum)?.let {
-                            "Estimate: ${it.months} months at the minimum, ${formatCurrency(it.totalInterestMinor, settings)} interest"
-                        } ?: "The minimum doesn’t cover the interest at ${formatRateBasisPoints(apr)} APR"
+                        val payoff = PlanningMath.payoff(owed, apr, minimum)
+                        if (payoff != null) {
+                            pluralStringResource(
+                                Res.plurals.debt_overview_estimate,
+                                payoff.months,
+                                payoff.months,
+                                formatCurrency(payoff.totalInterestMinor, settings),
+                            )
+                        } else {
+                            stringResource(Res.string.debt_overview_minimum_too_low, formatRateBasisPoints(apr))
+                        }
                     }
                 }
             val credit =
@@ -101,7 +126,9 @@ internal fun DebtOverviewCard(
                     ?.creditLimitMinor
                     ?.takeUnless { privacy }
                     ?.let { creditUse(owed, it) }
-                    ?.let { (available, used) -> "${formatCurrency(available, settings)} available · $used% used" }
+                    ?.let { (available, used) ->
+                        stringResource(Res.string.debt_overview_credit_use, formatCurrency(available, settings), used)
+                    }
             ListRow(
                 account.name,
                 listOfNotNull(credit, detail).joinToString(" · "),
@@ -162,38 +189,14 @@ internal class PlanningEditors {
     }
 }
 
-internal fun planningSyncDetail(status: PlanningSyncStatus): Pair<String, String>? =
+/** What the planning sync status means for the person, or null when planning sync is off. */
+internal fun planningSyncDetail(status: PlanningSyncStatus): StringResource? =
     when (status) {
-        PlanningSyncStatus.OFF -> {
-            null
-        }
-
-        PlanningSyncStatus.SYNCED -> {
-            "Planning details synced" to "Savings goals and debt details match your other devices."
-        }
-
-        PlanningSyncStatus.WAITING -> {
-            "Planning details saved on this device" to
-                "They’ll sync when Tandem’s extension service is reachable. Your budget syncs as usual."
-        }
-
-        PlanningSyncStatus.SIGN_IN_EXPIRED -> {
-            "Planning details saved on this device" to
-                "Your Actual sign-in has expired. Sign in again and they’ll sync."
-        }
-
-        PlanningSyncStatus.NO_ACCESS -> {
-            "Planning details saved on this device" to
-                "The extension service says your Actual sign-in can’t open this budget. They’ll sync once it can."
-        }
-
-        PlanningSyncStatus.BUSY -> {
-            "Planning details saved on this device" to
-                "Tandem’s extension service is busy. They’ll sync on the next try."
-        }
-
-        PlanningSyncStatus.NEEDS_RECOVERY_KEY -> {
-            "Enter your planning recovery key" to
-                "Another device already shares planning details for this budget. Enter its recovery key in Settings."
-        }
+        PlanningSyncStatus.OFF -> null
+        PlanningSyncStatus.SYNCED -> Res.string.planning_sync_synced_detail
+        PlanningSyncStatus.WAITING -> Res.string.planning_sync_waiting_detail
+        PlanningSyncStatus.SIGN_IN_EXPIRED -> Res.string.planning_sync_sign_in_expired_detail
+        PlanningSyncStatus.NO_ACCESS -> Res.string.planning_sync_no_access_detail
+        PlanningSyncStatus.BUSY -> Res.string.planning_sync_busy_detail
+        PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.planning_sync_recovery_key_detail
     }

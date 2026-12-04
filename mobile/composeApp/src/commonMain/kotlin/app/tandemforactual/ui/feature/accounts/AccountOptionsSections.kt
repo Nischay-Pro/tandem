@@ -36,12 +36,32 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.Heading
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_balance
+import app.tandemforactual.ui.generated.resources.accounts_budget_status
+import app.tandemforactual.ui.generated.resources.accounts_card_terms
+import app.tandemforactual.ui.generated.resources.accounts_close_account
+import app.tandemforactual.ui.generated.resources.accounts_closed_message
+import app.tandemforactual.ui.generated.resources.accounts_currency
+import app.tandemforactual.ui.generated.resources.accounts_currency_detail
+import app.tandemforactual.ui.generated.resources.accounts_current_balance
+import app.tandemforactual.ui.generated.resources.accounts_loan_terms
+import app.tandemforactual.ui.generated.resources.accounts_name
+import app.tandemforactual.ui.generated.resources.accounts_name_rename_placeholder
+import app.tandemforactual.ui.generated.resources.accounts_rename
+import app.tandemforactual.ui.generated.resources.accounts_reopen
+import app.tandemforactual.ui.generated.resources.accounts_scope
+import app.tandemforactual.ui.generated.resources.bank_off_budget
+import app.tandemforactual.ui.generated.resources.bank_on_budget
+import app.tandemforactual.ui.generated.resources.header_account
+import app.tandemforactual.ui.generated.resources.sync_mutation_summary_reopen_account
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Percent
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Account name heading with the rename button. */
 @Composable
@@ -57,7 +77,7 @@ internal fun AccountOptionsHeader(
         if (liveAccount != null) {
             TandemIconButton(
                 Lucide.Pencil,
-                "Rename account",
+                stringResource(Res.string.accounts_rename),
                 enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
                 onClick = onRename,
             )
@@ -76,8 +96,8 @@ internal fun AccountOptionsDetails(
     onNetworkChange: (CardNetwork?) -> Unit,
     onOpenExchangeRates: () -> Unit,
 ) {
-    SectionCard("Account") {
-        ListRow("Name", "Account name", account.name)
+    SectionCard(stringResource(Res.string.header_account)) {
+        ListRow(stringResource(Res.string.accounts_name), stringResource(Res.string.accounts_name_rename_placeholder), account.name)
         DividerLine()
         AccountKindPicker(account.kind, suggested = !account.kindChosen, onKindChange)
         DividerLine()
@@ -85,13 +105,17 @@ internal fun AccountOptionsDetails(
             CardNetworkPicker(account.cardNetwork, onNetworkChange)
             DividerLine()
         }
-        ListRow("Balance", "Current balance", accountBalance)
-        DividerLine()
-        ListRow("Budget status", "Account scope", if (account.offBudget) "Off budget" else "On budget")
+        ListRow(stringResource(Res.string.accounts_balance), stringResource(Res.string.accounts_current_balance), accountBalance)
         DividerLine()
         ListRow(
-            "Currency",
-            "What this account holds. Converted totals use your rates.",
+            stringResource(Res.string.accounts_budget_status),
+            stringResource(Res.string.accounts_scope),
+            stringResource(if (account.offBudget) Res.string.bank_off_budget else Res.string.bank_on_budget),
+        )
+        DividerLine()
+        ListRow(
+            stringResource(Res.string.accounts_currency),
+            stringResource(Res.string.accounts_currency_detail),
             currency,
             onClick = onOpenExchangeRates,
         )
@@ -110,9 +134,9 @@ internal fun AccountOpenCloseActions(
 ) {
     val canClose = !liveAccount.closed && liveAccount.balanceMinor != null && !state.readOnlyMode
     if (liveAccount.closed) {
-        InlineMessage("This account is closed.", InlineMessageKind.INFO)
+        InlineMessage(stringResource(Res.string.accounts_closed_message), InlineMessageKind.INFO)
         SecondaryButton(
-            "Reopen account",
+            stringResource(Res.string.sync_mutation_summary_reopen_account),
             enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
             onClick = {
                 scope.launch {
@@ -129,7 +153,7 @@ internal fun AccountOpenCloseActions(
         )
     } else {
         TandemActionButton(
-            "Close account",
+            stringResource(Res.string.accounts_close_account),
             TandemActionButtonTone.DESTRUCTIVE,
             Modifier.fillMaxWidth(),
             icon = Lucide.X,
@@ -152,7 +176,7 @@ internal fun AccountDebtTermsRow(
     val terms = mobileSession.planning.debtTerms.firstOrNull { it.accountId == account.id }
     SurfaceCard {
         ListRow(
-            if (account.kind == AccountKind.CREDIT_CARD) "Card terms" else "Loan terms",
+            stringResource(if (account.kind == AccountKind.CREDIT_CARD) Res.string.accounts_card_terms else Res.string.accounts_loan_terms),
             debtTermsSummary(terms, state::formatCurrency),
             leading = RowLeading.Icon(Lucide.Percent),
             onClick = if (state.readOnlyMode) null else ({ editing = true }),

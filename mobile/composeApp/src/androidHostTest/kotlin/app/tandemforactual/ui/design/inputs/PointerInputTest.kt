@@ -66,12 +66,18 @@ class PointerInputTest {
 
     @Test
     fun menusOnlyListActionsTheRowHas() {
-        assertTrue(transactionRowMenuActions(selectionMode = false, onOpen = {}, onSelect = null, onDelete = null).isEmpty())
-        assertEquals(
-            listOf("Open", "Delete"),
-            transactionRowMenuActions(selectionMode = true, onOpen = {}, onSelect = {}, onDelete = {}).map { it.label },
-        )
-        assertEquals(listOf("Open", "Reorder accounts"), accountRowMenuActions({}, null, {}).map { it.label })
+        var noActions = listOf("unset")
+        var selectionLabels = emptyList<String>()
+        var accountLabels = emptyList<String>()
+        composeTestRule.setContent {
+            noActions = transactionRowMenuActions(selectionMode = false, onOpen = {}, onSelect = null, onDelete = null).map { it.label }
+            selectionLabels = transactionRowMenuActions(selectionMode = true, onOpen = {}, onSelect = {}, onDelete = {}).map { it.label }
+            accountLabels = accountRowMenuActions({}, null, {}).map { it.label }
+        }
+        composeTestRule.waitForIdle()
+        assertTrue(noActions.isEmpty())
+        assertEquals(listOf("Open", "Delete"), selectionLabels)
+        assertEquals(listOf("Open", "Reorder accounts"), accountLabels)
     }
 
     @Test

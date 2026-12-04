@@ -37,9 +37,12 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.choice_sheet_clear
 import app.tandemforactual.ui.generated.resources.choice_sheet_done
 import app.tandemforactual.ui.generated.resources.choice_sheet_filter
+import app.tandemforactual.ui.generated.resources.choice_sheet_none_picked
+import app.tandemforactual.ui.generated.resources.choice_sheet_picked
 import app.tandemforactual.ui.generated.resources.choice_sheet_search
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Picks any number of items from a list; choosing none means all of them. */
@@ -103,7 +106,11 @@ internal fun ChoiceSheet(
                 }
             }
             Text(
-                if (chosen.isEmpty()) "Nothing picked, so all ${title.lowercase()} are included." else "${chosen.size} picked",
+                if (chosen.isEmpty()) {
+                    stringResource(Res.string.choice_sheet_none_picked, title.lowercase())
+                } else {
+                    pluralStringResource(Res.plurals.choice_sheet_picked, chosen.size, chosen.size)
+                },
                 color = palette.muted,
                 fontSize = TandemTypography.caption,
             )

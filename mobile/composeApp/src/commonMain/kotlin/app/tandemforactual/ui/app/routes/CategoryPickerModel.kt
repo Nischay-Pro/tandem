@@ -18,6 +18,13 @@ internal data class CategoryPickerModel(
     val categoryGroups: List<SelectorItem>,
 )
 
+/** The picker’s own names for the empty choice and its recent and leftover sections, in the device language. */
+internal data class CategoryPickerLabels(
+    val uncategorized: String,
+    val recent: String,
+    val other: String,
+)
+
 /**
  * Builds the category picker's lists once per change to the categories, month or recent transactions, rather than on
  * every keystroke in its search, since it reads each category's stored record.
@@ -29,6 +36,7 @@ internal fun categoryPickerModel(
     categoryRecords: List<BudgetRecordEntity>,
     categoryGroupRecords: List<BudgetRecordEntity>,
     liveTransactions: List<TransactionItem>,
+    labels: CategoryPickerLabels,
 ): CategoryPickerModel {
     if (!isLiveBudget) {
         val samples = listOf("Groceries", "Utilities", "Dining", "Rent", "Transport", "Personal").map { SelectorItem(it, it) }
@@ -47,8 +55,8 @@ internal fun categoryPickerModel(
     val recent = liveTransactions.mapNotNull { transaction -> transaction.categoryId?.let(byId::get) }.distinctBy(SelectorItem::id).take(5)
     return CategoryPickerModel(
         visibleMonthGroups,
-        listOf(SelectorItem("", "Uncategorized")) + visible,
-        pickerGroups(recent, visibleMonthGroups, byId, visible),
+        listOf(SelectorItem("", labels.uncategorized)) + visible,
+        pickerGroups(recent, visibleMonthGroups, byId, visible, labels),
         visibleMonthGroups.map { SelectorItem(it.id, it.name) }.ifEmpty { storedGroupItems(categoryGroupRecords, income) },
     )
 }
@@ -85,14 +93,15 @@ private fun pickerGroups(
     monthGroups: List<LiveCategoryGroupSummary>,
     byId: Map<String, SelectorItem>,
     visible: List<SelectorItem>,
+    labels: CategoryPickerLabels,
 ): List<SelectorGroup> =
     buildList {
-        if (recent.isNotEmpty()) add(SelectorGroup("Recent", recent, key = "section:recent", pinned = true))
+        if (recent.isNotEmpty()) add(SelectorGroup(labels.recent, recent, key = "section:recent", pinned = true))
         monthGroups.forEach { group ->
             val items = group.categories.map { byId[it.id] ?: SelectorItem(it.id, it.name) }.sortedBy { it.label.lowercase() }
             if (items.isNotEmpty()) add(SelectorGroup(group.name, items, key = "category-group:${group.id}", searchByTitle = true))
         }
         val grouped = flatMap { it.items }.mapTo(mutableSetOf()) { it.id }
         val ungrouped = visible.filterNot { it.id in grouped }.sortedBy { it.label.lowercase() }
-        if (ungrouped.isNotEmpty()) add(SelectorGroup("Other", ungrouped, key = "section:other"))
+        if (ungrouped.isNotEmpty()) add(SelectorGroup(labels.other, ungrouped, key = "section:other"))
     }

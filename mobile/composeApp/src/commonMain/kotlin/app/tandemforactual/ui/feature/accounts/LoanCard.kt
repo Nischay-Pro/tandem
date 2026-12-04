@@ -27,10 +27,21 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_deposit_interest
 import app.tandemforactual.ui.generated.resources.accounts_loan
 import app.tandemforactual.ui.generated.resources.accounts_loan_detail
+import app.tandemforactual.ui.generated.resources.accounts_loan_extra_monthly
+import app.tandemforactual.ui.generated.resources.accounts_loan_more_payments
+import app.tandemforactual.ui.generated.resources.accounts_loan_never_paid_off
+import app.tandemforactual.ui.generated.resources.accounts_loan_paid_off_in
+import app.tandemforactual.ui.generated.resources.accounts_loan_paid_off_sooner
+import app.tandemforactual.ui.generated.resources.accounts_loan_record_payment
+import app.tandemforactual.ui.generated.resources.accounts_loan_record_payment_detail
+import app.tandemforactual.ui.generated.resources.accounts_loan_row_split
 import app.tandemforactual.ui.generated.resources.loan_payment_finish
 import app.tandemforactual.ui.generated.resources.loan_payment_finish_detail
+import app.tandemforactual.ui.generated.resources.planning_debt_extra_each_month
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** How much sooner a loan is cleared and how much interest is saved when [faster] pays more each month than [base]. */
@@ -64,7 +75,7 @@ internal fun LoanCard(
     }
     if (owed <= 0) {
         if (pending != null && !state.readOnlyMode) {
-            SectionCard("Loan") {
+            SectionCard(stringResource(Res.string.accounts_loan)) {
                 ListRow(
                     stringResource(Res.string.loan_payment_finish),
                     stringResource(Res.string.loan_payment_finish_detail),
@@ -81,28 +92,39 @@ internal fun LoanCard(
     val money = { minor: Long -> if (state.privacyModeEnabled) "•••" else state.formatCurrency(minor) }
     SectionCard(stringResource(Res.string.accounts_loan), detail = stringResource(Res.string.accounts_loan_detail)) {
         if (base == null) {
-            SectionCardBody { BodyText("The monthly payment doesn’t cover the interest, so this loan wouldn’t be paid off.") }
+            SectionCardBody { BodyText(stringResource(Res.string.accounts_loan_never_paid_off)) }
             return@SectionCard
         }
         val today = platformTodayIsoDate()
         ListRow(
-            "Paid off in ${reportMonthLabel(payoffMonth(today, base.size))}",
-            "${base.size} more payments",
-            trailing = "${money(base.sumOf { it.interestMinor })} interest",
+            stringResource(Res.string.accounts_loan_paid_off_in, reportMonthLabel(payoffMonth(today, base.size))),
+            pluralStringResource(Res.plurals.accounts_loan_more_payments, base.size, base.size),
+            trailing = stringResource(Res.string.accounts_deposit_interest, money(base.sumOf { it.interestMinor })),
             options = ListRowOptions(showChevron = false),
         )
-        if (!state.readOnlyMode) ListRow("Record a payment", "Principal, interest and escrow", onClick = { paying = true })
+        if (!state.readOnlyMode) {
+            ListRow(
+                stringResource(Res.string.accounts_loan_record_payment),
+                stringResource(Res.string.accounts_loan_record_payment_detail),
+                onClick = { paying = true },
+            )
+        }
         SectionCardBody {
-            MoneyAmountInput("Extra each month", extraText, state.formatCurrency(0), { extraText = it })
+            MoneyAmountInput(
+                stringResource(Res.string.planning_debt_extra_each_month),
+                extraText,
+                state.formatCurrency(0),
+                { extraText = it },
+            )
             faster?.let { extraPaymentSavings(base, it) }?.let { (months, interest) ->
-                BodyText("Paid off $months months sooner, saving ${money(interest)} in interest.")
+                BodyText(pluralStringResource(Res.plurals.accounts_loan_paid_off_sooner, months, months, money(interest)))
             }
         }
         (faster ?: base).take(SCHEDULE_SHOWN).forEach { row ->
             DividerLine()
             ListRow(
                 reportMonthLabel(payoffMonth(today, row.month)),
-                "${money(row.interestMinor)} interest · ${money(row.principalMinor)} principal",
+                stringResource(Res.string.accounts_loan_row_split, money(row.interestMinor), money(row.principalMinor)),
                 trailing = money(row.balanceMinor),
                 options = ListRowOptions(showChevron = false),
             )

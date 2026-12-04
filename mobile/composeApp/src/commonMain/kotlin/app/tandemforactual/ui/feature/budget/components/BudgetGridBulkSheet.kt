@@ -35,13 +35,20 @@ import app.tandemforactual.ui.feature.budget.grid.bulkHistoryMonths
 import app.tandemforactual.ui.feature.budget.grid.bulkTarget
 import app.tandemforactual.ui.feature.budget.grid.gridChanges
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_adjust_by_percent
+import app.tandemforactual.ui.generated.resources.budget_amount
 import app.tandemforactual.ui.generated.resources.budget_fill_cells
+import app.tandemforactual.ui.generated.resources.budget_grid_bulk_cell
+import app.tandemforactual.ui.generated.resources.budget_grid_fill
+import app.tandemforactual.ui.generated.resources.budget_grid_select_cells
+import app.tandemforactual.ui.generated.resources.budget_grid_unchanged
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Fills the selected cells from one rule, with every new amount shown and editable before anything is saved. */
 @Composable
@@ -86,7 +93,12 @@ internal fun BudgetGridBulkSheet(
                 )
             },
             actions = {
-                TandemActionButton("Fill", TandemActionButtonTone.PRIMARY, icon = Lucide.Check, enabled = !state.readOnlyMode) {
+                TandemActionButton(
+                    stringResource(Res.string.budget_grid_fill),
+                    TandemActionButtonTone.PRIMARY,
+                    icon = Lucide.Check,
+                    enabled = !state.readOnlyMode,
+                ) {
                     val targets =
                         cells.zip(keys).map { (cell, key) ->
                             cell to bulkTarget(edited[key], { state.parseAmountMinorUnits(it) }) { proposed(key) }
@@ -98,21 +110,27 @@ internal fun BudgetGridBulkSheet(
         ) {
             BulkFillChoice(fill) { fill = it }
             if (fill == BulkFill.SET) {
-                MoneyAmountInput("Amount", amountText, state.formatAmount(0), { amountText = it })
+                MoneyAmountInput(stringResource(Res.string.budget_amount), amountText, state.formatAmount(0), { amountText = it })
             } else {
-                MoneyAmountInput("Adjust by %", percentText, "0", { percentText = it }, fractionDigits = 0)
+                MoneyAmountInput(
+                    stringResource(Res.string.budget_adjust_by_percent),
+                    percentText,
+                    "0",
+                    { percentText = it },
+                    fractionDigits = 0,
+                )
             }
             keys.forEach { key ->
                 val name = months.category(key.monthId, key.categoryId)?.name ?: return@forEach
                 val now = data.amounts(key)?.budgeted ?: 0L
                 MoneyAmountInput(
-                    "$name · ${reportMonthLabel(key.monthId)} · now ${state.formatAmount(now)}",
+                    stringResource(Res.string.budget_grid_bulk_cell, name, reportMonthLabel(key.monthId), state.formatAmount(now)),
                     edited[key] ?: proposed(key)?.let { state.formatAmount(it) }.orEmpty(),
-                    "Unchanged",
+                    stringResource(Res.string.budget_grid_unchanged),
                     { edited[key] = it },
                 )
             }
-            if (keys.isEmpty()) BodyText("Select some cells first.")
+            if (keys.isEmpty()) BodyText(stringResource(Res.string.budget_grid_select_cells))
         }
     }
 }
@@ -123,7 +141,7 @@ private fun BulkFillChoice(
     onChoose: (BulkFill) -> Unit,
 ) {
     BulkFill.entries.chunked(FILLS_PER_ROW).forEach { row ->
-        SegmentedSelector(row.map { it.label to (it == fill) }) { onChoose(row[it]) }
+        SegmentedSelector(row.map { stringResource(it.label) to (it == fill) }) { onChoose(row[it]) }
     }
 }
 

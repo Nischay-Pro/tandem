@@ -67,6 +67,8 @@ import app.tandemforactual.ui.feature.budget.grid.GridValue
 import app.tandemforactual.ui.feature.budget.grid.balanceColor
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_categories
+import app.tandemforactual.ui.generated.resources.budget_months_side_by_side
+import app.tandemforactual.ui.generated.resources.budget_months_side_by_side_detail
 import app.tandemforactual.ui.generated.resources.budget_open_named
 import app.tandemforactual.ui.generated.resources.budget_open_named_in_month
 import app.tandemforactual.ui.generated.resources.budget_to_budget
@@ -102,13 +104,15 @@ internal fun BudgetMonthsToggle(
 ) {
     SurfaceCard {
         ToggleRow(
-            "Months side by side",
-            "Compare ${months.monthIds.size} months at once. Turn off to reorder groups and categories.",
+            stringResource(Res.string.budget_months_side_by_side),
+            stringResource(Res.string.budget_months_side_by_side_detail, months.monthIds.size),
             checked = months.enabled,
             onChange = months.onEnabledChange,
         )
         if (months.sideBySide) {
-            SegmentedSelector(GridValue.entries.map { it.label to (it == months.grid.value) }) { months.grid.value = GridValue.entries[it] }
+            SegmentedSelector(GridValue.entries.map { stringResource(it.label) to (it == months.grid.value) }) {
+                months.grid.value = GridValue.entries[it]
+            }
             months.summary(state.selectedMonthId)?.let { budgetEquation(it, state.isTrackingBudget) }?.let { BudgetEquationText(state, it) }
         }
     }
@@ -129,10 +133,10 @@ private fun BudgetEquationText(
                     index > 0 -> "+ "
                     else -> ""
                 }
-            "$sign${term.label} ${amount(term)}"
+            "$sign${stringResource(term.label)} ${amount(term)}"
         }
     Text(
-        (sum + "= ${equation.result.label} ${amount(equation.result)}").joinToString("  "),
+        (sum + "= ${stringResource(equation.result.label)} ${amount(equation.result)}").joinToString("  "),
         Modifier.padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemSpacing.small),
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,

@@ -11,6 +11,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryAmount
 import app.tandemforactual.ui.core.session.budgetMonthBody
@@ -32,12 +33,18 @@ import app.tandemforactual.ui.feature.budget.categorySpendingInMonth
 import app.tandemforactual.ui.feature.budget.categorySpentMinor
 import app.tandemforactual.ui.feature.budget.lastMonthSpendingDetail
 import app.tandemforactual.ui.feature.budget.previousMonthId
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_insights
+import app.tandemforactual.ui.generated.resources.budget_last_month
+import app.tandemforactual.ui.generated.resources.budget_quick_assign_last_month
+import app.tandemforactual.ui.generated.resources.budget_quick_budget_last_month
 import com.composables.icons.lucide.Gauge
 import com.composables.icons.lucide.History
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TriangleAlert
 import com.composables.icons.lucide.WalletCards
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Spending pace and last-month comparison for a category, with a quick-assign shortcut. */
 @Composable
@@ -71,19 +78,24 @@ internal fun CategoryInsightsSection(
     }
     val lastMonth = lastMonthSpent
     if (pace == null && lastMonth == null) return
-    SectionCard("Insights") {
+    SectionCard(stringResource(Res.string.budget_insights)) {
         pace?.let {
             ListRow(
-                it.status.title,
-                categoryPaceDetail(it, state::maskedCurrency),
+                stringResource(it.status.title),
+                categoryPaceDetail(it, state::maskedCurrency).resolve(),
                 leading = RowLeading.Icon(if (it.status == CategoryPaceStatus.ON_TRACK) Lucide.Gauge else Lucide.TriangleAlert),
             )
         }
         if (pace != null && lastMonth != null) DividerLine()
         lastMonth?.let {
             ListRow(
-                "Last month",
-                lastMonthSpendingDetail(it, categorySpentMinor(category.activityMinor), monthId < today.take(7), state::maskedCurrency),
+                stringResource(Res.string.budget_last_month),
+                lastMonthSpendingDetail(
+                    it,
+                    categorySpentMinor(category.activityMinor),
+                    monthId < today.take(7),
+                    state::maskedCurrency,
+                ).resolve(),
                 leading = RowLeading.Icon(Lucide.History),
             )
         }
@@ -93,7 +105,9 @@ internal fun CategoryInsightsSection(
             val scope = rememberCoroutineScope()
             DividerLine()
             ListRow(
-                if (isTrackingBudget) "Budget last month’s spending" else "Assign last month’s spending",
+                stringResource(
+                    if (isTrackingBudget) Res.string.budget_quick_budget_last_month else Res.string.budget_quick_assign_last_month,
+                ),
                 leading = RowLeading.Icon(Lucide.WalletCards),
                 trailing = state.maskedCurrency(lastMonth),
                 options = ListRowOptions(trailingColor = tandemPalette.accent, muted = mobileSession.isPerformingBudgetAction),

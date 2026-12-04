@@ -38,6 +38,13 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.swipe_delete
+import app.tandemforactual.ui.generated.resources.sync_open_label
+import app.tandemforactual.ui.generated.resources.transaction_row_amount_income
+import app.tandemforactual.ui.generated.resources.transaction_row_amount_none
+import app.tandemforactual.ui.generated.resources.transaction_row_amount_spending
+import app.tandemforactual.ui.generated.resources.transaction_row_select
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ExternalLink
@@ -46,6 +53,8 @@ import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Square
 import com.composables.icons.lucide.SquareCheck
 import com.composables.icons.lucide.Trash2
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun TransactionRow(
@@ -112,6 +121,7 @@ internal fun TransactionRow(
  * Open, select and delete: what a tap, long-press and swipe do, for a right-click, plus [selectionActions] for the
  * whole selection while selecting. Rows with only a tap get no menu.
  */
+@Composable
 internal fun transactionRowMenuActions(
     selectionMode: Boolean,
     onOpen: () -> Unit,
@@ -119,11 +129,14 @@ internal fun transactionRowMenuActions(
     onDelete: (() -> Unit)?,
     selectionActions: List<RowMenuAction> = emptyList(),
 ): List<RowMenuAction> {
+    val open = stringResource(Res.string.sync_open_label)
+    val select = stringResource(Res.string.transaction_row_select)
+    val delete = stringResource(Res.string.swipe_delete)
     if (onSelect == null && onDelete == null) return emptyList()
     return listOfNotNull(
-        RowMenuAction("Open", Lucide.ExternalLink, onClick = onOpen),
-        onSelect?.takeUnless { selectionMode }?.let { RowMenuAction("Select", Lucide.SquareCheck, onClick = it) },
-        onDelete?.let { RowMenuAction("Delete", Lucide.Trash2, destructive = true, onClick = it) },
+        RowMenuAction(open, Lucide.ExternalLink, onClick = onOpen),
+        onSelect?.takeUnless { selectionMode }?.let { RowMenuAction(select, Lucide.SquareCheck, onClick = it) },
+        onDelete?.let { RowMenuAction(delete, Lucide.Trash2, destructive = true, onClick = it) },
     ) + selectionActions.takeIf { selectionMode }.orEmpty()
 }
 
@@ -240,14 +253,11 @@ internal fun activityTransactionLeading(transaction: TransactionItem): RowLeadin
     return RowLeading.Letter(transaction.icon.ifBlank { payeeInitial })
 }
 
-internal fun activityAmountAccessibilityDescription(
-    value: String,
-    amountMinorUnits: Long,
-): String =
+internal fun activityAmountAccessibilityDescription(amountMinorUnits: Long): StringResource =
     when {
-        amountMinorUnits > 0 -> "Income, $value"
-        amountMinorUnits < 0 -> "Spending, $value"
-        else -> "No money moved, $value"
+        amountMinorUnits > 0 -> Res.string.transaction_row_amount_income
+        amountMinorUnits < 0 -> Res.string.transaction_row_amount_spending
+        else -> Res.string.transaction_row_amount_none
     }
 
 internal fun activityAmountFractionRange(
@@ -281,11 +291,12 @@ private fun ActivityTransactionAmount(
         )
         return
     }
+    val description = stringResource(activityAmountAccessibilityDescription(amountMinorUnits), value)
     Text(
         amountAnnotatedString(value, fractionDigits),
         modifier =
             Modifier.semantics {
-                contentDescription = activityAmountAccessibilityDescription(value, amountMinorUnits)
+                contentDescription = description
             },
         color = color,
         fontSize = TandemTypography.compactBody,

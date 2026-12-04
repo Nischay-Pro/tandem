@@ -26,7 +26,22 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_type
+import app.tandemforactual.ui.generated.resources.budget_type_envelope
+import app.tandemforactual.ui.generated.resources.budget_type_envelope_description
+import app.tandemforactual.ui.generated.resources.budget_type_keep_envelope
+import app.tandemforactual.ui.generated.resources.budget_type_keep_tracking
+import app.tandemforactual.ui.generated.resources.budget_type_switch
+import app.tandemforactual.ui.generated.resources.budget_type_switch_to_envelope
+import app.tandemforactual.ui.generated.resources.budget_type_switch_to_envelope_changes
+import app.tandemforactual.ui.generated.resources.budget_type_switch_to_tracking
+import app.tandemforactual.ui.generated.resources.budget_type_switch_to_tracking_changes
+import app.tandemforactual.ui.generated.resources.budget_type_tracking
+import app.tandemforactual.ui.generated.resources.budget_type_tracking_description
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Envelope or tracking for the open budget, switched only after saying what changes. */
 @Composable
@@ -37,9 +52,14 @@ internal fun BudgetTypeSection(
     val tracking = state.budgetDisplaySettings?.budgetType == "tracking"
     var confirming by remember(state.selectedBudgetId) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    SectionCard("Budget type", budgetTypeDescription(tracking)) {
+    SectionCard(stringResource(Res.string.budget_type), stringResource(budgetTypeDescription(tracking))) {
         Column(Modifier.padding(TandemSpacing.large)) {
-            SegmentedSelector(listOf("Envelope" to !tracking, "Tracking" to tracking)) { index ->
+            val choices =
+                listOf(
+                    stringResource(Res.string.budget_type_envelope) to !tracking,
+                    stringResource(Res.string.budget_type_tracking) to tracking,
+                )
+            SegmentedSelector(choices) { index ->
                 if ((index == 1) != tracking && !state.readOnlyMode) confirming = true
             }
         }
@@ -49,16 +69,22 @@ internal fun BudgetTypeSection(
             spacing = TandemSpacing.small,
             header = {
                 TandemModalHeader(
-                    title = if (tracking) "Switch to envelope?" else "Switch to tracking?",
+                    title =
+                        stringResource(
+                            if (tracking) Res.string.budget_type_switch_to_envelope else Res.string.budget_type_switch_to_tracking,
+                        ),
                     titleSize = TandemTypography.cardTitle,
                     onClose = { confirming = false },
                 )
             },
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    SecondaryButton("Keep ${if (tracking) "tracking" else "envelope"}", Modifier.weight(1f)) { confirming = false }
+                    SecondaryButton(
+                        stringResource(if (tracking) Res.string.budget_type_keep_tracking else Res.string.budget_type_keep_envelope),
+                        Modifier.weight(1f),
+                    ) { confirming = false }
                     PrimaryButton(
-                        "Switch",
+                        stringResource(Res.string.budget_type_switch),
                         enabled = !mobileSession.isPerformingBudgetAction,
                         modifier = Modifier.weight(1f),
                         loading = mobileSession.isPerformingBudgetAction,
@@ -72,23 +98,21 @@ internal fun BudgetTypeSection(
                 }
             },
         ) {
-            BodyText(budgetTypeSwitchChanges(toTracking = !tracking))
+            BodyText(stringResource(budgetTypeSwitchChanges(toTracking = !tracking)))
         }
     }
 }
 
-internal fun budgetTypeDescription(tracking: Boolean): String =
+internal fun budgetTypeDescription(tracking: Boolean): StringResource =
     if (tracking) {
-        "Each category gets a monthly plan, and you see what you spent and saved against it."
+        Res.string.budget_type_tracking_description
     } else {
-        "All income is assigned to categories, and what you don’t spend stays in them."
+        Res.string.budget_type_envelope_description
     }
 
-internal fun budgetTypeSwitchChanges(toTracking: Boolean): String =
+internal fun budgetTypeSwitchChanges(toTracking: Boolean): StringResource =
     if (toTracking) {
-        "Categories get a monthly plan instead of money. To budget, holds and moving money go away, and income " +
-            "categories get an expected amount. Your envelope amounts are kept and come back if you switch again."
+        Res.string.budget_type_switch_to_tracking_changes
     } else {
-        "Income is assigned to categories again, and To budget, holds and moving money come back. Your tracking " +
-            "plans are kept and come back if you switch again."
+        Res.string.budget_type_switch_to_envelope_changes
     }

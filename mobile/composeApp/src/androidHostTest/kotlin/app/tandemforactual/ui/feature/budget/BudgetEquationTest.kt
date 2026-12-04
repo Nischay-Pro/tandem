@@ -2,6 +2,16 @@ package app.tandemforactual.ui.feature.budget
 
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.feature.budget.grid.GridValue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_equation_available
+import app.tandemforactual.ui.generated.resources.budget_equation_budgeted
+import app.tandemforactual.ui.generated.resources.budget_equation_held
+import app.tandemforactual.ui.generated.resources.budget_equation_income
+import app.tandemforactual.ui.generated.resources.budget_equation_overspent_last_month
+import app.tandemforactual.ui.generated.resources.budget_equation_refunds
+import app.tandemforactual.ui.generated.resources.budget_equation_saved
+import app.tandemforactual.ui.generated.resources.budget_equation_spent
+import app.tandemforactual.ui.generated.resources.budget_to_budget
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -31,14 +41,14 @@ class BudgetEquationTest {
         val equation = budgetEquation(month(), tracking = false)!!
         assertEquals(
             listOf(
-                EquationTerm("Available", 500_000),
-                EquationTerm("Overspent last month", 2_500, subtract = true),
-                EquationTerm("Budgeted", 474_791, subtract = true),
-                EquationTerm("Held", 10_000, subtract = true),
+                EquationTerm(Res.string.budget_equation_available, 500_000),
+                EquationTerm(Res.string.budget_equation_overspent_last_month, 2_500, subtract = true),
+                EquationTerm(Res.string.budget_equation_budgeted, 474_791, subtract = true),
+                EquationTerm(Res.string.budget_equation_held, 10_000, subtract = true),
             ),
             equation.terms,
         )
-        assertEquals(EquationTerm("To budget", 12_709), equation.result)
+        assertEquals(EquationTerm(Res.string.budget_to_budget, 12_709), equation.result)
         val total = equation.terms.sumOf { if (it.subtract) -it.minor else it.minor }
         assertEquals(equation.result.minor, total)
     }
@@ -46,7 +56,7 @@ class BudgetEquationTest {
     @Test
     fun nothingOverspentOrHeldLeavesThoseTermsOut() {
         val equation = budgetEquation(month(overspent = null, held = null), tracking = false)!!
-        assertEquals(listOf("Available", "Budgeted"), equation.terms.map { it.label })
+        assertEquals(listOf(Res.string.budget_equation_available, Res.string.budget_equation_budgeted), equation.terms.map { it.label })
         assertNull(budgetEquation(month(available = null), tracking = false))
         assertNull(budgetEquation(month(toBudget = null), tracking = false))
     }
@@ -61,20 +71,26 @@ class BudgetEquationTest {
 
         assertEquals(
             listOf(
-                EquationTerm("Available", 390_000),
-                EquationTerm("Budgeted", 150_000, subtract = true),
-                EquationTerm("Held", 40_000, subtract = true),
+                EquationTerm(Res.string.budget_equation_available, 390_000),
+                EquationTerm(Res.string.budget_equation_budgeted, 150_000, subtract = true),
+                EquationTerm(Res.string.budget_equation_held, 40_000, subtract = true),
             ),
             equation.terms,
         )
-        assertEquals(EquationTerm("To budget", 200_000), equation.result)
+        assertEquals(EquationTerm(Res.string.budget_to_budget, 200_000), equation.result)
     }
 
     @Test
     fun aTrackingMonthSubtractsSpendingFromIncome() {
         val equation = budgetEquation(month(), tracking = true)!!
-        assertEquals(listOf(EquationTerm("Income", 600_000), EquationTerm("Spent", 420_000, subtract = true)), equation.terms)
-        assertEquals(EquationTerm("Saved", 180_000), equation.result)
+        assertEquals(
+            listOf(
+                EquationTerm(Res.string.budget_equation_income, 600_000),
+                EquationTerm(Res.string.budget_equation_spent, 420_000, subtract = true),
+            ),
+            equation.terms,
+        )
+        assertEquals(EquationTerm(Res.string.budget_equation_saved, 180_000), equation.result)
         assertNull(budgetEquation(month(income = null), tracking = true))
         assertNull(budgetEquation(month(spent = null), tracking = true))
     }
@@ -83,8 +99,11 @@ class BudgetEquationTest {
     fun aTrackingMonthAddsNetRefundsToIncome() {
         val equation = budgetEquation(month(income = 600_000, spent = 50_000), tracking = true)!!
 
-        assertEquals(listOf(EquationTerm("Income", 600_000), EquationTerm("Refunds", 50_000)), equation.terms)
-        assertEquals(EquationTerm("Saved", 650_000), equation.result)
+        assertEquals(
+            listOf(EquationTerm(Res.string.budget_equation_income, 600_000), EquationTerm(Res.string.budget_equation_refunds, 50_000)),
+            equation.terms,
+        )
+        assertEquals(EquationTerm(Res.string.budget_equation_saved, 650_000), equation.result)
     }
 
     @Test

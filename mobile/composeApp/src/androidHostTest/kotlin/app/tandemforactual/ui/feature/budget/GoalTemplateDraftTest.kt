@@ -3,7 +3,14 @@ package app.tandemforactual.ui.feature.budget
 import app.tandemforactual.data.actual.GoalTemplate
 import app.tandemforactual.data.actual.GoalTemplateLimit
 import app.tandemforactual.data.actual.GoalTemplateStatus
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.feature.budget.components.goalTemplateStatusText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_template_goal
+import app.tandemforactual.ui.generated.resources.budget_template_on_track
+import app.tandemforactual.ui.generated.resources.budget_template_this_month
+import app.tandemforactual.ui.generated.resources.budget_template_underfunded
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -122,11 +129,20 @@ class GoalTemplateDraftTest {
     fun statusSaysOnTrackOrHowMuchIsMissing() {
         val money: (Long) -> String = { "$" + (it / 100) }
         val month = GoalTemplateStatus(listOf(GoalTemplate("simple", monthly = 100.0)), 10_000, 10_000, false, emptyList())
-        assertEquals(true to "On track · Template $100 this month", goalTemplateStatusText(month, 10_000, 0, money))
-        assertEquals(false to "Underfunded by $40 · Template $100 this month", goalTemplateStatusText(month, 6_000, 0, money))
+        assertEquals(
+            true to uiText(Res.string.budget_template_on_track, uiText(Res.string.budget_template_this_month, "$100")),
+            goalTemplateStatusText(month, 10_000, 0, money),
+        )
+        assertEquals(
+            false to uiText(Res.string.budget_template_underfunded, "$40", uiText(Res.string.budget_template_this_month, "$100")),
+            goalTemplateStatusText(month, 6_000, 0, money),
+        )
         val goal = GoalTemplateStatus(listOf(GoalTemplate("goal", directive = "goal", amount = 500.0)), 0, 50_000, true, emptyList())
-        assertEquals(false to "Underfunded by $200 · Goal $500", goalTemplateStatusText(goal, 0, 30_000, money))
-        assertEquals(false to "Rent: x", goalTemplateStatusText(month.copy(problems = listOf("Rent: x")), 0, 0, money))
+        assertEquals(
+            false to uiText(Res.string.budget_template_underfunded, "$200", uiText(Res.string.budget_template_goal, "$500")),
+            goalTemplateStatusText(goal, 0, 30_000, money),
+        )
+        assertEquals(false to "Rent: x".asUiText(), goalTemplateStatusText(month.copy(problems = listOf("Rent: x")), 0, 0, money))
         assertNull(goalTemplateStatusText(month.copy(goal = null), 0, 0, money))
     }
 }

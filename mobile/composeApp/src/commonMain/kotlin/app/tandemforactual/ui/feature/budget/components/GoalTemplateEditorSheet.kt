@@ -49,9 +49,36 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.GoalTemplateDraft
 import app.tandemforactual.ui.feature.budget.GoalTemplateKind
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_add
+import app.tandemforactual.ui.generated.resources.budget_add_template
 import app.tandemforactual.ui.generated.resources.budget_adds_to_note
+import app.tandemforactual.ui.generated.resources.budget_cancel
 import app.tandemforactual.ui.generated.resources.budget_fill_fields_preview
 import app.tandemforactual.ui.generated.resources.budget_no_named_schedules
+import app.tandemforactual.ui.generated.resources.budget_template_adjust_optional
+import app.tandemforactual.ui.generated.resources.budget_template_adjust_placeholder
+import app.tandemforactual.ui.generated.resources.budget_template_all_income
+import app.tandemforactual.ui.generated.resources.budget_template_available_funds
+import app.tandemforactual.ui.generated.resources.budget_template_balance_to_reach
+import app.tandemforactual.ui.generated.resources.budget_template_by_month
+import app.tandemforactual.ui.generated.resources.budget_template_choose_date
+import app.tandemforactual.ui.generated.resources.budget_template_each_month
+import app.tandemforactual.ui.generated.resources.budget_template_full_when_due
+import app.tandemforactual.ui.generated.resources.budget_template_keep_extra
+import app.tandemforactual.ui.generated.resources.budget_template_last_month_income
+import app.tandemforactual.ui.generated.resources.budget_template_months
+import app.tandemforactual.ui.generated.resources.budget_template_percent
+import app.tandemforactual.ui.generated.resources.budget_template_period_day
+import app.tandemforactual.ui.generated.resources.budget_template_period_month
+import app.tandemforactual.ui.generated.resources.budget_template_period_week
+import app.tandemforactual.ui.generated.resources.budget_template_priority_optional
+import app.tandemforactual.ui.generated.resources.budget_template_priority_placeholder
+import app.tandemforactual.ui.generated.resources.budget_template_repeat_yearly
+import app.tandemforactual.ui.generated.resources.budget_template_target
+import app.tandemforactual.ui.generated.resources.budget_template_up_to
+import app.tandemforactual.ui.generated.resources.budget_template_up_to_optional
+import app.tandemforactual.ui.generated.resources.budget_template_weeks_start
+import app.tandemforactual.ui.generated.resources.budget_template_weight
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Wand
@@ -59,6 +86,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Builds one template from plain fields and adds its line to the category's note, in Actual's own syntax. */
@@ -80,12 +108,17 @@ internal fun GoalTemplateEditorSheet(
         SheetCard(
             modifier = Modifier.heightIn(max = 720.dp),
             maxWidth = 560.dp,
-            header = { BudgetSheetTitle(Lucide.Wand, "Add template", mobileSession, close) },
+            header = { BudgetSheetTitle(Lucide.Wand, stringResource(Res.string.budget_add_template), mobileSession, close) },
             actions = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    TandemActionButton("Cancel", TandemActionButtonTone.NEUTRAL, Modifier.weight(1f), enabled = !busy) { close() }
                     TandemActionButton(
-                        "Add",
+                        stringResource(Res.string.budget_cancel),
+                        TandemActionButtonTone.NEUTRAL,
+                        Modifier.weight(1f),
+                        enabled = !busy,
+                    ) { close() }
+                    TandemActionButton(
+                        stringResource(Res.string.budget_add),
                         TandemActionButtonTone.PRIMARY,
                         Modifier.weight(1f),
                         icon = Lucide.Check,
@@ -107,7 +140,12 @@ internal fun GoalTemplateEditorSheet(
             },
         ) {
             Text(category.name, color = tandemPalette.muted, fontSize = TandemTypography.caption)
-            PillGrid(GoalTemplateKind.entries.map { it to it.label }, draft.kind, { draft = draft.copy(kind = it) }, columns = 2)
+            PillGrid(
+                GoalTemplateKind.entries.map { it to stringResource(it.label) },
+                draft.kind,
+                { draft = draft.copy(kind = it) },
+                columns = 2,
+            )
             GoalTemplateFields(draft, mobileSession) { draft = it }
             TemplateLinePreview(line)
             budgetActionFeedbackMessage(mobileSession)
@@ -124,19 +162,17 @@ private fun GoalTemplateFields(
     val decimal = mobileSession.budgetDisplaySettings.amountOptions()
     when (draft.kind) {
         GoalTemplateKind.FIXED -> {
-            TextFieldCard("Each month", draft.amount, { onChange(draft.copy(amount = it)) }, decimal)
-            TextFieldCard("Up to (optional)", draft.cap, { onChange(draft.copy(cap = it)) }, decimal)
+            TextFieldCard(
+                stringResource(Res.string.budget_template_each_month),
+                draft.amount,
+                { onChange(draft.copy(amount = it)) },
+                decimal,
+            )
+            TextFieldCard(stringResource(Res.string.budget_template_up_to_optional), draft.cap, { onChange(draft.copy(cap = it)) }, decimal)
         }
 
         GoalTemplateKind.BY_DATE -> {
-            TextFieldCard("Target", draft.amount, { onChange(draft.copy(amount = it)) }, decimal)
-            TextFieldCard(
-                "By month",
-                draft.month,
-                { onChange(draft.copy(month = it.take(7))) },
-                TextFieldOptions(placeholder = "2027-06", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)),
-            )
-            ToggleRow("Repeat every year", checked = draft.repeatYearly) { onChange(draft.copy(repeatYearly = it)) }
+            ByDateFields(draft, decimal, onChange)
         }
 
         GoalTemplateKind.PERCENT -> {
@@ -144,12 +180,17 @@ private fun GoalTemplateFields(
         }
 
         GoalTemplateKind.AVERAGE -> {
-            PillGrid(listOf(3, 6, 12).map { it to "$it months" }, draft.months, { onChange(draft.copy(months = it)) }, columns = 3)
+            PillGrid(
+                listOf(3, 6, 12).map { it to pluralStringResource(Res.plurals.budget_template_months, it, it) },
+                draft.months,
+                { onChange(draft.copy(months = it)) },
+                columns = 3,
+            )
             TextFieldCard(
-                "Adjust by % (optional)",
+                stringResource(Res.string.budget_template_adjust_optional),
                 draft.adjustPercent,
                 { onChange(draft.copy(adjustPercent = it)) },
-                decimalTemplateFieldOptions("10 or -5"),
+                decimalTemplateFieldOptions(stringResource(Res.string.budget_template_adjust_placeholder)),
             )
         }
 
@@ -163,7 +204,7 @@ private fun GoalTemplateFields(
                 Text(stringResource(Res.string.budget_no_named_schedules), color = tandemPalette.muted, fontSize = TandemTypography.body)
             }
             if (names.isNotEmpty()) PillGrid(names.map { it to it }, draft.schedule, { onChange(draft.copy(schedule = it)) }, columns = 2)
-            ToggleRow("Budget the full amount when it’s due", checked = draft.full) { onChange(draft.copy(full = it)) }
+            ToggleRow(stringResource(Res.string.budget_template_full_when_due), checked = draft.full) { onChange(draft.copy(full = it)) }
         }
 
         GoalTemplateKind.CAP -> {
@@ -171,21 +212,50 @@ private fun GoalTemplateFields(
         }
 
         GoalTemplateKind.REMAINDER -> {
-            TextFieldCard("Weight", draft.weight, { onChange(draft.copy(weight = it)) }, numberTemplateFieldOptions("1"))
+            TextFieldCard(
+                stringResource(Res.string.budget_template_weight),
+                draft.weight,
+                { onChange(draft.copy(weight = it)) },
+                numberTemplateFieldOptions("1"),
+            )
         }
 
         GoalTemplateKind.GOAL -> {
-            TextFieldCard("Balance to reach", draft.amount, { onChange(draft.copy(amount = it)) }, decimal)
+            TextFieldCard(
+                stringResource(Res.string.budget_template_balance_to_reach),
+                draft.amount,
+                { onChange(draft.copy(amount = it)) },
+                decimal,
+            )
         }
     }
     if (draft.kind != GoalTemplateKind.REMAINDER && draft.kind != GoalTemplateKind.GOAL) {
         TextFieldCard(
-            "Priority (optional)",
+            stringResource(Res.string.budget_template_priority_optional),
             draft.priority,
             { onChange(draft.copy(priority = it)) },
-            numberTemplateFieldOptions("Lower numbers are funded first"),
+            numberTemplateFieldOptions(stringResource(Res.string.budget_template_priority_placeholder)),
         )
     }
+}
+
+@Composable
+private fun ByDateFields(
+    draft: GoalTemplateDraft,
+    decimal: TextFieldOptions,
+    onChange: (GoalTemplateDraft) -> Unit,
+) {
+    TextFieldCard(stringResource(Res.string.budget_template_target), draft.amount, { onChange(draft.copy(amount = it)) }, decimal)
+    TextFieldCard(
+        stringResource(Res.string.budget_template_by_month),
+        draft.month,
+        { onChange(draft.copy(month = it.take(7))) },
+        TextFieldOptions(placeholder = "2027-06", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Ascii)),
+    )
+    ToggleRow(
+        stringResource(Res.string.budget_template_repeat_yearly),
+        checked = draft.repeatYearly,
+    ) { onChange(draft.copy(repeatYearly = it)) }
 }
 
 @Composable
@@ -198,10 +268,20 @@ private fun PercentFields(
         mobileSession.categoryRecords
             .filter { (it.recordBody()?.get("is_income") as? JsonPrimitive)?.booleanOrNull == true }
             .mapNotNull { it.recordName() }
-    TextFieldCard("Percent", draft.percent, { onChange(draft.copy(percent = it)) }, decimalTemplateFieldOptions("10"))
-    val sources = listOf("all income" to "All income") + incomes.map { it to it } + listOf("available funds" to "Available funds")
+    TextFieldCard(
+        stringResource(Res.string.budget_template_percent),
+        draft.percent,
+        { onChange(draft.copy(percent = it)) },
+        decimalTemplateFieldOptions("10"),
+    )
+    val sources =
+        listOf("all income" to stringResource(Res.string.budget_template_all_income)) + incomes.map { it to it } +
+            listOf("available funds" to stringResource(Res.string.budget_template_available_funds))
     PillGrid(sources, draft.source, { onChange(draft.copy(source = it)) }, columns = 2)
-    ToggleRow("Use last month’s income", checked = draft.previous) { onChange(draft.copy(previous = it)) }
+    ToggleRow(
+        stringResource(Res.string.budget_template_last_month_income),
+        checked = draft.previous,
+    ) { onChange(draft.copy(previous = it)) }
 }
 
 @Composable
@@ -210,16 +290,24 @@ private fun CapFields(
     money: TextFieldOptions,
     onChange: (GoalTemplateDraft) -> Unit,
 ) {
-    TextFieldCard("Up to", draft.cap, { onChange(draft.copy(cap = it)) }, money)
-    PillGrid(listOf("monthly" to "Month", "weekly" to "Week", "daily" to "Day"), draft.period, {
-        onChange(draft.copy(period = it))
-    }, columns = 3)
+    TextFieldCard(stringResource(Res.string.budget_template_up_to), draft.cap, { onChange(draft.copy(cap = it)) }, money)
+    val periods =
+        listOf(
+            "monthly" to stringResource(Res.string.budget_template_period_month),
+            "weekly" to stringResource(Res.string.budget_template_period_week),
+            "daily" to stringResource(Res.string.budget_template_period_day),
+        )
+    PillGrid(periods, draft.period, { onChange(draft.copy(period = it)) }, columns = 3)
     if (draft.period == "weekly") {
-        DateField("Weeks start on", draft.weekStart.ifBlank { null }, "Choose date") {
+        DateField(
+            stringResource(Res.string.budget_template_weeks_start),
+            draft.weekStart.ifBlank { null },
+            stringResource(Res.string.budget_template_choose_date),
+        ) {
             onChange(draft.copy(weekStart = it.orEmpty()))
         }
     }
-    ToggleRow("Keep any extra above the cap", checked = draft.hold) { onChange(draft.copy(hold = it)) }
+    ToggleRow(stringResource(Res.string.budget_template_keep_extra), checked = draft.hold) { onChange(draft.copy(hold = it)) }
 }
 
 private fun decimalTemplateFieldOptions(placeholder: String = "0") =

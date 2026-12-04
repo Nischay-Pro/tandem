@@ -18,6 +18,13 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.home_shared_bills_all_paid
+import app.tandemforactual.ui.generated.resources.home_shared_bills_checking
+import app.tandemforactual.ui.generated.resources.home_shared_bills_not_due
+import app.tandemforactual.ui.generated.resources.home_shared_bills_paid_count
+import app.tandemforactual.ui.generated.resources.home_shared_bills_waiting_on
+import app.tandemforactual.ui.generated.resources.sync_open_label
 import org.jetbrains.compose.resources.stringResource
 
 /** Each shared bill with who still owes this month, opening the bill on tap. */
@@ -32,7 +39,7 @@ internal fun SharedBillsHomeCard(
     SectionCard(
         stringResource(module.title()),
         stringResource(module.detail()),
-        "Open",
+        stringResource(Res.string.sync_open_label),
         onClick = { navigation.open(AppRoute.SHARED_BILLS) },
     ) {
         bills.forEachIndexed { index, bill ->
@@ -61,12 +68,12 @@ private fun SharedBillHomeRow(
     ListRow(
         bill.name,
         when {
-            month == null -> "Checking payments…"
-            month.all { it.state == ShareState.PAID } -> "Everyone has paid"
-            waiting.isEmpty() -> "Not due yet"
-            else -> "Waiting on ${waiting.joinToString(", ") { it.member.name }}"
+            month == null -> stringResource(Res.string.home_shared_bills_checking)
+            month.all { it.state == ShareState.PAID } -> stringResource(Res.string.home_shared_bills_all_paid)
+            waiting.isEmpty() -> stringResource(Res.string.home_shared_bills_not_due)
+            else -> stringResource(Res.string.home_shared_bills_waiting_on, waiting.joinToString(", ") { it.member.name })
         },
-        month?.let { "${it.count { m -> m.state == ShareState.PAID }} of ${it.size} paid" },
+        month?.let { stringResource(Res.string.home_shared_bills_paid_count, it.count { m -> m.state == ShareState.PAID }, it.size) },
         leading = RowLeading.None,
         onClick = onOpen,
     )

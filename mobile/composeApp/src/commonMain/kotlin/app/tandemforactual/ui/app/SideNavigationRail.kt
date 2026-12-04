@@ -61,6 +61,7 @@ import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.header_menu
 import app.tandemforactual.ui.generated.resources.layout_description
 import app.tandemforactual.ui.generated.resources.nav_layout
 import com.composables.icons.lucide.LayoutDashboard
@@ -103,7 +104,12 @@ internal fun SideNavigationRail(
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
             if (onOpenMenu != null) {
-                TandemIconButton(Lucide.Menu, "Menu", containerColor = palette.background, onClick = onOpenMenu)
+                TandemIconButton(
+                    Lucide.Menu,
+                    stringResource(Res.string.header_menu),
+                    containerColor = palette.background,
+                    onClick = onOpenMenu,
+                )
                 Spacer(Modifier.height(TandemSpacing.small))
             }
             Column(

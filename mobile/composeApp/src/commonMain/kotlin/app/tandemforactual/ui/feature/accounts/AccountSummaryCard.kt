@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.reorderAccessibilityAction
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.maskedName
@@ -54,11 +55,21 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_edit_named
+import app.tandemforactual.ui.generated.resources.accounts_finish_reordering
+import app.tandemforactual.ui.generated.resources.accounts_open_named
+import app.tandemforactual.ui.generated.resources.accounts_reorder
+import app.tandemforactual.ui.generated.resources.budget_open_named
+import app.tandemforactual.ui.generated.resources.route_account_options
+import app.tandemforactual.ui.generated.resources.setup_open
+import app.tandemforactual.ui.generated.resources.sync_schedule_title_edit
 import com.composables.icons.lucide.ArrowUpDown
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AccountSummaryCard(
@@ -94,7 +105,7 @@ internal fun AccountSummaryCard(
                         .pointerHighlight(tandemPalette.text, reduceMotion = tandemReduceMotion)
                         .combinedClickable(
                             role = Role.Button,
-                            onClickLabel = if (isReordering) "Finish reordering" else "Open ${maskedName(account.name)}",
+                            onClickLabel = accountClickLabel(isReordering, account.name),
                             onClick = onClick,
                         ).then(
                             if (onLongClick != null) {
@@ -141,16 +152,28 @@ internal fun AccountSummaryCard(
     }
 }
 
+@Composable
+private fun accountClickLabel(
+    isReordering: Boolean,
+    name: String,
+): String =
+    if (isReordering) {
+        stringResource(Res.string.accounts_finish_reordering)
+    } else {
+        stringResource(Res.string.budget_open_named, maskedName(name))
+    }
+
 /** Open, account options and reorder: what a tap, the edit button and long-press do, for a right-click. */
+@Composable
 internal fun accountRowMenuActions(
     onOpen: () -> Unit,
     onEdit: (() -> Unit)?,
     onReorder: (() -> Unit)?,
 ): List<RowMenuAction> =
     listOfNotNull(
-        RowMenuAction("Open", Lucide.ExternalLink, onClick = onOpen),
-        onEdit?.let { RowMenuAction("Account options", Lucide.Pencil, onClick = it) },
-        onReorder?.let { RowMenuAction("Reorder accounts", Lucide.ArrowUpDown, onClick = it) },
+        RowMenuAction(stringResource(Res.string.setup_open), Lucide.ExternalLink, onClick = onOpen),
+        onEdit?.let { RowMenuAction(stringResource(Res.string.route_account_options), Lucide.Pencil, onClick = it) },
+        onReorder?.let { RowMenuAction(stringResource(Res.string.accounts_reorder), Lucide.ArrowUpDown, onClick = it) },
     )
 
 @Composable
@@ -275,7 +298,7 @@ private fun AccountReorderControls(
     onEdit?.let { edit ->
         TandemIconButton(
             Lucide.Pencil,
-            "Edit $visibleName",
+            stringResource(Res.string.sync_schedule_title_edit, visibleName),
             sizeDp = 40,
             iconSizeDp = 18,
             enabled = reorderEnabled,
@@ -304,6 +327,7 @@ private fun AccountBalanceText(
     modifier: Modifier = Modifier,
     wrap: Boolean = false,
 ) {
+    val description = accountBalanceAccessibilityDescription(account.balanceMinor, account.balance).resolve()
     PrivacyAmountText(
         account.balance,
         privacyModeEnabled = privacyModeEnabled,
@@ -314,7 +338,7 @@ private fun AccountBalanceText(
                 modifier
             } else {
                 modifier.semantics {
-                    contentDescription = accountBalanceAccessibilityDescription(account.balanceMinor, account.balance)
+                    contentDescription = description
                 }
             },
         color = if (account.closed) tandemPalette.muted else color,

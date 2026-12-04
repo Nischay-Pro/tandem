@@ -38,6 +38,7 @@ import app.tandemforactual.ui.generated.resources.activity_empty_message
 import app.tandemforactual.ui.generated.resources.activity_empty_title
 import app.tandemforactual.ui.generated.resources.activity_open_budget
 import app.tandemforactual.ui.generated.resources.activity_search_transactions
+import app.tandemforactual.ui.generated.resources.error_state_retry
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RefreshCw
@@ -137,7 +138,7 @@ internal fun LazyListScope.activityPageStatusItem(
     item(key = "activity-page-status") {
         if (mobileSession.activity.activityTransactionPageError != null) {
             TandemActionButton(
-                "Try again",
+                stringResource(Res.string.error_state_retry),
                 TandemActionButtonTone.NEUTRAL,
                 modifier = Modifier.fillMaxWidth(),
                 icon = Lucide.RefreshCw,

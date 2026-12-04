@@ -18,6 +18,7 @@ import app.tandemforactual.ui.feature.activity.components.ActivityBulkAction
 import app.tandemforactual.ui.feature.activity.components.ActivityBulkChoice
 import app.tandemforactual.ui.feature.activity.components.ActivityBulkItem
 import app.tandemforactual.ui.feature.activity.components.ActivityBulkMenu
+import app.tandemforactual.ui.feature.activity.components.ActivityBulkNoneLabels
 import app.tandemforactual.ui.feature.activity.components.ActivityBulkOption
 import app.tandemforactual.ui.feature.activity.components.ActivityBulkPicker
 import app.tandemforactual.ui.feature.activity.components.ActivityBulkPickerSheet
@@ -27,6 +28,11 @@ import app.tandemforactual.ui.feature.activity.components.activityBulkMenuEntrie
 import app.tandemforactual.ui.feature.activity.components.activityBulkOptions
 import app.tandemforactual.ui.feature.activity.components.activityBulkPickedEdit
 import app.tandemforactual.ui.feature.activity.components.request
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_bulk_mark_uncleared
+import app.tandemforactual.ui.generated.resources.activity_bulk_merge_select_two
+import app.tandemforactual.ui.generated.resources.activity_bulk_remove_tag
+import app.tandemforactual.ui.generated.resources.rules_merge
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import org.junit.Rule
@@ -69,11 +75,11 @@ class ActivityBulkMenuTest {
     @Test
     fun menuEntriesFollowTheSelection() {
         val entries = activityBulkMenuEntries(listOf(item("a", cleared = true, notes = "#work"), item("b", cleared = true)))
-        assertEquals("Mark uncleared", entries[3].title)
-        assertNull(entries.first { it.title == "Remove tag" }.unavailable)
-        assertNull(entries.first { it.title == "Merge" }.unavailable)
+        assertEquals(Res.string.activity_bulk_mark_uncleared, entries[3].title)
+        assertNull(entries.first { it.title == Res.string.activity_bulk_remove_tag }.unavailable)
+        assertNull(entries.first { it.title == Res.string.rules_merge }.unavailable)
         val single = activityBulkMenuEntries(listOf(item("a")))
-        assertEquals("Select 2 transactions to merge them", single.first { it.title == "Merge" }.unavailable)
+        assertEquals(Res.string.activity_bulk_merge_select_two, single.first { it.title == Res.string.rules_merge }.unavailable)
     }
 
     @Test
@@ -132,7 +138,9 @@ class ActivityBulkMenuTest {
             )
         val items = listOf(item("a", notes = "#work trip"))
 
-        fun titles(picker: ActivityBulkPicker) = activityBulkOptions(picker, sources, items).map { it.title }
+        val none = ActivityBulkNoneLabels("No category", "No payee", "No schedule", "Unlink them from any schedule")
+
+        fun titles(picker: ActivityBulkPicker) = activityBulkOptions(picker, sources, items, none).map { it.title }
         assertEquals(listOf("No category", "Food"), titles(ActivityBulkPicker.CATEGORY))
         assertEquals(listOf("No payee", "Cafe", "Zed"), titles(ActivityBulkPicker.PAYEE))
         assertEquals(listOf("Checking"), titles(ActivityBulkPicker.ACCOUNT))

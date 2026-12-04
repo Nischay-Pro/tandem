@@ -11,9 +11,14 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.ReorderDragHandle
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_hide_named
+import app.tandemforactual.ui.generated.resources.budget_item
+import app.tandemforactual.ui.generated.resources.budget_show_named
 import com.composables.icons.lucide.Eye
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun BudgetItemReorderActions(
@@ -24,7 +29,7 @@ internal fun BudgetItemReorderActions(
     dragEnabled: Boolean = enabled,
     onMoveUp: () -> Unit,
     onMoveDown: () -> Unit,
-    itemName: String = "item",
+    itemName: String = stringResource(Res.string.budget_item),
     isHidden: Boolean = false,
     onToggleHidden: (() -> Unit)? = null,
     onDragStarted: (() -> Unit)? = null,
@@ -35,7 +40,7 @@ internal fun BudgetItemReorderActions(
         onToggleHidden?.let { toggleHidden ->
             TandemIconButton(
                 if (isHidden) Lucide.Eye else Lucide.EyeOff,
-                if (isHidden) "Show $itemName" else "Hide $itemName",
+                stringResource(if (isHidden) Res.string.budget_show_named else Res.string.budget_hide_named, itemName),
                 sizeDp = 44,
                 iconSizeDp = 18,
                 enabled = toggleEnabled,

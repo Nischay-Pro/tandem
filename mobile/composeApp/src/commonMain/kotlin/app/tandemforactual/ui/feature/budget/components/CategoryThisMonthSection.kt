@@ -45,7 +45,23 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.openCategoryActivity
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_activity
+import app.tandemforactual.ui.generated.resources.budget_available_detail
 import app.tandemforactual.ui.generated.resources.budget_edit_amount
+import app.tandemforactual.ui.generated.resources.budget_equation_available
+import app.tandemforactual.ui.generated.resources.budget_equation_budgeted
+import app.tandemforactual.ui.generated.resources.budget_icon
+import app.tandemforactual.ui.generated.resources.budget_icon_automatic
+import app.tandemforactual.ui.generated.resources.budget_move_money
+import app.tandemforactual.ui.generated.resources.budget_remaining_detail
+import app.tandemforactual.ui.generated.resources.budget_rollover_balance
+import app.tandemforactual.ui.generated.resources.budget_rollover_balance_detail
+import app.tandemforactual.ui.generated.resources.budget_rollover_overspending
+import app.tandemforactual.ui.generated.resources.budget_rollover_overspending_detail
+import app.tandemforactual.ui.generated.resources.budget_this_month
+import app.tandemforactual.ui.generated.resources.budget_word_assigned
+import app.tandemforactual.ui.generated.resources.budget_word_expected
+import app.tandemforactual.ui.generated.resources.budget_word_remaining
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Receipt
@@ -53,6 +69,7 @@ import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.WalletCards
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** "This month" card with the category's planned amount, activity, rollover and icon. */
@@ -69,10 +86,10 @@ internal fun CategoryThisMonthSection(
     scope: CoroutineScope,
     isIncome: Boolean = false,
 ) {
-    SectionCard("This month") {
+    SectionCard(stringResource(Res.string.budget_this_month)) {
         val planTitle = categoryPlanTitle(isIncome, isTrackingBudget)
         if (planTitle != null) {
-            AssignedAmountRow(state, mobileSession, category, isLiveBudget, planTitle) {
+            AssignedAmountRow(state, mobileSession, category, isLiveBudget, stringResource(planTitle)) {
                 sheets.assignedAmountDraft = state.formatAmount(category.assignedMinor)
                 mobileSession.feedback.clearBudgetActionMessage()
                 sheets.showAssignedAmountDialog = true
@@ -80,7 +97,7 @@ internal fun CategoryThisMonthSection(
             DividerLine()
         }
         ListRow(
-            "Activity",
+            stringResource(Res.string.budget_activity),
             "${state.selectedMonth} · ${state.formatCurrency(category.activityMinor)}",
             leading = RowLeading.Icon(Lucide.Receipt),
             onClick = { openCategoryActivity(state, navigation, category.id, category.name) },
@@ -92,7 +109,7 @@ internal fun CategoryThisMonthSection(
         if (isLiveBudget && !isTrackingBudget && !isIncome) {
             DividerLine()
             ListRow(
-                "Move money",
+                stringResource(Res.string.budget_move_money),
                 leading = RowLeading.Icon(Lucide.WalletCards),
                 onClick = {
                     val preset = moveMoneyDefaults(category, moveMoneyCategories.map { it.second })
@@ -106,16 +123,24 @@ internal fun CategoryThisMonthSection(
         }
         DividerLine()
         ListRow(
-            "Icon",
-            state.categoryIconChoice(category.id) ?: "Automatic",
+            stringResource(Res.string.budget_icon),
+            state.categoryIconChoice(category.id) ?: stringResource(Res.string.budget_icon_automatic),
             leading = state.categoryLeading(category.id, category.name),
         )
         if (!isIncome) {
             DividerLine()
             if (isTrackingBudget) {
-                ListRow("Remaining", "Budgeted plus activity and any rollover", state.formatCurrency(category.balanceMinor))
+                ListRow(
+                    stringResource(Res.string.budget_word_remaining),
+                    stringResource(Res.string.budget_remaining_detail),
+                    state.formatCurrency(category.balanceMinor),
+                )
             } else {
-                ListRow("Available", "Assigned plus activity", state.formatCurrency(category.balanceMinor))
+                ListRow(
+                    stringResource(Res.string.budget_equation_available),
+                    stringResource(Res.string.budget_available_detail),
+                    state.formatCurrency(category.balanceMinor),
+                )
             }
         }
     }
@@ -125,12 +150,12 @@ internal fun CategoryThisMonthSection(
 internal fun categoryPlanTitle(
     isIncome: Boolean,
     isTrackingBudget: Boolean,
-): String? =
+): StringResource? =
     when {
-        isIncome && isTrackingBudget -> "Expected"
+        isIncome && isTrackingBudget -> Res.string.budget_word_expected
         isIncome -> null
-        isTrackingBudget -> "Budgeted"
-        else -> "Assigned"
+        isTrackingBudget -> Res.string.budget_equation_budgeted
+        else -> Res.string.budget_word_assigned
     }
 
 @Composable
@@ -142,11 +167,13 @@ internal fun RolloverRow(
     isTrackingBudget: Boolean = false,
 ) {
     ToggleRow(
-        if (isTrackingBudget) "Roll the balance into next month" else "Roll overspending into next month",
+        stringResource(
+            if (isTrackingBudget) Res.string.budget_rollover_balance else Res.string.budget_rollover_overspending,
+        ),
         if (isTrackingBudget) {
-            "What’s left over, or overspent, carries into next month’s balance for this category"
+            stringResource(Res.string.budget_rollover_balance_detail)
         } else {
-            "When this category goes over, the shortfall carries into next month’s balance instead of coming out of money to budget"
+            stringResource(Res.string.budget_rollover_overspending_detail)
         },
         checked = category.carryover,
         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,

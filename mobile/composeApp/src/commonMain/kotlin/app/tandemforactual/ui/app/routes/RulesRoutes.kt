@@ -24,9 +24,14 @@ import app.tandemforactual.ui.generated.resources.menu_payees
 import app.tandemforactual.ui.generated.resources.menu_payees_hint
 import app.tandemforactual.ui.generated.resources.menu_rules
 import app.tandemforactual.ui.generated.resources.menu_rules_hint
+import app.tandemforactual.ui.generated.resources.panes_choose_payee
+import app.tandemforactual.ui.generated.resources.panes_choose_rule
+import app.tandemforactual.ui.generated.resources.panes_payee_details
+import app.tandemforactual.ui.generated.resources.panes_rule_details
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Store
 import com.composables.icons.lucide.Wand
+import org.jetbrains.compose.resources.stringResource
 
 /** Screens for the rules routes. */
 internal val rulesScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
@@ -37,8 +42,8 @@ internal val rulesScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                     RouteListDetailPanes(
                         ctx,
                         paneRoutes = setOf(AppRoute.ACTIVITY_SEARCH),
-                        emptyTitle = "Choose a payee",
-                        emptyMessage = "Its transactions appear here.",
+                        emptyTitle = stringResource(Res.string.panes_choose_payee),
+                        emptyMessage = stringResource(Res.string.panes_payee_details),
                         list = { listNavigation ->
                             ManagePayeesScreen(
                                 state,
@@ -69,8 +74,8 @@ internal val rulesScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit> =
                     DisposableEffect(Unit) { onDispose { state.rulesReferenceFilter = null } }
                     ListDetailPanes(
                         detailKey = state.ruleEditorRuleId,
-                        emptyTitle = "Choose a rule",
-                        emptyMessage = "Its conditions and actions appear here.",
+                        emptyTitle = stringResource(Res.string.panes_choose_rule),
+                        emptyMessage = stringResource(Res.string.panes_rule_details),
                         list = { detailInPane ->
                             BudgetRulesScreen(
                                 mobileSession.ruleRecords,

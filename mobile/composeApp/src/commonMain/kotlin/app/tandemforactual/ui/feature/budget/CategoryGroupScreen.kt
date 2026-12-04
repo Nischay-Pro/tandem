@@ -68,11 +68,18 @@ import app.tandemforactual.ui.generated.resources.budget_add_category
 import app.tandemforactual.ui.generated.resources.budget_choose_a_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_categories_detail
+import app.tandemforactual.ui.generated.resources.budget_choose_destination
 import app.tandemforactual.ui.generated.resources.budget_delete_group
+import app.tandemforactual.ui.generated.resources.budget_delete_group_choose_destination
 import app.tandemforactual.ui.generated.resources.budget_delete_group_empty
 import app.tandemforactual.ui.generated.resources.budget_delete_group_message
+import app.tandemforactual.ui.generated.resources.budget_delete_group_move
+import app.tandemforactual.ui.generated.resources.budget_delete_group_unassigned
 import app.tandemforactual.ui.generated.resources.budget_delete_named
 import app.tandemforactual.ui.generated.resources.budget_keep_group
+import app.tandemforactual.ui.generated.resources.budget_leave_unassigned
+import app.tandemforactual.ui.generated.resources.budget_no_category_group
+import app.tandemforactual.ui.generated.resources.budget_no_category_group_detail
 import app.tandemforactual.ui.generated.resources.budget_reassign_to
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
@@ -267,8 +274,8 @@ private fun CategoryGroupList(
         if (group == null) {
             item(key = "category-group-empty-message") {
                 EmptyStateCard(
-                    "No category group",
-                    "No category group is available for this month.",
+                    stringResource(Res.string.budget_no_category_group),
+                    stringResource(Res.string.budget_no_category_group_detail),
                 )
             }
         } else {
@@ -357,40 +364,41 @@ private fun GroupDeleteDestinationPicker(
     groupDeleteDestinations: List<SelectorItem>,
 ) {
     val deleteGroupDestinationId = screen.deleteGroupDestinationId
+    val leaveUnassigned = stringResource(Res.string.budget_leave_unassigned)
     AccountActionDropdown(
         title = stringResource(Res.string.budget_reassign_to),
         selectedLabel =
             when {
                 deleteGroupDestinationId == UNSELECTED_GROUP_DELETE_DESTINATION -> {
-                    "Choose destination"
+                    stringResource(Res.string.budget_choose_destination)
                 }
 
                 deleteGroupDestinationId.isBlank() -> {
-                    "Leave unassigned"
+                    leaveUnassigned
                 }
 
                 else -> {
                     groupDeleteDestinations.firstOrNull { it.id == deleteGroupDestinationId }?.label
-                        ?: "Leave unassigned"
+                        ?: leaveUnassigned
                 }
             },
         options =
-            listOf("Leave unassigned" to null) +
+            listOf(leaveUnassigned to null) +
                 groupDeleteDestinations.map { it.label to it.id },
         onSelect = { screen.deleteGroupDestinationId = it.orEmpty() },
     )
     InlineMessage(
         when {
             deleteGroupDestinationId == UNSELECTED_GROUP_DELETE_DESTINATION -> {
-                "Choose a destination or leave transactions unassigned."
+                stringResource(Res.string.budget_delete_group_choose_destination)
             }
 
             deleteGroupDestinationId.isBlank() -> {
-                "Transactions become unassigned; deleted-category budget amounts are removed."
+                stringResource(Res.string.budget_delete_group_unassigned)
             }
 
             else -> {
-                "Budget amounts and transaction history will move to the selected category."
+                stringResource(Res.string.budget_delete_group_move)
             }
         },
         InlineMessageKind.INFO,

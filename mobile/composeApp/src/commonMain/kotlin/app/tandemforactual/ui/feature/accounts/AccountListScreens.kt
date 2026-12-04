@@ -5,11 +5,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.AccountKind
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.keepTogether
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AccountSort
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.liveAccountGroupLabel
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_balance_a11y
+import app.tandemforactual.ui.generated.resources.accounts_balance_negative_a11y
+import app.tandemforactual.ui.generated.resources.accounts_balance_unavailable_a11y
 
 internal data class AccountListItemUi(
     val id: String,
@@ -55,11 +61,11 @@ internal fun accountListSubtitle(
 internal fun accountBalanceAccessibilityDescription(
     balanceMinor: Long?,
     formattedBalance: String,
-): String =
+): UiText =
     when {
-        balanceMinor == null -> "Balance unavailable"
-        balanceMinor < 0L -> "Negative balance, $formattedBalance"
-        else -> "Balance, $formattedBalance"
+        balanceMinor == null -> uiText(Res.string.accounts_balance_unavailable_a11y)
+        balanceMinor < 0L -> uiText(Res.string.accounts_balance_negative_a11y, formattedBalance)
+        else -> uiText(Res.string.accounts_balance_a11y, formattedBalance)
     }
 
 /** Groups follow the order of [AccountKind], with closed accounts last. */

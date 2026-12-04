@@ -8,6 +8,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -20,7 +21,6 @@ import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.budget.BillsStillDue
 import app.tandemforactual.ui.feature.budget.BudgetPreferencesScreen
-import app.tandemforactual.ui.feature.budget.budgetTypeSwitchChanges
 import app.tandemforactual.ui.feature.budget.categoryHero
 import app.tandemforactual.ui.feature.budget.components.TrackingMonthSummaryCard
 import app.tandemforactual.ui.feature.budget.components.budgetBalanceWord
@@ -32,6 +32,29 @@ import app.tandemforactual.ui.feature.budget.components.categoryRowSummary
 import app.tandemforactual.ui.feature.budget.components.savedAgainstPlanLabel
 import app.tandemforactual.ui.feature.budget.components.savedLabel
 import app.tandemforactual.ui.feature.home.homeBudgetFigure
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_amount_budgeted
+import app.tandemforactual.ui.generated.resources.budget_amount_expected
+import app.tandemforactual.ui.generated.resources.budget_amount_remaining
+import app.tandemforactual.ui.generated.resources.budget_equation_available
+import app.tandemforactual.ui.generated.resources.budget_equation_budgeted
+import app.tandemforactual.ui.generated.resources.budget_equation_saved
+import app.tandemforactual.ui.generated.resources.budget_heading_budgeted
+import app.tandemforactual.ui.generated.resources.budget_heading_expected
+import app.tandemforactual.ui.generated.resources.budget_hero_budgeted_this_month
+import app.tandemforactual.ui.generated.resources.budget_hero_received_this_month
+import app.tandemforactual.ui.generated.resources.budget_overspent
+import app.tandemforactual.ui.generated.resources.budget_plan_ahead
+import app.tandemforactual.ui.generated.resources.budget_plan_behind
+import app.tandemforactual.ui.generated.resources.budget_plan_on_plan
+import app.tandemforactual.ui.generated.resources.budget_row_received_of_expected
+import app.tandemforactual.ui.generated.resources.budget_row_spent_remaining
+import app.tandemforactual.ui.generated.resources.budget_to_budget
+import app.tandemforactual.ui.generated.resources.budget_word_assigned
+import app.tandemforactual.ui.generated.resources.budget_word_expected
+import app.tandemforactual.ui.generated.resources.budget_word_received
+import app.tandemforactual.ui.generated.resources.budget_word_remaining
+import app.tandemforactual.ui.generated.resources.home_saved
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
@@ -72,54 +95,66 @@ class TrackingBudgetTest {
         assertEquals(-65_000, figures.savedAgainstPlanMinor)
         assertEquals(1, figures.overspentCategories)
         assertEquals(15_000, figures.overspentMinor)
-        assertEquals("Saved", savedLabel(figures))
-        assertEquals("Plan 250000 · 65000 behind", savedAgainstPlanLabel(figures, format))
+        assertEquals(Res.string.budget_equation_saved, savedLabel(figures))
+        assertEquals(uiText(Res.string.budget_plan_behind, "250000", "65000"), savedAgainstPlanLabel(figures, format))
         val windfall = income.copy(categories = listOf(salary.copy(assignedMinor = 0, activityMinor = 10)))
-        assertEquals("Plan 0 · 10 ahead", savedAgainstPlanLabel(trackingMonthFigures(listOf(windfall)), format))
-        assertEquals("Plan 0 · on plan", savedAgainstPlanLabel(trackingMonthFigures(emptyList()), format))
-        assertEquals("Overspent", savedLabel(trackingMonthFigures(listOf(living))))
+        assertEquals(uiText(Res.string.budget_plan_ahead, "0", "10"), savedAgainstPlanLabel(trackingMonthFigures(listOf(windfall)), format))
+        assertEquals(uiText(Res.string.budget_plan_on_plan, "0"), savedAgainstPlanLabel(trackingMonthFigures(emptyList()), format))
+        assertEquals(Res.string.budget_overspent, savedLabel(trackingMonthFigures(listOf(living))))
     }
 
     @Test
     fun wordingFollowsTheBudgetTypeAndCategoryKind() {
-        assertEquals("Budgeted", budgetCategoryWords(isIncome = false, isTrackingBudget = true).plan)
-        assertEquals("remaining", budgetCategoryWords(isIncome = false, isTrackingBudget = true).left)
-        assertEquals("Assigned", budgetCategoryWords(isIncome = false, isTrackingBudget = false).plan)
-        assertEquals("Expected", budgetCategoryWords(isIncome = true, isTrackingBudget = true).plan)
+        assertEquals(Res.string.budget_equation_budgeted, budgetCategoryWords(isIncome = false, isTrackingBudget = true).plan)
+        assertEquals(Res.string.budget_row_spent_remaining, budgetCategoryWords(isIncome = false, isTrackingBudget = true).spentSummary)
+        assertEquals(Res.string.budget_word_assigned, budgetCategoryWords(isIncome = false, isTrackingBudget = false).plan)
+        assertEquals(Res.string.budget_word_expected, budgetCategoryWords(isIncome = true, isTrackingBudget = true).plan)
         assertNull(budgetCategoryWords(isIncome = true, isTrackingBudget = false).plan)
-        assertEquals("Received", budgetBalanceWord(isIncome = true, isTrackingBudget = true))
-        assertEquals("Remaining", budgetBalanceWord(isIncome = false, isTrackingBudget = true))
-        assertEquals("Available", budgetBalanceWord(isIncome = false, isTrackingBudget = false))
-        assertEquals(500_000L to "expected", budgetGroupHeadingAmount(income, isTrackingBudget = true))
+        assertEquals(Res.string.budget_word_received, budgetBalanceWord(isIncome = true, isTrackingBudget = true))
+        assertEquals(Res.string.budget_word_remaining, budgetBalanceWord(isIncome = false, isTrackingBudget = true))
+        assertEquals(Res.string.budget_equation_available, budgetBalanceWord(isIncome = false, isTrackingBudget = false))
+        assertEquals(500_000L to Res.string.budget_heading_expected, budgetGroupHeadingAmount(income, isTrackingBudget = true))
         assertNull(budgetGroupHeadingAmount(income, isTrackingBudget = false))
-        assertEquals(250_000L to "budgeted", budgetGroupHeadingAmount(living, isTrackingBudget = true))
-        assertEquals("Expected", categoryPlanTitle(isIncome = true, isTrackingBudget = true))
+        assertEquals(250_000L to Res.string.budget_heading_budgeted, budgetGroupHeadingAmount(living, isTrackingBudget = true))
+        assertEquals(Res.string.budget_word_expected, categoryPlanTitle(isIncome = true, isTrackingBudget = true))
         assertNull(categoryPlanTitle(isIncome = true, isTrackingBudget = false))
-        assertEquals("Budgeted", categoryPlanTitle(isIncome = false, isTrackingBudget = true))
+        assertEquals(Res.string.budget_equation_budgeted, categoryPlanTitle(isIncome = false, isTrackingBudget = true))
         assertEquals(
-            "Received 450000 of 500000 expected",
+            uiText(Res.string.budget_row_received_of_expected, "450000", "500000"),
             categoryRowSummary(salary, budgetCategoryWords(isIncome = true, isTrackingBudget = true), format),
         )
         assertEquals(
-            "Spent 65000 · -15000 remaining",
+            uiText(Res.string.budget_row_spent_remaining, "65000", "-15000"),
             categoryRowSummary(food, budgetCategoryWords(isIncome = false, isTrackingBudget = true), format),
         )
         assertEquals(
-            "Spent 0 · 52000 remaining",
+            uiText(Res.string.budget_row_spent_remaining, "0", "52000"),
             categoryRowSummary(food.copy(activityMinor = 2_000, balanceMinor = 52_000), budgetCategoryWords(false, true), format),
         )
-        assertEquals(Triple("Received this month", 450_000L, "500000 expected"), categoryGroupHero(income, true, format))
-        assertEquals(Triple("Budgeted this month", 250_000L, "-15000 remaining"), categoryGroupHero(living, true, format))
-        assertEquals(Triple("Remaining", -15_000L, "50000 budgeted"), categoryHero(food, false, true, format))
-        assertEquals(Triple("Received", 450_000L, "500000 expected"), categoryHero(salary, true, true, format))
+        assertEquals(
+            Triple(Res.string.budget_hero_received_this_month, 450_000L, uiText(Res.string.budget_amount_expected, "500000")),
+            categoryGroupHero(income, true, format),
+        )
+        assertEquals(
+            Triple(Res.string.budget_hero_budgeted_this_month, 250_000L, uiText(Res.string.budget_amount_remaining, "-15000")),
+            categoryGroupHero(living, true, format),
+        )
+        assertEquals(
+            Triple(Res.string.budget_word_remaining, -15_000L, uiText(Res.string.budget_amount_budgeted, "50000")),
+            categoryHero(food, false, true, format),
+        )
+        assertEquals(
+            Triple(Res.string.budget_word_received, 450_000L, uiText(Res.string.budget_amount_expected, "500000")),
+            categoryHero(salary, true, true, format),
+        )
     }
 
     @Test
     fun homeShowsSavingsForTrackingBudgets() {
         val month = LiveBudgetMonthSummary(null, null, 250_000, -265_000, listOf(income, living))
 
-        assertEquals("Saved" to 185_000L, homeBudgetFigure(isTrackingBudget = true, month))
-        assertEquals("To budget" to 0L, homeBudgetFigure(isTrackingBudget = false, month))
+        assertEquals(Res.string.home_saved to 185_000L, homeBudgetFigure(isTrackingBudget = true, month))
+        assertEquals(Res.string.budget_to_budget to 0L, homeBudgetFigure(isTrackingBudget = false, month))
         assertTrue(trackingState().isTrackingBudget)
         assertFalse(AppState().isTrackingBudget)
     }
@@ -156,7 +191,7 @@ class TrackingBudgetTest {
         composeTestRule.onAllNodesWithText("Read-only").assertCountEquals(0)
         composeTestRule.onNodeWithText("Envelope").performClick()
         composeTestRule.onNodeWithText("Switch to envelope?").assertExists()
-        composeTestRule.onNodeWithText(budgetTypeSwitchChanges(toTracking = false)).assertExists()
+        composeTestRule.onNodeWithText("Income is assigned to categories again", substring = true).assertExists()
         composeTestRule.onNodeWithText("Keep tracking").performClick()
         composeTestRule.onAllNodesWithText("Switch to envelope?").assertCountEquals(0)
     }

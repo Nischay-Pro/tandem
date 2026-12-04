@@ -35,6 +35,17 @@ import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.SettingRow
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_close_account
+import app.tandemforactual.ui.generated.resources.accounts_details
+import app.tandemforactual.ui.generated.resources.accounts_not_on_device
+import app.tandemforactual.ui.generated.resources.accounts_see_all
+import app.tandemforactual.ui.generated.resources.bank_off_budget
+import app.tandemforactual.ui.generated.resources.bank_on_budget
+import app.tandemforactual.ui.generated.resources.module_recent_activity
+import app.tandemforactual.ui.generated.resources.route_account_options
+import app.tandemforactual.ui.generated.resources.sync_value_unavailable
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AccountDetailScreen(
@@ -66,13 +77,16 @@ internal fun AccountDetailScreen(
     val review = rememberImportReview(state, mobileSession, liveAccount?.id)
     val shownAccountActivity = activity.activity.filter { it.recordId !in review.waiting }
     val reconciliationCandidates = shownAccountActivity.filter { !it.isSplitParent && it.reconciled != true && it.recordId != null }
-    val description = liveAccount?.let { if (it.offBudget) "Off budget" else "On budget" }.orEmpty()
+    val description =
+        liveAccount?.let { stringResource(if (it.offBudget) Res.string.bank_off_budget else Res.string.bank_on_budget) }.orEmpty()
     val accountCurrency = liveAccount?.let { mobileSession.planning.accountCurrencies[it.id] }
-    val balance = liveAccount?.balanceMinor?.let { state.formatAccountMoney(it, accountCurrency) } ?: "Unavailable"
+    val balance =
+        liveAccount?.balanceMinor?.let { state.formatAccountMoney(it, accountCurrency) }
+            ?: stringResource(Res.string.sync_value_unavailable)
     val converted = liveAccount?.let { mobileSession.approximateInBudgetCurrency(state, it.id, it.balanceMinor) }
     PageColumn {
         if (accountName == null) {
-            Heading("Account details", "This account isn’t saved on this device.")
+            Heading(stringResource(Res.string.accounts_details), stringResource(Res.string.accounts_not_on_device))
         } else {
             AccountDetailHeader(accountName, description, balance, converted, liveAccount, !state.readOnlyMode) {
                 navigation.open(AppRoute.ACCOUNT_OPTIONS)
@@ -123,7 +137,11 @@ private fun AccountDetailFooter(
     LoanCard(state, mobileSession, liveAccount)
     AccountNoteSection(state, mobileSession, liveAccount)
     DepositCard(state, mobileSession, liveAccount)
-    SettingRow("Account options", "Close account", onClick = { navigation.open(AppRoute.ACCOUNT_OPTIONS) })
+    SettingRow(
+        stringResource(Res.string.route_account_options),
+        stringResource(Res.string.accounts_close_account),
+        onClick = { navigation.open(AppRoute.ACCOUNT_OPTIONS) },
+    )
 }
 
 /** Adding a transaction and importing a statement, offered both as quick actions and on an empty account. */
@@ -172,8 +190,8 @@ private fun AccountRecentActivity(
         },
     ) { shownAccountActivity ->
         SectionCard(
-            "Recent activity",
-            action = "See all",
+            stringResource(Res.string.module_recent_activity),
+            action = stringResource(Res.string.accounts_see_all),
             onClick = { openAccountActivity(state, navigation, liveAccount.id, liveAccount.name) },
         ) {
             shownAccountActivity.take(6).forEachIndexed { index, item ->

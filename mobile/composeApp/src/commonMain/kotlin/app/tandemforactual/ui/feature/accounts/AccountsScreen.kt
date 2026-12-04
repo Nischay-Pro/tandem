@@ -40,10 +40,17 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_net_worth
+import app.tandemforactual.ui.generated.resources.accounts_net_worth_approximate
+import app.tandemforactual.ui.generated.resources.accounts_net_worth_missing_rates
+import app.tandemforactual.ui.generated.resources.module_net_worth
+import app.tandemforactual.ui.generated.resources.sync_value_unavailable
 import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun AccountsScreen(
@@ -171,14 +178,16 @@ private fun rememberAccountListModel(
     mobileSession: TandemMobileSession,
     isLiveBudget: Boolean,
     orderedLiveAccounts: List<LiveAccountSummary>,
-): AccountListUi =
-    remember(
+): AccountListUi {
+    val unavailable = stringResource(Res.string.sync_value_unavailable)
+    return remember(
         isLiveBudget,
         orderedLiveAccounts,
         state.budgetDisplaySettings,
         mobileSession.localSyncState?.lastSyncedAtEpochMs,
         mobileSession.planning.accountCurrencies,
         mobileSession.planning.exchangeRates,
+        unavailable,
     ) {
         if (isLiveBudget) {
             val groupedAccounts =
@@ -206,7 +215,7 @@ private fun rememberAccountListModel(
                                             mobileSession.planning.accountCurrencies[account.id],
                                         )
                                     }
-                                        ?: "Unavailable",
+                                        ?: unavailable,
                                     account.offBudget,
                                     account.closed,
                                     account.balanceMinor,
@@ -223,6 +232,7 @@ private fun rememberAccountListModel(
             )
         }
     }
+}
 
 private fun visibleAccountGroups(
     state: AppState,
@@ -268,11 +278,11 @@ private fun LazyListScope.netWorthItem(
             )
         SurfaceCard {
             ListRow(
-                "Net worth",
+                stringResource(Res.string.module_net_worth),
                 if (total.missingRates.isEmpty()) {
-                    "Approximate, in ${state.budgetCurrencyCode} with your exchange rates"
+                    stringResource(Res.string.accounts_net_worth_approximate, state.budgetCurrencyCode)
                 } else {
-                    "Leaves out ${total.missingRates.sorted().joinToString()} until you add a rate"
+                    stringResource(Res.string.accounts_net_worth_missing_rates, total.missingRates.sorted().joinToString())
                 },
                 state.formatConverted(total),
                 leading = RowLeading.Icon(Lucide.Coins),

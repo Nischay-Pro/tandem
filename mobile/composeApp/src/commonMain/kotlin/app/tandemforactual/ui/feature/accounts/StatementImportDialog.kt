@@ -30,7 +30,6 @@ import app.tandemforactual.ui.core.importing.StatementReview
 import app.tandemforactual.ui.core.importing.StatementRowAction
 import app.tandemforactual.ui.core.importing.description
 import app.tandemforactual.ui.core.importing.statementApplyLabel
-import app.tandemforactual.ui.core.importing.statementCount
 import app.tandemforactual.ui.core.importing.summary
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -49,13 +48,36 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_filter_credit
+import app.tandemforactual.ui.generated.resources.accounts_import_choose_column
+import app.tandemforactual.ui.generated.resources.accounts_import_column_credit
+import app.tandemforactual.ui.generated.resources.accounts_import_column_debit
+import app.tandemforactual.ui.generated.resources.accounts_import_column_reference
+import app.tandemforactual.ui.generated.resources.accounts_import_comparing
+import app.tandemforactual.ui.generated.resources.accounts_import_csv_columns
 import app.tandemforactual.ui.generated.resources.accounts_import_date_format
+import app.tandemforactual.ui.generated.resources.accounts_import_file
+import app.tandemforactual.ui.generated.resources.accounts_import_first_issue
 import app.tandemforactual.ui.generated.resources.accounts_import_not_used
+import app.tandemforactual.ui.generated.resources.accounts_import_reading
+import app.tandemforactual.ui.generated.resources.accounts_import_skipped_rows
 import app.tandemforactual.ui.generated.resources.accounts_import_statement
+import app.tandemforactual.ui.generated.resources.common_close
+import app.tandemforactual.ui.generated.resources.error_state_retry
+import app.tandemforactual.ui.generated.resources.header_account
+import app.tandemforactual.ui.generated.resources.payment_part_amount
+import app.tandemforactual.ui.generated.resources.payment_part_date
+import app.tandemforactual.ui.generated.resources.payment_part_payee
+import app.tandemforactual.ui.generated.resources.payment_part_reference
+import app.tandemforactual.ui.generated.resources.setup_change
+import app.tandemforactual.ui.generated.resources.setup_done
+import app.tandemforactual.ui.generated.resources.sync_field_notes
+import app.tandemforactual.ui.generated.resources.sync_value_unavailable
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** What the statement import sheet shows: the file, how it was read, and the row-by-row review. */
@@ -112,8 +134,16 @@ internal fun StatementImportDialog(
                     { StatementApplyBar(it, content.actions, busy || state.readOnlyMode, busy, callbacks.onApply) }
                 },
         ) {
-            ListRow("File", trailing = content.filename.ifBlank { "Unavailable" }, leading = RowLeading.Icon(Lucide.Receipt))
-            ListRow("Account", trailing = content.accountName, leading = RowLeading.Account(content.accountName))
+            ListRow(
+                stringResource(Res.string.accounts_import_file),
+                trailing = content.filename.ifBlank { stringResource(Res.string.sync_value_unavailable) },
+                leading = RowLeading.Icon(Lucide.Receipt),
+            )
+            ListRow(
+                stringResource(Res.string.header_account),
+                trailing = content.accountName,
+                leading = RowLeading.Account(content.accountName),
+            )
             StatementParseStatus(content, busy, callbacks.onRetryLedger)
             actionMessage?.let { InlineMessage(it, actionMessageKind) }
             if (content.parsed && content.showDateOrder) {
@@ -135,13 +165,15 @@ private fun StatementParseStatus(
     busy: Boolean,
     onRetryLedger: () -> Unit,
 ) {
-    if (!content.parsed && content.parseError == null) InlineMessage("Reading statement…", InlineMessageKind.INFO)
+    if (!content.parsed && content.parseError == null) {
+        InlineMessage(stringResource(Res.string.accounts_import_reading), InlineMessageKind.INFO)
+    }
     content.parseError?.let { InlineMessage(it, InlineMessageKind.ERROR) }
-    if (content.parsed && content.ledgerLoading) InlineMessage("Comparing with this account…", InlineMessageKind.INFO)
+    if (content.parsed && content.ledgerLoading) InlineMessage(stringResource(Res.string.accounts_import_comparing), InlineMessageKind.INFO)
     if (content.parsed && content.ledgerError != null) {
         InlineMessage(content.ledgerError, InlineMessageKind.ERROR)
         TandemActionButton(
-            "Try again",
+            stringResource(Res.string.error_state_retry),
             TandemActionButtonTone.NEUTRAL,
             modifier = Modifier.fillMaxWidth(),
             enabled = !busy && !content.ledgerLoading,
@@ -155,10 +187,9 @@ private fun StatementSkippedRows(
     skippedRows: Int,
     firstSkippedReason: String?,
 ) {
-    val skippedCount = statementCount(skippedRows, "row")
-    val pronoun = if (skippedRows == 1) "It" else "They"
-    val reason = firstSkippedReason?.let { " First issue: $it" }.orEmpty()
-    InlineMessage("Couldn’t read $skippedCount. $pronoun will be skipped.$reason", InlineMessageKind.INFO)
+    val skipped = pluralStringResource(Res.plurals.accounts_import_skipped_rows, skippedRows, skippedRows)
+    val reason = firstSkippedReason?.let { stringResource(Res.string.accounts_import_first_issue, it) }
+    InlineMessage(listOfNotNull(skipped, reason).joinToString(" "), InlineMessageKind.INFO)
 }
 
 /** The summary of what Apply will do and the Apply button, pinned under the review. */
@@ -192,8 +223,8 @@ private fun StatementCsvSection(
     callbacks: StatementImportCallbacks,
 ) {
     ListRow(
-        "CSV columns",
-        trailing = if (content.showCsvMapping) "Done" else "Change",
+        stringResource(Res.string.accounts_import_csv_columns),
+        trailing = stringResource(if (content.showCsvMapping) Res.string.setup_done else Res.string.setup_change),
         leading = RowLeading.None,
         options = ListRowOptions(dense = true),
         onClick = if (busy) null else callbacks.onToggleCsvMapping,
@@ -226,7 +257,14 @@ private fun StatementImportHeader(
             fontFamily = tandemAlloFamily(),
             fontWeight = FontWeight.Bold,
         )
-        TandemIconButton(Lucide.X, "Close", sizeDp = 40, iconSizeDp = 18, enabled = !busy, onClick = onDismiss)
+        TandemIconButton(
+            Lucide.X,
+            stringResource(Res.string.common_close),
+            sizeDp = 40,
+            iconSizeDp = 18,
+            enabled = !busy,
+            onClick = onDismiss,
+        )
     }
 }
 
@@ -240,27 +278,49 @@ private fun StatementCsvColumnMappingEditor(
     onDateOrderChange: (StatementDateOrder) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        StatementCsvColumnPicker("Date", layout.columns, mapping.dateColumn, enabled) { selected ->
+        StatementCsvColumnPicker(stringResource(Res.string.payment_part_date), layout.columns, mapping.dateColumn, enabled) { selected ->
             onMappingChange(mapping.copy(dateColumn = selected))
         }
-        StatementCsvColumnPicker("Amount", layout.columns, mapping.amountColumn, enabled) { selected ->
+        StatementCsvColumnPicker(
+            stringResource(Res.string.payment_part_amount),
+            layout.columns,
+            mapping.amountColumn,
+            enabled,
+        ) { selected ->
             onMappingChange(mapping.copy(amountColumn = selected, debitColumn = null, creditColumn = null))
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            StatementCsvColumnPicker("Debit", layout.columns, mapping.debitColumn, enabled, Modifier.weight(1f)) { selected ->
+            StatementCsvColumnPicker(
+                stringResource(Res.string.accounts_import_column_debit),
+                layout.columns,
+                mapping.debitColumn,
+                enabled,
+                Modifier.weight(1f),
+            ) { selected ->
                 onMappingChange(mapping.copy(amountColumn = null, debitColumn = selected))
             }
-            StatementCsvColumnPicker("Credit", layout.columns, mapping.creditColumn, enabled, Modifier.weight(1f)) { selected ->
+            StatementCsvColumnPicker(
+                stringResource(Res.string.accounts_filter_credit),
+                layout.columns,
+                mapping.creditColumn,
+                enabled,
+                Modifier.weight(1f),
+            ) { selected ->
                 onMappingChange(mapping.copy(amountColumn = null, creditColumn = selected))
             }
         }
-        StatementCsvColumnPicker("Reference", layout.columns, mapping.referenceColumn, enabled) { selected ->
+        StatementCsvColumnPicker(
+            stringResource(Res.string.payment_part_reference),
+            layout.columns,
+            mapping.referenceColumn,
+            enabled,
+        ) { selected ->
             onMappingChange(mapping.copy(referenceColumn = selected))
         }
-        StatementCsvColumnPicker("Payee", layout.columns, mapping.payeeColumn, enabled) { selected ->
+        StatementCsvColumnPicker(stringResource(Res.string.payment_part_payee), layout.columns, mapping.payeeColumn, enabled) { selected ->
             onMappingChange(mapping.copy(payeeColumn = selected))
         }
-        StatementCsvColumnPicker("Notes", layout.columns, mapping.notesColumn, enabled) { selected ->
+        StatementCsvColumnPicker(stringResource(Res.string.sync_field_notes), layout.columns, mapping.notesColumn, enabled) { selected ->
             onMappingChange(mapping.copy(notesColumn = selected))
         }
         StatementDateOrderPicker(dateOrder, enabled, onDateOrderChange)
@@ -305,7 +365,7 @@ private fun StatementCsvColumnPicker(
     Box(modifier) {
         ListRow(
             title,
-            trailing = columns.firstOrNull { it.index == selectedIndex }?.name ?: "Choose column",
+            trailing = columns.firstOrNull { it.index == selectedIndex }?.name ?: stringResource(Res.string.accounts_import_choose_column),
             leading = RowLeading.None,
             options =
                 ListRowOptions(dense = true),

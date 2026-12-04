@@ -4,7 +4,6 @@ package app.tandemforactual.ui.core.ui
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
-import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.amountLabel
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
@@ -26,8 +25,19 @@ import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.scheduled_adds_automatically
+import app.tandemforactual.ui.generated.resources.scheduled_due_today
+import app.tandemforactual.ui.generated.resources.scheduled_missed
+import app.tandemforactual.ui.generated.resources.scheduled_missed_count
+import app.tandemforactual.ui.generated.resources.scheduled_missed_on
+import app.tandemforactual.ui.generated.resources.scheduled_next_count
+import app.tandemforactual.ui.generated.resources.section_see_all
+import app.tandemforactual.ui.generated.resources.sync_section_scheduled
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 private const val SHOWN_OCCURRENCES = 5
 
@@ -53,14 +63,15 @@ internal fun rememberRegisterOccurrences(
 }
 
 /** What a scheduled row says about its date: missed, due today, or when it's coming. */
-internal fun ScheduledOccurrence.statusLabel(labels: TransactionDateLabels = ENGLISH_TRANSACTION_DATE_LABELS): String {
+@Composable
+internal fun ScheduledOccurrence.statusLabel(labels: TransactionDateLabels): String {
     val date =
         when (status) {
-            OccurrenceStatus.MISSED -> "Missed · ${formatLiveDate(date, labels.undated)}"
-            OccurrenceStatus.DUE -> "Due today"
+            OccurrenceStatus.MISSED -> stringResource(Res.string.scheduled_missed_on, formatLiveDate(date, labels.undated))
+            OccurrenceStatus.DUE -> stringResource(Res.string.scheduled_due_today)
             OccurrenceStatus.UPCOMING -> formatTransactionListDate(date, labels = labels)
         }
-    return if (schedule.postsTransaction) "$date · Adds automatically" else date
+    return if (schedule.postsTransaction) stringResource(Res.string.scheduled_adds_automatically, date) else date
 }
 
 /** An account's missed, due and coming scheduled transactions; tapping one posts, skips or changes it right here. */
@@ -75,10 +86,15 @@ internal fun ScheduledOccurrencesCard(
     val dateLabels = transactionDateLabels()
     val sheet = rememberScheduleActionsSheetState(state.selectedBudgetId)
     val missed = occurrences.count { it.status == OccurrenceStatus.MISSED }
+    val missedLabel = stringResource(Res.string.scheduled_missed)
     SectionCard(
-        "Scheduled",
-        if (missed > 0) "$missed missed" else "Next ${occurrences.size}",
-        action = "See all",
+        stringResource(Res.string.sync_section_scheduled),
+        if (missed > 0) {
+            pluralStringResource(Res.plurals.scheduled_missed_count, missed, missed)
+        } else {
+            stringResource(Res.string.scheduled_next_count, occurrences.size)
+        },
+        action = stringResource(Res.string.section_see_all),
         onClick = { navigation.open(AppRoute.SCHEDULES) },
     ) {
         occurrences.take(SHOWN_OCCURRENCES).forEachIndexed { index, occurrence ->
@@ -91,7 +107,7 @@ internal fun ScheduledOccurrencesCard(
                 options =
                     ListRowOptions(
                         trailingColor = tandemPalette.muted,
-                        badge = if (occurrence.status == OccurrenceStatus.MISSED) RowBadge(null, tandemPalette.warning, "Missed") else null,
+                        badge = RowBadge(null, tandemPalette.warning, missedLabel).takeIf { occurrence.status == OccurrenceStatus.MISSED },
                     ),
                 onClick = { sheet.open(occurrence.schedule.id) },
             )

@@ -30,13 +30,31 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reimbursement_claim_by_date
+import app.tandemforactual.ui.generated.resources.reimbursement_claim_deadline_passed
+import app.tandemforactual.ui.generated.resources.reimbursement_claim_soon
+import app.tandemforactual.ui.generated.resources.reimbursement_empty_message
+import app.tandemforactual.ui.generated.resources.reimbursement_empty_title
+import app.tandemforactual.ui.generated.resources.reimbursement_from_name
 import app.tandemforactual.ui.generated.resources.reimbursement_marked_received
+import app.tandemforactual.ui.generated.resources.reimbursement_paid_back
+import app.tandemforactual.ui.generated.resources.reimbursement_paid_back_on
+import app.tandemforactual.ui.generated.resources.reimbursement_pending
+import app.tandemforactual.ui.generated.resources.reimbursement_pending_count
+import app.tandemforactual.ui.generated.resources.reimbursement_pending_detail
+import app.tandemforactual.ui.generated.resources.reimbursement_purchase
+import app.tandemforactual.ui.generated.resources.reimbursement_received
+import app.tandemforactual.ui.generated.resources.reimbursement_received_count
+import app.tandemforactual.ui.generated.resources.reimbursement_still_owed
+import app.tandemforactual.ui.generated.resources.sync_mutation_pending
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.Clock
 import com.composables.icons.lucide.HandCoins
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.getString
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Purchases someone will pay back: what's still owed, from whom, and what has come in. */
 @Composable
@@ -49,32 +67,33 @@ internal fun ReimbursementsScreen(
     val pending = all.filterNot { it.received }.sortedBy { it.claimBy ?: "9999" }
     val today = platformTodayIsoDate()
     val received = all.filter { it.received }
+    val purchase = stringResource(Res.string.reimbursement_purchase)
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            StatTile("Still owed", state.formatCurrency(pending.sumOf { it.amountMinor }), "${pending.size} pending", Modifier.weight(1f))
-            StatTile("Paid back", state.formatCurrency(received.sumOf { it.amountMinor }), "${received.size} received", Modifier.weight(1f))
-        }
+        ReimbursementTotals(state, pending, received)
         if (all.isEmpty()) {
             EmptyStateCard(
-                "Nothing to be paid back",
-                "Open a purchase and choose Expect a reimbursement to track it here, including FSA and HSA claims.",
+                stringResource(Res.string.reimbursement_empty_title),
+                stringResource(Res.string.reimbursement_empty_message),
             )
         }
         if (pending.isNotEmpty()) {
-            SectionCard("Pending", "Tap one when the money arrives") {
+            SectionCard(stringResource(Res.string.sync_mutation_pending), stringResource(Res.string.reimbursement_pending_detail)) {
                 pending.forEachIndexed { index, item ->
                     if (index > 0) DividerLine()
                     ListRow(
-                        item.description ?: "Purchase",
-                        listOfNotNull(item.from?.let { "From $it" }, item.date?.let(::formatLiveDate), claimLabel(item, today))
-                            .joinToString(" · ")
+                        item.description ?: purchase,
+                        listOfNotNull(
+                            item.from?.let { stringResource(Res.string.reimbursement_from_name, it) },
+                            item.date?.let(::formatLiveDate),
+                            claimLabel(item, today),
+                        ).joinToString(" · ")
                             .ifBlank { null },
                         state.formatCurrency(item.amountMinor),
                         leading = RowLeading.Payee(item.description, Lucide.HandCoins),
                         options =
                             ListRowOptions(
                                 badge =
-                                    RowBadge(Lucide.Clock, tandemPalette.warning, "Claim soon")
+                                    RowBadge(Lucide.Clock, tandemPalette.warning, stringResource(Res.string.reimbursement_claim_soon))
                                         .takeIf { item.claimDueBy(ActualDates.addDays(today, 30)) },
                             ),
                         onClick =
@@ -83,7 +102,7 @@ internal fun ReimbursementsScreen(
                             } else {
                                 {
                                     scope.launch {
-                                        val message = getString(Res.string.reimbursement_marked_received, item.description ?: "Purchase")
+                                        val message = getString(Res.string.reimbursement_marked_received, item.description ?: purchase)
                                         mobileSession.markReimbursementReceived(state, item, platformTodayIsoDate(), message)
                                     }
                                 }
@@ -93,14 +112,14 @@ internal fun ReimbursementsScreen(
             }
         }
         if (received.isNotEmpty()) {
-            SectionCard("Received", null) {
+            SectionCard(stringResource(Res.string.reimbursement_received), null) {
                 received.forEachIndexed { index, item ->
                     if (index > 0) DividerLine()
                     ListRow(
-                        item.description ?: "Purchase",
+                        item.description ?: purchase,
                         listOfNotNull(
                             item.from,
-                            item.receivedOn?.let { "Paid back ${formatLiveDate(it)}" },
+                            item.receivedOn?.let { stringResource(Res.string.reimbursement_paid_back_on, formatLiveDate(it)) },
                         ).joinToString(" · ").ifBlank { null },
                         state.formatCurrency(item.amountMinor),
                         leading = RowLeading.Icon(Lucide.CircleCheck),
@@ -109,6 +128,28 @@ internal fun ReimbursementsScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ReimbursementTotals(
+    state: AppState,
+    pending: List<Reimbursement>,
+    received: List<Reimbursement>,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        StatTile(
+            stringResource(Res.string.reimbursement_still_owed),
+            state.formatCurrency(pending.sumOf { it.amountMinor }),
+            pluralStringResource(Res.plurals.reimbursement_pending_count, pending.size, pending.size),
+            Modifier.weight(1f),
+        )
+        StatTile(
+            stringResource(Res.string.reimbursement_paid_back),
+            state.formatCurrency(received.sumOf { it.amountMinor }),
+            pluralStringResource(Res.plurals.reimbursement_received_count, received.size, received.size),
+            Modifier.weight(1f),
+        )
     }
 }
 
@@ -125,10 +166,15 @@ internal suspend fun TandemMobileSession.markReimbursementReceived(
     return true
 }
 
+@Composable
 private fun claimLabel(
     item: Reimbursement,
     today: String,
 ): String? {
     val deadline = item.claimBy ?: return null
-    return if (deadline < today) "Claim deadline passed" else "Claim by ${formatLiveDate(deadline)}"
+    return if (deadline < today) {
+        stringResource(Res.string.reimbursement_claim_deadline_passed)
+    } else {
+        stringResource(Res.string.reimbursement_claim_by_date, formatLiveDate(deadline))
+    }
 }

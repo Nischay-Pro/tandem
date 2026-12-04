@@ -1,19 +1,27 @@
 package app.tandemforactual.ui.feature.budget.grid
 
 import app.tandemforactual.ui.feature.budget.previousMonthId
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_amount
+import app.tandemforactual.ui.generated.resources.budget_bulk_average_12
+import app.tandemforactual.ui.generated.resources.budget_bulk_average_3
+import app.tandemforactual.ui.generated.resources.budget_bulk_average_6
+import app.tandemforactual.ui.generated.resources.budget_bulk_change_by_percent
+import app.tandemforactual.ui.generated.resources.budget_bulk_last_year
 import kotlin.math.roundToLong
+import org.jetbrains.compose.resources.StringResource
 
 /** Ways to fill a block of budget cells at once; [months] is how far back an average looks. */
 internal enum class BulkFill(
-    val label: String,
+    val label: StringResource,
     val months: Int,
 ) {
-    SET("Amount", 0),
-    PERCENT("Change by %", 0),
-    LAST_YEAR("Last year", 0),
-    AVERAGE_3("3-month avg", 3),
-    AVERAGE_6("6-month avg", 6),
-    AVERAGE_12("12-month avg", 12),
+    SET(Res.string.budget_amount, 0),
+    PERCENT(Res.string.budget_bulk_change_by_percent, 0),
+    LAST_YEAR(Res.string.budget_bulk_last_year, 0),
+    AVERAGE_3(Res.string.budget_bulk_average_3, 3),
+    AVERAGE_6(Res.string.budget_bulk_average_6, 6),
+    AVERAGE_12(Res.string.budget_bulk_average_12, 12),
 }
 
 /** What a category budgeted and spent in one month, spent as a positive number. */

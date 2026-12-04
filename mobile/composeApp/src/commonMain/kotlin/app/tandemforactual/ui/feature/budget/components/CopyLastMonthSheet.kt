@@ -22,8 +22,11 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_cancel
+import app.tandemforactual.ui.generated.resources.budget_copy
 import app.tandemforactual.ui.generated.resources.budget_copy_last_month
 import app.tandemforactual.ui.generated.resources.budget_copy_last_month_question
+import app.tandemforactual.ui.generated.resources.budget_copying
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.launch
@@ -55,13 +58,13 @@ internal fun CopyLastMonthSheet(
             actions = {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     TandemActionButton(
-                        "Cancel",
+                        stringResource(Res.string.budget_cancel),
                         TandemActionButtonTone.NEUTRAL,
                         modifier = Modifier.weight(1f),
                         enabled = !mobileSession.isPerformingBudgetAction,
                     ) { onDismiss() }
                     TandemActionButton(
-                        if (mobileSession.isPerformingBudgetAction) "Copying…" else "Copy",
+                        stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.budget_copying else Res.string.budget_copy),
                         TandemActionButtonTone.DESTRUCTIVE,
                         modifier = Modifier.weight(1f),
                         enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,

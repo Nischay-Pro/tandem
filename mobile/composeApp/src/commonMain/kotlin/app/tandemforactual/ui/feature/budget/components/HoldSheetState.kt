@@ -8,7 +8,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
@@ -17,6 +19,10 @@ import app.tandemforactual.ui.design.inputs.appendAmountDigit
 import app.tandemforactual.ui.design.inputs.calculateAmountMinorUnits
 import app.tandemforactual.ui.design.inputs.removeAmountDigit
 import app.tandemforactual.ui.feature.budget.suggestedHoldAmount
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_hold_divide_by_zero
+import app.tandemforactual.ui.generated.resources.budget_hold_largest_amount
+import app.tandemforactual.ui.generated.resources.budget_hold_too_large
 
 /** Visibility and calculator state of the hold-for-next-month sheet. */
 @Stable
@@ -28,7 +34,7 @@ internal class HoldSheetState(
     accumulator: MutableState<Long?>,
     operator: MutableState<String?>,
     enterNewOperand: MutableState<Boolean>,
-    message: MutableState<String?>,
+    message: MutableState<UiText?>,
 ) {
     var showDialog by showDialog
     var mounted by mounted
@@ -65,7 +71,7 @@ internal class HoldSheetState(
         setAmount(appendAmountDigit(current, digit))
         message =
             if (exceededLimit) {
-                "Largest amount is ${state.formatCurrency(MAX_TRANSACTION_AMOUNT_MINOR_UNITS)}."
+                uiText(Res.string.budget_hold_largest_amount, state.formatCurrency(MAX_TRANSACTION_AMOUNT_MINOR_UNITS))
             } else {
                 null
             }
@@ -102,8 +108,7 @@ internal class HoldSheetState(
                     state.budgetDisplaySettings?.currencyFractionDigits ?: 2,
                 )
             if (result == null) {
-                message =
-                    if (pending == "÷" && amountMinor == 0L) "Can’t divide by zero." else "Amount is too large."
+                message = uiText(if (pending == "÷" && amountMinor == 0L) DIVIDE_BY_ZERO else Res.string.budget_hold_too_large)
                 return
             }
             setAmount(result)
@@ -132,8 +137,7 @@ internal class HoldSheetState(
                     )
                 }
             if (result == null) {
-                message =
-                    if (operator == "÷" && amountMinor == 0L) "Can’t divide by zero." else "Amount is too large."
+                message = uiText(if (operator == "÷" && amountMinor == 0L) DIVIDE_BY_ZERO else Res.string.budget_hold_too_large)
                 return
             }
             setAmount(result)
@@ -158,8 +162,10 @@ internal fun rememberHoldSheetState(
     val accumulator = rememberSaveable(budgetId, monthId) { mutableStateOf<Long?>(null) }
     val operator = rememberSaveable(budgetId, monthId) { mutableStateOf<String?>(null) }
     val enterNewOperand = rememberSaveable(budgetId, monthId) { mutableStateOf(false) }
-    val message = rememberSaveable(budgetId, monthId) { mutableStateOf<String?>(null) }
+    val message = remember(budgetId, monthId) { mutableStateOf<UiText?>(null) }
     return remember(showDialog, mounted, amountMinor, keypadVisible, accumulator, operator, enterNewOperand, message) {
         HoldSheetState(showDialog, mounted, amountMinor, keypadVisible, accumulator, operator, enterNewOperand, message)
     }
 }
+
+private val DIVIDE_BY_ZERO = Res.string.budget_hold_divide_by_zero

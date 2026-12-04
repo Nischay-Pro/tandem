@@ -11,7 +11,7 @@ class RecentPayeeGroupTest {
 
     @Test
     fun recentPayeesComeFirstInUseOrder() {
-        val groups = recentPayeeGroup(payees, listOf("p7", "gone", "p2"))
+        val groups = recentPayeeGroup(payees, listOf("p7", "gone", "p2"), "Recent")
         assertEquals(listOf("Recent"), groups.map { it.title })
         assertEquals(listOf("p7", "p2"), groups.single().items.map { it.id })
         assertTrue(groups.single().pinned)
@@ -19,7 +19,7 @@ class RecentPayeeGroupTest {
 
     @Test
     fun shortListsAndNoHistoryStayFlat() {
-        assertEquals(emptyList(), recentPayeeGroup(payees.take(8), listOf("p1")))
-        assertEquals(emptyList(), recentPayeeGroup(payees, emptyList()))
+        assertEquals(emptyList(), recentPayeeGroup(payees.take(8), listOf("p1"), "Recent"))
+        assertEquals(emptyList(), recentPayeeGroup(payees, emptyList(), "Recent"))
     }
 }

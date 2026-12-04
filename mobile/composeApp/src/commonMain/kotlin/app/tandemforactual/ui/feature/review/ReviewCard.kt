@@ -55,6 +55,10 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.review_category_needed
+import app.tandemforactual.ui.generated.resources.review_other
+import app.tandemforactual.ui.generated.resources.review_skip_for_now
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
@@ -62,6 +66,7 @@ import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.X
 import kotlin.math.abs
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** How far a card must travel, as a share of its width, before letting go decides it. */
 private const val SWIPE_THRESHOLD = 0.32f
@@ -83,6 +88,7 @@ internal fun ReviewCard(
     val offset = remember(item.recordId) { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val reduceMotion = tandemReduceMotion
+    val skipLabel = stringResource(Res.string.review_skip_for_now)
     BoxWithConstraints(modifier) {
         val width = with(LocalDensity.current) { maxWidth.toPx() }
         val progress = (offset.value / (width * SWIPE_THRESHOLD)).coerceIn(-1f, 1f)
@@ -115,7 +121,7 @@ internal fun ReviewCard(
                 }.semantics {
                     customActions =
                         listOf(
-                            CustomAccessibilityAction("Skip for now") { onSkip().let { true } },
+                            CustomAccessibilityAction(skipLabel) { onSkip().let { true } },
                             CustomAccessibilityAction(acceptLabel) { onAccept().let { true } },
                         )
                 },
@@ -247,7 +253,7 @@ private fun SwipeHint(
                 Icon(if (accept) Lucide.Check else Lucide.X, null, Modifier.size(26.dp), tint = mark)
             }
             Text(
-                if (accept) acceptLabel else "Skip for now",
+                if (accept) acceptLabel else stringResource(Res.string.review_skip_for_now),
                 color = palette.text,
                 fontSize = TandemTypography.sectionTitle,
                 fontWeight = FontWeight.Bold,
@@ -264,8 +270,13 @@ internal fun ReviewCardFooter(
 ) {
     val palette = tandemPalette
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        ReviewChip(suggestion ?: "Category needed", if (suggestion == null) palette.warning else palette.accent, Lucide.Tags, onPick)
-        if (suggestion != null) ReviewChip("Other", palette.muted, null, onPick)
+        ReviewChip(
+            suggestion ?: stringResource(Res.string.review_category_needed),
+            if (suggestion == null) palette.warning else palette.accent,
+            Lucide.Tags,
+            onPick,
+        )
+        if (suggestion != null) ReviewChip(stringResource(Res.string.review_other), palette.muted, null, onPick)
     }
 }
 
