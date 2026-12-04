@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 6 * * 0"
   workflow_dispatch:
+    inputs:
+      republish:
+        description: Existing release tag to upload to Google Play again without building
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -20,9 +25,11 @@ jobs:
     timeout-minutes: 60
     environment: release
     outputs:
-      published: ${{ steps.publish.outputs.published }}
+      published: ${{ steps.publish.outputs.published || steps.version.outputs.published }}
+      skip: ${{ steps.version.outputs.skip }}
       sha: ${{ steps.version.outputs.sha }}
       name: ${{ steps.version.outputs.name }}
+      code: ${{ steps.version.outputs.code }}
     permissions:
       actions: read
       attestations: write
@@ -39,8 +46,23 @@ jobs:
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
+          REPUBLISH: ${{ inputs.republish }}
         run: |
           set -euo pipefail
+          if [[ -n "$REPUBLISH" ]]; then
+            if [[ ! "$REPUBLISH" =~ ^[0-9]{4}\.[0-9]+\.[0-9]+$ ]] || ! sha="$(git rev-parse -q --verify "refs/tags/$REPUBLISH^{commit}")"; then
+              echo "$REPUBLISH is not an existing release tag." >&2
+              exit 1
+            fi
+            {
+              echo "skip=true"
+              echo "published=true"
+              echo "sha=$sha"
+              echo "name=$REPUBLISH"
+              echo "code=$(git rev-list --count "$sha")"
+            } >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
           sha=""
           while read -r candidate; do
             if [[ -n "$candidate" ]] && git merge-base --is-ancestor "$candidate" HEAD 2>/dev/null; then
@@ -165,90 +187,10 @@ jobs:
             --prerelease
           echo "published=true" >> "$GITHUB_OUTPUT"
 
-      - name: Write the Play release notes
-        if: steps.version.outputs.skip == 'false' && vars.PLAY_UPLOAD == 'true'
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/whatsnew"
-          previous="$(git describe --tags --abbrev=0 --match '[0-9][0-9][0-9][0-9].*' HEAD^ 2>/dev/null || true)"
-          git log --format=%s "${previous:+$previous..}HEAD" \
-            | sed -nE 's/^(feat|fix)(\([^)]*\))?!?: (.*)$/\3/p' \
-            | sed -E 's/ \(#[0-9]+\)$//; s/^(.)/\U\1/; s/^/• /' \
-            | awk 'full { next } length(notes) + length($0) + 1 > 500 { full = 1; next } { notes = notes (notes == "" ? "" : "\n") $0 } END { print (notes == "" ? "Bug fixes and improvements." : notes) }' \
-            > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
-          cat "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
-
-      - name: Upload the phone bundle to the Google Play testing track
-        if: steps.version.outputs.skip == 'false' && vars.PLAY_UPLOAD == 'true'
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: app.tandemforactual.android
-          releaseFiles: ${{ runner.temp }}/release/Tandem-${{ steps.version.outputs.name }}.aab
-          releaseName: ${{ steps.version.outputs.name }}
-          whatsNewDirectory: ${{ runner.temp }}/whatsnew
-          track: ${{ vars.PLAY_TRACK || 'alpha' }}
-
-      - name: Upload the watch bundle to the Google Play Wear OS testing track
-        if: steps.version.outputs.skip == 'false' && vars.PLAY_UPLOAD == 'true'
-        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
-        with:
-          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          packageName: app.tandemforactual.android
-          releaseFiles: ${{ runner.temp }}/release/Tandem-${{ steps.version.outputs.name }}-wear.aab
-          releaseName: ${{ steps.version.outputs.name }}
-          whatsNewDirectory: ${{ runner.temp }}/whatsnew
-          track: wear:${{ vars.PLAY_WEAR_TRACK || vars.PLAY_TRACK || 'alpha' }}
-
-      - name: Check whether the store listing changed
-        id: listing
-        if: steps.version.outputs.skip == 'false' && vars.PLAY_UPLOAD == 'true'
-        run: |
-          set -euo pipefail
-          previous="$(git describe --tags --abbrev=0 --match '[0-9][0-9][0-9][0-9].*' HEAD^ 2>/dev/null || true)"
-          if [[ -n "$previous" ]] && git diff --quiet "$previous" HEAD -- fastlane/metadata/android; then
-            echo "The store listing is unchanged since $previous."
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Set up Ruby
-        if: steps.listing.outputs.changed == 'true'
-        continue-on-error: true
-        uses: ruby/setup-ruby@20eb24b0d509e2b9ed9b6d42ddfeb992915e0564 # v1.341.0
-        with:
-          ruby-version: "3.4"
-
-      - name: Upload the store listing to Google Play
-        if: steps.listing.outputs.changed == 'true'
-        continue-on-error: true
-        env:
-          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
-          FASTLANE_OPT_OUT_USAGE: "1"
-          FASTLANE_SKIP_UPDATE_CHECK: "1"
-          FASTLANE_HIDE_CHANGELOG: "1"
-          LC_ALL: C.UTF-8
-          LANG: C.UTF-8
-          TRACK: ${{ vars.PLAY_TRACK || 'alpha' }}
-          VERSION_CODE: ${{ steps.version.outputs.code }}
-        run: |
-          set -euo pipefail
-          gem install fastlane --version 2.242.0 --no-document
-          fastlane supply \
-            --package_name app.tandemforactual.android \
-            --metadata_path fastlane/metadata/android \
-            --track "$TRACK" \
-            --version_code "$VERSION_CODE" \
-            --skip_upload_apk true \
-            --skip_upload_aab true \
-            --skip_upload_changelogs true \
-            --sync_image_upload true
-
   publish_api_image:
     name: Build, test and publish the release API image
     needs: prerelease_android
-    if: always() && needs.prerelease_android.outputs.published == 'true'
+    if: always() && needs.prerelease_android.outputs.published == 'true' && inputs.republish == ''
     permissions:
       attestations: write
       contents: read
@@ -261,3 +203,155 @@ jobs:
       tags: |
         ${{ needs.prerelease_android.outputs.name }}
         beta
+
+  play_phone:
+    name: Upload the phone app to Google Play
+    needs: prerelease_android
+    if: needs.prerelease_android.outputs.published == 'true' && vars.PLAY_UPLOAD == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the released commit and its tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prerelease_android.outputs.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Write the Play release notes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/whatsnew"
+          previous="$(git describe --tags --abbrev=0 --match '[0-9][0-9][0-9][0-9].*' HEAD^ 2>/dev/null || true)"
+          git log --format=%s "${previous:+$previous..}HEAD" \
+            | sed -nE 's/^(feat|fix)(\([^)]*\))?!?: (.*)$/\3/p' \
+            | sed -E 's/ \(#[0-9]+\)$//; s/^(.)/\U\1/; s/^/• /' \
+            | awk 'full { next } length(notes) + length($0) + 1 > 500 { full = 1; next } { notes = notes (notes == "" ? "" : "\n") $0 } END { print (notes == "" ? "Bug fixes and improvements." : notes) }' \
+            > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+          cat "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+
+      - name: Download the phone bundle from the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ needs.prerelease_android.outputs.name }}
+        run: gh release download "$VERSION_NAME" --repo ${{ github.repository }} --pattern "Tandem-$VERSION_NAME.aab" --dir "$RUNNER_TEMP/release"
+
+      - name: Upload the phone bundle to the Google Play testing track
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: app.tandemforactual.android
+          releaseFiles: ${{ runner.temp }}/release/Tandem-${{ needs.prerelease_android.outputs.name }}.aab
+          releaseName: ${{ needs.prerelease_android.outputs.name }}
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew
+          track: ${{ vars.PLAY_TRACK || 'alpha' }}
+
+  play_wear:
+    name: Upload the watch app to Google Play
+    needs: prerelease_android
+    if: needs.prerelease_android.outputs.published == 'true' && vars.PLAY_UPLOAD == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the released commit and its tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prerelease_android.outputs.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Write the Play release notes
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/whatsnew"
+          previous="$(git describe --tags --abbrev=0 --match '[0-9][0-9][0-9][0-9].*' HEAD^ 2>/dev/null || true)"
+          git log --format=%s "${previous:+$previous..}HEAD" \
+            | sed -nE 's/^(feat|fix)(\([^)]*\))?!?: (.*)$/\3/p' \
+            | sed -E 's/ \(#[0-9]+\)$//; s/^(.)/\U\1/; s/^/• /' \
+            | awk 'full { next } length(notes) + length($0) + 1 > 500 { full = 1; next } { notes = notes (notes == "" ? "" : "\n") $0 } END { print (notes == "" ? "Bug fixes and improvements." : notes) }' \
+            > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+          cat "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
+
+      - name: Download the watch bundle from the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION_NAME: ${{ needs.prerelease_android.outputs.name }}
+        run: gh release download "$VERSION_NAME" --repo ${{ github.repository }} --pattern "Tandem-$VERSION_NAME-wear.aab" --dir "$RUNNER_TEMP/release"
+
+      - name: Upload the watch bundle to the Google Play Wear OS testing track
+        uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: app.tandemforactual.android
+          releaseFiles: ${{ runner.temp }}/release/Tandem-${{ needs.prerelease_android.outputs.name }}-wear.aab
+          releaseName: ${{ needs.prerelease_android.outputs.name }}
+          whatsNewDirectory: ${{ runner.temp }}/whatsnew
+          track: wear:${{ vars.PLAY_WEAR_TRACK || vars.PLAY_TRACK || 'alpha' }}
+
+  play_listing:
+    name: Upload the store listing to Google Play
+    needs: prerelease_android
+    if: needs.prerelease_android.outputs.published == 'true' && vars.PLAY_UPLOAD == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the released commit and its tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prerelease_android.outputs.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Check whether the store listing changed
+        id: listing
+        run: |
+          set -euo pipefail
+          previous="$(git describe --tags --abbrev=0 --match '[0-9][0-9][0-9][0-9].*' HEAD^ 2>/dev/null || true)"
+          if [[ -n "$previous" ]] && git diff --quiet "$previous" HEAD -- fastlane/metadata/android; then
+            echo "The store listing is unchanged since $previous."
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Set up Ruby
+        if: steps.listing.outputs.changed == 'true'
+        uses: ruby/setup-ruby@20eb24b0d509e2b9ed9b6d42ddfeb992915e0564 # v1.341.0
+        with:
+          ruby-version: "3.4"
+
+      - name: Upload the store listing to Google Play
+        if: steps.listing.outputs.changed == 'true'
+        env:
+          SUPPLY_JSON_KEY_DATA: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          FASTLANE_OPT_OUT_USAGE: "1"
+          FASTLANE_SKIP_UPDATE_CHECK: "1"
+          FASTLANE_HIDE_CHANGELOG: "1"
+          LC_ALL: C.UTF-8
+          LANG: C.UTF-8
+          TRACK: ${{ vars.PLAY_TRACK || 'alpha' }}
+          VERSION_CODE: ${{ needs.prerelease_android.outputs.code }}
+        run: |
+          set -euo pipefail
+          gem install fastlane --version 2.242.0 --no-document
+          fastlane supply \
+            --package_name app.tandemforactual.android \
+            --metadata_path fastlane/metadata/android \
+            --track "$TRACK" \
+            --version_code "$VERSION_CODE" \
+            --skip_upload_apk true \
+            --skip_upload_aab true \
+            --skip_upload_changelogs true \
+            --sync_image_upload true
