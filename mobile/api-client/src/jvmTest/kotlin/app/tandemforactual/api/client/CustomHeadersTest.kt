@@ -28,7 +28,8 @@ class CustomHeadersTest {
             client.readActualLoginMethods("https://budget.example")
             client.customHeaders = emptyMap()
             client.readActualLoginMethods("https://budget.example")
-            assertEquals(listOf(null, null, "proxy-id", "proxy-id", null, null), seen)
+            val perCheck = 4
+            assertEquals(List(perCheck) { null } + List(perCheck) { "proxy-id" } + List(perCheck) { null }, seen)
         }
 
     @Test
