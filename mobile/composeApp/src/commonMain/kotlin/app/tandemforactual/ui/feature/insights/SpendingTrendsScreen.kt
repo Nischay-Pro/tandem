@@ -44,8 +44,24 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.insights_by_category
+import app.tandemforactual.ui.generated.resources.insights_trends_amount_last_month
+import app.tandemforactual.ui.generated.resources.insights_trends_amount_on_average
+import app.tandemforactual.ui.generated.resources.insights_trends_average
+import app.tandemforactual.ui.generated.resources.insights_trends_in_line
+import app.tandemforactual.ui.generated.resources.insights_trends_last_month
+import app.tandemforactual.ui.generated.resources.insights_trends_less_than
+import app.tandemforactual.ui.generated.resources.insights_trends_more_than
+import app.tandemforactual.ui.generated.resources.insights_trends_no_history
+import app.tandemforactual.ui.generated.resources.insights_trends_no_history_detail
+import app.tandemforactual.ui.generated.resources.insights_trends_no_spending
+import app.tandemforactual.ui.generated.resources.insights_trends_no_spending_detail
 import app.tandemforactual.ui.generated.resources.insights_trends_note
+import app.tandemforactual.ui.generated.resources.insights_trends_partial_month
 import app.tandemforactual.ui.generated.resources.insights_trends_spent_in
+import app.tandemforactual.ui.generated.resources.insights_trends_up_down
+import app.tandemforactual.ui.generated.resources.insights_trends_vs_average
+import app.tandemforactual.ui.generated.resources.insights_trends_vs_last_month
 import org.jetbrains.compose.resources.stringResource
 
 /** Spending in each category this month against last month or a recent average, biggest moves first. */
@@ -71,8 +87,8 @@ internal fun SpendingTrendsScreen(
     val report = remember(entries, monthId, baseline, today) { entries?.let { SpendingInsights.trends(it, monthId, baseline, today) } }
     val comparedWith =
         when (baseline) {
-            TrendBaseline.LAST_MONTH -> "last month"
-            else -> "your ${report?.baselineMonths ?: baseline.months}-month average"
+            TrendBaseline.LAST_MONTH -> stringResource(Res.string.insights_trends_vs_last_month)
+            else -> stringResource(Res.string.insights_trends_vs_average, report?.baselineMonths ?: baseline.months)
         }
     if (report == null) {
         PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() }
@@ -83,16 +99,16 @@ internal fun SpendingTrendsScreen(
             SpendingTrendsHeadline(state, report, comparedWith)
             FilterPills(
                 listOf(
-                    TrendBaseline.LAST_MONTH to "Last month",
-                    TrendBaseline.AVERAGE_3 to "3-month average",
-                    TrendBaseline.AVERAGE_6 to "6-month average",
+                    TrendBaseline.LAST_MONTH to stringResource(Res.string.insights_trends_last_month),
+                    TrendBaseline.AVERAGE_3 to stringResource(Res.string.insights_trends_average, 3),
+                    TrendBaseline.AVERAGE_6 to stringResource(Res.string.insights_trends_average, 6),
                 ),
                 baseline,
                 { baseline = it },
             )
             report.throughDay?.let { day ->
                 InlineMessage(
-                    "${state.selectedMonth} isn’t over yet, so each month is counted up to day $day.",
+                    stringResource(Res.string.insights_trends_partial_month, state.selectedMonth, day),
                     InlineMessageKind.INFO,
                 )
             }
@@ -101,15 +117,15 @@ internal fun SpendingTrendsScreen(
             when {
                 report.baselineMonths == 0 -> {
                     EmptyStateCard(
-                        "Not enough history yet",
-                        "Trends appear once there’s a month of spending before ${state.selectedMonth}.",
+                        stringResource(Res.string.insights_trends_no_history),
+                        stringResource(Res.string.insights_trends_no_history_detail, state.selectedMonth),
                     )
                 }
 
                 report.categories.isEmpty() -> {
                     EmptyStateCard(
-                        "No spending to compare",
-                        "Nothing was spent in ${state.selectedMonth} or before it.",
+                        stringResource(Res.string.insights_trends_no_spending),
+                        stringResource(Res.string.insights_trends_no_spending_detail, state.selectedMonth),
                     )
                 }
 
@@ -173,15 +189,21 @@ private fun CategoryTrendsSection(
     val palette = tandemPalette
     val up = report.categories.count { it.direction == TrendDirection.UP }
     val down = report.categories.count { it.direction == TrendDirection.DOWN }
-    SectionCard("By category", "$up up and $down down against $comparedWith") {
+    val baselineAmount =
+        when (baseline) {
+            TrendBaseline.LAST_MONTH -> Res.string.insights_trends_amount_last_month
+            else -> Res.string.insights_trends_amount_on_average
+        }
+    SectionCard(
+        stringResource(Res.string.insights_by_category),
+        stringResource(Res.string.insights_trends_up_down, up, down, comparedWith),
+    ) {
         report.categories.forEachIndexed { index, trend ->
             if (index > 0) DividerLine()
             val name = names.category(trend.categoryId)
             ListRow(
                 name,
-                "${state.maskedCurrency(
-                    trend.baselineMinor,
-                )} ${if (baseline == TrendBaseline.LAST_MONTH) "last month" else "on average"}",
+                stringResource(baselineAmount, state.maskedCurrency(trend.baselineMinor)),
                 leading = RowLeading.Icon(financeIcon(name)),
                 onClick = { onOpenCategoryActivity(trend.categoryId, name) },
                 trailingContent = {
@@ -205,6 +227,7 @@ private fun CategoryTrendsSection(
     }
 }
 
+@Composable
 private fun changeSentence(
     state: AppState,
     changeMinor: Long,
@@ -212,7 +235,7 @@ private fun changeSentence(
     comparedWith: String,
 ): String =
     when (direction) {
-        TrendDirection.FLAT -> "In line with $comparedWith"
-        TrendDirection.UP -> "${state.maskedCurrency(changeMinor)} more than $comparedWith"
-        TrendDirection.DOWN -> "${state.maskedCurrency(-changeMinor)} less than $comparedWith"
+        TrendDirection.FLAT -> stringResource(Res.string.insights_trends_in_line, comparedWith)
+        TrendDirection.UP -> stringResource(Res.string.insights_trends_more_than, state.maskedCurrency(changeMinor), comparedWith)
+        TrendDirection.DOWN -> stringResource(Res.string.insights_trends_less_than, state.maskedCurrency(-changeMinor), comparedWith)
     }

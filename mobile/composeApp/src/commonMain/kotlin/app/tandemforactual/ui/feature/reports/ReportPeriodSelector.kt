@@ -21,6 +21,8 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTextStyles
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.date_picker_next_month
+import app.tandemforactual.ui.generated.resources.date_picker_previous_month
 import app.tandemforactual.ui.generated.resources.report_range_1y
 import app.tandemforactual.ui.generated.resources.report_range_3m
 import app.tandemforactual.ui.generated.resources.report_range_3y
@@ -29,6 +31,8 @@ import app.tandemforactual.ui.generated.resources.report_range_all
 import app.tandemforactual.ui.generated.resources.report_range_last_year
 import app.tandemforactual.ui.generated.resources.report_range_month
 import app.tandemforactual.ui.generated.resources.report_range_year_to_date
+import app.tandemforactual.ui.generated.resources.reports_next_end_month
+import app.tandemforactual.ui.generated.resources.reports_previous_end_month
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -72,7 +76,13 @@ private fun ReportPeriodStepper(
     val step = { by: Int -> shiftReportMonthId(monthId, by)?.let(onMonthChange) }
     when {
         mode == ReportPeriodMode.MONTH -> {
-            PeriodStepper(reportMonthLabel(monthId), "Previous month", "Next month", { step(-1) }, { step(1) })
+            PeriodStepper(
+                reportMonthLabel(monthId),
+                stringResource(Res.string.date_picker_previous_month),
+                stringResource(Res.string.date_picker_next_month),
+                { step(-1) },
+                { step(1) },
+            )
         }
 
         rangePreset.monthCount == null -> {
@@ -90,8 +100,8 @@ private fun ReportPeriodStepper(
         else -> {
             PeriodStepper(
                 window?.let { reportMonthRangeLabel(it.startMonthId, it.endMonthId) } ?: reportMonthLabel(monthId),
-                "Previous end month",
-                "Next end month",
+                stringResource(Res.string.reports_previous_end_month),
+                stringResource(Res.string.reports_next_end_month),
                 { step(-1) },
                 { step(1) },
             )

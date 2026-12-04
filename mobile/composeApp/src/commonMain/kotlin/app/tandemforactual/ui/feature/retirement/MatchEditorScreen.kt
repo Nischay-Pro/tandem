@@ -43,9 +43,26 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_match_add_tier
+import app.tandemforactual.ui.generated.resources.retirement_match_band_amount
+import app.tandemforactual.ui.generated.resources.retirement_match_band_percent
+import app.tandemforactual.ui.generated.resources.retirement_match_cap
 import app.tandemforactual.ui.generated.resources.retirement_match_employer_adds
+import app.tandemforactual.ui.generated.resources.retirement_match_employer_adds_percent
+import app.tandemforactual.ui.generated.resources.retirement_match_first_tier
+import app.tandemforactual.ui.generated.resources.retirement_match_full
 import app.tandemforactual.ui.generated.resources.retirement_match_intro
+import app.tandemforactual.ui.generated.resources.retirement_match_next_amount
+import app.tandemforactual.ui.generated.resources.retirement_match_next_percent
+import app.tandemforactual.ui.generated.resources.retirement_match_plan_percent
 import app.tandemforactual.ui.generated.resources.retirement_match_preview
+import app.tandemforactual.ui.generated.resources.retirement_match_put_in_more
+import app.tandemforactual.ui.generated.resources.retirement_match_remove_tier
+import app.tandemforactual.ui.generated.resources.retirement_match_salary
+import app.tandemforactual.ui.generated.resources.retirement_match_save
+import app.tandemforactual.ui.generated.resources.retirement_match_then
+import app.tandemforactual.ui.generated.resources.retirement_match_tiers
+import app.tandemforactual.ui.generated.resources.retirement_match_tiers_detail
 import app.tandemforactual.ui.generated.resources.retirement_match_you_put_in
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
@@ -83,17 +100,7 @@ internal fun MatchEditorScreen(
 ) {
     val submit = rememberSubmitOnce()
     val profile = mobileSession.planning.retirementProfiles.firstOrNull { it.planId == K401.id } ?: RetirementProfile(K401.id)
-    val tiers =
-        remember {
-            mutableStateListOf<TierDraft>().apply {
-                addAll(
-                    profile.match
-                        ?.tiers
-                        .orEmpty()
-                        .map(TierDraft::of),
-                )
-            }
-        }
+    val tiers = rememberTierDrafts(profile.match)
     var salary by remember { mutableStateOf(wholeUnits(profile.salaryMinor)) }
     var cap by remember { mutableStateOf(wholeUnits(profile.match?.capMinor)) }
     var percent by remember { mutableStateOf(profile.contributionBasisPoints?.let { (it / 100).toString() }.orEmpty()) }
@@ -130,12 +137,12 @@ internal fun MatchEditorScreen(
         )
         MatchPresetPills(tiers, match)
         MatchTiersCard(tiers)
-        TextFieldCard("Yearly match cap ($, optional)", cap, { cap = it.filter(Char::isDigit) }, numbers)
-        TextFieldCard("Your yearly salary ($)", salary, { salary = it.filter(Char::isDigit) }, numbers)
-        TextFieldCard("You plan to contribute (% of pay)", percent, { percent = it.filter(Char::isDigit) }, numbers)
+        TextFieldCard(stringResource(Res.string.retirement_match_cap), cap, { cap = it.filter(Char::isDigit) }, numbers)
+        TextFieldCard(stringResource(Res.string.retirement_match_salary), salary, { salary = it.filter(Char::isDigit) }, numbers)
+        TextFieldCard(stringResource(Res.string.retirement_match_plan_percent), percent, { percent = it.filter(Char::isDigit) }, numbers)
         AdvancedMatchCard(steps, JoinedDate(joined, { joined = it }, joinedMonth, { joinedMonth = it }))
         if (salaryMinor != null && match.tiers.isNotEmpty()) MatchPreviewCard(year, profile, salaryMinor, percent, match)
-        TandemActionButton("Save match", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), loading = submit.running) {
+        MatchSaveButton(submit.running) {
             submit.launch {
                 mobileSession.planning.saveRetirementProfile(
                     state.selectedBudgetId,
@@ -150,6 +157,33 @@ internal fun MatchEditorScreen(
             }
         }
     }
+}
+
+@Composable
+private fun rememberTierDrafts(match: EmployerMatch?): MutableList<TierDraft> =
+    remember {
+        mutableStateListOf<TierDraft>().apply {
+            addAll(
+                match
+                    ?.tiers
+                    .orEmpty()
+                    .map(TierDraft::of),
+            )
+        }
+    }
+
+@Composable
+private fun MatchSaveButton(
+    loading: Boolean,
+    onSave: () -> Unit,
+) {
+    TandemActionButton(
+        stringResource(Res.string.retirement_match_save),
+        TandemActionButtonTone.PRIMARY,
+        Modifier.fillMaxWidth(),
+        loading = loading,
+        onClick = onSave,
+    )
 }
 
 private fun wholeUnits(minor: Long?): String = minor?.let { (it / 100).toString() }.orEmpty()
@@ -178,28 +212,52 @@ private fun MatchPresetPills(
 @Composable
 private fun MatchTiersCard(tiers: MutableList<TierDraft>) {
     val palette = tandemPalette
-    SectionCard("Match tiers", "Applied in order to what you put in") {
+    SectionCard(stringResource(Res.string.retirement_match_tiers), stringResource(Res.string.retirement_match_tiers_detail)) {
         Column(Modifier.padding(TandemSpacing.medium), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
             tiers.forEachIndexed { index, tier ->
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                        Text(if (index == 0) "First tier" else "Then", color = palette.muted, fontSize = TandemTypography.label)
-                        TextFieldCard("Employer adds (%)", tier.rate, { tier.rate = it.filter(Char::isDigit) }, numbers)
+                        Text(
+                            stringResource(if (index == 0) Res.string.retirement_match_first_tier else Res.string.retirement_match_then),
+                            color = palette.muted,
+                            fontSize = TandemTypography.label,
+                        )
                         TextFieldCard(
-                            if (tier.band == MatchBand.AMOUNT) "Of the next ($)" else "Of the next (% of pay)",
+                            stringResource(Res.string.retirement_match_employer_adds_percent),
+                            tier.rate,
+                            { tier.rate = it.filter(Char::isDigit) },
+                            numbers,
+                        )
+                        TextFieldCard(
+                            stringResource(
+                                if (tier.band == MatchBand.AMOUNT) {
+                                    Res.string.retirement_match_next_amount
+                                } else {
+                                    Res.string.retirement_match_next_percent
+                                },
+                            ),
                             tier.size,
                             { tier.size = it.filter(Char::isDigit) },
                             numbers,
                         )
-                        FilterPills(listOf(MatchBand.PERCENT_OF_SALARY to "% of pay", MatchBand.AMOUNT to "Dollar amount"), tier.band, {
-                            tier.band =
-                                it
-                        })
+                        FilterPills(
+                            listOf(
+                                MatchBand.PERCENT_OF_SALARY to stringResource(Res.string.retirement_match_band_percent),
+                                MatchBand.AMOUNT to stringResource(Res.string.retirement_match_band_amount),
+                            ),
+                            tier.band,
+                            { tier.band = it },
+                        )
                     }
-                    TandemIconButton(Lucide.Trash2, "Remove tier") { tiers.removeAt(index) }
+                    TandemIconButton(Lucide.Trash2, stringResource(Res.string.retirement_match_remove_tier)) { tiers.removeAt(index) }
                 }
             }
-            TandemActionButton("Add a tier", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), icon = Lucide.Plus) {
+            TandemActionButton(
+                stringResource(Res.string.retirement_match_add_tier),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth(),
+                icon = Lucide.Plus,
+            ) {
                 tiers.add(TierDraft("50", MatchBand.PERCENT_OF_SALARY, "2"))
             }
         }
@@ -238,9 +296,9 @@ private fun MatchPreviewCard(
             )
             Text(
                 if (result.missedMinor > 0) {
-                    "Put in ${planMoney(full, "USD")} to collect the remaining ${planMoney(result.missedMinor, "USD")}."
+                    stringResource(Res.string.retirement_match_put_in_more, planMoney(full, "USD"), planMoney(result.missedMinor, "USD"))
                 } else {
-                    "That collects the full match."
+                    stringResource(Res.string.retirement_match_full)
                 },
                 color = if (result.missedMinor > 0) palette.warning else palette.positive,
                 fontSize = TandemTypography.compactBody,

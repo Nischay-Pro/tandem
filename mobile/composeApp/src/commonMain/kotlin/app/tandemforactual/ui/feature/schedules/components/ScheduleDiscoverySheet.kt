@@ -36,6 +36,12 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.schedule_discovery_approx_amount
+import app.tandemforactual.ui.generated.resources.schedules_discovery_add
+import app.tandemforactual.ui.generated.resources.schedules_discovery_choose
+import app.tandemforactual.ui.generated.resources.schedules_discovery_failed
+import app.tandemforactual.ui.generated.resources.schedules_discovery_next
+import app.tandemforactual.ui.generated.resources.schedules_discovery_none
+import app.tandemforactual.ui.generated.resources.schedules_discovery_none_detail
 import app.tandemforactual.ui.generated.resources.schedules_recurring_title
 import com.composables.icons.lucide.CalendarSearch
 import com.composables.icons.lucide.Circle
@@ -47,6 +53,7 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The recurring payments found in the budget's history and which of them to add as schedules. */
@@ -112,7 +119,7 @@ internal fun ScheduleDiscoverySheet(
             when {
                 discovery.failed -> {
                     ErrorState(
-                        "Couldn’t look through this budget’s transactions.",
+                        stringResource(Res.string.schedules_discovery_failed),
                         onRetry = { discovery.open() },
                         modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
                     )
@@ -124,8 +131,8 @@ internal fun ScheduleDiscoverySheet(
 
                 results.isEmpty() -> {
                     EmptyState(
-                        "No recurring payments found",
-                        "Payments to the same payee, for a similar amount, at a regular interval show here.",
+                        stringResource(Res.string.schedules_discovery_none),
+                        stringResource(Res.string.schedules_discovery_none_detail),
                         modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
                         icon = Lucide.CalendarSearch,
                         centered = true,
@@ -159,7 +166,11 @@ private fun DiscoveredScheduleList(
         val amountLabel = if (found.exactAmount) amount else stringResource(Res.string.schedule_discovery_approx_amount, amount)
         ListRow(
             payee,
-            listOfNotNull(scheduleRepeatLabel(found.dateJson), account, next?.let { "Next ${formatLiveDate(it)}" }).joinToString(" · "),
+            listOfNotNull(
+                scheduleRepeatLabel(found.dateJson),
+                account,
+                next?.let { stringResource(Res.string.schedules_discovery_next, formatLiveDate(it)) },
+            ).joinToString(" · "),
             amountLabel,
             leading = RowLeading.Icon(if (selected) Lucide.CircleCheck else Lucide.Circle),
             options = ListRowOptions(selected = selected, showChevron = false),
@@ -170,9 +181,8 @@ private fun DiscoveredScheduleList(
     val count = discovery.selected.size
     TandemActionButton(
         when (count) {
-            0 -> "Choose payments to add"
-            1 -> "Add 1 schedule"
-            else -> "Add $count schedules"
+            0 -> stringResource(Res.string.schedules_discovery_choose)
+            else -> pluralStringResource(Res.plurals.schedules_discovery_add, count, count)
         },
         TandemActionButtonTone.PRIMARY,
         modifier = Modifier.fillMaxWidth(),

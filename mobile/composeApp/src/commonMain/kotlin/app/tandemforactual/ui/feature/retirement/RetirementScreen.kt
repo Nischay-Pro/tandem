@@ -22,6 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -59,23 +60,40 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.home_set_up
+import app.tandemforactual.ui.generated.resources.retirement_advanced
 import app.tandemforactual.ui.generated.resources.retirement_birth_year_notice
+import app.tandemforactual.ui.generated.resources.retirement_change_accounts
+import app.tandemforactual.ui.generated.resources.retirement_empty_detail
+import app.tandemforactual.ui.generated.resources.retirement_empty_title
 import app.tandemforactual.ui.generated.resources.retirement_from_you_and_employer
 import app.tandemforactual.ui.generated.resources.retirement_limits_note
 import app.tandemforactual.ui.generated.resources.retirement_limits_unpublished
 import app.tandemforactual.ui.generated.resources.retirement_link_account
+import app.tandemforactual.ui.generated.resources.retirement_linked_to
+import app.tandemforactual.ui.generated.resources.retirement_match_on_track
+import app.tandemforactual.ui.generated.resources.retirement_match_set_up
+import app.tandemforactual.ui.generated.resources.retirement_match_still_available
+import app.tandemforactual.ui.generated.resources.retirement_no_account_linked
 import app.tandemforactual.ui.generated.resources.retirement_not_living_here
 import app.tandemforactual.ui.generated.resources.retirement_put_in
+import app.tandemforactual.ui.generated.resources.retirement_room_fhsa_own
 import app.tandemforactual.ui.generated.resources.retirement_room_left
+import app.tandemforactual.ui.generated.resources.retirement_room_rrsp_own
+import app.tandemforactual.ui.generated.resources.retirement_room_rrsp_work_out
+import app.tandemforactual.ui.generated.resources.retirement_room_tfsa_add
+import app.tandemforactual.ui.generated.resources.retirement_room_tfsa_own
 import app.tandemforactual.ui.generated.resources.retirement_shared_room
 import app.tandemforactual.ui.generated.resources.retirement_using_your_limit
 import app.tandemforactual.ui.generated.resources.retirement_vested_so_far
 import app.tandemforactual.ui.generated.resources.retirement_vested_so_far_until
 import app.tandemforactual.ui.generated.resources.retirement_your_limit
+import app.tandemforactual.ui.generated.resources.route_relocation
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plane
 import com.composables.icons.lucide.Settings
 import com.composables.icons.lucide.Settings2
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -94,10 +112,15 @@ internal fun RetirementScreen(
     if (profiles.isEmpty()) {
         PageColumn(verticalSpacing = TandemSpacing.large) {
             EmptyStateCard(
-                "Track your retirement accounts",
-                "Tell Tandem where you save and which Actual accounts hold your 401(k), IRA, PPF or others. It works out each year’s room from your deposits.",
+                stringResource(Res.string.retirement_empty_title),
+                stringResource(Res.string.retirement_empty_detail),
             )
-            TandemActionButton("Set up", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), icon = Lucide.Settings2) {
+            TandemActionButton(
+                stringResource(Res.string.home_set_up),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+                icon = Lucide.Settings2,
+            ) {
                 navigation.open(AppRoute.RETIREMENT_SETUP)
             }
         }
@@ -133,22 +156,25 @@ internal fun RetirementScreen(
             .entries
             .sortedBy { (region, _) -> order.indexOf(region.name).let { if (it < 0) Int.MAX_VALUE else it } }
             .forEach { (region, regionProfiles) -> RegionPlans(region, regionProfiles, livingIn, context) }
-        TandemActionButton("Change accounts", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), icon = Lucide.Settings2) {
-            navigation.open(AppRoute.RETIREMENT_SETUP)
-        }
-        TandemActionButton("Advanced", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), icon = Lucide.Settings) {
-            navigation.open(AppRoute.RETIREMENT_LIMITS)
-        }
+        RetirementLink(Res.string.retirement_change_accounts, Lucide.Settings2) { navigation.open(AppRoute.RETIREMENT_SETUP) }
+        RetirementLink(Res.string.retirement_advanced, Lucide.Settings) { navigation.open(AppRoute.RETIREMENT_LIMITS) }
         PublicPensionsSummary(mobileSession, state.privacyModeEnabled) { navigation.open(AppRoute.PUBLIC_PENSIONS) }
-        TandemActionButton("Moving countries", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), icon = Lucide.Plane) {
-            navigation.open(AppRoute.RELOCATION)
-        }
+        RetirementLink(Res.string.route_relocation, Lucide.Plane) { navigation.open(AppRoute.RELOCATION) }
         Text(
             stringResource(Res.string.retirement_limits_note),
             color = palette.muted,
             fontSize = TandemTypography.label,
         )
     }
+}
+
+@Composable
+private fun RetirementLink(
+    label: StringResource,
+    icon: ImageVector,
+    onClick: () -> Unit,
+) {
+    TandemActionButton(stringResource(label), TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), icon = icon, onClick = onClick)
 }
 
 /** What every plan card on the page reads from. */
@@ -250,31 +276,15 @@ private fun PlanCard(
     val label = planYearLabel(plan, year)
 
     fun money(minor: Long) = if (context.hideAmounts) HIDDEN_AMOUNT else planMoney(minor, plan.currency)
-    SectionCard(plan.displayName, accountName?.let { "Linked to $it" } ?: "No Actual account linked") {
+    SectionCard(
+        plan.displayName,
+        accountName?.let { stringResource(Res.string.retirement_linked_to, it) } ?: stringResource(Res.string.retirement_no_account_linked),
+    ) {
         Column(
             Modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
-            Row {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(Res.string.retirement_room_left, label), color = palette.muted, fontSize = TandemTypography.label)
-                    Text(
-                        money(result.roomMinor),
-                        color = palette.text,
-                        fontSize = TandemTypography.cardTitle,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-                Column {
-                    Text(stringResource(Res.string.retirement_your_limit), color = palette.muted, fontSize = TandemTypography.label)
-                    Text(
-                        money(result.allowanceMinor),
-                        color = palette.text,
-                        fontSize = TandemTypography.body,
-                        fontWeight = FontWeight.Medium,
-                    )
-                }
-            }
+            PlanRoomHeader(label, money(result.roomMinor), money(result.allowanceMinor))
             PlanProgressBar(yours.toFloat() / result.allowanceMinor.coerceAtLeast(1))
             Text(
                 when {
@@ -306,6 +316,35 @@ private fun PlanCard(
                 val asOf = if (year == context.today.take(4).toInt()) context.today else "$year-12-31"
                 VestingStatus(profile.match, asOf, RetirementRoom.employerThrough(plan, profile, years, year), ::money)
             }
+        }
+    }
+}
+
+@Composable
+private fun PlanRoomHeader(
+    label: String,
+    room: String,
+    allowance: String,
+) {
+    val palette = tandemPalette
+    Row {
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(Res.string.retirement_room_left, label), color = palette.muted, fontSize = TandemTypography.label)
+            Text(
+                room,
+                color = palette.text,
+                fontSize = TandemTypography.cardTitle,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+        Column {
+            Text(stringResource(Res.string.retirement_your_limit), color = palette.muted, fontSize = TandemTypography.label)
+            Text(
+                allowance,
+                color = palette.text,
+                fontSize = TandemTypography.body,
+                fontWeight = FontWeight.Medium,
+            )
         }
     }
 }
@@ -346,9 +385,9 @@ private fun EmployerMatchStatus(
     val result = if (match != null && salary != null) K401.match(year, profile.ageIn(year), salary, yours, match) else null
     Text(
         when {
-            result == null -> "Set up your employer match"
-            result.missedMinor > 0 -> "${money(result.missedMinor)} of employer match still available this year"
-            else -> "Full employer match on track"
+            result == null -> stringResource(Res.string.retirement_match_set_up)
+            result.missedMinor > 0 -> stringResource(Res.string.retirement_match_still_available, money(result.missedMinor))
+            else -> stringResource(Res.string.retirement_match_on_track)
         },
         Modifier.clip(RoundedCornerShape(TandemShapes.control)).clickable(role = Role.Button, onClick = onEditMatch),
         color =
@@ -380,11 +419,11 @@ private fun PlanRoomNotes(
     }
     val prompt =
         when {
-            plan == Rrsp && ownRoom -> "Your own room, from your notice of assessment"
-            plan == Rrsp -> "Work out your own room from your notice of assessment"
-            plan == Tfsa && ownRoom -> "Includes room carried forward from CRA’s figure"
-            plan == Tfsa -> "Add your room from CRA to include unused room from earlier years"
-            plan == Fhsa && ownRoom -> "Includes up to \$8,000 carried forward, within the \$40,000 lifetime limit"
+            plan == Rrsp && ownRoom -> stringResource(Res.string.retirement_room_rrsp_own)
+            plan == Rrsp -> stringResource(Res.string.retirement_room_rrsp_work_out)
+            plan == Tfsa && ownRoom -> stringResource(Res.string.retirement_room_tfsa_own)
+            plan == Tfsa -> stringResource(Res.string.retirement_room_tfsa_add)
+            plan == Fhsa && ownRoom -> stringResource(Res.string.retirement_room_fhsa_own)
             else -> null
         } ?: return
     Text(

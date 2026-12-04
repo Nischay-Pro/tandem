@@ -33,8 +33,15 @@ import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.templates.PageDashboardLazyColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_choose_a_budget
 import app.tandemforactual.ui.generated.resources.report_load_failed
+import app.tandemforactual.ui.generated.resources.reports_add_transaction
 import app.tandemforactual.ui.generated.resources.reports_choose_budget
+import app.tandemforactual.ui.generated.resources.reports_choose_budget_detail
+import app.tandemforactual.ui.generated.resources.reports_choose_period
+import app.tandemforactual.ui.generated.resources.reports_choose_period_detail
+import app.tandemforactual.ui.generated.resources.reports_no_data
+import app.tandemforactual.ui.generated.resources.reports_no_data_detail
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -56,8 +63,8 @@ internal fun ReportDetailScreen(
     if (state.selectedBudgetId.isBlank()) {
         Column(Modifier.fillMaxSize().padding(TandemSpacing.screen)) {
             EmptyStateCard(
-                "Choose a budget",
-                "Open an Actual budget to view this report.",
+                stringResource(Res.string.accounts_choose_a_budget),
+                stringResource(Res.string.reports_choose_budget_detail),
                 actionLabel = stringResource(Res.string.reports_choose_budget),
                 onAction = onEmptyAction,
             )
@@ -66,7 +73,7 @@ internal fun ReportDetailScreen(
     }
     if (window == null) {
         Column(Modifier.fillMaxSize().padding(TandemSpacing.screen), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-            EmptyStateCard("Choose a report period", "Choose a month to see this report.")
+            EmptyStateCard(stringResource(Res.string.reports_choose_period), stringResource(Res.string.reports_choose_period_detail))
         }
         return
     }
@@ -124,10 +131,10 @@ private fun ReportDetailColumns(
 private fun ReportDetailEmpty(onEmptyAction: () -> Unit) {
     SurfaceCard {
         EmptyState(
-            "No report data yet",
-            "Add transactions and sync your budget to build this report.",
+            stringResource(Res.string.reports_no_data),
+            stringResource(Res.string.reports_no_data_detail),
             Modifier.padding(TandemSpacing.large),
-            "Add transaction",
+            stringResource(Res.string.reports_add_transaction),
             onEmptyAction,
         )
     }

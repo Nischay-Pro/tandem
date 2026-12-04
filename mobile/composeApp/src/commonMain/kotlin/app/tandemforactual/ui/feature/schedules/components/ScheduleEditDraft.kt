@@ -12,11 +12,11 @@ internal data class SchedulePattern(
     val value: Int,
 )
 
-/** The schedule form's values, its open date picker and its validation error. Amounts are entered without a sign. */
+/** The schedule form's values, its open date picker and its validation problem. Amounts are entered without a sign. */
 internal class ScheduleEditDraft(
     values: ScheduleDraftValues,
     datePickerTarget: String? = null,
-    editError: String? = null,
+    editError: ScheduleDraftProblem? = null,
     editErrorField: String? = null,
 ) {
     var nameDraft by mutableStateOf(values.name)
@@ -73,9 +73,14 @@ internal class ScheduleEditDraft(
     companion object {
         val Saver: Saver<ScheduleEditDraft, Any> =
             listSaver(
-                save = { listOf(it.values().encode(), it.datePickerTarget, it.editError, it.editErrorField) },
+                save = { listOf(it.values().encode(), it.datePickerTarget, it.editError?.name, it.editErrorField) },
                 restore = {
-                    ScheduleEditDraft(ScheduleDraftValues.decode(it[0] as List<*>), it[1] as String?, it[2] as String?, it[3] as String?)
+                    ScheduleEditDraft(
+                        ScheduleDraftValues.decode(it[0] as List<*>),
+                        it[1] as String?,
+                        (it[2] as String?)?.let(ScheduleDraftProblem::valueOf),
+                        it[3] as String?,
+                    )
                 },
             )
     }

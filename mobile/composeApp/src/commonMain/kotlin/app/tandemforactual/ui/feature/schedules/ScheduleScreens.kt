@@ -4,8 +4,8 @@ package app.tandemforactual.ui.feature.schedules
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 
-internal fun scheduleFieldErrorMessage(
-    message: String?,
+internal fun <T : Any> scheduleFieldErrorMessage(
+    message: T?,
     messageField: String?,
     field: String,
-): String? = message?.takeIf { messageField == field }
+): T? = message?.takeIf { messageField == field }

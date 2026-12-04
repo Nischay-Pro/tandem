@@ -38,12 +38,21 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_add_rule
+import app.tandemforactual.ui.generated.resources.rules_count
+import app.tandemforactual.ui.generated.resources.rules_count_filtered
 import app.tandemforactual.ui.generated.resources.rules_find_rule
+import app.tandemforactual.ui.generated.resources.rules_none
+import app.tandemforactual.ui.generated.resources.rules_none_detail
+import app.tandemforactual.ui.generated.resources.rules_none_matching
+import app.tandemforactual.ui.generated.resources.rules_only_naming_it
+import app.tandemforactual.ui.generated.resources.rules_show_all
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.ListChecks
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -90,8 +99,8 @@ internal fun BudgetRulesScreen(
                 item(key = "budget-rules-empty") {
                     SurfaceCard {
                         EmptyState(
-                            "No rules",
-                            "Add a rule to categorize, rename, or note transactions automatically.",
+                            stringResource(Res.string.rules_none),
+                            stringResource(Res.string.rules_none_detail),
                             modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
                         )
                     }
@@ -101,7 +110,10 @@ internal fun BudgetRulesScreen(
             visibleRules.isEmpty() -> {
                 item(key = "budget-rules-no-matches") {
                     SurfaceCard {
-                        EmptyState("No matching rules", modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large))
+                        EmptyState(
+                            stringResource(Res.string.rules_none_matching),
+                            modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
+                        )
                     }
                 }
             }
@@ -142,12 +154,12 @@ private fun RulesReferenceRow(
     SurfaceCard {
         ListRow(
             filter.label,
-            "Only rules that name it",
+            stringResource(Res.string.rules_only_naming_it),
             leading = RowLeading.Icon(Lucide.Link),
             options =
                 ListRowOptions(
                     showChevron = false,
-                    trailingAction = ListRowAction(Lucide.X, "Show all rules", onClick = onClear),
+                    trailingAction = ListRowAction(Lucide.X, stringResource(Res.string.rules_show_all), onClick = onClear),
                 ),
         )
     }
@@ -177,9 +189,8 @@ private fun RulesCountRow(
     ) {
         Text(
             when {
-                searchBlank && totalCount == 1 -> "1 rule"
-                searchBlank -> "$totalCount rules"
-                else -> "$visibleCount of $totalCount rules"
+                searchBlank -> pluralStringResource(Res.plurals.rules_count, totalCount, totalCount)
+                else -> pluralStringResource(Res.plurals.rules_count_filtered, totalCount, visibleCount, totalCount)
             },
             modifier = Modifier.weight(1f),
             color = tandemPalette.muted,
@@ -187,7 +198,7 @@ private fun RulesCountRow(
         )
         TandemIconButton(
             Lucide.Plus,
-            "Add rule",
+            stringResource(Res.string.rules_add_rule),
             enabled = canAddRules,
             tint = tandemPalette.accent,
             containerColor = tandemPalette.accentSurface,

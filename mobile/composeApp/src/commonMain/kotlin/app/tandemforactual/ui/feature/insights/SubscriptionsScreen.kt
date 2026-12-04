@@ -13,7 +13,11 @@ import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.Cadence
 import app.tandemforactual.data.planning.RecurringCharge
 import app.tandemforactual.data.planning.RecurringCharges
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
@@ -38,9 +42,27 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_interval_weekly
 import app.tandemforactual.ui.generated.resources.insights_subscriptions_active
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_active_detail
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_active_title
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_last_charged
 import app.tandemforactual.ui.generated.resources.insights_subscriptions_monthly
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_next_around
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_none
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_none_detail
 import app.tandemforactual.ui.generated.resources.insights_subscriptions_note
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_price_increases
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_price_increases_detail
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_price_rise
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_scheduled
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_stopped
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_stopped_detail
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_up_percent
+import app.tandemforactual.ui.generated.resources.shared_bills_every_3_months
+import app.tandemforactual.ui.generated.resources.shared_bills_every_month
+import app.tandemforactual.ui.generated.resources.shared_bills_yearly
+import app.tandemforactual.ui.generated.resources.sync_value_unknown_payee
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -62,9 +84,8 @@ internal fun SubscriptionsScreen(
         empty = {
             PageColumn(verticalSpacing = TandemSpacing.large) {
                 EmptyStateCard(
-                    "No subscriptions found",
-                    "Tandem looks for a payee charged at least three times, weekly, monthly, every quarter or yearly, " +
-                        "for a similar amount.",
+                    stringResource(Res.string.insights_subscriptions_none),
+                    stringResource(Res.string.insights_subscriptions_none_detail),
                 )
             }
         },
@@ -85,17 +106,23 @@ private fun SubscriptionsPage(
         primary = {
             SubscriptionsHeadline(state, active)
             if (risen.isNotEmpty()) {
-                SectionCard("Price increases", "Charged more than before") {
-                    ChargeRows(state, risen, names) { priceRiseDetail(state, it) }
+                SectionCard(
+                    stringResource(Res.string.insights_subscriptions_price_increases),
+                    stringResource(Res.string.insights_subscriptions_price_increases_detail),
+                ) {
+                    ChargeRows(state, risen, names) { priceRiseDetail(state, it).resolve() }
                 }
             }
             if (active.isNotEmpty()) {
-                SectionCard("Active", "Charged on a steady rhythm") {
+                SectionCard(
+                    stringResource(Res.string.insights_subscriptions_active_title),
+                    stringResource(Res.string.insights_subscriptions_active_detail),
+                ) {
                     ChargeRows(state, active, names) { charge ->
                         listOfNotNull(
                             cadenceLabel(charge.cadence),
-                            "next around ${formatLiveDate(charge.nextDate)}",
-                            "scheduled".takeIf { charge.payeeId in scheduled },
+                            stringResource(Res.string.insights_subscriptions_next_around, formatLiveDate(charge.nextDate)),
+                            stringResource(Res.string.insights_subscriptions_scheduled).takeIf { charge.payeeId in scheduled },
                         ).joinToString(" · ")
                     }
                 }
@@ -103,8 +130,13 @@ private fun SubscriptionsPage(
         },
         secondary = {
             if (stopped.isNotEmpty()) {
-                SectionCard("Stopped", "No charge for well over a cycle; possibly cancelled") {
-                    ChargeRows(state, stopped, names) { "Last charged ${formatLiveDate(it.lastDate)}" }
+                SectionCard(
+                    stringResource(Res.string.insights_subscriptions_stopped),
+                    stringResource(Res.string.insights_subscriptions_stopped_detail),
+                ) {
+                    ChargeRows(state, stopped, names) {
+                        stringResource(Res.string.insights_subscriptions_last_charged, formatLiveDate(it.lastDate))
+                    }
                 }
             }
             Text(
@@ -145,11 +177,11 @@ private fun ChargeRows(
     state: AppState,
     charges: List<RecurringCharge>,
     names: RecordNames,
-    detail: (RecurringCharge) -> String,
+    detail: @Composable (RecurringCharge) -> String,
 ) {
     charges.forEachIndexed { index, charge ->
         if (index > 0) DividerLine()
-        val name = names.payees[charge.payeeId] ?: "Unknown payee"
+        val name = names.payees[charge.payeeId] ?: stringResource(Res.string.sync_value_unknown_payee)
         ListRow(
             name,
             detail(charge),
@@ -164,17 +196,23 @@ private fun ChargeRows(
 internal fun priceRiseDetail(
     state: AppState,
     charge: RecurringCharge,
-): String {
-    val rise = charge.priceRise ?: return ""
-    if (state.privacyModeEnabled) return "Up ${rise.percent}%"
+): UiText {
+    val rise = charge.priceRise ?: return "".asUiText()
+    if (state.privacyModeEnabled) return uiText(Res.string.insights_subscriptions_up_percent, rise.percent)
     val yearly = (rise.toMinor - rise.fromMinor) * charge.cadence.perYear
-    return "Up from ${state.maskedCurrency(rise.fromMinor)} · +${rise.percent}% · +${state.maskedCurrency(yearly)} a year"
+    return uiText(
+        Res.string.insights_subscriptions_price_rise,
+        state.maskedCurrency(rise.fromMinor),
+        rise.percent,
+        state.maskedCurrency(yearly),
+    )
 }
 
+@Composable
 private fun cadenceLabel(cadence: Cadence) =
     when (cadence) {
-        Cadence.WEEKLY -> "Weekly"
-        Cadence.MONTHLY -> "Monthly"
-        Cadence.QUARTERLY -> "Every 3 months"
-        Cadence.YEARLY -> "Yearly"
+        Cadence.WEEKLY -> stringResource(Res.string.backup_interval_weekly)
+        Cadence.MONTHLY -> stringResource(Res.string.shared_bills_every_month)
+        Cadence.QUARTERLY -> stringResource(Res.string.shared_bills_every_3_months)
+        Cadence.YEARLY -> stringResource(Res.string.shared_bills_yearly)
     }

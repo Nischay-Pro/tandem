@@ -6,7 +6,10 @@ import app.tandemforactual.data.planning.MonthMoney
 import app.tandemforactual.data.planning.TypicalMonth
 import app.tandemforactual.data.planning.TypicalMonthSource
 import app.tandemforactual.data.planning.TypicalMonths
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
@@ -15,6 +18,11 @@ import app.tandemforactual.ui.core.state.monthMoneyIn
 import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberMonthTransactions
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.planning_typical_average
+import app.tandemforactual.ui.generated.resources.planning_typical_from_month
+import app.tandemforactual.ui.generated.resources.planning_typical_last_month
+import app.tandemforactual.ui.generated.resources.planning_typical_so_far
 
 /** The month's income and spending, or a recent average when the month isn't over yet. */
 @Composable
@@ -48,17 +56,21 @@ internal fun rememberTypicalMonth(
 internal fun typicalMonthLabel(
     typical: TypicalMonth,
     selectedMonth: String,
-): String =
+): UiText =
     when (typical.source) {
         TypicalMonthSource.CHOSEN_MONTH -> {
-            "From $selectedMonth"
+            uiText(Res.string.planning_typical_from_month, selectedMonth)
         }
 
         TypicalMonthSource.RECENT_FULL_MONTHS -> {
-            if (typical.fullMonths == 1) "From last month" else "Average of the last ${typical.fullMonths} full months"
+            if (typical.fullMonths == 1) {
+                uiText(Res.string.planning_typical_last_month)
+            } else {
+                pluralUiText(Res.plurals.planning_typical_average, typical.fullMonths, typical.fullMonths)
+            }
         }
 
         TypicalMonthSource.MONTH_SO_FAR -> {
-            "$selectedMonth so far"
+            uiText(Res.string.planning_typical_so_far, selectedMonth)
         }
     }

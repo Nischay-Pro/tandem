@@ -54,10 +54,25 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_choose_a_budget
 import app.tandemforactual.ui.generated.resources.report_load_failed
 import app.tandemforactual.ui.generated.resources.reports_add_transaction
 import app.tandemforactual.ui.generated.resources.reports_choose_budget
+import app.tandemforactual.ui.generated.resources.reports_choose_budget_reports_detail
+import app.tandemforactual.ui.generated.resources.reports_choose_period
+import app.tandemforactual.ui.generated.resources.reports_choose_period_reports_detail
+import app.tandemforactual.ui.generated.resources.reports_custom_detail
+import app.tandemforactual.ui.generated.resources.reports_dashboards_detail
+import app.tandemforactual.ui.generated.resources.reports_no_period_data
+import app.tandemforactual.ui.generated.resources.reports_no_period_data_detail
 import app.tandemforactual.ui.generated.resources.reports_open_report
+import app.tandemforactual.ui.generated.resources.reports_saved_count
+import app.tandemforactual.ui.generated.resources.reports_spending_forecast_detail
+import app.tandemforactual.ui.generated.resources.reports_spending_trends_detail
+import app.tandemforactual.ui.generated.resources.route_custom_reports
+import app.tandemforactual.ui.generated.resources.route_dashboards
+import app.tandemforactual.ui.generated.resources.route_spending_forecast
+import app.tandemforactual.ui.generated.resources.route_spending_trends
 import com.composables.icons.lucide.ChartBar
 import com.composables.icons.lucide.ChartColumn
 import com.composables.icons.lucide.ChartColumnIncreasing
@@ -69,6 +84,7 @@ import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.LayoutDashboard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.TrendingUp
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -98,8 +114,8 @@ internal fun ReportsScreen(
     if (state.selectedBudgetId.isBlank()) {
         PageColumn {
             EmptyStateCard(
-                "Choose a budget",
-                "Open an Actual budget to view reports.",
+                stringResource(Res.string.accounts_choose_a_budget),
+                stringResource(Res.string.reports_choose_budget_reports_detail),
                 actionLabel = stringResource(Res.string.reports_choose_budget),
                 onAction = onChooseBudget,
             )
@@ -107,7 +123,12 @@ internal fun ReportsScreen(
         return
     }
     if (window == null) {
-        PageColumn { EmptyStateCard("Choose a report period", "Choose a month to see your reports.") }
+        PageColumn {
+            EmptyStateCard(
+                stringResource(Res.string.reports_choose_period),
+                stringResource(Res.string.reports_choose_period_reports_detail),
+            )
+        }
         return
     }
     val netWorthWindow = rememberNetWorthWindow(state, mobileSession.budgetMonthIds, today) ?: window
@@ -154,8 +175,8 @@ private fun ReportCard(
                 loading = { ReportChartSkeleton(150.dp) },
                 empty = {
                     EmptyState(
-                        "No data for this period",
-                        "Add transactions and sync to build this report.",
+                        stringResource(Res.string.reports_no_period_data),
+                        stringResource(Res.string.reports_no_period_data_detail),
                         actionLabel = stringResource(Res.string.reports_add_transaction),
                         onAction = onEmptyAction,
                     )
@@ -220,29 +241,33 @@ private fun ReportsMoreCard(
 ) {
     SurfaceCard {
         ListRow(
-            "Custom reports",
-            if (saved == 0) "Build your own by category, payee or account" else "$saved saved",
+            stringResource(Res.string.route_custom_reports),
+            if (saved == 0) {
+                stringResource(Res.string.reports_custom_detail)
+            } else {
+                pluralStringResource(Res.plurals.reports_saved_count, saved, saved)
+            },
             leading = RowLeading.Icon(Lucide.ChartBar),
             onClick = { onOpenInsight(AppRoute.CUSTOM_REPORTS) },
         )
         DividerLine()
         ListRow(
-            "Dashboards",
-            "The dashboards set up in Actual",
+            stringResource(Res.string.route_dashboards),
+            stringResource(Res.string.reports_dashboards_detail),
             leading = RowLeading.Icon(Lucide.LayoutDashboard),
             onClick = { onOpenInsight(AppRoute.DASHBOARDS) },
         )
         DividerLine()
         ListRow(
-            "Spending trends",
-            "Each category against past months",
+            stringResource(Res.string.route_spending_trends),
+            stringResource(Res.string.reports_spending_trends_detail),
             leading = RowLeading.Icon(Lucide.TrendingUp),
             onClick = { onOpenInsight(AppRoute.SPENDING_TRENDS) },
         )
         DividerLine()
         ListRow(
-            "Spending forecast",
-            "Where this month is heading",
+            stringResource(Res.string.route_spending_forecast),
+            stringResource(Res.string.reports_spending_forecast_detail),
             leading = RowLeading.Icon(Lucide.Gauge),
             onClick = { onOpenInsight(AppRoute.SPENDING_FORECAST) },
         )

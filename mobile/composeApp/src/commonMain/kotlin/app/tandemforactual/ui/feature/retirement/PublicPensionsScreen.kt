@@ -38,8 +38,16 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_optional
+import app.tandemforactual.ui.generated.resources.retirement_pensions_a_month
+import app.tandemforactual.ui.generated.resources.retirement_pensions_add
 import app.tandemforactual.ui.generated.resources.retirement_pensions_find_in
+import app.tandemforactual.ui.generated.resources.retirement_pensions_from_age
 import app.tandemforactual.ui.generated.resources.retirement_pensions_intro
+import app.tandemforactual.ui.generated.resources.retirement_pensions_later
+import app.tandemforactual.ui.generated.resources.retirement_pensions_monthly_at
+import app.tandemforactual.ui.generated.resources.retirement_pensions_save
+import app.tandemforactual.ui.generated.resources.retirement_pensions_start_at
+import app.tandemforactual.ui.generated.resources.route_public_pensions
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.stringResource
@@ -78,7 +86,12 @@ internal fun PublicPensionsScreen(
                 ages[pension.id] = it
             }
         }
-        TandemActionButton("Save estimates", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), loading = submit.running) {
+        TandemActionButton(
+            stringResource(Res.string.retirement_pensions_save),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
+            loading = submit.running,
+        ) {
             submit.launch {
                 pensions.forEach { pension ->
                     val monthly = amounts[pension.id]?.toLongOrNull()?.takeIf { it > 0 }?.times(100)
@@ -106,9 +119,11 @@ private fun PensionCard(
     val palette = tandemPalette
     SectionCard(pension.displayName, pension.description) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-            if (pension.startAges.size > 1) FilterPills(pension.startAges.map { it to "Start at $it" }, age, onAgeChange)
+            if (pension.startAges.size > 1) {
+                FilterPills(pension.startAges.map { it to stringResource(Res.string.retirement_pensions_start_at, it) }, age, onAgeChange)
+            }
             TextFieldCard(
-                "Monthly estimate at $age",
+                stringResource(Res.string.retirement_pensions_monthly_at, age),
                 amount,
                 { onAmountChange(it.filter(Char::isDigit).take(7)) },
                 TextFieldOptions(
@@ -136,21 +151,24 @@ internal fun PublicPensionsSummary(
     if (estimates.isEmpty()) {
         SurfaceCard {
             ListRow(
-                "Public pensions",
-                "Add your Social Security, CPP, OAS or EPS estimate",
+                stringResource(Res.string.route_public_pensions),
+                stringResource(Res.string.retirement_pensions_add),
                 leading = RowLeading.Icon(Lucide.Landmark),
                 onClick = onOpen,
             )
         }
         return
     }
-    SectionCard("Public pensions", "Income to expect later") {
+    SectionCard(stringResource(Res.string.route_public_pensions), stringResource(Res.string.retirement_pensions_later)) {
         estimates.forEachIndexed { index, (pension, estimate) ->
             if (index > 0) DividerLine()
             ListRow(
                 pension.displayName,
-                "From age ${estimate.startAge}",
-                "${if (hideAmounts) HIDDEN_AMOUNT else planMoney(estimate.monthlyMinor, pension.currency)} a month",
+                stringResource(Res.string.retirement_pensions_from_age, estimate.startAge),
+                stringResource(
+                    Res.string.retirement_pensions_a_month,
+                    if (hideAmounts) HIDDEN_AMOUNT else planMoney(estimate.monthlyMinor, pension.currency),
+                ),
                 leading = RowLeading.Icon(Lucide.Landmark),
                 onClick = onOpen,
             )

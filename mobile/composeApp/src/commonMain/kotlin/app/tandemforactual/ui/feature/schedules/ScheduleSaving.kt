@@ -20,12 +20,15 @@ import app.tandemforactual.ui.feature.schedules.components.ScheduleSelectionStat
 import app.tandemforactual.ui.feature.schedules.components.savedAmounts
 import app.tandemforactual.ui.feature.schedules.components.scheduleFields
 import app.tandemforactual.ui.feature.schedules.components.validationError
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.schedules_transfer_payee
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import org.jetbrains.compose.resources.stringResource
 
 /** The category a schedule's rule sets, read from its plain "set category" action. */
 internal fun scheduleCategoryId(
@@ -46,14 +49,15 @@ internal fun rememberScheduleFormOptions(
     payeeRecords: List<BudgetRecordEntity>,
     categoryRecords: List<BudgetRecordEntity>,
     selectedSchedule: LiveScheduleSummary?,
-): ScheduleFormOptions =
-    remember(accounts, payeeRecords, categoryRecords, selectedSchedule?.payeeId) {
+): ScheduleFormOptions {
+    val transferLabel = stringResource(Res.string.schedules_transfer_payee, NAME_SLOT)
+    return remember(accounts, payeeRecords, categoryRecords, selectedSchedule?.payeeId, transferLabel) {
         val live = { record: BudgetRecordEntity -> !record.localDeleted && !record.remoteDeleted }
         val payees =
             payeeRecords.filter(live).mapNotNull { record ->
                 val name = record.recordName() ?: return@mapNotNull null
                 val transfer = record.recordBody()?.stringValue("transfer_acct") != null
-                Triple(record.recordId, if (transfer) "Transfer: $name" else name, transfer)
+                Triple(record.recordId, if (transfer) transferLabel.replace(NAME_SLOT, name) else name, transfer)
             }
         val payeeOptions =
             payees
@@ -71,6 +75,9 @@ internal fun rememberScheduleFormOptions(
                     .sortedBy { it.second.lowercase() },
         )
     }
+}
+
+private const val NAME_SLOT = "{name}"
 
 /** Parses the draft's amounts and shows its first problem, returning the amounts to save when it's valid. */
 private fun ScheduleEditDraft.checked(
@@ -80,7 +87,7 @@ private fun ScheduleEditDraft.checked(
     val (amountMinor, amountMaxMinor) = savedAmounts(state.parseAmountMinorUnits(amountDraft), state.parseAmountMinorUnits(amountMaxDraft))
     val error = validationError(amountMinor, amountMaxMinor, nameRequired)
     editErrorField = error?.field
-    editError = error?.message
+    editError = error?.problem
     return if (error == null && amountMinor != null) amountMinor to amountMaxMinor else null
 }
 

@@ -7,6 +7,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import app.tandemforactual.data.store.cleanPayeeName
 import app.tandemforactual.data.store.observeRecords
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetRule
 import app.tandemforactual.ui.core.state.AppState
@@ -18,8 +21,12 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_add_rule
 import app.tandemforactual.ui.generated.resources.rules_payees_need_rule
 import app.tandemforactual.ui.generated.resources.rules_payees_need_rule_detail
+import app.tandemforactual.ui.generated.resources.rules_suggestion_caught_all
+import app.tandemforactual.ui.generated.resources.rules_suggestion_caught_some
+import app.tandemforactual.ui.generated.resources.rules_suggestion_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Wand
 import kotlinx.coroutines.CoroutineScope
@@ -126,9 +133,9 @@ internal fun PayeeRuleSuggestionsCard(
         suggestions.take(MAX_SUGGESTIONS).forEachIndexed { index, suggestion ->
             if (index > 0) DividerLine()
             ListRow(
-                "“${suggestion.match}” → ${suggestion.payeeName}",
-                suggestionTally(suggestion),
-                trailing = "Add rule",
+                stringResource(Res.string.rules_suggestion_title, suggestion.match, suggestion.payeeName),
+                suggestionTally(suggestion).resolve(),
+                trailing = stringResource(Res.string.rules_add_rule),
                 leading = RowLeading.Icon(Lucide.Wand),
                 options = ListRowOptions(muted = !enabled),
                 onClick =
@@ -147,10 +154,12 @@ internal fun PayeeRuleSuggestionsCard(
     }
 }
 
-internal fun suggestionTally(suggestion: PayeeRuleSuggestion): String {
-    val caught = "Would have caught ${suggestion.catches} past ${if (suggestion.catches == 1) "transaction" else "transactions"}"
-    return if (suggestion.misses == 0) "$caught and missed none." else "$caught and missed ${suggestion.misses}."
-}
+internal fun suggestionTally(suggestion: PayeeRuleSuggestion): UiText =
+    if (suggestion.misses == 0) {
+        pluralUiText(Res.plurals.rules_suggestion_caught_all, suggestion.catches, suggestion.catches)
+    } else {
+        pluralUiText(Res.plurals.rules_suggestion_caught_some, suggestion.catches, suggestion.catches, suggestion.misses)
+    }
 
 private const val MIN_CATCHES = 2
 private const val MIN_MATCH_LENGTH = 3

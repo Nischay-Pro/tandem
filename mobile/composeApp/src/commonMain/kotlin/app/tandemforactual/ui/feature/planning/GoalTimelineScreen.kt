@@ -64,9 +64,33 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.planning_goals_add
+import app.tandemforactual.ui.generated.resources.planning_goals_add_monthly
+import app.tandemforactual.ui.generated.resources.planning_goals_already_there
+import app.tandemforactual.ui.generated.resources.planning_goals_amount_to_go
+import app.tandemforactual.ui.generated.resources.planning_goals_each_month
+import app.tandemforactual.ui.generated.resources.planning_goals_empty_detail
+import app.tandemforactual.ui.generated.resources.planning_goals_empty_title
+import app.tandemforactual.ui.generated.resources.planning_goals_every_reached_by
+import app.tandemforactual.ui.generated.resources.planning_goals_fully_saved
+import app.tandemforactual.ui.generated.resources.planning_goals_late
+import app.tandemforactual.ui.generated.resources.planning_goals_move_up
+import app.tandemforactual.ui.generated.resources.planning_goals_move_up_hint
+import app.tandemforactual.ui.generated.resources.planning_goals_not_linked
+import app.tandemforactual.ui.generated.resources.planning_goals_not_within
+import app.tandemforactual.ui.generated.resources.planning_goals_not_yet
 import app.tandemforactual.ui.generated.resources.planning_goals_note
 import app.tandemforactual.ui.generated.resources.planning_goals_now
+import app.tandemforactual.ui.generated.resources.planning_goals_on_time
+import app.tandemforactual.ui.generated.resources.planning_goals_one_at_a_time
+import app.tandemforactual.ui.generated.resources.planning_goals_reached
+import app.tandemforactual.ui.generated.resources.planning_goals_reached_by
+import app.tandemforactual.ui.generated.resources.planning_goals_split_evenly
+import app.tandemforactual.ui.generated.resources.planning_goals_tap_hint
+import app.tandemforactual.ui.generated.resources.planning_goals_timeline
+import app.tandemforactual.ui.generated.resources.planning_goals_timeline_evenly
+import app.tandemforactual.ui.generated.resources.planning_goals_timeline_in_order
 import app.tandemforactual.ui.generated.resources.planning_goals_to_go
+import app.tandemforactual.ui.generated.resources.planning_goals_yours
 import com.composables.icons.lucide.ArrowUp
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
@@ -88,8 +112,8 @@ internal fun GoalTimelineScreen(
     if (goals.isEmpty()) {
         PageColumn {
             EmptyStateCard(
-                "Add a savings goal",
-                "Add two or more goals to see when each one is reached.",
+                stringResource(Res.string.planning_goals_empty_title),
+                stringResource(Res.string.planning_goals_empty_detail),
                 actionLabel = stringResource(Res.string.planning_goals_add),
                 onAction = { editors.editGoal(null) },
             )
@@ -116,8 +140,20 @@ internal fun GoalTimelineScreen(
     PageColumns(
         primary = {
             GoalTimelineSummary(state, goals.size, plan, monthly, today, inputs)
-            TextFieldCard("Each month", amountText, { amountText = it }, state.budgetDisplaySettings.amountOptions())
-            FilterPills(listOf(GoalSplit.PRIORITY to "One at a time", GoalSplit.EVEN to "Split evenly"), split, { split = it })
+            TextFieldCard(
+                stringResource(Res.string.planning_goals_each_month),
+                amountText,
+                { amountText = it },
+                state.budgetDisplaySettings.amountOptions(),
+            )
+            FilterPills(
+                listOf(
+                    GoalSplit.PRIORITY to stringResource(Res.string.planning_goals_one_at_a_time),
+                    GoalSplit.EVEN to stringResource(Res.string.planning_goals_split_evenly),
+                ),
+                split,
+                { split = it },
+            )
             GoalTimelineCard(plan, ordered, split, today, horizon)
         },
         secondary = {
@@ -154,21 +190,15 @@ private fun GoalTimelineSummary(
     val palette = tandemPalette
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Text(
-            if (goalCount ==
-                1
-            ) {
-                "Goal reached by"
-            } else {
-                "Every goal reached by"
-            },
+            stringResource(if (goalCount == 1) Res.string.planning_goals_reached_by else Res.string.planning_goals_every_reached_by),
             color = palette.muted,
             fontSize = TandemTypography.body,
         )
         Text(
             when {
-                plan.months == 0 -> "Already there"
-                plan.months == null && monthly == 0L -> "Add a monthly amount"
-                plan.months == null -> "Not within 50 years"
+                plan.months == 0 -> stringResource(Res.string.planning_goals_already_there)
+                plan.months == null && monthly == 0L -> stringResource(Res.string.planning_goals_add_monthly)
+                plan.months == null -> stringResource(Res.string.planning_goals_not_within)
                 else -> monthFromNow(today, plan.months ?: 0)
             },
             color = palette.text,
@@ -200,12 +230,14 @@ private fun GoalTimelineCard(
 ) {
     val palette = tandemPalette
     SectionCard(
-        "Timeline",
-        if (split == GoalSplit.PRIORITY) {
-            "Each goal is filled in order before the next starts"
-        } else {
-            "Shared evenly until each is reached"
-        },
+        stringResource(Res.string.planning_goals_timeline),
+        stringResource(
+            if (split == GoalSplit.PRIORITY) {
+                Res.string.planning_goals_timeline_in_order
+            } else {
+                Res.string.planning_goals_timeline_evenly
+            },
+        ),
     ) {
         Column(
             Modifier
@@ -227,7 +259,9 @@ private fun GoalTimelineCard(
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
-                            milestone.reachedMonth?.let { if (it == 0) "Reached" else monthFromNow(today, it) } ?: "Not yet",
+                            milestone.reachedMonth?.let {
+                                if (it == 0) stringResource(Res.string.planning_goals_reached) else monthFromNow(today, it)
+                            } ?: stringResource(Res.string.planning_goals_not_yet),
                             color = palette.muted,
                             fontSize = TandemTypography.caption,
                         )
@@ -262,9 +296,9 @@ private fun GoalPriorityList(
     onMoveUp: (Int) -> Unit,
 ) {
     SectionCard(
-        "Your goals",
-        if (split == GoalSplit.PRIORITY) "Move a goal up to fund it sooner" else "Tap a goal to edit it",
-        "Add goal",
+        stringResource(Res.string.planning_goals_yours),
+        stringResource(if (split == GoalSplit.PRIORITY) Res.string.planning_goals_move_up_hint else Res.string.planning_goals_tap_hint),
+        stringResource(Res.string.planning_goals_add),
         onClick = { onEdit(null) },
     ) {
         ordered.forEachIndexed { index, goal ->
@@ -275,15 +309,27 @@ private fun GoalPriorityList(
             val reached = milestone.reachedMonth
             val lateness =
                 when {
-                    target == null || reached == null -> null
-                    reached <= PlanningMath.monthsBetween(today, target) -> "on time for ${formatLiveDate(target)}"
-                    else -> "after its ${formatLiveDate(target)} target"
+                    target == null || reached == null -> {
+                        null
+                    }
+
+                    reached <= PlanningMath.monthsBetween(today, target) -> {
+                        stringResource(Res.string.planning_goals_on_time, formatLiveDate(target))
+                    }
+
+                    else -> {
+                        stringResource(Res.string.planning_goals_late, formatLiveDate(target))
+                    }
                 }
             ListRow(
                 if (split == GoalSplit.PRIORITY) "${index + 1}. ${goal.name}" else goal.name,
                 listOfNotNull(
-                    if (remaining == 0L) "Fully saved" else "${state.maskedCurrency(remaining)} to go",
-                    if (saved(goal) == null) "not linked to a balance" else null,
+                    if (remaining == 0L) {
+                        stringResource(Res.string.planning_goals_fully_saved)
+                    } else {
+                        stringResource(Res.string.planning_goals_amount_to_go, state.maskedCurrency(remaining))
+                    },
+                    if (saved(goal) == null) stringResource(Res.string.planning_goals_not_linked) else null,
                     lateness,
                 ).joinToString(" · "),
                 leading = RowLeading.Icon(Lucide.PiggyBank),
@@ -293,7 +339,10 @@ private fun GoalPriorityList(
                         showChevron = false,
                         trailingAction =
                             if (split == GoalSplit.PRIORITY && index > 0) {
-                                ListRowAction(Lucide.ArrowUp, "Move ${goal.name} up") { onMoveUp(index) }
+                                ListRowAction(
+                                    Lucide.ArrowUp,
+                                    stringResource(Res.string.planning_goals_move_up, goal.name),
+                                ) { onMoveUp(index) }
                             } else {
                                 null
                             },

@@ -53,6 +53,8 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_assets_amount
+import app.tandemforactual.ui.generated.resources.reports_debts_amount
 import app.tandemforactual.ui.generated.resources.reports_view_category_activity
 import com.composables.icons.lucide.CreditCard
 import com.composables.icons.lucide.Lucide
@@ -97,7 +99,7 @@ internal fun ReportSummary(
                 )
                 Text(
                     amountAnnotatedString(
-                        "Assets: ${data.money(assets)}",
+                        stringResource(Res.string.reports_assets_amount, data.money(assets)),
                         data.displaySettings?.currencyFractionDigits ?: 2,
                     ),
                     color = tandemPalette.positive,
@@ -113,7 +115,7 @@ internal fun ReportSummary(
                 )
                 Text(
                     amountAnnotatedString(
-                        "Debts: ${data.money(debts)}",
+                        stringResource(Res.string.reports_debts_amount, data.money(debts)),
                         data.displaySettings?.currencyFractionDigits ?: 2,
                     ),
                     color = tandemPalette.negative,
