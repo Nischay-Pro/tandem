@@ -27,8 +27,17 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.planning_what_if_amount_each_month
+import app.tandemforactual.ui.generated.resources.planning_what_if_apply
+import app.tandemforactual.ui.generated.resources.planning_what_if_custom_decrease
+import app.tandemforactual.ui.generated.resources.planning_what_if_custom_increase
+import app.tandemforactual.ui.generated.resources.planning_what_if_custom_less
+import app.tandemforactual.ui.generated.resources.planning_what_if_custom_more
+import app.tandemforactual.ui.generated.resources.planning_what_if_no_change
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.SlidersHorizontal
+import org.jetbrains.compose.resources.stringResource
 
 internal enum class WhatIfRow { INCOME, SPENDING }
 
@@ -42,14 +51,18 @@ internal fun WhatIfStepRow(
     onChange: (Long) -> Unit,
     onCustom: (increase: Boolean) -> Unit,
 ) {
+    val noChange = stringResource(Res.string.planning_what_if_no_change)
+    val customLess = stringResource(Res.string.planning_what_if_custom_less)
+    val customMore = stringResource(Res.string.planning_what_if_custom_more)
+
     fun amount(change: Long) = state.formatCurrency(kotlin.math.abs(change)).replace(Regex("[.,]00$"), "")
 
-    fun label(change: Long) = if (change == 0L) "No change" else (if (change > 0) "+" else "−") + amount(change)
+    fun label(change: Long) = if (change == 0L) noChange else (if (change > 0) "+" else "−") + amount(change)
     val isCustom = value !in steps
     val options =
-        listOf(WhatIfSteps.CUSTOM_LESS to if (isCustom && value < 0) label(value) else "− Custom") +
+        listOf(WhatIfSteps.CUSTOM_LESS to if (isCustom && value < 0) label(value) else customLess) +
             steps.map { it to label(it) } +
-            (WhatIfSteps.CUSTOM_MORE to if (isCustom && value > 0) label(value) else "+ Custom")
+            (WhatIfSteps.CUSTOM_MORE to if (isCustom && value > 0) label(value) else customMore)
     val selected =
         when {
             !isCustom -> value
@@ -83,19 +96,26 @@ internal fun WhatIfAmountDialog(
         SheetCard(
             header = {
                 TandemModalHeader(
-                    if (increase == true) "Custom increase" else "Custom decrease",
+                    stringResource(
+                        if (increase == true) Res.string.planning_what_if_custom_increase else Res.string.planning_what_if_custom_decrease,
+                    ),
                     onClose = onDismiss,
                     leadingIcon = Lucide.SlidersHorizontal,
                 )
             },
             actions = {
-                TandemActionButton("Apply", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), enabled = amount != null) {
+                TandemActionButton(
+                    stringResource(Res.string.planning_what_if_apply),
+                    TandemActionButtonTone.PRIMARY,
+                    Modifier.fillMaxWidth(),
+                    enabled = amount != null,
+                ) {
                     amount?.let { onConfirm(if (increase == true) it else -it) }
                 }
             },
         ) {
             TextFieldCard(
-                "Amount each month",
+                stringResource(Res.string.planning_what_if_amount_each_month),
                 draft,
                 { draft = it },
                 settings.amountOptions(),

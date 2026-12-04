@@ -42,10 +42,14 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.retirement_advanced
+import app.tandemforactual.ui.generated.resources.retirement_vesting_add_step
+import app.tandemforactual.ui.generated.resources.retirement_vesting_after_years
 import app.tandemforactual.ui.generated.resources.retirement_vesting_intro
 import app.tandemforactual.ui.generated.resources.retirement_vesting_month_joined
+import app.tandemforactual.ui.generated.resources.retirement_vesting_remove_step
 import app.tandemforactual.ui.generated.resources.retirement_vesting_schedule
 import app.tandemforactual.ui.generated.resources.retirement_vesting_year_joined
+import app.tandemforactual.ui.generated.resources.retirement_vesting_yours_percent
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronUp
 import com.composables.icons.lucide.Lucide
@@ -166,15 +170,30 @@ private fun VestingSteps(steps: MutableList<StepDraft>) {
     steps.forEachIndexed { index, step ->
         Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                TextFieldCard("After (years)", step.years, { step.years = it.filter(Char::isDigit).take(2) }, digits)
+                TextFieldCard(
+                    stringResource(Res.string.retirement_vesting_after_years),
+                    step.years,
+                    { step.years = it.filter(Char::isDigit).take(2) },
+                    digits,
+                )
             }
             Column(Modifier.weight(1f)) {
-                TextFieldCard("Yours (%)", step.percent, { step.percent = it.filter(Char::isDigit).take(3) }, digits)
+                TextFieldCard(
+                    stringResource(Res.string.retirement_vesting_yours_percent),
+                    step.percent,
+                    { step.percent = it.filter(Char::isDigit).take(3) },
+                    digits,
+                )
             }
-            TandemIconButton(Lucide.Trash2, "Remove step") { steps.removeAt(index) }
+            TandemIconButton(Lucide.Trash2, stringResource(Res.string.retirement_vesting_remove_step)) { steps.removeAt(index) }
         }
     }
-    TandemActionButton("Add a step", TandemActionButtonTone.NEUTRAL, Modifier.fillMaxWidth(), icon = Lucide.Plus) {
+    TandemActionButton(
+        stringResource(Res.string.retirement_vesting_add_step),
+        TandemActionButtonTone.NEUTRAL,
+        Modifier.fillMaxWidth(),
+        icon = Lucide.Plus,
+    ) {
         val last = steps.lastOrNull()?.toStep()
         steps.add(StepDraft(((last?.years ?: 0) + 1).toString(), "100"))
     }

@@ -49,11 +49,29 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.insights_by_category
+import app.tandemforactual.ui.generated.resources.insights_forecast_all_on_pace
+import app.tandemforactual.ui.generated.resources.insights_forecast_already_over
 import app.tandemforactual.ui.generated.resources.insights_forecast_budgeted
+import app.tandemforactual.ui.generated.resources.insights_forecast_by_category_detail
+import app.tandemforactual.ui.generated.resources.insights_forecast_could_end_over
+import app.tandemforactual.ui.generated.resources.insights_forecast_from_history
+import app.tandemforactual.ui.generated.resources.insights_forecast_from_pace
+import app.tandemforactual.ui.generated.resources.insights_forecast_from_today
+import app.tandemforactual.ui.generated.resources.insights_forecast_from_today_detail
+import app.tandemforactual.ui.generated.resources.insights_forecast_heads_up
+import app.tandemforactual.ui.generated.resources.insights_forecast_may_overspend
 import app.tandemforactual.ui.generated.resources.insights_forecast_note
+import app.tandemforactual.ui.generated.resources.insights_forecast_nothing
+import app.tandemforactual.ui.generated.resources.insights_forecast_nothing_detail
 import app.tandemforactual.ui.generated.resources.insights_forecast_on_pace
 import app.tandemforactual.ui.generated.resources.insights_forecast_projected_budgeted
+import app.tandemforactual.ui.generated.resources.insights_forecast_run_out_early
+import app.tandemforactual.ui.generated.resources.insights_forecast_run_out_month_end
+import app.tandemforactual.ui.generated.resources.insights_forecast_show_this_month
+import app.tandemforactual.ui.generated.resources.insights_forecast_spent
 import app.tandemforactual.ui.generated.resources.insights_forecast_spent_so_far
+import app.tandemforactual.ui.generated.resources.insights_nothing_budgeted
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -68,8 +86,15 @@ internal fun SpendingForecastScreen(
     val thisMonth = today.take(7)
     if (state.selectedMonthId != thisMonth) {
         PageColumn(verticalSpacing = TandemSpacing.large) {
-            EmptyStateCard("Forecasts look ahead from today", "Switch to this month to see where your spending is heading.")
-            TandemActionButton("Show this month", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
+            EmptyStateCard(
+                stringResource(Res.string.insights_forecast_from_today),
+                stringResource(Res.string.insights_forecast_from_today_detail),
+            )
+            TandemActionButton(
+                stringResource(Res.string.insights_forecast_show_this_month),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.fillMaxWidth(),
+            ) {
                 state.selectedMonthId = thisMonth
                 state.selectedMonth = reportMonthLabel(thisMonth)
             }
@@ -114,15 +139,21 @@ private fun ForecastPage(
         primary = {
             ForecastHeadline(state, forecast)
             if (atRisk.isEmpty() && forecast.categories.isNotEmpty()) {
-                InlineMessage("Every budgeted category is on pace to stay within its budget.", InlineMessageKind.SUCCESS)
+                InlineMessage(stringResource(Res.string.insights_forecast_all_on_pace), InlineMessageKind.SUCCESS)
             }
             if (atRisk.isNotEmpty()) ForecastHeadsUp(state, atRisk, names, forecast.daysInMonth)
         },
         secondary = {
             if (shown.isEmpty()) {
-                EmptyStateCard("Nothing to forecast yet", "Spending recorded this month will be projected here.")
+                EmptyStateCard(
+                    stringResource(Res.string.insights_forecast_nothing),
+                    stringResource(Res.string.insights_forecast_nothing_detail),
+                )
             } else {
-                SectionCard("By category", "Spent so far and where it’s heading") {
+                SectionCard(
+                    stringResource(Res.string.insights_by_category),
+                    stringResource(Res.string.insights_forecast_by_category_detail),
+                ) {
                     shown.forEachIndexed { index, category ->
                         if (index > 0) DividerLine()
                         ForecastRow(state, names.category(category.categoryId), category)
@@ -196,7 +227,10 @@ private fun ForecastHeadsUp(
     daysInMonth: Int,
 ) {
     val palette = tandemPalette
-    SectionCard("Heads up", "${atRisk.size} ${if (atRisk.size == 1) "category" else "categories"} may overspend") {
+    SectionCard(
+        stringResource(Res.string.insights_forecast_heads_up),
+        pluralStringResource(Res.plurals.insights_forecast_may_overspend, atRisk.size, atRisk.size),
+    ) {
         atRisk.forEachIndexed { index, category ->
             if (index > 0) DividerLine()
             Text(
@@ -247,15 +281,16 @@ private fun ForecastRow(
         ProgressBar(category.spentMinor / scale, color, marker = limit?.let { it / scale })
         Text(
             listOfNotNull(
-                "${state.maskedCurrency(category.spentMinor)} spent",
-                limit?.let { "${state.maskedCurrency(it)} budgeted" } ?: "Nothing budgeted",
+                stringResource(Res.string.insights_forecast_spent, state.maskedCurrency(category.spentMinor)),
+                limit?.let { stringResource(Res.string.insights_forecast_budgeted, state.maskedCurrency(it)) }
+                    ?: stringResource(Res.string.insights_nothing_budgeted),
                 when (category.basis) {
                     ForecastBasis.HISTORY -> {
-                        "from ${category.historyMonths} ${if (category.historyMonths == 1) "month" else "months"} of history"
+                        pluralStringResource(Res.plurals.insights_forecast_from_history, category.historyMonths, category.historyMonths)
                     }
 
                     ForecastBasis.PACE -> {
-                        "from this month’s pace"
+                        stringResource(Res.string.insights_forecast_from_pace)
                     }
 
                     ForecastBasis.FINAL -> {
@@ -269,6 +304,7 @@ private fun ForecastRow(
     }
 }
 
+@Composable
 private fun warning(
     state: AppState,
     name: String,
@@ -279,18 +315,21 @@ private fun warning(
     val runOut = category.runOutDate
     return when {
         category.status == ForecastStatus.OVER -> {
-            "$name is already ${state.maskedCurrency(category.spentMinor - limit)} over budget."
+            stringResource(Res.string.insights_forecast_already_over, name, state.maskedCurrency(category.spentMinor - limit))
         }
 
         runOut != null -> {
             val early = daysInMonth - runOut.substring(8, 10).toInt()
-            val days = if (early == 1) "1 day" else "$early days"
-            val whenText = if (early <= 0) "by the end of the month" else "around ${formatLiveDate(runOut)}, $days early"
-            "At this pace, $name could run out $whenText and end ${state.maskedCurrency(category.projectedMinor - limit)} over."
+            val over = state.maskedCurrency(category.projectedMinor - limit)
+            if (early <= 0) {
+                stringResource(Res.string.insights_forecast_run_out_month_end, name, over)
+            } else {
+                pluralStringResource(Res.plurals.insights_forecast_run_out_early, early, name, formatLiveDate(runOut), early, over)
+            }
         }
 
         else -> {
-            "$name could end ${state.maskedCurrency(category.projectedMinor - limit)} over budget."
+            stringResource(Res.string.insights_forecast_could_end_over, name, state.maskedCurrency(category.projectedMinor - limit))
         }
     }
 }

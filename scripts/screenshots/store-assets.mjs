@@ -1,6 +1,12 @@
 // Frames captured screenshots for the Google Play listing and draws its icon and feature graphic.
 // Usage: node scripts/screenshots/store-assets.mjs <captures-dir> [output-dir]
 // <captures-dir> holds the screenshot workflow's artifacts, one folder per artifact; captions are in store-captions.json.
+import {
+  fitsInside,
+  framedLayout,
+  PHONE_CAPTION,
+  phoneLayout,
+} from "./store-layout.mjs";
 import { Resvg } from "@resvg/resvg-js";
 import { Buffer } from "node:buffer";
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -96,12 +102,45 @@ function write(path, svg) {
   writeFileSync(path, opaquePng(render(svg)));
 }
 
+function pixelsOf(png) {
+  const [w, h] = size(png);
+  return render(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><image width="${w}" height="${h}" href="${href(png)}"/></svg>`,
+  ).pixels;
+}
+
+// A capture taken with a smaller window size than the emulator's panel comes back letterboxed in black; this cuts the bars off.
+function withoutLetterbox(png) {
+  const [w, h] = size(png);
+  const pixels = pixelsOf(png);
+  const black = (x, y) =>
+    pixels.subarray((y * w + x) * 4, (y * w + x) * 4 + 3).every((v) => v < 3);
+  const blankColumn = (x) =>
+    [0.25, 0.5, 0.75].every((f) => black(x, Math.floor(h * f)));
+  const blankRow = (y) =>
+    [0.25, 0.5, 0.75].every((f) => black(Math.floor(w * f), y));
+  let left = 0;
+  let right = w;
+  let top = 0;
+  let bottom = h;
+  while (left < w / 3 && blankColumn(left)) left++;
+  while (right > (w * 2) / 3 && blankColumn(right - 1)) right--;
+  while (top < h / 3 && blankRow(top)) top++;
+  while (bottom > (h * 2) / 3 && blankRow(bottom - 1)) bottom--;
+  if (left === 0 && top === 0 && right === w && bottom === h) return png;
+  const width = right - left;
+  const height = bottom - top;
+  return opaquePng(
+    render(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}"><image x="${-left}" y="${-top}" width="${w}" height="${h}" href="${href(png)}"/></svg>`,
+    ),
+  );
+}
+
 // Drops the device status bar: the rows from the top whose left edge matches the first row's color.
 function withoutStatusBar(png) {
   const [w, h] = size(png);
-  const { pixels } = render(
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><image width="${w}" height="${h}" href="${href(png)}"/></svg>`,
-  );
+  const pixels = pixelsOf(png);
   const at = (y) => pixels.subarray((y * w + 5) * 4, (y * w + 5) * 4 + 3);
   const first = at(2);
   let y = 3;
@@ -109,10 +148,19 @@ function withoutStatusBar(png) {
   return { png, w, h, top: y < h / 8 ? y : 0 };
 }
 
+function checked(layout, canvas, name) {
+  if (!fitsInside(layout, canvas)) {
+    throw new Error(
+      `${name}: the framed device runs outside the ${canvas.join("x")} image`,
+    );
+  }
+  return layout;
+}
+
 const background = (w, h) =>
   `<defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${PURPLE_TOP}"/><stop offset="1" stop-color="${PURPLE_BOTTOM}"/></linearGradient></defs><rect width="${w}" height="${h}" fill="url(#bg)"/>`;
 
-function card({ png, w, h, top }, x, y, width, height, radius, shadow) {
+function card({ png, w, h, top }, { x, y, width, height, radius, shadow }) {
   const scale = width / w;
   return `<defs><clipPath id="c"><rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}"/></clipPath>
 <filter id="s" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="${shadow}" stdDeviation="${shadow * 1.6}" flood-color="#1E0B4A" flood-opacity="0.45"/></filter></defs>
@@ -121,30 +169,19 @@ function card({ png, w, h, top }, x, y, width, height, radius, shadow) {
 <rect x="${x}" y="${y}" width="${width}" height="${height}" rx="${radius}" fill="none" stroke="#FFFFFF" stroke-opacity="0.35" stroke-width="${Math.max(2, radius / 18)}"/>`;
 }
 
-function phone(shot, [w, h], first, second) {
-  const shotWidth = Math.round(w * 0.7);
-  const shotHeight = Math.round((shotWidth * shot.h) / shot.w);
+function phone(shot, [w, h], first, second, name) {
+  const layout = checked(phoneLayout(shot, [w, h]), [w, h], name);
   const text = (y, line, opacity) =>
-    `<text x="${w / 2}" y="${y}" text-anchor="middle" font-family="Inter" font-size="76" fill="#FFFFFF" fill-opacity="${opacity}">${line}</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${background(w, h)}${text(190, first, 1)}${text(285, second, 0.82)}${card(shot, (w - shotWidth) / 2, 400, shotWidth, shotHeight, 56, 18)}</svg>`;
+    `<text x="${w / 2}" y="${y}" text-anchor="middle" font-family="Inter" font-size="${PHONE_CAPTION.size}" fill="#FFFFFF" fill-opacity="${opacity}">${line}</text>`;
+  const [one, two] = PHONE_CAPTION.lines;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${background(w, h)}${text(one, first, 1)}${text(two, second, 0.82)}${card(shot, layout)}</svg>`;
 }
 
-function framed(shot, [w, h], caption) {
-  const visible = shot.h - shot.top;
-  const fontSize = Math.round(h > w * 1.2 ? w * 0.07 : Math.min(w, h) * 0.055);
-  const head = Math.round(fontSize * 2.6);
-  const margin = Math.round(Math.min(w, h) * 0.06);
-  const scale = Math.min(
-    (w - 2 * margin) / shot.w,
-    (h - head - margin) / visible,
-  );
-  const width = Math.round(shot.w * scale);
-  const height = Math.round(visible * scale);
-  const x = Math.round((w - width) / 2);
-  const y = head + Math.round((h - head - margin - height) / 2);
+function framed(shot, [w, h], caption, name) {
+  const layout = checked(framedLayout(shot, [w, h]), [w, h], name);
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${background(w, h)}
-<text x="${w / 2}" y="${Math.round(head * 0.62)}" text-anchor="middle" font-family="Inter" font-size="${fontSize}" fill="#FFFFFF">${caption}</text>
-${card(shot, x, y, width, height, Math.round(Math.min(width, height) * 0.03), Math.round(fontSize * 0.25))}</svg>`;
+<text x="${w / 2}" y="${layout.captionY}" text-anchor="middle" font-family="Inter" font-size="${layout.fontSize}" fill="#FFFFFF">${caption}</text>
+${card(shot, layout)}</svg>`;
 }
 
 function plain(png, fill) {
@@ -167,13 +204,18 @@ config.phone.shots.forEach(([path, first, second], i) => {
   const [w, h] = size(png);
   write(
     join(output, `phoneScreenshots/${i + 1}_en-US.png`),
-    phone({ png, w, h, top: 0 }, config.phone.size, first, second),
+    phone({ png, w, h, top: 0 }, config.phone.size, first, second, path),
   );
 });
 config.foldable.shots.forEach(([canvas, path, caption], i) => {
   write(
     join(output, `foldableScreenshots/${i + 1}_en-US.png`),
-    framed(withoutStatusBar(capture(path)), canvas, caption),
+    framed(
+      withoutStatusBar(withoutLetterbox(capture(path))),
+      canvas,
+      caption,
+      path,
+    ),
   );
 });
 config.tablet.shots.forEach(([path, caption], i) => {
@@ -181,6 +223,7 @@ config.tablet.shots.forEach(([path, caption], i) => {
     withoutStatusBar(capture(path)),
     config.tablet.size,
     caption,
+    path,
   );
   config.tablet.folders.forEach((folder) =>
     write(join(output, `${folder}/${i + 1}_en-US.png`), svg),

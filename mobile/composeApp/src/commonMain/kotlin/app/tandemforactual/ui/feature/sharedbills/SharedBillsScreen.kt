@@ -30,6 +30,12 @@ import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.setup_open
+import app.tandemforactual.ui.generated.resources.shared_bills_add
+import app.tandemforactual.ui.generated.resources.shared_bills_checking_payments
+import app.tandemforactual.ui.generated.resources.shared_bills_empty_message
+import app.tandemforactual.ui.generated.resources.shared_bills_empty_title
+import app.tandemforactual.ui.generated.resources.shared_bills_paid_this_month
 import app.tandemforactual.ui.generated.resources.shared_bills_share_amount
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
@@ -47,9 +53,8 @@ internal fun SharedBillsScreen(
         if (bills.isEmpty()) {
             SurfaceCard {
                 EmptyState(
-                    "Track who pays you back",
-                    "For bills you pay in full, like a family phone plan. Tandem tags each person’s Zelle, Venmo or Cash App " +
-                        "payment and shows who has paid each month.",
+                    stringResource(Res.string.shared_bills_empty_title),
+                    stringResource(Res.string.shared_bills_empty_message),
                     Modifier.fillMaxWidth().padding(TandemSpacing.large),
                 )
             }
@@ -60,7 +65,12 @@ internal fun SharedBillsScreen(
                 navigation.open(AppRoute.SHARED_BILL)
             }
         }
-        TandemActionButton("Add shared bill", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), icon = Lucide.Plus) {
+        TandemActionButton(
+            stringResource(Res.string.shared_bills_add),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
+            icon = Lucide.Plus,
+        ) {
             state.selectedSharedBillId = ""
             navigation.open(AppRoute.SHARED_BILL_EDIT)
         }
@@ -80,8 +90,9 @@ private fun SharedBillSummary(
     val paid = month?.count { it.state == ShareState.PAID }
     SectionCard(
         bill.name,
-        paid?.let { "$it of ${bill.members.size} paid this month" } ?: "Checking payments…",
-        action = "Open",
+        paid?.let { stringResource(Res.string.shared_bills_paid_this_month, it, bill.members.size) }
+            ?: stringResource(Res.string.shared_bills_checking_payments),
+        action = stringResource(Res.string.setup_open),
         onClick = onOpen,
     ) {
         LoadingContent(

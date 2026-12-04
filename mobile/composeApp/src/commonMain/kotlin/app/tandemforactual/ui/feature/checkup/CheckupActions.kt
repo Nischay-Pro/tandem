@@ -25,14 +25,27 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_no_payee
+import app.tandemforactual.ui.generated.resources.checkup_delete_copy
 import app.tandemforactual.ui.generated.resources.checkup_delete_payee_confirm
+import app.tandemforactual.ui.generated.resources.checkup_delete_payee_detail
 import app.tandemforactual.ui.generated.resources.checkup_delete_payee_dismiss
 import app.tandemforactual.ui.generated.resources.checkup_delete_payee_message
 import app.tandemforactual.ui.generated.resources.checkup_delete_payee_title
+import app.tandemforactual.ui.generated.resources.checkup_duplicates_share
+import app.tandemforactual.ui.generated.resources.checkup_ignore
+import app.tandemforactual.ui.generated.resources.checkup_ignore_duplicates_detail
+import app.tandemforactual.ui.generated.resources.checkup_ignore_payee_detail
+import app.tandemforactual.ui.generated.resources.checkup_keeps_other_copy
+import app.tandemforactual.ui.generated.resources.checkup_keeps_other_count
+import app.tandemforactual.ui.generated.resources.checkup_not_duplicate
+import app.tandemforactual.ui.generated.resources.checkup_open_transaction
+import app.tandemforactual.ui.generated.resources.checkup_payee_unused
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Findings the checkup can act on, rather than only open. */
@@ -97,35 +110,39 @@ internal fun CheckupActionDialog(
             maxWidth = 480.dp,
             spacing = TandemSpacing.small,
             header = {
-                TandemModalHeader(row.name ?: "No payee", onClose = onDismiss, leadingIcon = icon)
+                TandemModalHeader(row.name ?: stringResource(Res.string.accounts_no_payee), onClose = onDismiss, leadingIcon = icon)
             },
         ) {
             Text(
                 if (payee) {
-                    "No transactions or rules use this payee."
+                    stringResource(Res.string.checkup_payee_unused)
                 } else {
-                    "${group.size} transactions share this date, amount and payee."
+                    pluralStringResource(Res.plurals.checkup_duplicates_share, group.size, group.size)
                 },
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.compactBody,
             )
             if (!payee && canOpen) {
-                ListRow("Open transaction", leading = RowLeading.Icon(Lucide.ExternalLink), onClick = onOpen)
+                ListRow(
+                    stringResource(Res.string.checkup_open_transaction),
+                    leading = RowLeading.Icon(Lucide.ExternalLink),
+                    onClick = onOpen,
+                )
             }
             ListRow(
-                if (payee) "Delete payee" else "Delete this copy",
+                stringResource(if (payee) Res.string.checkup_delete_payee_confirm else Res.string.checkup_delete_copy),
                 when {
-                    payee -> "Removes it from your payee list"
-                    group.size == 2 -> "Keeps the other copy"
-                    else -> "Keeps the other ${group.size - 1}"
+                    payee -> stringResource(Res.string.checkup_delete_payee_detail)
+                    group.size == 2 -> stringResource(Res.string.checkup_keeps_other_copy)
+                    else -> stringResource(Res.string.checkup_keeps_other_count, group.size - 1)
                 },
                 leading = RowLeading.Icon(Lucide.Trash2),
                 options = ListRowOptions(showChevron = false),
                 onClick = { if (payee) confirmingPayee = true else onDelete(group) },
             )
             ListRow(
-                if (payee) "Ignore" else "Not a duplicate",
-                if (payee) "Stop listing this payee here" else "Stop listing these here",
+                stringResource(if (payee) Res.string.checkup_ignore else Res.string.checkup_not_duplicate),
+                stringResource(if (payee) Res.string.checkup_ignore_payee_detail else Res.string.checkup_ignore_duplicates_detail),
                 leading = RowLeading.Icon(Lucide.EyeOff),
                 options = ListRowOptions(showChevron = false),
                 onClick = { onIgnore(group) },
@@ -133,8 +150,9 @@ internal fun CheckupActionDialog(
         }
     }
     if (confirmingPayee && target != null) {
+        val name = target.second.name ?: stringResource(Res.string.accounts_no_payee)
         DestructiveConfirmationDialog(
-            title = stringResource(Res.string.checkup_delete_payee_title, target.second.name ?: "No payee"),
+            title = stringResource(Res.string.checkup_delete_payee_title, name),
             message = stringResource(Res.string.checkup_delete_payee_message),
             confirmLabel = stringResource(Res.string.checkup_delete_payee_confirm),
             dismissLabel = stringResource(Res.string.checkup_delete_payee_dismiss),

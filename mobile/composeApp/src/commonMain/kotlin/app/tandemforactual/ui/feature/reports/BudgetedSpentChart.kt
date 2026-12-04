@@ -38,7 +38,13 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.home_month_budgeted
+import app.tandemforactual.ui.generated.resources.home_month_income
+import app.tandemforactual.ui.generated.resources.home_month_spent
+import app.tandemforactual.ui.generated.resources.module_net_worth
+import app.tandemforactual.ui.generated.resources.reports_average
 import app.tandemforactual.ui.generated.resources.reports_over_budget
+import app.tandemforactual.ui.generated.resources.reports_spending
 import app.tandemforactual.ui.generated.resources.reports_view_category_activity
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CircleAlert
@@ -95,8 +101,14 @@ internal fun BudgetedSpentChart(
                         tint = tandemPalette.muted,
                     )
                 }
-                BudgetedSpentValueBar("Budgeted", point.budgetedMinor, maximum, tandemPalette.positive, data)
-                BudgetedSpentValueBar("Spent", point.spentMinor, maximum, tandemPalette.negative, data)
+                BudgetedSpentValueBar(
+                    stringResource(Res.string.home_month_budgeted),
+                    point.budgetedMinor,
+                    maximum,
+                    tandemPalette.positive,
+                    data,
+                )
+                BudgetedSpentValueBar(stringResource(Res.string.home_month_spent), point.spentMinor, maximum, tandemPalette.negative, data)
             }
         }
     }
@@ -156,26 +168,33 @@ internal fun ReportLegend(
 
             ReportKind.SPENDING_OVER_TIME -> {
                 listOfNotNull(
-                    ReportLegendItem("Spending", palette.negative),
+                    ReportLegendItem(stringResource(Res.string.reports_spending), palette.negative),
                     monthlySpendingAverage(data.monthly)?.let { average ->
-                        ReportLegendItem("Average ${data.money(average.averageMinor)}", palette.chartReference, dashed = true)
+                        ReportLegendItem(
+                            stringResource(Res.string.reports_average, data.money(average.averageMinor)),
+                            palette.chartReference,
+                            dashed = true,
+                        )
                     },
                 )
             }
 
             ReportKind.INCOME_AND_SPENDING -> {
-                listOf(ReportLegendItem("Income", palette.positive), ReportLegendItem("Spending", palette.negative, hatched = true))
+                listOf(
+                    ReportLegendItem(stringResource(Res.string.home_month_income), palette.positive),
+                    ReportLegendItem(stringResource(Res.string.reports_spending), palette.negative, hatched = true),
+                )
             }
 
             ReportKind.BUDGETED_AND_SPENT -> {
                 listOf(
-                    ReportLegendItem("Budgeted", palette.positive),
-                    ReportLegendItem("Spent", palette.negative),
+                    ReportLegendItem(stringResource(Res.string.home_month_budgeted), palette.positive),
+                    ReportLegendItem(stringResource(Res.string.home_month_spent), palette.negative),
                 )
             }
 
             ReportKind.NET_WORTH -> {
-                listOf(ReportLegendItem("Net worth", palette.accent))
+                listOf(ReportLegendItem(stringResource(Res.string.module_net_worth), palette.accent))
             }
         }
     if (items.isNotEmpty()) {

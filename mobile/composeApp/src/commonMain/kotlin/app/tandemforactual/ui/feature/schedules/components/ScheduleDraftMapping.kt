@@ -3,6 +3,20 @@ package app.tandemforactual.ui.feature.schedules.components
 import app.tandemforactual.ui.core.format.parseIsoDate
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.ScheduleSeed
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.schedules_error_account_missing
+import app.tandemforactual.ui.generated.resources.schedules_error_amount_invalid
+import app.tandemforactual.ui.generated.resources.schedules_error_amount_out_of_range
+import app.tandemforactual.ui.generated.resources.schedules_error_end_date_before_start
+import app.tandemforactual.ui.generated.resources.schedules_error_end_date_invalid
+import app.tandemforactual.ui.generated.resources.schedules_error_interval_invalid
+import app.tandemforactual.ui.generated.resources.schedules_error_maximum_below_minimum
+import app.tandemforactual.ui.generated.resources.schedules_error_maximum_invalid
+import app.tandemforactual.ui.generated.resources.schedules_error_name_missing
+import app.tandemforactual.ui.generated.resources.schedules_error_name_too_long
+import app.tandemforactual.ui.generated.resources.schedules_error_payee_missing
+import app.tandemforactual.ui.generated.resources.schedules_error_repeats_invalid
+import app.tandemforactual.ui.generated.resources.schedules_error_start_date_invalid
 import kotlin.math.abs
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -16,6 +30,7 @@ import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import org.jetbrains.compose.resources.StringResource
 
 // Keep in sync with ActualScheduleEdits.MAX_SCHEDULE_AMOUNT.
 private const val MAX_SCHEDULE_AMOUNT_MINOR_UNITS = 1_000_000_000L
@@ -80,11 +95,30 @@ internal fun scheduleDraftValues(
         endDate = seed.date,
     )
 
-/** A field the form flags, with the message shown under it. */
+/** A field the form flags, with the problem shown under it. */
 internal data class ScheduleDraftError(
     val field: String,
-    val message: String,
+    val problem: ScheduleDraftProblem,
 )
+
+/** Why the schedule form can't be saved yet, with the message shown for it. */
+internal enum class ScheduleDraftProblem(
+    val message: StringResource,
+) {
+    NAME_MISSING(Res.string.schedules_error_name_missing),
+    NAME_TOO_LONG(Res.string.schedules_error_name_too_long),
+    AMOUNT_INVALID(Res.string.schedules_error_amount_invalid),
+    AMOUNT_OUT_OF_RANGE(Res.string.schedules_error_amount_out_of_range),
+    MAXIMUM_INVALID(Res.string.schedules_error_maximum_invalid),
+    MAXIMUM_BELOW_MINIMUM(Res.string.schedules_error_maximum_below_minimum),
+    ACCOUNT_MISSING(Res.string.schedules_error_account_missing),
+    PAYEE_MISSING(Res.string.schedules_error_payee_missing),
+    INTERVAL_INVALID(Res.string.schedules_error_interval_invalid),
+    START_DATE_INVALID(Res.string.schedules_error_start_date_invalid),
+    REPEATS_INVALID(Res.string.schedules_error_repeats_invalid),
+    END_DATE_INVALID(Res.string.schedules_error_end_date_invalid),
+    END_DATE_BEFORE_START(Res.string.schedules_error_end_date_before_start),
+}
 
 /** The first problem with the draft, checked in the order the fields appear. */
 internal fun ScheduleEditDraft.validationError(
@@ -97,61 +131,61 @@ internal fun ScheduleEditDraft.validationError(
     val repeats = frequencyDraft != "once"
     return when {
         nameRequired && nameDraft.isBlank() -> {
-            ScheduleDraftError("name", "Enter a schedule name.")
+            ScheduleDraftError("name", ScheduleDraftProblem.NAME_MISSING)
         }
 
         nameDraft.trim().length > 100 -> {
-            ScheduleDraftError("name", "Schedule names can be up to 100 characters.")
+            ScheduleDraftError("name", ScheduleDraftProblem.NAME_TOO_LONG)
         }
 
         amountMinor == null -> {
-            ScheduleDraftError("amount", "Enter a valid amount.")
+            ScheduleDraftError("amount", ScheduleDraftProblem.AMOUNT_INVALID)
         }
 
         amountMinor !in lowestAmount()..MAX_SCHEDULE_AMOUNT_MINOR_UNITS -> {
-            ScheduleDraftError("amount", "Schedule amounts must be within the supported limit.")
+            ScheduleDraftError("amount", ScheduleDraftProblem.AMOUNT_OUT_OF_RANGE)
         }
 
         amountRuleDraft == "isbetween" && amountMaxMinor == null -> {
-            ScheduleDraftError("maximum", "Enter a valid maximum amount.")
+            ScheduleDraftError("maximum", ScheduleDraftProblem.MAXIMUM_INVALID)
         }
 
         amountRuleDraft == "isbetween" &&
             amountMaxMinor != null &&
             amountMaxMinor !in 0..MAX_SCHEDULE_AMOUNT_MINOR_UNITS -> {
-            ScheduleDraftError("maximum", "Schedule amounts must be within the supported limit.")
+            ScheduleDraftError("maximum", ScheduleDraftProblem.AMOUNT_OUT_OF_RANGE)
         }
 
         amountRuleDraft == "isbetween" && amountMinor > amountMaxMinor!! -> {
-            ScheduleDraftError("maximum", "The maximum must be at least the minimum.")
+            ScheduleDraftError("maximum", ScheduleDraftProblem.MAXIMUM_BELOW_MINIMUM)
         }
 
         accountIdDraft.isBlank() -> {
-            ScheduleDraftError("account", "Choose an account.")
+            ScheduleDraftError("account", ScheduleDraftProblem.ACCOUNT_MISSING)
         }
 
         payeeIdDraft.isBlank() -> {
-            ScheduleDraftError("payee", "Choose a payee.")
+            ScheduleDraftError("payee", ScheduleDraftProblem.PAYEE_MISSING)
         }
 
         repeats && (interval == null || interval !in 1..999) -> {
-            ScheduleDraftError("interval", "Repeat interval must be between 1 and 999.")
+            ScheduleDraftError("interval", ScheduleDraftProblem.INTERVAL_INVALID)
         }
 
         parseIsoDate(dateDraft) == null -> {
-            ScheduleDraftError("startDate", "Choose a valid start date.")
+            ScheduleDraftError("startDate", ScheduleDraftProblem.START_DATE_INVALID)
         }
 
         repeats && endModeDraft == "after_n_occurrences" && (occurrences == null || occurrences !in 1..100_000) -> {
-            ScheduleDraftError("occurrences", "Enter a valid number of repeats.")
+            ScheduleDraftError("occurrences", ScheduleDraftProblem.REPEATS_INVALID)
         }
 
         repeats && endModeDraft == "on_date" && parseIsoDate(endDateDraft) == null -> {
-            ScheduleDraftError("endDate", "Choose a valid end date.")
+            ScheduleDraftError("endDate", ScheduleDraftProblem.END_DATE_INVALID)
         }
 
         repeats && endModeDraft == "on_date" && endDateDraft < dateDraft -> {
-            ScheduleDraftError("endDate", "The end date must be on or after the start date.")
+            ScheduleDraftError("endDate", ScheduleDraftProblem.END_DATE_BEFORE_START)
         }
 
         else -> {

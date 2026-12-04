@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.schedules
 
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.ScheduleSeed
+import app.tandemforactual.ui.feature.schedules.components.ScheduleDraftProblem
 import app.tandemforactual.ui.feature.schedules.components.ScheduleDraftValues
 import app.tandemforactual.ui.feature.schedules.components.ScheduleEditDraft
 import app.tandemforactual.ui.feature.schedules.components.SchedulePattern
@@ -91,6 +92,7 @@ class ScheduleDraftMappingTest {
         val draft = ScheduleEditDraft(values)
         assertNull(draft.validationError(4_550, null, nameRequired = false))
         assertEquals("name", draft.validationError(4_550, null, nameRequired = true)?.field)
+        assertEquals(ScheduleDraftProblem.NAME_MISSING, draft.validationError(4_550, null, nameRequired = true)?.problem)
 
         val fields = draft.scheduleFields(null, 4_550, null, creating = true)
 
@@ -113,6 +115,10 @@ class ScheduleDraftMappingTest {
         val endsTooEarly =
             values.copy(accountId = "checking", payeeId = "gym", date = "2026-12-01", endMode = "on_date", endDate = "2026-11-01")
         assertEquals("endDate", ScheduleEditDraft(endsTooEarly).validationError(100, null, nameRequired = false)?.field)
+        assertEquals(
+            ScheduleDraftProblem.END_DATE_BEFORE_START,
+            ScheduleEditDraft(endsTooEarly).validationError(100, null, nameRequired = false)?.problem,
+        )
     }
 
     @Test

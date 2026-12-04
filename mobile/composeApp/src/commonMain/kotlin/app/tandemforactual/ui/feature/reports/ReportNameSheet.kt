@@ -16,7 +16,10 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_name
 import app.tandemforactual.ui.generated.resources.reports_name_placeholder
+import app.tandemforactual.ui.generated.resources.reports_save
+import app.tandemforactual.ui.generated.resources.reports_save_report
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -30,16 +33,21 @@ internal fun ReportNameSheet(
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
             header = {
-                TandemModalHeader("Save report", onClose = onDismiss)
+                TandemModalHeader(stringResource(Res.string.reports_save_report), onClose = onDismiss)
             },
             actions = {
-                TandemActionButton("Save", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), enabled = name.isNotBlank()) {
+                TandemActionButton(
+                    stringResource(Res.string.reports_save),
+                    TandemActionButtonTone.PRIMARY,
+                    Modifier.fillMaxWidth(),
+                    enabled = name.isNotBlank(),
+                ) {
                     onSave(name.trim())
                 }
             },
         ) {
             TextFieldCard(
-                "Name",
+                stringResource(Res.string.reports_name),
                 name,
                 { name = it.take(60) },
                 TextFieldOptions(placeholder = stringResource(Res.string.reports_name_placeholder)),

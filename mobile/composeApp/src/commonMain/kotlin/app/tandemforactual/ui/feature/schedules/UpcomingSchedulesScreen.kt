@@ -59,6 +59,18 @@ import app.tandemforactual.ui.feature.schedules.components.ScheduleEditDraft
 import app.tandemforactual.ui.feature.schedules.components.ScheduleEditForm
 import app.tandemforactual.ui.feature.schedules.components.ScheduleSelectionState
 import app.tandemforactual.ui.feature.schedules.components.scheduleDraftValues
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.schedules_actions
+import app.tandemforactual.ui.generated.resources.schedules_add_schedule
+import app.tandemforactual.ui.generated.resources.schedules_choose_bill
+import app.tandemforactual.ui.generated.resources.schedules_choose_bill_detail
+import app.tandemforactual.ui.generated.resources.schedules_count
+import app.tandemforactual.ui.generated.resources.schedules_find_recurring
+import app.tandemforactual.ui.generated.resources.schedules_none_upcoming
+import app.tandemforactual.ui.generated.resources.schedules_none_upcoming_detail
+import app.tandemforactual.ui.generated.resources.schedules_save_schedule
+import app.tandemforactual.ui.generated.resources.sync_field_account
+import app.tandemforactual.ui.generated.resources.sync_field_payee
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CalendarSearch
 import com.composables.icons.lucide.ChevronRight
@@ -67,6 +79,8 @@ import com.composables.icons.lucide.Plus
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun UpcomingSchedulesScreen(
@@ -102,7 +116,7 @@ internal fun UpcomingSchedulesScreen(
             mobileSession,
             editDraft,
             options,
-            "Save schedule",
+            stringResource(Res.string.schedules_save_schedule),
             onSave = {
                 if (selectedSchedule != null) {
                     saveScheduleEdit(state, mobileSession, scope, editDraft, dateValue as? JsonObject, selectedSchedule, selection)
@@ -117,15 +131,15 @@ internal fun UpcomingSchedulesScreen(
             mobileSession,
             createDraft,
             options,
-            "Add schedule",
+            stringResource(Res.string.schedules_add_schedule),
             onSave = { saveNewSchedule(state, mobileSession, scope, createDraft, selection) },
             onCancel = { selection.creating = false },
         )
     }
     ListDetailPanes(
         detailKey = if (selection.creating) "new-schedule" else selectedSchedule?.id?.takeIf { selection.showScheduleEditor },
-        emptyTitle = "Choose a bill",
-        emptyMessage = "Post it, skip it or change it here.",
+        emptyTitle = stringResource(Res.string.schedules_choose_bill),
+        emptyMessage = stringResource(Res.string.schedules_choose_bill_detail),
         list = { detailInPane ->
             UpcomingScheduleList(state, mobileSession, schedules, selection, dialog, detailInPane, discovery, dateLabels)
             if (!detailInPane) {
@@ -144,9 +158,22 @@ internal fun UpcomingSchedulesScreen(
         ScheduleDeleteDialog(state, mobileSession, selectedSchedule, selection, dialog)
     }
     ScheduleEditDatePicker(if (selection.creating) createDraft else editDraft)
+    ScheduleDiscovery(state, mobileSession, discovery, accounts, payeeRecords)
+}
+
+@Composable
+private fun ScheduleDiscovery(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    discovery: ScheduleDiscoveryState,
+    accounts: List<LiveAccountSummary>,
+    payeeRecords: List<BudgetRecordEntity>,
+) {
+    val payeeFallback = stringResource(Res.string.sync_field_payee)
+    val accountFallback = stringResource(Res.string.sync_field_account)
     ScheduleDiscoverySheet(state, mobileSession, discovery) { found ->
-        val payee = payeeRecords.firstOrNull { it.recordId == found.payeeId }?.recordName() ?: "Payee"
-        payee to (accounts.firstOrNull { it.id == found.accountId }?.name ?: "Account")
+        val payee = payeeRecords.firstOrNull { it.recordId == found.payeeId }?.recordName() ?: payeeFallback
+        payee to (accounts.firstOrNull { it.id == found.accountId }?.name ?: accountFallback)
     }
 }
 
@@ -277,14 +304,14 @@ private fun ScheduleCountRow(
 ) {
     Row(Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
         Text(
-            if (count == 1) "1 schedule" else "${formatInteger(count)} schedules",
+            pluralStringResource(Res.plurals.schedules_count, count, formatInteger(count)),
             modifier = Modifier.weight(1f),
             color = tandemPalette.muted,
             fontSize = TandemTypography.caption,
         )
         TandemIconButton(
             Lucide.CalendarSearch,
-            "Find recurring payments",
+            stringResource(Res.string.schedules_find_recurring),
             enabled = canAdd,
             tint = tandemPalette.accent,
             containerColor = tandemPalette.raised,
@@ -293,7 +320,7 @@ private fun ScheduleCountRow(
         Spacer(Modifier.width(TandemSpacing.small))
         TandemIconButton(
             Lucide.Plus,
-            "Add schedule",
+            stringResource(Res.string.schedules_add_schedule),
             enabled = canAdd,
             tint = tandemPalette.accent,
             containerColor = tandemPalette.accentSurface,
@@ -315,8 +342,8 @@ private fun LazyListScope.upcomingScheduleItems(
         item(key = "upcoming-schedules-empty") {
             SurfaceCard {
                 EmptyState(
-                    "No upcoming bills",
-                    "Add a schedule for rent, subscriptions or pay, or find the ones already in your transactions.",
+                    stringResource(Res.string.schedules_none_upcoming),
+                    stringResource(Res.string.schedules_none_upcoming_detail),
                     modifier = Modifier.fillMaxWidth().padding(TandemSpacing.large),
                 )
             }
@@ -337,7 +364,7 @@ private fun LazyListScope.upcomingScheduleItems(
                     )
                     TandemIconButton(
                         Lucide.ChevronRight,
-                        "Schedule actions",
+                        stringResource(Res.string.schedules_actions),
                         modifier = Modifier.padding(end = TandemSpacing.small),
                         sizeDp = 40,
                         iconSizeDp = 18,

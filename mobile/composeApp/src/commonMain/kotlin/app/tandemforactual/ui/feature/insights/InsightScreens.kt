@@ -63,9 +63,32 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.insights_balance_dips
+import app.tandemforactual.ui.generated.resources.insights_biggest_purchases
 import app.tandemforactual.ui.generated.resources.insights_cash_flow_note
 import app.tandemforactual.ui.generated.resources.insights_cash_flow_today
+import app.tandemforactual.ui.generated.resources.insights_coming_up
+import app.tandemforactual.ui.generated.resources.insights_days
+import app.tandemforactual.ui.generated.resources.insights_deposits
+import app.tandemforactual.ui.generated.resources.insights_forecast_budgeted
+import app.tandemforactual.ui.generated.resources.insights_in_days
+import app.tandemforactual.ui.generated.resources.insights_money_in
+import app.tandemforactual.ui.generated.resources.insights_money_out
 import app.tandemforactual.ui.generated.resources.insights_month_in_review
+import app.tandemforactual.ui.generated.resources.insights_no_scheduled
+import app.tandemforactual.ui.generated.resources.insights_no_scheduled_detail
+import app.tandemforactual.ui.generated.resources.insights_nothing_budgeted
+import app.tandemforactual.ui.generated.resources.insights_nothing_recorded
+import app.tandemforactual.ui.generated.resources.insights_nothing_recorded_detail
+import app.tandemforactual.ui.generated.resources.insights_overspent
+import app.tandemforactual.ui.generated.resources.insights_overspent_more
+import app.tandemforactual.ui.generated.resources.insights_projected_balance
+import app.tandemforactual.ui.generated.resources.insights_purchases
+import app.tandemforactual.ui.generated.resources.insights_saved_amount
+import app.tandemforactual.ui.generated.resources.insights_scheduled_next
+import app.tandemforactual.ui.generated.resources.insights_spent_more_than_earned
+import app.tandemforactual.ui.generated.resources.insights_where_it_went
+import app.tandemforactual.ui.generated.resources.insights_where_it_went_detail
 import app.tandemforactual.ui.generated.resources.report_view_transactions
 import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChevronRight
@@ -97,7 +120,11 @@ internal fun CashFlowScreen(
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                 val point = scrub
                 Text(
-                    if (point != null) formatLiveDate(ActualDates.addDays(today, point)) else "In $horizon days",
+                    if (point != null) {
+                        formatLiveDate(ActualDates.addDays(today, point))
+                    } else {
+                        pluralStringResource(Res.plurals.insights_in_days, horizon, horizon)
+                    },
                     color = palette.muted,
                     fontSize = TandemTypography.body,
                 )
@@ -116,7 +143,7 @@ internal fun CashFlowScreen(
             }
             AreaChart(
                 projection.daily,
-                "Projected balance for the next $horizon days",
+                pluralStringResource(Res.plurals.insights_projected_balance, horizon, horizon),
                 selected = scrub,
                 accessibilityPointDescription = { index ->
                     "${formatLiveDate(ActualDates.addDays(today, index))}, ${state.maskedCurrency(projection.daily[index])}"
@@ -125,10 +152,18 @@ internal fun CashFlowScreen(
                 edgeLabels = formatLiveDate(today) to formatLiveDate(end),
                 onScrub = { scrub = it },
             )
-            FilterPills(listOf(30 to "30 days", 60 to "60 days", 90 to "90 days"), horizon, { horizon = it })
+            FilterPills(
+                listOf(30, 60, 90).map { it to pluralStringResource(Res.plurals.insights_days, it, it) },
+                horizon,
+                { horizon = it },
+            )
             if (projection.lowestMinor < 0) {
                 InlineMessage(
-                    "Your balance dips to ${state.maskedCurrency(projection.lowestMinor)} on ${formatLiveDate(projection.lowestDate)}.",
+                    stringResource(
+                        Res.string.insights_balance_dips,
+                        state.maskedCurrency(projection.lowestMinor),
+                        formatLiveDate(projection.lowestDate),
+                    ),
                     InlineMessageKind.WARNING,
                 )
             }
@@ -147,9 +182,12 @@ private fun CashFlowEvents(
     openSchedule: (String) -> Unit,
 ) {
     if (events.isEmpty()) {
-        EmptyStateCard("No scheduled transactions", "Add schedules for bills and paychecks to see where your balance is heading.")
+        EmptyStateCard(stringResource(Res.string.insights_no_scheduled), stringResource(Res.string.insights_no_scheduled_detail))
     } else {
-        SectionCard("Coming up", "${events.size} scheduled in the next $horizon days") {
+        SectionCard(
+            stringResource(Res.string.insights_coming_up),
+            pluralStringResource(Res.plurals.insights_scheduled_next, events.size, events.size, horizon),
+        ) {
             events.take(MAX_FLOW_ROWS).forEachIndexed { index, event ->
                 if (index > 0) DividerLine()
                 val overdueSince = event.overdueSince
@@ -193,28 +231,34 @@ internal fun MonthlyReviewScreen(
     val spent = -categories.sumOf { it.activityMinor }
     val top = categories.filter { it.activityMinor < 0 }.sortedBy { it.activityMinor }.take(6)
     val overspent = categories.filter { it.balanceMinor < 0 }
+    val deposits = monthTransactions.count { it.amountMinorUnits > 0 }
+    val purchases = monthTransactions.count { it.amountMinorUnits < 0 }
     val biggest = monthTransactions.filter { it.amountMinorUnits < 0 }.sortedBy { it.amountMinorUnits }.take(5)
     PageColumns(
         primary = {
             MonthReviewHeadline(state, income, spent)
             Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 StatTile(
-                    "Money in",
+                    stringResource(Res.string.insights_money_in),
                     state.maskedCurrency(income),
-                    "${monthTransactions.count { it.amountMinorUnits > 0 }} deposits",
+                    pluralStringResource(Res.plurals.insights_deposits, deposits, deposits),
                     Modifier.weight(1f),
                 )
                 StatTile(
-                    "Money out",
+                    stringResource(Res.string.insights_money_out),
                     state.maskedCurrency(spent),
-                    "${monthTransactions.count { it.amountMinorUnits < 0 }} purchases",
+                    pluralStringResource(Res.plurals.insights_purchases, purchases, purchases),
                     Modifier.weight(1f),
                 )
             }
             if (overspent.isNotEmpty()) {
                 InlineMessage(
-                    "${overspent.size} ${if (overspent.size == 1) "category is" else "categories are"} overspent: " +
-                        overspent.take(3).joinToString { it.name } + if (overspent.size > 3) " and more." else ".",
+                    pluralStringResource(
+                        if (overspent.size > 3) Res.plurals.insights_overspent_more else Res.plurals.insights_overspent,
+                        overspent.size,
+                        overspent.size,
+                        overspent.take(3).joinToString { it.name },
+                    ),
                     InlineMessageKind.WARNING,
                 )
             }
@@ -224,7 +268,7 @@ internal fun MonthlyReviewScreen(
         },
         secondary = {
             if (biggest.isNotEmpty()) {
-                SectionCard("Biggest purchases", null) {
+                SectionCard(stringResource(Res.string.insights_biggest_purchases), null) {
                     biggest.forEachIndexed { index, item ->
                         if (index > 0) DividerLine()
                         ListRow(
@@ -238,8 +282,8 @@ internal fun MonthlyReviewScreen(
             }
             if (monthTransactions.isEmpty()) {
                 EmptyStateCard(
-                    "Nothing recorded this month yet",
-                    "Transactions for ${state.selectedMonth} will be summarized here.",
+                    stringResource(Res.string.insights_nothing_recorded),
+                    stringResource(Res.string.insights_nothing_recorded_detail, state.selectedMonth),
                 )
             }
         },
@@ -264,9 +308,9 @@ private fun MonthReviewHeadline(
             if (income >=
                 spent
             ) {
-                "Saved ${state.maskedCurrency(income - spent)}"
+                stringResource(Res.string.insights_saved_amount, state.maskedCurrency(income - spent))
             } else {
-                "Spent ${state.maskedCurrency(spent - income)} more than earned"
+                stringResource(Res.string.insights_spent_more_than_earned, state.maskedCurrency(spent - income))
             },
             color = palette.text,
             fontSize = TandemTypography.heroTitle,
@@ -286,7 +330,7 @@ private fun WhereItWentSection(
 ) {
     val palette = tandemPalette
     val viewLabel = stringResource(Res.string.report_view_transactions)
-    SectionCard("Where it went", "Spending by category against what you budgeted") {
+    SectionCard(stringResource(Res.string.insights_where_it_went), stringResource(Res.string.insights_where_it_went_detail)) {
         val largest = -top.first().activityMinor
         top.forEachIndexed { index, category ->
             if (index > 0) DividerLine()
@@ -332,9 +376,9 @@ private fun WhereItWentSection(
                     if (category.assignedMinor >
                         0
                     ) {
-                        "${state.maskedCurrency(category.assignedMinor)} budgeted"
+                        stringResource(Res.string.insights_forecast_budgeted, state.maskedCurrency(category.assignedMinor))
                     } else {
-                        "Nothing budgeted"
+                        stringResource(Res.string.insights_nothing_budgeted)
                     },
                     color = palette.muted,
                     fontSize = TandemTypography.caption,

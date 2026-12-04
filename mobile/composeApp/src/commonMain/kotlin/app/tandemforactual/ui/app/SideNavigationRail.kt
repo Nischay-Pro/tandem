@@ -9,14 +9,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -78,6 +83,7 @@ internal fun SideNavigationRail(
     layout: WorkspaceLayout = WorkspaceLayout.SINGLE,
     onLayout: (WorkspaceLayout) -> Unit = {},
     onOpenMenu: (() -> Unit)? = null,
+    contentInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
 ) {
     val palette = tandemPalette
     val items = navigationTabs()
@@ -89,9 +95,10 @@ internal fun SideNavigationRail(
         )
     BoxWithConstraints(
         modifier
-            .width(railWidth)
             .fillMaxHeight()
-            .background(palette.surface),
+            .background(palette.surface)
+            .windowInsetsPadding(contentInsets.only(WindowInsetsSides.Horizontal))
+            .width(railWidth),
     ) {
         Column(
             modifier =
@@ -99,6 +106,7 @@ internal fun SideNavigationRail(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .heightIn(min = maxHeight)
+                    .windowInsetsPadding(contentInsets.only(WindowInsetsSides.Vertical))
                     .padding(vertical = TandemSpacing.medium),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),

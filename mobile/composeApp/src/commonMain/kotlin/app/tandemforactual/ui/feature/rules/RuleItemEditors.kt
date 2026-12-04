@@ -26,7 +26,23 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_amount
+import app.tandemforactual.ui.generated.resources.rules_action
+import app.tandemforactual.ui.generated.resources.rules_action_number
 import app.tandemforactual.ui.generated.resources.rules_amount_sign_hint
+import app.tandemforactual.ui.generated.resources.rules_choose
+import app.tandemforactual.ui.generated.resources.rules_comparison
+import app.tandemforactual.ui.generated.resources.rules_condition_number
+import app.tandemforactual.ui.generated.resources.rules_field
+import app.tandemforactual.ui.generated.resources.rules_from
+import app.tandemforactual.ui.generated.resources.rules_not_cleared
+import app.tandemforactual.ui.generated.resources.rules_pattern
+import app.tandemforactual.ui.generated.resources.rules_remove_action
+import app.tandemforactual.ui.generated.resources.rules_remove_condition
+import app.tandemforactual.ui.generated.resources.rules_text
+import app.tandemforactual.ui.generated.resources.rules_to
+import app.tandemforactual.ui.generated.resources.sync_field_notes
+import app.tandemforactual.ui.generated.resources.sync_value_cleared
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import org.jetbrains.compose.resources.stringResource
@@ -58,16 +74,21 @@ internal fun RuleConditionEditor(
     onRemove: () -> Unit,
 ) {
     Column {
-        RuleItemHeader("Condition $number", removable, "Remove condition $number", onRemove)
+        RuleItemHeader(
+            stringResource(Res.string.rules_condition_number, number),
+            removable,
+            stringResource(Res.string.rules_remove_condition, number),
+            onRemove,
+        )
         RuleChoiceField(
-            "Field",
+            stringResource(Res.string.rules_field),
             condition.field.label,
             RuleConditionField.entries.map { it.name to it.label },
             selectedIds = setOf(condition.field.name),
         ) { onChange(condition.withField(RuleConditionField.valueOf(it.first()))) }
         DividerLine()
         RuleChoiceField(
-            "Comparison",
+            stringResource(Res.string.rules_comparison),
             ruleOperatorLabel(condition.op),
             condition.field.ops.map { it to ruleOperatorLabel(it) },
             selectedIds = setOf(condition.op),
@@ -76,11 +97,12 @@ internal fun RuleConditionEditor(
         if (field.usesIds) {
             DividerLine()
             val multiple = condition.op in setOf("oneOf", "notOneOf")
+            val choose = stringResource(Res.string.rules_choose)
             val label =
                 condition.ids
                     .mapNotNull { choices.name(field.wire, it) }
                     .joinToString(", ")
-                    .ifBlank { "Choose" }
+                    .ifBlank { choose }
             RuleChoiceField(
                 field.label,
                 label,
@@ -109,7 +131,7 @@ private fun RuleConditionValueFields(
             RuleAmountFields(condition, onChange)
         } else {
             TextFieldCard(
-                if (condition.op == "matches") "Pattern" else "Text",
+                stringResource(if (condition.op == "matches") Res.string.rules_pattern else Res.string.rules_text),
                 condition.text,
                 { onChange(condition.copy(text = it)) },
             )
@@ -127,11 +149,16 @@ private fun RuleAmountFields(
     if (condition.op == "isbetween") {
         Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             Column(Modifier.weight(1f)) {
-                TextFieldCard("From", condition.amountText, { onChange(condition.copy(amountText = it)) }, amountOptions)
+                TextFieldCard(
+                    stringResource(Res.string.rules_from),
+                    condition.amountText,
+                    { onChange(condition.copy(amountText = it)) },
+                    amountOptions,
+                )
             }
             Column(Modifier.weight(1f)) {
                 TextFieldCard(
-                    "To",
+                    stringResource(Res.string.rules_to),
                     condition.amountMaxText,
                     { onChange(condition.copy(amountMaxText = it)) },
                     amountOptions,
@@ -139,7 +166,12 @@ private fun RuleAmountFields(
             }
         }
     } else {
-        TextFieldCard("Amount", condition.amountText, { onChange(condition.copy(amountText = it)) }, amountOptions)
+        TextFieldCard(
+            stringResource(Res.string.budget_amount),
+            condition.amountText,
+            { onChange(condition.copy(amountText = it)) },
+            amountOptions,
+        )
     }
     if (condition.field == RuleConditionField.AMOUNT) {
         Text(
@@ -160,9 +192,14 @@ internal fun RuleActionEditor(
     onRemove: () -> Unit,
 ) {
     Column {
-        RuleItemHeader("Action $number", removable, "Remove action $number", onRemove)
+        RuleItemHeader(
+            stringResource(Res.string.rules_action_number, number),
+            removable,
+            stringResource(Res.string.rules_remove_action, number),
+            onRemove,
+        )
         RuleChoiceField(
-            "Action",
+            stringResource(Res.string.rules_action),
             action.kind.label,
             RuleActionKind.entries.map { it.name to it.label },
             selectedIds = setOf(action.kind.name),
@@ -174,7 +211,12 @@ internal fun RuleActionEditor(
         when {
             kind == RuleActionKind.SET_CLEARED -> {
                 Column(Modifier.padding(start = TandemSpacing.medium, end = TandemSpacing.medium, bottom = TandemSpacing.medium)) {
-                    SegmentedSelector(listOf("Cleared" to action.cleared, "Not cleared" to !action.cleared)) {
+                    SegmentedSelector(
+                        listOf(
+                            stringResource(Res.string.sync_value_cleared) to action.cleared,
+                            stringResource(Res.string.rules_not_cleared) to !action.cleared,
+                        ),
+                    ) {
                         onChange(action.copy(cleared = it == 0))
                     }
                 }
@@ -185,7 +227,7 @@ internal fun RuleActionEditor(
                 val field = kind.field!!
                 RuleChoiceField(
                     field.replaceFirstChar { it.uppercase() },
-                    choices.name(field, action.id) ?: "Choose",
+                    choices.name(field, action.id) ?: stringResource(Res.string.rules_choose),
                     choices.options(field),
                     selectedIds = setOfNotNull(action.id.takeIf { it.isNotBlank() }),
                 ) { onChange(action.copy(id = it.first())) }
@@ -193,7 +235,12 @@ internal fun RuleActionEditor(
 
             else -> {
                 Column(Modifier.padding(start = TandemSpacing.medium, end = TandemSpacing.medium, bottom = TandemSpacing.medium)) {
-                    TextFieldCard("Notes", action.text, { onChange(action.copy(text = it)) }, TextFieldOptions(singleLine = false))
+                    TextFieldCard(
+                        stringResource(Res.string.sync_field_notes),
+                        action.text,
+                        { onChange(action.copy(text = it)) },
+                        TextFieldOptions(singleLine = false),
+                    )
                 }
             }
         }

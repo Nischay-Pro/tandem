@@ -33,10 +33,24 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_delete
+import app.tandemforactual.ui.generated.resources.debt_terms_save
+import app.tandemforactual.ui.generated.resources.residence_dates
+import app.tandemforactual.ui.generated.resources.residence_ended
+import app.tandemforactual.ui.generated.resources.residence_from
+import app.tandemforactual.ui.generated.resources.residence_kind_lived
+import app.tandemforactual.ui.generated.resources.residence_kind_tax
+import app.tandemforactual.ui.generated.resources.residence_kind_worked
+import app.tandemforactual.ui.generated.resources.residence_period
 import app.tandemforactual.ui.generated.resources.residence_period_delete_confirm
 import app.tandemforactual.ui.generated.resources.residence_period_delete_dismiss
 import app.tandemforactual.ui.generated.resources.residence_period_delete_message
 import app.tandemforactual.ui.generated.resources.residence_period_delete_title
+import app.tandemforactual.ui.generated.resources.residence_problem_end_before_start
+import app.tandemforactual.ui.generated.resources.residence_problem_end_year
+import app.tandemforactual.ui.generated.resources.residence_problem_start_year
+import app.tandemforactual.ui.generated.resources.residence_still_there
+import app.tandemforactual.ui.generated.resources.residence_through
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import kotlin.random.Random
@@ -65,30 +79,37 @@ internal fun PeriodEditScreen(
     val through = if (ongoing) null else monthId(toYear, toMonth)
     val problem =
         when {
-            from == null -> "Enter the year it started."
-            !ongoing && through == null -> "Enter the year it ended."
-            through != null && through < from -> "It can’t end before it starts."
+            from == null -> stringResource(Res.string.residence_problem_start_year)
+            !ongoing && through == null -> stringResource(Res.string.residence_problem_end_year)
+            through != null && through < from -> stringResource(Res.string.residence_problem_end_before_start)
             else -> null
         }
     val newId = remember(existing) { "period-${Random.nextLong().toULong().toString(36)}" }
     val submit = rememberSubmitOnce()
     PageColumn(verticalSpacing = TandemSpacing.large) {
-        SectionCard("Period") {
+        SectionCard(stringResource(Res.string.residence_period)) {
             Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-                FilterPills(PeriodKind.entries.map { it to it.label }, kind, { kind = it })
+                FilterPills(PeriodKind.entries.map { it to it.displayLabel() }, kind, { kind = it })
                 PillGrid(countries.map { it to it.displayName }, region, { region = it }, columns = 2)
             }
         }
-        SectionCard("Dates") {
+        SectionCard(stringResource(Res.string.residence_dates)) {
             Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-                MonthField("From", fromYear, fromMonth, { fromYear = it }, { fromMonth = it })
-                FilterPills(listOf(true to "Still there", false to "Ended"), ongoing, { ongoing = it })
-                if (!ongoing) MonthField("Through", toYear, toMonth, { toYear = it }, { toMonth = it })
+                MonthField(stringResource(Res.string.residence_from), fromYear, fromMonth, { fromYear = it }, { fromMonth = it })
+                FilterPills(
+                    listOf(
+                        true to stringResource(Res.string.residence_still_there),
+                        false to stringResource(Res.string.residence_ended),
+                    ),
+                    ongoing,
+                    { ongoing = it },
+                )
+                if (!ongoing) MonthField(stringResource(Res.string.residence_through), toYear, toMonth, { toYear = it }, { toMonth = it })
                 problem?.let { Text(it, color = tandemPalette.warning, fontSize = TandemTypography.label) }
             }
         }
         TandemActionButton(
-            "Save",
+            stringResource(Res.string.debt_terms_save),
             TandemActionButtonTone.PRIMARY,
             Modifier.fillMaxWidth(),
             enabled = problem == null && from != null && !state.readOnlyMode,
@@ -116,12 +137,22 @@ internal fun PeriodEditScreen(
 }
 
 @Composable
+internal fun PeriodKind.displayLabel(): String =
+    stringResource(
+        when (this) {
+            PeriodKind.RESIDENCE -> Res.string.residence_kind_lived
+            PeriodKind.EMPLOYMENT -> Res.string.residence_kind_worked
+            PeriodKind.TAX_RESIDENCE -> Res.string.residence_kind_tax
+        },
+    )
+
+@Composable
 private fun PeriodDeleteButton(
     enabled: Boolean,
     onDelete: () -> Unit,
 ) {
     ConfirmedDestructiveButton(
-        "Delete",
+        stringResource(Res.string.budget_delete),
         DestructiveConfirmation(
             stringResource(Res.string.residence_period_delete_title),
             stringResource(Res.string.residence_period_delete_message),

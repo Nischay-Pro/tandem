@@ -23,6 +23,7 @@ import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.ui.core.format.monthLabel
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -44,9 +45,32 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.module_savings_goals
+import app.tandemforactual.ui.generated.resources.planning_debt_interest_saved
+import app.tandemforactual.ui.generated.resources.planning_goals_amount_to_go
+import app.tandemforactual.ui.generated.resources.planning_goals_not_yet
+import app.tandemforactual.ui.generated.resources.planning_goals_reached
+import app.tandemforactual.ui.generated.resources.planning_open_month_first
+import app.tandemforactual.ui.generated.resources.planning_what_if_all_debt
+import app.tandemforactual.ui.generated.resources.planning_what_if_all_goals
+import app.tandemforactual.ui.generated.resources.planning_what_if_debt
+import app.tandemforactual.ui.generated.resources.planning_what_if_debt_extra
+import app.tandemforactual.ui.generated.resources.planning_what_if_debt_free
+import app.tandemforactual.ui.generated.resources.planning_what_if_earned
+import app.tandemforactual.ui.generated.resources.planning_what_if_empty_detail
+import app.tandemforactual.ui.generated.resources.planning_what_if_empty_title
+import app.tandemforactual.ui.generated.resources.planning_what_if_goals_shared
+import app.tandemforactual.ui.generated.resources.planning_what_if_half
 import app.tandemforactual.ui.generated.resources.planning_what_if_in_out
+import app.tandemforactual.ui.generated.resources.planning_what_if_intro
 import app.tandemforactual.ui.generated.resources.planning_what_if_left_over
+import app.tandemforactual.ui.generated.resources.planning_what_if_mostly_debt
+import app.tandemforactual.ui.generated.resources.planning_what_if_mostly_goals
+import app.tandemforactual.ui.generated.resources.planning_what_if_now
+import app.tandemforactual.ui.generated.resources.planning_what_if_now_never
+import app.tandemforactual.ui.generated.resources.planning_what_if_open_month_detail
 import app.tandemforactual.ui.generated.resources.planning_what_if_put_toward
+import app.tandemforactual.ui.generated.resources.planning_what_if_spent
 import com.composables.icons.lucide.CreditCard
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
@@ -64,7 +88,12 @@ internal fun WhatIfScreen(
     month: LiveBudgetMonthSummary?,
 ) {
     if (month == null) {
-        PageColumn { EmptyStateCard("Open a budget month first", "What-if uses this month’s income and spending as the starting point.") }
+        PageColumn {
+            EmptyStateCard(
+                stringResource(Res.string.planning_open_month_first),
+                stringResource(Res.string.planning_what_if_open_month_detail),
+            )
+        }
         return
     }
     var incomeChange by rememberSaveable { mutableStateOf(0L) }
@@ -86,10 +115,9 @@ internal fun WhatIfScreen(
     PageColumns(
         primary = {
             IntroCard(
-                "See how earning or spending a little differently moves your debt-free date and savings goals. " +
-                    "Nothing here changes your budget.",
+                stringResource(Res.string.planning_what_if_intro),
             )
-            WhatIfSummary(state, leftover, income, spending, typicalMonthLabel(typical, state.selectedMonth))
+            WhatIfSummary(state, leftover, income, spending, typicalMonthLabel(typical, state.selectedMonth).resolve())
             WhatIfControls(
                 state = state,
                 steps =
@@ -106,7 +134,10 @@ internal fun WhatIfScreen(
             if (debts.isNotEmpty()) WhatIfDebtCard(state, debtExtra, basePlan, newPlan, { monthLabel(today, it) })
             if (goals.isNotEmpty()) WhatIfGoalsCard(state, goals, goalExtra, { it.saved(month, liveAccounts) }, { monthLabel(today, it) })
             if (debts.isEmpty() && goals.isEmpty()) {
-                EmptyStateCard("Add a debt or a savings goal", "What-if shows how changes move your debt-free date and goal dates.")
+                EmptyStateCard(
+                    stringResource(Res.string.planning_what_if_empty_title),
+                    stringResource(Res.string.planning_what_if_empty_detail),
+                )
             }
         },
     )
@@ -175,8 +206,20 @@ private fun WhatIfControls(
 ) {
     val palette = tandemPalette
     var custom by remember { mutableStateOf<Pair<WhatIfRow, Boolean>?>(null) }
-    WhatIfStepRow("If I earned each month", state, steps, incomeChange, onIncomeChange) { custom = WhatIfRow.INCOME to it }
-    WhatIfStepRow("If I spent each month", state, steps, spendingChange, onSpendingChange) { custom = WhatIfRow.SPENDING to it }
+    WhatIfStepRow(
+        stringResource(Res.string.planning_what_if_earned),
+        state,
+        steps,
+        incomeChange,
+        onIncomeChange,
+    ) { custom = WhatIfRow.INCOME to it }
+    WhatIfStepRow(
+        stringResource(Res.string.planning_what_if_spent),
+        state,
+        steps,
+        spendingChange,
+        onSpendingChange,
+    ) { custom = WhatIfRow.SPENDING to it }
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Text(
             stringResource(Res.string.planning_what_if_put_toward),
@@ -185,7 +228,13 @@ private fun WhatIfControls(
             fontWeight = FontWeight.Medium,
         )
         FilterPills(
-            listOf(100 to "All to debt", 75 to "Mostly debt", 50 to "Half and half", 25 to "Mostly goals", 0 to "All to goals"),
+            listOf(
+                100 to stringResource(Res.string.planning_what_if_all_debt),
+                75 to stringResource(Res.string.planning_what_if_mostly_debt),
+                50 to stringResource(Res.string.planning_what_if_half),
+                25 to stringResource(Res.string.planning_what_if_mostly_goals),
+                0 to stringResource(Res.string.planning_what_if_all_goals),
+            ),
             toDebt,
             onToDebtChange,
         )
@@ -209,18 +258,22 @@ private fun WhatIfDebtCard(
     newPlan: DebtPlan?,
     monthLabel: (Int) -> String,
 ) {
-    SectionCard("Debt", "${state.maskedCurrency(debtExtra)} extra a month") {
+    SectionCard(
+        stringResource(Res.string.planning_what_if_debt),
+        stringResource(Res.string.planning_what_if_debt_extra, state.maskedCurrency(debtExtra)),
+    ) {
         ListRow(
-            "Debt-free",
-            basePlan?.let { "Now: ${monthLabel(it.months)}" } ?: "Now: not with minimums alone",
-            newPlan?.let { monthLabel(it.months) } ?: "Not yet",
+            stringResource(Res.string.planning_what_if_debt_free),
+            basePlan?.let { stringResource(Res.string.planning_what_if_now, monthLabel(it.months)) }
+                ?: stringResource(Res.string.planning_what_if_now_never),
+            newPlan?.let { monthLabel(it.months) } ?: stringResource(Res.string.planning_goals_not_yet),
             leading = RowLeading.Icon(Lucide.CreditCard),
             options = ListRowOptions(showChevron = false),
         )
         if (basePlan != null && newPlan != null && basePlan.totalInterestMinor > newPlan.totalInterestMinor) {
             DividerLine()
             ListRow(
-                "Interest saved",
+                stringResource(Res.string.planning_debt_interest_saved),
                 null,
                 state.maskedCurrency(basePlan.totalInterestMinor - newPlan.totalInterestMinor),
                 leading = RowLeading.None,
@@ -241,16 +294,19 @@ private fun WhatIfGoalsCard(
 ) {
     val remaining = goals.map { (it.targetMinor - (saved(it) ?: 0)).coerceAtLeast(0) }
     val timeline = GoalTimeline.plan(goals.mapIndexed { i, goal -> GoalInput(goal.id, remaining[i]) }, goalExtra, GoalSplit.EVEN)
-    SectionCard("Savings goals", "${state.maskedCurrency(goalExtra)} a month shared between them") {
+    SectionCard(
+        stringResource(Res.string.module_savings_goals),
+        stringResource(Res.string.planning_what_if_goals_shared, state.maskedCurrency(goalExtra)),
+    ) {
         goals.forEachIndexed { index, goal ->
             if (index > 0) DividerLine()
             val months = timeline.goals[index].reachedMonth
             ListRow(
                 goal.name,
-                "${state.maskedCurrency(remaining[index])} to go",
+                stringResource(Res.string.planning_goals_amount_to_go, state.maskedCurrency(remaining[index])),
                 when (months) {
-                    null -> "Not yet"
-                    0 -> "Reached"
+                    null -> stringResource(Res.string.planning_goals_not_yet)
+                    0 -> stringResource(Res.string.planning_goals_reached)
                     else -> monthLabel(months)
                 },
                 leading = RowLeading.Icon(Lucide.PiggyBank),

@@ -56,7 +56,16 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.date_picker_next_month
+import app.tandemforactual.ui.generated.resources.date_picker_previous_month
 import app.tandemforactual.ui.generated.resources.insights_bill_month_totals
+import app.tandemforactual.ui.generated.resources.insights_bills
+import app.tandemforactual.ui.generated.resources.insights_deposits
+import app.tandemforactual.ui.generated.resources.insights_no_schedules
+import app.tandemforactual.ui.generated.resources.insights_no_schedules_detail
+import app.tandemforactual.ui.generated.resources.insights_nothing_scheduled
+import app.tandemforactual.ui.generated.resources.module_month_summary
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private data class BillEvent(
@@ -94,8 +103,8 @@ internal fun BillCalendarScreen(
             val month = monthId.drop(5).toInt()
             PeriodStepper(
                 formatMonth(year, month),
-                "Previous month",
-                "Next month",
+                stringResource(Res.string.date_picker_previous_month),
+                stringResource(Res.string.date_picker_next_month),
                 { monthId = SpendingInsights.shiftMonth(monthId, -1) },
                 { monthId = SpendingInsights.shiftMonth(monthId, 1) },
             )
@@ -106,7 +115,7 @@ internal fun BillCalendarScreen(
         },
         secondary = {
             if (schedules.isEmpty()) {
-                EmptyStateCard("No schedules yet", "Bills and paydays scheduled in Actual show on this calendar.")
+                EmptyStateCard(stringResource(Res.string.insights_no_schedules), stringResource(Res.string.insights_no_schedules_detail))
             } else {
                 DayList(state, selected, events)
             }
@@ -211,6 +220,7 @@ private fun DayCell(
     }
 }
 
+@Composable
 private fun billDayDescription(
     day: Int,
     events: List<BillEvent>,
@@ -219,8 +229,8 @@ private fun billDayDescription(
     val income = events.size - bills
     val parts =
         listOfNotNull(
-            bills.takeIf { it > 0 }?.let { if (it == 1) "1 bill" else "$it bills" },
-            income.takeIf { it > 0 }?.let { if (it == 1) "1 deposit" else "$it deposits" },
+            bills.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.insights_bills, it, it) },
+            income.takeIf { it > 0 }?.let { pluralStringResource(Res.plurals.insights_deposits, it, it) },
         )
     return if (parts.isEmpty()) "$day" else "$day, ${parts.joinToString(", ")}"
 }
@@ -232,8 +242,8 @@ private fun DayList(
     events: List<BillEvent>,
 ) {
     val shown = selected?.let { day -> events.filter { it.date == day } } ?: events
-    val title = selected?.let { formatLiveDate(it) } ?: "This month"
-    SectionCard(title, if (shown.isEmpty()) "Nothing scheduled" else null) {
+    val title = selected?.let { formatLiveDate(it) } ?: stringResource(Res.string.module_month_summary)
+    SectionCard(title, if (shown.isEmpty()) stringResource(Res.string.insights_nothing_scheduled) else null) {
         shown.forEachIndexed { index, event ->
             if (index > 0) DividerLine()
             ListRow(

@@ -31,39 +31,95 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.backup_interval_daily
+import app.tandemforactual.ui.generated.resources.backup_interval_monthly
+import app.tandemforactual.ui.generated.resources.backup_interval_weekly
+import app.tandemforactual.ui.generated.resources.bank_sync_never
+import app.tandemforactual.ui.generated.resources.date_picker_choose_date
+import app.tandemforactual.ui.generated.resources.schedules_add_another_day
+import app.tandemforactual.ui.generated.resources.schedules_choose_end_date
+import app.tandemforactual.ui.generated.resources.schedules_end_date
+import app.tandemforactual.ui.generated.resources.schedules_ends
+import app.tandemforactual.ui.generated.resources.schedules_ends_after_repeats
+import app.tandemforactual.ui.generated.resources.schedules_ends_on_date
+import app.tandemforactual.ui.generated.resources.schedules_every_days
+import app.tandemforactual.ui.generated.resources.schedules_every_months
+import app.tandemforactual.ui.generated.resources.schedules_every_weeks
+import app.tandemforactual.ui.generated.resources.schedules_every_years
+import app.tandemforactual.ui.generated.resources.schedules_next_dates
+import app.tandemforactual.ui.generated.resources.schedules_no_upcoming_dates
+import app.tandemforactual.ui.generated.resources.schedules_number_of_repeats
+import app.tandemforactual.ui.generated.resources.schedules_remove_day
+import app.tandemforactual.ui.generated.resources.schedules_repeat_day
+import app.tandemforactual.ui.generated.resources.schedules_repeat_last
+import app.tandemforactual.ui.generated.resources.schedules_repeat_once
+import app.tandemforactual.ui.generated.resources.schedules_repeat_specific_days
+import app.tandemforactual.ui.generated.resources.schedules_repeat_which
+import app.tandemforactual.ui.generated.resources.schedules_repeats
+import app.tandemforactual.ui.generated.resources.schedules_skip_weekends
+import app.tandemforactual.ui.generated.resources.schedules_starts
+import app.tandemforactual.ui.generated.resources.schedules_weekday_friday
+import app.tandemforactual.ui.generated.resources.schedules_weekday_monday
+import app.tandemforactual.ui.generated.resources.schedules_weekday_saturday
+import app.tandemforactual.ui.generated.resources.schedules_weekday_sunday
+import app.tandemforactual.ui.generated.resources.schedules_weekday_thursday
+import app.tandemforactual.ui.generated.resources.schedules_weekday_tuesday
+import app.tandemforactual.ui.generated.resources.schedules_weekday_wednesday
+import app.tandemforactual.ui.generated.resources.schedules_weekend_after
+import app.tandemforactual.ui.generated.resources.schedules_weekend_before
+import app.tandemforactual.ui.generated.resources.schedules_weekend_move_to
+import app.tandemforactual.ui.generated.resources.shared_bills_yearly
+import app.tandemforactual.ui.generated.resources.sync_field_date
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 private val FREQUENCIES =
-    listOf("once" to "One time", "daily" to "Daily", "weekly" to "Weekly", "monthly" to "Monthly", "yearly" to "Yearly")
+    listOf(
+        "once" to Res.string.schedules_repeat_once,
+        "daily" to Res.string.backup_interval_daily,
+        "weekly" to Res.string.backup_interval_weekly,
+        "monthly" to Res.string.backup_interval_monthly,
+        "yearly" to Res.string.shared_bills_yearly,
+    )
 
 private val PATTERN_TYPES =
     listOf(
-        "day" to "Day",
-        "MO" to "Monday",
-        "TU" to "Tuesday",
-        "WE" to "Wednesday",
-        "TH" to "Thursday",
-        "FR" to "Friday",
-        "SA" to "Saturday",
-        "SU" to "Sunday",
+        "day" to Res.string.schedules_repeat_day,
+        "MO" to Res.string.schedules_weekday_monday,
+        "TU" to Res.string.schedules_weekday_tuesday,
+        "WE" to Res.string.schedules_weekday_wednesday,
+        "TH" to Res.string.schedules_weekday_thursday,
+        "FR" to Res.string.schedules_weekday_friday,
+        "SA" to Res.string.schedules_weekday_saturday,
+        "SU" to Res.string.schedules_weekday_sunday,
     )
 
 /** Actual's "Last", "1st" … "31st" choices for a monthly pattern. */
-private val PATTERN_VALUES = listOf("-1" to "Last") + (1..31).map { it.toString() to ordinal(it) }
+@Composable
+private fun patternValues(): List<Pair<String, String>> {
+    val last = stringResource(Res.string.schedules_repeat_last)
+    return remember(last) { listOf("-1" to last) + (1..31).map { it.toString() to ordinal(it) } }
+}
+
+@Composable
+private fun List<Pair<String, StringResource>>.labelled(): List<Pair<String, String>> = map { (id, label) -> id to stringResource(label) }
 
 /** How often the schedule repeats, from when, on which days of the month, around weekends and until when. */
 @Composable
 internal fun ScheduleRepeatFields(draft: ScheduleEditDraft) {
-    ScheduleChoiceField("Repeats", FREQUENCIES.labelFor(draft.frequencyDraft), FREQUENCIES) {
+    val frequencies = FREQUENCIES.labelled()
+    ScheduleChoiceField(stringResource(Res.string.schedules_repeats), frequencies.labelFor(draft.frequencyDraft), frequencies) {
         draft.frequencyDraft = it
         if (draft.editErrorField in setOf("interval", "occurrences", "startDate", "endDate")) draft.clearEditError()
     }
     if (draft.frequencyDraft != "once") {
         TextFieldCard(
-            "Every (${intervalUnits(draft.frequencyDraft)})",
+            stringResource(intervalLabel(draft.frequencyDraft)),
             draft.intervalDraft,
             {
                 draft.intervalDraft = it.filter(Char::isDigit).take(3)
@@ -76,30 +132,36 @@ internal fun ScheduleRepeatFields(draft: ScheduleEditDraft) {
         )
         ScheduleFieldError(draft, "interval")
     }
-    ScheduleDateField(if (draft.frequencyDraft == "once") "Date" else "Starts", "Choose date", draft.dateDraft) {
+    ScheduleDateField(
+        stringResource(if (draft.frequencyDraft == "once") Res.string.sync_field_date else Res.string.schedules_starts),
+        stringResource(Res.string.date_picker_choose_date),
+        draft.dateDraft,
+    ) {
         draft.datePickerTarget = "start"
     }
     ScheduleFieldError(draft, "startDate")
     if (draft.frequencyDraft == "monthly") SchedulePatternFields(draft)
     if (draft.frequencyDraft != "once") {
-        ToggleRow("Skip weekends", checked = draft.skipWeekendDraft) { draft.skipWeekendDraft = it }
+        ToggleRow(stringResource(Res.string.schedules_skip_weekends), checked = draft.skipWeekendDraft) { draft.skipWeekendDraft = it }
         if (draft.skipWeekendDraft) {
+            val before = stringResource(Res.string.schedules_weekend_before)
+            val after = stringResource(Res.string.schedules_weekend_after)
             ScheduleChoiceField(
-                "On a weekend, move to",
-                if (draft.weekendModeDraft == "before") "The Friday before" else "The Monday after",
-                listOf("before" to "The Friday before", "after" to "The Monday after"),
+                stringResource(Res.string.schedules_weekend_move_to),
+                if (draft.weekendModeDraft == "before") before else after,
+                listOf("before" to before, "after" to after),
             ) { draft.weekendModeDraft = it }
         }
         ScheduleEndFields(draft)
     }
 }
 
-private fun intervalUnits(frequency: String): String =
+private fun intervalLabel(frequency: String): StringResource =
     when (frequency) {
-        "daily" -> "days"
-        "weekly" -> "weeks"
-        "monthly" -> "months"
-        else -> "years"
+        "daily" -> Res.string.schedules_every_days
+        "weekly" -> Res.string.schedules_every_weeks
+        "monthly" -> Res.string.schedules_every_months
+        else -> Res.string.schedules_every_years
     }
 
 private fun List<Pair<String, String>>.labelFor(id: String): String = firstOrNull { it.first == id }?.second ?: id
@@ -114,25 +176,39 @@ private fun ScheduleEditDraft.replacePattern(
 /** Actual's "Add specific days" list: each row is a day of the month or an nth weekday. */
 @Composable
 private fun SchedulePatternFields(draft: ScheduleEditDraft) {
+    val patternValues = patternValues()
+    val patternTypes = PATTERN_TYPES.labelled()
     draft.patternsDraft.forEachIndexed { index, pattern ->
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             Box(Modifier.weight(1f)) {
-                ScheduleChoiceField("Which", PATTERN_VALUES.labelFor(pattern.value.toString()), PATTERN_VALUES) {
+                ScheduleChoiceField(
+                    stringResource(Res.string.schedules_repeat_which),
+                    patternValues.labelFor(pattern.value.toString()),
+                    patternValues,
+                ) {
                     draft.replacePattern(index, pattern.copy(value = it.toInt()))
                 }
             }
             Box(Modifier.weight(1f)) {
-                ScheduleChoiceField("Day", PATTERN_TYPES.labelFor(pattern.type), PATTERN_TYPES) {
+                ScheduleChoiceField(stringResource(Res.string.schedules_repeat_day), patternTypes.labelFor(pattern.type), patternTypes) {
                     draft.replacePattern(index, pattern.copy(type = it))
                 }
             }
-            TandemIconButton(Lucide.X, "Remove day", sizeDp = 40, iconSizeDp = 18, containerColor = tandemPalette.raised) {
+            TandemIconButton(
+                Lucide.X,
+                stringResource(Res.string.schedules_remove_day),
+                sizeDp = 40,
+                iconSizeDp = 18,
+                containerColor = tandemPalette.raised,
+            ) {
                 draft.patternsDraft = draft.patternsDraft.filterIndexed { i, _ -> i != index }
             }
         }
     }
     TandemActionButton(
-        if (draft.patternsDraft.isEmpty()) "Repeat on specific days" else "Add another day",
+        stringResource(
+            if (draft.patternsDraft.isEmpty()) Res.string.schedules_repeat_specific_days else Res.string.schedules_add_another_day,
+        ),
         TandemActionButtonTone.NEUTRAL,
         modifier = Modifier.fillMaxWidth(),
         icon = Lucide.Plus,
@@ -148,21 +224,24 @@ private fun SchedulePatternFields(draft: ScheduleEditDraft) {
 
 @Composable
 private fun ScheduleEndFields(draft: ScheduleEditDraft) {
+    val never = stringResource(Res.string.bank_sync_never)
+    val afterRepeats = stringResource(Res.string.schedules_ends_after_repeats)
+    val onDate = stringResource(Res.string.schedules_ends_on_date)
     ScheduleChoiceField(
-        "Ends",
+        stringResource(Res.string.schedules_ends),
         when (draft.endModeDraft) {
-            "after_n_occurrences" -> "After a number of repeats"
-            "on_date" -> "On a date"
-            else -> "Never"
+            "after_n_occurrences" -> afterRepeats
+            "on_date" -> onDate
+            else -> never
         },
-        listOf("never" to "Never", "after_n_occurrences" to "After a number of repeats", "on_date" to "On a date"),
+        listOf("never" to never, "after_n_occurrences" to afterRepeats, "on_date" to onDate),
     ) {
         draft.endModeDraft = it
         if (draft.editErrorField in setOf("occurrences", "endDate")) draft.clearEditError()
     }
     if (draft.endModeDraft == "after_n_occurrences") {
         TextFieldCard(
-            "Number of repeats",
+            stringResource(Res.string.schedules_number_of_repeats),
             draft.endOccurrencesDraft,
             {
                 draft.endOccurrencesDraft = it.filter(Char::isDigit).take(6)
@@ -173,7 +252,11 @@ private fun ScheduleEndFields(draft: ScheduleEditDraft) {
         ScheduleFieldError(draft, "occurrences")
     }
     if (draft.endModeDraft == "on_date") {
-        ScheduleDateField("End date", "Choose end date", draft.endDateDraft) { draft.datePickerTarget = "end" }
+        ScheduleDateField(
+            stringResource(Res.string.schedules_end_date),
+            stringResource(Res.string.schedules_choose_end_date),
+            draft.endDateDraft,
+        ) { draft.datePickerTarget = "end" }
         ScheduleFieldError(draft, "endDate")
     }
 }
@@ -184,7 +267,11 @@ internal fun ScheduleUpcomingDates(draft: ScheduleEditDraft) {
     val rule = draft.dateRule(null).toString()
     val dates = remember(rule) { upcomingScheduleDates(rule, platformTodayIsoDate(), 4) }
     Text(
-        if (dates.isEmpty()) "No upcoming dates" else "Next: " + dates.joinToString(", ") { formatLiveDate(it) },
+        if (dates.isEmpty()) {
+            stringResource(Res.string.schedules_no_upcoming_dates)
+        } else {
+            stringResource(Res.string.schedules_next_dates, dates.joinToString(", ") { formatLiveDate(it) })
+        },
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
     )

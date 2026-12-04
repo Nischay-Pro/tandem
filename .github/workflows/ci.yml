@@ -77,6 +77,9 @@ jobs:
       - name: Check the demo budget is deterministic
         run: node --test scripts/demo-budget/generate.test.mjs
 
+      - name: Check the store images fit the whole device
+        run: node --test scripts/screenshots/store-layout.test.mjs
+
       - name: Check local documentation links and toolchain versions
         run: node scripts/check-docs.mjs
 

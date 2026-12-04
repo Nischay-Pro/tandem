@@ -3,11 +3,16 @@ package app.tandemforactual.ui
 import app.tandemforactual.data.planning.Cadence
 import app.tandemforactual.data.planning.PriceRise
 import app.tandemforactual.data.planning.RecurringCharge
+import app.tandemforactual.ui.core.format.asUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.feature.insights.priceRiseDetail
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_price_rise
+import app.tandemforactual.ui.generated.resources.insights_subscriptions_up_percent
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertTrue
 
 class SubscriptionPriceRiseTest {
     private fun charge(rise: PriceRise?) =
@@ -17,14 +22,12 @@ class SubscriptionPriceRiseTest {
     fun describesHowMuchMoreASubscriptionCosts() {
         val state = AppState()
         val risen = charge(PriceRise(1_549, 1_799, "2026-11-03"))
-        val detail = priceRiseDetail(state, risen)
-        assertTrue(detail.startsWith("Up from "), detail)
-        assertTrue(detail.contains("15.49"), detail)
-        assertTrue(detail.contains("+16%"), detail)
-        assertTrue(detail.contains("30.00"), detail)
-        assertTrue(detail.endsWith(" a year"), detail)
+        assertEquals(
+            uiText(Res.string.insights_subscriptions_price_rise, state.maskedCurrency(1_549), 16L, state.maskedCurrency(3_000)),
+            priceRiseDetail(state, risen),
+        )
         state.privacyModeEnabled = true
-        assertEquals("Up 16%", priceRiseDetail(state, risen))
-        assertEquals("", priceRiseDetail(state, charge(null)))
+        assertEquals(uiText(Res.string.insights_subscriptions_up_percent, 16L), priceRiseDetail(state, risen))
+        assertEquals("".asUiText(), priceRiseDetail(state, charge(null)))
     }
 }

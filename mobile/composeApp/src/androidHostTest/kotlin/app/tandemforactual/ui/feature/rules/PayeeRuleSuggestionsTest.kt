@@ -1,5 +1,9 @@
 package app.tandemforactual.ui.feature.rules
 
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_suggestion_caught_all
+import app.tandemforactual.ui.generated.resources.rules_suggestion_caught_some
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -22,7 +26,7 @@ class PayeeRuleSuggestionsTest {
         assertTrue(history.filter { it.payeeId == "gym" }.count { it.text.contains(suggestion.match, ignoreCase = true) } >= 2)
         assertEquals(2, suggestion.catches)
         assertEquals(1, suggestion.misses)
-        assertEquals("Would have caught 2 past transactions and missed 1.", suggestionTally(suggestion))
+        assertEquals(pluralUiText(Res.plurals.rules_suggestion_caught_some, 2, 2, 1), suggestionTally(suggestion))
     }
 
     @Test
@@ -41,6 +45,9 @@ class PayeeRuleSuggestionsTest {
         assertTrue("\"stage\":\"pre\"" in body)
         assertTrue("\"field\":\"imported_payee\"" in body && "\"text\":\"FF CLUBS\"" in body)
         assertTrue("\"field\":\"payee\"" in body && "\"text\":\"gym\"" in body)
-        assertEquals("Would have caught 3 past transactions and missed none.", suggestionTally(PayeeRuleSuggestion("gym", "", "x", 3, 0)))
+        assertEquals(
+            pluralUiText(Res.plurals.rules_suggestion_caught_all, 3, 3),
+            suggestionTally(PayeeRuleSuggestion("gym", "", "x", 3, 0)),
+        )
     }
 }

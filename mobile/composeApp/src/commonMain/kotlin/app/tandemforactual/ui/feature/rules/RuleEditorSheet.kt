@@ -71,14 +71,37 @@ import app.tandemforactual.ui.design.theme.backProgress
 import app.tandemforactual.ui.design.theme.rememberBackProgress
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_no_payee
+import app.tandemforactual.ui.generated.resources.rules_add_action
+import app.tandemforactual.ui.generated.resources.rules_add_condition
+import app.tandemforactual.ui.generated.resources.rules_add_rule
+import app.tandemforactual.ui.generated.resources.rules_all_match
+import app.tandemforactual.ui.generated.resources.rules_all_match_detail
+import app.tandemforactual.ui.generated.resources.rules_any_match
+import app.tandemforactual.ui.generated.resources.rules_any_match_detail
 import app.tandemforactual.ui.generated.resources.rules_delete
+import app.tandemforactual.ui.generated.resources.rules_delete_rule
 import app.tandemforactual.ui.generated.resources.rules_delete_rule_message
 import app.tandemforactual.ui.generated.resources.rules_delete_rule_title
+import app.tandemforactual.ui.generated.resources.rules_edit_rule
+import app.tandemforactual.ui.generated.resources.rules_editor_unsupported
+import app.tandemforactual.ui.generated.resources.rules_editor_update_server
+import app.tandemforactual.ui.generated.resources.rules_if
 import app.tandemforactual.ui.generated.resources.rules_keep_rule
+import app.tandemforactual.ui.generated.resources.rules_new_rule
+import app.tandemforactual.ui.generated.resources.rules_preview_count
+import app.tandemforactual.ui.generated.resources.rules_preview_detail
+import app.tandemforactual.ui.generated.resources.rules_preview_many
+import app.tandemforactual.ui.generated.resources.rules_preview_none
+import app.tandemforactual.ui.generated.resources.rules_run_order
+import app.tandemforactual.ui.generated.resources.rules_save_rule
+import app.tandemforactual.ui.generated.resources.rules_then
+import app.tandemforactual.ui.generated.resources.rules_this_rule
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private fun closeRuleEditor(
@@ -91,7 +114,9 @@ private fun closeRuleEditor(
     }
 }
 
-private fun ruleEditorTitle(ruleId: String) = if (ruleId.isBlank()) "New rule" else "Edit rule"
+@Composable
+private fun ruleEditorTitle(ruleId: String): String =
+    stringResource(if (ruleId.isBlank()) Res.string.rules_new_rule else Res.string.rules_edit_rule)
 
 /** The rule editor in the pane beside the rules list, for the rule [AppState.ruleEditorRuleId] names. */
 @Composable
@@ -176,11 +201,11 @@ private fun RuleEditorContent(
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.large),
         ) {
             if (!mobileSession.canEditRules) {
-                InlineMessage("Update your Tandem server to add or edit rules here.", InlineMessageKind.WARNING)
+                InlineMessage(stringResource(Res.string.rules_editor_update_server), InlineMessageKind.WARNING)
             }
             if (unsupported) {
                 InlineMessage(
-                    "This rule uses options Tandem can’t edit yet, such as splits or formulas. Edit it in Actual.",
+                    stringResource(Res.string.rules_editor_unsupported),
                     InlineMessageKind.WARNING,
                 )
             } else {
@@ -191,7 +216,7 @@ private fun RuleEditorContent(
                 error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
                 mobileSession.budgetActionMessage?.let { InlineMessage(it.resolve(), mobileSession.feedback.budgetActionMessageKind) }
                 PrimaryButton(
-                    if (ruleId.isBlank()) "Add rule" else "Save rule",
+                    stringResource(if (ruleId.isBlank()) Res.string.rules_add_rule else Res.string.rules_save_rule),
                     enabled = canEdit && !busy,
                     loading = busy,
                     modifier = Modifier.fillMaxWidth(),
@@ -232,11 +257,16 @@ private fun RuleManageActions(
 ) {
     var showUsage by remember(ruleId) { mutableStateOf(false) }
     SurfaceCard { WhereUsedRow { showUsage = true } }
-    SecondaryButton("Delete rule", modifier = Modifier.fillMaxWidth(), enabled = canDelete, onClick = onDelete)
+    SecondaryButton(
+        stringResource(Res.string.rules_delete_rule),
+        modifier = Modifier.fillMaxWidth(),
+        enabled = canDelete,
+        onClick = onDelete,
+    )
     WhereUsedSheet(
         visible = showUsage,
         mobileSession = mobileSession,
-        target = UsageTarget(state.selectedBudgetId, UsageSubject.RULE, ruleId, "this rule"),
+        target = UsageTarget(state.selectedBudgetId, UsageSubject.RULE, ruleId, stringResource(Res.string.rules_this_rule)),
         links = UsageLinks(),
         onDismiss = { showUsage = false },
     )
@@ -261,7 +291,7 @@ private fun RuleStageCard(
     draft: RuleDraft,
     onDraftChange: (RuleDraft) -> Unit,
 ) {
-    SectionCard("Run order") {
+    SectionCard(stringResource(Res.string.rules_run_order)) {
         Column(Modifier.padding(TandemSpacing.medium), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             SegmentedSelector(RuleStage.entries.map { it.label to (it == draft.stage) }) {
                 onDraftChange(draft.copy(stage = RuleStage.entries[it]))
@@ -279,13 +309,18 @@ private fun RuleConditionsCard(
     onDraftChange: (RuleDraft) -> Unit,
     onEdited: () -> Unit,
 ) {
-    SectionCard("If") {
+    SectionCard(stringResource(Res.string.rules_if)) {
         Column(Modifier.padding(TandemSpacing.medium), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            SegmentedSelector(listOf("All match" to draft.matchAll, "Any match" to !draft.matchAll)) {
+            SegmentedSelector(
+                listOf(
+                    stringResource(Res.string.rules_all_match) to draft.matchAll,
+                    stringResource(Res.string.rules_any_match) to !draft.matchAll,
+                ),
+            ) {
                 onDraftChange(draft.copy(matchAll = it == 0))
             }
             Text(
-                if (draft.matchAll) "Every condition must match the transaction." else "One matching condition is enough.",
+                stringResource(if (draft.matchAll) Res.string.rules_all_match_detail else Res.string.rules_any_match_detail),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.caption,
             )
@@ -308,7 +343,7 @@ private fun RuleConditionsCard(
         }
         DividerLine()
         ListRow(
-            "Add condition",
+            stringResource(Res.string.rules_add_condition),
             leading = RowLeading.Icon(Lucide.Plus),
             options = ListRowOptions(dense = true),
             onClick = { onDraftChange(draft.copy(conditions = draft.conditions + RuleConditionDraft())) },
@@ -324,7 +359,7 @@ private fun RuleActionsCard(
     onDraftChange: (RuleDraft) -> Unit,
     onEdited: () -> Unit,
 ) {
-    SectionCard("Then") {
+    SectionCard(stringResource(Res.string.rules_then)) {
         Column {
             draft.actions.forEachIndexed { index, action ->
                 if (index > 0) DividerLine()
@@ -343,7 +378,7 @@ private fun RuleActionsCard(
         }
         DividerLine()
         ListRow(
-            "Add action",
+            stringResource(Res.string.rules_add_action),
             leading = RowLeading.Icon(Lucide.Plus),
             options = ListRowOptions(dense = true),
             onClick = {
@@ -423,18 +458,17 @@ private fun RulePreview(
     val found = matches ?: return
     SectionCard(
         when (found.size) {
-            0 -> "Matches no transactions yet"
-            1 -> "Matches 1 transaction"
-            50 -> "Matches 50 or more transactions"
-            else -> "Matches ${formatInteger(found.size)} transactions"
+            0 -> stringResource(Res.string.rules_preview_none)
+            50 -> stringResource(Res.string.rules_preview_many)
+            else -> pluralStringResource(Res.plurals.rules_preview_count, found.size, formatInteger(found.size))
         },
-        "Newest first, from this budget",
+        stringResource(Res.string.rules_preview_detail),
     ) {
         Column {
             found.take(5).forEachIndexed { index, row ->
                 if (index > 0) DividerLine()
                 ListRow(
-                    row.name ?: "No payee",
+                    row.name ?: stringResource(Res.string.accounts_no_payee),
                     listOfNotNull(row.date?.let(::formatLiveDate), row.account).joinToString(" · "),
                     row.amount?.let(state::formatCurrency),
                     leading = RowLeading.Payee(row.name),
