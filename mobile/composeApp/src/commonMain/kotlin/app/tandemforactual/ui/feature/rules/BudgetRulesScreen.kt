@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -21,7 +20,6 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.ruleNamesByField
 import app.tandemforactual.ui.core.format.ruleText
@@ -139,13 +137,11 @@ internal fun BudgetRulesScreen(
 
 /** The rules whose conditions or actions, in the device language, contain [searchQuery]. */
 @Composable
-private fun rememberMatchingRules(
+internal fun rememberMatchingRules(
     summaries: List<RuleSummary>,
     searchQuery: String,
 ): List<RuleSummary> {
-    val searchTexts by produceState(emptyMap<String, String>(), summaries) {
-        value = summaries.associate { it.id to "${it.conditions.load()} ${it.actions.load()}".lowercase() }
-    }
+    val searchTexts = summaries.associate { it.id to "${it.conditions.resolve()} ${it.actions.resolve()}".lowercase() }
     return remember(summaries, searchTexts, searchQuery) {
         val needle = searchQuery.trim().lowercase()
         if (needle.isEmpty()) summaries else summaries.filter { searchTexts[it.id].orEmpty().contains(needle) }
@@ -221,7 +217,7 @@ private fun RulesCountRow(
     }
 }
 
-private data class RuleSummary(
+internal data class RuleSummary(
     val id: String,
     val conditions: UiText,
     val actions: UiText,

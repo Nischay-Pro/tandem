@@ -16,9 +16,9 @@ import app.tandemforactual.ui.feature.accounts.sortAccountsForList
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_balance_negative_a11y
 import app.tandemforactual.ui.generated.resources.accounts_balance_unavailable_a11y
+import app.tandemforactual.ui.generated.resources.accounts_closed_label
 import app.tandemforactual.ui.generated.resources.accounts_subtitle_off_budget
 import app.tandemforactual.ui.generated.resources.bank_not_synced_yet
-import app.tandemforactual.ui.generated.resources.sync_history_field_closed
 import app.tandemforactual.ui.generated.resources.sync_last_synced_at
 import com.composables.icons.lucide.Banknote
 import com.composables.icons.lucide.CarFront
@@ -183,7 +183,7 @@ class MerchantIconMatchingTest {
             accountListSubtitle(LiveAccountSummary("on", "Checking", 100, AccountKind.BANK, false), null),
         )
         assertEquals(
-            uiText(Res.string.sync_history_field_closed),
+            uiText(Res.string.accounts_closed_label),
             accountListSubtitle(LiveAccountSummary("closed", "Closed", 0, AccountKind.SAVINGS, false, closed = true), 0),
         )
     }

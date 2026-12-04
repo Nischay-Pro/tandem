@@ -16,9 +16,9 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_balance_a11y
 import app.tandemforactual.ui.generated.resources.accounts_balance_negative_a11y
 import app.tandemforactual.ui.generated.resources.accounts_balance_unavailable_a11y
+import app.tandemforactual.ui.generated.resources.accounts_closed_label
 import app.tandemforactual.ui.generated.resources.accounts_subtitle_off_budget
 import app.tandemforactual.ui.generated.resources.bank_not_synced_yet
-import app.tandemforactual.ui.generated.resources.sync_history_field_closed
 import app.tandemforactual.ui.generated.resources.sync_last_synced_at
 
 internal data class AccountListItemUi(
@@ -46,7 +46,7 @@ internal fun accountListSubtitle(
     account: LiveAccountSummary,
     lastSyncedAtEpochMs: Long?,
 ): UiText {
-    if (account.closed) return uiText(Res.string.sync_history_field_closed)
+    if (account.closed) return uiText(Res.string.accounts_closed_label)
     val syncState =
         lastSyncedAtEpochMs?.let { uiText(Res.string.sync_last_synced_at, keepTogether(formatDateAtEpochMilliseconds(it))) }
             ?: uiText(Res.string.bank_not_synced_yet)

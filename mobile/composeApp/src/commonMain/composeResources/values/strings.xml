@@ -141,6 +141,7 @@
     </plurals>
     <string name="accounts_closed_empty_message">Accounts you close in Tandem or Actual appear here.</string>
     <string name="accounts_closed_empty_title">No closed accounts</string>
+    <string name="accounts_closed_label">Closed</string>
     <string name="accounts_closed_message">This account is closed.</string>
     <string name="accounts_closing">Closing…</string>
     <string name="accounts_currency">Currency</string>

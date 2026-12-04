@@ -26,9 +26,9 @@ import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.formatTransactionListDate
 import app.tandemforactual.ui.feature.accounts.accountListSubtitle
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_closed_label
 import app.tandemforactual.ui.generated.resources.accounts_subtitle_off_budget
 import app.tandemforactual.ui.generated.resources.bank_not_synced_yet
-import app.tandemforactual.ui.generated.resources.sync_history_field_closed
 import app.tandemforactual.ui.generated.resources.sync_last_synced_at
 import app.tandemforactual.ui.generated.resources.transactions_amount_use_comma
 import app.tandemforactual.ui.generated.resources.transactions_amount_use_period
@@ -402,7 +402,7 @@ class IosLocaleFormattingTest {
         assertEquals(synced, accountListSubtitle(checking, 1_794_087_360_000))
         assertEquals(uiText(Res.string.bank_not_synced_yet), accountListSubtitle(checking, null))
         assertEquals(uiText(Res.string.accounts_subtitle_off_budget, synced), accountListSubtitle(offBudget, 1_794_087_360_000))
-        assertEquals(uiText(Res.string.sync_history_field_closed), accountListSubtitle(closed, 1_794_087_360_000))
+        assertEquals(uiText(Res.string.accounts_closed_label), accountListSubtitle(closed, 1_794_087_360_000))
     }
 
     private fun settings(
