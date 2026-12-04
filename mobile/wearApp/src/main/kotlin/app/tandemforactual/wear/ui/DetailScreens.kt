@@ -2,16 +2,18 @@
 
 package app.tandemforactual.wear.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.paint
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -48,7 +50,7 @@ fun BillsScreen(summary: WatchSummary?) {
             }
             bills.forEach { bill ->
                 item {
-                    Panel(Modifier.transformedHeight(this, spec)) {
+                    Panel(Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) {
                         LabelledRow(bill.name, WatchText.billAmount(checkNotNull(summary), bill.amountMinor))
                         Text(WatchText.billDate(bill.date), style = MaterialTheme.typography.labelSmall, color = WearColors.muted)
                     }
@@ -97,7 +99,7 @@ fun CategoryScreen(
             }
             category.recent.forEach { transaction ->
                 item {
-                    Panel(Modifier.transformedHeight(this, spec)) {
+                    Panel(Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) {
                         LabelledRow(transaction.payee, summary.money(transaction.amountMinor))
                         Text(WatchText.billDate(transaction.date), style = MaterialTheme.typography.labelSmall, color = WearColors.muted)
                     }
@@ -107,18 +109,23 @@ fun CategoryScreen(
     }
 }
 
-/** A quiet, untappable surface for figures that don't lead anywhere. */
+/** A quiet, untappable surface for figures that don't lead anywhere; it shrinks and fades at the screen's edges like the cards. */
 @Composable
 fun Panel(
     modifier: Modifier,
+    transformation: SurfaceTransformation,
+    horizontalAlignment: Alignment.Horizontal = Alignment.Start,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val fill = remember { ColorPainter(WearColors.surface) }
     Column(
         modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.large)
-            .background(WearColors.surface)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .graphicsLayer { with(transformation) { applyContainerTransformation() } }
+            .paint(transformation.createContainerPainter(fill, MaterialTheme.shapes.large))
+            .padding(horizontal = 14.dp, vertical = 10.dp)
+            .graphicsLayer { with(transformation) { applyContentTransformation() } },
+        horizontalAlignment = horizontalAlignment,
         content = content,
     )
 }
@@ -142,6 +149,7 @@ fun LabelledRow(
             style = MaterialTheme.typography.labelLarge,
             color = if (warn) WearColors.over else MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }

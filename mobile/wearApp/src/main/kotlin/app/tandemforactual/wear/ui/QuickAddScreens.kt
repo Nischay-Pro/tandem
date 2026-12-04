@@ -144,7 +144,7 @@ fun ConfirmScreen(
                 )
             }
             item {
-                Panel(Modifier.transformedHeight(this, spec)) {
+                Panel(Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) {
                     LabelledRow("Category", draft.categoryName ?: "None")
                     draft.payee?.let { LabelledRow("Payee", it) }
                     summary?.accountName?.let { LabelledRow("Account", it) }
