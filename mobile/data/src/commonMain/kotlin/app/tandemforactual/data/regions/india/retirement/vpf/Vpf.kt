@@ -10,7 +10,6 @@ object Vpf : RetirementPlan() {
     override val displayName = "VPF"
     override val region = Region.IN
     override val currency = "INR"
-    override val description = "Voluntary Provident Fund, sharing EPF’s ₹2.5 lakh tax-free interest cap"
     override val accountKeywords = listOf("VPF", "Voluntary")
     override val yearStartMonth = 4
     override val source = "Income-tax Act section 10(11), Finance Act 2021 (incometaxindia.gov.in)"

@@ -30,11 +30,12 @@ internal fun suggestedRegions(
 internal fun searchRegions(
     available: List<Region>,
     query: String,
+    name: (Region) -> String,
 ): List<Region> {
     val words = query.split(' ').map(::squash).filter { it.isNotEmpty() }
     if (words.isEmpty()) return emptyList()
     return available.filter { region ->
-        val text = squash(region.displayName + region.name + RetirementPlans.forRegion(region).joinToString("") { it.displayName })
+        val text = squash(name(region) + region.name + RetirementPlans.forRegion(region).joinToString("") { it.displayName })
         words.all { it in text }
     }
 }

@@ -3,11 +3,15 @@
 package app.tandemforactual.ui.feature.budget
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_search_category
+import app.tandemforactual.ui.generated.resources.activity_search_date
 
 internal fun openCategoryActivity(
     state: AppState,
@@ -22,9 +26,13 @@ internal fun openCategoryActivity(
             ActivitySearchFilter(
                 ActivitySearchField.CATEGORY,
                 if (state.selectedBudgetId.isBlank()) categoryName else categoryId.ifBlank { categoryName },
-                "Category: $categoryName",
+                uiText(Res.string.activity_search_category, categoryName),
             ),
-            ActivitySearchFilter(ActivitySearchField.DATE_MONTH, state.selectedMonthId, "Date: ${state.selectedMonth}"),
+            ActivitySearchFilter(
+                ActivitySearchField.DATE_MONTH,
+                state.selectedMonthId,
+                uiText(Res.string.activity_search_date, state.selectedMonth),
+            ),
         )
     navigation.open(AppRoute.ACTIVITY_SEARCH)
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -51,7 +52,7 @@ internal fun defaultCategoryRulesByPayee(rules: List<BudgetRecordEntity>): Map<S
 /** Narrows the rules list to rules whose conditions or actions name one of [ids]. */
 internal data class RulesReferenceFilter(
     val ids: Set<String>,
-    val label: String,
+    val label: UiText,
 )
 
 internal fun RulesReferenceFilter.matches(rule: BudgetRecordEntity): Boolean {

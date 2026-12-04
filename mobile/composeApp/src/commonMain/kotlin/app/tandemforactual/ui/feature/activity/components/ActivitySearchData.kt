@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
@@ -26,6 +27,17 @@ import app.tandemforactual.ui.feature.activity.activitySearchSuggestions
 import app.tandemforactual.ui.feature.activity.buildSearchActivityRecords
 import app.tandemforactual.ui.feature.activity.recentActivitySearchMonthFilters
 import app.tandemforactual.ui.feature.activity.sortActivitySearchIndices
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_action_matched
+import app.tandemforactual.ui.generated.resources.activity_search_approved
+import app.tandemforactual.ui.generated.resources.activity_search_tag
+import app.tandemforactual.ui.generated.resources.activity_search_unapproved
+import app.tandemforactual.ui.generated.resources.activity_search_unmatched
+import app.tandemforactual.ui.generated.resources.activity_search_unreconciled
+import app.tandemforactual.ui.generated.resources.sync_value_cleared
+import app.tandemforactual.ui.generated.resources.sync_value_reconciled
+import app.tandemforactual.ui.generated.resources.sync_value_uncleared
+import app.tandemforactual.ui.generated.resources.transactions_type_transfer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -147,29 +159,31 @@ internal fun rememberActivityQuickFilters(searchableRecords: List<ActivitySearch
         buildList {
             addAll(recentActivitySearchMonthFilters(searchableRecords))
             if (searchableRecords.any { it.cleared != null }) {
-                add(ActivitySearchFilter(ActivitySearchField.CLEARED, "", "Cleared"))
-                add(ActivitySearchFilter(ActivitySearchField.UNCLEARED, "", "Uncleared"))
+                add(ActivitySearchFilter(ActivitySearchField.CLEARED, "", uiText(Res.string.sync_value_cleared)))
+                add(ActivitySearchFilter(ActivitySearchField.UNCLEARED, "", uiText(Res.string.sync_value_uncleared)))
             }
             if (searchableRecords.any { it.reconciled != null }) {
-                add(ActivitySearchFilter(ActivitySearchField.RECONCILED, "", "Reconciled"))
-                add(ActivitySearchFilter(ActivitySearchField.UNRECONCILED, "", "Unreconciled"))
+                add(ActivitySearchFilter(ActivitySearchField.RECONCILED, "", uiText(Res.string.sync_value_reconciled)))
+                add(ActivitySearchFilter(ActivitySearchField.UNRECONCILED, "", uiText(Res.string.activity_search_unreconciled)))
             }
             if (searchableRecords.any { it.approved != null }) {
-                add(ActivitySearchFilter(ActivitySearchField.APPROVED, "", "Approved"))
-                add(ActivitySearchFilter(ActivitySearchField.UNAPPROVED, "", "Unapproved"))
+                add(ActivitySearchFilter(ActivitySearchField.APPROVED, "", uiText(Res.string.activity_search_approved)))
+                add(ActivitySearchFilter(ActivitySearchField.UNAPPROVED, "", uiText(Res.string.activity_search_unapproved)))
             }
             if (searchableRecords.any { it.matched != null }) {
-                add(ActivitySearchFilter(ActivitySearchField.MATCHED, "", "Matched"))
-                add(ActivitySearchFilter(ActivitySearchField.UNMATCHED, "", "Unmatched"))
+                add(ActivitySearchFilter(ActivitySearchField.MATCHED, "", uiText(Res.string.accounts_import_action_matched)))
+                add(ActivitySearchFilter(ActivitySearchField.UNMATCHED, "", uiText(Res.string.activity_search_unmatched)))
             }
-            if (searchableRecords.any { it.transfer }) add(ActivitySearchFilter(ActivitySearchField.TRANSFER, "", "Transfer"))
+            if (searchableRecords.any { it.transfer }) {
+                add(ActivitySearchFilter(ActivitySearchField.TRANSFER, "", uiText(Res.string.transactions_type_transfer)))
+            }
             searchableRecords
                 .asSequence()
                 .flatMap { it.tagNames.asSequence() }
                 .distinct()
                 .sortedBy(String::lowercase)
                 .take(4)
-                .forEach { tag -> add(ActivitySearchFilter(ActivitySearchField.TAG, tag, "Tag: #$tag")) }
+                .forEach { tag -> add(ActivitySearchFilter(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, tag))) }
         }
     }
 

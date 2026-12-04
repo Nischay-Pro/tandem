@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.DiscoveredSchedule
 import app.tandemforactual.data.actual.upcomingScheduleDates
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
@@ -167,7 +168,7 @@ private fun DiscoveredScheduleList(
         ListRow(
             payee,
             listOfNotNull(
-                scheduleRepeatLabel(found.dateJson),
+                scheduleRepeatLabel(found.dateJson).resolve(),
                 account,
                 next?.let { stringResource(Res.string.schedules_discovery_next, formatLiveDate(it)) },
             ).joinToString(" · "),

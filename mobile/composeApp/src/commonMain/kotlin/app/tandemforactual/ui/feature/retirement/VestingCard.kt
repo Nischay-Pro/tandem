@@ -129,12 +129,12 @@ internal fun AdvancedMatchCard(
                 )
                 val current = Vesting(steps.mapNotNull { it.toStep() })
                 FilterPills(
-                    Vesting.presets.mapIndexed { index, (label, _) -> index to label },
-                    Vesting.presets.indexOfFirst { it.second == current },
+                    vestingPresets.mapIndexed { index, (label, _) -> index to stringResource(label) },
+                    vestingPresets.indexOfFirst { it.second == current },
                     { index ->
                         steps.clear()
                         steps.addAll(
-                            Vesting.presets[index]
+                            vestingPresets[index]
                                 .second.steps
                                 .map(StepDraft::of),
                         )

@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.importing.StatementCandidate
 import app.tandemforactual.ui.core.importing.StatementReview
 import app.tandemforactual.ui.core.importing.StatementRowAction
@@ -228,11 +229,11 @@ private fun StatementReviewRow(
                     horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
                 ) {
                     Text(
-                        "${displayTransactionDate(row.row.date)} · ${review.rowLabel(row.index)}",
+                        "${displayTransactionDate(row.row.date)} · ${review.rowLabel(row.index).resolve()}",
                         color = tandemPalette.muted,
                         fontSize = TandemTypography.caption,
                     )
-                    Badge(statementActionLabel(row, action), statusColor(action))
+                    Badge(statementActionLabel(row, action).resolve(), statusColor(action))
                 }
             },
         )
@@ -256,7 +257,7 @@ private fun StatementRowChoices(
         Modifier.fillMaxWidth().padding(bottom = TandemSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        Text(review.explanation(row, settings), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
+        Text(review.explanation(row, settings).resolve(), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
         row.existing?.let { existing ->
             Text(
                 stringResource(
@@ -323,9 +324,10 @@ private fun candidateDetail(
 ): String {
     val similar = stringResource(Res.string.accounts_import_candidate_similar)
     val reconciled = stringResource(Res.string.accounts_import_candidate_reconciled)
-    val paired = pairedRow?.let { stringResource(Res.string.accounts_import_candidate_paired, review.rowLabel(it)) }
+    val paired = pairedRow?.let { stringResource(Res.string.accounts_import_candidate_paired, review.rowLabel(it).resolve()) }
+    val distance = statementDayDistance(candidate.days).resolve()
     return buildList {
-        add("${displayTransactionDate(candidate.transaction.date)}, ${statementDayDistance(candidate.days)}")
+        add("${displayTransactionDate(candidate.transaction.date)}, $distance")
         if (candidate.sharedWords > 0) add(similar)
         if (candidate.transaction.reconciled) add(reconciled)
         paired?.let(::add)

@@ -41,11 +41,11 @@ data class Vesting(
         fun cliff(years: Int) = Vesting(listOf(VestingStep(years, 10_000)))
 
         /** Starting points; three-year cliff and six-year graded are the slowest the law allows. Any can be edited step by step. */
-        val presets: List<Pair<String, Vesting>> =
+        val presets: List<Vesting> =
             listOf(
-                "Right away" to IMMEDIATE,
-                "3-year cliff" to cliff(3),
-                "6-year graded" to Vesting((2..6).map { VestingStep(it, (it - 1) * 2_000) }),
+                IMMEDIATE,
+                cliff(3),
+                Vesting((2..6).map { VestingStep(it, (it - 1) * 2_000) }),
             )
     }
 }
@@ -106,16 +106,14 @@ data class EmployerMatch(
         ) = EmployerMatch(listOf(MatchTier(rateBasisPoints, MatchBand.PERCENT_OF_SALARY, upToBasisPoints.toLong())))
 
         /** Common formulas to start from; any of them can be edited tier by tier. */
-        val presets: List<Pair<String, EmployerMatch>> =
+        val presets: List<EmployerMatch> =
             listOf(
-                "50% of the first 6% of pay" to simple(5_000, 600),
-                "100% of the first 3%, 50% of the next 2%" to
-                    EmployerMatch(
-                        listOf(MatchTier(10_000, MatchBand.PERCENT_OF_SALARY, 300), MatchTier(5_000, MatchBand.PERCENT_OF_SALARY, 200)),
-                    ),
-                "100% of the first 4% of pay" to simple(10_000, 400),
-                "100% of the first \$1,000, 50% of the next \$1,000" to
-                    EmployerMatch(listOf(MatchTier(10_000, MatchBand.AMOUNT, 100_000), MatchTier(5_000, MatchBand.AMOUNT, 100_000))),
+                simple(5_000, 600),
+                EmployerMatch(
+                    listOf(MatchTier(10_000, MatchBand.PERCENT_OF_SALARY, 300), MatchTier(5_000, MatchBand.PERCENT_OF_SALARY, 200)),
+                ),
+                simple(10_000, 400),
+                EmployerMatch(listOf(MatchTier(10_000, MatchBand.AMOUNT, 100_000), MatchTier(5_000, MatchBand.AMOUNT, 100_000))),
             )
     }
 }
@@ -135,7 +133,6 @@ object K401 : RetirementPlan() {
     override val displayName = "401(k)"
     override val region = Region.US
     override val currency = "USD"
-    override val description = "Employer plan, including 403(b) and 457(b)"
     override val accountKeywords = listOf("401", "403(b)", "457", "403b")
     override val source = "IRS retirement plan contribution limits (irs.gov)"
     override val catchUpAge = 50

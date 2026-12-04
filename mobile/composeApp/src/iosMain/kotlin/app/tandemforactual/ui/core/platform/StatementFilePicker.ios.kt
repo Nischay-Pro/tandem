@@ -7,6 +7,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_file_unreadable
+import app.tandemforactual.ui.generated.resources.accounts_import_too_large
 import kotlinx.cinterop.ByteVar
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.get
@@ -84,13 +88,13 @@ internal fun readStatementFile(
         val attributes = NSFileManager.defaultManager.attributesOfItemAtPath(path, null)
         val fileSize = (attributes?.get(NSFileSize) as? NSNumber)?.longLongValue
         if (fileSize != null && fileSize > limit) {
-            return PickedStatementFile(filename, null, "Choose a statement smaller than 10 MB.")
+            return PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
         }
         val data =
             NSFileManager.defaultManager.contentsAtPath(path)
-                ?: return PickedStatementFile(filename, null, "Couldn’t read this file. Choose another statement.")
+                ?: return PickedStatementFile(filename, null, uiText(Res.string.accounts_import_file_unreadable))
         if (data.length.toLong() > limit) {
-            return PickedStatementFile(filename, null, "Choose a statement smaller than 10 MB.")
+            return PickedStatementFile(filename, null, uiText(Res.string.accounts_import_too_large))
         }
         if (binary) {
             PickedStatementFile(filename, null, bytes = data.copyBytes())
@@ -100,7 +104,7 @@ internal fun readStatementFile(
     } catch (error: CancellationException) {
         throw error
     } catch (_: Exception) {
-        PickedStatementFile(filename, null, "Couldn’t read this file. Choose another statement.")
+        PickedStatementFile(filename, null, uiText(Res.string.accounts_import_file_unreadable))
     }
 }
 

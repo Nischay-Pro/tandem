@@ -102,8 +102,8 @@ internal fun RecordNames.group(
 ): String =
     when (grouping) {
         ReportGrouping.CATEGORY -> category(key)
-        ReportGrouping.PAYEE -> key?.let { payees[it] ?: "Deleted payee" } ?: "No payee"
-        ReportGrouping.ACCOUNT -> key?.let { accounts[it] ?: "Deleted account" } ?: "No account"
+        ReportGrouping.PAYEE -> key?.let { payees[it] ?: fallbacks.deletedPayee } ?: fallbacks.noPayee
+        ReportGrouping.ACCOUNT -> key?.let { accounts[it] ?: fallbacks.deletedAccount } ?: fallbacks.noAccount
     }
 
 internal enum class ReportFilterKind(

@@ -3,6 +3,8 @@ package app.tandemforactual.ui.reports
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.CategoryMonthAggregate
 import app.tandemforactual.data.database.MonthlyIncomeSpendingAggregate
+import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.feature.reports.BudgetedSpentPoint
@@ -14,9 +16,12 @@ import app.tandemforactual.ui.feature.reports.budgetedSpentPoints
 import app.tandemforactual.ui.feature.reports.categoryCardRows
 import app.tandemforactual.ui.feature.reports.createReportHistoryWindow
 import app.tandemforactual.ui.feature.reports.createReportWindow
+import app.tandemforactual.ui.feature.reports.money
 import app.tandemforactual.ui.feature.reports.monthlyMoneyPoints
 import app.tandemforactual.ui.feature.reports.monthlySpendingAverage
 import app.tandemforactual.ui.feature.reports.reportSummary
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_summary_average_monthly
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
@@ -39,8 +44,7 @@ class ReportAccuracyTest {
 
         val summary = reportSummary(ReportKind.SPENDING_OVER_TIME, data)
 
-        assertTrue(summary.contains("across 3 full months"), summary)
-        assertTrue(summary.contains("600"), summary)
+        assertEquals(pluralUiText(Res.plurals.reports_summary_average_monthly, 3, data.money(60_000), formatInteger(3)), summary)
     }
 
     @Test

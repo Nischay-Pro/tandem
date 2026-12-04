@@ -10,7 +10,6 @@ object DependentCareFsa : RetirementPlan() {
     override val displayName = "Dependent care FSA"
     override val region = Region.US
     override val currency = "USD"
-    override val description = "Child and dependent care through an employer, per household"
     override val accountKeywords = listOf("Dependent care", "DCFSA", "DCAP")
     override val source = "IRC section 129, as amended in 2025 (irs.gov)"
     override val advanced = true

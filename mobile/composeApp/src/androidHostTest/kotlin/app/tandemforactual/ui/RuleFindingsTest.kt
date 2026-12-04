@@ -11,6 +11,7 @@ import app.tandemforactual.data.actual.RuleFinding
 import app.tandemforactual.data.actual.RuleFindingKind
 import app.tandemforactual.data.actual.RuleSeverity
 import app.tandemforactual.ui.core.format.RuleText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -32,9 +33,9 @@ class RuleFindingsTest {
 
     private val rules =
         mapOf(
-            "coffee" to RuleText("Imported payee is Coffee", "Set category to Eating out", null),
-            "tea" to RuleText("Imported payee is Tea", "Set category to Eating out", "Runs last"),
-            "never" to RuleText("Amount is more than 5 · Amount is less than 1", "Add “x” to end of notes", null),
+            "coffee" to RuleText("Imported payee is Coffee".asUiText(), "Set category to Eating out".asUiText(), null),
+            "tea" to RuleText("Imported payee is Tea".asUiText(), "Set category to Eating out".asUiText(), "Runs last".asUiText()),
+            "never" to RuleText("Amount is more than 5 · Amount is less than 1".asUiText(), "Add “x” to end of notes".asUiText(), null),
         )
 
     @Test

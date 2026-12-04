@@ -1,10 +1,23 @@
 package app.tandemforactual.ui.core.importing
 
 import app.tandemforactual.api.client.StatementImportItem
-import app.tandemforactual.api.client.StatementImportSummary
 import app.tandemforactual.ui.core.format.MIN_TRANSACTION_DATE
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.displayTransactionDate
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.MAX_STATEMENT_IMPORT_CHARS
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_all_too_early
+import app.tandemforactual.ui.generated.resources.accounts_import_currency_unsupported
+import app.tandemforactual.ui.generated.resources.accounts_import_empty
+import app.tandemforactual.ui.generated.resources.accounts_import_no_usable_rows
+import app.tandemforactual.ui.generated.resources.accounts_import_row_issue
+import app.tandemforactual.ui.generated.resources.accounts_import_row_unreadable
+import app.tandemforactual.ui.generated.resources.accounts_import_too_large
+import app.tandemforactual.ui.generated.resources.accounts_import_too_many_rows
+import app.tandemforactual.ui.generated.resources.transactions_date_before_minimum
+import org.jetbrains.compose.resources.StringResource
 
 internal data class StatementImportDraft(
     val date: String,
@@ -19,7 +32,7 @@ internal data class StatementImportDraft(
 internal data class StatementParseResult(
     val transactions: List<StatementImportDraft>,
     val skippedRows: Int,
-    val firstSkippedReason: String? = null,
+    val firstSkippedReason: UiText? = null,
 )
 
 internal fun StatementParseResult.toStatementImportItems(): List<StatementImportItem> =
@@ -45,36 +58,21 @@ internal fun StatementParseResult.withFlippedSigns(): StatementParseResult {
     )
 }
 
+/** A statement or row that can't be read, with the message the import sheet shows. */
 internal class StatementImportParseException(
-    message: String,
-) : IllegalArgumentException(message)
+    val text: UiText,
+) : IllegalArgumentException() {
+    constructor(resource: StringResource, vararg args: Any) : this(uiText(resource, *args))
+}
 
 internal fun statementImportRowFailure(
     rowNumber: Int,
     error: Throwable,
-): String {
+): UiText {
     val message =
-        (error as? StatementImportParseException)?.message
-            ?: "Couldn’t read this transaction. Check its date and amount."
-    return "Row $rowNumber: $message"
-}
-
-internal fun statementCount(
-    count: Int,
-    singular: String,
-): String = "$count ${if (count == 1) singular else "${singular}s"}"
-
-internal fun formatStatementImportSummary(summary: StatementImportSummary): String {
-    val messages =
-        buildList {
-            if (summary.added > 0) add("Imported ${statementCount(summary.added, "transaction")}.")
-            if (summary.updated > 0) add("Updated ${statementCount(summary.updated, "transaction")}.")
-            if (summary.errorCount > 0) {
-                val verb = if (summary.errorCount == 1) "needs" else "need"
-                add("${statementCount(summary.errorCount, "row")} $verb review in Actual.")
-            }
-        }
-    return messages.joinToString(" ").ifBlank { "No new transactions." }
+        (error as? StatementImportParseException)?.text
+            ?: uiText(Res.string.accounts_import_row_unreadable)
+    return uiText(Res.string.accounts_import_row_issue, rowNumber, message)
 }
 
 @Suppress("UNUSED_PARAMETER")
@@ -87,11 +85,11 @@ internal fun parseStatementImport(
     csvMapping: StatementCsvColumnMapping? = null,
 ): StatementParseResult {
     if (currencyFractionDigits !in 0..9) {
-        throw StatementImportParseException("This budget’s currency format isn’t supported for statement imports.")
+        throw StatementImportParseException(Res.string.accounts_import_currency_unsupported)
     }
     val content = contents.removePrefix("\uFEFF").trim()
-    if (content.isBlank()) throw StatementImportParseException("This statement is empty.")
-    if (content.length > MAX_STATEMENT_IMPORT_CHARS) throw StatementImportParseException("Choose a statement smaller than 10 MB.")
+    if (content.isBlank()) throw StatementImportParseException(Res.string.accounts_import_empty)
+    if (content.length > MAX_STATEMENT_IMPORT_CHARS) throw StatementImportParseException(Res.string.accounts_import_too_large)
     val parsed =
         when (detectStatementFormat(content)) {
             StatementFormat.QIF -> parseQif(content, dateOrder, currencyFractionDigits, numberFormat)
@@ -99,17 +97,17 @@ internal fun parseStatementImport(
             StatementFormat.DELIMITED -> parseCsv(content, dateOrder, currencyFractionDigits, numberFormat, csvMapping)
         }
     if (parsed.transactions.isEmpty()) {
-        throw StatementImportParseException(parsed.firstSkippedReason ?: "No usable transactions were found in this statement.")
+        throw StatementImportParseException(parsed.firstSkippedReason ?: uiText(Res.string.accounts_import_no_usable_rows))
     }
     var rejectedPreMinimumRows = 0
-    var firstPreMinimumReason: String? = null
+    var firstPreMinimumReason: UiText? = null
     val transactionsOnOrAfterMinimum =
         parsed.transactions.filter { transaction ->
             if (transaction.date < MIN_TRANSACTION_DATE) {
                 rejectedPreMinimumRows++
                 if (firstPreMinimumReason == null) {
                     firstPreMinimumReason =
-                        "Choose a date on or after ${displayTransactionDate(MIN_TRANSACTION_DATE)}."
+                        uiText(Res.string.transactions_date_before_minimum, displayTransactionDate(MIN_TRANSACTION_DATE))
                 }
                 false
             } else {
@@ -117,10 +115,12 @@ internal fun parseStatementImport(
             }
         }
     if (transactionsOnOrAfterMinimum.isEmpty()) {
-        throw StatementImportParseException(firstPreMinimumReason ?: "No transactions are on or after the supported date.")
+        throw StatementImportParseException(firstPreMinimumReason ?: uiText(Res.string.accounts_import_all_too_early))
     }
     if (parsed.transactions.size > MAX_STATEMENT_IMPORT_ROWS) {
-        throw StatementImportParseException("Import up to $MAX_STATEMENT_IMPORT_ROWS transactions at a time.")
+        throw StatementImportParseException(
+            pluralUiText(Res.plurals.accounts_import_too_many_rows, MAX_STATEMENT_IMPORT_ROWS, MAX_STATEMENT_IMPORT_ROWS),
+        )
     }
     return parsed.copy(
         transactions = transactionsOnOrAfterMinimum,

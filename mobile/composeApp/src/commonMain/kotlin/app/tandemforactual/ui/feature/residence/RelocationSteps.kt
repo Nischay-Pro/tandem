@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.planning.RelocationStep
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
+import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -78,19 +79,19 @@ private fun stepText(
             StepText(
                 Lucide.Landmark,
                 planName(step.planId),
-                stringResource(Res.string.residence_step_review, to.displayName),
+                stringResource(Res.string.residence_step_review, to.displayName()),
             )
         }
 
         is RelocationStep.ConsiderPlan -> {
-            StepText(Lucide.Plus, planName(step.planId), stringResource(Res.string.residence_step_consider, to.displayName))
+            StepText(Lucide.Plus, planName(step.planId), stringResource(Res.string.residence_step_consider, to.displayName()))
         }
 
         is RelocationStep.SplitTaxYear -> {
             StepText(
                 Lucide.CalendarCheck,
                 stringResource(Res.string.residence_step_tax_year),
-                stringResource(Res.string.residence_step_tax_year_detail, step.from.displayName, step.to.displayName),
+                stringResource(Res.string.residence_step_tax_year_detail, step.from.displayName(), step.to.displayName()),
             )
         }
 

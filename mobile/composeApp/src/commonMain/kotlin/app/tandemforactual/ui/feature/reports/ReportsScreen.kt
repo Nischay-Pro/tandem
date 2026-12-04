@@ -280,19 +280,20 @@ private fun ReportCardHeader(
     kind: ReportKind,
     onSeeAll: () -> Unit,
 ) {
+    val title = stringResource(kind.title)
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = MIN_TOUCH_TARGET)
             .clip(RoundedCornerShape(TandemShapes.medium))
-            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.reports_open_report, kind.title), onClick = onSeeAll)
+            .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.reports_open_report, title), onClick = onSeeAll)
             .padding(vertical = TandemSpacing.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         Icon(reportIcon(kind), contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
         Text(
-            kind.title,
+            title,
             modifier = Modifier.weight(1f),
             color = tandemPalette.text,
             fontSize = TandemTypography.cardTitle,

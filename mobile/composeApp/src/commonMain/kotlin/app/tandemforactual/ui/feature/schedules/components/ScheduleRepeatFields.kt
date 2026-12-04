@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.data.actual.upcomingScheduleDates
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.ui.DatePickerDialog
 import app.tandemforactual.ui.core.ui.ScheduleChoiceField
@@ -102,8 +103,8 @@ private val PATTERN_TYPES =
 /** Actual's "Last", "1st" … "31st" choices for a monthly pattern. */
 @Composable
 private fun patternValues(): List<Pair<String, String>> {
-    val last = stringResource(Res.string.schedules_repeat_last)
-    return remember(last) { listOf("-1" to last) + (1..31).map { it.toString() to ordinal(it) } }
+    val days = (1..31).map { it.toString() to ordinal(it).resolve() }
+    return listOf("-1" to stringResource(Res.string.schedules_repeat_last)) + days
 }
 
 @Composable

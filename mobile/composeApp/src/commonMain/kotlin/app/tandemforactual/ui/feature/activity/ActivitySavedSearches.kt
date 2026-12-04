@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.feature.activity
 
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import kotlinx.serialization.json.Json
@@ -36,7 +38,7 @@ internal fun encodeSavedActivitySearches(searches: List<SavedActivitySearch>): S
                             buildJsonObject {
                                 put("field", JsonPrimitive(filter.field.name))
                                 put("value", JsonPrimitive(filter.value.take(300)))
-                                put("label", JsonPrimitive(filter.label.take(300)))
+                                put("label", JsonPrimitive((filter.label as? UiText.Plain)?.text.orEmpty().take(300)))
                             }
                         },
                     ),
@@ -71,7 +73,7 @@ internal fun decodeSavedActivitySearches(serialized: String): List<SavedActivity
                             } ?: return@mapNotNull null
                         val value = filter.stringValue("value")?.take(300) ?: ""
                         val label = filter.stringValue("label")?.take(300) ?: return@mapNotNull null
-                        ActivitySearchFilter(field, value, label)
+                        ActivitySearchFilter(field, value, label.asUiText())
                     }
             SavedActivitySearch(budgetId, name, query, filters)
         }.groupBy(SavedActivitySearch::budgetId)

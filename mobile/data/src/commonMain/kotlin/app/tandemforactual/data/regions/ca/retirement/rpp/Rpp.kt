@@ -13,7 +13,6 @@ object Rpp : RetirementPlan() {
     override val displayName = "RPP"
     override val region = Region.CA
     override val currency = "CAD"
-    override val description = "Pension plan through work; lowers your RRSP room through a pension adjustment"
     override val accountKeywords = listOf("RPP", "Pension plan", "DPSP")
     override val source = Rrsp.source
     override val advanced = true

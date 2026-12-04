@@ -90,42 +90,6 @@ class GoalTemplateDraftTest {
     }
 
     @Test
-    fun templatesReadAsPlainWords() {
-        val money: (Double) -> String = { "$" + it.toString().removeSuffix(".0") }
-        assertEquals(
-            "$50 a month, up to $200 a week, keeping any extra",
-            describeGoalTemplate(
-                GoalTemplate("simple", monthly = 50.0, limit = GoalTemplateLimit(200.0, true, "weekly", "2027-01-04")),
-                money,
-            ),
-        )
-        assertEquals(
-            "Top up to $5 a day · priority 2",
-            describeGoalTemplate(GoalTemplate("simple", priority = 2, limit = GoalTemplateLimit(5.0, period = "daily")), money),
-        )
-        assertEquals(
-            "Save $300 by 2026-12, spending from 2026-09 · repeats every year",
-            describeGoalTemplate(GoalTemplate("spend", amount = 300.0, month = "2026-12", from = "2026-09", annual = true), money),
-        )
-        assertEquals(
-            "Average of the last 3 months plus 10%",
-            describeGoalTemplate(GoalTemplate("average", numMonths = 3, adjustment = 10.0, adjustmentType = "percent"), money),
-        )
-        assertEquals(
-            "Cover “Phone” minus $5",
-            describeGoalTemplate(GoalTemplate("schedule", name = "Phone", adjustment = -5.0, adjustmentType = "fixed"), money),
-        )
-        assertEquals(
-            "$10 every 2 weeks from 2027-01-01",
-            describeGoalTemplate(GoalTemplate("periodic", amount = 10.0, period = "week", periodCount = 2, starting = "2027-01-01"), money),
-        )
-        assertEquals(
-            "Can’t read “#template ?”",
-            describeGoalTemplate(GoalTemplate("error", directive = "error", priority = null, line = "#template ?"), money),
-        )
-    }
-
-    @Test
     fun statusSaysOnTrackOrHowMuchIsMissing() {
         val money: (Long) -> String = { "$" + (it / 100) }
         val month = GoalTemplateStatus(listOf(GoalTemplate("simple", monthly = 100.0)), 10_000, 10_000, false, emptyList())

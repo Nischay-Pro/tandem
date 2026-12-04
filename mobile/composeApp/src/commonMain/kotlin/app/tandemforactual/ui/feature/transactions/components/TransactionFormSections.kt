@@ -26,7 +26,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.transactionAmountInputError
@@ -84,7 +83,7 @@ internal fun transactionAmountInputErrorMessage(
 ): UiText? =
     when {
         state.transactionAmount.isBlank() -> null
-        parsedAmount == null -> transactionAmountInputError(state.transactionAmount, state.budgetDisplaySettings).asUiText()
+        parsedAmount == null -> transactionAmountInputError(state.transactionAmount, state.budgetDisplaySettings)
         parsedAmount < 0 -> uiText(Res.string.session_amount_positive)
         else -> null
     }

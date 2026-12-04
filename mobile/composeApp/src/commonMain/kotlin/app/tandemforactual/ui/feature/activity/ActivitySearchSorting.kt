@@ -1,6 +1,7 @@
 package app.tandemforactual.ui.feature.activity
 
 import app.tandemforactual.ui.core.format.formatMonth
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
@@ -8,6 +9,8 @@ import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.search.daysInSearchMonth
 import app.tandemforactual.ui.core.search.isActivitySearchMonthId
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_search_date
 
 internal fun recentActivitySearchMonthFilters(records: List<ActivitySearchRecord>): List<ActivitySearchFilter> =
     records
@@ -20,7 +23,7 @@ internal fun recentActivitySearchMonthFilters(records: List<ActivitySearchRecord
         .map { monthId ->
             val year = monthId.substringBefore('-').toInt()
             val month = monthId.substringAfter('-').toInt()
-            ActivitySearchFilter(ActivitySearchField.DATE_MONTH, monthId, "Date: ${formatMonth(year, month)}")
+            ActivitySearchFilter(ActivitySearchField.DATE_MONTH, monthId, uiText(Res.string.activity_search_date, formatMonth(year, month)))
         }.toList()
 
 internal fun toggleActivitySearchFilter(

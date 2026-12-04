@@ -9,6 +9,8 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.StatementLedgerTransaction
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.importing.StatementCsvColumnMapping
 import app.tandemforactual.ui.core.importing.StatementDateOrder
 import app.tandemforactual.ui.core.importing.StatementImportDraft
@@ -21,10 +23,11 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
-import app.tandemforactual.ui.feature.accounts.STATEMENT_IMPORT_CONNECTION_REQUIRED
 import app.tandemforactual.ui.feature.accounts.StatementImportCallbacks
 import app.tandemforactual.ui.feature.accounts.StatementImportContent
 import app.tandemforactual.ui.feature.accounts.StatementImportDialog
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_connection_required
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -48,9 +51,12 @@ class StatementImportPresentationTest {
     @Test
     fun aMissingConnectionOffersToTryAgain() {
         var retried = false
-        show(content(review = null, ledgerError = STATEMENT_IMPORT_CONNECTION_REQUIRED), callbacks(onRetry = { retried = true }))
+        show(
+            content(review = null, ledgerError = uiText(Res.string.accounts_import_connection_required)),
+            callbacks(onRetry = { retried = true }),
+        )
 
-        composeTestRule.onNodeWithText(STATEMENT_IMPORT_CONNECTION_REQUIRED).assertExists()
+        composeTestRule.onNodeWithText("Connect to Tandem to check for duplicates and import this statement.").assertExists()
         composeTestRule.onNodeWithText("Try again").performClick()
         assertTrue(retried)
     }
@@ -121,7 +127,7 @@ class StatementImportPresentationTest {
     private fun content(
         review: StatementReview?,
         ledgerLoading: Boolean = false,
-        ledgerError: String? = null,
+        ledgerError: UiText? = null,
     ) = StatementImportContent(
         accountName = "Checking",
         filename = "statement.csv",

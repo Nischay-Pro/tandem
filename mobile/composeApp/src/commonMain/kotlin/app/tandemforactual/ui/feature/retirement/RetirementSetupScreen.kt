@@ -41,7 +41,9 @@ import app.tandemforactual.data.regions.Region
 import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
+import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.regionNames
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -269,8 +271,9 @@ private fun CountriesStep(
         { query = it },
         TextFieldOptions(placeholder = stringResource(Res.string.retirement_setup_find_country_placeholder), leadingIcon = Lucide.Search),
     )
+    val names = regionNames()
     if (query.isNotBlank()) {
-        val found = searchRegions(available, query)
+        val found = searchRegions(available, query, names::getValue)
         if (found.isEmpty()) {
             BodyText(
                 stringResource(Res.string.retirement_setup_no_country, query.trim()),
@@ -303,7 +306,7 @@ private fun CountryCard(
     toggle: (Region) -> Unit,
 ) {
     CheckCard(
-        region.displayName,
+        region.displayName(),
         RetirementPlans.forRegion(region).filterNot { it.advanced }.joinToString(", ") { it.displayName },
         picked,
     ) {
@@ -331,7 +334,7 @@ private fun CountryStep(
     chosen: MutableMap<String, String?>,
     navigation: AppNavigation,
 ) {
-    Heading(stringResource(Res.string.retirement_setup_country_title, region.displayName))
+    Heading(stringResource(Res.string.retirement_setup_country_title, region.displayName()))
     BodyText(stringResource(Res.string.retirement_setup_country_detail))
     val (advanced, common) = RetirementPlans.forRegion(region).partition { it.advanced }
     common.forEach { PlanChoice(it, accounts, chosen, navigation) }
@@ -349,7 +352,7 @@ private fun PlanChoice(
     navigation: AppNavigation,
 ) {
     val picked = chosen.containsKey(plan.id)
-    CheckCard(plan.displayName, plan.description, picked) {
+    CheckCard(plan.displayName, stringResource(plan.descriptionResource), picked) {
         if (picked) {
             chosen.remove(plan.id)
         } else {

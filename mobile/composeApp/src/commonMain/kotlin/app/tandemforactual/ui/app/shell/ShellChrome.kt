@@ -19,7 +19,10 @@ import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.app.AppHeader
 import app.tandemforactual.ui.app.windowControlsPadding
 import app.tandemforactual.ui.core.format.MomentFormatTemplates
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.keyboard.TypingState
 import app.tandemforactual.ui.core.platform.ShakeListener
@@ -64,9 +67,9 @@ internal class ShellChromeState(
     fun syncCaption(
         sampleCaption: String,
         templates: MomentFormatTemplates = MomentFormatTemplates.ENGLISH,
-    ): String? =
+    ): UiText? =
         if (isDemoBudgetId(ctx.state.selectedBudgetId)) {
-            sampleCaption
+            sampleCaption.asUiText()
         } else {
             headerSyncCaption(
                 mainCloudStatus,
@@ -217,7 +220,7 @@ internal fun ShellHeader(
                     null
                 },
             addTransactionEnabled = !state.readOnlyMode,
-            syncCaption = chrome.syncCaption(stringResource(Res.string.shell_sample_caption), syncMomentFormatTemplates()),
+            syncCaption = chrome.syncCaption(stringResource(Res.string.shell_sample_caption), syncMomentFormatTemplates())?.resolve(),
             onRefreshBudgets =
                 ctx.signInActions::refreshBudgets.takeIf { mobileSession.isAuthenticated && mobileSession.isServerReachable },
             refreshingBudgets = mobileSession.isLoadingBudgets,

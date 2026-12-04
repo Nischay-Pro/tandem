@@ -23,6 +23,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatInteger
@@ -180,7 +182,7 @@ private fun RuleEditorContent(
     val unsupported = ruleId.isNotBlank() && record != null && existing == null
     var draft by remember(ruleId, existing) { mutableStateOf(existing ?: RuleDraft()) }
     SideEffect { onHasChanges(!unsupported && draft != (existing ?: RuleDraft())) }
-    var error by remember(ruleId) { mutableStateOf<String?>(null) }
+    var error by remember(ruleId) { mutableStateOf<UiText?>(null) }
     var confirmDelete by remember(ruleId) { mutableStateOf(false) }
     val canEdit = mobileSession.canEditRules && !state.readOnlyMode
     val busy = mobileSession.isPerformingBudgetAction
@@ -213,7 +215,7 @@ private fun RuleEditorContent(
                 RuleConditionsCard(draft, choices, { draft = it }, { error = null })
                 RuleActionsCard(draft, choices, { draft = it }, { error = null })
                 RulePreview(state, mobileSession, draft)
-                error?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+                error?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
                 mobileSession.budgetActionMessage?.let { InlineMessage(it.resolve(), mobileSession.feedback.budgetActionMessageKind) }
                 PrimaryButton(
                     stringResource(if (ruleId.isBlank()) Res.string.rules_add_rule else Res.string.rules_save_rule),
@@ -223,7 +225,7 @@ private fun RuleEditorContent(
                 ) {
                     val body =
                         draft.toRequestBody { text -> state.parseAmountMinorUnits(text) }.getOrElse {
-                            error = it.message
+                            error = (it as? RuleDraftProblem)?.text ?: it.message.orEmpty().asUiText()
                             return@PrimaryButton
                         }
                     scope.launch {
@@ -293,10 +295,10 @@ private fun RuleStageCard(
 ) {
     SectionCard(stringResource(Res.string.rules_run_order)) {
         Column(Modifier.padding(TandemSpacing.medium), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            SegmentedSelector(RuleStage.entries.map { it.label to (it == draft.stage) }) {
+            SegmentedSelector(RuleStage.entries.map { stringResource(it.label) to (it == draft.stage) }) {
                 onDraftChange(draft.copy(stage = RuleStage.entries[it]))
             }
-            Text(draft.stage.detail, color = tandemPalette.muted, fontSize = TandemTypography.caption)
+            Text(stringResource(draft.stage.detail), color = tandemPalette.muted, fontSize = TandemTypography.caption)
         }
     }
 }

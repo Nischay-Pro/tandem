@@ -1,5 +1,14 @@
 package app.tandemforactual.ui.core.search
 
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_sort_highest_amount
+import app.tandemforactual.ui.generated.resources.activity_sort_lowest_amount
+import app.tandemforactual.ui.generated.resources.activity_sort_newest_first
+import app.tandemforactual.ui.generated.resources.activity_sort_oldest_first
+import app.tandemforactual.ui.generated.resources.activity_sort_payee_a_to_z
+import org.jetbrains.compose.resources.StringResource
+
 internal enum class ActivitySearchField {
     ANY_CONTAINS,
     PAYEE_CONTAINS,
@@ -30,13 +39,13 @@ internal enum class ActivitySearchField {
 }
 
 internal enum class ActivitySortOrder(
-    val label: String,
+    val label: StringResource,
 ) {
-    NEWEST_FIRST("Newest first"),
-    OLDEST_FIRST("Oldest first"),
-    AMOUNT_HIGH_TO_LOW("Highest amount"),
-    AMOUNT_LOW_TO_HIGH("Lowest amount"),
-    PAYEE_A_TO_Z("Payee A–Z"),
+    NEWEST_FIRST(Res.string.activity_sort_newest_first),
+    OLDEST_FIRST(Res.string.activity_sort_oldest_first),
+    AMOUNT_HIGH_TO_LOW(Res.string.activity_sort_highest_amount),
+    AMOUNT_LOW_TO_HIGH(Res.string.activity_sort_lowest_amount),
+    PAYEE_A_TO_Z(Res.string.activity_sort_payee_a_to_z),
 }
 
 private val activitySearchMonthIdPattern = Regex("\\d{4}-\\d{2}")
@@ -50,7 +59,7 @@ internal fun isActivitySearchMonthId(value: String): Boolean {
 internal data class ActivitySearchFilter(
     val field: ActivitySearchField,
     val value: String,
-    val label: String,
+    val label: UiText,
 )
 
 internal data class ActivitySearchRecord(
@@ -108,7 +117,7 @@ internal data class ActivitySearchDateQuery(
     val endInclusive: String? = null,
     val monthOfYear: Int? = null,
     val monthDay: String? = null,
-    val label: String,
+    val label: UiText,
 ) {
     fun matches(dateIso: String): Boolean {
         if (monthOfYear != null) return monthOf(dateIso) == monthOfYear

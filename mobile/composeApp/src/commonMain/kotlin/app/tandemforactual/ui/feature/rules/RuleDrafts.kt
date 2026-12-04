@@ -1,6 +1,42 @@
 package app.tandemforactual.ui.feature.rules
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.signedAmount
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_bulk_set_category
+import app.tandemforactual.ui.generated.resources.activity_bulk_set_payee
+import app.tandemforactual.ui.generated.resources.rules_action_append_notes
+import app.tandemforactual.ui.generated.resources.rules_action_prepend_notes
+import app.tandemforactual.ui.generated.resources.rules_action_set_account
+import app.tandemforactual.ui.generated.resources.rules_action_set_cleared
+import app.tandemforactual.ui.generated.resources.rules_action_set_notes
+import app.tandemforactual.ui.generated.resources.rules_problem_amount
+import app.tandemforactual.ui.generated.resources.rules_problem_both_amounts
+import app.tandemforactual.ui.generated.resources.rules_problem_choose_account
+import app.tandemforactual.ui.generated.resources.rules_problem_choose_category
+import app.tandemforactual.ui.generated.resources.rules_problem_choose_payee
+import app.tandemforactual.ui.generated.resources.rules_problem_field_set_twice
+import app.tandemforactual.ui.generated.resources.rules_problem_lower_amount_first
+import app.tandemforactual.ui.generated.resources.rules_problem_no_action
+import app.tandemforactual.ui.generated.resources.rules_problem_no_condition
+import app.tandemforactual.ui.generated.resources.rules_problem_pattern
+import app.tandemforactual.ui.generated.resources.rules_problem_text
+import app.tandemforactual.ui.generated.resources.rules_problem_value
+import app.tandemforactual.ui.generated.resources.rules_stage_first
+import app.tandemforactual.ui.generated.resources.rules_stage_first_detail
+import app.tandemforactual.ui.generated.resources.rules_stage_last
+import app.tandemforactual.ui.generated.resources.rules_stage_last_detail
+import app.tandemforactual.ui.generated.resources.rules_stage_normal
+import app.tandemforactual.ui.generated.resources.rules_stage_normal_detail
+import app.tandemforactual.ui.generated.resources.schedules_money_in
+import app.tandemforactual.ui.generated.resources.schedules_money_out
+import app.tandemforactual.ui.generated.resources.sync_field_account
+import app.tandemforactual.ui.generated.resources.sync_field_amount
+import app.tandemforactual.ui.generated.resources.sync_field_category
+import app.tandemforactual.ui.generated.resources.sync_field_notes
+import app.tandemforactual.ui.generated.resources.sync_field_payee
+import app.tandemforactual.ui.generated.resources.sync_history_field_imported_description
 import kotlin.math.absoluteValue
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -11,20 +47,21 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
+import org.jetbrains.compose.resources.StringResource
 
 internal enum class RuleConditionField(
     val wire: String,
-    val label: String,
+    val label: StringResource,
     val ops: List<String>,
 ) {
-    PAYEE("payee", "Payee", ID_OPS),
-    IMPORTED_PAYEE("imported_payee", "Imported payee", TEXT_OPS),
-    NOTES("notes", "Notes", TEXT_OPS),
-    ACCOUNT("account", "Account", ID_OPS),
-    CATEGORY("category", "Category", ID_OPS),
-    AMOUNT("amount", "Amount", AMOUNT_OPS),
-    MONEY_OUT("amount", "Money out", AMOUNT_OPS),
-    MONEY_IN("amount", "Money in", AMOUNT_OPS),
+    PAYEE("payee", Res.string.sync_field_payee, ID_OPS),
+    IMPORTED_PAYEE("imported_payee", Res.string.sync_history_field_imported_description, TEXT_OPS),
+    NOTES("notes", Res.string.sync_field_notes, TEXT_OPS),
+    ACCOUNT("account", Res.string.sync_field_account, ID_OPS),
+    CATEGORY("category", Res.string.sync_field_category, ID_OPS),
+    AMOUNT("amount", Res.string.sync_field_amount, AMOUNT_OPS),
+    MONEY_OUT("amount", Res.string.schedules_money_out, AMOUNT_OPS),
+    MONEY_IN("amount", Res.string.schedules_money_in, AMOUNT_OPS),
     ;
 
     val usesIds: Boolean get() = ops === ID_OPS
@@ -36,17 +73,17 @@ private val TEXT_OPS = listOf("is", "isNot", "contains", "doesNotContain", "matc
 private val AMOUNT_OPS = listOf("is", "isapprox", "isbetween", "gt", "gte", "lt", "lte")
 
 internal enum class RuleActionKind(
-    val label: String,
+    val label: StringResource,
     val field: String?,
     val op: String,
 ) {
-    SET_CATEGORY("Set category", "category", "set"),
-    SET_PAYEE("Set payee", "payee", "set"),
-    SET_ACCOUNT("Set account", "account", "set"),
-    SET_NOTES("Set notes", "notes", "set"),
-    PREPEND_NOTES("Add to start of notes", null, "prepend-notes"),
-    APPEND_NOTES("Add to end of notes", null, "append-notes"),
-    SET_CLEARED("Set cleared", "cleared", "set"),
+    SET_CATEGORY(Res.string.activity_bulk_set_category, "category", "set"),
+    SET_PAYEE(Res.string.activity_bulk_set_payee, "payee", "set"),
+    SET_ACCOUNT(Res.string.rules_action_set_account, "account", "set"),
+    SET_NOTES(Res.string.rules_action_set_notes, "notes", "set"),
+    PREPEND_NOTES(Res.string.rules_action_prepend_notes, null, "prepend-notes"),
+    APPEND_NOTES(Res.string.rules_action_append_notes, null, "append-notes"),
+    SET_CLEARED(Res.string.rules_action_set_cleared, "cleared", "set"),
     ;
 
     val usesId: Boolean get() = this.field in setOf("category", "payee", "account")
@@ -54,13 +91,18 @@ internal enum class RuleActionKind(
 
 internal enum class RuleStage(
     val wire: String,
-    val label: String,
-    val detail: String,
+    val label: StringResource,
+    val detail: StringResource,
 ) {
-    PRE("pre", "First", "Runs before other rules, so later rules can build on what it sets."),
-    DEFAULT("default", "Normal", "Runs with most rules, after any set to run first."),
-    POST("post", "Last", "Runs after every other rule, so its changes win."),
+    PRE("pre", Res.string.rules_stage_first, Res.string.rules_stage_first_detail),
+    DEFAULT("default", Res.string.rules_stage_normal, Res.string.rules_stage_normal_detail),
+    POST("post", Res.string.rules_stage_last, Res.string.rules_stage_last_detail),
 }
+
+/** Why a rule draft can't be saved yet. */
+internal class RuleDraftProblem(
+    val text: UiText,
+) : IllegalArgumentException()
 
 internal data class RuleConditionDraft(
     val field: RuleConditionField = RuleConditionField.PAYEE,
@@ -169,16 +211,14 @@ private fun JsonObject.toActionDraft(): RuleActionDraft? {
     }
 }
 
-/** Returns the request body, or a message explaining what still needs filling in. */
+/** Returns the request body, or a [RuleDraftProblem] explaining what still needs filling in. */
 internal fun RuleDraft.toRequestBody(parseAmount: (String) -> Long?): Result<JsonObject> {
-    if (conditions.isEmpty()) return Result.failure(IllegalArgumentException("Add at least one condition."))
-    if (actions.isEmpty()) return Result.failure(IllegalArgumentException("Add at least one action."))
-    conditions.forEach { condition -> condition.problem(parseAmount)?.let { return Result.failure(IllegalArgumentException(it)) } }
-    actions.forEach { action -> action.problem()?.let { return Result.failure(IllegalArgumentException(it)) } }
+    if (conditions.isEmpty()) return problem(uiText(Res.string.rules_problem_no_condition))
+    if (actions.isEmpty()) return problem(uiText(Res.string.rules_problem_no_action))
+    conditions.forEach { condition -> condition.problem(parseAmount)?.let { return problem(it) } }
+    actions.forEach { action -> action.problem()?.let { return problem(it) } }
     val setFields = actions.mapNotNull { it.kind.field }
-    if (setFields.size != setFields.toSet().size) {
-        return Result.failure(IllegalArgumentException("Each field can only be set once in a rule."))
-    }
+    if (setFields.size != setFields.toSet().size) return problem(uiText(Res.string.rules_problem_field_set_twice))
     return Result.success(
         buildJsonObject {
             put("stage", stage.wire)
@@ -199,32 +239,35 @@ internal fun RuleDraft.toPreviewBody(parseAmount: (String) -> Long?): JsonObject
     }
 }
 
-private fun RuleConditionDraft.problem(parseAmount: (String) -> Long?): String? {
+private fun problem(text: UiText): Result<JsonObject> = Result.failure(RuleDraftProblem(text))
+
+private fun RuleConditionDraft.problem(parseAmount: (String) -> Long?): UiText? {
     val low = signedAmount(amountText, parseAmount)
     val high = signedAmount(amountMaxText, parseAmount)
+    val label = uiText(field.label)
     return when {
         field.usesAmount && op == "isbetween" -> {
             when {
-                low == null || high == null -> "Enter both amounts for “${field.label}”."
-                field == RuleConditionField.AMOUNT && low > high -> "Enter the lower amount first for “${field.label}”."
+                low == null || high == null -> uiText(Res.string.rules_problem_both_amounts, label)
+                field == RuleConditionField.AMOUNT && low > high -> uiText(Res.string.rules_problem_lower_amount_first, label)
                 else -> null
             }
         }
 
         field.usesAmount -> {
-            if (low == null) "Enter an amount for “${field.label}”." else null
+            if (low == null) uiText(Res.string.rules_problem_amount, label) else null
         }
 
         field.usesIds -> {
-            if (ids.isEmpty()) "Choose a ${field.label.lowercase()} for this condition." else null
+            if (ids.isEmpty()) uiText(field.chooseProblem()) else null
         }
 
         text.isBlank() -> {
-            "Enter text for “${field.label}”."
+            uiText(Res.string.rules_problem_text, label)
         }
 
         op == "matches" && runCatching { Regex(text) }.isFailure -> {
-            "Enter a valid pattern for “${field.label}”."
+            uiText(Res.string.rules_problem_pattern, label)
         }
 
         else -> {
@@ -233,11 +276,26 @@ private fun RuleConditionDraft.problem(parseAmount: (String) -> Long?): String? 
     }
 }
 
-private fun RuleActionDraft.problem(): String? =
+private fun RuleConditionField.chooseProblem(): StringResource =
+    when (this) {
+        RuleConditionField.ACCOUNT -> Res.string.rules_problem_choose_account
+        RuleConditionField.CATEGORY -> Res.string.rules_problem_choose_category
+        else -> Res.string.rules_problem_choose_payee
+    }
+
+private fun RuleActionDraft.problem(): UiText? =
     when {
-        kind.usesId && id.isBlank() -> "Choose a value for “${kind.label}”."
-        kind in setOf(RuleActionKind.PREPEND_NOTES, RuleActionKind.APPEND_NOTES) && text.isBlank() -> "Enter text for “${kind.label}”."
-        else -> null
+        kind.usesId && id.isBlank() -> {
+            uiText(Res.string.rules_problem_value, uiText(kind.label))
+        }
+
+        kind in setOf(RuleActionKind.PREPEND_NOTES, RuleActionKind.APPEND_NOTES) && text.isBlank() -> {
+            uiText(Res.string.rules_problem_text, uiText(kind.label))
+        }
+
+        else -> {
+            null
+        }
     }
 
 private fun RuleConditionDraft.toWire(parseAmount: (String) -> Long?): JsonObject =

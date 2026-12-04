@@ -3,6 +3,10 @@ package app.tandemforactual.ui.core.format
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.formatTransactionListDate
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.transactions_amount_use_comma
+import app.tandemforactual.ui.generated.resources.transactions_amount_use_period
+import app.tandemforactual.ui.generated.resources.transactions_amount_whole_only
 import java.text.DateFormat
 import java.text.NumberFormat
 import java.time.Instant
@@ -280,7 +284,7 @@ class LocaleFormattingTest {
             assertNull(platformParseDecimalMinorUnits("12,50", dotBudget))
             assertNull(platformParseDecimalMinorUnits("1,5", dotBudget))
             assertEquals(
-                "Use a period for decimals in this budget, such as 12.00.",
+                uiText(Res.string.transactions_amount_use_period, "12.00"),
                 transactionAmountInputError("1,5", dotBudget),
             )
         }
@@ -290,11 +294,11 @@ class LocaleFormattingTest {
             assertNull(platformParseDecimalMinorUnits("12.50", commaBudget))
             assertNull(platformParseDecimalMinorUnits("12.5", commaBudget))
             assertEquals(
-                "Use a comma for decimals in this budget, such as 12,00.",
+                uiText(Res.string.transactions_amount_use_comma, "12,00"),
                 transactionAmountInputError("12.50", commaBudget),
             )
             assertEquals(
-                "Use a comma for decimals in this budget, such as 12,00.",
+                uiText(Res.string.transactions_amount_use_comma, "12,00"),
                 transactionAmountInputError("12.5", commaBudget),
             )
         }
@@ -321,9 +325,9 @@ class LocaleFormattingTest {
         val germany = displaySettings(currencyCode = "EUR", numberFormat = "dot-comma", currencySymbol = "€")
         val yen = displaySettings(currencyCode = "JPY", numberFormat = "comma-dot", currencySymbol = "¥", currencyFractionDigits = 0)
 
-        assertEquals("Use a period for decimals in this budget, such as 12.00.", transactionAmountInputError("12,50", us))
-        assertEquals("Use a comma for decimals in this budget, such as 12,00.", transactionAmountInputError("12.50", germany))
-        assertEquals("This budget doesn’t use decimals. Enter a whole amount, such as 12.", transactionAmountInputError("12.50", yen))
+        assertEquals(uiText(Res.string.transactions_amount_use_period, "12.00"), transactionAmountInputError("12,50", us))
+        assertEquals(uiText(Res.string.transactions_amount_use_comma, "12,00"), transactionAmountInputError("12.50", germany))
+        assertEquals(uiText(Res.string.transactions_amount_whole_only), transactionAmountInputError("12.50", yen))
     }
 
     @Test

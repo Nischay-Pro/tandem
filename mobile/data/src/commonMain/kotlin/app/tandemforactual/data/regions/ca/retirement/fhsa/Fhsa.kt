@@ -10,7 +10,6 @@ object Fhsa : RetirementPlan() {
     override val displayName = "FHSA"
     override val region = Region.CA
     override val currency = "CAD"
-    override val description = "First home savings account, $8,000 a year up to $40,000 for life"
     override val accountKeywords = listOf("FHSA", "First home")
     override val source = "CRA First Home Savings Account (canada.ca)"
     override val advanced = true

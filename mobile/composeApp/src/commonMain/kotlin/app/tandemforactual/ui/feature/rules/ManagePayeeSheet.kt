@@ -20,6 +20,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openActivityFor
 import app.tandemforactual.ui.core.navigation.openRulesUsing
 import app.tandemforactual.ui.core.search.ActivitySearchField
@@ -30,7 +31,6 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.usage.UsageLinks
 import app.tandemforactual.ui.core.usage.UsageSubject
-import app.tandemforactual.ui.core.usage.WHERE_USED_TITLE
 import app.tandemforactual.ui.core.usage.WhereUsedBody
 import app.tandemforactual.ui.core.usage.WhereUsedRow
 import app.tandemforactual.ui.core.usage.rememberRecordUsage
@@ -65,6 +65,7 @@ import app.tandemforactual.ui.generated.resources.rules_rename_payee
 import app.tandemforactual.ui.generated.resources.rules_save
 import app.tandemforactual.ui.generated.resources.rules_saving
 import app.tandemforactual.ui.generated.resources.sync_mutation_summary_merge_payee
+import app.tandemforactual.ui.generated.resources.usage_where_used
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Link
 import com.composables.icons.lucide.Lucide
@@ -217,7 +218,7 @@ private fun ManagePayeeSheetHeader(
                 "merge", "confirm-merge" -> stringResource(Res.string.sync_mutation_summary_merge_payee)
                 "default-category" -> stringResource(Res.string.rules_default_category)
                 "delete" -> stringResource(Res.string.rules_delete_payee)
-                "usage" -> WHERE_USED_TITLE
+                "usage" -> stringResource(Res.string.usage_where_used)
                 else -> payeeName
             },
             modifier = Modifier.weight(1f),
@@ -379,7 +380,7 @@ private fun PayeeUsageSection(
     mobileSession: TandemMobileSession,
 ) {
     val (payeeId, name) = selectedPayee
-    val filterLabel = stringResource(Res.string.rules_payee_filter, name)
+    val filterLabel = uiText(Res.string.rules_payee_filter, name)
     WhereUsedBody(
         name,
         rememberRecordUsage(mobileSession, state.selectedBudgetId, UsageSubject.PAYEE, payeeId),

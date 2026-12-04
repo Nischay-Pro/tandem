@@ -111,7 +111,7 @@ internal fun SyncNeedsReviewSection(
             SyncChangeRow(
                 title = transaction?.payee ?: stringResource(Res.string.sync_transaction_fallback),
                 summary = transactionChangeSummary(operation, transaction, state, mobileSession),
-                status = writeStatusLabel(operation.status),
+                status = stringResource(writeStatusLabel(operation.status)),
                 attention = true,
                 showDivider = index > 0,
                 onClick = {
@@ -128,7 +128,7 @@ internal fun SyncNeedsReviewSection(
             SyncChangeRow(
                 title = scheduleActionTitle(operation.action, schedule?.name),
                 summary = scheduleActionSummary(operation.action, schedule, state),
-                status = writeStatusLabel(operation.status),
+                status = stringResource(writeStatusLabel(operation.status)),
                 attention = true,
                 showDivider = transactionsNeedingReview.isNotEmpty() || index > 0,
                 onClick = {

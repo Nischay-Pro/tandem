@@ -3,6 +3,12 @@ package app.tandemforactual.ui.core.search
 import app.tandemforactual.ui.core.format.CalendarDate
 import app.tandemforactual.ui.core.format.formatDate
 import app.tandemforactual.ui.core.format.formatMonth
+import app.tandemforactual.ui.core.format.formatMonthName
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_search_date
+import app.tandemforactual.ui.generated.resources.activity_search_date_any_year
+import app.tandemforactual.ui.generated.resources.activity_search_date_day_any_year
 
 internal fun parseActivitySearchDatePrefixes(value: String): List<String> {
     val trimmed = stripActivitySearchDatePrefix(value)
@@ -66,7 +72,11 @@ internal fun parseActivitySearchDateQuery(value: String): ActivitySearchDateQuer
         val start = endpointStart(first, firstYear) ?: return null
         val end = endpointEnd(second, secondYear) ?: return null
         if (start > end) return null
-        return ActivitySearchDateQuery(startInclusive = start, endInclusive = end, label = "Date: ${dateRangeLabel(start, end)}")
+        return ActivitySearchDateQuery(
+            startInclusive = start,
+            endInclusive = end,
+            label = uiText(Res.string.activity_search_date, dateRangeLabel(start, end)),
+        )
     }
 
     val endpoint = parseActivitySearchDateEndpoint(expression) ?: return null
@@ -75,17 +85,14 @@ internal fun parseActivitySearchDateQuery(value: String): ActivitySearchDateQuer
             endpoint.day == null -> {
                 ActivitySearchDateQuery(
                     monthOfYear = endpoint.month,
-                    label = "Date: ${activitySearchMonthNames[endpoint.month - 1][0].replaceFirstChar(Char::uppercase)} (any year)",
+                    label = uiText(Res.string.activity_search_date_any_year, formatMonthName(endpoint.month)),
                 )
             }
 
             else -> {
                 ActivitySearchDateQuery(
                     monthDay = "${endpoint.month.toString().padStart(2, '0')}-${endpoint.day.toString().padStart(2, '0')}",
-                    label =
-                        "Date: ${endpoint.day} ${activitySearchMonthNames[endpoint.month - 1][0].replaceFirstChar(
-                            Char::uppercase,
-                        )} (any year)",
+                    label = uiText(Res.string.activity_search_date_day_any_year, endpoint.day, formatMonthName(endpoint.month)),
                 )
             }
         }
@@ -93,8 +100,8 @@ internal fun parseActivitySearchDateQuery(value: String): ActivitySearchDateQuer
 
     val start = endpointStart(endpoint, endpoint.year) ?: return null
     val end = endpointEnd(endpoint, endpoint.year) ?: return null
-    val label = if (endpoint.day == null) "Date: ${formatMonth(endpoint.year, endpoint.month)}" else "Date: ${dateRangeLabel(start, end)}"
-    return ActivitySearchDateQuery(startInclusive = start, endInclusive = end, label = label)
+    val date = if (endpoint.day == null) formatMonth(endpoint.year, endpoint.month) else dateRangeLabel(start, end)
+    return ActivitySearchDateQuery(startInclusive = start, endInclusive = end, label = uiText(Res.string.activity_search_date, date))
 }
 
 private fun parseActivitySearchDateEndpoint(value: String): ActivitySearchDateEndpoint? {

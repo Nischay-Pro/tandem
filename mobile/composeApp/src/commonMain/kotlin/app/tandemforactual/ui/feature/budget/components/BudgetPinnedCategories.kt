@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -50,7 +51,7 @@ internal fun BudgetPinnedCategoriesSection(
     Column {
         CollapsibleSectionCard(
             stringResource(Res.string.budget_pinned),
-            categoryCountLabel(pinnedCategories.size),
+            categoryCountLabel(pinnedCategories.size).resolve(),
             expanded = pinnedExpanded,
             onToggleExpanded = { state.toggleBudgetSection(pinnedSectionKey) },
         ) {}

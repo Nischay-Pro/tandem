@@ -43,7 +43,9 @@ class MonthMoneyInTest {
                     tx("broker", "2026-03-20", 500_000, account = "brokerage"),
                     tx("old", "2026-02-20", 9_000),
                 )
-        val names = RecordNames(emptyMap(), emptyMap(), mapOf("checking" to "Checking", "brokerage" to "Brokerage"))
+        val fallbacks =
+            RecordNameFallbacks("Uncategorized", "Deleted category", "No payee", "Deleted payee", "No account", "Deleted account")
+        val names = RecordNames(emptyMap(), emptyMap(), mapOf("checking" to "Checking", "brokerage" to "Brokerage"), fallbacks)
 
         val items = monthTransactionItems(records, state.selectedMonthId, names, setOf("brokerage"), todayIso = "2026-03-31")
         val (income, transactions) = monthMoneyIn(state, month, items)

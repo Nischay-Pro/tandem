@@ -5,12 +5,23 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.formatReportCurrency
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_chart_description
+import app.tandemforactual.ui.generated.resources.reports_chart_point_budgeted_spent
+import app.tandemforactual.ui.generated.resources.reports_chart_point_income_spending
+import app.tandemforactual.ui.generated.resources.reports_chart_point_net_worth
+import app.tandemforactual.ui.generated.resources.reports_summary_net_worth_unavailable
+import org.jetbrains.compose.resources.stringResource
 
 internal fun positiveAmount(value: Long): Long = if (value < 0L) -value else value
 
@@ -56,7 +67,7 @@ internal fun monthlyPoints(
 internal fun reportSummary(
     kind: ReportKind,
     data: ReportDataBundle,
-): String {
+): UiText {
     val format: (Long) -> String = data::money
     val monthly = monthlyPoints(kind, data)
     return when (kind) {
@@ -88,7 +99,7 @@ internal fun reportSummary(
         ReportKind.NET_WORTH -> {
             val point = data.netWorth.lastOrNull()
             if (point == null) {
-                "Net worth is unavailable for this period."
+                uiText(Res.string.reports_summary_net_worth_unavailable)
             } else {
                 netWorthSummary(point.allAccountsMinor, point.month, format)
             }
@@ -111,45 +122,58 @@ internal fun reportSummaryColor(
         }
     }
 
+/** The chart's spoken description: its title, its summary, then each point. */
+@Composable
 internal fun reportChartDescription(
     kind: ReportKind,
     data: ReportDataBundle,
 ): String =
-    "${kind.title}. ${reportSummary(kind, data)} " +
-        when (kind) {
-            ReportKind.SPENDING_BY_CATEGORY -> {
-                data.categories.joinToString {
-                    "${it.category}: ${data.money(it.spendingMinor)}"
-                }
-            }
+    stringResource(
+        Res.string.reports_chart_description,
+        stringResource(kind.title),
+        reportSummary(kind, data).resolve(),
+        reportChartPoints(kind, data).map { it.resolve() }.joinToString(),
+    )
 
-            ReportKind.SPENDING_OVER_TIME -> {
-                monthlyPoints(kind, data).joinToString {
-                    "${it.month}: ${data.money(it.spendingMinor)}"
-                }
-            }
+internal fun reportChartPoints(
+    kind: ReportKind,
+    data: ReportDataBundle,
+): List<UiText> =
+    when (kind) {
+        ReportKind.SPENDING_BY_CATEGORY -> {
+            data.categories.map { "${it.category}: ${data.money(it.spendingMinor)}".asUiText() }
+        }
 
-            ReportKind.INCOME_AND_SPENDING -> {
-                monthlyPoints(kind, data).joinToString {
-                    "${it.month}: income ${data.money(it.incomeMinor)}, spending ${data.money(it.spendingMinor)}"
-                }
-            }
+        ReportKind.SPENDING_OVER_TIME -> {
+            monthlyPoints(kind, data).map { "${it.month}: ${data.money(it.spendingMinor)}".asUiText() }
+        }
 
-            ReportKind.BUDGETED_AND_SPENT -> {
-                data.budgetedSpent.joinToString {
-                    "${it.category}: budgeted ${data.money(it.budgetedMinor)}, spent ${data.money(it.spentMinor)}"
-                }
-            }
-
-            ReportKind.NET_WORTH -> {
-                data.netWorth.joinToString { point ->
-                    val assets = point.allAccountsAssetsMinor
-                    val debts = point.allAccountsDebtsMinor
-                    val value = assets - debts
-                    "${point.month}: net worth ${data.money(value)}, assets ${data.money(assets)}, debts ${data.money(debts)}"
-                }
+        ReportKind.INCOME_AND_SPENDING -> {
+            monthlyPoints(kind, data).map {
+                uiText(Res.string.reports_chart_point_income_spending, it.month, data.money(it.incomeMinor), data.money(it.spendingMinor))
             }
         }
+
+        ReportKind.BUDGETED_AND_SPENT -> {
+            data.budgetedSpent.map {
+                uiText(Res.string.reports_chart_point_budgeted_spent, it.category, data.money(it.budgetedMinor), data.money(it.spentMinor))
+            }
+        }
+
+        ReportKind.NET_WORTH -> {
+            data.netWorth.map { point ->
+                val assets = point.allAccountsAssetsMinor
+                val debts = point.allAccountsDebtsMinor
+                uiText(
+                    Res.string.reports_chart_point_net_worth,
+                    point.month,
+                    data.money(assets - debts),
+                    data.money(assets),
+                    data.money(debts),
+                )
+            }
+        }
+    }
 
 @Composable
 internal fun netAmountColor(amountMinor: Long): androidx.compose.ui.graphics.Color =

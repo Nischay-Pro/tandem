@@ -1,6 +1,10 @@
 package app.tandemforactual.ui.core.format
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.Saver
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.allPluralStringResources
+import app.tandemforactual.ui.generated.resources.allStringResources
 import org.jetbrains.compose.resources.PluralStringResource
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.getPluralString
@@ -74,3 +78,42 @@ internal suspend fun UiText.load(): String =
             getPluralString(resource, quantity, *resolved.toTypedArray())
         }
     }
+
+/** Keeps a [UiText] across recreation by its resource names, dropping text whose resource no longer exists. */
+internal val UiTextSaver: Saver<UiText?, Any> =
+    Saver(
+        save = { it?.toSaveable() },
+        restore = { restoreUiText(it) },
+    )
+
+private fun UiText.toSaveable(): List<Any> =
+    when (this) {
+        is UiText.Plain -> listOf(PLAIN, text)
+        is UiText.Resource -> listOf(RESOURCE, resource.key, args.map(::saveableArg))
+        is UiText.Plural -> listOf(PLURAL, resource.key, args.map(::saveableArg), quantity)
+    }
+
+private fun saveableArg(arg: Any): Any =
+    when (arg) {
+        is UiText -> arg.toSaveable()
+        is String, is Number, is Boolean -> arg
+        else -> arg.toString()
+    }
+
+private fun restoreUiText(saved: Any?): UiText? {
+    val parts = saved as? List<*> ?: return null
+    val name = parts.getOrNull(1) as? String ?: return null
+    val args = (parts.getOrNull(2) as? List<*>)?.map { restoreArg(it) ?: return null }.orEmpty()
+    return when (parts.first()) {
+        PLAIN -> name.asUiText()
+        RESOURCE -> Res.allStringResources[name]?.let { UiText.Resource(it, args) }
+        PLURAL -> Res.allPluralStringResources[name]?.let { UiText.Plural(it, parts.getOrNull(3) as? Int ?: 0, args) }
+        else -> null
+    }
+}
+
+private fun restoreArg(arg: Any?): Any? = if (arg is List<*>) restoreUiText(arg) else arg
+
+private const val PLAIN = "plain"
+private const val RESOURCE = "string"
+private const val PLURAL = "plural"

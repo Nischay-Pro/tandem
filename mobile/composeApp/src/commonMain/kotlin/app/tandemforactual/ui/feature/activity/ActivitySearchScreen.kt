@@ -150,8 +150,8 @@ internal fun ActivitySearchScreen(
     }
     SaveActivitySearchSheet(saveSearch) { name ->
         val id = savedSearches.firstOrNull { it.name.equals(name, ignoreCase = true) }?.id ?: newSavedSearchId()
-        val entry = SavedActivitySearch(state.selectedBudgetId, name, search, filters).toSavedSearch(id)
-        scope.launch { mobileSession.planning.saveSearch(state.selectedBudgetId, entry) }
+        val entry = SavedActivitySearch(state.selectedBudgetId, name, search, filters)
+        scope.launch { mobileSession.planning.saveSearch(state.selectedBudgetId, entry.toSavedSearch(id)) }
     }
     val selectedIds = selection.selectedTransactionIds
     val bulkItems = remember(selectedIds, searchableRecords) { activitySearchBulkItems(selectedIds, searchableRecords) }

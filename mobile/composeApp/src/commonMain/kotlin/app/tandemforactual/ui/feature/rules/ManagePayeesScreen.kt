@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -154,7 +155,7 @@ private fun LazyListScope.payeeItems(
 ) {
     items(visiblePayees.size, key = { index -> visiblePayees[index].first }) { index ->
         val (payeeId, name) = visiblePayees[index]
-        val filterLabel = stringResource(Res.string.rules_payee_filter, name)
+        val filterLabel = uiText(Res.string.rules_payee_filter, name)
         val openManagePayee = {
             payee.selectedPayeeId = payeeId
             payee.sheetVisible = true

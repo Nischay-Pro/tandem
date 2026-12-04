@@ -8,6 +8,8 @@ import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
@@ -35,6 +37,16 @@ import app.tandemforactual.ui.feature.reports.reportAxisValue
 import app.tandemforactual.ui.feature.reports.reportMonthRangeLabel
 import app.tandemforactual.ui.feature.reports.roundedReportAxisValues
 import app.tandemforactual.ui.feature.reports.spendingOverTimeSummary
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_summary_average_monthly
+import app.tandemforactual.ui.generated.resources.reports_summary_budgeted_spent
+import app.tandemforactual.ui.generated.resources.reports_summary_category_spending
+import app.tandemforactual.ui.generated.resources.reports_summary_earning_less
+import app.tandemforactual.ui.generated.resources.reports_summary_earning_more
+import app.tandemforactual.ui.generated.resources.reports_summary_earning_same
+import app.tandemforactual.ui.generated.resources.reports_summary_net_worth
+import app.tandemforactual.ui.generated.resources.reports_summary_no_monthly_spending
+import app.tandemforactual.ui.generated.resources.reports_summary_spending_so_far
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -419,22 +431,24 @@ class ReportsPresentationTest {
         val currency: (Long) -> String = { "¢$it" }
         val count: (Int) -> String = { "n=$it" }
 
-        assertEquals("You spent ¢350 across n=2 categories.", categorySpendingSummary(350, 2, currency, count))
         assertEquals(
-            "Average monthly spending was ¢100 across n=3 full months.",
+            pluralUiText(Res.plurals.reports_summary_category_spending, 2, "¢350", "n=2"),
+            categorySpendingSummary(350, 2, currency, count),
+        )
+        assertEquals(
+            pluralUiText(Res.plurals.reports_summary_average_monthly, 3, "¢100", "n=3"),
             spendingOverTimeSummary(MonthlySpendingAverage(100, 3, false), currency, count),
         )
         assertEquals(
-            "Average monthly spending was ¢100 across n=1 full month.",
-            spendingOverTimeSummary(MonthlySpendingAverage(100, 1, false), currency, count),
+            uiText(Res.string.reports_summary_spending_so_far, "¢40"),
+            spendingOverTimeSummary(MonthlySpendingAverage(40, 1, true), currency, count),
         )
-        assertEquals("Spending so far this month is ¢40.", spendingOverTimeSummary(MonthlySpendingAverage(40, 1, true), currency, count))
-        assertEquals("No monthly spending is available for this period.", spendingOverTimeSummary(null, currency, count))
-        assertEquals("You are spending less than you make.", incomeSpendingSummary(200))
-        assertEquals("You are spending more than you make.", incomeSpendingSummary(-200))
-        assertEquals("You are spending as much as you make.", incomeSpendingSummary(0))
-        assertEquals("You spent ¢300 of ¢500 budgeted.", budgetedSpentSummary(500, 300, currency))
-        assertEquals("Estimated net worth was ¢750 at the end of March 2025.", netWorthSummary(750, "March 2025", currency))
+        assertEquals(uiText(Res.string.reports_summary_no_monthly_spending), spendingOverTimeSummary(null, currency, count))
+        assertEquals(uiText(Res.string.reports_summary_earning_more), incomeSpendingSummary(200))
+        assertEquals(uiText(Res.string.reports_summary_earning_less), incomeSpendingSummary(-200))
+        assertEquals(uiText(Res.string.reports_summary_earning_same), incomeSpendingSummary(0))
+        assertEquals(uiText(Res.string.reports_summary_budgeted_spent, "¢300", "¢500"), budgetedSpentSummary(500, 300, currency))
+        assertEquals(uiText(Res.string.reports_summary_net_worth, "¢750", "March 2025"), netWorthSummary(750, "March 2025", currency))
     }
 
     private fun budgetMonth(

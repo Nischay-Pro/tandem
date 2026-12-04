@@ -4,14 +4,15 @@ package app.tandemforactual.ui.feature.accounts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import app.tandemforactual.api.client.TandemApiException
-import app.tandemforactual.ui.core.format.asUiText
-import app.tandemforactual.ui.core.format.load
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.importing.statementLedgerRange
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.statementLedger
 import app.tandemforactual.ui.core.session.userFacingMessage
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_connection_required
 import kotlinx.coroutines.CancellationException
 
 /** Starts a dropped or shared statement, re-parses it when its options change, then reads the account to match it against. */
@@ -81,9 +82,9 @@ private suspend fun loadStatementLedger(
     } catch (error: CancellationException) {
         throw error
     } catch (error: TandemApiException) {
-        statementImport.ledgerError = error.userFacingMessage(STATEMENT_IMPORT_CONNECTION_REQUIRED.asUiText()).load()
+        statementImport.ledgerError = error.userFacingMessage(uiText(Res.string.accounts_import_connection_required))
     } catch (_: Exception) {
-        statementImport.ledgerError = STATEMENT_IMPORT_CONNECTION_REQUIRED
+        statementImport.ledgerError = uiText(Res.string.accounts_import_connection_required)
     } finally {
         statementImport.ledgerLoading = false
     }

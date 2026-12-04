@@ -1,48 +1,70 @@
 package app.tandemforactual.ui.feature.reports
-import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_summary_average_monthly
+import app.tandemforactual.ui.generated.resources.reports_summary_budgeted_spent
+import app.tandemforactual.ui.generated.resources.reports_summary_category_spending
+import app.tandemforactual.ui.generated.resources.reports_summary_earning_less
+import app.tandemforactual.ui.generated.resources.reports_summary_earning_more
+import app.tandemforactual.ui.generated.resources.reports_summary_earning_same
+import app.tandemforactual.ui.generated.resources.reports_summary_net_worth
+import app.tandemforactual.ui.generated.resources.reports_summary_no_monthly_spending
+import app.tandemforactual.ui.generated.resources.reports_summary_spending_so_far
 
 internal fun categorySpendingSummary(
     totalMinor: Long,
     categoryCount: Int,
     formatCurrency: (Long) -> String,
     formatCount: (Int) -> String,
-): String = "You spent ${formatCurrency(totalMinor)} across ${formatCount(categoryCount)} categories."
+): UiText =
+    pluralUiText(
+        Res.plurals.reports_summary_category_spending,
+        categoryCount,
+        formatCurrency(totalMinor),
+        formatCount(categoryCount),
+    )
 
 internal fun spendingOverTimeSummary(
     average: MonthlySpendingAverage?,
     formatCurrency: (Long) -> String,
     formatCount: (Int) -> String,
-): String =
+): UiText =
     when {
         average == null -> {
-            "No monthly spending is available for this period."
+            uiText(Res.string.reports_summary_no_monthly_spending)
         }
 
         average.isCurrentMonthSoFar -> {
-            "Spending so far this month is ${formatCurrency(average.averageMinor)}."
+            uiText(Res.string.reports_summary_spending_so_far, formatCurrency(average.averageMinor))
         }
 
         else -> {
-            val months = if (average.monthCount == 1) "full month" else "full months"
-            "Average monthly spending was ${formatCurrency(average.averageMinor)} across ${formatCount(average.monthCount)} $months."
+            pluralUiText(
+                Res.plurals.reports_summary_average_monthly,
+                average.monthCount,
+                formatCurrency(average.averageMinor),
+                formatCount(average.monthCount),
+            )
         }
     }
 
-internal fun incomeSpendingSummary(netMinor: Long): String =
+internal fun incomeSpendingSummary(netMinor: Long): UiText =
     when {
-        netMinor < 0L -> "You are spending more than you make."
-        netMinor > 0L -> "You are spending less than you make."
-        else -> "You are spending as much as you make."
+        netMinor < 0L -> uiText(Res.string.reports_summary_earning_less)
+        netMinor > 0L -> uiText(Res.string.reports_summary_earning_more)
+        else -> uiText(Res.string.reports_summary_earning_same)
     }
 
 internal fun budgetedSpentSummary(
     budgetedMinor: Long,
     spentMinor: Long,
     formatCurrency: (Long) -> String,
-): String = "You spent ${formatCurrency(spentMinor)} of ${formatCurrency(budgetedMinor)} budgeted."
+): UiText = uiText(Res.string.reports_summary_budgeted_spent, formatCurrency(spentMinor), formatCurrency(budgetedMinor))
 
 internal fun netWorthSummary(
     netWorthMinor: Long,
     month: String,
     formatCurrency: (Long) -> String,
-): String = "Estimated net worth was ${formatCurrency(netWorthMinor)} at the end of $month."
+): UiText = uiText(Res.string.reports_summary_net_worth, formatCurrency(netWorthMinor), month)

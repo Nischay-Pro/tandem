@@ -60,6 +60,7 @@ import app.tandemforactual.ui.feature.budget.components.categoryPlanTitle
 import app.tandemforactual.ui.feature.budget.components.moveMoneyPreset
 import app.tandemforactual.ui.feature.budget.components.rememberCategoryDetailSheetState
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.activity_search_category
 import app.tandemforactual.ui.generated.resources.budget_amount_assigned
 import app.tandemforactual.ui.generated.resources.budget_amount_budgeted
 import app.tandemforactual.ui.generated.resources.budget_amount_expected
@@ -335,7 +336,13 @@ private fun CategoryUsageSheet(
             UsageLinks(
                 transactions = {
                     sheets.showUsageSheet = false
-                    openActivityFor(state, navigation, ActivitySearchField.CATEGORY, category.id, "Category: ${category.name}")
+                    openActivityFor(
+                        state,
+                        navigation,
+                        ActivitySearchField.CATEGORY,
+                        category.id,
+                        uiText(Res.string.activity_search_category, category.name),
+                    )
                 },
                 rules = {
                     sheets.showUsageSheet = false

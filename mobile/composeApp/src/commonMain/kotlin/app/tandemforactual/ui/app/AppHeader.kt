@@ -310,7 +310,8 @@ private fun appHeaderTitle(
         AppRoute.REPORT_DETAIL -> {
             ReportKind.entries
                 .firstOrNull { it.name == state.selectedReportKindName }
-                ?.title ?: stringResource(route.title)
+                ?.title
+                .let { stringResource(it ?: route.title) }
         }
 
         AppRoute.CUSTOM_REPORT -> {

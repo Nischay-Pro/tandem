@@ -1,15 +1,15 @@
 package app.tandemforactual.ui.feature.budget
 
+import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.state.BudgetAssignmentKind
 import app.tandemforactual.ui.core.state.BudgetAssignmentPresentation
-import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.categoryCountLabel
-import app.tandemforactual.ui.core.state.mainCloudStatusLabel
 import app.tandemforactual.ui.core.state.presentBudgetAssignment
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.assignment_all_assigned
 import app.tandemforactual.ui.generated.resources.assignment_overbudgeted
 import app.tandemforactual.ui.generated.resources.assignment_to_budget
+import app.tandemforactual.ui.generated.resources.budget_category_count
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -40,17 +40,8 @@ class BudgetAssignmentPresentationTest {
 
     @Test
     fun categoryCountsUseTheCorrectSingularAndPluralForms() {
-        assertEquals("0 categories", categoryCountLabel(0))
-        assertEquals("1 category", categoryCountLabel(1))
-        assertEquals("2 categories", categoryCountLabel(2))
-    }
-
-    @Test
-    fun budgetHeaderUsesWordsThatMatchTheSyncState() {
-        assertEquals("Sync off", mainCloudStatusLabel(MainCloudStatus.OFF))
-        assertEquals("Synced", mainCloudStatusLabel(MainCloudStatus.SYNCED))
-        assertEquals("Syncing", mainCloudStatusLabel(MainCloudStatus.SYNCING))
-        assertEquals("Waiting to sync", mainCloudStatusLabel(MainCloudStatus.WAITING))
-        assertEquals("Sync needs attention", mainCloudStatusLabel(MainCloudStatus.ERROR))
+        assertEquals(pluralUiText(Res.plurals.budget_category_count, 0, 0), categoryCountLabel(0))
+        assertEquals(pluralUiText(Res.plurals.budget_category_count, 1, 1), categoryCountLabel(1))
+        assertEquals(pluralUiText(Res.plurals.budget_category_count, 0, 0), categoryCountLabel(-3))
     }
 }

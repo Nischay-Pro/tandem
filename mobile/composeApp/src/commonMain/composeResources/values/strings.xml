@@ -141,6 +141,7 @@
     </plurals>
     <string name="accounts_closed_empty_message">Accounts you close in Tandem or Actual appear here.</string>
     <string name="accounts_closed_empty_title">No closed accounts</string>
+    <string name="accounts_closed_label">Closed</string>
     <string name="accounts_closed_message">This account is closed.</string>
     <string name="accounts_closing">Closing…</string>
     <string name="accounts_currency">Currency</string>
@@ -180,10 +181,24 @@
     <string name="accounts_group">Account group</string>
     <string name="accounts_import_action_duplicate">Duplicate</string>
     <string name="accounts_import_action_later">Later</string>
+    <string name="accounts_import_action_matched">Matched</string>
     <string name="accounts_import_action_new">New</string>
+    <string name="accounts_import_all_too_early">No transactions are on or after the supported date.</string>
     <plurals name="accounts_import_already_in_actual">
         <item quantity="one">%1$d row already in Actual will be skipped.</item>
         <item quantity="other">%1$d rows already in Actual will be skipped.</item>
+    </plurals>
+    <string name="accounts_import_already_in_actual_label">Already in Actual</string>
+    <string name="accounts_import_amount_ambiguous">Couldn’t read the amount “%1$s”. This amount is ambiguous. Remove the grouping mark or include the decimal mark.</string>
+    <string name="accounts_import_amount_conflicting_signs">This amount has conflicting signs. Use a single sign.</string>
+    <string name="accounts_import_amount_decimals">Couldn’t read the amount “%1$s”. Check its decimal places.</string>
+    <string name="accounts_import_amount_missing">An amount is missing. Enter an amount for this row.</string>
+    <string name="accounts_import_amount_separators">Couldn’t read the amount “%1$s”. Check its separators.</string>
+    <string name="accounts_import_amount_too_large">This amount is too large. Use a smaller amount.</string>
+    <string name="accounts_import_amount_unreadable">Couldn’t read the amount “%1$s”. Use a number such as 12.34.</string>
+    <plurals name="accounts_import_apply_changes">
+        <item quantity="one">Apply %1$d change</item>
+        <item quantity="other">Apply %1$d changes</item>
     </plurals>
     <string name="accounts_import_approve">Approve</string>
     <string name="accounts_import_approve_all">Approve all</string>
@@ -193,9 +208,50 @@
     <string name="accounts_import_choose_column">Choose column</string>
     <string name="accounts_import_column_debit">Debit</string>
     <string name="accounts_import_comparing">Comparing with this account…</string>
+    <string name="accounts_import_connection_required">Connect to Tandem to check for duplicates and import this statement.</string>
+    <string name="accounts_import_csv_amount_column">The CSV needs an Amount, Debit, or Credit column.</string>
     <string name="accounts_import_csv_columns">CSV columns</string>
+    <string name="accounts_import_csv_date_column">Choose the column that contains each transaction date.</string>
+    <string name="accounts_import_csv_no_header">The CSV has no header row.</string>
+    <string name="accounts_import_csv_unfinished_quote">The CSV contains an unfinished quoted value.</string>
+    <string name="accounts_import_csv_unreadable">Couldn’t read this CSV.</string>
+    <string name="accounts_import_currency_unsupported">This budget’s currency format isn’t supported for statement imports.</string>
     <string name="accounts_import_date_format">Date format</string>
+    <string name="accounts_import_date_invalid">Couldn’t read this date. Check the selected date format.</string>
+    <string name="accounts_import_date_unreadable">Couldn’t read the date “%1$s”. Check the selected date format.</string>
+    <plurals name="accounts_import_days_earlier">
+        <item quantity="one">%1$d day earlier</item>
+        <item quantity="other">%1$d days earlier</item>
+    </plurals>
+    <plurals name="accounts_import_days_later">
+        <item quantity="one">%1$d day later</item>
+        <item quantity="other">%1$d days later</item>
+    </plurals>
+    <string name="accounts_import_empty">This statement is empty.</string>
+    <string name="accounts_import_explain_already_imported">The %1$s on %2$s already came from another statement row.</string>
+    <plurals name="accounts_import_explain_choose">
+        <item quantity="one">%1$d transaction in Actual has this amount. Choose the right one.</item>
+        <item quantity="other">%1$d transactions in Actual have this amount. Choose the right one.</item>
+    </plurals>
+    <string name="accounts_import_explain_group">Several rows from this merchant on this day have the same amount. Pair each one with its transaction.</string>
+    <string name="accounts_import_explain_imported">Imported before, so it’s skipped.</string>
+    <string name="accounts_import_explain_matched">Same amount in Actual, %1$s.</string>
+    <string name="accounts_import_explain_new">Not in Actual yet.</string>
+    <plurals name="accounts_import_explain_no_same_amount">
+        <item quantity="one">Nothing in Actual has this exact amount within %1$d day.</item>
+        <item quantity="other">Nothing in Actual has this exact amount within %1$d days.</item>
+    </plurals>
+    <plurals name="accounts_import_explain_nothing_nearby">
+        <item quantity="one">This account has no transactions within %1$d day of this date.</item>
+        <item quantity="other">This account has no transactions within %1$d days of this date.</item>
+    </plurals>
+    <string name="accounts_import_explain_opposite_sign">Actual has %1$s on %2$s. This statement may show spending as positive amounts.</string>
+    <plurals name="accounts_import_explain_too_far">
+        <item quantity="one">The closest %1$s in Actual is %2$s, more than %3$d day away.</item>
+        <item quantity="other">The closest %1$s in Actual is %2$s, more than %3$d days away.</item>
+    </plurals>
     <string name="accounts_import_file">File</string>
+    <string name="accounts_import_file_unreadable">Couldn’t read this file. Choose another statement.</string>
     <string name="accounts_import_filter_all">All %1$d</string>
     <string name="accounts_import_filter_matched">Matched %1$d</string>
     <string name="accounts_import_filter_new">New %1$d</string>
@@ -203,15 +259,26 @@
     <string name="accounts_import_filter_skipped">Skipped %1$d</string>
     <string name="accounts_import_first_issue">First issue: %1$s</string>
     <string name="accounts_import_in_actual">In Actual: %1$s on %2$s</string>
+    <string name="accounts_import_likely_duplicate">Looks the same as row %1$d. Import it only if you made both.</string>
+    <string name="accounts_import_mixed_dates">This statement mixes day-first and month-first dates. Check the dates in the file.</string>
     <string name="accounts_import_no_rows">No rows here.</string>
+    <string name="accounts_import_no_usable_rows">No usable transactions were found in this statement.</string>
     <string name="accounts_import_not_used">Not used</string>
+    <string name="accounts_import_nothing_to_apply">Nothing to apply</string>
+    <string name="accounts_import_pdf">PDF statements can’t be read. Export a CSV, QIF, OFX, or QFX file from your bank.</string>
     <string name="accounts_import_pending_choose">Choose the account to import %1$s into.</string>
+    <string name="accounts_import_proven_duplicate">Has the same bank reference as row %1$d.</string>
     <string name="accounts_import_reading">Reading statement…</string>
     <string name="accounts_import_reject">Reject</string>
     <string name="accounts_import_repeated">You’ve imported this statement before. Rows already in Actual are skipped.</string>
     <string name="accounts_import_reverse_signs">Reverse signs</string>
     <string name="accounts_import_review_first">Review imports first</string>
     <string name="accounts_import_review_first_detail">New bank-synced transactions wait under To approve on the account until you approve them.</string>
+    <string name="accounts_import_row">row %1$d</string>
+    <string name="accounts_import_row_issue">Row %1$d: %2$s</string>
+    <string name="accounts_import_row_unreadable">Couldn’t read this transaction. Check its date and amount.</string>
+    <string name="accounts_import_row_zero_skipped">Row %1$d: Zero-value transactions are skipped.</string>
+    <string name="accounts_import_same_day">same day</string>
     <string name="accounts_import_show_more">Show %1$d more</string>
     <string name="accounts_import_signs_reversed">Signs reversed, so spending on this statement is money out.</string>
     <plurals name="accounts_import_skipped_rows">
@@ -220,8 +287,31 @@
     </plurals>
     <string name="accounts_import_spending_positive">This statement seems to show spending as positive amounts, so its rows don’t match this account.</string>
     <string name="accounts_import_statement">Import statement</string>
+    <plurals name="accounts_import_summary_for_later">
+        <item quantity="one">%1$d for later</item>
+        <item quantity="other">%1$d for later</item>
+    </plurals>
+    <plurals name="accounts_import_summary_matched">
+        <item quantity="one">%1$d matched</item>
+        <item quantity="other">%1$d matched</item>
+    </plurals>
+    <plurals name="accounts_import_summary_new">
+        <item quantity="one">%1$d new</item>
+        <item quantity="other">%1$d new</item>
+    </plurals>
+    <plurals name="accounts_import_summary_skipped">
+        <item quantity="one">%1$d skipped</item>
+        <item quantity="other">%1$d skipped</item>
+    </plurals>
+    <string name="accounts_import_sync_currency_first">Sync this budget to load its currency settings, then choose the statement again.</string>
     <string name="accounts_import_to_approve">To approve</string>
+    <string name="accounts_import_too_large">Choose a statement smaller than 10 MB.</string>
+    <plurals name="accounts_import_too_many_rows">
+        <item quantity="one">Import up to %1$d transaction at a time.</item>
+        <item quantity="other">Import up to %1$d transactions at a time.</item>
+    </plurals>
     <string name="accounts_import_transactions_in_actual">Transactions in Actual</string>
+    <string name="accounts_import_unknown_format">Choose a CSV, TSV, QIF, OFX, or QFX statement.</string>
     <plurals name="accounts_import_waiting">
         <item quantity="one">%1$d waiting, not in the register yet</item>
         <item quantity="other">%1$d waiting, not in the register yet</item>
@@ -284,6 +374,7 @@
     <string name="accounts_scope">Account scope</string>
     <string name="accounts_search">Search accounts</string>
     <string name="accounts_see_all">See all</string>
+    <string name="accounts_subtitle_off_budget">Off budget · %1$s</string>
     <string name="accounts_unavailable">Account unavailable</string>
     <string name="accounts_uncategorized">Uncategorized</string>
     <string name="accounts_update_balance">Update balance</string>
@@ -345,17 +436,45 @@
         <item quantity="one">%1$d filter</item>
         <item quantity="other">%1$d filters</item>
     </plurals>
+    <string name="activity_search_account">Account: %1$s</string>
+    <string name="activity_search_account_is">Account is: %1$s</string>
+    <string name="activity_search_all_dates">All dates</string>
     <string name="activity_search_all_transactions">All transactions</string>
+    <string name="activity_search_anything_contains">Anything contains: %1$s</string>
+    <string name="activity_search_approved">Approved</string>
+    <string name="activity_search_category">Category: %1$s</string>
+    <string name="activity_search_category_is">Category is: %1$s</string>
     <string name="activity_search_clear">Clear search</string>
-    <string name="activity_search_date_is_prefix">Date is:</string>
-    <string name="activity_search_date_prefix">Date:</string>
+    <string name="activity_search_date">Date: %1$s</string>
+    <string name="activity_search_date_any_year">Date: %1$s (any year)</string>
+    <string name="activity_search_date_between">Date: %1$s – %2$s</string>
+    <string name="activity_search_date_day_any_year">Date: %1$d %2$s (any year)</string>
+    <string name="activity_search_date_is">Date is: %1$s</string>
+    <string name="activity_search_income_at_least">Income at least: %1$s</string>
+    <string name="activity_search_income_at_most">Income at most: %1$s</string>
+    <string name="activity_search_income_is">Income is: %1$s</string>
     <string name="activity_search_no_matches">No matching transactions</string>
+    <string name="activity_search_notes_contain">Notes contain: %1$s</string>
+    <string name="activity_search_payee_contains">Payee contains: %1$s</string>
+    <string name="activity_search_payee_is">Payee is: %1$s</string>
     <string name="activity_search_placeholder">Payee, account, category or amount</string>
     <string name="activity_search_quick_filters">Quick filters</string>
     <string name="activity_search_remove_filter">Remove %1$s</string>
     <string name="activity_search_results">Results</string>
+    <string name="activity_search_spending_at_least">Spending at least: %1$s</string>
+    <string name="activity_search_spending_at_most">Spending at most: %1$s</string>
+    <string name="activity_search_spending_is">Spending is: %1$s</string>
+    <string name="activity_search_tag">Tag: #%1$s</string>
     <string name="activity_search_transactions">Search transactions</string>
+    <string name="activity_search_unapproved">Unapproved</string>
+    <string name="activity_search_unmatched">Unmatched</string>
+    <string name="activity_search_unreconciled">Unreconciled</string>
+    <string name="activity_sort_highest_amount">Highest amount</string>
     <string name="activity_sort_label">Sort: %1$s</string>
+    <string name="activity_sort_lowest_amount">Lowest amount</string>
+    <string name="activity_sort_newest_first">Newest first</string>
+    <string name="activity_sort_oldest_first">Oldest first</string>
+    <string name="activity_sort_payee_a_to_z">Payee A–Z</string>
     <plurals name="activity_sync_needs_review">
         <item quantity="one">%1$d change needs review</item>
         <item quantity="other">%1$d changes need review</item>
@@ -869,6 +988,10 @@
     <string name="budget_bulk_last_year">Last year</string>
     <string name="budget_cancel">Cancel</string>
     <string name="budget_categories">Categories</string>
+    <plurals name="budget_category_count">
+        <item quantity="one">%1$d category</item>
+        <item quantity="other">%1$d categories</item>
+    </plurals>
     <string name="budget_category_group">Category group</string>
     <string name="budget_category_not_in_plan">Not in this month’s plan</string>
     <string name="budget_category_not_in_plan_detail">This category isn’t in the saved plan for %1$s.</string>
@@ -1114,6 +1237,65 @@
     <string name="budget_template_balance_to_reach">Balance to reach</string>
     <string name="budget_template_by_month">By month</string>
     <string name="budget_template_choose_date">Choose date</string>
+    <plurals name="budget_template_describe_average">
+        <item quantity="one">Average of the last %1$d month</item>
+        <item quantity="other">Average of the last %1$d months</item>
+    </plurals>
+    <string name="budget_template_describe_by">Save %1$s by %2$s</string>
+    <string name="budget_template_describe_cap_day">%1$s a day</string>
+    <string name="budget_template_describe_cap_day_keep">%1$s a day, keeping any extra</string>
+    <string name="budget_template_describe_cap_keep">%1$s, keeping any extra</string>
+    <string name="budget_template_describe_cap_week">%1$s a week</string>
+    <string name="budget_template_describe_cap_week_keep">%1$s a week, keeping any extra</string>
+    <plurals name="budget_template_describe_copy">
+        <item quantity="one">Same as %1$d month ago</item>
+        <item quantity="other">Same as %1$d months ago</item>
+    </plurals>
+    <string name="budget_template_describe_error">Can’t read “%1$s”</string>
+    <string name="budget_template_describe_goal">Keep a balance of %1$s</string>
+    <string name="budget_template_describe_minus">%1$s minus %2$s</string>
+    <string name="budget_template_describe_other">Set in Actual</string>
+    <string name="budget_template_describe_percent">%1$s% of %2$s</string>
+    <string name="budget_template_describe_percent_last_month">%1$s% of last month’s %2$s</string>
+    <string name="budget_template_describe_periodic_day">%1$s every day from %2$s</string>
+    <plurals name="budget_template_describe_periodic_days">
+        <item quantity="one">%1$s every %2$d day from %3$s</item>
+        <item quantity="other">%1$s every %2$d days from %3$s</item>
+    </plurals>
+    <string name="budget_template_describe_periodic_month">%1$s every month from %2$s</string>
+    <plurals name="budget_template_describe_periodic_months">
+        <item quantity="one">%1$s every %2$d month from %3$s</item>
+        <item quantity="other">%1$s every %2$d months from %3$s</item>
+    </plurals>
+    <string name="budget_template_describe_periodic_week">%1$s every week from %2$s</string>
+    <plurals name="budget_template_describe_periodic_weeks">
+        <item quantity="one">%1$s every %2$d week from %3$s</item>
+        <item quantity="other">%1$s every %2$d weeks from %3$s</item>
+    </plurals>
+    <string name="budget_template_describe_periodic_year">%1$s every year from %2$s</string>
+    <plurals name="budget_template_describe_periodic_years">
+        <item quantity="one">%1$s every %2$d year from %3$s</item>
+        <item quantity="other">%1$s every %2$d years from %3$s</item>
+    </plurals>
+    <string name="budget_template_describe_plus">%1$s plus %2$s</string>
+    <string name="budget_template_describe_priority">%1$s · priority %2$d</string>
+    <string name="budget_template_describe_remainder">Share of what’s left</string>
+    <string name="budget_template_describe_remainder_weight">Share of what’s left ×%1$d</string>
+    <string name="budget_template_describe_repeat_month">%1$s · repeats every month</string>
+    <plurals name="budget_template_describe_repeat_months">
+        <item quantity="one">%1$s · repeats every %2$d month</item>
+        <item quantity="other">%1$s · repeats every %2$d months</item>
+    </plurals>
+    <string name="budget_template_describe_repeat_year">%1$s · repeats every year</string>
+    <plurals name="budget_template_describe_repeat_years">
+        <item quantity="one">%1$s · repeats every %2$d year</item>
+        <item quantity="other">%1$s · repeats every %2$d years</item>
+    </plurals>
+    <string name="budget_template_describe_schedule">Cover “%1$s”</string>
+    <string name="budget_template_describe_schedule_full">Cover “%1$s” in full</string>
+    <string name="budget_template_describe_simple_monthly_cap">%1$s a month, up to %2$s</string>
+    <string name="budget_template_describe_simple_top_up">Top up to %1$s</string>
+    <string name="budget_template_describe_spend">Save %1$s by %2$s, spending from %3$s</string>
     <string name="budget_template_each_month">Each month</string>
     <string name="budget_template_full_when_due">Budget the full amount when it’s due</string>
     <string name="budget_template_goal">Goal %1$s</string>
@@ -1277,6 +1459,60 @@
     <string name="checkup_not_shown">%1$d not shown</string>
     <string name="checkup_open_transaction">Open transaction</string>
     <string name="checkup_payee_unused">No transactions or rules use this payee.</string>
+    <string name="checkup_rule_always_overridden">Always overridden</string>
+    <plurals name="checkup_rule_broad_detail">
+        <item quantity="one">It matches %1$d of your last %2$d transaction (%3$d%). Check its conditions are as narrow as you meant.</item>
+        <item quantity="other">It matches %1$d of your last %2$d transactions (%3$d%). Check its conditions are as narrow as you meant.</item>
+    </plurals>
+    <string name="checkup_rule_changes_nothing">Changes nothing</string>
+    <string name="checkup_rule_contradictory_detail">Its conditions can’t all be true at once, so it never matches a transaction.</string>
+    <string name="checkup_rule_could_be_one">Could be one rule</string>
+    <string name="checkup_rule_deletes_copy">Deletes the copy</string>
+    <plurals name="checkup_rule_deletes_others">
+        <item quantity="one">Deletes the other %1$d</item>
+        <item quantity="other">Deletes the other %1$d</item>
+    </plurals>
+    <string name="checkup_rule_does_nothing">Does nothing</string>
+    <string name="checkup_rule_duplicate">Duplicate rule</string>
+    <string name="checkup_rule_duplicate_detail">These rules match the same transactions and make the same changes. One is enough.</string>
+    <string name="checkup_rule_first">First rule</string>
+    <plurals name="checkup_rule_identical">
+        <item quantity="one">%1$d identical rule</item>
+        <item quantity="other">%1$d identical rules</item>
+    </plurals>
+    <string name="checkup_rule_keep_one">Keep one rule</string>
+    <string name="checkup_rule_matches_most">Matches most transactions</string>
+    <string name="checkup_rule_merge">Merge into one rule</string>
+    <plurals name="checkup_rule_merge_detail">
+        <item quantity="one">Updates the first and deletes the other one</item>
+        <item quantity="other">Updates the first and deletes the other %1$d</item>
+    </plurals>
+    <string name="checkup_rule_missing">Rule no longer on this device</string>
+    <string name="checkup_rule_missing_action">It uses a %1$s that no longer exists, so it can’t make the change it promises.</string>
+    <string name="checkup_rule_missing_condition">It looks for a %1$s that no longer exists, so that part never matches.</string>
+    <string name="checkup_rule_near_duplicate_detail">These rules make the same changes and differ only in the %1$s they look for. One rule that matches any of them does the same job.</string>
+    <string name="checkup_rule_needs_fixing">Needs fixing</string>
+    <string name="checkup_rule_never_runs">Never runs</string>
+    <string name="checkup_rule_no_actions_detail">It has no actions, so transactions it matches stay as they are.</string>
+    <string name="checkup_rule_no_conditions_detail">It has no conditions, and Actual only runs rules that have at least one.</string>
+    <string name="checkup_rule_no_op_detail">Setting the %1$s has no effect: it’s empty, matches what the rule looks for, or a later step in the same rule replaces it.</string>
+    <string name="checkup_rule_number">Rule %1$d</string>
+    <string name="checkup_rule_points_to_deleted">Points to something deleted</string>
+    <string name="checkup_rule_shadowed_detail">Whenever it runs, the rule below also runs afterwards in the same stage and sets the %1$s, so its changes never stick.</string>
+    <string name="checkup_rule_step_changes_nothing">Has a step that changes nothing</string>
+    <string name="checkup_rule_stop_listing">Stop listing this here</string>
+    <string name="checkup_rule_suggestion">Suggestion</string>
+    <string name="checkup_rule_summary">%1$s → %2$s</string>
+    <string name="checkup_rule_worth_a_look">Worth a look</string>
+    <string name="checkup_rules_may_not_do_what_you_meant">They run, but may not do what you meant</string>
+    <plurals name="checkup_rules_to_check">
+        <item quantity="one">%1$d rule to check</item>
+        <item quantity="other">%1$d rules to check</item>
+    </plurals>
+    <plurals name="checkup_rules_wont_work">
+        <item quantity="one">%1$d won’t work as written</item>
+        <item quantity="other">%1$d won’t work as written</item>
+    </plurals>
     <string name="checkup_show">Show</string>
     <string name="checkup_show_more">Show %1$d more</string>
     <plurals name="checkup_things_to_look_at">
@@ -2164,6 +2400,13 @@
     <string name="recovery_key_row_detail">Add another device to your synced planning</string>
     <string name="recovery_key_title">Planning recovery key</string>
     <string name="recovery_key_use">Use this key</string>
+    <string name="region_br">Brazil</string>
+    <string name="region_ca">Canada</string>
+    <string name="region_eu">European Union</string>
+    <string name="region_everywhere">Everywhere</string>
+    <string name="region_in">India</string>
+    <string name="region_nz">New Zealand</string>
+    <string name="region_us">United States</string>
     <string name="reimbursement_amount_invalid">Enter how much you’re owed</string>
     <string name="reimbursement_card_from">From %1$s</string>
     <string name="reimbursement_card_received">Reimbursement received</string>
@@ -2225,6 +2468,10 @@
     <string name="reports_by_category">%1$s by category</string>
     <string name="reports_by_payee">%1$s by payee</string>
     <string name="reports_chart">Chart</string>
+    <string name="reports_chart_description">%1$s. %2$s %3$s</string>
+    <string name="reports_chart_point_budgeted_spent">%1$s: budgeted %2$s, spent %3$s</string>
+    <string name="reports_chart_point_income_spending">%1$s: income %2$s, spending %3$s</string>
+    <string name="reports_chart_point_net_worth">%1$s: net worth %2$s, assets %3$s, debts %4$s</string>
     <string name="reports_choose_budget">Choose budget</string>
     <string name="reports_choose_budget_detail">Open an Actual budget to view this report.</string>
     <string name="reports_choose_budget_reports_detail">Open an Actual budget to view reports.</string>
@@ -2254,6 +2501,9 @@
     <string name="reports_delete">Delete</string>
     <string name="reports_delete_message">The report is removed from this budget on every device that shares planning data.</string>
     <string name="reports_delete_title">Delete %1$s?</string>
+    <string name="reports_deleted_account">Deleted account</string>
+    <string name="reports_deleted_category">Deleted category</string>
+    <string name="reports_deleted_payee">Deleted payee</string>
     <string name="reports_details">Details</string>
     <string name="reports_each_month_from">%1$s each month from %2$s</string>
     <plurals name="reports_filter_accounts">
@@ -2283,6 +2533,10 @@
     <string name="reports_grouping_payee">Payee</string>
     <string name="reports_highest_month">Highest · %1$s</string>
     <string name="reports_income_amount">Income %1$s</string>
+    <string name="reports_kind_budgeted_and_spent">Budgeted and spent</string>
+    <string name="reports_kind_income_and_spending">Income and spending</string>
+    <string name="reports_kind_spending_by_category">Spending by category</string>
+    <string name="reports_kind_spending_over_time">Spending over time</string>
     <string name="reports_largest_first">Largest %1$s first</string>
     <string name="reports_loading">Loading</string>
     <string name="reports_monthly_history">Monthly history</string>
@@ -2291,6 +2545,7 @@
     <string name="reports_net_amount">Net %1$s</string>
     <string name="reports_new_report">New report</string>
     <string name="reports_next_end_month">Next end month</string>
+    <string name="reports_no_account">No account</string>
     <string name="reports_no_data">No report data yet</string>
     <string name="reports_no_data_detail">Add transactions and sync your budget to build this report.</string>
     <string name="reports_no_period_data">No data for this period</string>
@@ -2335,6 +2590,22 @@
     <string name="reports_spending_forecast_detail">Where this month is heading</string>
     <string name="reports_spending_trends_detail">Each category against past months</string>
     <string name="reports_spent_amount">Spent %1$s</string>
+    <plurals name="reports_summary_average_monthly">
+        <item quantity="one">Average monthly spending was %1$s across %2$s full month.</item>
+        <item quantity="other">Average monthly spending was %1$s across %2$s full months.</item>
+    </plurals>
+    <string name="reports_summary_budgeted_spent">You spent %1$s of %2$s budgeted.</string>
+    <plurals name="reports_summary_category_spending">
+        <item quantity="one">You spent %1$s across %2$s category.</item>
+        <item quantity="other">You spent %1$s across %2$s categories.</item>
+    </plurals>
+    <string name="reports_summary_earning_less">You are spending more than you make.</string>
+    <string name="reports_summary_earning_more">You are spending less than you make.</string>
+    <string name="reports_summary_earning_same">You are spending as much as you make.</string>
+    <string name="reports_summary_net_worth">Estimated net worth was %1$s at the end of %2$s.</string>
+    <string name="reports_summary_net_worth_unavailable">Net worth is unavailable for this period.</string>
+    <string name="reports_summary_no_monthly_spending">No monthly spending is available for this period.</string>
+    <string name="reports_summary_spending_so_far">Spending so far this month is %1$s.</string>
     <string name="reports_table">Table</string>
     <string name="reports_to">To</string>
     <string name="reports_view_category_activity">View %1$s activity</string>
@@ -2413,6 +2684,10 @@
     <string name="retirement_match_next_percent">Of the next (% of pay)</string>
     <string name="retirement_match_on_track">Full employer match on track</string>
     <string name="retirement_match_plan_percent">You plan to contribute (% of pay)</string>
+    <string name="retirement_match_preset_full_four">100% of the first 4% of pay</string>
+    <string name="retirement_match_preset_full_three_half_two">100% of the first 3%, 50% of the next 2%</string>
+    <string name="retirement_match_preset_half_six">50% of the first 6% of pay</string>
+    <string name="retirement_match_preset_thousand_tiers">100% of the first $1,000, 50% of the next $1,000</string>
     <string name="retirement_match_preview">Preview for %1$s</string>
     <string name="retirement_match_put_in_more">Put in %1$s to collect the remaining %2$s.</string>
     <string name="retirement_match_remove_tier">Remove tier</string>
@@ -2427,6 +2702,16 @@
     <string name="retirement_no_account_linked">No Actual account linked</string>
     <string name="retirement_not_living_here">You don’t live here now. These plans keep their history; check the rules before paying in.</string>
     <string name="retirement_optional">Optional</string>
+    <string name="retirement_pension_ca_cpp_description">Canada Pension Plan retirement pension</string>
+    <string name="retirement_pension_ca_cpp_source">Your Statement of Contributions in My Service Canada Account</string>
+    <string name="retirement_pension_ca_oas_description">Old Age Security, based on years lived in Canada</string>
+    <string name="retirement_pension_ca_oas_source">Your OAS estimate in My Service Canada Account</string>
+    <string name="retirement_pension_ca_qpp_description">Québec Pension Plan, for work in Québec</string>
+    <string name="retirement_pension_ca_qpp_source">Your Statement of Participation at Retraite Québec</string>
+    <string name="retirement_pension_in_eps_description">Monthly pension from the Employees’ Pension Scheme after 10 years of service</string>
+    <string name="retirement_pension_in_eps_source">Your EPFO passbook and the EPS pension formula at epfindia.gov.in</string>
+    <string name="retirement_pension_us_social_security_description">Retirement benefit, larger the longer you wait up to 70</string>
+    <string name="retirement_pension_us_social_security_source">Your Social Security Statement at ssa.gov/myaccount</string>
     <string name="retirement_pensions_a_month">%1$s a month</string>
     <string name="retirement_pensions_add">Add your Social Security, CPP, OAS or EPS estimate</string>
     <string name="retirement_pensions_find_in">Find it in %1$s.</string>
@@ -2436,6 +2721,21 @@
     <string name="retirement_pensions_monthly_at">Monthly estimate at %1$d</string>
     <string name="retirement_pensions_save">Save estimates</string>
     <string name="retirement_pensions_start_at">Start at %1$d</string>
+    <string name="retirement_plan_ca_fhsa_description">First home savings account, $8,000 a year up to $40,000 for life</string>
+    <string name="retirement_plan_ca_group_rrsp_description">RRSP through work, sharing your RRSP room</string>
+    <string name="retirement_plan_ca_rpp_description">Pension plan through work; lowers your RRSP room through a pension adjustment</string>
+    <string name="retirement_plan_ca_rrsp_description">Registered retirement savings plan, up to 18% of last year’s earned income</string>
+    <string name="retirement_plan_ca_tfsa_description">Tax-free savings account; unused room carries forward</string>
+    <string name="retirement_plan_in_epf_description">Employees’ Provident Fund, tax-free interest on up to ₹2.5 lakh a year</string>
+    <string name="retirement_plan_in_eps_description">Employees’ Pension Scheme, the pension part of your employer’s PF share</string>
+    <string name="retirement_plan_in_nps_description">National Pension System, extra deduction beyond section 80C</string>
+    <string name="retirement_plan_in_ppf_description">Public Provident Fund, per financial year from April</string>
+    <string name="retirement_plan_in_vpf_description">Voluntary Provident Fund, sharing EPF’s ₹2.5 lakh tax-free interest cap</string>
+    <string name="retirement_plan_us_401k_description">Employer plan, including 403(b) and 457(b)</string>
+    <string name="retirement_plan_us_dependent_care_fsa_description">Child and dependent care through an employer, per household</string>
+    <string name="retirement_plan_us_health_fsa_description">Health flexible spending account through an employer</string>
+    <string name="retirement_plan_us_hsa_description">Health savings account with a high-deductible plan</string>
+    <string name="retirement_plan_us_ira_description">Traditional and Roth IRAs combined</string>
     <string name="retirement_put_in">%1$s put in</string>
     <string name="retirement_room_fhsa_own">Includes up to $8,000 carried forward, within the $40,000 lifetime limit</string>
     <string name="retirement_room_left">Room left in %1$s</string>
@@ -2486,6 +2786,9 @@
     <string name="retirement_vesting_after_years">After (years)</string>
     <string name="retirement_vesting_intro">Employer money can take a few years to become yours. Start from a common schedule or enter your employer’s own.</string>
     <string name="retirement_vesting_month_joined">Month you joined</string>
+    <string name="retirement_vesting_preset_cliff">3-year cliff</string>
+    <string name="retirement_vesting_preset_graded">6-year graded</string>
+    <string name="retirement_vesting_preset_right_away">Right away</string>
     <string name="retirement_vesting_remove_step">Remove step</string>
     <string name="retirement_vesting_schedule">Vesting schedule</string>
     <string name="retirement_vesting_year_joined">Year you joined</string>
@@ -2602,7 +2905,22 @@
     <string name="route_what_if">What if</string>
     <string name="row_select">Select %1$s</string>
     <string name="rules_action">Action</string>
+    <string name="rules_action_append_notes">Add to end of notes</string>
+    <string name="rules_action_append_notes_value">Add “%1$s” to end of notes</string>
+    <string name="rules_action_link_schedule">Link schedule</string>
+    <string name="rules_action_mark_not_cleared">Mark not cleared</string>
     <string name="rules_action_number">Action %1$d</string>
+    <string name="rules_action_prepend_notes">Add to start of notes</string>
+    <string name="rules_action_prepend_notes_value">Add “%1$s” to start of notes</string>
+    <string name="rules_action_set_account">Set account</string>
+    <string name="rules_action_set_account_to">Set account to %1$s</string>
+    <string name="rules_action_set_amount_to">Set amount to %1$s</string>
+    <string name="rules_action_set_category_to">Set category to %1$s</string>
+    <string name="rules_action_set_cleared">Set cleared</string>
+    <string name="rules_action_set_imported_payee_to">Set imported payee to %1$s</string>
+    <string name="rules_action_set_notes">Set notes</string>
+    <string name="rules_action_set_notes_to">Set notes to %1$s</string>
+    <string name="rules_action_set_payee_to">Set payee to %1$s</string>
     <string name="rules_add_action">Add action</string>
     <string name="rules_add_condition">Add condition</string>
     <string name="rules_add_payee">Add payee</string>
@@ -2649,7 +2967,22 @@
         <item quantity="other">%1$s and %2$d more</item>
     </plurals>
     <string name="rules_comparison">Comparison</string>
+    <string name="rules_condition_about">%1$s is about %2$s</string>
+    <string name="rules_condition_at_least">%1$s is at least %2$s</string>
+    <string name="rules_condition_at_most">%1$s is at most %2$s</string>
+    <string name="rules_condition_between">%1$s is between %2$s</string>
+    <string name="rules_condition_contains">%1$s contains %2$s</string>
+    <string name="rules_condition_does_not_contain">%1$s doesn’t contain %2$s</string>
+    <string name="rules_condition_is">%1$s is %2$s</string>
+    <string name="rules_condition_is_not">%1$s is not %2$s</string>
+    <string name="rules_condition_less_than">%1$s is less than %2$s</string>
+    <string name="rules_condition_matches">%1$s matches pattern %2$s</string>
+    <string name="rules_condition_more_than">%1$s is more than %2$s</string>
+    <string name="rules_condition_no_value">%1$s %2$s</string>
+    <string name="rules_condition_not_one_of">%1$s is not one of %2$s</string>
     <string name="rules_condition_number">Condition %1$d</string>
+    <string name="rules_condition_one_of">%1$s is one of %2$s</string>
+    <string name="rules_condition_other">%1$s %2$s %3$s</string>
     <string name="rules_confirm_delete_in_alert">Confirm deletion in the alert.</string>
     <string name="rules_confirm_merge_in_alert">Confirm the merge in the alert.</string>
     <plurals name="rules_count">
@@ -2673,6 +3006,7 @@
     <string name="rules_edit_rule">Edit rule</string>
     <string name="rules_editor_unsupported">This rule uses options Tandem can’t edit yet, such as splits or formulas. Edit it in Actual.</string>
     <string name="rules_editor_update_server">Update your Tandem server to add or edit rules here.</string>
+    <string name="rules_every_transaction">Every transaction</string>
     <string name="rules_field">Field</string>
     <string name="rules_find_field">Find %1$s</string>
     <string name="rules_find_payee">Find a payee</string>
@@ -2690,6 +3024,7 @@
     <string name="rules_merging">Merging…</string>
     <string name="rules_multiple_rules">Multiple rules</string>
     <string name="rules_new_rule">New rule</string>
+    <string name="rules_no_actions">No actions</string>
     <string name="rules_no_default">No default</string>
     <string name="rules_no_matching_payees">No matching payees</string>
     <string name="rules_no_payees">No payees</string>
@@ -2698,7 +3033,22 @@
     <string name="rules_none_detail">Add a rule to categorize, rename, or note transactions automatically.</string>
     <string name="rules_none_matching">No matching rules</string>
     <string name="rules_not_cleared">Not cleared</string>
+    <string name="rules_noun_field">field</string>
+    <string name="rules_noun_imported_payee">imported payee</string>
     <string name="rules_only_naming_it">Only rules that name it</string>
+    <string name="rules_op_about">is about</string>
+    <string name="rules_op_at_least">is at least</string>
+    <string name="rules_op_at_most">is at most</string>
+    <string name="rules_op_between">is between</string>
+    <string name="rules_op_contains">contains</string>
+    <string name="rules_op_does_not_contain">doesn’t contain</string>
+    <string name="rules_op_is">is</string>
+    <string name="rules_op_is_not">is not</string>
+    <string name="rules_op_less_than">is less than</string>
+    <string name="rules_op_matches">matches pattern</string>
+    <string name="rules_op_more_than">is more than</string>
+    <string name="rules_op_not_one_of">is not one of</string>
+    <string name="rules_op_one_of">is one of</string>
     <string name="rules_pattern">Pattern</string>
     <plurals name="rules_payee_count">
         <item quantity="one">%1$s payee</item>
@@ -2718,16 +3068,36 @@
     <string name="rules_preview_detail">Newest first, from this budget</string>
     <string name="rules_preview_many">Matches 50 or more transactions</string>
     <string name="rules_preview_none">Matches no transactions yet</string>
+    <string name="rules_problem_amount">Enter an amount for “%1$s”.</string>
+    <string name="rules_problem_both_amounts">Enter both amounts for “%1$s”.</string>
+    <string name="rules_problem_choose_account">Choose an account for this condition.</string>
+    <string name="rules_problem_choose_category">Choose a category for this condition.</string>
+    <string name="rules_problem_choose_payee">Choose a payee for this condition.</string>
+    <string name="rules_problem_field_set_twice">Each field can only be set once in a rule.</string>
+    <string name="rules_problem_lower_amount_first">Enter the lower amount first for “%1$s”.</string>
+    <string name="rules_problem_no_action">Add at least one action.</string>
+    <string name="rules_problem_no_condition">Add at least one condition.</string>
+    <string name="rules_problem_pattern">Enter a valid pattern for “%1$s”.</string>
+    <string name="rules_problem_text">Enter text for “%1$s”.</string>
+    <string name="rules_problem_value">Choose a value for “%1$s”.</string>
     <string name="rules_remove_action">Remove action %1$d</string>
     <string name="rules_remove_condition">Remove condition %1$d</string>
     <string name="rules_rename">Rename</string>
     <string name="rules_rename_payee">Rename payee</string>
     <string name="rules_run_order">Run order</string>
+    <string name="rules_runs_first">Runs first</string>
+    <string name="rules_runs_last">Runs last</string>
     <string name="rules_save">Save</string>
     <string name="rules_save_rule">Save rule</string>
     <string name="rules_saving">Saving…</string>
     <string name="rules_selected">Selected</string>
     <string name="rules_show_all">Show all rules</string>
+    <string name="rules_stage_first">First</string>
+    <string name="rules_stage_first_detail">Runs before other rules, so later rules can build on what it sets.</string>
+    <string name="rules_stage_last">Last</string>
+    <string name="rules_stage_last_detail">Runs after every other rule, so its changes win.</string>
+    <string name="rules_stage_normal">Normal</string>
+    <string name="rules_stage_normal_detail">Runs with most rules, after any set to run first.</string>
     <plurals name="rules_suggestion_caught_all">
         <item quantity="one">Would have caught %1$d past transaction and missed none.</item>
         <item quantity="other">Would have caught %1$d past transactions and missed none.</item>
@@ -2741,6 +3111,7 @@
     <string name="rules_then">Then</string>
     <string name="rules_this_rule">this rule</string>
     <string name="rules_to">To</string>
+    <string name="rules_using">Using %1$s</string>
     <string name="savings_goal_date">Target date (optional)</string>
     <string name="savings_goal_delete_confirm">Delete goal</string>
     <string name="savings_goal_delete_dismiss">Keep goal</string>
@@ -2840,11 +3211,69 @@
     <string name="schedules_none_upcoming">No upcoming bills</string>
     <string name="schedules_none_upcoming_detail">Add a schedule for rent, subscriptions or pay, or find the ones already in your transactions.</string>
     <string name="schedules_number_of_repeats">Number of repeats</string>
+    <string name="schedules_ordinal_1">1st</string>
+    <string name="schedules_ordinal_2">2nd</string>
+    <string name="schedules_ordinal_3">3rd</string>
+    <string name="schedules_ordinal_4">4th</string>
+    <string name="schedules_ordinal_5">5th</string>
+    <string name="schedules_ordinal_6">6th</string>
+    <string name="schedules_ordinal_7">7th</string>
+    <string name="schedules_ordinal_8">8th</string>
+    <string name="schedules_ordinal_9">9th</string>
+    <string name="schedules_ordinal_10">10th</string>
+    <string name="schedules_ordinal_11">11th</string>
+    <string name="schedules_ordinal_12">12th</string>
+    <string name="schedules_ordinal_13">13th</string>
+    <string name="schedules_ordinal_14">14th</string>
+    <string name="schedules_ordinal_15">15th</string>
+    <string name="schedules_ordinal_16">16th</string>
+    <string name="schedules_ordinal_17">17th</string>
+    <string name="schedules_ordinal_18">18th</string>
+    <string name="schedules_ordinal_19">19th</string>
+    <string name="schedules_ordinal_20">20th</string>
+    <string name="schedules_ordinal_21">21st</string>
+    <string name="schedules_ordinal_22">22nd</string>
+    <string name="schedules_ordinal_23">23rd</string>
+    <string name="schedules_ordinal_24">24th</string>
+    <string name="schedules_ordinal_25">25th</string>
+    <string name="schedules_ordinal_26">26th</string>
+    <string name="schedules_ordinal_27">27th</string>
+    <string name="schedules_ordinal_28">28th</string>
+    <string name="schedules_ordinal_29">29th</string>
+    <string name="schedules_ordinal_30">30th</string>
+    <string name="schedules_ordinal_31">31st</string>
     <string name="schedules_recurring_title">Recurring payments</string>
     <string name="schedules_remove_day">Remove day</string>
     <string name="schedules_repeat_day">Day</string>
+    <plurals name="schedules_repeat_every_days">
+        <item quantity="one">Every %1$d day</item>
+        <item quantity="other">Every %1$d days</item>
+    </plurals>
+    <string name="schedules_repeat_every_month">Every month</string>
+    <plurals name="schedules_repeat_every_months">
+        <item quantity="one">Every %1$d month</item>
+        <item quantity="other">Every %1$d months</item>
+    </plurals>
+    <plurals name="schedules_repeat_every_weeks">
+        <item quantity="one">Every %1$d week</item>
+        <item quantity="other">Every %1$d weeks</item>
+    </plurals>
+    <string name="schedules_repeat_every_year">Every year</string>
+    <plurals name="schedules_repeat_every_years">
+        <item quantity="one">Every %1$d year</item>
+        <item quantity="other">Every %1$d years</item>
+    </plurals>
     <string name="schedules_repeat_last">Last</string>
+    <string name="schedules_repeat_last_day">last day</string>
+    <string name="schedules_repeat_last_weekday">last %1$s</string>
+    <string name="schedules_repeat_monthly_on">Every month on the %1$s</string>
+    <plurals name="schedules_repeat_months_on">
+        <item quantity="one">Every %1$d month on the %2$s</item>
+        <item quantity="other">Every %1$d months on the %2$s</item>
+    </plurals>
+    <string name="schedules_repeat_nth_weekday">%1$s %2$s</string>
     <string name="schedules_repeat_once">One time</string>
+    <string name="schedules_repeat_once_on">Once on %1$s</string>
     <string name="schedules_repeat_specific_days">Repeat on specific days</string>
     <string name="schedules_repeat_which">Which</string>
     <string name="schedules_repeats">Repeats</string>
@@ -3763,6 +4192,16 @@
     <string name="swipe_delete">Delete</string>
     <string name="sync_action_required">Action required</string>
     <string name="sync_back_to_sync_center">Back to Sync Center</string>
+    <string name="sync_caption_failed">Couldn’t sync</string>
+    <string name="sync_caption_just_now">Synced just now</string>
+    <plurals name="sync_caption_minutes_ago">
+        <item quantity="one">Synced %1$d min ago</item>
+        <item quantity="other">Synced %1$d min ago</item>
+    </plurals>
+    <plurals name="sync_caption_waiting_changes">
+        <item quantity="one">Waiting to sync · %1$d change</item>
+        <item quantity="other">Waiting to sync · %1$d changes</item>
+    </plurals>
     <string name="sync_center_actual_outdated_detail">Tandem is tested with Actual %1$s and newer. Update your Actual server so every change syncs as expected.</string>
     <string name="sync_center_actual_outdated_title">Actual server %1$s is older than Tandem supports</string>
     <string name="sync_center_bank_failed">Failed: %1$s</string>
@@ -3826,6 +4265,28 @@
     <string name="sync_check_status">Check status</string>
     <string name="sync_choose_budget_action">Choose budget</string>
     <string name="sync_choose_budget_title">Choose a budget</string>
+    <string name="sync_cloud_attention">Sync needs attention</string>
+    <plurals name="sync_cloud_conflicts">
+        <item quantity="one">%1$d conflict</item>
+        <item quantity="other">%1$d conflicts</item>
+    </plurals>
+    <string name="sync_cloud_off">Sync is off</string>
+    <string name="sync_cloud_reasons_three">%1$s, %2$s, %3$s</string>
+    <plurals name="sync_cloud_rejected_edits">
+        <item quantity="one">%1$d rejected edit</item>
+        <item quantity="other">%1$d rejected edits</item>
+    </plurals>
+    <plurals name="sync_cloud_review">
+        <item quantity="one">%1$d change needs review: %2$s.</item>
+        <item quantity="other">%1$d changes need review: %2$s.</item>
+    </plurals>
+    <string name="sync_cloud_synced">Everything synced</string>
+    <string name="sync_cloud_syncing">Syncing changes</string>
+    <plurals name="sync_cloud_unknown_edits">
+        <item quantity="one">%1$d edit with unknown status</item>
+        <item quantity="other">%1$d edits with unknown status</item>
+    </plurals>
+    <string name="sync_cloud_waiting">Changes waiting to sync</string>
     <string name="sync_conflict_actual">Actual</string>
     <string name="sync_conflict_actual_changed_again">Actual changed again</string>
     <string name="sync_conflict_all_match">Every change on this device matches Actual.</string>
@@ -3934,6 +4395,7 @@
     <string name="sync_history_changed_on_a">Changed %1$s on a %2$s</string>
     <string name="sync_history_deleted">Deleted %1$s</string>
     <string name="sync_history_detail">Your transaction changes from the last 90 days</string>
+    <string name="sync_history_edited">Edited %1$s</string>
     <string name="sync_history_empty_detail">Edits made on any device after this one opened the budget appear here.</string>
     <string name="sync_history_empty_title">No changes yet</string>
     <string name="sync_history_error_detail">Open the budget while connected to Actual, then try again.</string>
@@ -4336,6 +4798,12 @@
     <string name="sync_value_unknown_payee">Unknown payee</string>
     <string name="sync_verify_status">Verify sync status</string>
     <string name="sync_waiting_count">%1$d waiting</string>
+    <string name="sync_write_discarded">Discarded</string>
+    <string name="sync_write_saved">Saved</string>
+    <string name="sync_write_sending">Sending</string>
+    <string name="sync_write_sent">Sent</string>
+    <string name="sync_write_superseded">Replaced by a later edit</string>
+    <string name="sync_write_undone">Undone</string>
     <string name="tap_to_pay">Tap to pay</string>
     <string name="tap_to_pay_account">Account</string>
     <string name="tap_to_pay_account_missing">Account no longer open</string>
@@ -4409,11 +4877,18 @@
     <string name="transaction_sync_waiting">Waiting</string>
     <string name="transactions_add_again">Add again</string>
     <string name="transactions_add_note">Add a note</string>
+    <string name="transactions_amount_format_hint">Enter an amount using this budget’s number format.</string>
+    <string name="transactions_amount_use_comma">Use a comma for decimals in this budget, such as %1$s.</string>
+    <string name="transactions_amount_use_period">Use a period for decimals in this budget, such as %1$s.</string>
+    <string name="transactions_amount_whole_only">This budget doesn’t use decimals. Enter a whole amount, such as 12.</string>
     <string name="transactions_budget_format">Budget format: %1$s</string>
     <string name="transactions_choose_account">Choose account</string>
     <string name="transactions_choose_budget">Choose budget</string>
     <string name="transactions_choose_destination_account">Choose destination account</string>
     <string name="transactions_choose_source_account">Choose source account</string>
+    <string name="transactions_date_before_minimum">Choose a date on or after %1$s.</string>
+    <string name="transactions_date_confirm_future">Confirm this future date before saving.</string>
+    <string name="transactions_date_invalid">Choose a valid transaction date.</string>
     <string name="transactions_divide_by_zero">Can’t divide by zero.</string>
     <string name="transactions_duplicate_reference">A payment with reference %1$s was already added. Check this isn’t a duplicate.</string>
     <string name="transactions_duplicate_reference_on">A payment with reference %1$s was already added on %2$s. Check this isn’t a duplicate.</string>

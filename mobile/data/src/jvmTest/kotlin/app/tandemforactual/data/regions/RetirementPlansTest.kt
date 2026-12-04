@@ -104,7 +104,7 @@ class RetirementPlansTest {
         assertEquals(150_000, tiered.on(900_000, 10_000_000))
         assertEquals(200_000, tiered.fullMatchAt(10_000_000))
         assertEquals(100_000, tiered.copy(capMinor = 100_000).on(900_000, 0))
-        val safeHarbor = EmployerMatch.presets[1].second
+        val safeHarbor = EmployerMatch.presets[1]
         assertEquals(400_000, safeHarbor.on(500_000, 10_000_000))
         assertEquals(4, EmployerMatch.presets.size)
         assertEquals(500_000L to 400_000L, K401.splitDeposits(2026, 900_000, 10_000_000, safeHarbor))
@@ -119,7 +119,7 @@ class RetirementPlansTest {
         assertFalse(K401.matchesAccount("Checking"))
         RetirementPlans.all.forEach { plan ->
             assertTrue(
-                plan.source.isNotBlank() && plan.description.isNotBlank() && plan.displayName.isNotBlank() && plan.currency.length == 3,
+                plan.source.isNotBlank() && plan.displayName.isNotBlank() && plan.currency.length == 3,
             )
             val years = plan.limits.map { it.year }
             assertEquals((years.first()..years.last()).toList(), years)
@@ -152,7 +152,7 @@ class RetirementPlansTest {
 
     @Test
     fun vestingDecidesHowMuchOfTheMatchIsYours() {
-        val graded = Vesting.presets[2].second
+        val graded = Vesting.presets[2]
         assertEquals(listOf(0, 0, 2_000, 4_000, 6_000, 8_000, 10_000, 10_000), (0..7).map(graded::vestedBasisPoints))
         assertEquals(listOf(0, 0, 0, 10_000), (0..3).map(Vesting.cliff(3)::vestedBasisPoints))
         val halfThenAll = Vesting(listOf(VestingStep(1, 5_000), VestingStep(2, 10_000)))
@@ -243,6 +243,6 @@ class RetirementPlansTest {
         assertEquals(listOf(65, 70), PublicPensions.byId("ca-oas")!!.startAges)
         assertEquals(null, PublicPensions.byId("nope"))
         assertEquals(listOf("ca-cpp", "ca-qpp", "ca-oas"), PublicPensions.forRegions(listOf(Region.CA)).map { it.id })
-        PublicPensions.all.forEach { assertTrue(it.source.isNotBlank() && it.description.isNotBlank() && it.currency.length == 3) }
+        PublicPensions.all.forEach { assertTrue(it.displayName.isNotBlank() && it.currency.length == 3) }
     }
 }

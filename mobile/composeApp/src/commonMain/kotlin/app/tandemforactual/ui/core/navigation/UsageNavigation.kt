@@ -1,11 +1,15 @@
 package app.tandemforactual.ui.core.navigation
 
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.RulesReferenceFilter
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_using
 
 /** Opens search on every transaction with this payee or category, across all dates. */
 internal fun openActivityFor(
@@ -13,7 +17,7 @@ internal fun openActivityFor(
     navigation: AppNavigation,
     field: ActivitySearchField,
     id: String,
-    label: String,
+    label: UiText,
 ) {
     state.activitySearchQuery = ""
     state.activitySearchResultCache = null
@@ -29,6 +33,6 @@ internal fun openRulesUsing(
     name: String,
 ) {
     state.ruleEditorRuleId = null
-    state.rulesReferenceFilter = RulesReferenceFilter(ids.toSet(), "Using $name")
+    state.rulesReferenceFilter = RulesReferenceFilter(ids.toSet(), uiText(Res.string.rules_using, name))
     navigation.open(AppRoute.BUDGET_RULES)
 }

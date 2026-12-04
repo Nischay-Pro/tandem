@@ -117,7 +117,7 @@ private fun PensionCard(
     onAgeChange: (Int) -> Unit,
 ) {
     val palette = tandemPalette
-    SectionCard(pension.displayName, pension.description) {
+    SectionCard(pension.displayName, stringResource(pension.descriptionResource)) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
             if (pension.startAges.size > 1) {
                 FilterPills(pension.startAges.map { it to stringResource(Res.string.retirement_pensions_start_at, it) }, age, onAgeChange)
@@ -132,7 +132,7 @@ private fun PensionCard(
                 ),
             )
             Text(
-                stringResource(Res.string.retirement_pensions_find_in, pension.source),
+                stringResource(Res.string.retirement_pensions_find_in, stringResource(pension.sourceResource)),
                 color = palette.muted,
                 fontSize = TandemTypography.label,
             )

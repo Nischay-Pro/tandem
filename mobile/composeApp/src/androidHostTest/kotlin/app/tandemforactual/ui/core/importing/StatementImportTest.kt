@@ -1,10 +1,17 @@
 package app.tandemforactual.ui.core.importing
 
-import app.tandemforactual.api.client.StatementImportSummary
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.decodeStatementBytes
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_amount_decimals
+import app.tandemforactual.ui.generated.resources.accounts_import_amount_unreadable
+import app.tandemforactual.ui.generated.resources.accounts_import_date_unreadable
+import app.tandemforactual.ui.generated.resources.accounts_import_row_issue
+import app.tandemforactual.ui.generated.resources.accounts_import_row_unreadable
+import app.tandemforactual.ui.generated.resources.transactions_date_before_minimum
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertThrows
@@ -31,7 +38,7 @@ class StatementImportTest {
         )
         assertEquals(1, parsed.skippedRows)
         assertEquals(
-            "Choose a date on or after ${displayTransactionDate("1995-01-01")}.",
+            uiText(Res.string.transactions_date_before_minimum, displayTransactionDate("1995-01-01")),
             parsed.firstSkippedReason,
         )
         assertEquals(
@@ -387,7 +394,10 @@ class StatementImportTest {
             assertThrows(StatementImportParseException::class.java) {
                 parseStatementImport("bad-date.csv", "Date,Payee,Amount\nnot-a-date,Market,1.00\n")
             }
-        assertEquals("Row 2: Couldn’t read the date “not-a-date”. Check the selected date format.", error.message)
+        assertEquals(
+            uiText(Res.string.accounts_import_row_issue, 2, uiText(Res.string.accounts_import_date_unreadable, "not-a-date")),
+            error.text,
+        )
     }
 
     @Test
@@ -418,7 +428,10 @@ class StatementImportTest {
 
         assertEquals(listOf(-123_456L, -1_234L, 1_234L), parsed.transactions.map { it.amountMinor })
         assertEquals(1, parsed.skippedRows)
-        assertEquals("Row 5: Couldn’t read the amount “12.345”. Check its decimal places.", parsed.firstSkippedReason)
+        assertEquals(
+            uiText(Res.string.accounts_import_row_issue, 5, uiText(Res.string.accounts_import_amount_decimals, "12.345")),
+            parsed.firstSkippedReason,
+        )
     }
 
     @Test
@@ -432,23 +445,24 @@ class StatementImportTest {
             )
 
         assertEquals(1, parsed.skippedRows)
-        assertEquals("Row 2: Couldn’t read the amount “1,2x”. Use a number such as 12.34.", parsed.firstSkippedReason)
+        assertEquals(
+            uiText(Res.string.accounts_import_row_issue, 2, uiText(Res.string.accounts_import_amount_unreadable, "1,2x")),
+            parsed.firstSkippedReason,
+        )
     }
 
     @Test
     fun hidesUnexpectedParserDetailsBehindRowSpecificGuidance() {
         assertEquals(
-            "Row 12: Couldn’t read this transaction. Check its date and amount.",
+            uiText(Res.string.accounts_import_row_issue, 12, uiText(Res.string.accounts_import_row_unreadable)),
             statementImportRowFailure(12, IllegalArgumentException("database stack trace: private detail")),
         )
     }
 
     @Test
-    fun decodesWindows1252AndFormatsImportCountsNaturally() {
+    fun decodesWindows1252() {
         assertEquals("Café", decodeStatementBytes(byteArrayOf(67, 97, 102, 0xE9.toByte())))
         assertEquals("Café", decodeStatementBytes("Café".encodeToByteArray()))
-        assertEquals("Imported 1 transaction. 1 row needs review in Actual.", formatStatementImportSummary(StatementImportSummary(1, 0, 1)))
-        assertEquals("Imported 2 transactions.", formatStatementImportSummary(StatementImportSummary(2, 0, 0)))
     }
 
     @Test

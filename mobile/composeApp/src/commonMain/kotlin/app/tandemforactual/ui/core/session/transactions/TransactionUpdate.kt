@@ -13,7 +13,6 @@ import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.format.TransactionDateValidationStatus
-import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.signedAmount
@@ -91,7 +90,7 @@ internal suspend fun TransactionController.updateTransaction(
             null
         }
     if (dateValidation != null && dateValidation.status != TransactionDateValidationStatus.VALID) {
-        host.reportTransactionWriteMessage(transactionDateValidationMessage(dateValidation)?.asUiText())
+        host.reportTransactionWriteMessage(transactionDateValidationMessage(dateValidation))
         return false
     }
     val requestedDate = dateValidation?.date
@@ -147,7 +146,7 @@ private fun TransactionController.parseEditedTransactionAmount(
 ): Long? {
     val enteredAmount = parseAmountMinorUnits(amountText, displaySettings)
     if (enteredAmount == null) {
-        host.reportTransactionWriteMessage(transactionAmountInputError(amountText, displaySettings).asUiText())
+        host.reportTransactionWriteMessage(transactionAmountInputError(amountText, displaySettings))
         return null
     }
     if (enteredAmount < 0) {

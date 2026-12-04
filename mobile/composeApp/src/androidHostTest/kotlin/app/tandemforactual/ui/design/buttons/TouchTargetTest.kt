@@ -10,6 +10,7 @@ import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.design.inputs.FilterPills
@@ -39,7 +40,7 @@ class TouchTargetTest {
                 Column {
                     FilterPills(listOf("all" to "All", "open" to "Open"), selected = "all", onSelect = { picked = it })
                     ActivitySearchQuickFilter(
-                        ActivitySearchFilter(ActivitySearchField.CATEGORY, "groceries", "Category: Groceries"),
+                        ActivitySearchFilter(ActivitySearchField.CATEGORY, "groceries", "Category: Groceries".asUiText()),
                         isActive = true,
                     ) { picked = "quick-filter" }
                     PillGrid(listOf("week" to "Week", "month" to "Month"), selected = "week", onSelect = { picked = it }, columns = 2)

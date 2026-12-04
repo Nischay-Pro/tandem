@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.Dp
 import app.tandemforactual.ui.core.format.daysInMonth
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.BudgetAssignmentKind
 import app.tandemforactual.ui.core.state.BudgetAssignmentPresentation
@@ -85,7 +86,7 @@ internal fun BudgetMonthSummaryCard(
     Column {
         CollapsibleSectionCard(
             stringResource(Res.string.budget_month_summary, state.selectedMonth),
-            "${categoryCountLabel(groups.sumOf { it.categories.size })} · ${stringResource(assignmentPresentation.label)}",
+            "${categoryCountLabel(groups.sumOf { it.categories.size }).resolve()} · ${stringResource(assignmentPresentation.label)}",
             actionContent = {
                 PrivacyAmountText(
                     state.formatCurrency(displayedAssignmentMinor),

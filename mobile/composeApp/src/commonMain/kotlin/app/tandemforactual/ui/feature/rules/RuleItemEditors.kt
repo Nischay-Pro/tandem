@@ -15,6 +15,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.ruleOperatorLabel
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -41,10 +42,14 @@ import app.tandemforactual.ui.generated.resources.rules_remove_action
 import app.tandemforactual.ui.generated.resources.rules_remove_condition
 import app.tandemforactual.ui.generated.resources.rules_text
 import app.tandemforactual.ui.generated.resources.rules_to
+import app.tandemforactual.ui.generated.resources.sync_field_account
+import app.tandemforactual.ui.generated.resources.sync_field_category
 import app.tandemforactual.ui.generated.resources.sync_field_notes
+import app.tandemforactual.ui.generated.resources.sync_field_payee
 import app.tandemforactual.ui.generated.resources.sync_value_cleared
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -82,15 +87,15 @@ internal fun RuleConditionEditor(
         )
         RuleChoiceField(
             stringResource(Res.string.rules_field),
-            condition.field.label,
-            RuleConditionField.entries.map { it.name to it.label },
+            stringResource(condition.field.label),
+            RuleConditionField.entries.map { it.name to stringResource(it.label) },
             selectedIds = setOf(condition.field.name),
         ) { onChange(condition.withField(RuleConditionField.valueOf(it.first()))) }
         DividerLine()
         RuleChoiceField(
             stringResource(Res.string.rules_comparison),
-            ruleOperatorLabel(condition.op),
-            condition.field.ops.map { it to ruleOperatorLabel(it) },
+            ruleOperatorLabel(condition.op).resolve(),
+            condition.field.ops.map { it to ruleOperatorLabel(it).resolve() },
             selectedIds = setOf(condition.op),
         ) { onChange(condition.withOp(it.first())) }
         val field = condition.field
@@ -104,7 +109,7 @@ internal fun RuleConditionEditor(
                     .joinToString(", ")
                     .ifBlank { choose }
             RuleChoiceField(
-                field.label,
+                stringResource(field.label),
                 label,
                 choices.options(field.wire),
                 selectedIds = condition.ids.toSet(),
@@ -200,8 +205,8 @@ internal fun RuleActionEditor(
         )
         RuleChoiceField(
             stringResource(Res.string.rules_action),
-            action.kind.label,
-            RuleActionKind.entries.map { it.name to it.label },
+            stringResource(action.kind.label),
+            RuleActionKind.entries.map { it.name to stringResource(it.label) },
             selectedIds = setOf(action.kind.name),
         ) {
             val next = RuleActionKind.valueOf(it.first())
@@ -226,7 +231,7 @@ internal fun RuleActionEditor(
                 DividerLine()
                 val field = kind.field!!
                 RuleChoiceField(
-                    field.replaceFirstChar { it.uppercase() },
+                    stringResource(ruleActionFieldLabel(field)),
                     choices.name(field, action.id) ?: stringResource(Res.string.rules_choose),
                     choices.options(field),
                     selectedIds = setOfNotNull(action.id.takeIf { it.isNotBlank() }),
@@ -246,3 +251,10 @@ internal fun RuleActionEditor(
         }
     }
 }
+
+private fun ruleActionFieldLabel(field: String): StringResource =
+    when (field) {
+        "payee" -> Res.string.sync_field_payee
+        "account" -> Res.string.sync_field_account
+        else -> Res.string.sync_field_category
+    }

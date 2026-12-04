@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.JurisdictionTimeline
 import app.tandemforactual.data.planning.PeriodKind
+import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -75,7 +76,7 @@ internal fun ResidenceScreen(
                     ofKind.forEachIndexed { index, period ->
                         if (index > 0) DividerLine()
                         ListRow(
-                            title = period.region.displayName,
+                            title = period.region.displayName(),
                             subtitle = spanText(period),
                             leading = RowLeading.None,
                             trailingContent =
@@ -125,8 +126,8 @@ private fun OverlapMessage(
                 PeriodKind.RESIDENCE -> Res.string.residence_overlap_lived
                 PeriodKind.EMPLOYMENT -> Res.string.residence_overlap_worked
             },
-            first.region.displayName,
-            second.region.displayName,
+            first.region.displayName(),
+            second.region.displayName(),
         ),
         if (first.kind == PeriodKind.EMPLOYMENT) InlineMessageKind.INFO else InlineMessageKind.WARNING,
     )

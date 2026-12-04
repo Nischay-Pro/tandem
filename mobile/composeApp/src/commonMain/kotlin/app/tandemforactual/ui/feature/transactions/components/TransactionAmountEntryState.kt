@@ -10,6 +10,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.UiTextSaver
 import app.tandemforactual.ui.core.format.typedAmountDigits
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
@@ -56,6 +57,7 @@ internal class TransactionAmountEntryState(
                         it.calculatorOperator,
                         it.enterNewOperand,
                         it.fractionDigitsTyped,
+                        with(UiTextSaver) { save(it.amountEntryMessage) },
                     )
                 },
                 restore = {
@@ -65,6 +67,7 @@ internal class TransactionAmountEntryState(
                         calculatorOperator = it[2] as String?,
                         enterNewOperand = it[3] as Boolean,
                         fractionDigitsTyped = it[4] as Int?,
+                        amountEntryMessage = it[5]?.let(UiTextSaver::restore),
                     )
                 },
             )

@@ -8,6 +8,7 @@ import app.tandemforactual.ui.app.AppMenu
 import app.tandemforactual.ui.app.appMenuItems
 import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.core.format.platformBuildVersionName
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.serverUpdateNotices
 import app.tandemforactual.ui.core.state.AppRoute
@@ -43,7 +44,7 @@ internal fun ShellMenu(chrome: ShellChromeState) {
         visible = state.menuOpen && state.selectedBudgetId.isNotBlank(),
         state = state,
         syncStatus = chrome.mainCloudStatus,
-        syncCaption = chrome.syncCaption(stringResource(Res.string.shell_sample_caption), syncMomentFormatTemplates()),
+        syncCaption = chrome.syncCaption(stringResource(Res.string.shell_sample_caption), syncMomentFormatTemplates())?.resolve(),
         syncUpdateAvailable = serverUpdateNotices(mobileSession.serverVersions, platformBuildVersionName()).isNotEmpty(),
         items =
             appMenuItems(

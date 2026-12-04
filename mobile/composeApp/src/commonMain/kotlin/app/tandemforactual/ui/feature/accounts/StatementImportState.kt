@@ -10,7 +10,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.api.client.StatementLedgerTransaction
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.importing.StatementCsvColumnMapping
 import app.tandemforactual.ui.core.importing.StatementCsvLayout
 import app.tandemforactual.ui.core.importing.StatementCsvMappingPreference
@@ -35,6 +37,10 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.importStatementTransactions
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_csv_unreadable
+import app.tandemforactual.ui.generated.resources.accounts_import_file_unreadable
+import app.tandemforactual.ui.generated.resources.accounts_import_sync_currency_first
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -44,13 +50,13 @@ import kotlinx.coroutines.withContext
 internal class StatementImportState(
     pickedFile: MutableState<PickedStatementFile?>,
     parseResult: MutableState<StatementParseResult?>,
-    parseError: MutableState<String?>,
+    parseError: MutableState<UiText?>,
     dateOrderName: MutableState<String>,
     csvLayout: MutableState<StatementCsvLayout?>,
     csvMapping: MutableState<StatementCsvColumnMapping>,
     showCsvMapping: MutableState<Boolean>,
     ledger: MutableState<List<StatementLedgerTransaction>?>,
-    ledgerError: MutableState<String?>,
+    ledgerError: MutableState<UiText?>,
     ledgerLoading: MutableState<Boolean>,
     ledgerRetry: MutableState<Int>,
     showDialog: MutableState<Boolean>,
@@ -100,14 +106,14 @@ internal class StatementImportState(
         csvLayout = null
         csvMapping = StatementCsvColumnMapping()
         parseError =
-            file.errorMessage ?: if (file.contents == null) "Couldn’t read this file. Choose another statement." else null
+            file.errorMessage ?: if (file.contents == null) uiText(Res.string.accounts_import_file_unreadable) else null
         val format = file.contents?.let { runCatching { detectStatementFormat(it) }.getOrNull() }
         isQif = format == StatementFormat.QIF
         if (format == StatementFormat.DELIMITED && file.contents != null) {
             runCatching { inspectStatementCsv(file.contents) }
                 .onSuccess { layout -> applyCsvLayout(layout, state, liveAccount) }
                 .onFailure { error ->
-                    parseError = (error as? StatementImportParseException)?.message ?: "Couldn’t read this CSV."
+                    parseError = (error as? StatementImportParseException)?.text ?: uiText(Res.string.accounts_import_csv_unreadable)
                     showCsvMapping = true
                 }
         }
@@ -172,7 +178,7 @@ internal suspend fun parseStatement(
     statementImport.parseResult = null
     statementImport.parseError = null
     if (currencyFractionDigits == null) {
-        statementImport.parseError = "Sync this budget to load its currency settings, then choose the statement again."
+        statementImport.parseError = uiText(Res.string.accounts_import_sync_currency_first)
         return
     }
     val statementDateOrder = statementImport.dateOrder
@@ -198,7 +204,7 @@ internal suspend fun parseStatement(
                 )
         }
     } catch (error: StatementImportParseException) {
-        statementImport.parseError = error.message ?: "Couldn’t read this statement. Choose a CSV, TSV, QIF, OFX, or QFX file."
+        statementImport.parseError = error.text
     }
 }
 

@@ -1,53 +1,107 @@
 package app.tandemforactual.ui.core.format
 
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import kotlin.test.Test
-import kotlin.test.assertEquals
+import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "en-rUS")
 class RuleTextTest {
     private val usd = BudgetDisplaySettings("USD", "$", 2, "comma-dot", false, "before", false)
 
     @Test
-    fun amountsReadAsMoneyAndRangesAsTwoAmounts() {
-        val text =
-            ruleText(
-                rule(
-                    """
-                    {"conditions":[
-                      {"field":"amount","op":"is","value":-1250},
-                      {"field":"amount","op":"isbetween","value":{"num1":1000,"num2":5000},"options":{"outflow":true}},
-                      {"field":"payee","op":"oneOf","value":["p1","p2"]},
-                      {"field":"notes","op":"contains","value":"1250"}
-                    ],
-                    "actions":[{"field":"amount","op":"set","value":300},{"field":"payee","op":"set","value":"p1"}]}
-                    """,
-                ),
-                mapOf("payee" to mapOf("p1" to "Corner Cafe", "p2" to "Bakery")),
-                usd,
-            )
+    fun amountsReadAsMoneyAndRangesAsTwoAmounts(): Unit =
+        runBlocking {
+            val text =
+                ruleText(
+                    rule(
+                        """
+                        {"conditions":[
+                          {"field":"amount","op":"is","value":-1250},
+                          {"field":"amount","op":"isbetween","value":{"num1":1000,"num2":5000},"options":{"outflow":true}},
+                          {"field":"payee","op":"oneOf","value":["p1","p2"]},
+                          {"field":"notes","op":"contains","value":"1250"}
+                        ],
+                        "actions":[{"field":"amount","op":"set","value":300},{"field":"payee","op":"set","value":"p1"}]}
+                        """,
+                    ),
+                    mapOf("payee" to mapOf("p1" to "Corner Cafe", "p2" to "Bakery")),
+                    usd,
+                )
 
-        assertEquals(
-            "Amount is -$12.50 · Money out is between $10.00 and $50.00 · Payee is one of Corner Cafe, Bakery · Notes contains 1250",
-            text.conditions,
-        )
-        assertEquals("Set amount to $3.00 · Set payee to Corner Cafe", text.actions)
-    }
+            assertEquals(
+                "Amount is -$12.50 · Money out is between $10.00 and $50.00 · Payee is one of Corner Cafe, Bakery · Notes contains 1250",
+                text.conditions.load(),
+            )
+            assertEquals("Set amount to $3.00 · Set payee to Corner Cafe", text.actions.load())
+            assertNull(text.stage)
+        }
 
     @Test
-    fun unknownObjectValuesAndMissingValuesStayReadable() {
-        val text =
-            ruleText(
-                rule("""{"conditions":[{"field":"amount","op":"isbetween","value":{"low":1}},{"field":"notes","op":"is"}]}"""),
-                emptyMap(),
-                usd,
-            )
+    fun unknownObjectValuesAndMissingValuesStayReadable(): Unit =
+        runBlocking {
+            val text =
+                ruleText(
+                    rule(
+                        """
+                        {"stage":"post","conditions":[{"field":"amount","op":"isbetween","value":{"low":1}},{"field":"notes","op":"is"}]}
+                        """,
+                    ),
+                    emptyMap(),
+                    usd,
+                )
 
-        assertEquals("Amount is between {\"low\":1} · Notes is", text.conditions)
-        assertEquals("No actions", text.actions)
-    }
+            assertEquals("Amount is between {\"low\":1} · Notes is", text.conditions.load())
+            assertEquals("No actions", text.actions.load())
+            assertEquals("Runs last", text.stage?.load())
+        }
+
+    @Test
+    fun everyActionAndOperatorReadsAsASentence(): Unit =
+        runBlocking {
+            val text =
+                ruleText(
+                    rule(
+                        """
+                        {"stage":"pre","conditions":[
+                          {"field":"amount","op":"lte","value":100,"options":{"inflow":true}},
+                          {"field":"date","op":"weird","value":"x"}
+                        ],
+                        "actions":[
+                          {"op":"append-notes","value":"a"},{"op":"prepend-notes","value":"b"},
+                          {"op":"delete-transaction"},{"op":"link-schedule","value":"s"},{"op":"set-split-amount","value":1},
+                          {"field":"cleared","op":"set","value":true},{"field":"cleared","op":"set","value":false},
+                          {"field":"date","op":"set","value":"2026-01-01"}
+                        ]}
+                        """,
+                    ),
+                    emptyMap(),
+                    usd,
+                )
+
+            assertEquals("Money in is at most $1.00 · Date weird x", text.conditions.load())
+            assertEquals(
+                "Add “a” to end of notes · Add “b” to start of notes · Delete transaction · Link schedule · Split transaction · " +
+                    "Mark cleared · Mark not cleared · Set date to 2026-01-01",
+                text.actions.load(),
+            )
+            assertEquals("Runs first", text.stage?.load())
+            assertEquals("Every transaction", ruleText(null, emptyMap(), usd).conditions.load())
+            assertEquals("Field", ruleFieldLabel(null).load())
+            assertEquals("Date", ruleFieldLabel("date").load())
+            assertEquals("field", ruleFieldNoun(null).load())
+            assertEquals("imported payee", ruleFieldNoun("imported_payee").load())
+            assertEquals("is about", ruleOperatorLabel("isapprox").load())
+            assertEquals("weird", ruleOperatorLabel("weird").load())
+        }
 
     private fun rule(json: String): JsonObject = Json.parseToJsonElement(json.trimIndent()).jsonObject
 }

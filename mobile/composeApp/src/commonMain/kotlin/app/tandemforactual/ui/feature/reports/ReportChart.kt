@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatCompactReportCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -125,7 +126,7 @@ internal fun ReportSummary(
         }
     } else {
         Text(
-            amountAnnotatedString(reportSummary(kind, data), data.displaySettings?.currencyFractionDigits ?: 2),
+            amountAnnotatedString(reportSummary(kind, data).resolve(), data.displaySettings?.currencyFractionDigits ?: 2),
             color = reportSummaryColor(kind, data),
             fontSize = if (compact) TandemTypography.body else TandemTypography.action,
             lineHeight = if (compact) TandemTypography.bodyLineHeight else TandemTypography.actionLineHeight,

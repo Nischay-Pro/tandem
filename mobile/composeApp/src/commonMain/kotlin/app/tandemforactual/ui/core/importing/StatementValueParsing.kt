@@ -2,6 +2,18 @@ package app.tandemforactual.ui.core.importing
 
 import app.tandemforactual.ui.core.format.STORED_AMOUNT_DIGITS
 import app.tandemforactual.ui.core.format.storedHundredths
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_amount_ambiguous
+import app.tandemforactual.ui.generated.resources.accounts_import_amount_conflicting_signs
+import app.tandemforactual.ui.generated.resources.accounts_import_amount_decimals
+import app.tandemforactual.ui.generated.resources.accounts_import_amount_missing
+import app.tandemforactual.ui.generated.resources.accounts_import_amount_separators
+import app.tandemforactual.ui.generated.resources.accounts_import_amount_too_large
+import app.tandemforactual.ui.generated.resources.accounts_import_amount_unreadable
+import app.tandemforactual.ui.generated.resources.accounts_import_date_invalid
+import app.tandemforactual.ui.generated.resources.accounts_import_date_unreadable
+import app.tandemforactual.ui.generated.resources.accounts_import_mixed_dates
+import org.jetbrains.compose.resources.StringResource
 
 internal fun normalizeColumn(value: String): String = value.lowercase().filter(Char::isLetterOrDigit)
 
@@ -19,7 +31,7 @@ internal fun parseMoney(
     numberFormat: String?,
 ): Long {
     val trimmed = value.trim()
-    if (trimmed.isBlank()) throw StatementImportParseException("An amount is missing. Enter an amount for this row.")
+    if (trimmed.isBlank()) throw StatementImportParseException(Res.string.accounts_import_amount_missing)
     val (negative, unsigned) = signedAmountText(trimmed)
     if (unsigned.any { !it.isAmountMark() && !it.isWhitespace() }) throw invalidAmount(trimmed)
     val numeric = withoutApostropheGrouping(unsigned.filter { it.isAmountMark() }, trimmed)
@@ -40,7 +52,7 @@ internal fun parseOfxAmount(
     val match = ofxAmount.matchEntire(trimmed) ?: throw invalidAmount(trimmed)
     val (sign, wholeDigits, fraction) = match.destructured
     if (wholeDigits.isEmpty() && fraction.isEmpty()) throw invalidAmount(trimmed)
-    if (fraction.drop(currencyFractionDigits).any { it != '0' }) throw invalidAmount(trimmed, "Check its decimal places.")
+    if (fraction.drop(currencyFractionDigits).any { it != '0' }) throw invalidAmount(trimmed, Res.string.accounts_import_amount_decimals)
     return storedAmount(sign == "-", wholeDigits, fraction, currencyFractionDigits)
 }
 
@@ -56,9 +68,9 @@ private fun storedAmount(
     val normalizedFraction = fractionDigits.take(currencyFractionDigits).padEnd(currencyFractionDigits, '0')
     val whole =
         wholeDigits.ifEmpty { "0" }.toLongOrNull()
-            ?: throw StatementImportParseException("This amount is too large. Use a smaller amount.")
+            ?: throw StatementImportParseException(Res.string.accounts_import_amount_too_large)
     val fraction = normalizedFraction.toLongOrNull() ?: 0L
-    if (whole > (Long.MAX_VALUE - fraction) / scale) throw StatementImportParseException("This amount is too large. Use a smaller amount.")
+    if (whole > (Long.MAX_VALUE - fraction) / scale) throw StatementImportParseException(Res.string.accounts_import_amount_too_large)
     val hundredths = toStoredHundredths((whole * scale) + fraction, currencyFractionDigits)
     return if (negative) -hundredths else hundredths
 }
@@ -80,7 +92,7 @@ private fun signedAmountText(trimmed: String): Pair<Boolean, String> {
     val leadingPlus = unsigned.startsWith('+')
     if (leadingPlus) unsigned = unsigned.drop(1).trim()
     if ((trailingMarker == "CR" || leadingPlus) && (parenthesized || trailingMinus || leadingMinus)) {
-        throw StatementImportParseException("This amount has conflicting signs. Use a single sign.")
+        throw StatementImportParseException(Res.string.accounts_import_amount_conflicting_signs)
     }
     return (parenthesized || trailingMinus || leadingMinus || trailingMarker == "DR") to unsigned
 }
@@ -91,7 +103,7 @@ private fun withoutApostropheGrouping(
     original: String,
 ): String {
     if (numeric.none { it in apostropheMarks }) return numeric
-    if (!apostropheGrouped.matches(numeric)) throw invalidAmount(original, "Check its separators.")
+    if (!apostropheGrouped.matches(numeric)) throw invalidAmount(original, Res.string.accounts_import_amount_separators)
     return numeric.filterNot { it in apostropheMarks }
 }
 
@@ -109,12 +121,12 @@ private fun decimalSeparatorOf(
     val separators = numeric.count { it == '.' || it == ',' }
     return when {
         numeric.contains('.') && numeric.contains(',') -> {
-            if (!fitsFraction(fraction, currencyFractionDigits)) throw invalidAmount(original, "Check its decimal places.")
+            if (!fitsFraction(fraction, currencyFractionDigits)) throw invalidAmount(original, Res.string.accounts_import_amount_decimals)
             mark
         }
 
         separators > 1 -> {
-            if (!isGroupedInteger(numeric)) throw invalidAmount(original, "Check its separators.")
+            if (!isGroupedInteger(numeric)) throw invalidAmount(original, Res.string.accounts_import_amount_separators)
             null
         }
 
@@ -127,7 +139,7 @@ private fun decimalSeparatorOf(
         }
 
         else -> {
-            throw invalidAmount(original, "Check its decimal places.")
+            throw invalidAmount(original, Res.string.accounts_import_amount_decimals)
         }
     }
 }
@@ -155,7 +167,7 @@ private fun threeDigitGroupOrDecimal(
     if (currencyFractionDigits >= 3) {
         return when {
             mark == groupingSeparatorFor(numberFormat) && isGroupedInteger(numeric) -> {
-                throw invalidAmount(original, "This amount is ambiguous. Remove the grouping mark or include the decimal mark.")
+                throw invalidAmount(original, Res.string.accounts_import_amount_ambiguous)
             }
 
             mark == budgetDecimal -> {
@@ -163,14 +175,14 @@ private fun threeDigitGroupOrDecimal(
             }
 
             else -> {
-                throw invalidAmount(original, "Check its separators.")
+                throw invalidAmount(original, Res.string.accounts_import_amount_separators)
             }
         }
     }
     return when {
-        budgetDecimal == null || mark == budgetDecimal -> throw invalidAmount(original, "Check its decimal places.")
+        budgetDecimal == null || mark == budgetDecimal -> throw invalidAmount(original, Res.string.accounts_import_amount_decimals)
         isGroupedInteger(numeric) -> null
-        else -> throw invalidAmount(original, "Check its separators.")
+        else -> throw invalidAmount(original, Res.string.accounts_import_amount_separators)
     }
 }
 
@@ -184,7 +196,7 @@ private fun toStoredHundredths(
 ): Long {
     if (currencyFractionDigits <= STORED_AMOUNT_DIGITS) {
         return storedHundredths(minorUnits, currencyFractionDigits)
-            ?: throw StatementImportParseException("This amount is too large. Use a smaller amount.")
+            ?: throw StatementImportParseException(Res.string.accounts_import_amount_too_large)
     }
     val extra = decimalScale(currencyFractionDigits - STORED_AMOUNT_DIGITS)
     return (minorUnits + extra / 2) / extra
@@ -269,7 +281,7 @@ internal fun statementDateOrderFor(
     val monthFirst = numericDates.any { it.second in 13..31 && it.first in 1..12 }
     return when {
         dayFirst && monthFirst -> {
-            throw StatementImportParseException("This statement mixes day-first and month-first dates. Check the dates in the file.")
+            throw StatementImportParseException(Res.string.accounts_import_mixed_dates)
         }
 
         dayFirst -> {
@@ -363,13 +375,12 @@ private fun parseMonthNamedDate(value: String): String? {
     return formatIsoDate(year, month, day)
 }
 
-private fun invalidDate(value: String) =
-    StatementImportParseException("Couldn’t read the date “${value.take(48)}”. Check the selected date format.")
+private fun invalidDate(value: String) = StatementImportParseException(Res.string.accounts_import_date_unreadable, value.take(48))
 
 private fun invalidAmount(
     value: String,
-    guidance: String = "Use a number such as 12.34.",
-) = StatementImportParseException("Couldn’t read the amount “${value.take(48)}”. $guidance")
+    message: StringResource = Res.string.accounts_import_amount_unreadable,
+) = StatementImportParseException(message, value.take(48))
 
 private fun validateDate(
     isoDate: String,
@@ -400,5 +411,5 @@ private fun validateIsoDate(value: String) {
             in 1..12 -> 31
             else -> 0
         }
-    if (year !in 1..9999 || day !in 1..days) throw StatementImportParseException("Couldn’t read this date. Check the selected date format.")
+    if (year !in 1..9999 || day !in 1..days) throw StatementImportParseException(Res.string.accounts_import_date_invalid)
 }

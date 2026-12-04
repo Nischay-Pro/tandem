@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.importing.StatementCsvColumn
 import app.tandemforactual.ui.core.importing.StatementCsvColumnMapping
 import app.tandemforactual.ui.core.importing.StatementCsvLayout
@@ -84,14 +86,14 @@ internal data class StatementImportContent(
     val filename: String,
     val showDateOrder: Boolean,
     val parsed: Boolean,
-    val parseError: String?,
+    val parseError: UiText?,
     val skippedRows: Int,
-    val firstSkippedReason: String?,
+    val firstSkippedReason: UiText?,
     val review: StatementReview?,
     val actions: Map<Int, StatementRowAction>,
     val flipSigns: Boolean,
     val ledgerLoading: Boolean,
-    val ledgerError: String?,
+    val ledgerError: UiText?,
     val dateOrder: StatementDateOrder,
     val csvLayout: StatementCsvLayout?,
     val csvMapping: StatementCsvColumnMapping,
@@ -166,10 +168,10 @@ private fun StatementParseStatus(
     if (!content.parsed && content.parseError == null) {
         InlineMessage(stringResource(Res.string.accounts_import_reading), InlineMessageKind.INFO)
     }
-    content.parseError?.let { InlineMessage(it, InlineMessageKind.ERROR) }
+    content.parseError?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
     if (content.parsed && content.ledgerLoading) InlineMessage(stringResource(Res.string.accounts_import_comparing), InlineMessageKind.INFO)
     if (content.parsed && content.ledgerError != null) {
-        InlineMessage(content.ledgerError, InlineMessageKind.ERROR)
+        InlineMessage(content.ledgerError.resolve(), InlineMessageKind.ERROR)
         TandemActionButton(
             stringResource(Res.string.error_state_retry),
             TandemActionButtonTone.NEUTRAL,
@@ -183,10 +185,10 @@ private fun StatementParseStatus(
 @Composable
 private fun StatementSkippedRows(
     skippedRows: Int,
-    firstSkippedReason: String?,
+    firstSkippedReason: UiText?,
 ) {
     val skipped = pluralStringResource(Res.plurals.accounts_import_skipped_rows, skippedRows, skippedRows)
-    val reason = firstSkippedReason?.let { stringResource(Res.string.accounts_import_first_issue, it) }
+    val reason = firstSkippedReason?.let { stringResource(Res.string.accounts_import_first_issue, it.resolve()) }
     InlineMessage(listOfNotNull(skipped, reason).joinToString(" "), InlineMessageKind.INFO)
 }
 
@@ -200,9 +202,9 @@ private fun StatementApplyBar(
     onApply: () -> Unit,
 ) {
     val summary = review.summary(actions)
-    Text(summary.description(), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
+    Text(summary.description().resolve(), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
     TandemActionButton(
-        statementApplyLabel(summary, busy),
+        statementApplyLabel(summary, busy).resolve(),
         TandemActionButtonTone.PRIMARY,
         modifier = Modifier.fillMaxWidth(),
         icon = Lucide.Check,

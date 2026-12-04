@@ -1,6 +1,9 @@
 package app.tandemforactual.ui.core.importing
 
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.decodeStatementBytes
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_mixed_dates
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -59,7 +62,7 @@ class StatementLocaleParsingTest {
                 parseStatementImport("mixed.csv", "Date,Payee,Amount\n13/04/2026,Cafe,1.00\n04/14/2026,Market,2.00\n")
             }
 
-        assertEquals("This statement mixes day-first and month-first dates. Check the dates in the file.", error.message)
+        assertEquals(uiText(Res.string.accounts_import_mixed_dates), error.text)
         assertEquals(
             StatementDateOrder.DAY_MONTH_YEAR,
             statementDateOrderFor(listOf("2026-04-13", "Apr 13, 2026"), StatementDateOrder.DAY_MONTH_YEAR),

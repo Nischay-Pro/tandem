@@ -1,6 +1,9 @@
 package app.tandemforactual.ui.core.importing
 
 import app.tandemforactual.ui.core.platform.MAX_STATEMENT_IMPORT_CHARS
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_import_empty
+import app.tandemforactual.ui.generated.resources.accounts_import_too_large
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -58,8 +61,8 @@ internal data class StatementCsvMappingPreference(
 
 internal fun inspectStatementCsv(contents: String): StatementCsvLayout {
     val content = contents.removePrefix("\uFEFF").trim()
-    if (content.isBlank()) throw StatementImportParseException("This statement is empty.")
-    if (content.length > MAX_STATEMENT_IMPORT_CHARS) throw StatementImportParseException("Choose a statement smaller than 10 MB.")
+    if (content.isBlank()) throw StatementImportParseException(Res.string.accounts_import_empty)
+    if (content.length > MAX_STATEMENT_IMPORT_CHARS) throw StatementImportParseException(Res.string.accounts_import_too_large)
     val structure = readStatementCsvStructure(content)
     return StatementCsvLayout(
         columns = structure.header.mapIndexed { index, name -> StatementCsvColumn(index, name.ifBlank { "Column ${index + 1}" }) },

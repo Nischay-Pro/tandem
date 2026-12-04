@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.mainCloudStatusAccessibilityDescription
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -63,7 +64,7 @@ internal fun MainCloudStatusButton(
                 MainCloudStatus.WAITING -> Lucide.CloudUpload
                 else -> Lucide.Cloud
             },
-        contentDescription = mainCloudStatusAccessibilityDescription(syncStatus, pendingWriteStatuses),
+        contentDescription = mainCloudStatusAccessibilityDescription(syncStatus, pendingWriteStatuses).resolve(),
         onClickLabel = stringResource(Res.string.nav_open_sync_center),
         onClick = onClick,
         iconSizeDp = 25,

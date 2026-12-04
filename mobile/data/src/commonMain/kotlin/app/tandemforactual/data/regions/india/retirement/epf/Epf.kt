@@ -13,7 +13,6 @@ object Epf : RetirementPlan() {
     override val displayName = "EPF"
     override val region = Region.IN
     override val currency = "INR"
-    override val description = "Employees’ Provident Fund, tax-free interest on up to ₹2.5 lakh a year"
     override val accountKeywords = listOf("EPF", "Provident")
     override val yearStartMonth = 4
     override val source = "Income-tax Act section 10(11), Finance Act 2021 (incometaxindia.gov.in)"
