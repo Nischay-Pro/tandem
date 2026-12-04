@@ -109,11 +109,11 @@ class TandemApiClientTest {
             assertEquals(1, restored.withExclusiveSession { 1 })
             assertEquals("https://idp.example/authorize", restored.startActualOpenIdSignIn(url, "d", "c", "state"))
             assertEquals("$OPEN_ID_RETURN/state", openIdServer.openIdReturnUrl)
-            assertEquals("actual:${java.net.URI(url).host}", restored.completeActualOpenIdSignIn(url, "session", "v").principalId)
+            assertEquals("actual:${java.net.URI(url).host}", restored.signInWithToken(url, "session").principalId)
             assertEquals(
                 "invalid_credentials",
                 assertFailsWith<TandemApiException> {
-                    restored.completeActualOpenIdSignIn(url, "expired", "v")
+                    restored.signInWithToken(url, "expired")
                 }.errorCode,
             )
             restored.revokeCurrentDevice()

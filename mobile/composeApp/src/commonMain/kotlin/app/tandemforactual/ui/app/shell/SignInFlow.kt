@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.session.completeActualOpenIdSignIn
 import app.tandemforactual.ui.core.session.hasCachedBudgetSnapshot
 import app.tandemforactual.ui.core.session.loadBudgets
 import app.tandemforactual.ui.core.session.reportSignInError
+import app.tandemforactual.ui.core.session.signInWithApiKey
 import app.tandemforactual.ui.core.session.signInWithPassword
 import app.tandemforactual.ui.core.session.startActualOpenIdSignIn
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -42,7 +43,13 @@ internal class SignInActions(
     fun signIn() {
         if (!mobileSession.isSigningIn) {
             coroutineScope.launch {
-                if (mobileSession.signInWithPassword(state.serverUrl, state.actualPassword, env.deviceName)) {
+                val signedIn =
+                    if (state.signInWithApiKey) {
+                        mobileSession.signInWithApiKey(state.serverUrl, state.actualPassword)
+                    } else {
+                        mobileSession.signInWithPassword(state.serverUrl, state.actualPassword, env.deviceName)
+                    }
+                if (signedIn) {
                     state.recentServerUrls = rememberRecentServerAddress(state.recentServerUrls, state.serverUrl)
                     state.actualPassword = ""
                     navigation.reset(AppRoute.BUDGET_CHOOSER)

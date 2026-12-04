@@ -96,6 +96,7 @@ internal fun assertLoginMethodsOutcomes(outcomes: LoginMethodsOutcomes) {
     assertTrue(outcomes.success.isServerReachable)
     assertEquals(
         ActualLoginMethods(
+            apiKeys = true,
             bootstrapped = true,
             loginMethod = "password",
             availableLoginMethods =
@@ -106,7 +107,7 @@ internal fun assertLoginMethodsOutcomes(outcomes: LoginMethodsOutcomes) {
         ),
         outcomes.success.actualLoginMethods,
     )
-    assertEquals(listOf("/account/needs-bootstrap", "/account/login-methods"), outcomes.success.requests.map { it.path })
+    assertEquals(listOf("/account/needs-bootstrap", "/account/login-methods", "/info"), outcomes.success.requests.map { it.path })
 
     assertEquals(uiText(Res.string.session_api_host_unreachable, "tandem.example"), outcomes.unreachable.signInError)
     assertFalse(outcomes.unreachable.isServerReachable)

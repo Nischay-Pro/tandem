@@ -7,6 +7,7 @@ internal object Legacy2611 : ActualLegacyRules {
     override val currencyDecimals = true
     override val passedTargetsFail = true
     override val chosenIncomeCategories = true
+    override val apiKeys = false
 
     override fun schedules(
         budget: GoalTemplateBudget,

@@ -14,6 +14,9 @@ enum class ActualRelease(
     ACTUAL_26_12(26, 12, null),
     ;
 
+    /** Budgets open with an API key made in Actual's security settings. */
+    val apiKeys get() = legacy?.apiKeys != false
+
     /** The first server version these rules cover, such as `26.11.0`. */
     val firstVersion get() = "$major.$minor.0"
 

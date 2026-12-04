@@ -97,7 +97,7 @@ class ActualServerClient(
     /** The Actual release this server runs, read once from `/info`; the newest while it can't be read. */
     internal suspend fun actualRelease(): ActualRelease {
         release?.let { return it }
-        val version = fetchServerVersions(http, base).actual
+        val version = fetchActualVersion(http, base)
         rememberActualVersion(version)
         return ActualRelease.of(version)
     }
@@ -424,8 +424,12 @@ class ActualServerClient(
         return SyncProtocol.decodeResponse(response.bodyAsBytes())
     }
 
+    /** Signs a request; a request an API key can't make fails here instead of reading as an expired sign-in. */
     private fun io.ktor.client.request.HttpRequestBuilder.auth() {
-        header("x-actual-token", token ?: throw ActualServerException("unauthorized"))
+        val token = token ?: throw ActualServerException("unauthorized")
+        val path = url.build().encodedPath.removePrefix(Url(base).encodedPath)
+        if (token.startsWith(API_KEY_PREFIX) && !acceptsApiKey(path)) throw ActualServerException("api-key-not-allowed")
+        header("x-actual-token", token)
     }
 
     private suspend fun json(response: HttpResponse): JsonObject {
@@ -479,3 +483,21 @@ class ActualServerClient(
 
     private fun JsonObject.text(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 }
+
+/** Actual's API keys, which open only the budgets they were made for. */
+private const val API_KEY_PREFIX = "actual_"
+
+private val API_KEY_ROUTES =
+    setOf(
+        "/account/validate",
+        "/sync/list-user-files",
+        "/sync/get-user-file-info",
+        "/sync/download-user-file",
+        "/sync/sync",
+        "/sync/user-get-key",
+    )
+
+private val API_KEY_BANK_SERVICES = setOf("simplefin", "pluggyai", "gocardless", "enablebanking", "akahu")
+
+/** Whether Actual accepts an API key on [path]; bank sync then decides by the key's permissions. */
+private fun acceptsApiKey(path: String): Boolean = path in API_KEY_ROUTES || path.split('/').getOrNull(1) in API_KEY_BANK_SERVICES

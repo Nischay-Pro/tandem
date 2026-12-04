@@ -30,14 +30,19 @@ internal suspend fun fetchServerVersions(
     http: HttpClient,
     serverUrl: String,
 ): ServerVersions {
-    val base = serverUrl.trimEnd('/')
-    val gateway = jsonAt(http, "$base/extension/v1/capabilities")
+    val gateway = jsonAt(http, "${serverUrl.trimEnd('/')}/extension/v1/capabilities")
     return ServerVersions(
-        actual = jsonAt(http, "$base/info")?.get("build")?.text("version"),
+        actual = fetchActualVersion(http, serverUrl),
         gateway = gateway?.text("version"),
         gatewayBuildDate = gateway?.text("buildDate"),
     )
 }
+
+/** The Actual version the server reports at `/info`, or null when it can't say. */
+internal suspend fun fetchActualVersion(
+    http: HttpClient,
+    serverUrl: String,
+): String? = jsonAt(http, "${serverUrl.trimEnd('/')}/info")?.get("build")?.text("version")
 
 private fun JsonElement.text(name: String): String? =
     ((this as? JsonObject)?.get(name) as? JsonPrimitive)
