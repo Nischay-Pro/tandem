@@ -60,7 +60,7 @@ class BottomBarScrimTest {
             TandemTheme(theme, AccentChoice.ACTUAL_PURPLE, reduceMotion = true, animateThemeChanges = false) {
                 val palette = tandemPalette
                 colors = Colors(palette.accent, palette.raised, palette.background)
-                Box(Modifier.fillMaxSize()) {
+                Box(Modifier.size(width = 360.dp, height = 720.dp).testTag(HOST)) {
                     Box(
                         Modifier
                             .fillMaxSize()
@@ -89,13 +89,13 @@ class BottomBarScrimTest {
     @Test
     fun theScrimSpansFromTheBarToTheWindowBottom() {
         show()
-        val root = composeTestRule.onRoot().fetchSemanticsNode().boundsInRoot
+        val host = composeTestRule.onNodeWithTag(HOST).fetchSemanticsNode().boundsInRoot
         val scrim = composeTestRule.onNodeWithTag(BOTTOM_BAR_SCRIM_TAG, useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
         val bar = composeTestRule.onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot
 
-        assertTrue(abs(scrim.bottom - root.bottom) < 1f, "the scrim should reach the window bottom")
+        assertTrue(abs(scrim.bottom - host.bottom) < 1f, "the scrim should reach the window bottom")
         assertTrue(scrim.top <= bar.top, "the scrim should start at or above the bar")
-        assertEquals(root.width, scrim.width, "the scrim should span the window's width")
+        assertEquals(host.width, scrim.width, "the scrim should span the window's width")
     }
 
     @Test
@@ -104,8 +104,14 @@ class BottomBarScrimTest {
         listOf(ThemeMode.LIGHT, ThemeMode.DARK, ThemeMode.PURE_BLACK).forEach { mode ->
             theme = mode
             composeTestRule.waitForIdle()
-            val image = composeTestRule.onRoot().captureToImage().toPixelMap()
-            val bar = composeTestRule.onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot
+            val image = composeTestRule.onNodeWithTag(HOST).captureToImage().toPixelMap()
+            val host = composeTestRule.onNodeWithTag(HOST).fetchSemanticsNode().boundsInRoot
+            val bar =
+                composeTestRule
+                    .onNodeWithTag("bar")
+                    .fetchSemanticsNode()
+                    .boundsInRoot
+                    .translate(-host.left, -host.top)
             val gestureArea = (bar.bottom + image.height) / 2
 
             assertClose(colors.background, image[2, gestureArea.toInt()], "$mode: page hidden behind the gesture area")
@@ -140,5 +146,9 @@ class BottomBarScrimTest {
                 abs(expected.green - actual.green) < 0.02f &&
                 abs(expected.blue - actual.blue) < 0.02f
         assertTrue(close, "$message: expected $expected, was $actual")
+    }
+
+    private companion object {
+        const val HOST = "scrimHost"
     }
 }
