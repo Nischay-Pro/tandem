@@ -229,7 +229,7 @@ private fun RowScope.BudgetMonthHeaderCell(
         Row {
             value.columns.forEach { column ->
                 Text(
-                    column.label,
+                    stringResource(column.label),
                     Modifier.weight(1f),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
