@@ -323,7 +323,7 @@ private fun ManageBankLinkDialog(
             managed?.failure?.let {
                 val browser = BankProviders.forSource(managed?.source) is BrowserBankProvider
                 Text(
-                    bankFailureMessage(it, browser),
+                    bankFailureMessage(it, browser).resolve(),
                     color = palette.negative,
                     fontSize = TandemTypography.compactBody,
                 )

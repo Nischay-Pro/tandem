@@ -119,7 +119,8 @@ internal fun liveAccountSummaries(
     }
 }
 
-internal fun liveAccountGroupLabel(account: LiveAccountSummary): String = if (account.closed) "Closed" else account.kind.groupLabel
+/** The account list group [account] sits in: its kind, or null once it is closed. */
+internal fun liveAccountGroup(account: LiveAccountSummary): AccountKind? = account.kind.takeUnless { account.closed }
 
 internal fun liveBudgetMonthSummary(
     monthRecord: BudgetRecordEntity?,
@@ -485,6 +486,7 @@ internal fun liveScheduleSummaries(
     payeeRecords: List<BudgetRecordEntity>,
     accountRecords: List<BudgetRecordEntity>,
     pendingActions: List<OutboxOperationEntity> = emptyList(),
+    unnamed: String,
 ): List<LiveScheduleSummary> {
     val payees = payeeRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap()
     val accounts = accountRecords.mapNotNull { it.recordName()?.let { name -> it.recordId to name } }.toMap()
@@ -494,12 +496,12 @@ internal fun liveScheduleSummaries(
             .toMap()
     val baseSchedules =
         scheduleRecords
-            .mapNotNull { record -> baseScheduleSummary(record, payees, accounts) }
+            .mapNotNull { record -> baseScheduleSummary(record, payees, accounts, unnamed) }
             .associateBy(LiveScheduleSummary::id)
     val projectedSchedules = baseSchedules.toMutableMap()
     pendingActions
         .filter { it.action == "create" && it.status in setOf("queued", "sending", "uncertain") && it.recordId !in baseSchedules }
-        .forEach { action -> queuedScheduleSummary(action, payees, accounts)?.let { projectedSchedules[action.recordId] = it } }
+        .forEach { action -> queuedScheduleSummary(action, payees, accounts, unnamed)?.let { projectedSchedules[action.recordId] = it } }
     pendingActions
         .filter { it.action == "edit" && it.recordId in projectedSchedules }
         .sortedWith(compareBy(OutboxOperationEntity::createdAtEpochMs, OutboxOperationEntity::operationId))
@@ -557,6 +559,7 @@ private fun baseScheduleSummary(
     record: BudgetRecordEntity,
     payees: Map<String, String>,
     accounts: Map<String, String>,
+    unnamed: String,
 ): LiveScheduleSummary? {
     val body = record.recordBody() ?: return null
     if (body.booleanValue("completed") == true) return null
@@ -574,7 +577,7 @@ private fun baseScheduleSummary(
         }
     return LiveScheduleSummary(
         id = record.recordId,
-        name = body.stringValue("name") ?: payeeId?.let(payees::get) ?: "Scheduled transaction",
+        name = body.stringValue("name") ?: payeeId?.let(payees::get) ?: unnamed,
         nextDate = nextDate,
         dateValueJson = body["date"]?.toString() ?: JsonPrimitive(nextDate).toString(),
         accountId = accountId,

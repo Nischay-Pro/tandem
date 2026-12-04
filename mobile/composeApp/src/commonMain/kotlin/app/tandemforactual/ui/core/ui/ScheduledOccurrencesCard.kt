@@ -32,6 +32,7 @@ import app.tandemforactual.ui.generated.resources.scheduled_missed
 import app.tandemforactual.ui.generated.resources.scheduled_missed_count
 import app.tandemforactual.ui.generated.resources.scheduled_missed_on
 import app.tandemforactual.ui.generated.resources.scheduled_next_count
+import app.tandemforactual.ui.generated.resources.schedules_unnamed
 import app.tandemforactual.ui.generated.resources.section_see_all
 import app.tandemforactual.ui.generated.resources.sync_section_scheduled
 import com.composables.icons.lucide.CalendarClock
@@ -53,11 +54,12 @@ internal fun rememberRegisterOccurrences(
     val accounts = mobileSession.accountRecords
     val pending = mobileSession.schedules.pendingScheduleActions
     val transactions = mobileSession.transactionRecords
-    return remember(accountId, today, schedules, payees, accounts, pending, transactions) {
+    val unnamed = stringResource(Res.string.schedules_unnamed)
+    return remember(accountId, today, schedules, payees, accounts, pending, transactions, unnamed) {
         if (accountId == null) {
             emptyList()
         } else {
-            scheduledOccurrences(liveScheduleSummaries(schedules, payees, accounts, pending), transactions, accountId, today)
+            scheduledOccurrences(liveScheduleSummaries(schedules, payees, accounts, pending, unnamed), transactions, accountId, today)
         }
     }
 }

@@ -7,6 +7,7 @@ import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.regions.global.bank.BankProviders
 import app.tandemforactual.ui.core.format.bankFailureLabel
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.BudgetSyncOverview
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -169,7 +170,7 @@ internal fun SyncCenterBankLinks(
                 link.name,
                 listOfNotNull(
                     BankProviders.forSource(link.source).displayName,
-                    link.failure?.let { stringResource(Res.string.sync_center_bank_failed, bankFailureLabel(it)) }
+                    link.failure?.let { stringResource(Res.string.sync_center_bank_failed, bankFailureLabel(it).resolve()) }
                         ?: link.lastSyncMillis?.let {
                             stringResource(Res.string.sync_synced_at, formatMomentAtEpochMilliseconds(it, now, momentTemplates))
                         }

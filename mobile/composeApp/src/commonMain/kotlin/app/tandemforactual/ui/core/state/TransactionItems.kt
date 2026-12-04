@@ -3,9 +3,8 @@
 package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.store.BudgetDisplaySettings
-import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
+import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.TransactionDateLabels
-import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.design.templates.financeIcon
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -20,8 +19,9 @@ internal fun liveUncategorizedItems(
     categoryRecords: List<BudgetRecordEntity>,
     displaySettings: BudgetDisplaySettings?,
     merchantIconMatcher: MerchantIconMatcherPack?,
-    todayIso: String = platformTodayIsoDate(),
-    dateLabels: TransactionDateLabels = ENGLISH_TRANSACTION_DATE_LABELS,
+    todayIso: String,
+    dateLabels: TransactionDateLabels,
+    missing: MissingNames,
 ): List<TransactionItem> {
     val offBudget = accountRecords.filter { it.recordBody().isOffBudgetAccount() }.map { it.recordId }.toSet()
     return buildLiveTransactionItems(
@@ -33,6 +33,7 @@ internal fun liveUncategorizedItems(
         merchantIconMatcher,
         todayIso,
         dateLabels,
+        missing,
     ).uncategorized()
 }
 
@@ -43,8 +44,9 @@ internal fun buildLiveTransactionItems(
     categoryRecords: List<BudgetRecordEntity>,
     displaySettings: BudgetDisplaySettings?,
     merchantIconMatcher: MerchantIconMatcherPack?,
-    todayIso: String = platformTodayIsoDate(),
-    dateLabels: TransactionDateLabels = ENGLISH_TRANSACTION_DATE_LABELS,
+    todayIso: String,
+    dateLabels: TransactionDateLabels,
+    missing: MissingNames,
 ): List<TransactionItem> {
     val accounts = accountRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
     val payees = payeeRecords.mapNotNull { record -> record.recordName()?.let { record.recordId to it } }.toMap()
@@ -59,7 +61,7 @@ internal fun buildLiveTransactionItems(
                 pendingSplit -> "Split"
                 else -> record.categoryId?.let(categories::get) ?: record.categoryId ?: "Uncategorized"
             }
-        val displayedPayee = payeeName ?: record.payeeId ?: "No payee"
+        val displayedPayee = payeeName ?: record.payeeId ?: missing.payee
         TransactionItem(
             payee = displayedPayee,
             category = categoryName,
@@ -68,7 +70,7 @@ internal fun buildLiveTransactionItems(
             icon = displayedPayee.take(1).uppercase(),
             categoryIcon = financeIcon(categoryName),
             merchantIcon = payeeIconCache.getOrPut(displayedPayee) { merchantIconMatcher?.iconFor(displayedPayee) },
-            account = record.accountId?.let(accounts::get) ?: record.accountId ?: "No account",
+            account = record.accountId?.let(accounts::get) ?: record.accountId ?: missing.account,
             accountId = record.accountId,
             recordId = record.recordId,
             notes = record.notes.orEmpty(),

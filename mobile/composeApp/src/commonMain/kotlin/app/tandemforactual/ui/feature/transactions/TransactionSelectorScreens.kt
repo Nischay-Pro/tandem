@@ -149,17 +149,11 @@ internal fun TransactionAccountPickerDialog(
     accounts: List<LiveAccountSummary>,
     selectedId: String,
     selectedName: String,
-    live: Boolean,
     onSelect: (SelectorItem) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var query by remember { mutableStateOf("") }
-    val values =
-        if (live) {
-            accounts.filter { !it.closed || it.id == selectedId }.map { SelectorItem(it.id, it.name) }
-        } else {
-            listOf("Checking", "Savings", "Credit card", "Cash").map { SelectorItem(it, it) }
-        }
+    val values = accounts.filter { !it.closed || it.id == selectedId }.map { SelectorItem(it.id, it.name) }
     val filtered = filterSelectorItems(values, query)
     val dismiss = {
         query = ""
@@ -195,14 +189,12 @@ internal fun TransactionAccountPickerDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
                         ) {
-                            if (live) {
-                                val account = accounts.firstOrNull { it.id == item.id }
-                                AccountIconTile(item.label, account?.kind, network = account?.cardNetwork)
-                            }
+                            val account = accounts.firstOrNull { it.id == item.id }
+                            AccountIconTile(item.label, account?.kind, network = account?.cardNetwork)
                             Box(Modifier.weight(1f)) {
                                 ChoiceRow(
                                     item.label,
-                                    selected = if (live) selectedId == item.id else selectedName == item.label,
+                                    selected = selectedId == item.id,
                                     onClick = {
                                         query = ""
                                         onSelect(item)

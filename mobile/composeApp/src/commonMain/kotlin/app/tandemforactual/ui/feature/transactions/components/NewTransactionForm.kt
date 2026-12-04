@@ -223,7 +223,6 @@ private fun NewTransactionAccountPicker(
         liveAccounts,
         state.newTransactionAccountId,
         state.transactionAccount,
-        live = true,
         onSelect = { account ->
             state.transactionAccount = account.label
             state.newTransactionAccountId = account.id

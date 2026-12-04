@@ -2,6 +2,7 @@ package app.tandemforactual.ui.feature.activity
 
 import androidx.compose.ui.unit.em
 import app.tandemforactual.data.database.SearchableBudgetTransaction
+import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatMonth
@@ -241,6 +242,7 @@ class ActivitySearchTest {
                 accounts = mapOf("account-1" to "Checking"),
                 payees = mapOf("payee-1" to "Home Store"),
                 categories = mapOf("category-1" to "Home Maintenance"),
+                missing = MissingNames("No payee", "No account"),
             )
 
         assertEquals(1, indexed.size)
@@ -254,6 +256,37 @@ class ActivitySearchTest {
         assertEquals(false, indexed.single().reconciled)
         assertEquals(true, indexed.single().approved)
         assertEquals(false, indexed.single().matched)
+    }
+
+    @Test
+    fun rowsWithoutAPayeeOrAccountUseTheGivenNames() {
+        val indexed =
+            buildSearchActivityRecords(
+                records =
+                    listOf(
+                        SearchableBudgetTransaction(
+                            recordId = "transaction-1",
+                            recordDate = "2026-05-14",
+                            accountId = null,
+                            categoryId = null,
+                            payeeId = null,
+                            amountMinor = -500,
+                            notes = null,
+                            cleared = null,
+                            reconciled = null,
+                            approved = null,
+                            matched = null,
+                            transfer = false,
+                        ),
+                    ),
+                accounts = emptyMap(),
+                payees = emptyMap(),
+                categories = emptyMap(),
+                missing = MissingNames("Sans bénéficiaire", "Sans compte"),
+            )
+
+        assertEquals("Sans bénéficiaire", indexed.single().payee)
+        assertEquals("Sans compte", indexed.single().account)
     }
 
     @Test

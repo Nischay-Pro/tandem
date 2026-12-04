@@ -8,24 +8,28 @@ import app.tandemforactual.data.store.findCachedBudgetIds
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_sample_budget_envelope
+import app.tandemforactual.ui.generated.resources.session_sample_budget_tracking
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.getString
 
 /** The two sample households: an envelope budget and a tracking one. */
 internal enum class SampleBudget(
     val variant: String,
-    val title: String,
+    val title: StringResource,
 ) {
-    ENVELOPE("envelope", "Sample budget"),
-    TRACKING("tracking", "Sample budget (tracking)"),
+    ENVELOPE("envelope", Res.string.session_sample_budget_envelope),
+    TRACKING("tracking", Res.string.session_sample_budget_tracking),
     ;
 
     val budgetId: String get() = DEMO_BUDGET_PREFIX + variant
 }
 
 /** What to call a budget kept on this device: the sample's own name, or null for one of the user's. */
-internal fun sampleBudgetName(budgetId: String): String? =
+internal fun sampleBudgetName(budgetId: String): StringResource? =
     SampleBudget.entries.firstOrNull { it.budgetId == budgetId }?.title
         ?: if (isDemoBudgetId(budgetId)) SampleBudget.ENVELOPE.title else null
 
@@ -57,7 +61,7 @@ internal suspend fun TandemMobileSession.installSampleBudget(sample: SampleBudge
         displaySettings = snapshot.displaySettings,
     )
     loadCachedBudgets()
-    return BudgetCatalogItem(sample.budgetId, sample.title, isEncrypted = false)
+    return BudgetCatalogItem(sample.budgetId, getString(sample.title), isEncrypted = false)
 }
 
 /** Removes every sample budget from this device, as signing in to a real budget does first. */

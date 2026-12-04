@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.keyboard
 
 import androidx.compose.ui.input.key.Key
 import app.tandemforactual.ui.app.navigationRoutes
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.state.InterfaceMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -42,7 +43,7 @@ class ShortcutTableTest {
         InterfaceMode.entries.forEach { mode ->
             val routes = navigationRoutes(mode)
             val tabs = shortcutTable(routes.map { it.name }).filter { it.action == ShortcutAction.TAB }
-            assertEquals(routes.map { it.name }, tabs.map { it.label }, "$mode")
+            assertEquals(routes.map { it.name.asUiText() }, tabs.map { it.label }, "$mode")
             assertEquals(routes.indices.toList(), tabs.map { it.tab }, "$mode")
             assertEquals(routes.indices.map { "${it + 1}" }, tabs.map { it.keys.single().symbol }, "$mode")
             assertTrue(routes.size <= TAB_KEYS.size, "$mode has more tabs than digit keys")

@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.formatCurrency
+import app.tandemforactual.ui.core.format.loadMissingNames
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -82,6 +83,7 @@ internal class ActivitySearchIndexState(
             isBuildingSearchRecords = false
         } else {
             isBuildingSearchRecords = true
+            val missing = loadMissingNames()
             val indexed =
                 withContext(Dispatchers.Default) {
                     buildSearchActivityRecords(
@@ -101,6 +103,7 @@ internal class ActivitySearchIndexState(
                                 .mapNotNull { record ->
                                     record.recordName()?.let { record.recordId to it }
                                 }.toMap(),
+                        missing = missing,
                     )
                 }
             state.activitySearchCache =

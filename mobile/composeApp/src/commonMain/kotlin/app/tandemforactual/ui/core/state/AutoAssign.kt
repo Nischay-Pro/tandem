@@ -1,14 +1,25 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.auto_assign_rule_assigned_last_month
+import app.tandemforactual.ui.generated.resources.auto_assign_rule_assigned_last_month_detail
+import app.tandemforactual.ui.generated.resources.auto_assign_rule_average_spent
+import app.tandemforactual.ui.generated.resources.auto_assign_rule_average_spent_detail
+import app.tandemforactual.ui.generated.resources.auto_assign_rule_cover_overspending
+import app.tandemforactual.ui.generated.resources.auto_assign_rule_cover_overspending_detail
+import app.tandemforactual.ui.generated.resources.auto_assign_rule_spent_last_month
+import app.tandemforactual.ui.generated.resources.auto_assign_rule_spent_last_month_detail
+import org.jetbrains.compose.resources.StringResource
+
 /** The ways auto-assign can share out money left to budget. */
 internal enum class AutoAssignRule(
-    val label: String,
-    val detail: String,
+    val label: StringResource,
+    val detail: StringResource,
 ) {
-    COVER_OVERSPENDING("Cover overspending", "Bring categories that are below zero back to zero"),
-    SPENT_LAST_MONTH("Spent last month", "Give each category what it spent last month"),
-    AVERAGE_SPENT("3-month average spent", "Give each category its average monthly spending"),
-    ASSIGNED_LAST_MONTH("Assigned last month", "Match what each category was given last month"),
+    COVER_OVERSPENDING(Res.string.auto_assign_rule_cover_overspending, Res.string.auto_assign_rule_cover_overspending_detail),
+    SPENT_LAST_MONTH(Res.string.auto_assign_rule_spent_last_month, Res.string.auto_assign_rule_spent_last_month_detail),
+    AVERAGE_SPENT(Res.string.auto_assign_rule_average_spent, Res.string.auto_assign_rule_average_spent_detail),
+    ASSIGNED_LAST_MONTH(Res.string.auto_assign_rule_assigned_last_month, Res.string.auto_assign_rule_assigned_last_month_detail),
 }
 
 /** One category's assignment before and after auto-assign. */

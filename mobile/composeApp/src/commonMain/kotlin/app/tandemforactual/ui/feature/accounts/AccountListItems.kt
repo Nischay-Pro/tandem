@@ -57,8 +57,6 @@ import com.composables.icons.lucide.Plus
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
-internal const val CLOSED_ACCOUNT_GROUP = "Closed"
-
 /** Empty state shown when there are no closed accounts. */
 internal fun LazyListScope.closedAccountsEmptyItem() {
     item(key = "closed-accounts-empty") {

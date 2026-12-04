@@ -5,6 +5,8 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_read_only_mode
 import app.tandemforactual.ui.generated.resources.session_read_only_sample
+import app.tandemforactual.ui.generated.resources.session_sample_budget_envelope
+import app.tandemforactual.ui.generated.resources.session_sample_budget_tracking
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -18,9 +20,9 @@ class SampleBudgetTest {
     @Test
     fun sampleBudgetsHaveTheirOwnNames() {
         assertEquals("demo-envelope", SampleBudget.ENVELOPE.budgetId)
-        assertEquals("Sample budget", sampleBudgetName("demo-envelope"))
-        assertEquals("Sample budget (tracking)", sampleBudgetName("demo-tracking"))
-        assertEquals("Sample budget", sampleBudgetName("demo-older"))
+        assertEquals(Res.string.session_sample_budget_envelope, sampleBudgetName("demo-envelope"))
+        assertEquals(Res.string.session_sample_budget_tracking, sampleBudgetName("demo-tracking"))
+        assertEquals(Res.string.session_sample_budget_envelope, sampleBudgetName("demo-older"))
         assertNull(sampleBudgetName("budget-1"))
     }
 

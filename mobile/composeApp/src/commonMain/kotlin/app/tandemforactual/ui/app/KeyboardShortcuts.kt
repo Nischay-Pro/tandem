@@ -4,21 +4,26 @@ import app.tandemforactual.ui.core.keyboard.Shortcut
 import app.tandemforactual.ui.core.keyboard.ShortcutMenu
 import app.tandemforactual.ui.core.keyboard.ShortcutScope
 
-/** The shortcut table for the platform lists: Android's Meta+/ helper and the iPad menu bar, in table order. */
+/**
+ * The shortcut table for the platform lists: Android's Meta+/ helper and the iPad menu bar, in table order. [titles] holds
+ * each row's label as read, and [group] names the section of a scope.
+ */
 internal fun keyboardCommands(
     shortcuts: List<Shortcut>,
     enabled: Boolean,
+    titles: List<String>,
+    group: (ShortcutScope) -> String,
 ): List<KeyboardCommand> =
-    shortcuts.map { shortcut ->
+    shortcuts.zip(titles) { shortcut, title ->
         val key = shortcut.keys.first()
         KeyboardCommand(
             commandId = shortcut.id,
-            title = shortcut.label,
+            title = title,
             key = key.symbol,
             keyCode = key.key.keyCode,
             command = key.command,
             shift = key.shift,
-            group = shortcut.scope.title,
+            group = group(shortcut.scope),
             menu =
                 when (shortcut.menu) {
                     ShortcutMenu.FILE -> KeyboardCommands.MENU_FILE

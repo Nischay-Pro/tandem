@@ -8,6 +8,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.structuralEqualityPolicy
 import app.tandemforactual.data.database.BudgetRecordEntity
+import app.tandemforactual.ui.core.format.missingNames
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.budget.accountClosedOverridesFor
@@ -29,8 +30,11 @@ import app.tandemforactual.ui.core.state.liveAccountSummaries
 import app.tandemforactual.ui.core.state.liveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.liveScheduleSummaries
 import app.tandemforactual.ui.core.state.liveUncategorizedItems
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.schedules_unnamed
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.stringResource
 
 /** Rebuilds the live transaction, account and schedule lists from the session's records off the main thread. */
 @Composable
@@ -73,6 +77,7 @@ private fun AccountAndScheduleEffects(
     val accountClosedOverrides = rememberDerived(mobileSession, state) { budgetQueue.accountClosedOverridesFor(state.selectedBudgetId) }
     val accountKinds = mobileSession.planning.accountKinds
     val cardNetworks = mobileSession.planning.accountCardNetworks
+    val unnamedSchedule = stringResource(Res.string.schedules_unnamed)
     LaunchedEffect(accountRecords, accountNameOverrides, accountClosedOverrides, accountKinds, cardNetworks) {
         shell.liveAccounts =
             withContext(Dispatchers.Default) {
@@ -91,13 +96,14 @@ private fun AccountAndScheduleEffects(
         mobileSession.payeeRecords,
         accountRecords,
         mobileSession.schedules.pendingScheduleActions,
+        unnamedSchedule,
     ) {
         val schedules = mobileSession.scheduleRecords
         val payees = mobileSession.payeeRecords
         val pendingScheduleActions = mobileSession.schedules.pendingScheduleActions
         shell.liveSchedules =
             withContext(Dispatchers.Default) {
-                liveScheduleSummaries(schedules, payees, accountRecords, pendingScheduleActions)
+                liveScheduleSummaries(schedules, payees, accountRecords, pendingScheduleActions, unnamedSchedule)
             }
     }
 }
@@ -118,6 +124,7 @@ private fun LiveTransactionEffects(
     val displaySettings = mobileSession.budgetDisplaySettings
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
+    val missing = missingNames()
     LaunchedEffect(
         transactionRecords,
         accountRecords,
@@ -127,6 +134,7 @@ private fun LiveTransactionEffects(
         shell.merchantIconMatcher,
         todayIso,
         dateLabels,
+        missing,
     ) {
         shell.liveTransactions =
             withContext(Dispatchers.Default) {
@@ -139,6 +147,7 @@ private fun LiveTransactionEffects(
                     shell.merchantIconMatcher,
                     todayIso,
                     dateLabels,
+                    missing,
                 )
             }
     }
@@ -151,6 +160,7 @@ private fun LiveTransactionEffects(
         shell.merchantIconMatcher,
         todayIso,
         dateLabels,
+        missing,
     ) {
         val activityTransactionRecordsSnapshot = activityTransactionRecords.toList()
         shell.liveActivityTransactions =
@@ -164,6 +174,7 @@ private fun LiveTransactionEffects(
                     shell.merchantIconMatcher,
                     todayIso,
                     dateLabels,
+                    missing,
                 )
             }
     }
@@ -253,6 +264,7 @@ private fun UncategorizedEffect(
     val displaySettings = mobileSession.budgetDisplaySettings
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
+    val missing = missingNames()
     LaunchedEffect(
         records,
         accountRecords,
@@ -262,6 +274,7 @@ private fun UncategorizedEffect(
         shell.merchantIconMatcher,
         todayIso,
         dateLabels,
+        missing,
     ) {
         shell.liveUncategorized =
             withContext(Dispatchers.Default) {
@@ -274,6 +287,7 @@ private fun UncategorizedEffect(
                     shell.merchantIconMatcher,
                     todayIso,
                     dateLabels,
+                    missing,
                 )
             }
     }

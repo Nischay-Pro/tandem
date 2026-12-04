@@ -30,6 +30,7 @@ internal fun queuedScheduleSummary(
     action: OutboxOperationEntity,
     payees: Map<String, String>,
     accounts: Map<String, String>,
+    unnamed: String,
 ): LiveScheduleSummary? {
     val payload = runCatching { Json.parseToJsonElement(action.patchJson).jsonObject }.getOrNull() ?: return null
     val fields = payload["fields"] as? JsonObject ?: return null
@@ -45,7 +46,7 @@ internal fun queuedScheduleSummary(
     val accountId = fields.stringValue("accountId")
     return LiveScheduleSummary(
         id = action.recordId,
-        name = fields.stringValue("name") ?: payeeId?.let(payees::get) ?: "Scheduled transaction",
+        name = fields.stringValue("name") ?: payeeId?.let(payees::get) ?: unnamed,
         nextDate = start,
         dateValueJson = date.toString(),
         accountId = accountId,
