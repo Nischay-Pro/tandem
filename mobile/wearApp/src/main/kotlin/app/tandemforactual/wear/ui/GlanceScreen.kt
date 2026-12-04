@@ -22,8 +22,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.pager.HorizontalPager
 import androidx.wear.compose.foundation.pager.rememberPagerState
@@ -38,6 +40,7 @@ import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.SurfaceTransformation
 import androidx.wear.compose.material3.Text
+import androidx.wear.compose.material3.lazy.TransformationSpec
 import androidx.wear.compose.material3.lazy.rememberTransformationSpec
 import androidx.wear.compose.material3.lazy.transformedHeight
 import app.tandemforactual.watch.WatchBill
@@ -124,17 +127,7 @@ private fun GlanceScreen(
                     )
                 }
             }
-            val nextBill = summary?.takeIf { it.nextBillOnGlance && it.state != WatchState.LOCKED }?.bills?.firstOrNull()
-            if (summary != null && nextBill != null) {
-                item(key = "next-bill") {
-                    NextBillPanel(
-                        summary,
-                        nextBill,
-                        Modifier.transformedHeight(this, spec).padding(horizontal = roundInset),
-                        SurfaceTransformation(spec),
-                    )
-                }
-            }
+            nextBillItem(summary, spec, roundInset)
             summary?.categories?.takeIf { summary.categoriesOnGlance }?.forEach { category ->
                 item(key = category.id) {
                     CategoryCard(
@@ -196,6 +189,24 @@ private fun LeftToSpend(
                     Text(it, style = MaterialTheme.typography.labelSmall, color = WearColors.muted)
                 }
             }
+        }
+    }
+}
+
+private fun TransformingLazyColumnScope.nextBillItem(
+    summary: WatchSummary?,
+    spec: TransformationSpec,
+    roundInset: Dp,
+) {
+    val nextBill = summary?.takeIf { it.nextBillOnGlance && it.state != WatchState.LOCKED }?.bills?.firstOrNull()
+    if (summary != null && nextBill != null) {
+        item(key = "next-bill") {
+            NextBillPanel(
+                summary,
+                nextBill,
+                Modifier.transformedHeight(this, spec).padding(horizontal = roundInset),
+                SurfaceTransformation(spec),
+            )
         }
     }
 }
