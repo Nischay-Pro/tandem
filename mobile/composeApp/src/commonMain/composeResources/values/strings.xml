@@ -2004,10 +2004,10 @@
     <string name="planning_goals_timeline_evenly">Shared evenly until each is reached</string>
     <string name="planning_goals_timeline_in_order">Each goal is filled in order before the next starts</string>
     <plurals name="planning_goals_to_go">
-    <string name="planning_goals_yours">Your goals</string>
         <item quantity="one">%1$s to go across %2$d goal</item>
         <item quantity="other">%1$s to go across %2$d goals</item>
     </plurals>
+    <string name="planning_goals_yours">Your goals</string>
     <string name="planning_keep_private">Keep private</string>
     <string name="planning_keep_private_detail">Stays on this device. Others on this budget won’t see it.</string>
     <string name="planning_open_month_first">Open a budget month first</string>
