@@ -149,7 +149,7 @@ internal fun AccountHeaderMenu(
         )
         AccountSort.entries.forEach { option ->
             val icon = if (option.ascending) Lucide.ArrowUp else Lucide.ArrowDown
-            HeaderMenuChoice(icon, option.label, selected = activeSort == option, onClick = { onSort(option) })
+            HeaderMenuChoice(icon, stringResource(option.label), selected = activeSort == option, onClick = { onSort(option) })
         }
         HeaderMenuDivider()
         HeaderMenuAction(Lucide.ArrowLeftRight, stringResource(Res.string.menu_switch_budget), onClick = onSwitchBudget)

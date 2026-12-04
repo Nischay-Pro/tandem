@@ -27,6 +27,8 @@ import app.tandemforactual.ui.generated.resources.session_budgets_load_failed
 import app.tandemforactual.ui.generated.resources.session_budgets_load_failed_address
 import app.tandemforactual.ui.generated.resources.session_credential_expired
 import app.tandemforactual.ui.generated.resources.session_local_server_invalid
+import app.tandemforactual.ui.generated.resources.session_saved_budget
+import app.tandemforactual.ui.generated.resources.session_saved_budget_currency
 import app.tandemforactual.ui.generated.resources.session_sync_failed
 import app.tandemforactual.ui.generated.resources.session_sync_failed_saved_copy
 import app.tandemforactual.ui.generated.resources.session_sync_open_budget_first
@@ -36,6 +38,7 @@ import app.tandemforactual.ui.generated.resources.session_sync_storage_unavailab
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.jetbrains.compose.resources.getString
 
 internal suspend fun TandemMobileSession.synchronizeSerialized(
     budgetId: String,
@@ -305,7 +308,10 @@ internal suspend fun TandemMobileSession.loadCachedBudgets(): List<BudgetCatalog
             val currencyCode = localRepository.readBudgetDisplaySettings(budgetId)?.currencyCode
             BudgetCatalogItem(
                 budgetId = budgetId,
-                name = sampleBudgetName(budgetId) ?: currencyCode?.let { "Saved budget · $it" } ?: "Saved budget",
+                name =
+                    sampleBudgetName(budgetId)?.let { getString(it) }
+                        ?: currencyCode?.let { getString(Res.string.session_saved_budget_currency, it) }
+                        ?: getString(Res.string.session_saved_budget),
                 isEncrypted = false,
             )
         }

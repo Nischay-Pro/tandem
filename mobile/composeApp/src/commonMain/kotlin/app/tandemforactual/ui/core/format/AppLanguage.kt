@@ -33,38 +33,55 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.language_change
 import app.tandemforactual.ui.generated.resources.language_close
 import app.tandemforactual.ui.generated.resources.language_device_detail
+import app.tandemforactual.ui.generated.resources.language_name_cs
+import app.tandemforactual.ui.generated.resources.language_name_da
+import app.tandemforactual.ui.generated.resources.language_name_de
+import app.tandemforactual.ui.generated.resources.language_name_en
+import app.tandemforactual.ui.generated.resources.language_name_en_gb
+import app.tandemforactual.ui.generated.resources.language_name_es
+import app.tandemforactual.ui.generated.resources.language_name_fr
+import app.tandemforactual.ui.generated.resources.language_name_fr_ca
+import app.tandemforactual.ui.generated.resources.language_name_it
+import app.tandemforactual.ui.generated.resources.language_name_nb
+import app.tandemforactual.ui.generated.resources.language_name_nl
+import app.tandemforactual.ui.generated.resources.language_name_pl
+import app.tandemforactual.ui.generated.resources.language_name_pt_br
+import app.tandemforactual.ui.generated.resources.language_name_sv
+import app.tandemforactual.ui.generated.resources.language_name_te
+import app.tandemforactual.ui.generated.resources.language_name_zh_cn
 import app.tandemforactual.ui.generated.resources.settings_language
 import app.tandemforactual.ui.generated.resources.settings_language_device
 import com.composables.icons.lucide.Languages
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 internal data class AppLanguage(
     val tag: String,
     val nativeName: String,
-    val englishName: String,
+    val name: StringResource,
 )
 
 /** Languages offered in the picker; a translation lives in composeResources/values-<tag>/strings.xml. */
 internal val APP_LANGUAGES =
     listOf(
-        AppLanguage("en", "English", "English"),
-        AppLanguage("en-GB", "English (UK)", "English (UK)"),
-        AppLanguage("cs", "Čeština", "Czech"),
-        AppLanguage("da", "Dansk", "Danish"),
-        AppLanguage("de", "Deutsch", "German"),
-        AppLanguage("es", "Español", "Spanish"),
-        AppLanguage("fr", "Français", "French"),
-        AppLanguage("fr-CA", "Français (Canada)", "French (Canada)"),
-        AppLanguage("it", "Italiano", "Italian"),
-        AppLanguage("nb", "Norsk bokmål", "Norwegian Bokmål"),
-        AppLanguage("nl", "Nederlands", "Dutch"),
-        AppLanguage("pl", "Polski", "Polish"),
-        AppLanguage("pt-BR", "Português (Brasil)", "Portuguese (Brazil)"),
-        AppLanguage("sv", "Svenska", "Swedish"),
-        AppLanguage("te", "తెలుగు", "Telugu"),
-        AppLanguage("zh-CN", "简体中文", "Chinese (Simplified)"),
+        AppLanguage("en", "English", Res.string.language_name_en),
+        AppLanguage("en-GB", "English (UK)", Res.string.language_name_en_gb),
+        AppLanguage("cs", "Čeština", Res.string.language_name_cs),
+        AppLanguage("da", "Dansk", Res.string.language_name_da),
+        AppLanguage("de", "Deutsch", Res.string.language_name_de),
+        AppLanguage("es", "Español", Res.string.language_name_es),
+        AppLanguage("fr", "Français", Res.string.language_name_fr),
+        AppLanguage("fr-CA", "Français (Canada)", Res.string.language_name_fr_ca),
+        AppLanguage("it", "Italiano", Res.string.language_name_it),
+        AppLanguage("nb", "Norsk bokmål", Res.string.language_name_nb),
+        AppLanguage("nl", "Nederlands", Res.string.language_name_nl),
+        AppLanguage("pl", "Polski", Res.string.language_name_pl),
+        AppLanguage("pt-BR", "Português (Brasil)", Res.string.language_name_pt_br),
+        AppLanguage("sv", "Svenska", Res.string.language_name_sv),
+        AppLanguage("te", "తెలుగు", Res.string.language_name_te),
+        AppLanguage("zh-CN", "简体中文", Res.string.language_name_zh_cn),
     )
 
 /** A saved choice that's no longer offered falls back to the device language. */
@@ -155,7 +172,7 @@ private fun LanguagePickerContent(
         APP_LANGUAGES.forEach { language ->
             ChoiceRow(
                 language.nativeName,
-                language.englishName.takeIf { it != language.nativeName },
+                stringResource(language.name).takeIf { it != language.nativeName },
                 selected = controller.current == language.tag,
             ) {
                 controller.choose(language.tag)

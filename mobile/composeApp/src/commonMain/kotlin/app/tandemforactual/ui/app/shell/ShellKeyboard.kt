@@ -13,6 +13,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import app.tandemforactual.ui.app.KeyboardCommands
 import app.tandemforactual.ui.app.QuickActionEvents
 import app.tandemforactual.ui.app.keyboardCommands
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.keyboard.Shortcut
 import app.tandemforactual.ui.core.keyboard.ShortcutAction
 import app.tandemforactual.ui.core.keyboard.ShortcutScope
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.core.keyboard.keyPress
 import app.tandemforactual.ui.core.keyboard.match
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.design.theme.dispatchEscapeAsBack
+import org.jetbrains.compose.resources.stringResource
 
 /** The shell's rows of the shortcut table: global ones before the focused control, list ones only when nobody is typing. */
 internal fun Modifier.shellKeyboard(
@@ -68,7 +70,9 @@ internal fun ShellKeyboardCommands(
     shortcuts: List<Shortcut>,
     tabs: List<AppRoute>,
 ) {
-    val commands = keyboardCommands(shortcuts, enabled)
+    val titles = shortcuts.map { it.label.resolve() }
+    val groups = ShortcutScope.entries.associateWith { stringResource(it.title) }
+    val commands = keyboardCommands(shortcuts, enabled, titles, groups::getValue)
     SideEffect { KeyboardCommands.publish(commands) }
     val currentCtx by rememberUpdatedState(ctx)
     val currentEnabled by rememberUpdatedState(enabled && !ctx.transactionSheetActive)

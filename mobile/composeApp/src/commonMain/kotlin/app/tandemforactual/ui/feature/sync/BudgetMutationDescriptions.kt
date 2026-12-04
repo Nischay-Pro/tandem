@@ -22,6 +22,8 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_mutation_another_payee
 import app.tandemforactual.ui.generated.resources.sync_mutation_budget_change
 import app.tandemforactual.ui.generated.resources.sync_mutation_budget_type_envelope
+import app.tandemforactual.ui.generated.resources.sync_mutation_budget_type_item_envelope
+import app.tandemforactual.ui.generated.resources.sync_mutation_budget_type_item_tracking
 import app.tandemforactual.ui.generated.resources.sync_mutation_budget_type_tracking
 import app.tandemforactual.ui.generated.resources.sync_mutation_category_fallback
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_add_account
@@ -117,7 +119,19 @@ internal fun budgetMutationItemName(
                 group.categories.firstOrNull { it.id == id }?.name
             }
         }
-    return storedName ?: monthName ?: mutation?.name ?: stringResource(Res.string.sync_mutation_budget_change)
+    val budgetType =
+        if (mutation != null && mutation.kind == BudgetReorderKind.SET_BUDGET_TYPE) {
+            stringResource(
+                if (mutationPayload(mutation)?.stringValue("type") == "tracking") {
+                    Res.string.sync_mutation_budget_type_item_tracking
+                } else {
+                    Res.string.sync_mutation_budget_type_item_envelope
+                },
+            )
+        } else {
+            null
+        }
+    return storedName ?: monthName ?: budgetType ?: mutation?.name ?: stringResource(Res.string.sync_mutation_budget_change)
 }
 
 @Composable

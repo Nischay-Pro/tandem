@@ -7,6 +7,7 @@ import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavedSearchFilter
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.ENGLISH_TRANSACTION_DATE_LABELS
+import app.tandemforactual.ui.core.format.MissingNames
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
@@ -51,15 +52,16 @@ internal fun buildSearchActivityRecords(
     accounts: Map<String, String>,
     payees: Map<String, String>,
     categories: Map<String, String>,
+    missing: MissingNames,
 ): List<ActivitySearchRecord> =
     records.filterNot(SearchableBudgetTransaction::isParent).mapNotNull { record ->
         val amount = record.amountMinor ?: return@mapNotNull null
-        val payee = record.payeeId?.let(payees::get) ?: record.payeeId ?: "No payee"
+        val payee = record.payeeId?.let(payees::get) ?: record.payeeId ?: missing.payee
         val category = record.categoryId?.let(categories::get) ?: record.categoryId ?: "Uncategorized"
         ActivitySearchRecord(
             payee = payee,
             payeeId = record.payeeId,
-            account = record.accountId?.let(accounts::get) ?: record.accountId ?: "No account",
+            account = record.accountId?.let(accounts::get) ?: record.accountId ?: missing.account,
             accountId = record.accountId,
             category = category,
             categoryId = record.categoryId,

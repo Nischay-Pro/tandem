@@ -35,6 +35,7 @@ import app.tandemforactual.ui.generated.resources.activity_bulk_reconciled_title
 import app.tandemforactual.ui.generated.resources.activity_delete_selected
 import app.tandemforactual.ui.generated.resources.activity_edit_selected
 import app.tandemforactual.ui.generated.resources.activity_save_search_cancel
+import app.tandemforactual.ui.generated.resources.schedules_unnamed
 import app.tandemforactual.ui.generated.resources.setup_continue
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
@@ -65,9 +66,18 @@ internal fun ActivityBulkActions(
     }
     val picker = selection.bulkPicker
     val none = activityBulkNoneLabels()
+    val unnamedSchedule = stringResource(Res.string.schedules_unnamed)
     val options =
-        remember(picker, items, mobileSession.categoryRecords, mobileSession.payeeRecords, mobileSession.accountRecords, none) {
-            picker?.let { activityBulkOptions(it, activityBulkSources(mobileSession), items, none) }.orEmpty()
+        remember(
+            picker,
+            items,
+            mobileSession.categoryRecords,
+            mobileSession.payeeRecords,
+            mobileSession.accountRecords,
+            none,
+            unnamedSchedule,
+        ) {
+            picker?.let { activityBulkOptions(it, activityBulkSources(mobileSession, unnamedSchedule), items, none) }.orEmpty()
         }
     ActivityBulkPickerSheet(picker, options, onDismiss = { selection.bulkPicker = null }) { picked, option ->
         selection.bulkPicker = null
@@ -111,14 +121,22 @@ internal fun activitySelectionMenuActions(selection: ActivitySelectionState): Li
         ) { selection.askingToDelete = true },
     )
 
-private fun activityBulkSources(mobileSession: TandemMobileSession) =
-    ActivityBulkSources(
-        categories = mobileSession.categoryRecords,
-        payees = mobileSession.payeeRecords,
-        accounts = mobileSession.accountRecords,
-        schedules = liveScheduleSummaries(mobileSession.scheduleRecords, mobileSession.payeeRecords, mobileSession.accountRecords),
-        knownTags = mobileSession.activity.activityTransactionRecords.flatMap { noteTags(it.notes) },
-    )
+private fun activityBulkSources(
+    mobileSession: TandemMobileSession,
+    unnamedSchedule: String,
+) = ActivityBulkSources(
+    categories = mobileSession.categoryRecords,
+    payees = mobileSession.payeeRecords,
+    accounts = mobileSession.accountRecords,
+    schedules =
+        liveScheduleSummaries(
+            mobileSession.scheduleRecords,
+            mobileSession.payeeRecords,
+            mobileSession.accountRecords,
+            unnamed = unnamedSchedule,
+        ),
+    knownTags = mobileSession.activity.activityTransactionRecords.flatMap { noteTags(it.notes) },
+)
 
 /**
  * Runs [action], asking first when it would change reconciled transactions, as Actual does. Clearing leaves

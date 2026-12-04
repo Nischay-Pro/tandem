@@ -11,7 +11,7 @@ import app.tandemforactual.ui.core.format.keepTogether
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AccountSort
 import app.tandemforactual.ui.core.state.LiveAccountSummary
-import app.tandemforactual.ui.core.state.liveAccountGroupLabel
+import app.tandemforactual.ui.core.state.liveAccountGroup
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_balance_a11y
 import app.tandemforactual.ui.generated.resources.accounts_balance_negative_a11y
@@ -32,7 +32,9 @@ internal data class AccountListItemUi(
     val balanceMinor: Long? = null,
 )
 
+/** One heading of the account list; a null [kind] holds the closed accounts. */
 internal data class AccountListGroupUi(
+    val kind: AccountKind?,
     val name: String,
     val total: String,
     val accounts: List<AccountListItemUi>,
@@ -64,17 +66,12 @@ internal fun accountBalanceAccessibilityDescription(
     }
 
 /** Groups follow the order of [AccountKind], with closed accounts last. */
-internal fun accountGroupOrder(groupName: String): Int {
-    val name = groupName.trim().lowercase()
-    if (name == "closed") return Int.MAX_VALUE
-    return AccountKind.entries.indexOfFirst { it.groupLabel.lowercase() == name }.takeIf { it >= 0 } ?: AccountKind.entries.size
-}
+internal fun accountGroupOrder(group: AccountKind?): Int = group?.ordinal ?: Int.MAX_VALUE
 
 internal fun sortAccountsForList(accounts: List<LiveAccountSummary>): List<LiveAccountSummary> =
     accounts.sortedWith(
         compareBy(
-            { accountGroupOrder(liveAccountGroupLabel(it)) },
-            { liveAccountGroupLabel(it).lowercase() },
+            { accountGroupOrder(liveAccountGroup(it)) },
             ::actualSection,
             { it.sortOrder ?: Double.MAX_VALUE },
             { it.name.lowercase() },
@@ -88,8 +85,7 @@ internal fun orderAccountsForList(
     val positions = orderedIds.withIndex().associate { it.value to it.index }
     return sortAccountsForList(accounts).sortedWith(
         compareBy(
-            { accountGroupOrder(liveAccountGroupLabel(it)) },
-            { liveAccountGroupLabel(it).lowercase() },
+            { accountGroupOrder(liveAccountGroup(it)) },
             ::actualSection,
             { positions[it.id] ?: Int.MAX_VALUE },
             { it.name.lowercase() },
@@ -117,8 +113,7 @@ internal fun sortAccountsWithinGroups(
 ): List<LiveAccountSummary> =
     accounts.sortedWith(
         compareBy<LiveAccountSummary>(
-            { accountGroupOrder(liveAccountGroupLabel(it)) },
-            { liveAccountGroupLabel(it).lowercase() },
+            { accountGroupOrder(liveAccountGroup(it)) },
             ::actualSection,
         ).then(sort.comparator()),
     )

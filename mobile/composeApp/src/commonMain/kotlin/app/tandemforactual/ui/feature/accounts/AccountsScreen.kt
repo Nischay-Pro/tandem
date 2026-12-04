@@ -11,10 +11,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.convertedBalance
 import app.tandemforactual.ui.core.format.formatAccountMoney
 import app.tandemforactual.ui.core.format.formatConverted
+import app.tandemforactual.ui.core.format.groupNameResource
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.DragReorderState
@@ -33,7 +35,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.itemTargetIdAfterMove
-import app.tandemforactual.ui.core.state.liveAccountGroupLabel
+import app.tandemforactual.ui.core.state.liveAccountGroup
 import app.tandemforactual.ui.core.state.reorderItemToIndex
 import app.tandemforactual.ui.core.ui.bankLinkBadge
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -42,6 +44,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_closed_label
 import app.tandemforactual.ui.generated.resources.accounts_net_worth_approximate
 import app.tandemforactual.ui.generated.resources.accounts_net_worth_missing_rates
 import app.tandemforactual.ui.generated.resources.module_net_worth
@@ -79,7 +82,7 @@ internal fun AccountsScreen(
     val runBankSync = bankSyncAction(state, mobileSession, scope, isRefreshing)
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     val model = rememberAccountListModel(state, mobileSession, isLiveBudget, orderedLiveAccounts)
-    val closedAccountCount = model.groups.filter { it.name == CLOSED_ACCOUNT_GROUP }.sumOf { it.accounts.size }
+    val closedAccountCount = model.groups.filter { it.kind == null }.sumOf { it.accounts.size }
     val visibleGroups = visibleAccountGroups(state, mobileSession, model, closedOnly, selectedAccountFilter, accountSearchQuery)
     val hasFilter = accountFilterIsActive(accountSearchQuery, selectedAccountFilter)
     val showFilterEmptyState = shouldShowAccountFilterEmptyState(visibleGroups.size, closedAccountCount, hasFilter)
@@ -182,11 +185,15 @@ private fun rememberAccountListModel(
     val unavailable = stringResource(Res.string.sync_value_unavailable)
     val lastSyncedAtEpochMs = mobileSession.localSyncState?.lastSyncedAtEpochMs
     val subtitles = orderedLiveAccounts.associate { it.id to accountListSubtitle(it, lastSyncedAtEpochMs).resolve() }
+    val groupNames = AccountKind.entries.associateWith { stringResource(it.groupNameResource) }
+    val closedGroupName = stringResource(Res.string.accounts_closed_label)
     return remember(
         isLiveBudget,
         orderedLiveAccounts,
         state.budgetDisplaySettings,
         subtitles,
+        groupNames,
+        closedGroupName,
         mobileSession.planning.accountCurrencies,
         mobileSession.planning.exchangeRates,
         unavailable,
@@ -194,16 +201,13 @@ private fun rememberAccountListModel(
         if (isLiveBudget) {
             val groupedAccounts =
                 orderedLiveAccounts
-                    .groupBy(::liveAccountGroupLabel)
+                    .groupBy(::liveAccountGroup)
                     .entries
-                    .sortedWith(
-                        compareBy(
-                            { accountGroupOrder(it.key) },
-                            { it.key.lowercase() },
-                        ),
-                    ).map { (groupName, accounts) ->
+                    .sortedBy { accountGroupOrder(it.key) }
+                    .map { (kind, accounts) ->
                         AccountListGroupUi(
-                            groupName,
+                            kind,
+                            kind?.let(groupNames::getValue) ?: closedGroupName,
                             state.formatConverted(mobileSession.convertedBalance(state, accounts.map { it.id to it.balanceMinor })),
                             accounts.map { account ->
                                 AccountListItemUi(
@@ -244,7 +248,7 @@ private fun visibleAccountGroups(
     selectedAccountFilter: String,
     accountSearchQuery: String,
 ): List<AccountListGroupUi> =
-    model.groups.filter { (it.name == CLOSED_ACCOUNT_GROUP) == closedOnly }.mapNotNull { group ->
+    model.groups.filter { (it.kind == null) == closedOnly }.mapNotNull { group ->
         val accounts =
             group.accounts.filter { account ->
                 accountMatchesFilter(account, group.name, selectedAccountFilter, accountSearchQuery)

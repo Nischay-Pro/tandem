@@ -1,6 +1,25 @@
 package app.tandemforactual.ui.core.keyboard
 
 import androidx.compose.ui.input.key.Key
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_cancel
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_clear
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_copy
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_copy_previous
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_edit
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_extend
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_fill_down
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_fill_right
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_move
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_next
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_paste
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_previous
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_redo
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_set_spent
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_type
+import app.tandemforactual.ui.generated.resources.shortcuts_grid_undo
+import org.jetbrains.compose.resources.StringResource
 
 internal val GRID_ARROWS =
     mapOf(
@@ -35,9 +54,9 @@ internal fun gridDigit(key: Key): Int? = GRID_DIGITS.indexOf(key).takeIf { it >=
 private fun grid(
     id: String,
     action: ShortcutAction,
-    label: String,
+    label: StringResource,
     vararg keys: ShortcutKey,
-) = Shortcut(id, action, label, ShortcutScope.GRID, keys.toList())
+) = Shortcut(id, action, uiText(label), ShortcutScope.GRID, keys.toList())
 
 private fun arrows(shift: Boolean) = GRID_ARROWS.keys.mapIndexed { index, key -> ShortcutKey(key, ARROW_SYMBOLS[index], shift = shift) }
 
@@ -60,27 +79,33 @@ private fun command(
  */
 internal val GRID_SHORTCUTS: List<Shortcut> =
     listOf(
-        grid("grid-move", ShortcutAction.GRID_MOVE, "Move between cells", *arrows(shift = false).toTypedArray()),
-        grid("grid-extend", ShortcutAction.GRID_EXTEND, "Select several cells", *arrows(shift = true).toTypedArray()),
-        grid("grid-next", ShortcutAction.GRID_NEXT, "Next cell", bare(Key.Tab, "Tab")),
-        grid("grid-previous", ShortcutAction.GRID_PREVIOUS, "Previous cell", ShortcutKey(Key.Tab, "Tab", shift = true)),
+        grid("grid-move", ShortcutAction.GRID_MOVE, Res.string.shortcuts_grid_move, *arrows(shift = false).toTypedArray()),
+        grid("grid-extend", ShortcutAction.GRID_EXTEND, Res.string.shortcuts_grid_extend, *arrows(shift = true).toTypedArray()),
+        grid("grid-next", ShortcutAction.GRID_NEXT, Res.string.shortcuts_grid_next, bare(Key.Tab, "Tab")),
+        grid("grid-previous", ShortcutAction.GRID_PREVIOUS, Res.string.shortcuts_grid_previous, ShortcutKey(Key.Tab, "Tab", shift = true)),
         grid(
             "grid-edit",
             ShortcutAction.GRID_EDIT,
-            "Edit or save the amount",
+            Res.string.shortcuts_grid_edit,
             bare(Key.Enter, "Enter"),
             bare(Key.NumPadEnter, "Enter"),
             bare(Key.F2, "F2"),
         ),
-        grid("grid-type", ShortcutAction.GRID_TYPE, "Type a new amount", *digits().toTypedArray()),
-        grid("grid-cancel", ShortcutAction.GRID_CANCEL, "Cancel editing", bare(Key.Escape, "Esc")),
-        grid("grid-clear", ShortcutAction.GRID_CLEAR, "Set to zero", bare(Key.Delete, "Delete"), bare(Key.Backspace, "Backspace")),
-        grid("grid-copy-previous", ShortcutAction.GRID_COPY_PREVIOUS, "Copy last month", bare(Key.L, "l")),
-        grid("grid-set-spent", ShortcutAction.GRID_SET_SPENT, "Budget what was spent", bare(Key.S, "s")),
-        grid("grid-fill-down", ShortcutAction.GRID_FILL_DOWN, "Fill down", command(Key.D, "d")),
-        grid("grid-fill-right", ShortcutAction.GRID_FILL_RIGHT, "Fill right", command(Key.R, "r", shift = true)),
-        grid("grid-copy", ShortcutAction.GRID_COPY, "Copy", command(Key.C, "c")),
-        grid("grid-paste", ShortcutAction.GRID_PASTE, "Paste", command(Key.V, "v")),
-        grid("grid-undo", ShortcutAction.GRID_UNDO, "Undo", command(Key.Z, "z")),
-        grid("grid-redo", ShortcutAction.GRID_REDO, "Redo", command(Key.Z, "z", shift = true), command(Key.Y, "y")),
+        grid("grid-type", ShortcutAction.GRID_TYPE, Res.string.shortcuts_grid_type, *digits().toTypedArray()),
+        grid("grid-cancel", ShortcutAction.GRID_CANCEL, Res.string.shortcuts_grid_cancel, bare(Key.Escape, "Esc")),
+        grid(
+            "grid-clear",
+            ShortcutAction.GRID_CLEAR,
+            Res.string.shortcuts_grid_clear,
+            bare(Key.Delete, "Delete"),
+            bare(Key.Backspace, "Backspace"),
+        ),
+        grid("grid-copy-previous", ShortcutAction.GRID_COPY_PREVIOUS, Res.string.shortcuts_grid_copy_previous, bare(Key.L, "l")),
+        grid("grid-set-spent", ShortcutAction.GRID_SET_SPENT, Res.string.shortcuts_grid_set_spent, bare(Key.S, "s")),
+        grid("grid-fill-down", ShortcutAction.GRID_FILL_DOWN, Res.string.shortcuts_grid_fill_down, command(Key.D, "d")),
+        grid("grid-fill-right", ShortcutAction.GRID_FILL_RIGHT, Res.string.shortcuts_grid_fill_right, command(Key.R, "r", shift = true)),
+        grid("grid-copy", ShortcutAction.GRID_COPY, Res.string.shortcuts_grid_copy, command(Key.C, "c")),
+        grid("grid-paste", ShortcutAction.GRID_PASTE, Res.string.shortcuts_grid_paste, command(Key.V, "v")),
+        grid("grid-undo", ShortcutAction.GRID_UNDO, Res.string.shortcuts_grid_undo, command(Key.Z, "z")),
+        grid("grid-redo", ShortcutAction.GRID_REDO, Res.string.shortcuts_grid_redo, command(Key.Z, "z", shift = true), command(Key.Y, "y")),
     )

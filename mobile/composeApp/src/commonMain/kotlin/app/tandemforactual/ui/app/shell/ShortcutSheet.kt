@@ -20,6 +20,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.keyboard.Shortcut
 import app.tandemforactual.ui.core.keyboard.ShortcutKey
 import app.tandemforactual.ui.core.keyboard.commandKeyLabel
@@ -38,6 +40,7 @@ import app.tandemforactual.ui.generated.resources.shortcuts_row_description
 import app.tandemforactual.ui.generated.resources.shortcuts_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.X
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** The in-app cheat sheet: every row of the shortcut table, grouped by where it works. */
@@ -71,7 +74,7 @@ internal fun ShortcutSheet(
 }
 
 /** The table's rows by section title, keeping table order and showing a row listed in two scopes once per section. */
-internal fun shortcutSections(shortcuts: List<Shortcut>): List<Pair<String, List<Pair<String, List<String>>>>> =
+internal fun shortcutSections(shortcuts: List<Shortcut>): List<Pair<StringResource, List<Pair<UiText, List<String>>>>> =
     shortcuts
         .groupBy { it.scope.title }
         .map { (title, rows) ->
@@ -87,18 +90,18 @@ internal fun shortcutKeyText(key: ShortcutKey): String =
 
 @Composable
 private fun ShortcutSection(
-    title: String,
-    rows: List<Pair<String, List<String>>>,
+    title: StringResource,
+    rows: List<Pair<UiText, List<String>>>,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Text(
-            title,
+            stringResource(title),
             Modifier.semantics { heading() },
             color = tandemPalette.muted,
             fontSize = TandemTypography.label,
             fontWeight = FontWeight.SemiBold,
         )
-        rows.forEach { (label, keys) -> ShortcutRow(label, keys) }
+        rows.forEach { (label, keys) -> ShortcutRow(label.resolve(), keys) }
     }
 }
 

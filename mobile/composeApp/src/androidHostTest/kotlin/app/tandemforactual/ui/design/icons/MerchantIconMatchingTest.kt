@@ -158,12 +158,10 @@ class MerchantIconMatchingTest {
 
     @Test
     fun closedAccountsSortAfterEveryOpenAccountGroup() {
-        val closedOrder = accountGroupOrder("Closed")
+        val closedOrder = accountGroupOrder(null)
 
-        assertTrue(closedOrder > accountGroupOrder("Other"))
-        assertTrue(closedOrder > accountGroupOrder("Investments"))
-        assertTrue(closedOrder > accountGroupOrder("Unrecognized account group"))
-        assertEquals(AccountKind.entries.indices.toList(), AccountKind.entries.map { accountGroupOrder(it.groupLabel) })
+        assertTrue(AccountKind.entries.all { closedOrder > accountGroupOrder(it) })
+        assertEquals(AccountKind.entries.indices.toList(), AccountKind.entries.map(::accountGroupOrder))
     }
 
     @Test
@@ -209,7 +207,7 @@ class MerchantIconMatchingTest {
             )
 
         assertEquals(listOf("earlier", "later", "closed"), ordered.map { it.id })
-        assertEquals(Int.MAX_VALUE, accountGroupOrder("Closed"))
+        assertEquals(Int.MAX_VALUE, accountGroupOrder(null))
     }
 
     @Test

@@ -8,17 +8,16 @@ import kotlinx.serialization.json.JsonPrimitive
 enum class AccountKind(
     val key: String,
     val label: String,
-    val groupLabel: String,
     val owesMoney: Boolean,
 ) {
-    BANK("bank", "Bank account", "Bank accounts", false),
-    SAVINGS("savings", "Savings", "Savings", false),
-    CREDIT_CARD("credit_card", "Credit card", "Credit cards", true),
-    CASH("cash", "Cash", "Cash", false),
-    INVESTMENT("investment", "Investment", "Investments", false),
-    LOAN("loan", "Loan", "Loans", true),
-    MORTGAGE("mortgage", "Mortgage", "Mortgages", true),
-    OTHER("other", "Other", "Other", false),
+    BANK("bank", "Bank account", false),
+    SAVINGS("savings", "Savings", false),
+    CREDIT_CARD("credit_card", "Credit card", true),
+    CASH("cash", "Cash", false),
+    INVESTMENT("investment", "Investment", false),
+    LOAN("loan", "Loan", true),
+    MORTGAGE("mortgage", "Mortgage", true),
+    OTHER("other", "Other", false),
     ;
 
     companion object {

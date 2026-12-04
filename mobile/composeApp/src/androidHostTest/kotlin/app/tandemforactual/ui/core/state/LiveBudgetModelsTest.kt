@@ -115,11 +115,11 @@ class LiveBudgetModelsTest {
 
         assertEquals("Everyday", accounts.first().accountGroupName)
         assertEquals("daily", accounts.first().accountGroupId)
-        assertEquals("Bank accounts", liveAccountGroupLabel(accounts[0]))
-        assertEquals("Credit cards", liveAccountGroupLabel(accounts[1]))
-        assertEquals("Mortgages", liveAccountGroupLabel(accounts[2]))
-        assertEquals("Investments", liveAccountGroupLabel(accounts[3]))
-        assertEquals("Closed", liveAccountGroupLabel(accounts[4]))
+        assertEquals(AccountKind.BANK, liveAccountGroup(accounts[0]))
+        assertEquals(AccountKind.CREDIT_CARD, liveAccountGroup(accounts[1]))
+        assertEquals(AccountKind.MORTGAGE, liveAccountGroup(accounts[2]))
+        assertEquals(AccountKind.INVESTMENT, liveAccountGroup(accounts[3]))
+        assertEquals(null, liveAccountGroup(accounts[4]))
         assertEquals(true, accounts[4].closed)
     }
 
@@ -155,10 +155,10 @@ class LiveBudgetModelsTest {
                 ),
             )
 
-        assertEquals("Bank accounts", liveAccountGroupLabel(accounts[0]))
-        assertEquals(liveAccountGroupLabel(accounts[0]), liveAccountGroupLabel(accounts[1]))
-        assertEquals("Savings", liveAccountGroupLabel(accounts[2]))
-        assertEquals(liveAccountGroupLabel(accounts[2]), liveAccountGroupLabel(accounts[3]))
+        assertEquals(AccountKind.BANK, liveAccountGroup(accounts[0]))
+        assertEquals(liveAccountGroup(accounts[0]), liveAccountGroup(accounts[1]))
+        assertEquals(AccountKind.SAVINGS, liveAccountGroup(accounts[2]))
+        assertEquals(liveAccountGroup(accounts[2]), liveAccountGroup(accounts[3]))
         assertFalse(accounts[2].offBudget)
         assertTrue(accounts[3].offBudget)
     }
@@ -181,7 +181,10 @@ class LiveBudgetModelsTest {
             accounts.map { it.kind },
         )
         assertEquals(listOf(false, false, false, true), accounts.map { it.kindChosen })
-        assertEquals(listOf("Credit cards", "Other", "Credit cards", "Cash"), accounts.map(::liveAccountGroupLabel))
+        assertEquals(
+            listOf(AccountKind.CREDIT_CARD, AccountKind.OTHER, AccountKind.CREDIT_CARD, AccountKind.CASH),
+            accounts.map(::liveAccountGroup),
+        )
     }
 
     @Test
@@ -597,6 +600,7 @@ class LiveBudgetModelsTest {
                     record(type = "payee", id = "utility", name = "Electric Company"),
                 ),
                 listOf(record(type = "account", id = "checking", name = "Household Checking")),
+                unnamed = UNNAMED_SCHEDULE,
             )
 
         assertEquals(listOf("rent", "variable"), upcoming.map { it.id })
@@ -643,6 +647,7 @@ class LiveBudgetModelsTest {
                 listOf(record(type = "payee", id = "landlord", name = "North Apartments")),
                 listOf(record(type = "account", id = "checking", name = "Household Checking")),
                 queuedActions,
+                UNNAMED_SCHEDULE,
             )
 
         assertEquals(listOf("rent"), upcoming.map { it.id })
@@ -699,9 +704,18 @@ class LiveBudgetModelsTest {
                 record(type = "payee", id = "landlord", name = "North Apartments"),
             )
 
-        val upcoming = liveScheduleSummaries(schedules, payees, emptyList())
+        val upcoming = liveScheduleSummaries(schedules, payees, emptyList(), unnamed = UNNAMED_SCHEDULE)
 
         assertEquals(listOf(null, "savings"), upcoming.map { it.transferAccountId })
+    }
+
+    @Test
+    fun aScheduleWithoutANameOrPayeeUsesTheGivenName() {
+        val schedules = listOf(record(type = "schedule", id = "bare", json = """{"id":"bare","next_date":"2026-12-01"}"""))
+
+        val upcoming = liveScheduleSummaries(schedules, emptyList(), emptyList(), unnamed = UNNAMED_SCHEDULE)
+
+        assertEquals(listOf(UNNAMED_SCHEDULE), upcoming.map { it.name })
     }
 
     @Test
@@ -722,7 +736,7 @@ class LiveBudgetModelsTest {
         val payees = listOf(record(type = "payee", id = "club", name = "Climbing club"))
         val accounts = listOf(record(type = "account", id = "checking", name = "Household Checking"))
 
-        val gym = liveScheduleSummaries(emptyList(), payees, accounts, queued).single()
+        val gym = liveScheduleSummaries(emptyList(), payees, accounts, queued, UNNAMED_SCHEDULE).single()
 
         assertEquals("Climbing club", gym.name)
         assertEquals("2026-12-03", gym.nextDate)
@@ -730,9 +744,11 @@ class LiveBudgetModelsTest {
         assertEquals("Household Checking", gym.accountName)
         assertTrue(gym.postsTransaction)
         val confirmed = record(type = "schedule", id = "gym", json = """{"id":"gym","name":"Gym","next_date":"2026-12-03"}""")
-        assertEquals("Gym", liveScheduleSummaries(listOf(confirmed), payees, accounts, queued).single().name)
+        assertEquals("Gym", liveScheduleSummaries(listOf(confirmed), payees, accounts, queued, UNNAMED_SCHEDULE).single().name)
     }
 }
+
+private const val UNNAMED_SCHEDULE = "Unnamed schedule"
 
 private fun scheduleAction(
     id: String,

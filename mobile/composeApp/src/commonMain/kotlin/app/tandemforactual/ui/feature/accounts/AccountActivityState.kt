@@ -8,6 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.missingNames
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -98,6 +99,7 @@ internal fun AccountActivityEffects(
 ) {
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
+    val missing = missingNames()
     LaunchedEffect(
         mobileSession.databaseGeneration,
         state.selectedBudgetId,
@@ -110,6 +112,7 @@ internal fun AccountActivityEffects(
         merchantIconMatcher,
         todayIso,
         dateLabels,
+        missing,
     ) {
         val accountId = liveAccount?.id ?: return@LaunchedEffect
         val limit = accountActivityLimit(activity.offset)
@@ -131,6 +134,7 @@ internal fun AccountActivityEffects(
                         merchantIconMatcher,
                         todayIso,
                         dateLabels,
+                        missing,
                     ).filterNot(TransactionItem::isSplitParent)
                 }
             val hasMore = records.size == limit

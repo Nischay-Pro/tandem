@@ -69,7 +69,6 @@ class AccountKindsTest {
             setOf(AccountKind.CREDIT_CARD, AccountKind.LOAN, AccountKind.MORTGAGE),
             AccountKind.entries.filter { it.owesMoney }.toSet(),
         )
-        assertEquals("Credit cards", AccountKind.CREDIT_CARD.groupLabel)
         assertEquals("Bank account", AccountKind.BANK.label)
     }
 

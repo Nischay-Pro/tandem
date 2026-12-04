@@ -180,5 +180,4 @@ internal suspend fun BudgetEdits.setBudgetType(
         "budget-type",
         buildJsonObject { put("type", type) },
         encryptionPassword,
-        name = if (type == "tracking") "Tracking budget" else "Envelope budget",
     )

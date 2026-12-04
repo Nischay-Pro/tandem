@@ -113,8 +113,8 @@ internal fun AutoAssignSheet(
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.label,
             )
-            FilterPills(AutoAssignRule.entries.map { it to it.label }, rule, { rule = it })
-            Text(rule.detail, color = tandemPalette.muted, fontSize = TandemTypography.label)
+            FilterPills(AutoAssignRule.entries.map { it to stringResource(it.label) }, rule, { rule = it })
+            Text(stringResource(rule.detail), color = tandemPalette.muted, fontSize = TandemTypography.label)
             AutoAssignPreview(state, changes.map { it.name to it.addedMinor })
             budgetActionFeedbackMessage(mobileSession)
         }
