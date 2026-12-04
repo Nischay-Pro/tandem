@@ -12,6 +12,7 @@ mkdir -p "$out"
 adb install -r "$apk" >/dev/null
 adb shell settings put global sysui_demo_allowed 1
 adb shell settings put system fold_lock_behavior_setting stay_awake_on_fold_key || true
+adb shell settings put global hide_error_dialogs 1
 demo() { adb shell am broadcast -a com.android.systemui.demo -e command "$@" >/dev/null; }
 clean_status_bar() {
   demo exit
@@ -23,9 +24,32 @@ clean_status_bar() {
   demo notifications -e visible false
 }
 
+focused() { adb shell dumpsys window | awk '/mCurrentFocus/ {print; exit}' | tr -d '\r'; }
+
+error_dialog() { adb shell dumpsys window windows | tr -d '\r' | grep -iE "Application Not Responding|Application Error|isn't responding" | head -n 1; }
+
+# A busy runner can make the emulator's SystemUI stop responding; its dialog must never end up in a screenshot.
+ensure_app_clear() {
+  local dialog
+  for _ in $(seq 1 5); do
+    dialog="$(error_dialog)"
+    [ -z "$dialog" ] && grep -q "$package/" <<<"$(focused)" && return 0
+    if [ -n "$dialog" ]; then
+      echo "Dismissing system dialog: $dialog" >&2
+      adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null || true
+      sleep 1
+      [ -n "$(error_dialog)" ] && adb shell input keyevent KEYCODE_BACK
+    fi
+    sleep 5
+  done
+  echo "Refusing to capture $1: dialog '$(error_dialog)', focus '$(focused)'" >&2
+  exit 1
+}
+
 # Foldable profiles list the inner display first and the outer display second.
 capture() {
   local file="$1" display_line="$2" id
+  ensure_app_clear "$file"
   id="$(adb shell dumpsys SurfaceFlinger --display-id | awk -v n="$display_line" 'NR==n {print $2}' | tr -d '\r')"
   if [ -n "$id" ]; then
     adb exec-out screencap -d "$id" -p > "$file"
