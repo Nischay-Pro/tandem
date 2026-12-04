@@ -45,6 +45,7 @@ import app.tandemforactual.ui.core.state.Workspace
 import app.tandemforactual.ui.core.state.WorkspaceLayout
 import app.tandemforactual.ui.core.state.isSetupRoute
 import app.tandemforactual.ui.core.state.isTab
+import app.tandemforactual.ui.design.templates.ScrimmedBottomBar
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -229,7 +230,7 @@ internal fun ShellChromeState.bottomBarShown(layout: ShellLayout): Boolean =
         ctx.backgroundRouteEntry.route.showsBottomNavigation() &&
         !layout.imeVisible
 
-/** The bottom tab bar, floating over the foot of the routes and sliding away on screens without it. */
+/** The bottom tab bar, floating over the foot of the routes with the page fading out behind it, and sliding away on screens without it. */
 @Composable
 internal fun ShellBottomBar(
     chrome: ShellChromeState,
@@ -245,13 +246,12 @@ internal fun ShellBottomBar(
             enter = tandemBottomBarEnter(reduceMotion),
             exit = tandemBottomBarExit(reduceMotion),
         ) {
-            Box(
+            ScrimmedBottomBar(
+                insets = bottomBarInsets(),
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .onSizeChanged { chrome.ctx.shell.bottomBarHeightPx = it.height.toFloat() }
-                        .windowInsetsPadding(bottomBarInsets()),
-                contentAlignment = Alignment.BottomCenter,
+                        .onSizeChanged { chrome.ctx.shell.bottomBarHeightPx = it.height.toFloat() },
             ) {
                 BottomNavigation(
                     tabShellRoute,
