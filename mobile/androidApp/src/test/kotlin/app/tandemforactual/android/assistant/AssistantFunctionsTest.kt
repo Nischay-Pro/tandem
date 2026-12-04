@@ -30,7 +30,6 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readPendingWrites
-import app.tandemforactual.ui.core.automation.AutomatedTransaction
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationErrorCode
 import app.tandemforactual.ui.core.automation.AutomationException
@@ -137,7 +136,7 @@ class AssistantFunctionsTest {
             InboxPublicKeys.publish(database, BUDGET, InboxKeyring(database, BUDGET).ensure("budget password"))
             val transaction = AssistantTransaction(amount = "-5", account = "Checking", payee = "Bakery")
             val saved = success<AssistantLoggedTransaction>(log(transaction))
-            assertEquals(AutomatedTransaction.SEALED_SUMMARY, saved.summary)
+            assertEquals("Saved. It will be added when you next open Tandem.", saved.summary)
             assertTrue(LocalBudgetRepository(database) { 0L }.readPendingWrites(BUDGET).isEmpty())
             val inbox = AndroidInboxFile.forBudget(context, BUDGET)
             val sealed = inbox.lines().joinToString("\n")

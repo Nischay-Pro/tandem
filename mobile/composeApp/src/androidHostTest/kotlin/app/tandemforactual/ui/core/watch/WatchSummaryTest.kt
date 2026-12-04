@@ -145,15 +145,19 @@ class WatchSummaryTest {
         withBudget { database ->
             val entry = WatchQuickAdd("entry-2", 900, null, null, NOW)
             val off = open + WatchSettings(quickAddEnabled = false).toPreferences()
-            assertEquals(WatchQuickAddStatus.REFUSED, add(database, off, entry).result.status)
-            assertEquals(WatchQuickAddStatus.REFUSED, add(database, open + ("readOnlyMode" to "true"), entry).result.status)
+            val refusedOff = add(database, off, entry).result
+            assertEquals(WatchQuickAddStatus.REFUSED, refusedOff.status)
+            assertEquals("Quick add is off. Turn it on in Tandem under Settings › Watch.", refusedOff.message)
+            val readOnly = add(database, open + ("readOnlyMode" to "true"), entry).result
+            assertEquals(WatchQuickAddStatus.REFUSED, readOnly.status)
+            assertEquals("Lock editing is on in Tandem. Turn it off to add from your watch.", readOnly.message)
 
             val encrypted = open + ("selectedBudgetEncrypted" to "true")
             val lockedOpen: suspend (AutomationTarget) -> TandemDatabase = {
                 throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, "locked")
             }
             val held = addFromWatch(database, encrypted, entry, "2026-11-25", NOW, lockedOpen)
-            assertEquals(WatchQuickAddResult("entry-2", WatchQuickAddStatus.LOCKED, WATCH_LOCKED_MESSAGE), held.result)
+            assertEquals(WatchQuickAddResult("entry-2", WatchQuickAddStatus.LOCKED, "Open Tandem to unlock"), held.result)
 
             val inbox =
                 addFromWatch(database, encrypted, entry, "2026-11-25", NOW, lockedOpen) { _, locked ->

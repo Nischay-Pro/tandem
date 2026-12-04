@@ -56,7 +56,7 @@ class WatchSealTest {
             openSealedInbox(vault, main, inbox, BUDGET, PASSWORD, TODAY)
             val outcome = assertNotNull(sealFromWatch(main, inbox, lastAccount, target, entry, TODAY, NOW))
             assertEquals(WatchQuickAddStatus.ADDED, outcome.result.status)
-            assertEquals(WATCH_SEALED_MESSAGE, outcome.result.message)
+            assertEquals("Saved · added when you unlock", outcome.result.message)
             assertTrue(assertNotNull(outcome.added).sealed)
             sealFromWatch(main, inbox, lastAccount, target, entry, TODAY, NOW)
 

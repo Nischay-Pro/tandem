@@ -24,8 +24,8 @@ internal suspend fun <T> assistantCall(block: suspend () -> T): T =
         throw AppFunctionAppUnknownException("Tandem couldn’t finish this. Open Tandem and try again.")
     }
 
-internal fun AutomationException.toAppFunctionException(): AppFunctionException {
-    val text = message.orEmpty()
+internal suspend fun AutomationException.toAppFunctionException(): AppFunctionException {
+    val text = loadMessage()
     return when (code) {
         AutomationErrorCode.WRITES_OFF, AutomationErrorCode.READS_OFF -> AppFunctionDisabledException(text)
 

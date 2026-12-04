@@ -4,6 +4,7 @@ import app.tandemforactual.ui.core.automation.AutomationException
 import com.joaomgcd.taskerpluginlibrary.runner.TaskerPluginResult
 import com.joaomgcd.taskerpluginlibrary.runner.TaskerPluginResultErrorWithOutput
 import com.joaomgcd.taskerpluginlibrary.runner.TaskerPluginResultSucess
+import kotlinx.coroutines.runBlocking
 
 internal const val TASKER_SOURCE = "Tasker"
 private const val UNEXPECTED_ERROR = 99
@@ -13,7 +14,7 @@ internal fun <T> taskerResult(block: () -> T): TaskerPluginResult<T> =
     try {
         TaskerPluginResultSucess(block())
     } catch (error: AutomationException) {
-        TaskerPluginResultErrorWithOutput(error.code, error.message.orEmpty())
+        TaskerPluginResultErrorWithOutput(error.code, runBlocking { error.loadMessage() })
     } catch (_: Exception) {
         TaskerPluginResultErrorWithOutput(UNEXPECTED_ERROR, "Tandem couldn’t finish this action. Open Tandem and try again.")
     }

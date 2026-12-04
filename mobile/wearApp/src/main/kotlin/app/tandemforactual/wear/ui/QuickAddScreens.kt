@@ -16,7 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,10 +49,10 @@ import kotlinx.coroutines.delay
 @Composable
 fun CategoryChoiceScreen(
     choices: List<WatchChoice>,
-    skipLabel: String = "No category",
+    skipLabel: String = stringResource(R.string.watch_no_category),
     onChoose: (WatchChoice?) -> Unit,
 ) {
-    ChoiceList("Category", choices.map { it.name }, skipLabel) { index ->
+    ChoiceList(stringResource(R.string.watch_category), choices.map { it.name }, skipLabel) { index ->
         onChoose(index?.let(choices::get))
     }
 }
@@ -60,7 +62,9 @@ fun PayeeChoiceScreen(
     payees: List<String>,
     onChoose: (String?) -> Unit,
 ) {
-    ChoiceList("Payee", payees, skipLabel = "Skip") { index -> onChoose(index?.let(payees::get)) }
+    ChoiceList(stringResource(R.string.watch_payee), payees, skipLabel = stringResource(R.string.watch_skip)) { index ->
+        onChoose(index?.let(payees::get))
+    }
 }
 
 /** A short list to pick one from, with a way past it; null means the person skipped. */
@@ -117,6 +121,7 @@ fun ConfirmScreen(
     val spec = rememberTransformationSpec()
     var sending by remember { mutableStateOf(false) }
     val money = summary?.money ?: WatchMoneyFormat()
+    val addTitle = stringResource(R.string.watch_add)
     ScreenScaffold(
         scrollState = listState,
         edgeButton = {
@@ -128,12 +133,12 @@ fun ConfirmScreen(
                     }
                 },
             ) {
-                Icon(painterResource(R.drawable.ic_check), contentDescription = "Add")
+                Icon(painterResource(R.drawable.ic_check), contentDescription = stringResource(R.string.watch_add))
             }
         },
     ) { padding ->
         TransformingLazyColumn(state = listState, contentPadding = padding) {
-            header("Add", spec)
+            header(addTitle, spec)
             item {
                 Text(
                     (if (draft.amount.spending) "−" else "+") + money.format(draft.amount.minor),
@@ -145,9 +150,9 @@ fun ConfirmScreen(
             }
             item {
                 Panel(Modifier.transformedHeight(this, spec), SurfaceTransformation(spec)) {
-                    LabelledRow("Category", draft.categoryName ?: "None")
-                    draft.payee?.let { LabelledRow("Payee", it) }
-                    summary?.accountName?.let { LabelledRow("Account", it) }
+                    LabelledRow(stringResource(R.string.watch_category), draft.categoryName ?: stringResource(R.string.watch_none))
+                    draft.payee?.let { LabelledRow(stringResource(R.string.watch_payee), it) }
+                    summary?.accountName?.let { LabelledRow(stringResource(R.string.watch_account), it) }
                 }
             }
         }
@@ -179,11 +184,11 @@ fun SentScreen(
                 )
             }
             Text(
-                WatchText.deliveryTitle(delivery),
+                WatchText.deliveryTitle(LocalResources.current, delivery),
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
             )
-            WatchText.deliveryDetail(delivery)?.let {
+            WatchText.deliveryDetail(LocalResources.current, delivery)?.let {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,

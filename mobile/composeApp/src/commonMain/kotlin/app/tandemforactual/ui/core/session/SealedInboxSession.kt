@@ -2,7 +2,6 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.data.inbox.InboxPublicKeys
 import app.tandemforactual.ui.core.automation.openSealedInbox
-import app.tandemforactual.ui.core.format.asUiText
 import kotlinx.coroutines.CancellationException
 
 /**
@@ -25,7 +24,7 @@ internal suspend fun TandemMobileSession.applySealedInbox(
         } catch (_: Exception) {
             return 0
         }
-    result.message?.let { reportBudgetActionMessage(it.asUiText()) }
+    result.message?.let { reportBudgetActionMessage(it) }
     if (result.added > 0) loadLocalRecords(budgetId)
     return result.added
 }

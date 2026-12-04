@@ -10,6 +10,17 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.automation_account_missing
+import app.tandemforactual.ui.generated.resources.automation_amount_missing
+import app.tandemforactual.ui.generated.resources.automation_amount_sign
+import app.tandemforactual.ui.generated.resources.automation_save_failed
+import app.tandemforactual.ui.generated.resources.automation_sealed_add_failed
+import app.tandemforactual.ui.generated.resources.automation_sealed_locked
+import app.tandemforactual.ui.generated.resources.automation_sealed_unreadable
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.CancellationException
@@ -24,27 +35,25 @@ import kotlinx.serialization.json.put
 /** What opening a budget's inbox did; [failures] are the reasons entries couldn't be added. */
 data class SealedInboxResult(
     val added: Int,
-    val failures: List<String>,
+    val failures: List<AutomationException>,
     val unreadable: Int,
 ) {
     /** One line for the person who just unlocked, or null when everything went in. */
-    val message: String?
+    internal val message: UiText?
         get() =
             when {
                 failures.isNotEmpty() -> {
-                    "Tandem couldn’t add ${count(failures.size)} saved while this budget was locked. ${failures.first()}"
+                    pluralUiText(Res.plurals.automation_sealed_add_failed, failures.size, failures.size, failures.first().text)
                 }
 
                 unreadable > 0 -> {
-                    "Tandem couldn’t read ${count(unreadable)} saved while this budget was locked. Add them again."
+                    pluralUiText(Res.plurals.automation_sealed_unreadable, unreadable, unreadable)
                 }
 
                 else -> {
                     null
                 }
             }
-
-    private fun count(value: Int) = if (value == 1) "1 transaction" else "$value transactions"
 }
 
 /**
@@ -62,10 +71,7 @@ suspend fun sealAutomatedTransaction(
 ): AutomatedTransaction {
     val publicKey =
         InboxPublicKeys.read(mainDatabase, budgetId)
-            ?: throw AutomationException(
-                AutomationErrorCode.BUDGET_LOCKED,
-                "This encrypted budget is locked. Open Tandem and unlock it once so automation apps can save to it.",
-            )
+            ?: throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, uiText(Res.string.automation_sealed_locked))
     val payload = sealedPayload(checkedForSealing(input.signedForTransfer(), todayIso), source, nowEpochMs)
     val entryId =
         try {
@@ -73,7 +79,7 @@ suspend fun sealAutomatedTransaction(
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            throw AutomationException(AutomationErrorCode.SAVE_FAILED, "Tandem couldn’t save the transaction on this device. Try again.")
+            throw AutomationException(AutomationErrorCode.SAVE_FAILED, uiText(Res.string.automation_save_failed))
         }
     return AutomatedTransaction(sealedTransactionId(entryId), entryId, 0, null, null, repeated = false, null, sealed = true)
 }
@@ -103,14 +109,14 @@ suspend fun openSealedInbox(
 ): SealedInboxResult {
     val keyring = InboxKeyring(vaultDatabase, budgetId)
     val reviewFirst = AutomationAccess.reviewFirst(AppPreferencesStore(mainDatabase).read())
-    val failures = mutableListOf<String>()
+    val failures = mutableListOf<AutomationException>()
     var added = 0
     val drain =
         SealedInbox(inbox, budgetId).drain(keyring) { entry ->
             try {
                 if (applySealedEntry(vaultDatabase, budgetId, entry, todayIso, reviewFirst)) added++
             } catch (error: AutomationException) {
-                failures += error.message.orEmpty()
+                failures += error
             }
         }
     InboxPublicKeys.publish(mainDatabase, budgetId, keyring.ensure(password))
@@ -156,7 +162,8 @@ internal fun checkedForSealing(
     input: AutomationTransactionInput,
     todayIso: String,
 ): AutomationTransactionInput {
-    val amount = automationInput(input.amount) ?: throw AutomationException(AutomationErrorCode.AMOUNT, "Enter an amount, such as -12.40.")
+    val amount =
+        automationInput(input.amount) ?: throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_missing))
     when (input.amountFormat) {
         AutomationAmountFormat.PLAIN -> {
             automationPlainAmount(amount, null)
@@ -164,14 +171,11 @@ internal fun checkedForSealing(
 
         AutomationAmountFormat.BUDGET -> {
             if (amount.first() !in "+-−") {
-                throw AutomationException(
-                    AutomationErrorCode.AMOUNT,
-                    "Start the amount with - for money out or + for money in, such as -12.40.",
-                )
+                throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_sign))
             }
         }
     }
-    automationInput(input.account) ?: throw AutomationException(AutomationErrorCode.ACCOUNT, "Choose an account to add the transaction to.")
+    automationInput(input.account) ?: throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_missing))
     automationCleared(input.cleared)
     return input.copy(date = automationDate(input.date, todayIso))
 }

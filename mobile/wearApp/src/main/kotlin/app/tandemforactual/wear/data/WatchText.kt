@@ -1,10 +1,12 @@
 package app.tandemforactual.wear.data
 
+import android.content.res.Resources
 import app.tandemforactual.watch.HIDDEN_AMOUNT
 import app.tandemforactual.watch.WatchCategory
 import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.format
 import app.tandemforactual.watch.money
+import app.tandemforactual.wear.R
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -15,48 +17,66 @@ import kotlin.math.abs
 
 /** The words the watch shows, kept apart from layout so tiles, complications and screens say the same thing. */
 object WatchText {
-    const val LOCKED = "Locked · open Tandem on your phone"
-    const val NO_BUDGET = "Open Tandem on your phone to choose a budget"
-    const val NO_PHONE_APP = "Tandem runs on your phone. Install it there to use your budget here."
-    const val LEFT_TO_SPEND = "Left to spend"
-    const val TO_BUDGET = "To budget"
-
-    fun deliveryTitle(delivery: QuickAddDelivery): String =
+    fun deliveryTitle(
+        res: Resources,
+        delivery: QuickAddDelivery,
+    ): String =
         when (delivery) {
-            QuickAddDelivery.SENT -> "Sent to your phone"
-            QuickAddDelivery.SAVED -> "Saved on the watch"
-            QuickAddDelivery.FULL -> "Watch is full"
+            QuickAddDelivery.SENT -> res.getString(R.string.watch_delivery_sent)
+            QuickAddDelivery.SAVED -> res.getString(R.string.watch_delivery_saved)
+            QuickAddDelivery.FULL -> res.getString(R.string.watch_delivery_full)
         }
 
-    fun deliveryDetail(delivery: QuickAddDelivery): String? =
+    fun deliveryDetail(
+        res: Resources,
+        delivery: QuickAddDelivery,
+    ): String? =
         when (delivery) {
             QuickAddDelivery.SENT -> null
-            QuickAddDelivery.SAVED -> "It goes to Tandem when your phone is near."
-            QuickAddDelivery.FULL -> "Bring your phone near so what’s waiting reaches Tandem, then add this again."
+            QuickAddDelivery.SAVED -> res.getString(R.string.watch_delivery_saved_detail)
+            QuickAddDelivery.FULL -> res.getString(R.string.watch_delivery_full_detail)
         }
 
     /** "$93.62 a day · 9 days left", or "$93.62 for today" on the month's last day; null while amounts can't be shown. */
-    fun perDay(summary: WatchSummary): String? {
+    fun perDay(
+        res: Resources,
+        summary: WatchSummary,
+    ): String? {
         val minor = summary.perDayMinor?.takeIf { summary.amountsShown } ?: return null
         val days = summary.daysLeft ?: return null
         val amount = summary.money(minor)
-        return if (days == 1) "$amount for today" else "$amount a day · $days days left"
+        return if (days == 1) {
+            res.getString(R.string.watch_per_day_today, amount)
+        } else {
+            res.getQuantityString(R.plurals.watch_per_day, days, amount, days)
+        }
     }
 
     /** The glance's large figure, its label and the other figure in small type, led by an amount a day unless the phone says otherwise. */
-    fun headline(summary: WatchSummary): Headline {
+    fun headline(
+        res: Resources,
+        summary: WatchSummary,
+    ): Headline {
         val perDay = summary.perDayMinor?.takeIf { summary.amountsShown && summary.perDayFirst }
         val days = summary.daysLeft
         if (perDay != null && days != null) {
-            val label = if (days == 1) "Left for today" else "A day · $days days left"
-            val short = if (days == 1) "Today" else "A day"
-            return Headline(perDay, label, "${summary.money(summary.leftToSpendMinor)} left this month", short)
+            val label =
+                if (days == 1) {
+                    res.getString(R.string.watch_left_for_today)
+                } else {
+                    res.getQuantityString(R.plurals.watch_a_day_days_left, days, days)
+                }
+            val short = res.getString(if (days == 1) R.string.watch_today else R.string.watch_a_day)
+            val month = res.getString(R.string.watch_left_this_month, summary.money(summary.leftToSpendMinor))
+            return Headline(perDay, label, month, short)
         }
-        return Headline(summary.leftToSpendMinor, LEFT_TO_SPEND, perDay(summary), LEFT_TO_SPEND)
+        val leftToSpend = res.getString(R.string.tile_left_to_spend)
+        return Headline(summary.leftToSpendMinor, leftToSpend, perDay(res, summary), leftToSpend, perDayFirst = false)
     }
 
     /** "Synced 10:42", or null before the phone has synced. */
     fun synced(
+        res: Resources,
         summary: WatchSummary,
         zone: ZoneId = ZoneId.systemDefault(),
         locale: Locale = Locale.getDefault(),
@@ -70,18 +90,19 @@ object WatchText {
             } else {
                 DateTimeFormatter.ofPattern("d MMM", locale)
             }
-        return "Synced ${pattern.withLocale(locale).format(time)}"
+        return res.getString(R.string.watch_synced, pattern.withLocale(locale).format(time))
     }
 
     /** "€20 left" or "€20 over", or the hidden mark when amounts can't be shown. */
     fun categoryStatus(
+        res: Resources,
         summary: WatchSummary,
         category: WatchCategory,
     ): String {
         val left = category.leftMinor
         if (!summary.amountsShown || left == null) return HIDDEN_AMOUNT
         val amount = summary.money.format(abs(left))
-        return if (left < 0) "$amount over" else "$amount left"
+        return res.getString(if (left < 0) R.string.watch_category_over else R.string.watch_category_left, amount)
     }
 
     fun billDate(
@@ -118,10 +139,11 @@ object WatchText {
     }
 }
 
-/** [short] titles the tile and complications, where the full [label] doesn't fit. */
+/** [short] titles the tile and complications, where the full [label] doesn't fit; [perDayFirst] when it leads with an amount a day. */
 data class Headline(
     val minor: Long?,
     val label: String,
     val secondary: String?,
     val short: String,
+    val perDayFirst: Boolean = true,
 )

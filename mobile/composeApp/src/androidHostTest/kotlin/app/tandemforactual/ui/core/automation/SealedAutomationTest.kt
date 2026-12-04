@@ -10,6 +10,7 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.RemoteBudgetRecord
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.readPendingWrites
+import app.tandemforactual.ui.core.format.load
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -52,7 +53,7 @@ class SealedAutomationTest {
             unlock(vault, main)
             val saved = seal(main, coffee())
             assertTrue(saved.sealed)
-            assertEquals("Saved. It will be added when you next open Tandem.", saved.summary)
+            assertEquals("Saved. It will be added when you next open Tandem.", saved.notificationSummary())
             assertFalse(inbox.lines.joinToString().contains("Corner"))
             assertTrue(pending(vault).isEmpty())
 
@@ -132,14 +133,14 @@ class SealedAutomationTest {
             seal(main, coffee(externalId = "sms-9"))
             val result = unlock(vault, main)
             assertEquals(1, result.added)
-            assertEquals(listOf("No account named “Closed card” in this budget."), result.failures)
+            assertEquals(listOf("No account named “Closed card” in this budget."), result.failures.map { it.loadMessage() })
             assertEquals(
                 "Tandem couldn’t add 1 transaction saved while this budget was locked. No account named “Closed card” in this budget.",
-                result.message,
+                result.message?.load(),
             )
             inbox.lines += "e " + "A".repeat(200)
-            assertEquals(UNREADABLE_ONE, unlock(vault, main).message)
-            assertEquals(UNREADABLE_TWO, SealedInboxResult(0, emptyList(), 2).message)
+            assertEquals(UNREADABLE_ONE, unlock(vault, main).message?.load())
+            assertEquals(UNREADABLE_TWO, SealedInboxResult(0, emptyList(), 2).message?.load())
         }
 
     @Test

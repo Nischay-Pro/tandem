@@ -30,7 +30,7 @@ internal object AutomationNotifications {
     const val EXTRA_TRANSACTION = "transaction"
     const val EXTRA_NOTIFICATION = "notification"
 
-    fun added(
+    suspend fun added(
         context: Context,
         target: AutomationTarget,
         added: AutomatedTransaction,

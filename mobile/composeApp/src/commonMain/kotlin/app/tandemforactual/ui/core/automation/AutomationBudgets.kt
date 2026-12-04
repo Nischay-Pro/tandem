@@ -1,6 +1,9 @@
 package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.api.client.BudgetCatalogItem
+import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.automation_error_unknown_budget
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -56,9 +59,6 @@ object AutomationBudgets {
         val budgets = decode(preferences)
         return budgets.firstOrNull { it.id == idOrName }
             ?: budgets.firstOrNull { it.name.equals(idOrName.trim(), ignoreCase = true) }
-            ?: throw AutomationException(
-                AutomationErrorCode.NO_BUDGET,
-                "Tandem doesn’t know a budget called $idOrName on this device. Open Tandem once to refresh the list.",
-            )
+            ?: throw AutomationException(AutomationErrorCode.NO_BUDGET, uiText(Res.string.automation_error_unknown_budget, idOrName))
     }
 }

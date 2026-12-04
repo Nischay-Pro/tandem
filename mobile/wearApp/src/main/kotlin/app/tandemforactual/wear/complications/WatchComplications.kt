@@ -1,6 +1,7 @@
 package app.tandemforactual.wear.complications
 
 import android.app.PendingIntent
+import android.content.res.Resources
 import androidx.wear.watchface.complications.data.ComplicationData
 import androidx.wear.watchface.complications.data.ComplicationType
 import androidx.wear.watchface.complications.data.LongTextComplicationData
@@ -11,6 +12,7 @@ import androidx.wear.watchface.complications.data.ShortTextComplicationData
 import app.tandemforactual.watch.HIDDEN_AMOUNT
 import app.tandemforactual.watch.WatchState
 import app.tandemforactual.watch.WatchSummary
+import app.tandemforactual.wear.R
 import app.tandemforactual.wear.data.WatchText
 import kotlin.math.abs
 
@@ -18,6 +20,7 @@ import kotlin.math.abs
 object WatchComplications {
     /** Left to spend in [categoryId], or the whole budget without one; a ranged value falls back to the first category. */
     fun leftToSpend(
+        res: Resources,
         summary: WatchSummary?,
         categoryId: String?,
         type: ComplicationType,
@@ -27,11 +30,11 @@ object WatchComplications {
         val category =
             summary.categories.firstOrNull { it.id == categoryId }
                 ?: summary.categories.firstOrNull().takeIf { type == ComplicationType.RANGED_VALUE }
-        val headline = WatchText.headline(summary)
+        val headline = WatchText.headline(res, summary)
         val left = category?.leftMinor ?: headline.minor.takeIf { category == null }
-        val text = shown(summary, left)
-        val title = category?.name ?: if (headline.short == WatchText.LEFT_TO_SPEND) "Left" else headline.short
-        val description = plain("${category?.name ?: headline.label}: ${if (summary.amountsShown) text else "hidden"}")
+        val text = shown(res, summary, left)
+        val title = category?.name ?: if (headline.perDayFirst) headline.short else res.getString(R.string.watch_left)
+        val description = described(res, category?.name ?: headline.label, summary, text)
         if (type == ComplicationType.RANGED_VALUE && category != null) {
             val budgeted = (category.budgetedMinor ?: 0).coerceAtLeast(1).toFloat()
             val value = if (summary.amountsShown) (left ?: 0).coerceIn(0, budgeted.toLong()).toFloat() else 0f
@@ -50,20 +53,22 @@ object WatchComplications {
     }
 
     fun toBudget(
+        res: Resources,
         summary: WatchSummary?,
         tap: PendingIntent?,
     ): ComplicationData {
         if (summary == null) return NoDataComplicationData()
-        val text = shown(summary, summary.toBudgetMinor)
+        val text = shown(res, summary, summary.toBudgetMinor)
         return ShortTextComplicationData
-            .Builder(plain(text), plain("${WatchText.TO_BUDGET}: ${if (summary.amountsShown) text else "hidden"}"))
-            .setTitle(plain("Budget"))
+            .Builder(plain(text), described(res, res.getString(R.string.complication_to_budget), summary, text))
+            .setTitle(plain(res.getString(R.string.watch_budget)))
             .setTapAction(tap)
             .build()
     }
 
     /** The next bill: its amount titled with its name, or name, amount and date where there's room. */
     fun nextBill(
+        res: Resources,
         summary: WatchSummary?,
         type: ComplicationType,
         tap: PendingIntent?,
@@ -71,15 +76,19 @@ object WatchComplications {
         if (summary == null) return NoDataComplicationData()
         val locked = summary.state == WatchState.LOCKED
         val bill = summary.bills.firstOrNull().takeUnless { locked }
-        val name = bill?.name ?: "Bills"
+        val name = bill?.name ?: res.getString(R.string.watch_bills)
         val amount =
             when {
-                locked -> shown(summary, null)
-                bill == null -> "None"
-                else -> shown(summary, bill.amountMinor?.let(::abs))
+                locked -> shown(res, summary, null)
+                bill == null -> res.getString(R.string.watch_none)
+                else -> shown(res, summary, bill.amountMinor?.let(::abs))
             }
         val description =
-            plain(if (bill == null) "Next bill: $amount" else "Next bill: ${bill.name}, ${WatchText.billDate(bill.date)}")
+            if (bill == null) {
+                plain(res.getString(R.string.watch_next_bill_amount, amount))
+            } else {
+                plain(res.getString(R.string.watch_next_bill_named, bill.name, WatchText.billDate(bill.date)))
+            }
         if (type == ComplicationType.LONG_TEXT && bill != null) {
             val line = "${bill.name} · ${WatchText.billAmount(summary, bill.amountMinor)} · ${WatchText.billDate(bill.date)}"
             return LongTextComplicationData
@@ -95,14 +104,22 @@ object WatchComplications {
     }
 
     private fun shown(
+        res: Resources,
         summary: WatchSummary,
         minor: Long?,
     ): String =
         when (summary.state) {
-            WatchState.LOCKED -> "Locked"
+            WatchState.LOCKED -> res.getString(R.string.watch_locked)
             WatchState.AMOUNTS_HIDDEN -> HIDDEN_AMOUNT
             WatchState.VISIBLE -> WatchText.shortAmount(summary, minor)
         }
+
+    private fun described(
+        res: Resources,
+        label: String,
+        summary: WatchSummary,
+        text: String,
+    ) = plain(res.getString(R.string.watch_labelled, label, if (summary.amountsShown) text else res.getString(R.string.watch_hidden)))
 
     private fun plain(text: String) = PlainComplicationText.Builder(text).build()
 }

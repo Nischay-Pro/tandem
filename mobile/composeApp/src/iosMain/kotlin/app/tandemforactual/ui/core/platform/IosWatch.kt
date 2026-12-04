@@ -10,6 +10,8 @@ import app.tandemforactual.ui.core.automation.addWatchQuickAdd
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.watch_quick_add_save_failed
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -19,6 +21,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import org.jetbrains.compose.resources.getString
 
 /**
  * The Apple Watch as Tandem sees it. Swift reports whether one is paired with Tandem on it and passes each summary on
@@ -89,7 +92,7 @@ object IosWatch : WatchLink {
                             IosInboxFile.forBudget(sharedBudgetId(preferences).orEmpty()),
                         )
                     }
-                }.getOrElse { WatchQuickAddReply(entryId, added = false, message = "Tandem couldn’t save it. Open Tandem and try again.") }
+                }.getOrNull() ?: WatchQuickAddReply(entryId, added = false, message = getString(Res.string.watch_quick_add_save_failed))
             runCatching { completion(reply) }
         }
     }

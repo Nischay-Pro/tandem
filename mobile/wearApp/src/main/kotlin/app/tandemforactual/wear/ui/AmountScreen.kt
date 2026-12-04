@@ -36,6 +36,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.rotary.onRotaryScrollEvent
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.material3.Icon
@@ -66,6 +67,7 @@ fun AmountScreen(
     val haptics = LocalHapticFeedback.current
     val moneyFormat = summary?.money ?: WatchMoneyFormat()
     var travelled by remember { mutableFloatStateOf(0f) }
+    val sayAmount = stringResource(R.string.watch_say_amount)
     val dictation =
         rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             val spoken =
@@ -102,8 +104,8 @@ fun AmountScreen(
                         color = if (draft.amount.spending) MaterialTheme.colorScheme.onSurface else WearColors.accent,
                         maxLines = 1,
                     )
-                    IconButton(onClick = { dictation.launch(dictationIntent()) }, modifier = Modifier.size(key * KEY_HEIGHT)) {
-                        Icon(painterResource(R.drawable.ic_mic), contentDescription = "Say the amount")
+                    IconButton(onClick = { dictation.launch(dictationIntent(sayAmount)) }, modifier = Modifier.size(key * KEY_HEIGHT)) {
+                        Icon(painterResource(R.drawable.ic_mic), contentDescription = sayAmount)
                     }
                 }
                 KEYS.forEach { row -> KeyRow(row, key, draft, onNext) }
@@ -127,13 +129,17 @@ private fun KeyRow(
             when (key) {
                 "✓" -> {
                     Key(modifier, WearColors.accent, enabled = draft.amount.minor > 0, onClick = onNext) {
-                        Icon(painterResource(R.drawable.ic_check), contentDescription = "Next", tint = WearColors.onAccent)
+                        Icon(
+                            painterResource(R.drawable.ic_check),
+                            contentDescription = stringResource(R.string.watch_next_step),
+                            tint = WearColors.onAccent,
+                        )
                     }
                 }
 
                 "⌫" -> {
                     Key(modifier, Color.Transparent, onClick = { draft.amount = draft.amount.backspace() }) {
-                        Icon(painterResource(R.drawable.ic_backspace), contentDescription = "Delete a digit")
+                        Icon(painterResource(R.drawable.ic_backspace), contentDescription = stringResource(R.string.watch_delete_digit))
                     }
                 }
 
@@ -164,8 +170,8 @@ private fun Key(
     ) { content() }
 }
 
-private fun dictationIntent(): Intent {
+private fun dictationIntent(label: String): Intent {
     val intent = RemoteInputIntentHelper.createActionRemoteInputIntent()
-    RemoteInputIntentHelper.putRemoteInputsExtra(intent, listOf(RemoteInput.Builder(SPOKEN_KEY).setLabel("Say the amount").build()))
+    RemoteInputIntentHelper.putRemoteInputsExtra(intent, listOf(RemoteInput.Builder(SPOKEN_KEY).setLabel(label).build()))
     return intent
 }

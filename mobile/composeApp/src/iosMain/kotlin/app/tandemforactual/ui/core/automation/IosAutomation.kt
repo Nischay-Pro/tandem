@@ -3,15 +3,27 @@ package app.tandemforactual.ui.core.automation
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.IosEncryptedBudgetVault
 import app.tandemforactual.ui.core.platform.IosInboxFile
 import app.tandemforactual.ui.core.platform.iosReadablePassword
 import app.tandemforactual.ui.core.platform.iosTandemDatabase
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.automation_approve_open
+import app.tandemforactual.ui.generated.resources.automation_approved
+import app.tandemforactual.ui.generated.resources.automation_cleared_already
+import app.tandemforactual.ui.generated.resources.automation_cleared_done
+import app.tandemforactual.ui.generated.resources.automation_ios_locked
+import app.tandemforactual.ui.generated.resources.automation_ios_unexpected
+import app.tandemforactual.ui.generated.resources.automation_undo_changed
+import app.tandemforactual.ui.generated.resources.automation_undo_deleting
+import app.tandemforactual.ui.generated.resources.automation_undo_removed
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 
 /** A transaction Shortcuts or Siri added; [repeated] when its external ID was already used, so nothing new was added. */
 data class IosAutomationAdded(
@@ -40,9 +52,6 @@ data class IosAutomationUndone(
  */
 object IosAutomation {
     const val SOURCE = "Shortcuts"
-
-    private const val UNEXPECTED_FAILURE = "Tandem couldn’t open this budget. Open Tandem and try again."
-    const val LOCKED = "Open Tandem to unlock this budget."
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
@@ -156,12 +165,12 @@ object IosAutomation {
         completion: (String?, IosAutomationFailure?) -> Unit,
     ) = answer(completion) {
         val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.WRITE, budget)
-        if (target.encrypted) throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, LOCKED)
+        if (target.encrypted) throw lockedBudget()
         val now = Clock.System.now().toEpochMilliseconds()
         if (markAutomatedTransactionCleared(iosTandemDatabase, target.budgetId, transactionId, now)) {
-            "Marked cleared. It syncs to Actual next."
+            getString(Res.string.automation_cleared_done)
         } else {
-            "It’s already cleared."
+            getString(Res.string.automation_cleared_already)
         }
     }
 
@@ -276,7 +285,7 @@ object IosAutomation {
         if (!target.encrypted) return block(iosTandemDatabase)
         val database =
             iosReadablePassword(target.budgetId)?.let { IosEncryptedBudgetVault().open(target.budgetId, it) }
-                ?: throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, LOCKED)
+                ?: throw lockedBudget()
         return try {
             block(database)
         } finally {
@@ -292,7 +301,7 @@ object IosAutomation {
     ) {
         scope.launch {
             val approved = runCatching { approveHeldTransaction(iosTandemDatabase, budgetId, transactionId) }.getOrDefault(false)
-            completion(if (approved) "Approved. It’s in the register now." else "Open Tandem to review this transaction.")
+            completion(getString(if (approved) Res.string.automation_approved else Res.string.automation_approve_open))
         }
     }
 
@@ -314,15 +323,15 @@ object IosAutomation {
             completion(
                 when (result) {
                     AutomationUndo.REMOVED -> {
-                        IosAutomationUndone("Transaction removed.", syncNeeded = false)
+                        IosAutomationUndone(getString(Res.string.automation_undo_removed), syncNeeded = false)
                     }
 
                     AutomationUndo.DELETING -> {
-                        IosAutomationUndone("Transaction removed. Tandem deletes it in Actual on the next sync.", syncNeeded = true)
+                        IosAutomationUndone(getString(Res.string.automation_undo_deleting), syncNeeded = true)
                     }
 
                     else -> {
-                        IosAutomationUndone("Open Tandem to remove this transaction. It changed after it was added.", syncNeeded = false)
+                        IosAutomationUndone(getString(Res.string.automation_undo_changed), syncNeeded = false)
                     }
                 },
             )
@@ -337,10 +346,12 @@ object IosAutomation {
             val outcome = runCatching { block() }
             val failure =
                 outcome.exceptionOrNull()?.let { error ->
-                    (error as? AutomationException)?.let { IosAutomationFailure(it.code, it.message.orEmpty()) }
-                        ?: IosAutomationFailure(AutomationErrorCode.SAVE_FAILED, UNEXPECTED_FAILURE)
+                    (error as? AutomationException)?.let { IosAutomationFailure(it.code, it.loadMessage()) }
+                        ?: IosAutomationFailure(AutomationErrorCode.SAVE_FAILED, getString(Res.string.automation_ios_unexpected))
                 }
             completion(outcome.getOrNull(), failure)
         }
     }
+
+    private fun lockedBudget() = AutomationException(AutomationErrorCode.BUDGET_LOCKED, uiText(Res.string.automation_ios_locked))
 }
