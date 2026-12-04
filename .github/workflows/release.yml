@@ -198,7 +198,7 @@ jobs:
           releaseFiles: ${{ runner.temp }}/release/Tandem-${{ steps.version.outputs.name }}-wear.aab
           releaseName: ${{ steps.version.outputs.name }}
           whatsNewDirectory: ${{ runner.temp }}/whatsnew
-          track: wear:${{ vars.PLAY_TRACK || 'alpha' }}
+          track: wear:${{ vars.PLAY_WEAR_TRACK || vars.PLAY_TRACK || 'alpha' }}
 
       - name: Check whether the store listing changed
         id: listing
