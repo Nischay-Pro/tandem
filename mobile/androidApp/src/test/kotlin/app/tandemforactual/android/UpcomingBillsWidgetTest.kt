@@ -19,9 +19,9 @@ class UpcomingBillsWidgetTest {
     fun theWidgetSaysWhyItListsNoBills() {
         val open = UpcomingBillsWidgetSummary("Home", listOf(rent), amountsHidden = false, displaySettings = null)
         assertNull(billsMessage(open))
-        assertEquals("Nothing due in the next two weeks.", billsMessage(open.copy(bills = emptyList())))
-        assertEquals("Open Tandem to see your bills.", billsMessage(open.copy(amountsHidden = true)))
-        assertEquals(LOCKED_WIDGET_TEXT, billsMessage(open.copy(amountsHidden = true, locked = true)))
-        assertEquals("Open Tandem to choose a budget.", billsMessage(null))
+        assertEquals(R.string.widget_no_bills, billsMessage(open.copy(bills = emptyList())))
+        assertEquals(R.string.widget_see_bills, billsMessage(open.copy(amountsHidden = true)))
+        assertEquals(R.string.widget_locked, billsMessage(open.copy(amountsHidden = true, locked = true)))
+        assertEquals(R.string.widget_choose_budget, billsMessage(null))
     }
 }

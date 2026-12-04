@@ -145,14 +145,14 @@ class BackgroundBudgetSyncWorker(
                 return Result.success()
             }
             try {
-                progress.show("Syncing your budget")
+                progress.show(R.string.progress_syncing_budget)
                 if (password != null) applySealedInbox(database, budgetDatabase, budgetId, password)
                 val repository = LocalBudgetRepository(budgetDatabase) { System.currentTimeMillis() }
                 val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(sessionClient))
                 var summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
                 val banksSynced =
                     syncBanksIfDue(sessionClient, budgetId, password, AppPreferencesStore(database)) {
-                        progress.show("Syncing your banks")
+                        progress.show(R.string.progress_syncing_banks)
                     }
                 if (banksSynced) {
                     summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
@@ -221,8 +221,7 @@ class BackgroundBudgetSyncWorker(
         error: Exception,
     ) {
         val signIn = (error as? TandemApiException)?.backgroundSyncFailureAction() == BackgroundSyncFailureAction.PAIR_AGAIN
-        val message =
-            if (signIn) "Sign in again to sync this budget." else "Tandem couldn’t refresh your budget. Open Tandem and try again."
+        val message = applicationContext.getString(if (signIn) R.string.notification_sign_in else R.string.notification_sync_failed)
         runCatching {
             announceSyncFailure(database, preferences ?: return, message, System.currentTimeMillis()) {
                 sendToTasker(applicationContext, it)

@@ -28,6 +28,12 @@ data class WatchMonthCategory(
     val balanceMinor: Long,
 )
 
+/** The names the watch summary falls back on, in the device language. */
+class WatchSummaryText(
+    val budget: String,
+    val noPayee: String,
+)
+
 /** [watchSummary] as the JSON the phone hands to the watch. */
 suspend fun watchSummaryJson(
     repository: LocalBudgetRepository,
@@ -35,8 +41,9 @@ suspend fun watchSummaryJson(
     todayIso: String,
     nowEpochMs: Long,
     opened: Boolean,
+    text: WatchSummaryText,
     format: (Long, BudgetDisplaySettings?) -> String,
-): String = encodeWatchSummary(watchSummary(repository, preferences, todayIso, nowEpochMs, opened, format))
+): String = encodeWatchSummary(watchSummary(repository, preferences, todayIso, nowEpochMs, opened, text, format))
 
 /** The watch summary for the open budget, holding no more than the watch's state allows. */
 suspend fun watchSummary(
@@ -45,12 +52,13 @@ suspend fun watchSummary(
     todayIso: String,
     nowEpochMs: Long,
     opened: Boolean,
+    text: WatchSummaryText,
     format: (Long, BudgetDisplaySettings?) -> String,
 ): WatchSummary {
     val state = watchState(preferences, opened)
     val quickAddOpen = watchQuickAddOpen(preferences, state)
     val budgetId = sharedBudgetId(preferences).orEmpty()
-    val name = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: "Budget"
+    val name = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: text.budget
     if (state == WatchState.NONE) return WatchSummary(state, nowEpochMs)
     if (state == WatchState.LOCKED) return WatchSummary(state, nowEpochMs, budgetId, name, quickAdd = WatchQuickAdd(quickAddOpen))
     val settings = repository.readBudgetDisplaySettings(budgetId)
@@ -82,7 +90,7 @@ suspend fun watchSummary(
         categories =
             shown.map { category ->
                 val lines = if (amounts) recent.filter { it.categoryId == category.id }.take(TRANSACTION_COUNT) else emptyList()
-                watchCategory(category, money, lines.map { it.toWatch(payeeNames, money) })
+                watchCategory(category, money, lines.map { it.toWatch(payeeNames, text.noPayee, money) })
             },
         bills =
             dueSchedules(repository, budgetId, todayIso, ActualDates.addDays(todayIso, BILL_DAYS_AHEAD)).take(BILL_COUNT).map { bill ->
@@ -209,9 +217,10 @@ private suspend fun payeeNames(
 
 private fun BudgetRecordEntity.toWatch(
     payeeNames: Map<String, String>,
+    noPayee: String,
     money: (Long) -> String?,
 ) = WatchTransaction(
-    payee = payeeId?.let(payeeNames::get) ?: "No payee",
+    payee = payeeId?.let(payeeNames::get) ?: noPayee,
     amount = money(amountMinor ?: 0).orEmpty(),
     date = recordDate.orEmpty(),
 )

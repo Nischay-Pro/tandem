@@ -5,8 +5,10 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import app.tandemforactual.android.R
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationChoices
@@ -55,7 +57,7 @@ abstract class TaskerSettingsActivity<I : Any, O : Any, R : TaskerPluginRunner<I
                 value = SetupState(AutomationCalls.preferences(applicationContext), AutomationCalls.choices(applicationContext))
             }
             state?.let { loaded ->
-                val shown = content(loaded.preferences, loaded.choices, variables).forOpenBudget(loaded.preferences)
+                val shown = content(loaded.preferences, loaded.choices, variables).forOpenBudget(this, loaded.preferences)
                 AutomationSetupScreen(loaded.preferences, shown, ::finish) { values ->
                     input = inputFrom(values)
                     helper.finishForTasker()
@@ -74,15 +76,18 @@ internal fun inputVariables(variables: Array<String>): List<String> =
         .filter { it.startsWith('%') && !TASKER_SYSTEM_VARIABLE.matches(it) }
         .distinct()
 
-internal fun AutomationSetupContent.forOpenBudget(preferences: Map<String, String>): AutomationSetupContent =
+internal fun AutomationSetupContent.forOpenBudget(
+    context: Context,
+    preferences: Map<String, String>,
+): AutomationSetupContent =
     if (isDemoBudgetId(preferences["selectedBudgetId"])) {
-        copy(notice = "Automation works with your own budgets, not the sample. Connect to Actual in Tandem to use it.")
+        copy(notice = context.getString(R.string.tasker_notice_sample))
     } else {
         this
     }
 
-private fun lockedNotice(choices: AutomationChoices?): String? =
-    if (choices == null) "Open a budget in Tandem to pick from its names. You can still type names or Tasker variables." else null
+private fun Context.lockedNotice(choices: AutomationChoices?): String? =
+    if (choices == null) getString(R.string.tasker_notice_no_choices) else null
 
 class TaskerAddTransactionActivity :
     TaskerSettingsActivity<TaskerAddTransactionInput, TaskerAddTransactionOutput, TaskerAddTransactionRunner>() {
@@ -96,28 +101,28 @@ class TaskerAddTransactionActivity :
         choices: AutomationChoices?,
         variables: List<String>,
     ) = AutomationSetupContent(
-        title = "Add transaction",
-        intro = "Adds a transaction to the budget open in Tandem. Type a value or a Tasker variable, such as %amount.",
+        title = getString(R.string.tasker_add_transaction),
+        intro = getString(R.string.tasker_setup_add_intro),
         fields =
             listOf(
-                AutomationSetupField("amount", "Amount", "-12.40 for money out, +12.40 for money in", variables),
-                AutomationSetupField("payee", "Payee (optional)", "A new name adds a payee", choices?.payees.orEmpty() + variables),
-                AutomationSetupField(
+                setupField("amount", R.string.tasker_amount, R.string.tasker_field_amount_hint, variables),
+                setupField("payee", R.string.tasker_field_payee, R.string.tasker_field_payee_hint, choices?.payees.orEmpty() + variables),
+                setupField(
                     "category",
-                    "Category (optional)",
-                    "Unknown names stay uncategorized",
+                    R.string.tasker_field_category,
+                    R.string.tasker_field_category_add_hint,
                     choices?.categories.orEmpty() + variables,
                 ),
-                AutomationSetupField("account", "Account", "Name of an open account", choices?.accounts.orEmpty() + variables),
-                AutomationSetupField("date", "Date (optional)", "Today, or year-month-day such as 2026-11-26", variables),
-                AutomationSetupField("notes", "Notes (optional)", "", variables),
-                AutomationSetupField("cleared", "Cleared (optional)", "true or false", listOf("true", "false")),
-                AutomationSetupField("external_id", "Repeat check ID (optional)", "The same ID within 30 days adds nothing", variables),
+                setupField("account", R.string.tasker_account, R.string.tasker_field_account_hint, choices?.accounts.orEmpty() + variables),
+                setupField("date", R.string.tasker_field_date, R.string.tasker_field_date_hint, variables),
+                AutomationSetupField("notes", getString(R.string.tasker_field_notes), "", variables),
+                setupField("cleared", R.string.tasker_field_cleared, R.string.tasker_field_cleared_hint, listOf("true", "false")),
+                setupField("external_id", R.string.tasker_field_external_id, R.string.tasker_field_external_id_hint, variables),
             ),
         initial = input.values().mapValues { it.value.orEmpty() },
         notice =
             if (!AutomationAccess.writesAllowed(preferences)) {
-                "Adding transactions is off. Turn it on in Tandem under Settings → Automation, or this action fails."
+                getString(R.string.tasker_notice_writes_off)
             } else {
                 lockedNotice(choices)
             },
@@ -135,51 +140,60 @@ class TaskerReadBudgetActivity : TaskerSettingsActivity<TaskerReadBudgetInput, T
         choices: AutomationChoices?,
         variables: List<String>,
     ) = AutomationSetupContent(
-        title = "Read budget",
-        intro =
-            "Reads this device’s copy of the open budget without going online. Results: %tandem_left_to_spend, " +
-                "%tandem_budgeted, %tandem_spent, %tandem_account_balance and %tandem_to_budget.",
+        title = getString(R.string.tasker_read_budget),
+        intro = getString(R.string.tasker_setup_read_intro),
         fields =
             listOf(
-                AutomationSetupField(
+                setupField(
                     "category",
-                    "Category (optional)",
-                    "Blank for the whole budget",
+                    R.string.tasker_field_category,
+                    R.string.tasker_field_category_read_hint,
                     choices?.categories.orEmpty() + variables,
                 ),
-                AutomationSetupField(
+                setupField(
                     "account",
-                    "Account (optional)",
-                    "For %tandem_account_balance",
+                    R.string.tasker_field_account,
+                    R.string.tasker_field_account_read_hint,
                     choices?.accounts.orEmpty() + variables,
                 ),
-                AutomationSetupField("month", "Month (optional)", "This month, or year-month such as 2026-11", variables),
+                setupField("month", R.string.tasker_field_month, R.string.tasker_field_month_hint, variables),
             ),
         initial = input.values().mapValues { it.value.orEmpty() },
         notice =
-            readNotice(preferences, "this action fails", "this action returns an error instead of numbers") ?: lockedNotice(choices),
+            readNotice(preferences, R.string.tasker_notice_reads_off_action, R.string.tasker_notice_hidden_action)
+                ?: lockedNotice(choices),
     )
 }
 
-private fun readNotice(
+private fun Context.readNotice(
     preferences: Map<String, String>,
-    whenOff: String,
-    whenHidden: String?,
-): String? =
-    if (!AutomationAccess.readsAllowed(preferences)) {
-        "Reading budget numbers is off. Turn it on in Tandem under Settings → Automation, or $whenOff."
-    } else if (whenHidden != null && (preferences["biometricLockEnabled"] == "true" || preferences["privacyModeEnabled"] == "true")) {
-        "App lock or Hide budget amounts is on in Tandem, so $whenHidden."
-    } else {
-        null
+    @StringRes whenOff: Int,
+    @StringRes whenHidden: Int?,
+): String? {
+    val hidden = preferences["biometricLockEnabled"] == "true" || preferences["privacyModeEnabled"] == "true"
+    return when {
+        !AutomationAccess.readsAllowed(preferences) -> getString(whenOff)
+        whenHidden != null && hidden -> getString(whenHidden)
+        else -> null
     }
+}
 
-private fun categoryField(
+private fun Context.setupField(
+    id: String,
+    @StringRes label: Int,
+    @StringRes hint: Int,
+    suggestions: List<String>,
+) = AutomationSetupField(id, getString(label), getString(hint), suggestions)
+
+private fun Context.categoryField(
     choices: AutomationChoices?,
     variables: List<String>,
-) = AutomationSetupField("category", "Category (optional)", "Blank for any category", choices?.categories.orEmpty() + variables)
-
-private const val AFTER_SYNC = "Tandem checks after each background sync, so turn on Schedule background sync in Tandem."
+) = setupField(
+    "category",
+    R.string.tasker_field_category,
+    R.string.tasker_field_category_event_hint,
+    choices?.categories.orEmpty() + variables,
+)
 
 class TaskerOverspentActivity : TaskerSettingsActivity<TaskerCategoryInput, TaskerOverspentOutput, TaskerOverspentRunner>() {
     override val helper by lazy { TaskerOverspentHelper(this) }
@@ -192,13 +206,13 @@ class TaskerOverspentActivity : TaskerSettingsActivity<TaskerCategoryInput, Task
         choices: AutomationChoices?,
         variables: List<String>,
     ) = AutomationSetupContent(
-        title = "Category overspent",
-        intro =
-            "Fires once when a category goes over budget this month, and again only if it recovers and goes over later. " +
-                "Results: %tandem_category and %tandem_overspent_by. $AFTER_SYNC",
+        title = getString(R.string.tasker_overspent_event),
+        intro = getString(R.string.tasker_setup_overspent_intro),
         fields = listOf(categoryField(choices, variables)),
         initial = mapOf("category" to input.category.orEmpty()),
-        notice = readNotice(preferences, "this event never fires", "this event doesn’t fire") ?: lockedNotice(choices),
+        notice =
+            readNotice(preferences, R.string.tasker_notice_reads_off_event, R.string.tasker_notice_hidden_event)
+                ?: lockedNotice(choices),
     )
 }
 
@@ -213,13 +227,11 @@ class TaskerScheduleDueActivity : TaskerSettingsActivity<Unit, TaskerScheduleDue
         choices: AutomationChoices?,
         variables: List<String>,
     ) = AutomationSetupContent(
-        title = "Schedule due today",
-        intro =
-            "Fires once for each schedule whose next payment is today. Results: %tandem_schedule_name, " +
-                "%tandem_amount (negative for money out) and %tandem_due_date. $AFTER_SYNC",
+        title = getString(R.string.tasker_schedule_due_event),
+        intro = getString(R.string.tasker_setup_schedule_due_intro),
         fields = emptyList(),
         initial = emptyMap(),
-        notice = readNotice(preferences, "this event never fires", "this event doesn’t fire"),
+        notice = readNotice(preferences, R.string.tasker_notice_reads_off_event, R.string.tasker_notice_hidden_event),
     )
 }
 
@@ -234,13 +246,11 @@ class TaskerSyncFailedActivity : TaskerSettingsActivity<Unit, TaskerSyncFailedOu
         choices: AutomationChoices?,
         variables: List<String>,
     ) = AutomationSetupContent(
-        title = "Sync failed",
-        intro =
-            "Fires when a background sync fails, once until a sync works again. Result: %tandem_error, " +
-                "which says what to do next. It names no amounts, so it fires even while app lock or Hide budget amounts is on.",
+        title = getString(R.string.tasker_sync_failed_event),
+        intro = getString(R.string.tasker_setup_sync_failed_intro),
         fields = emptyList(),
         initial = emptyMap(),
-        notice = readNotice(preferences, "this event never fires", null),
+        notice = readNotice(preferences, R.string.tasker_notice_reads_off_event, null),
     )
 }
 
@@ -255,12 +265,12 @@ class TaskerOverBudgetActivity : TaskerSettingsActivity<TaskerCategoryInput, Tas
         choices: AutomationChoices?,
         variables: List<String>,
     ) = AutomationSetupContent(
-        title = "Category over budget",
-        intro =
-            "True while the category, or any category when blank, is over budget this month on this device. " +
-                "Results: %tandem_category (names, comma-separated) and %tandem_overspent_by (in total).",
+        title = getString(R.string.tasker_over_budget_state),
+        intro = getString(R.string.tasker_setup_over_budget_intro),
         fields = listOf(categoryField(choices, variables)),
         initial = mapOf("category" to input.category.orEmpty()),
-        notice = readNotice(preferences, "this state is never true", "this state is never true") ?: lockedNotice(choices),
+        notice =
+            readNotice(preferences, R.string.tasker_notice_reads_off_state, R.string.tasker_notice_hidden_state)
+                ?: lockedNotice(choices),
     )
 }

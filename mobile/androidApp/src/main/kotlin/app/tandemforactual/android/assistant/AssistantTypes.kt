@@ -1,6 +1,8 @@
 package app.tandemforactual.android.assistant
 
+import android.content.Context
 import androidx.appfunctions.AppFunctionSerializable
+import app.tandemforactual.android.R
 import app.tandemforactual.ui.core.automation.AutomationAmountFormat
 import app.tandemforactual.ui.core.automation.AutomationErrorCode
 import app.tandemforactual.ui.core.automation.AutomationException
@@ -33,9 +35,9 @@ data class AssistantTransaction(
     val cleared: Boolean = false,
     val externalId: String? = null,
 ) {
-    internal fun toAutomation() =
+    internal fun toAutomation(context: Context) =
         AutomationTransactionInput(
-            amount = signedAmount(),
+            amount = signedAmount(context),
             payee = payee,
             category = category,
             account = account,
@@ -46,18 +48,18 @@ data class AssistantTransaction(
             amountFormat = AutomationAmountFormat.PLAIN,
         )
 
-    private fun signedAmount(): String {
+    private fun signedAmount(context: Context): String {
         val text = amount.trim()
         val sign =
             when (direction?.trim()?.lowercase()) {
                 null, "" -> return text
                 "out" -> "-"
                 "in" -> "+"
-                else -> throw AutomationException(AutomationErrorCode.AMOUNT, "Set direction to out or in.")
+                else -> throw AutomationException(AutomationErrorCode.AMOUNT, context.getString(R.string.assistant_direction_invalid))
             }
         val signed = text.firstOrNull()?.takeIf { it in "+-−" }?.let { if (it == '+') "+" else "-" }
         if (signed != null && signed != sign) {
-            throw AutomationException(AutomationErrorCode.AMOUNT, "The amount’s sign and direction disagree.")
+            throw AutomationException(AutomationErrorCode.AMOUNT, context.getString(R.string.assistant_direction_conflict))
         }
         return if (signed == null) sign + text else text
     }

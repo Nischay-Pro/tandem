@@ -81,7 +81,7 @@ class TaskerAddTransactionRunner : TaskerPluginRunnerAction<TaskerAddTransaction
         context: Context,
         input: TaskerInput<TaskerAddTransactionInput>,
     ): TaskerPluginResult<TaskerAddTransactionOutput> =
-        taskerResult {
+        taskerResult(context) {
             TaskerKey.check(context, input.regular.key)
             val added = runBlocking { AutomationCalls.add(context, input.regular.toAutomation(), TASKER_SOURCE) }
             TaskerAddTransactionOutput(added.transactionId)

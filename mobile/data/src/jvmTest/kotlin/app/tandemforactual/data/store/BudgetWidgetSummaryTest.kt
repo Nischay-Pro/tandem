@@ -27,8 +27,6 @@ class BudgetWidgetSummaryTest {
         assertNull(trackingSavedMinor("""{"totalSpent":-200}"""))
         assertNull(trackingSavedMinor("""{"totalIncome":5}"""))
         assertNull(trackingSavedMinor("not json"))
-        assertEquals("Ready to assign", BudgetWidgetSummary("Home", 0, 0, false, null).headline)
-        assertEquals("Saved this month", BudgetWidgetSummary("Home", 0, 0, false, null, tracking = true).headline)
     }
 
     @Test
@@ -75,7 +73,7 @@ class BudgetWidgetSummaryTest {
                         """"readyToAssignNegative":false,"readyLabel":"Saved this month","spent":"3500","categories":[]""" +
                         ""","netWorth":{"total":"0","negative":false,"assets":"0","debts":"0"}""" +
                         ""","bills":[],"spending":{"spent":"3500","compared":"Spent this month","top":[]},"accounts":[]}""",
-                    widgetSnapshotJson(repository, open, "2026-11-30") { minor, _ -> "$minor" },
+                    widgetSnapshotJson(repository, open, "2026-11-30", englishWidgetText) { minor, _ -> "$minor" },
                 )
             } finally {
                 database.close()
@@ -139,7 +137,7 @@ class BudgetWidgetSummaryTest {
                 assertEquals(0L, nextMonth.spentMinor)
 
                 val noMonth = budgetWidgetSummary(repository, mapOf("selectedBudgetId" to "budget"), "2027-01-01")!!
-                assertEquals("Budget", noMonth.budgetName)
+                assertNull(noMonth.budgetName)
                 assertNull(noMonth.readyToAssignMinor)
                 assertNull(noMonth.spentMinor)
 

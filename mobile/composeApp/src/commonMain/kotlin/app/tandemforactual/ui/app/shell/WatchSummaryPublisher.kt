@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.platform.LocalWatchLink
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.ui.core.watch.watchSummaryFromOpenSession
+import app.tandemforactual.ui.core.watch.watchSummaryText
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -87,6 +88,7 @@ internal fun PublishWatchSummary(
                             todayIso,
                             nowEpochMs,
                             opened,
+                            watchSummaryText(),
                             ::formatBudgetCurrency,
                         )
                     }.getOrNull()

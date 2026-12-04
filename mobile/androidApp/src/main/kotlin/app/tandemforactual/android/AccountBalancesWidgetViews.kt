@@ -3,6 +3,7 @@ package app.tandemforactual.android
 import android.content.Context
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.StringRes
 import app.tandemforactual.data.store.AccountBalancesWidgetSummary
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 
@@ -13,7 +14,7 @@ internal fun accountBalancesWidgetViews(
     summary: AccountBalancesWidgetSummary?,
 ): RemoteViews {
     val views = RemoteViews(context.packageName, R.layout.widget_bills)
-    views.setTextViewText(R.id.widget_budget_name, "Accounts")
+    views.setTextViewText(R.id.widget_budget_name, context.getString(R.string.widget_accounts_title))
     val message = accountsMessage(summary)
     val needsSetup = summary != null && !summary.amountsHidden && summary.accounts.isEmpty()
     views.setOnClickPendingIntent(
@@ -22,7 +23,7 @@ internal fun accountBalancesWidgetViews(
     )
     views.setViewVisibility(R.id.widget_locked, if (message != null) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.widget_rows, if (message == null) View.VISIBLE else View.GONE)
-    message?.let { views.setTextViewText(R.id.widget_locked, it) }
+    message?.let { views.setTextViewText(R.id.widget_locked, context.getString(it)) }
     if (message == null && summary != null) {
         views.removeAllViews(R.id.widget_rows)
         summary.accounts.forEach { account ->
@@ -41,12 +42,13 @@ internal fun accountBalancesWidgetViews(
 }
 
 /** Why the widget shows no balances, or null when it has some to show. */
-internal fun accountsMessage(summary: AccountBalancesWidgetSummary?): String? =
+@StringRes
+internal fun accountsMessage(summary: AccountBalancesWidgetSummary?): Int? =
     when {
-        summary == null -> "Open Tandem to choose a budget."
-        summary.locked -> LOCKED_WIDGET_TEXT
-        summary.amountsHidden -> "Open Tandem to see your accounts."
-        summary.accounts.isEmpty() -> "Tap to choose accounts."
+        summary == null -> R.string.widget_choose_budget
+        summary.locked -> R.string.widget_locked
+        summary.amountsHidden -> R.string.widget_see_accounts
+        summary.accounts.isEmpty() -> R.string.widget_choose_accounts
         else -> null
     }
 

@@ -1,12 +1,19 @@
 package app.tandemforactual.android
 
+import android.content.Context
 import app.tandemforactual.data.store.WidgetAccount
 import app.tandemforactual.data.store.WidgetCategory
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 
+@RunWith(RobolectricTestRunner::class)
 class CategoryWidgetTest {
+    private val context: Context = RuntimeEnvironment.getApplication()
+
     @Test
     fun widgetSizeSetsHowManyCategoriesFit() {
         assertEquals(CategoryWidgetSize.COMPACT, CategoryWidgetSize.of(110f, 110f))
@@ -21,22 +28,22 @@ class CategoryWidgetTest {
     @Test
     fun categorySetupListsCategoriesUnderTheirGroups() {
         val categories = listOf(WidgetCategory("food", "Food", "Living", 100), WidgetCategory("misc", "Misc", "", -5))
-        val content = categoryContent(categories, listOf("misc", "gone"))
+        val content = categoryContent(context, categories, listOf("misc", "gone"))
 
         assertEquals(listOf("Living", "Category"), content.options!!.map { it.subtitle })
         assertEquals(setOf("misc", "gone"), content.initial)
         assertTrue(content.multiple)
-        assertTrue(categoryContent(null, emptyList()).emptyMessage.contains("app lock"))
-        assertTrue(categoryContent(emptyList(), emptyList()).emptyMessage.contains("no categories"))
+        assertTrue(categoryContent(context, null, emptyList()).emptyMessage.contains("app lock"))
+        assertTrue(categoryContent(context, emptyList(), emptyList()).emptyMessage.contains("no categories"))
     }
 
     @Test
     fun quickAddStartsInTheLastUsedAccountUnlessOneIsPicked() {
         val accounts = listOf(WidgetAccount("checking", "Checking"))
 
-        assertEquals(listOf("", "checking"), quickAddContent(accounts, null).options!!.map { it.id })
-        assertEquals(setOf("checking"), quickAddContent(accounts, "checking").initial)
-        assertEquals(setOf(""), quickAddContent(accounts, "closed").initial)
-        assertEquals(setOf(""), quickAddContent(emptyList(), null).initial)
+        assertEquals(listOf("", "checking"), quickAddContent(context, accounts, null).options!!.map { it.id })
+        assertEquals(setOf("checking"), quickAddContent(context, accounts, "checking").initial)
+        assertEquals(setOf(""), quickAddContent(context, accounts, "closed").initial)
+        assertEquals(setOf(""), quickAddContent(context, emptyList(), null).initial)
     }
 }

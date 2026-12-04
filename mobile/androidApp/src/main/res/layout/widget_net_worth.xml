@@ -28,7 +28,7 @@
     android:layout_height="0dp"
     android:layout_weight="1"
     android:gravity="center_vertical"
-    android:text="Open Tandem to see your net worth."
+    android:text="@string/widget_see_net_worth"
     android:textColor="@color/widget_text"
     android:textSize="15sp"
     android:visibility="gone" />
@@ -68,7 +68,7 @@
       android:layout_height="wrap_content"
       android:ellipsize="end"
       android:maxLines="1"
-      android:text="Net worth"
+      android:text="@string/widget_net_worth_label"
       android:textColor="@color/widget_muted"
       android:textSize="12sp" />
   </LinearLayout>

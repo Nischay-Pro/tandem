@@ -206,7 +206,7 @@ class AndroidDeviceAuthenticator(
             .Builder()
             .setTitle(title)
             .setAllowedAuthenticators(BIOMETRIC_STRONG)
-            .setNegativeButtonText("Cancel")
+            .setNegativeButtonText(activity.getString(android.R.string.cancel))
             .build()
 
     private fun secretKey(): SecretKey {

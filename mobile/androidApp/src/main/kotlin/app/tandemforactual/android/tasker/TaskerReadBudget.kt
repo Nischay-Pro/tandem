@@ -72,7 +72,7 @@ class TaskerReadBudgetRunner : TaskerPluginRunnerAction<TaskerReadBudgetInput, T
         context: Context,
         input: TaskerInput<TaskerReadBudgetInput>,
     ): TaskerPluginResult<TaskerReadBudgetOutput> =
-        taskerResult {
+        taskerResult(context) {
             TaskerKey.check(context, input.regular.key)
             val numbers = runBlocking { AutomationCalls.read(context, input.regular.toAutomation()) }
             TaskerReadBudgetOutput(

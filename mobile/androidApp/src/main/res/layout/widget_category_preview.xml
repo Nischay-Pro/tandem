@@ -31,7 +31,7 @@
       android:layout_width="40dp"
       android:layout_height="40dp"
       android:background="@drawable/widget_add_background"
-      android:contentDescription="Add transaction"
+      android:contentDescription="@string/widget_add_transaction"
       android:padding="9dp"
       android:src="@drawable/widget_add" />
   </LinearLayout>

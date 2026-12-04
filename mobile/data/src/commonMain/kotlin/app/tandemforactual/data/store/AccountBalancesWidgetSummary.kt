@@ -9,7 +9,7 @@ data class WidgetAccountBalance(
 
 /** What the account balances widget shows: the chosen open accounts in the order chosen; none while hidden. */
 data class AccountBalancesWidgetSummary(
-    val budgetName: String,
+    val budgetName: String?,
     val accounts: List<WidgetAccountBalance>,
     val amountsHidden: Boolean,
     val displaySettings: BudgetDisplaySettings?,

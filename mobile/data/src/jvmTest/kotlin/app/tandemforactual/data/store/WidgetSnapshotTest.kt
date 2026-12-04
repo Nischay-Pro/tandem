@@ -9,14 +9,31 @@ import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 
+/** The English the app's string resources hold, for tests of text built from them. */
+internal val englishWidgetText =
+    WidgetSnapshotText(
+        budget = "Budget",
+        savedThisMonth = "Saved this month",
+        spentThisMonth = "Spent this month",
+        moreThanLastMonth = { "$it more than last month" },
+        lessThanLastMonth = { "$it less than last month" },
+        over = { "$it over" },
+    )
+
 class WidgetSnapshotTest {
     private val format = { minor: Long, settings: BudgetDisplaySettings? -> "${settings?.currencySymbol ?: "?"}$minor" }
 
     @Test
-    fun overspendingSaysOver() {
-        assertEquals("5 over", categoryBalanceText(-5) { "$it" })
-        assertEquals("0", categoryBalanceText(0) { "$it" })
-    }
+    fun spendingIsComparedWithLastMonth() =
+        runBlocking {
+            val text = englishWidgetText
+            assertEquals("90 more than last month", text.compared(610, 520) { "$it" })
+            assertEquals("120 less than last month", text.compared(400, 520) { "$it" })
+            assertEquals("Spent this month", text.compared(400, 400) { "$it" })
+            assertEquals("Spent this month", text.compared(400, null) { "$it" })
+            assertEquals("Spent this month", text.compared(null, 520) { "$it" })
+            assertEquals(-120L, spendingChangeMinor(400, 520))
+        }
 
     @Test
     fun snapshotHoldsOnlyThisMonthsTotalsAndCategories() =
@@ -41,15 +58,15 @@ class WidgetSnapshotTest {
 
                 assertEquals(
                     """{"version":1,"month":"2026-11","state":"none"}""",
-                    widgetSnapshotJson(repository, emptyMap(), "2026-11-26", format),
+                    widgetSnapshotJson(repository, emptyMap(), "2026-11-26", englishWidgetText, format),
                 )
                 assertEquals(
                     """{"version":1,"month":"2026-11","state":"hidden","budgetName":"Home"}""",
-                    widgetSnapshotJson(repository, open + ("privacyModeEnabled" to "true"), "2026-11-26", format),
+                    widgetSnapshotJson(repository, open + ("privacyModeEnabled" to "true"), "2026-11-26", englishWidgetText, format),
                 )
                 assertEquals(
                     """{"version":1,"month":"2026-11","state":"locked","budgetName":"Home"}""",
-                    widgetSnapshotJson(repository, open + ("selectedBudgetEncrypted" to "true"), "2026-11-26", format),
+                    widgetSnapshotJson(repository, open + ("selectedBudgetEncrypted" to "true"), "2026-11-26", englishWidgetText, format),
                 )
                 assertEquals(
                     """{"version":1,"month":"2026-11","state":"ready","budgetName":"Home","readyToAssign":"E-50",""" +
@@ -58,19 +75,19 @@ class WidgetSnapshotTest {
                         """"amount":"E300","text":"E300","overspent":false}]""" +
                         ""","netWorth":{"total":"E0","negative":false,"assets":"E0","debts":"E0"}""" +
                         ""","bills":[],"spending":{"spent":"E2500","compared":"Spent this month","top":[]},"accounts":[]}""",
-                    widgetSnapshotJson(repository, open, "2026-11-26", format),
+                    widgetSnapshotJson(repository, open, "2026-11-26", englishWidgetText, format),
                 )
                 assertEquals(
                     """{"version":1,"month":"2026-12","state":"ready","budgetName":"Home","categories":[]""" +
                         ""","netWorth":{"total":"E0","negative":false,"assets":"E0","debts":"E0"}""" +
                         ""","bills":[],"spending":{"compared":"Spent this month","top":[]},"accounts":[]}""",
-                    widgetSnapshotJson(repository, open, "2026-12-01", format),
+                    widgetSnapshotJson(repository, open, "2026-12-01", englishWidgetText, format),
                 )
                 assertEquals(
                     """{"version":1,"month":"2027-01","state":"ready","budgetName":"Home","categories":[]""" +
                         ""","netWorth":{"total":"E0","negative":false,"assets":"E0","debts":"E0"}""" +
                         ""","bills":[],"spending":{"compared":"Spent this month","top":[]},"accounts":[]}""",
-                    widgetSnapshotJson(repository, open, "2027-01-01", format),
+                    widgetSnapshotJson(repository, open, "2027-01-01", englishWidgetText, format),
                 )
             } finally {
                 database.close()
@@ -111,7 +128,13 @@ class WidgetSnapshotTest {
                         ),
                 )
                 val json =
-                    widgetSnapshotJson(repository, mapOf("selectedBudgetId" to "budget", "selectedBudget" to "Home"), "2026-11-26", format)
+                    widgetSnapshotJson(
+                        repository,
+                        mapOf("selectedBudgetId" to "budget", "selectedBudget" to "Home"),
+                        "2026-11-26",
+                        englishWidgetText,
+                        format,
+                    )
                 assertTrue(""""netWorth":{"total":"E-700","negative":true,"assets":"E0","debts":"E700"}""" in json, json)
                 assertTrue(
                     """"bills":[{"id":"rent@2026-11-28","name":"Rent","date":"2026-11-28","amount":"E30000"},""" +

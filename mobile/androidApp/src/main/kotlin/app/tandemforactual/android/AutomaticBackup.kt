@@ -208,7 +208,7 @@ private class BackupFolder(
 private class BackupProgress(
     private val notification: BackgroundWorkProgress,
 ) {
-    fun show(percent: Int) = notification.show("Backing up your budget", percent)
+    fun show(percent: Int) = notification.show(R.string.progress_backing_up, percent)
 
     fun clear() = notification.clear()
 }

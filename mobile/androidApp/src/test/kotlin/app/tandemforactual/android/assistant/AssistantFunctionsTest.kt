@@ -193,7 +193,7 @@ class AssistantFunctionsTest {
         fun amount(
             text: String,
             direction: String?,
-        ) = AssistantTransaction(amount = text, direction = direction, account = "Checking").toAutomation().amount
+        ) = AssistantTransaction(amount = text, direction = direction, account = "Checking").toAutomation(context).amount
         assertEquals("-12.40", amount("12.40", "out"))
         assertEquals("+3", amount(" 3 ", "In"))
         assertEquals("-7", amount("-7", "out"))
@@ -202,14 +202,16 @@ class AssistantFunctionsTest {
         listOf("+7" to "out", "-7" to "in", "7" to "sideways").forEach { (text, direction) ->
             val error = runCatching { amount(text, direction) }.exceptionOrNull() as AutomationException
             assertEquals(AutomationErrorCode.AMOUNT, error.code)
+            assertTrue(error.message.orEmpty().contains("direction"))
         }
     }
 
     @Test
     fun unexpectedFailuresAskToOpenTandem() =
         runBlocking {
-            val error = runCatching { assistantCall { error("disk full") } }.exceptionOrNull()
+            val error = runCatching { assistantCall(context) { error("disk full") } }.exceptionOrNull()
             assertTrue(error is AppFunctionAppUnknownException)
+            assertEquals("Tandem couldn’t finish this. Open Tandem and try again.", (error as AppFunctionAppUnknownException).errorMessage)
             val saveFailed = AutomationException(AutomationErrorCode.SAVE_FAILED, "Couldn’t save.").toAppFunctionException()
             assertTrue(saveFailed is AppFunctionAppUnknownException)
             assertEquals("Couldn’t save.", saveFailed.errorMessage)

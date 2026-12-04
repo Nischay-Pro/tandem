@@ -56,23 +56,29 @@ private fun budgetViews(
     val views = RemoteViews(context.packageName, size.layout)
     views.setOnClickPendingIntent(android.R.id.background, openApp(context, null, 0))
     views.setOnClickPendingIntent(R.id.widget_add, openApp(context, ACTION_ADD_TRANSACTION, 1))
-    views.setTextViewText(R.id.widget_budget_name, summary?.budgetName ?: "Tandem")
+    val name = summary?.let { it.budgetName ?: context.getString(R.string.widget_budget_fallback) }
+    views.setTextViewText(R.id.widget_budget_name, name ?: "Tandem")
     val locked = summary == null || summary.amountsHidden
     views.setViewVisibility(R.id.widget_locked, if (locked) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.widget_amounts, if (locked) View.GONE else View.VISIBLE)
     views.setTextViewText(
         R.id.widget_locked,
-        when {
-            summary == null -> "Open Tandem to choose a budget."
-            summary.locked -> LOCKED_WIDGET_TEXT
-            else -> "Open Tandem to see your budget."
-        },
+        context.getString(
+            when {
+                summary == null -> R.string.widget_choose_budget
+                summary.locked -> R.string.widget_locked
+                else -> R.string.widget_see_budget
+            },
+        ),
     )
     if (!locked) {
         val ready = summary.readyToAssignMinor
         val negative = ready != null && ready < 0
         val readyText = formatAmount(ready, summary.displaySettings)
-        views.setTextViewText(R.id.widget_ready_label, summary.headline)
+        views.setTextViewText(
+            R.id.widget_ready_label,
+            context.getString(if (summary.tracking) R.string.widget_saved_this_month else R.string.widget_ready_to_assign),
+        )
         views.setTextViewText(R.id.widget_ready, readyText)
         views.setTextViewText(R.id.widget_ready_negative, readyText)
         views.setViewVisibility(R.id.widget_ready, if (negative) View.GONE else View.VISIBLE)
@@ -108,6 +114,3 @@ private fun formatAmount(
     minor: Long?,
     settings: BudgetDisplaySettings?,
 ): String = minor?.let { formatBudgetCurrency(it, settings) } ?: "—"
-
-/** An encrypted budget's widgets show nothing from it, only that it's locked. */
-internal const val LOCKED_WIDGET_TEXT = "Locked. Open Tandem to unlock it."

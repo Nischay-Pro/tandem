@@ -2,6 +2,7 @@ package app.tandemforactual.android
 
 import android.appwidget.AppWidgetManager
 import android.content.ComponentName
+import android.content.Context
 import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -61,14 +62,14 @@ class WidgetSetupActivity : ComponentActivity() {
         val saved = runCatching { AppPreferencesStore(database).read() }.getOrDefault(emptyMap())
         if (kind == SetupKind.QUICK_ADD) {
             accounts = runCatching { widgetAccountChoices(repository, saved) }.getOrNull().orEmpty()
-            return saved to quickAddContent(accounts, WidgetSettings.account(this, widgetId))
+            return saved to quickAddContent(this, accounts, WidgetSettings.account(this, widgetId))
         }
         if (kind == SetupKind.ACCOUNTS) {
             val choices = runCatching { widgetAccountChoices(repository, saved) }.getOrNull()
-            return saved to accountsContent(choices, WidgetSettings.accounts(this, widgetId))
+            return saved to accountsContent(this, choices, WidgetSettings.accounts(this, widgetId))
         }
         val categories = runCatching { widgetCategoryChoices(repository, saved, LocalDate.now().toString()) }.getOrNull()
-        return saved to categoryContent(categories, WidgetSettings.categories(this, widgetId))
+        return saved to categoryContent(this, categories, WidgetSettings.categories(this, widgetId))
     }
 
     private fun save(
@@ -104,55 +105,58 @@ private const val LAST_USED_ACCOUNT = ""
 private enum class SetupKind { QUICK_ADD, ACCOUNTS, CATEGORIES }
 
 internal fun accountsContent(
+    context: Context,
     accounts: List<WidgetAccount>?,
     chosen: List<String>,
-): WidgetSetupContent =
-    WidgetSetupContent(
-        title = "Account balances",
-        intro = "Pick the accounts to show. The widget shows each one’s balance, including changes not yet synced.",
-        options = accounts.orEmpty().map { WidgetSetupOption(it.id, it.name, "Account") },
-        emptyMessage =
-            if (accounts == null) {
-                "Open Tandem and open a budget first. Widgets stay empty while the app lock is on or the budget is encrypted."
-            } else {
-                "This budget has no open accounts yet. Open Tandem to sync it, then try again."
-            },
+): WidgetSetupContent {
+    val account = context.getString(R.string.widget_setup_account)
+    return WidgetSetupContent(
+        title = context.getString(R.string.widget_accounts_label),
+        intro = context.getString(R.string.widget_setup_accounts_intro),
+        options = accounts.orEmpty().map { WidgetSetupOption(it.id, it.name, account) },
+        emptyMessage = context.getString(if (accounts == null) R.string.widget_setup_no_budget else R.string.widget_setup_no_accounts),
         multiple = true,
         initial = chosen.toSet(),
-        confirmLabel = "Save",
+        confirmLabel = context.getString(R.string.widget_setup_save),
     )
+}
 
 internal fun categoryContent(
+    context: Context,
     categories: List<WidgetCategory>?,
     chosen: List<String>,
-): WidgetSetupContent =
-    WidgetSetupContent(
-        title = "Left to spend",
-        intro = "Pick the categories to show. The widget shows what’s left in each one this month.",
-        options = categories.orEmpty().map { WidgetSetupOption(it.id, it.name, it.groupName.ifBlank { "Category" }) },
-        emptyMessage =
-            if (categories == null) {
-                "Open Tandem and open a budget first. Widgets stay empty while the app lock is on or the budget is encrypted."
-            } else {
-                "This budget has no categories this month yet. Open Tandem to sync it, then try again."
-            },
+): WidgetSetupContent {
+    val category = context.getString(R.string.widget_setup_category)
+    return WidgetSetupContent(
+        title = context.getString(R.string.widget_category_title),
+        intro = context.getString(R.string.widget_setup_categories_intro),
+        options = categories.orEmpty().map { WidgetSetupOption(it.id, it.name, it.groupName.ifBlank { category }) },
+        emptyMessage = context.getString(if (categories == null) R.string.widget_setup_no_budget else R.string.widget_setup_no_categories),
         multiple = true,
         initial = chosen.toSet(),
-        confirmLabel = "Save",
+        confirmLabel = context.getString(R.string.widget_setup_save),
     )
+}
 
 internal fun quickAddContent(
+    context: Context,
     accounts: List<WidgetAccount>,
     chosen: String?,
-): WidgetSetupContent =
-    WidgetSetupContent(
-        title = "Quick add",
-        intro = "Pick the account new transactions from this widget start in.",
-        options =
-            listOf(WidgetSetupOption(LAST_USED_ACCOUNT, "Last used account", "The account you added to most recently")) +
-                accounts.map { WidgetSetupOption(it.id, it.name, "Account") },
+): WidgetSetupContent {
+    val lastUsed =
+        WidgetSetupOption(
+            LAST_USED_ACCOUNT,
+            context.getString(R.string.widget_setup_last_used_account),
+            context.getString(R.string.widget_setup_last_used_account_detail),
+        )
+    val account = context.getString(R.string.widget_setup_account)
+    return WidgetSetupContent(
+        title = context.getString(R.string.widget_quick_add_label),
+        intro = context.getString(R.string.widget_setup_quick_add_intro),
+        options = listOf(lastUsed) + accounts.map { WidgetSetupOption(it.id, it.name, account) },
         emptyMessage = "",
         multiple = false,
         initial = setOf(chosen?.takeIf { id -> accounts.any { it.id == id } } ?: LAST_USED_ACCOUNT),
-        confirmLabel = "Save",
+        confirmLabel = context.getString(R.string.widget_setup_save),
     )
+}

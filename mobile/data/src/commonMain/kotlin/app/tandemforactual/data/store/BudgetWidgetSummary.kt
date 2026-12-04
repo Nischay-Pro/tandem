@@ -6,26 +6,24 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.longOrNull
 
 /**
- * What a home-screen widget shows for the selected budget; amounts are null when unknown or hidden.
- * For a tracking budget, [readyToAssignMinor] is what was saved this month and [headline] says so.
+ * What a home-screen widget shows for the selected budget; amounts are null when unknown or hidden, and [budgetName] when
+ * the budget has no name. For a tracking budget, [readyToAssignMinor] is what was saved this month.
  */
 data class BudgetWidgetSummary(
-    val budgetName: String,
+    val budgetName: String?,
     val readyToAssignMinor: Long?,
     val spentMinor: Long?,
     val amountsHidden: Boolean,
     val displaySettings: BudgetDisplaySettings?,
     val locked: Boolean = false,
     val tracking: Boolean = false,
-) {
-    val headline: String get() = if (tracking) "Saved this month" else "Ready to assign"
-}
+)
 
 private val WIDGET_CLOSING_PREFERENCES = listOf("biometricLockEnabled", "selectedBudgetEncrypted")
 
 internal class WidgetBudget(
     val id: String,
-    val name: String,
+    val name: String?,
     val closed: Boolean,
     val amountsHidden: Boolean,
     val locked: Boolean,
@@ -34,7 +32,7 @@ internal class WidgetBudget(
 /** The open budget as widgets see it: closed while app lock or encryption protects it, and amounts hidden then or in privacy mode. */
 internal fun widgetBudget(preferences: Map<String, String>): WidgetBudget? {
     val id = sharedBudgetId(preferences) ?: return null
-    val name = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: "Budget"
+    val name = preferences["selectedBudget"]?.takeIf(String::isNotBlank)
     val closed = WIDGET_CLOSING_PREFERENCES.any { preferences[it] == "true" }
     val locked = preferences["selectedBudgetEncrypted"] == "true"
     return WidgetBudget(id, name, closed, amountsHidden = closed || preferences["privacyModeEnabled"] == "true", locked = locked)

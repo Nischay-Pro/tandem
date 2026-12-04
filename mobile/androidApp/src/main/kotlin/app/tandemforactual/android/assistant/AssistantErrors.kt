@@ -1,11 +1,13 @@
 package app.tandemforactual.android.assistant
 
+import android.content.Context
 import androidx.appfunctions.AppFunctionAppUnknownException
 import androidx.appfunctions.AppFunctionDeniedException
 import androidx.appfunctions.AppFunctionDisabledException
 import androidx.appfunctions.AppFunctionElementNotFoundException
 import androidx.appfunctions.AppFunctionException
 import androidx.appfunctions.AppFunctionInvalidArgumentException
+import app.tandemforactual.android.R
 import app.tandemforactual.ui.core.automation.AutomationErrorCode
 import app.tandemforactual.ui.core.automation.AutomationException
 import kotlinx.coroutines.CancellationException
@@ -13,7 +15,10 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Runs off the main thread; a refusal reaches the assistant as the matching AppFunctions error with Tandem's message. */
-internal suspend fun <T> assistantCall(block: suspend () -> T): T =
+internal suspend fun <T> assistantCall(
+    context: Context,
+    block: suspend () -> T,
+): T =
     try {
         withContext(Dispatchers.IO) { block() }
     } catch (error: CancellationException) {
@@ -21,7 +26,7 @@ internal suspend fun <T> assistantCall(block: suspend () -> T): T =
     } catch (error: AutomationException) {
         throw error.toAppFunctionException()
     } catch (_: Exception) {
-        throw AppFunctionAppUnknownException("Tandem couldn’t finish this. Open Tandem and try again.")
+        throw AppFunctionAppUnknownException(context.getString(R.string.assistant_failed))
     }
 
 internal suspend fun AutomationException.toAppFunctionException(): AppFunctionException {

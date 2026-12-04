@@ -16,7 +16,7 @@ data class SpendingCategory(
 
 /** What the monthly spending widget shows: this month's spending against last month's and where most of it went. */
 data class MonthlySpendingWidgetSummary(
-    val budgetName: String,
+    val budgetName: String?,
     val spentMinor: Long?,
     val lastMonthSpentMinor: Long?,
     val topCategories: List<SpendingCategory>,
@@ -44,16 +44,11 @@ fun topSpendingCategories(budgetMonthJson: String): List<SpendingCategory> {
         .take(MONTHLY_SPENDING_TOP_CATEGORIES)
 }
 
-/** "$90.00 less than last month", or just "Spent this month" when there's nothing to compare with. */
-fun spendingComparisonText(
+/** How much more this month's spending is than last month's, negative when less, or null when there's nothing to compare. */
+fun spendingChangeMinor(
     spentMinor: Long?,
     lastMonthMinor: Long?,
-    format: (Long) -> String,
-): String {
-    if (spentMinor == null || lastMonthMinor == null || spentMinor == lastMonthMinor) return "Spent this month"
-    val difference = format(kotlin.math.abs(spentMinor - lastMonthMinor))
-    return if (spentMinor > lastMonthMinor) "$difference more than last month" else "$difference less than last month"
-}
+): Long? = if (spentMinor == null || lastMonthMinor == null || spentMinor == lastMonthMinor) null else spentMinor - lastMonthMinor
 
 /** Null when no budget is open; amounts and names stay hidden while app lock, privacy mode or encryption protects the budget. */
 suspend fun monthlySpendingWidgetSummary(

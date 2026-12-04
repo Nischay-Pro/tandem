@@ -10,6 +10,7 @@ import app.tandemforactual.ui.core.automation.addWatchQuickAdd
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.watch.watchSummaryText
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.watch_quick_add_save_failed
 import kotlin.time.Clock
@@ -59,6 +60,7 @@ object IosWatch : WatchLink {
                         platformTodayIsoDate(),
                         Clock.System.now().toEpochMilliseconds(),
                         opened = false,
+                        text = watchSummaryText(),
                         format = ::formatBudgetCurrency,
                     )
                 }.getOrNull()

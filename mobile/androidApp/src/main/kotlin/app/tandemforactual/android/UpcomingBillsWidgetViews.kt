@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.view.View
 import android.widget.RemoteViews
+import androidx.annotation.StringRes
 import app.tandemforactual.data.store.DueSchedule
 import app.tandemforactual.data.store.UpcomingBillsWidgetSummary
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
@@ -22,7 +23,7 @@ internal fun upcomingBillsWidgetViews(
     val message = billsMessage(summary)
     views.setViewVisibility(R.id.widget_locked, if (message != null) View.VISIBLE else View.GONE)
     views.setViewVisibility(R.id.widget_rows, if (message == null) View.VISIBLE else View.GONE)
-    message?.let { views.setTextViewText(R.id.widget_locked, it) }
+    message?.let { views.setTextViewText(R.id.widget_locked, context.getString(it)) }
     if (message == null && summary != null) {
         views.removeAllViews(R.id.widget_rows)
         summary.bills.take(MAX_BILL_ROWS).forEachIndexed { index, bill ->
@@ -40,12 +41,13 @@ internal fun upcomingBillsWidgetViews(
 }
 
 /** Why the widget lists no bills, or null when it has some to list. */
-internal fun billsMessage(summary: UpcomingBillsWidgetSummary?): String? =
+@StringRes
+internal fun billsMessage(summary: UpcomingBillsWidgetSummary?): Int? =
     when {
-        summary == null -> "Open Tandem to choose a budget."
-        summary.locked -> LOCKED_WIDGET_TEXT
-        summary.amountsHidden -> "Open Tandem to see your bills."
-        summary.bills.isEmpty() -> "Nothing due in the next two weeks."
+        summary == null -> R.string.widget_choose_budget
+        summary.locked -> R.string.widget_locked
+        summary.amountsHidden -> R.string.widget_see_bills
+        summary.bills.isEmpty() -> R.string.widget_no_bills
         else -> null
     }
 

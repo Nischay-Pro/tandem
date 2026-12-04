@@ -6,6 +6,7 @@ import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.annotation.StringRes
 import androidx.core.app.NotificationCompat
 
 /** Whether an activity is on screen, so background work only notifies when Tandem isn't open. */
@@ -16,12 +17,22 @@ internal object AppVisibility {
 /** What kind of background work is running, each with its own notification channel. */
 internal enum class BackgroundWork(
     val channelId: String,
-    val channelName: String,
-    val channelDescription: String,
+    @param:StringRes val channelName: Int,
+    @param:StringRes val channelDescription: Int,
     val notificationId: Int,
 ) {
-    BACKUP("tandem-backups", "Backups", "Shows progress while an automatic backup runs in the background.", 4_201),
-    SYNC("tandem-background-sync", "Background sync", "Shows while Tandem syncs your budget in the background.", 4_202),
+    BACKUP(
+        "tandem-backups",
+        R.string.notification_channel_backups,
+        R.string.notification_channel_backups_description,
+        4_201,
+    ),
+    SYNC(
+        "tandem-background-sync",
+        R.string.notification_channel_background_sync,
+        R.string.notification_channel_background_sync_description,
+        4_202,
+    ),
 }
 
 /** An ongoing progress notification for work running while Tandem isn't open; nothing shows when the app is on screen. */
@@ -33,7 +44,7 @@ internal class BackgroundWorkProgress(
 
     /** Shows [title] with a bar at [percent], or an indeterminate bar when it is null. */
     fun show(
-        title: String,
+        @StringRes title: Int,
         percent: Int? = null,
     ) {
         val manager = manager ?: return
@@ -44,8 +55,8 @@ internal class BackgroundWorkProgress(
             return
         }
         manager.createNotificationChannel(
-            NotificationChannel(work.channelId, work.channelName, NotificationManager.IMPORTANCE_LOW).apply {
-                description = work.channelDescription
+            NotificationChannel(work.channelId, context.getString(work.channelName), NotificationManager.IMPORTANCE_LOW).apply {
+                description = context.getString(work.channelDescription)
             },
         )
         manager.notify(
@@ -53,7 +64,7 @@ internal class BackgroundWorkProgress(
             NotificationCompat
                 .Builder(context, work.channelId)
                 .setSmallIcon(R.drawable.ic_tandem_notification)
-                .setContentTitle(title)
+                .setContentTitle(context.getString(title))
                 .setProgress(100, percent ?: 0, percent == null || percent == 0)
                 .setOngoing(true)
                 .setOnlyAlertOnce(true)

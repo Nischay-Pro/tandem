@@ -47,8 +47,9 @@ class QuickAddWidget : AppWidgetProvider() {
         ): RemoteViews {
             val views = RemoteViews(context.packageName, R.layout.widget_quick_add)
             val account = WidgetSettings.account(context, widgetId)
-            views.setTextViewText(R.id.widget_quick_add_label, WidgetSettings.accountName(context, widgetId) ?: "Add")
-            views.setContentDescription(android.R.id.background, "Add transaction")
+            val label = WidgetSettings.accountName(context, widgetId) ?: context.getString(R.string.widget_quick_add_short)
+            views.setTextViewText(R.id.widget_quick_add_label, label)
+            views.setContentDescription(android.R.id.background, context.getString(R.string.widget_add_transaction))
             views.setOnClickPendingIntent(
                 android.R.id.background,
                 openApp(context, ACTION_ADD_TRANSACTION, QUICK_ADD_REQUEST_BASE + widgetId, account),

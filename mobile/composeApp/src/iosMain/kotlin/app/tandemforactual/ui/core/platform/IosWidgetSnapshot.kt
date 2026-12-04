@@ -3,16 +3,25 @@ package app.tandemforactual.ui.core.platform
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.WidgetSnapshotText
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.widgetSnapshotJson
 import app.tandemforactual.ui.core.format.formatBudgetCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.menu_budget_fallback
+import app.tandemforactual.ui.generated.resources.widget_category_over
+import app.tandemforactual.ui.generated.resources.widget_saved_this_month
+import app.tandemforactual.ui.generated.resources.widget_spent_less
+import app.tandemforactual.ui.generated.resources.widget_spent_more
+import app.tandemforactual.ui.generated.resources.widget_spent_this_month
 import kotlin.time.Clock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 
 /** Swift saves this summary to the App Group for Tandem's widgets after a sync and when the app leaves the screen. */
 fun readIosWidgetSnapshot(completion: (String?) -> Unit) {
@@ -28,6 +37,7 @@ fun readIosWidgetSnapshot(completion: (String?) -> Unit) {
                         LocalBudgetRepository(vault ?: database) { Clock.System.now().toEpochMilliseconds() },
                         if (vault == null) preferences else preferences - "selectedBudgetEncrypted",
                         platformTodayIsoDate(),
+                        widgetSnapshotText(),
                         ::formatBudgetCurrency,
                     )
                 } finally {
@@ -38,6 +48,16 @@ fun readIosWidgetSnapshot(completion: (String?) -> Unit) {
         scope.cancel()
     }
 }
+
+private suspend fun widgetSnapshotText() =
+    WidgetSnapshotText(
+        budget = getString(Res.string.menu_budget_fallback),
+        savedThisMonth = getString(Res.string.widget_saved_this_month),
+        spentThisMonth = getString(Res.string.widget_spent_this_month),
+        moreThanLastMonth = { getString(Res.string.widget_spent_more, it) },
+        lessThanLastMonth = { getString(Res.string.widget_spent_less, it) },
+        over = { getString(Res.string.widget_category_over, it) },
+    )
 
 /** An encrypted budget's vault, opened only when the person let widgets read it while it's locked; otherwise widgets say Locked. */
 private suspend fun readableVault(preferences: Map<String, String>): TandemDatabase? {
