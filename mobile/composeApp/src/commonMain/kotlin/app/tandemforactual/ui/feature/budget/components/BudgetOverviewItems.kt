@@ -14,8 +14,10 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.BudgetReorderStatus
+import app.tandemforactual.ui.core.session.ServerUpdateNotice
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
+import app.tandemforactual.ui.core.session.serverUpdateNotices
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
@@ -33,6 +35,7 @@ import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.feature.budget.budgetPendingChangeBannerItems
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_actual_update_details
 import app.tandemforactual.ui.generated.resources.budget_copy_last_month
 import app.tandemforactual.ui.generated.resources.budget_loading_month
 import app.tandemforactual.ui.generated.resources.budget_no_plan
@@ -43,8 +46,13 @@ import app.tandemforactual.ui.generated.resources.budget_sign_in
 import app.tandemforactual.ui.generated.resources.budget_sign_in_to_sync
 import app.tandemforactual.ui.generated.resources.budget_sign_in_to_sync_detail
 import app.tandemforactual.ui.generated.resources.budget_try_again
+import app.tandemforactual.ui.generated.resources.sync_center_actual_ending_detail
+import app.tandemforactual.ui.generated.resources.sync_center_actual_ending_title
+import app.tandemforactual.ui.generated.resources.sync_center_actual_outdated_detail
+import app.tandemforactual.ui.generated.resources.sync_center_actual_outdated_title
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** Alerts, overview heading, hints and month actions at the top of the budget list. */
@@ -72,6 +80,7 @@ internal fun LazyListScope.budgetOverviewItems(
                 }
             }
         }
+        actualSupportBannerItems(mobileSession, navigation)
         budgetPendingChangeBannerItems(state, navigation, mobileSession.pendingWrites)
     }
     item(key = "budget-overview-title") {
@@ -161,5 +170,56 @@ internal fun BudgetMonthLoadingCard(selectedMonth: String) {
     val description = stringResource(Res.string.budget_loading_month, selectedMonth)
     SurfaceCard(Modifier.clearAndSetSemantics { contentDescription = description }) {
         SkeletonRows(count = 3)
+    }
+}
+
+private class ActualSupportBanner(
+    val title: StringResource,
+    val detail: StringResource,
+    val version: String,
+    val target: String,
+)
+
+/** A warning while Tandem no longer supports the server's Actual release, or is about to stop. */
+private fun LazyListScope.actualSupportBannerItems(
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+) {
+    val banner =
+        serverUpdateNotices(mobileSession.serverVersions, null).firstNotNullOfOrNull { notice ->
+            when (notice) {
+                is ServerUpdateNotice.Actual -> {
+                    ActualSupportBanner(
+                        Res.string.sync_center_actual_outdated_title,
+                        Res.string.sync_center_actual_outdated_detail,
+                        notice.version,
+                        notice.minimum,
+                    )
+                }
+
+                is ServerUpdateNotice.ActualEndingSoon -> {
+                    ActualSupportBanner(
+                        Res.string.sync_center_actual_ending_title,
+                        Res.string.sync_center_actual_ending_detail,
+                        notice.version,
+                        notice.next,
+                    )
+                }
+
+                is ServerUpdateNotice.Gateway -> {
+                    null
+                }
+            }
+        } ?: return
+    item(key = "budget-actual-support") {
+        AnimatedReveal(visible = true) {
+            AttentionBanner(
+                stringResource(banner.title, banner.version),
+                stringResource(banner.detail, banner.target),
+                stringResource(Res.string.budget_actual_update_details),
+            ) {
+                navigation.open(AppRoute.SYNC_CENTER)
+            }
+        }
     }
 }

@@ -18,6 +18,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_choose_budget_title
 import app.tandemforactual.ui.generated.resources.transactions_choose_budget
 import app.tandemforactual.ui.generated.resources.transactions_open_budget_first
+import app.tandemforactual.ui.generated.resources.transactions_read_only_actual_detail
 import app.tandemforactual.ui.generated.resources.transactions_read_only_detail
 import app.tandemforactual.ui.generated.resources.transactions_read_only_title
 import org.jetbrains.compose.resources.stringResource
@@ -36,7 +37,9 @@ internal fun TransactionFormScreen(
     if (state.readOnlyMode) {
         PageColumn {
             Heading(stringResource(Res.string.transactions_read_only_title))
-            BodyText(stringResource(Res.string.transactions_read_only_detail))
+            val detail =
+                if (state.actualUnsupported) Res.string.transactions_read_only_actual_detail else Res.string.transactions_read_only_detail
+            BodyText(stringResource(detail))
         }
         return
     }

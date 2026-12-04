@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.automation.AutomationException
 import app.tandemforactual.ui.core.automation.AutomationTarget
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.state.booleanValue
+import app.tandemforactual.ui.core.state.editingLocked
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
@@ -70,7 +71,7 @@ suspend fun watchSummary(
             state = WatchState.LOCKED,
             budgetName = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: getString(Res.string.menu_budget_fallback),
             sentAtEpochMs = nowEpochMs,
-            quickAdd = settings.quickAddEnabled && preferences["readOnlyMode"] != "true",
+            quickAdd = settings.quickAddEnabled && !editingLocked(preferences),
         )
     if (target.encrypted && !AutomationAccess.readsAllowed(preferences)) return locked
     val database =
@@ -102,7 +103,7 @@ suspend fun watchSummaryFromOpenSession(
             state = WatchState.LOCKED,
             budgetName = preferences["selectedBudget"]?.takeIf(String::isNotBlank) ?: getString(Res.string.menu_budget_fallback),
             sentAtEpochMs = nowEpochMs,
-            quickAdd = settings.quickAddEnabled && preferences["readOnlyMode"] != "true",
+            quickAdd = settings.quickAddEnabled && !editingLocked(preferences),
         )
     val visible = visibleSummary(repository, budgetId, base, settings, preferences, todayIso)
     return if (preferences["privacyModeEnabled"] == "true") visible.withoutAmounts() else visible

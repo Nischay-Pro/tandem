@@ -2,9 +2,13 @@ package app.tandemforactual.ui.core.session
 
 import app.tandemforactual.api.client.ServerVersions
 import app.tandemforactual.api.client.readServerVersions
+import app.tandemforactual.data.actual.ActualRelease
 
-/** The Actual server release Tandem is tested against; older servers get a notice to update. */
-internal const val MINIMUM_ACTUAL_VERSION = "26.11.0"
+/** The first version of each Actual release Tandem supports, oldest first. */
+internal val SUPPORTED_ACTUAL_RELEASES = ActualRelease.entries.map { it.firstVersion }
+
+/** The oldest Actual server Tandem supports; an older one gets a notice to update and can't be changed from Tandem. */
+internal val MINIMUM_ACTUAL_VERSION = SUPPORTED_ACTUAL_RELEASES.first()
 
 private const val FIRST_CALENDAR_YEAR = 2024
 private const val LAST_DAY = 31
@@ -112,34 +116,53 @@ internal sealed interface ServerUpdateNotice {
         override val version: String,
     ) : ServerUpdateNotice
 
+    /** Tandem no longer supports this Actual server, so the budget is read-only until it is updated. */
     data class Actual(
         override val version: String,
         val minimum: String,
     ) : ServerUpdateNotice
+
+    /** The next Actual release Tandem adds drops this server's release; updating to [next] keeps it supported. */
+    data class ActualEndingSoon(
+        override val version: String,
+        val next: String,
+    ) : ServerUpdateNotice
 }
 
 /**
- * Notices for a Tandem gateway older than this app and an Actual server older than [minimumActual]. Anything unknown or
- * unparseable, including development builds, stays quiet.
+ * Notices for a Tandem gateway older than this app, an Actual server older than every release in [supportedActual],
+ * and one on the oldest release of a full window of [window] releases. Anything unknown or unparseable, including
+ * development builds, stays quiet.
  */
 internal fun serverUpdateNotices(
     versions: ServerVersions?,
     appVersion: String?,
-    minimumActual: String = MINIMUM_ACTUAL_VERSION,
+    supportedActual: List<String> = SUPPORTED_ACTUAL_RELEASES,
+    window: Int = ActualRelease.SUPPORTED_RELEASES,
 ): List<ServerUpdateNotice> {
     if (versions == null) return emptyList()
     val app = parseTandemBuild(appVersion)
     val gateway = parseTandemBuild(versions.gateway)
     val actual = parseActualVersion(versions.actual)
-    val minimum = parseReleaseVersion(minimumActual)
+    val supported = supportedActual.map { parseReleaseVersion(it) }
+    val minimum = supported.firstOrNull()
+    val next = supported.getOrNull(1)?.takeIf { supported.size >= window }
     val gatewayOutdated = app != null && gateway != null && gatewayIsOlder(gateway, parseBuildDate(versions.gatewayBuildDate), app)
+    val version = versions.actual?.trim()
     return listOfNotNull(
         versions.gateway?.takeIf { gatewayOutdated }?.let { ServerUpdateNotice.Gateway(it.trim()) },
-        versions.actual
+        version
             ?.takeIf { minimum != null && actual != null && actual < minimum }
-            ?.let { ServerUpdateNotice.Actual(it.trim(), minimumActual) },
+            ?.let { ServerUpdateNotice.Actual(it, supportedActual.first()) },
+        version
+            ?.takeIf { minimum != null && next != null && actual != null && actual >= minimum && actual < next }
+            ?.let { ServerUpdateNotice.ActualEndingSoon(it, supportedActual[1]) },
     )
 }
+
+/** Whether Tandem no longer supports the server's Actual release, which makes the budget read-only. */
+internal fun actualUnsupported(versions: ServerVersions?): Boolean =
+    serverUpdateNotices(versions, null).any { it is ServerUpdateNotice.Actual }
 
 /** Reads the server's versions, keeping the last known ones while the server can't say. */
 internal suspend fun TandemMobileSession.refreshServerVersions() {

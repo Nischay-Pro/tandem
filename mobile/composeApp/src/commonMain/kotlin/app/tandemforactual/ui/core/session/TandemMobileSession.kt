@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.session.planning.PlanningController
 import app.tandemforactual.ui.core.session.schedules.ScheduleActionController
 import app.tandemforactual.ui.core.session.transactions.TransactionController
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_read_only_actual
 import app.tandemforactual.ui.generated.resources.session_read_only_mode
 import app.tandemforactual.ui.generated.resources.session_read_only_sample
 import kotlinx.coroutines.CoroutineScope
@@ -289,14 +290,20 @@ internal class TandemMobileSession(
 
     internal var readOnlyMode = false
     private var sampleOpen = false
+    private var actualUnsupported = false
 
-    /** Lock editing, which the sample budget always has on: it never syncs, so its changes would have nowhere to go. */
+    /**
+     * Lock editing, which the sample budget always has on (it never syncs, so its changes would have nowhere to go), as
+     * does an Actual server Tandem no longer supports.
+     */
     fun setReadOnlyMode(
         enabled: Boolean,
         sample: Boolean = false,
+        actualUnsupported: Boolean = false,
     ) {
-        readOnlyMode = enabled || sample
+        readOnlyMode = enabled || sample || actualUnsupported
         sampleOpen = sample
+        this.actualUnsupported = actualUnsupported
     }
 
     override fun clearTransactionWriteMessage() {
@@ -307,10 +314,10 @@ internal class TandemMobileSession(
     override fun refuseWriteInReadOnlyMode(): Boolean {
         if (!readOnlyMode) return false
         transactionWriteMessage =
-            if (sampleOpen) {
-                uiText(Res.string.session_read_only_sample)
-            } else {
-                uiText(Res.string.session_read_only_mode)
+            when {
+                sampleOpen -> uiText(Res.string.session_read_only_sample)
+                actualUnsupported -> uiText(Res.string.session_read_only_actual)
+                else -> uiText(Res.string.session_read_only_mode)
             }
         return true
     }

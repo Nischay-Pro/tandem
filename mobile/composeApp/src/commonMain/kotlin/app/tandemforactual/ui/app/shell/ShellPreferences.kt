@@ -113,6 +113,7 @@ private val WATCH_KEYS =
         "selectedBudgetEncrypted",
         "privacyModeEnabled",
         "readOnlyMode",
+        "actualUnsupported",
         "pinnedCategoryIds",
         AutomationAccess.READS,
     ) + WatchSettings().toPreferences().keys

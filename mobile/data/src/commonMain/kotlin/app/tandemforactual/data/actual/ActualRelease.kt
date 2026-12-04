@@ -14,7 +14,13 @@ enum class ActualRelease(
     ACTUAL_26_12(26, 12, null),
     ;
 
+    /** The first server version these rules cover, such as `26.11.0`. */
+    val firstVersion get() = "$major.$minor.0"
+
     companion object {
+        /** How many Actual releases Tandem supports at once. */
+        const val SUPPORTED_RELEASES = 3
+
         /** The rules for a server reporting [version], such as `26.12.0`: the newest when it isn't known, the oldest below it. */
         fun of(version: String?): ActualRelease {
             val parts = version?.split('.')?.take(2)?.map { it.toIntOrNull() }

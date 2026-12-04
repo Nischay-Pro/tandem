@@ -23,6 +23,7 @@ import app.tandemforactual.ui.core.format.platformMinuteOfDay
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.readSharedTransactionText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.actualUnsupported
 import app.tandemforactual.ui.core.session.budget.processQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.restoreConnectedServerHeaders
 import app.tandemforactual.ui.core.session.scheduleOpenIdProofExpiry
@@ -66,7 +67,13 @@ internal fun SessionQueueEffects(
     LaunchedEffect(mobileSession) {
         mobileSession.scheduleOpenIdProofExpiry()
     }
-    SideEffect { mobileSession.setReadOnlyMode(state.readOnlyMode, sample = isDemoBudgetId(state.selectedBudgetId)) }
+    SideEffect {
+        mobileSession.setReadOnlyMode(state.lockEditing, isDemoBudgetId(state.selectedBudgetId), state.actualUnsupported)
+    }
+    val serverVersions = mobileSession.serverVersions
+    LaunchedEffect(serverVersions) {
+        if (serverVersions?.actual != null) state.actualUnsupported = actualUnsupported(serverVersions)
+    }
     val bankLinks = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId)
     LaunchedEffect(state.selectedBudgetId, bankLinks) {
         val links = bankLinks.takeIf { it.isNotEmpty() } ?: return@LaunchedEffect

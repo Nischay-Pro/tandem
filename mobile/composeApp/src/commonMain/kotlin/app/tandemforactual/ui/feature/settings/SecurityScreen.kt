@@ -57,6 +57,7 @@ import app.tandemforactual.ui.generated.resources.security_hide_names
 import app.tandemforactual.ui.generated.resources.security_hide_names_detail
 import app.tandemforactual.ui.generated.resources.security_lock_after
 import app.tandemforactual.ui.generated.resources.security_lock_editing
+import app.tandemforactual.ui.generated.resources.security_lock_editing_actual_unsupported
 import app.tandemforactual.ui.generated.resources.security_lock_editing_detail
 import app.tandemforactual.ui.generated.resources.security_lock_editing_sync_first
 import app.tandemforactual.ui.generated.resources.security_privacy
@@ -73,7 +74,7 @@ internal fun SecurityScreen(
     mobileSession: TandemMobileSession,
 ) {
     val hasPendingWrites = mobileSession.pendingWrites.unsentWrites().isNotEmpty()
-    val canChangeReadOnly = state.readOnlyMode || !hasPendingWrites
+    val canChangeReadOnly = state.lockEditing || !hasPendingWrites
     PageColumn {
         AppAccessSection(state, hasPendingWrites, canChangeReadOnly)
         SectionCard(stringResource(Res.string.security_privacy)) {
@@ -149,14 +150,16 @@ private fun AppAccessSection(
         ToggleRow(
             title = stringResource(Res.string.security_lock_editing),
             subtitle =
-                if (hasPendingWrites && !state.readOnlyMode) {
-                    stringResource(Res.string.security_lock_editing_sync_first)
-                } else {
-                    stringResource(Res.string.security_lock_editing_detail)
-                },
-            checked = state.readOnlyMode,
+                stringResource(
+                    when {
+                        state.actualUnsupported -> Res.string.security_lock_editing_actual_unsupported
+                        hasPendingWrites && !state.lockEditing -> Res.string.security_lock_editing_sync_first
+                        else -> Res.string.security_lock_editing_detail
+                    },
+                ),
+            checked = state.lockEditing,
             enabled = canChangeReadOnly,
-            onChange = { state.readOnlyMode = it },
+            onChange = { state.lockEditing = it },
         )
     }
 }

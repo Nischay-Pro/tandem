@@ -58,6 +58,7 @@ internal class FakeActualServer {
     var syncGate: CompletableDeferred<Unit>? = null
     val downloads = AtomicInteger()
     var extension = false
+    var actualVersion = "26.11.0"
     val budgetKey: ActualBudgetKey = ActualBudgetKey.derive("key", "secret", "salt")
     private val sealedArchive = budgetKey.encrypt(archive)
     private val syncLock = Any()
@@ -96,7 +97,7 @@ internal class FakeActualServer {
                     }
 
                     "/info" -> {
-                        respond("""{"build":{"name":"@actual-app/sync-server","version":"26.11.0"}}""")
+                        respond("""{"build":{"name":"@actual-app/sync-server","version":"$actualVersion"}}""")
                     }
 
                     "/account/validate" -> {
