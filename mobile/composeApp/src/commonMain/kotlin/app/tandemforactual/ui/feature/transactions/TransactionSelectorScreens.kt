@@ -189,14 +189,12 @@ internal fun TransactionAccountPickerDialog(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
                         ) {
-                            if (live) {
-                                val account = accounts.firstOrNull { it.id == item.id }
-                                AccountIconTile(item.label, account?.kind, network = account?.cardNetwork)
-                            }
+                            val account = accounts.firstOrNull { it.id == item.id }
+                            AccountIconTile(item.label, account?.kind, network = account?.cardNetwork)
                             Box(Modifier.weight(1f)) {
                                 ChoiceRow(
                                     item.label,
-                                    selected = if (live) selectedId == item.id else selectedName == item.label,
+                                    selected = selectedId == item.id,
                                     onClick = {
                                         query = ""
                                         onSelect(item)
