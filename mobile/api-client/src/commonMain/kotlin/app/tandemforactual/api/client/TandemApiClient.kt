@@ -142,8 +142,10 @@ class TandemApiClient(
     }
 
     suspend fun readActualLoginMethods(serverUrl: String): ActualLoginMethods {
-        val status = this.call(serverUrl) { ActualServerClient(serverHttp, parse(serverUrl).toString()).status() }
+        val client = ActualServerClient(serverHttp, parse(serverUrl).toString())
+        val status = this.call(serverUrl) { client.status() }
         return ActualLoginMethods(
+            apiKeys = client.actualRelease().legacy?.apiKeys != false,
             bootstrapped = status.bootstrapped,
             loginMethod = status.loginMethods.firstOrNull { it.active }?.method,
             availableLoginMethods = status.loginMethods.map { ActualLoginMethodOption(it.method, it.displayName ?: it.method, it.active) },
@@ -160,15 +162,7 @@ class TandemApiClient(
             closeBudgets()
             val client = connect(serverUrl)
             call { client.signIn(password) }
-            val files = call { client.listFiles() }
-            val signedIn =
-                AuthenticatedDevice(
-                    deviceId = newId(),
-                    principalId = "actual:${parse(serverUrl).host}",
-                    budgetIds = files.filter { !it.deleted }.mapNotNull { it.groupId },
-                )
-            device = signedIn
-            signedIn
+            signedIn(serverUrl, client)
         }
 
     /**
@@ -187,28 +181,30 @@ class TandemApiClient(
             this.call(serverUrl) { client.startOpenId("$OPEN_ID_RETURN/$callbackState") }
         }
 
-    /** Finishes OpenID sign-in with the session token Actual returned, as Actual's own web app does. */
-    @Suppress("UNUSED_PARAMETER")
-    suspend fun completeActualOpenIdSignIn(
+    /**
+     * Signs in with a [token] Actual accepts in place of a password: the session token OpenID sign-in returns, as
+     * Actual's own web app uses it, or an API key made in Actual's security settings, which opens only its budgets.
+     */
+    suspend fun signInWithToken(
         serverUrl: String,
-        code: String,
-        codeVerifier: String,
+        token: String,
     ): AuthenticatedDevice =
         sessionMutex.withLock {
             closeBudgets()
             val client = connect(serverUrl)
-            client.token = code
+            client.token = token.trim()
             if (!call { client.validate() }) throw TandemApiException("invalid_credentials", 401)
-            val files = call { client.listFiles() }
-            val signedIn =
-                AuthenticatedDevice(
-                    deviceId = newId(),
-                    principalId = "actual:${parse(serverUrl).host}",
-                    budgetIds = files.filter { !it.deleted }.mapNotNull { it.groupId },
-                )
-            device = signedIn
-            signedIn
+            signedIn(serverUrl, client)
         }
+
+    private suspend fun signedIn(
+        serverUrl: String,
+        client: ActualServerClient,
+    ): AuthenticatedDevice {
+        val budgetIds = call { client.listFiles() }.filter { !it.deleted }.mapNotNull { it.groupId }
+        return AuthenticatedDevice(deviceId = newId(), principalId = "actual:${parse(serverUrl).host}", budgetIds = budgetIds)
+            .also { device = it }
+    }
 
     suspend fun listBudgets(): List<BudgetCatalogItem> =
         sessionMutex.withLock {

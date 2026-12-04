@@ -26,7 +26,8 @@ same amounts.
 - **Statement import.** CSV, TSV, QIF, OFX and QFX files are previewed on the
   device and matched against existing transactions, as Actual's import does.
 - **Sign-in.** Password and OpenID sign-in, using the Actual server's own
-  login flow.
+  login flow, or an API key from Actual 26.12 or newer, which opens only the
+  budgets it was made for.
 - **Encryption.** End-to-end encrypted budgets use the same key derivation
   (PBKDF2-HMAC-SHA512) and AES-256-GCM as Actual. Tandem checks the budget
   password against Actual's test message and never sends it anywhere.

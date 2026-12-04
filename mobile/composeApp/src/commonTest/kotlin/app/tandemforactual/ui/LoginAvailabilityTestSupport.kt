@@ -96,6 +96,7 @@ internal fun assertLoginMethodsOutcomes(outcomes: LoginMethodsOutcomes) {
     assertTrue(outcomes.success.isServerReachable)
     assertEquals(
         ActualLoginMethods(
+            apiKeys = true,
             bootstrapped = true,
             loginMethod = "password",
             availableLoginMethods =

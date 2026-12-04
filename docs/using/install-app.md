@@ -45,6 +45,11 @@ installs as its own app, separate from store releases, so you can keep both.
    - **Password sign-in:** enter your Actual server password.
    - **OpenID sign-in:** if your Actual server uses OpenID, Tandem opens your
      browser to complete sign-in and returns to the app.
+   - **API key:** with Actual 26.12 or newer, choose **API key** and paste a key
+     made in Actual under **Settings → Security**. Tandem opens only the budgets
+     the key was made for, and revoking the key in Actual signs Tandem out.
+     Creating, uploading or deleting budgets and changing server settings still
+     need your password or OpenID.
    - **Custom HTTP headers:** if your server sits behind an access proxy (such
      as Cloudflare Access or Authelia), expand the custom headers option during
      setup to send required request headers.

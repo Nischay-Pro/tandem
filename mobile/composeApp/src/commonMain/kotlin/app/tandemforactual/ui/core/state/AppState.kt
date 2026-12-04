@@ -109,6 +109,9 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var serverHeaders by mutableStateOf("")
     var recentServerUrls by mutableStateOf("")
     var actualPassword by mutableStateOf("")
+
+    /** The sign-in field holds an API key from Actual instead of the server password. */
+    var signInWithApiKey by mutableStateOf(false)
     var encryptedPassword by mutableStateOf("")
     var transactionAmount by mutableStateOf(formatAmount(0))
     var transactionAccount by mutableStateOf("")

@@ -19,6 +19,8 @@ data class ActualLoginMethodOption(
 )
 
 data class ActualLoginMethods(
+    /** The server's Actual opens budgets with an API key. */
+    val apiKeys: Boolean,
     val bootstrapped: Boolean,
     val loginMethod: String?,
     val availableLoginMethods: List<ActualLoginMethodOption>,

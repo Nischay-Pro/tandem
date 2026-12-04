@@ -3479,6 +3479,9 @@
     <string name="session_api_invalid_device_credential">Your sign-in is no longer active. Sign in again.</string>
     <string name="session_api_invalid_request">Tandem couldn’t use those details. Check the form.</string>
     <string name="session_api_invalid_request_sign_in">Tandem couldn’t start sign-in. Check the server address and try again.</string>
+    <string name="session_api_key_bank_permission">This API key can’t use the server’s shared bank connections. Make a key with that permission in Actual.</string>
+    <string name="session_api_key_budget_access">This API key doesn’t include this budget. Make a key for it in Actual.</string>
+    <string name="session_api_key_not_allowed">You signed in with an API key, which can’t do this. Sign in with your Actual password or OpenID to do it.</string>
     <string name="session_api_not_found">This item is no longer available. Refresh the budget.</string>
     <string name="session_api_not_found_sync">This budget is no longer available. Choose another budget.</string>
     <string name="session_api_operation_in_progress">Tandem is still processing this change. Wait for it to finish.</string>
@@ -4002,6 +4005,9 @@
     <string name="setup_alerts_title">Notifications</string>
     <string name="setup_alerts_uncategorized">New transactions to categorize</string>
     <string name="setup_alerts_uncategorized_detail">When new transactions come in without a category</string>
+    <string name="setup_api_key">API key</string>
+    <string name="setup_api_key_note">Make a key in Actual under Settings → Security. Tandem opens only the budgets the key was made for, and you can revoke it there at any time.</string>
+    <string name="setup_api_key_placeholder">Key from Actual</string>
     <string name="setup_ask_the_budget_owner_to">Ask the budget owner to grant access.</string>
     <string name="setup_available_budgets">AVAILABLE BUDGETS</string>
     <string name="setup_available_on_this_server">Available on this server</string>
@@ -4066,6 +4072,7 @@
     <string name="setup_open_api_gateway_setup_guide">See how Tandem works</string>
     <string name="setup_open_budget">Open budget</string>
     <string name="setup_open_saved_copy">Open saved copy</string>
+    <string name="setup_openid">OpenID</string>
     <string name="setup_opening_sign_in">Opening sign-in</string>
     <string name="setup_opening_your_budget">Opening your budget</string>
     <string name="setup_optional">OPTIONAL</string>

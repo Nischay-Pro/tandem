@@ -1,7 +1,7 @@
 package app.tandemforactual.data.actual
 
 /**
- * How an older supported Actual release budgets differently from the newest one, which the rest of the code follows.
+ * How an older supported Actual release behaves differently from the newest one, which the rest of the code follows.
  * Each such release has one implementation, named after it and kept in files named after it with its fixtures; when the
  * release leaves the support window, deleting those files and its [ActualRelease] entry removes it completely.
  */
@@ -20,6 +20,9 @@ internal interface ActualLegacyRules {
 
     /** An envelope budget's income categories run their templates when asked for by name. */
     val chosenIncomeCategories: Boolean
+
+    /** Budgets open with an API key made in Actual's security settings. */
+    val apiKeys: Boolean
 
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(

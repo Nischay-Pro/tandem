@@ -135,6 +135,17 @@ internal suspend fun TandemMobileSession.signInWithPassword(
     serverUrl: String,
     password: String,
     deviceName: String,
+): Boolean = signIn(serverUrl) { apiClient.signInWithPassword(serverUrl, password, deviceName) }
+
+/** Signs in with an API key made in Actual's security settings; it opens only the budgets the key was made for. */
+internal suspend fun TandemMobileSession.signInWithApiKey(
+    serverUrl: String,
+    key: String,
+): Boolean = signIn(serverUrl) { apiClient.signInWithToken(serverUrl, key) }
+
+private suspend fun TandemMobileSession.signIn(
+    serverUrl: String,
+    attempt: suspend () -> AuthenticatedDevice,
 ): Boolean {
     signInError = null
     signOutNotice = null
@@ -144,7 +155,7 @@ internal suspend fun TandemMobileSession.signInWithPassword(
     openIdLoginProofState.clear()
     val previousSession = apiClient.exportStoredSession()
     return try {
-        val signedInDevice = apiClient.signInWithPassword(serverUrl, password, deviceName)
+        val signedInDevice = attempt()
         if (!acceptAuthenticatedIdentity(signedInDevice, previousSession)) return false
         isServerReachable = true
         persistCurrentSession()
@@ -264,7 +275,7 @@ internal suspend fun TandemMobileSession.completeActualOpenIdSignIn(
     }
     cachedBudgets = emptyList()
     return try {
-        val signedInDevice = apiClient.completeActualOpenIdSignIn(serverUrl, code, codeVerifier)
+        val signedInDevice = apiClient.signInWithToken(serverUrl, code)
         openIdLoginProofState.clear()
         if (!acceptAuthenticatedIdentity(signedInDevice, previousSession)) return false
         isServerReachable = true

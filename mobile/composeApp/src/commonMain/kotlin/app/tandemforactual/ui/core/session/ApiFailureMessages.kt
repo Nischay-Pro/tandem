@@ -27,6 +27,9 @@ import app.tandemforactual.ui.generated.resources.session_api_invalid_credential
 import app.tandemforactual.ui.generated.resources.session_api_invalid_device_credential
 import app.tandemforactual.ui.generated.resources.session_api_invalid_request
 import app.tandemforactual.ui.generated.resources.session_api_invalid_request_sign_in
+import app.tandemforactual.ui.generated.resources.session_api_key_bank_permission
+import app.tandemforactual.ui.generated.resources.session_api_key_budget_access
+import app.tandemforactual.ui.generated.resources.session_api_key_not_allowed
 import app.tandemforactual.ui.generated.resources.session_api_not_found
 import app.tandemforactual.ui.generated.resources.session_api_not_found_sync
 import app.tandemforactual.ui.generated.resources.session_api_operation_in_progress
@@ -84,6 +87,9 @@ internal fun apiFailureMessage(
         "invalid_budget_password" -> uiText(Res.string.session_api_invalid_budget_password)
         "invalid_device_credential", "sign_in_expired" -> uiText(Res.string.session_api_invalid_device_credential)
         "sign_in_required" -> uiText(Res.string.session_api_sign_in_required)
+        "api_key_not_allowed" -> uiText(Res.string.session_api_key_not_allowed)
+        "permission_denied" -> uiText(Res.string.session_api_key_bank_permission)
+        "file_access_denied" -> uiText(Res.string.session_api_key_budget_access)
         "bank_sync_failed" -> uiText(Res.string.session_api_bank_sync_failed)
         "bank_sync_busy" -> uiText(Res.string.session_api_bank_sync_busy)
         "duplicate_imported_id" -> uiText(Res.string.session_api_duplicate_imported_id)

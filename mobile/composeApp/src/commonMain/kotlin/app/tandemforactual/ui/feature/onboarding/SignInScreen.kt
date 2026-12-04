@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.api.client.ActualLoginMethods
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.format.parseServerHeaders
 import app.tandemforactual.ui.core.format.resolve
@@ -35,6 +36,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -52,6 +54,9 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.setup_actual_password
 import app.tandemforactual.ui.generated.resources.setup_add_your_actual_budget_server
+import app.tandemforactual.ui.generated.resources.setup_api_key
+import app.tandemforactual.ui.generated.resources.setup_api_key_note
+import app.tandemforactual.ui.generated.resources.setup_api_key_placeholder
 import app.tandemforactual.ui.generated.resources.setup_change
 import app.tandemforactual.ui.generated.resources.setup_change_server_address
 import app.tandemforactual.ui.generated.resources.setup_checking_sign_in_options
@@ -59,6 +64,7 @@ import app.tandemforactual.ui.generated.resources.setup_connection_verified
 import app.tandemforactual.ui.generated.resources.setup_continue_with_openid
 import app.tandemforactual.ui.generated.resources.setup_edit_address
 import app.tandemforactual.ui.generated.resources.setup_not_set
+import app.tandemforactual.ui.generated.resources.setup_openid
 import app.tandemforactual.ui.generated.resources.setup_opening_sign_in
 import app.tandemforactual.ui.generated.resources.setup_password
 import app.tandemforactual.ui.generated.resources.setup_server_2
@@ -90,6 +96,7 @@ internal fun SignInScreen(
     val scope = rememberCoroutineScope()
     LaunchedEffect(state.serverUrl) {
         state.actualPassword = ""
+        state.signInWithApiKey = false
         mobileSession.clearActualLoginMethodState()
         if (shouldCheckActualLoginMethods(state.serverUrl, serverUrlFocused = false)) {
             delay(300)
@@ -97,10 +104,9 @@ internal fun SignInScreen(
         }
     }
     val loginMethods = mobileSession.actualLoginMethods
-    val passwordActive =
-        loginMethods?.availableLoginMethods?.any { it.method == "password" && it.active } ?: (loginMethods?.loginMethod == "password")
-    val openIdActive =
-        loginMethods?.availableLoginMethods?.any { it.method == "openid" && it.active } ?: (loginMethods?.loginMethod == "openid")
+    val passwordActive = loginMethods.active("password")
+    val openIdActive = loginMethods.active("openid")
+    val usingKey = loginMethods?.apiKeys == true && state.signInWithApiKey
     OnboardingLayout(
         verticalSpacing = TandemSpacing.medium,
         content = {
@@ -112,7 +118,7 @@ internal fun SignInScreen(
             SignInServerRow(state, navigation)
             if (serverAddressIsValid(state.serverUrl)) SignInTransportWarning(state.serverUrl)
             if (loginMethods != null && mobileSession.signInError == null) ServerReachableNote()
-            SignInOptions(state, mobileSession, passwordActive, openIdActive) {
+            SignInOptions(state, mobileSession, passwordActive || usingKey, openIdActive && !usingKey) {
                 if (!mobileSession.isSigningIn && state.actualPassword.isNotBlank()) onSignIn()
             }
         },
@@ -121,8 +127,8 @@ internal fun SignInScreen(
                 state,
                 mobileSession,
                 navigation,
-                passwordActive,
-                openIdActive,
+                passwordActive || usingKey,
+                openIdActive && !usingKey,
                 onSignIn,
                 onStartOpenIdSignIn,
             ) {
@@ -235,23 +241,9 @@ private fun SignInOptions(
         }
 
         mobileSession.actualLoginMethods != null -> {
-            if (passwordActive) {
-                TextFieldCard(
-                    stringResource(Res.string.setup_actual_password),
-                    state.actualPassword,
-                    { state.actualPassword = it },
-                    TextFieldOptions(
-                        placeholder = stringResource(Res.string.setup_password),
-                        isSecret = true,
-                        onSubmit = onSubmitPassword,
-                    ),
-                )
-                Text(
-                    stringResource(Res.string.setup_your_password_is_only_used),
-                    color = palette.muted,
-                    fontSize = TandemTypography.caption,
-                )
-            }
+            val methods = mobileSession.actualLoginMethods
+            if (methods?.apiKeys == true) SignInMethodSelector(state, methods.active("password"))
+            if (passwordActive) SignInCredentialField(state, onSubmitPassword)
             mobileSession.signInError?.let { error -> InlineMessage(error.resolve(), InlineMessageKind.ERROR) }
             mobileSession.credentialStorageError?.let { error -> InlineMessage(error.resolve(), InlineMessageKind.ERROR) }
             if (!passwordActive && !openIdActive) {
@@ -274,6 +266,47 @@ private fun SignInOptions(
             )
         }
     }
+}
+
+/** Whether the server signs people in with [method]. */
+private fun ActualLoginMethods?.active(method: String): Boolean =
+    this?.availableLoginMethods?.any { it.method == method && it.active } ?: (this?.loginMethod == method)
+
+/** Switches the sign-in field between Actual's own sign-in and an API key made in Actual. */
+@Composable
+private fun SignInMethodSelector(
+    state: AppState,
+    passwordActive: Boolean,
+) {
+    val usual = stringResource(if (passwordActive) Res.string.setup_password else Res.string.setup_openid)
+    SegmentedSelector(listOf(usual to !state.signInWithApiKey, stringResource(Res.string.setup_api_key) to state.signInWithApiKey)) {
+        state.signInWithApiKey = it == 1
+        state.actualPassword = ""
+    }
+}
+
+/** The server password, or an API key when the sign-in field is switched to one. */
+@Composable
+private fun SignInCredentialField(
+    state: AppState,
+    onSubmit: () -> Unit,
+) {
+    val key = state.signInWithApiKey
+    TextFieldCard(
+        stringResource(if (key) Res.string.setup_api_key else Res.string.setup_actual_password),
+        state.actualPassword,
+        { state.actualPassword = it },
+        TextFieldOptions(
+            placeholder = stringResource(if (key) Res.string.setup_api_key_placeholder else Res.string.setup_password),
+            isSecret = true,
+            onSubmit = onSubmit,
+        ),
+    )
+    Text(
+        stringResource(if (key) Res.string.setup_api_key_note else Res.string.setup_your_password_is_only_used),
+        color = tandemPalette.muted,
+        fontSize = TandemTypography.caption,
+    )
 }
 
 /** Sign in with a password or OpenID, or set the server address first. */

@@ -101,7 +101,7 @@ internal class FakeActualServer {
                     }
 
                     "/account/validate" -> {
-                        if (request.headers["x-actual-token"] == "session") {
+                        if (request.headers["x-actual-token"] in setOf("session", API_KEY)) {
                             respond("""{"status":"ok","data":{"validated":true,"permission":"${if (admin) "ADMIN" else "BASIC"}"}}""")
                         } else {
                             respond("""{"status":"error","reason":"unauthorized"}""", HttpStatusCode.Unauthorized)
@@ -429,3 +429,6 @@ internal class SealingBudgetFiles(
         this.keyInfo[budgetId] = keyInfo
     }
 }
+
+/** An API key in the shape Actual makes them, which the fake server accepts wherever Actual does. */
+internal const val API_KEY = "actual_0123456789abcdefghijklmnopqrstuvwxyzABCDEFG"
