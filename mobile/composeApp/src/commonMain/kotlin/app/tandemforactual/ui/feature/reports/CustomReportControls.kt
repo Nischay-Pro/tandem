@@ -18,9 +18,18 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.date_picker_choose_date
+import app.tandemforactual.ui.generated.resources.reports_delete
+import app.tandemforactual.ui.generated.resources.reports_from
+import app.tandemforactual.ui.generated.resources.reports_save_changes
+import app.tandemforactual.ui.generated.resources.reports_save_report
+import app.tandemforactual.ui.generated.resources.reports_saved
+import app.tandemforactual.ui.generated.resources.reports_to
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Save
 import com.composables.icons.lucide.Trash2
+import org.jetbrains.compose.resources.stringResource
 
 /** The delete and save buttons under a custom report. */
 @Composable
@@ -32,15 +41,20 @@ internal fun CustomReportActions(
 ) {
     Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         if (saved != null) {
-            TandemActionButton("Delete", TandemActionButtonTone.DESTRUCTIVE, Modifier.weight(1f), icon = Lucide.Trash2) {
+            TandemActionButton(
+                stringResource(Res.string.reports_delete),
+                TandemActionButtonTone.DESTRUCTIVE,
+                Modifier.weight(1f),
+                icon = Lucide.Trash2,
+            ) {
                 onDelete()
             }
         }
         TandemActionButton(
             when {
-                saved == null -> "Save report"
-                saved == draft -> "Saved"
-                else -> "Save changes"
+                saved == null -> stringResource(Res.string.reports_save_report)
+                saved == draft -> stringResource(Res.string.reports_saved)
+                else -> stringResource(Res.string.reports_save_changes)
             },
             TandemActionButtonTone.PRIMARY,
             Modifier.weight(1f),
@@ -60,10 +74,18 @@ internal fun CustomRangeFields(
 ) {
     Row(Modifier.padding(horizontal = TandemSpacing.large), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Column(Modifier.weight(1f)) {
-            DateField("From", draft.startDate?.ifBlank { null }, "Choose date") { onChange(draft.copy(startDate = it)) }
+            DateField(
+                stringResource(Res.string.reports_from),
+                draft.startDate?.ifBlank { null },
+                stringResource(Res.string.date_picker_choose_date),
+            ) { onChange(draft.copy(startDate = it)) }
         }
         Column(Modifier.weight(1f)) {
-            DateField("To", draft.endDate?.ifBlank { null }, "Choose date") { onChange(draft.copy(endDate = it)) }
+            DateField(
+                stringResource(Res.string.reports_to),
+                draft.endDate?.ifBlank { null },
+                stringResource(Res.string.date_picker_choose_date),
+            ) { onChange(draft.copy(endDate = it)) }
         }
     }
 }

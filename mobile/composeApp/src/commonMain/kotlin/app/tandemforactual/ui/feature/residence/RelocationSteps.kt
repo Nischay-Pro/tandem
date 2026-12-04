@@ -12,12 +12,23 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.residence_checklist
+import app.tandemforactual.ui.generated.resources.residence_checklist_detail
+import app.tandemforactual.ui.generated.resources.residence_step_consider
+import app.tandemforactual.ui.generated.resources.residence_step_currency
+import app.tandemforactual.ui.generated.resources.residence_step_currency_detail
+import app.tandemforactual.ui.generated.resources.residence_step_employer_plan
+import app.tandemforactual.ui.generated.resources.residence_step_review
+import app.tandemforactual.ui.generated.resources.residence_step_tax_year
+import app.tandemforactual.ui.generated.resources.residence_step_tax_year_detail
 import com.composables.icons.lucide.BriefcaseBusiness
 import com.composables.icons.lucide.CalendarCheck
 import com.composables.icons.lucide.Coins
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import org.jetbrains.compose.resources.stringResource
 
 private data class StepText(
     val icon: ImageVector,
@@ -32,7 +43,7 @@ internal fun RelocationChecklist(
     to: Region,
     onStep: (RelocationStep) -> Unit,
 ) {
-    SectionCard("What to look at", "Nothing here closes or changes an account") {
+    SectionCard(stringResource(Res.string.residence_checklist), stringResource(Res.string.residence_checklist_detail)) {
         steps.forEachIndexed { index, step ->
             if (index > 0) DividerLine()
             val text = stepText(step, to)
@@ -49,6 +60,7 @@ internal fun RelocationChecklist(
 
 private fun planName(id: String) = RetirementPlans.byId(id)?.displayName ?: id
 
+@Composable
 private fun stepText(
     step: RelocationStep,
     to: Region,
@@ -58,7 +70,7 @@ private fun stepText(
             StepText(
                 Lucide.BriefcaseBusiness,
                 planName(step.planId),
-                "Run through your employer. Contributions usually stop when that job ends; the balance and its history stay.",
+                stringResource(Res.string.residence_step_employer_plan),
             )
         }
 
@@ -66,28 +78,27 @@ private fun stepText(
             StepText(
                 Lucide.Landmark,
                 planName(step.planId),
-                "Still yours. Check whether you can keep paying in while you live in ${to.displayName}.",
+                stringResource(Res.string.residence_step_review, to.displayName),
             )
         }
 
         is RelocationStep.ConsiderPlan -> {
-            StepText(Lucide.Plus, planName(step.planId), "Offered in ${to.displayName}. Add it if you’re eligible.")
+            StepText(Lucide.Plus, planName(step.planId), stringResource(Res.string.residence_step_consider, to.displayName))
         }
 
         is RelocationStep.SplitTaxYear -> {
             StepText(
                 Lucide.CalendarCheck,
-                "The tax year you move",
-                "It usually counts in both ${step.from.displayName} and ${step.to.displayName}, whose tax years may start on " +
-                    "different dates. Worth checking with a professional.",
+                stringResource(Res.string.residence_step_tax_year),
+                stringResource(Res.string.residence_step_tax_year_detail, step.from.displayName, step.to.displayName),
             )
         }
 
         is RelocationStep.NewCurrency -> {
             StepText(
                 Lucide.Coins,
-                "Accounts in ${step.currency}",
-                "Set the currency of accounts you open there, so net worth converts them with dated rates.",
+                stringResource(Res.string.residence_step_currency, step.currency),
+                stringResource(Res.string.residence_step_currency_detail),
             )
         }
     }

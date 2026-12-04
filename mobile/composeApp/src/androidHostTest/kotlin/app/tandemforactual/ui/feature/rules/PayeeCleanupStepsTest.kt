@@ -2,6 +2,10 @@ package app.tandemforactual.ui.feature.rules
 
 import app.tandemforactual.data.store.PayeeDuplicateGroup
 import app.tandemforactual.data.store.PayeeUsage
+import app.tandemforactual.ui.core.format.pluralUiText
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.rules_payee_count
+import app.tandemforactual.ui.generated.resources.rules_payee_count_filtered
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -31,8 +35,11 @@ class PayeeCleanupStepsTest {
 
     @Test
     fun theSummarySaysHowManyPayeesAreShown() {
-        assertEquals("120 payees", payeeCountSummary(120, 120, searching = false))
-        assertEquals("4 of 120 payees", payeeCountSummary(4, 120, searching = true))
+        assertEquals(pluralUiText(Res.plurals.rules_payee_count, 120, "120"), payeeCountSummary(120, 120, searching = false))
+        assertEquals(
+            pluralUiText(Res.plurals.rules_payee_count_filtered, 120, "4", "120"),
+            payeeCountSummary(4, 120, searching = true),
+        )
     }
 
     @Test

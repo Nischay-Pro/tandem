@@ -29,7 +29,11 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.retirement_limits_field
 import app.tandemforactual.ui.generated.resources.retirement_limits_intro
+import app.tandemforactual.ui.generated.resources.retirement_limits_last_known
+import app.tandemforactual.ui.generated.resources.retirement_limits_published
+import app.tandemforactual.ui.generated.resources.retirement_limits_save
 import org.jetbrains.compose.resources.stringResource
 
 /** Lets the person enter a year's limit themselves when the rules change before Tandem's published figures do. */
@@ -61,16 +65,26 @@ internal fun PlanLimitsScreen(
             val lookup = plan.limitFor(year)
             val published = planMoney(plan.allowance(year, profile.ageIn(year), profile.family), plan.currency)
             TextFieldCard(
-                "${plan.displayName} limit for $year",
+                stringResource(Res.string.retirement_limits_field, plan.displayName, year.toString()),
                 drafts[plan.id] ?: profile.limitOverrides[year]?.let { (it / 100).toString() }.orEmpty(),
                 { drafts[plan.id] = it.filter(Char::isDigit).take(9) },
                 TextFieldOptions(
-                    placeholder = if (lookup.published) "Published: $published" else "Not published yet; $published last known",
+                    placeholder =
+                        if (lookup.published) {
+                            stringResource(Res.string.retirement_limits_published, published)
+                        } else {
+                            stringResource(Res.string.retirement_limits_last_known, published)
+                        },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 ),
             )
         }
-        TandemActionButton("Save limits", TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth(), loading = submit.running) {
+        TandemActionButton(
+            stringResource(Res.string.retirement_limits_save),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.fillMaxWidth(),
+            loading = submit.running,
+        ) {
             submit.launch {
                 profiles.filter { it.planId in drafts }.forEach { profile ->
                     val entered = drafts[profile.planId]?.toLongOrNull()?.times(100)

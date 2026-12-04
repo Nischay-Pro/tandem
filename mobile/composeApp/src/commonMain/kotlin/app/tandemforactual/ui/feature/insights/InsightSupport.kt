@@ -23,10 +23,16 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.insights_trend_about_same
+import app.tandemforactual.ui.generated.resources.insights_trend_down
+import app.tandemforactual.ui.generated.resources.insights_trend_new
+import app.tandemforactual.ui.generated.resources.insights_trend_up
 import com.composables.icons.lucide.ArrowDownRight
 import com.composables.icons.lucide.ArrowUpRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Minus
+import org.jetbrains.compose.resources.stringResource
 
 /** Spending going up reads as a warning and going down as good news. */
 @Composable
@@ -47,8 +53,8 @@ internal fun TrendBadge(
     val tint = direction.color()
     val label =
         when {
-            direction == TrendDirection.FLAT -> "About the same"
-            changeBasisPoints == null -> "New"
+            direction == TrendDirection.FLAT -> stringResource(Res.string.insights_trend_about_same)
+            changeBasisPoints == null -> stringResource(Res.string.insights_trend_new)
             else -> wholePercent(changeBasisPoints)
         }
     Row(
@@ -66,8 +72,8 @@ internal fun TrendBadge(
             },
             contentDescription =
                 when (direction) {
-                    TrendDirection.UP -> "Up"
-                    TrendDirection.DOWN -> "Down"
+                    TrendDirection.UP -> stringResource(Res.string.insights_trend_up)
+                    TrendDirection.DOWN -> stringResource(Res.string.insights_trend_down)
                     TrendDirection.FLAT -> null
                 },
             modifier = Modifier.size(TandemIconSize.small),

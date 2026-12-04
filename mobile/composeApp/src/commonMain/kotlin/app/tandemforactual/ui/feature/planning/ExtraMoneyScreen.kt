@@ -39,6 +39,14 @@ import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageColumns
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_amount
+import app.tandemforactual.ui.generated.resources.planning_debt_extra_each_month
+import app.tandemforactual.ui.generated.resources.planning_extra_intro
+import app.tandemforactual.ui.generated.resources.planning_extra_open_month_detail
+import app.tandemforactual.ui.generated.resources.planning_extra_thin_buffer
+import app.tandemforactual.ui.generated.resources.planning_open_month_first
+import org.jetbrains.compose.resources.stringResource
 
 /** Compares where an extra amount each month would do the most, without moving any money. */
 @Composable
@@ -50,7 +58,9 @@ internal fun ExtraMoneyScreen(
     month: LiveBudgetMonthSummary?,
 ) {
     if (month == null) {
-        PageColumn { EmptyState("Open a budget month first", "The comparison starts from this month’s spending.") }
+        PageColumn {
+            EmptyState(stringResource(Res.string.planning_open_month_first), stringResource(Res.string.planning_extra_open_month_detail))
+        }
         return
     }
     val settings = state.budgetDisplaySettings
@@ -78,10 +88,10 @@ internal fun ExtraMoneyScreen(
         )
     PageColumns(
         primary = {
-            SectionCard("Extra each month", "Compare what it would do in each place. Nothing here moves money.") {
+            SectionCard(stringResource(Res.string.planning_debt_extra_each_month), stringResource(Res.string.planning_extra_intro)) {
                 Column(Modifier.padding(TandemSpacing.large)) {
                     TextFieldCard(
-                        "Amount",
+                        stringResource(Res.string.budget_amount),
                         draft,
                         { draft = it },
                         settings.amountOptions(),
@@ -90,7 +100,7 @@ internal fun ExtraMoneyScreen(
             }
             if (comparison.thinBuffer) {
                 InlineMessage(
-                    "Less than a month of spending is set aside. Many people build a small cushion before paying debt early or investing.",
+                    stringResource(Res.string.planning_extra_thin_buffer),
                     InlineMessageKind.INFO,
                 )
             }

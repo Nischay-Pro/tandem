@@ -22,6 +22,15 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_dashboard_empty
+import app.tandemforactual.ui.generated.resources.reports_dashboard_empty_detail
+import app.tandemforactual.ui.generated.resources.reports_dashboard_no_text
+import app.tandemforactual.ui.generated.resources.reports_dashboard_not_drawn
+import app.tandemforactual.ui.generated.resources.reports_dashboard_open_as_report
+import app.tandemforactual.ui.generated.resources.setup_open
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
 
 /** The dashboards set up in Actual, card by card; charts open the matching report and other cards say where to see them. */
 @Composable
@@ -41,7 +50,7 @@ internal fun DashboardsScreen(
         val page = loaded.firstOrNull { it.id == selected } ?: loaded.first()
         if (loaded.size > 1) FilterPills(loaded.map { it.id to it.name }, page.id, { selected = it })
         if (page.cards.isEmpty()) {
-            EmptyStateCard("No cards on this dashboard", "Add cards to it in Actual on the desktop and sync to see them here.")
+            EmptyStateCard(stringResource(Res.string.reports_dashboard_empty), stringResource(Res.string.reports_dashboard_empty_detail))
         }
         page.cards.forEach { card -> DashboardCardView(card, onOpenReport) }
     }
@@ -55,8 +64,8 @@ private fun DashboardCardView(
     val report = dashboardReport(card.type)
     SectionCard(
         card.title,
-        dashboardCardDetail(card),
-        action = report?.let { "Open" },
+        dashboardCardDetail(card)?.let { stringResource(it) },
+        action = report?.let { stringResource(Res.string.setup_open) },
         onClick = report?.let { { onOpenReport(it) } },
     ) {
         card.text?.takeIf { card.type == MARKDOWN_CARD && it.isNotBlank() }?.let { SectionCardBody { NoteText(it) } }
@@ -73,11 +82,11 @@ internal fun dashboardReport(type: String): ReportKind? =
     }
 
 /** What sits under a card's title: where to see it, or nothing for a text card that shows its own words. */
-internal fun dashboardCardDetail(card: BudgetDashboardCard): String? =
+internal fun dashboardCardDetail(card: BudgetDashboardCard): StringResource? =
     when {
-        card.type == MARKDOWN_CARD -> if (card.text.isNullOrBlank()) "No text yet" else null
-        dashboardReport(card.type) != null -> "Open it as a Tandem report"
-        else -> "Shown in Actual on the desktop; Tandem doesn’t draw this card yet"
+        card.type == MARKDOWN_CARD -> if (card.text.isNullOrBlank()) Res.string.reports_dashboard_no_text else null
+        dashboardReport(card.type) != null -> Res.string.reports_dashboard_open_as_report
+        else -> Res.string.reports_dashboard_not_drawn
     }
 
 private const val MARKDOWN_CARD = "markdown-card"

@@ -9,6 +9,13 @@ import app.tandemforactual.data.planning.ShareState
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.theme.TandemPalette
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.shared_bills_state_missing
+import app.tandemforactual.ui.generated.resources.shared_bills_state_not_due
+import app.tandemforactual.ui.generated.resources.shared_bills_state_not_tracked
+import app.tandemforactual.ui.generated.resources.shared_bills_state_paid
+import app.tandemforactual.ui.generated.resources.shared_bills_state_partly_paid
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun shareStateColor(state: ShareState): Color = shareStateColor(state, tandemPalette)
@@ -33,11 +40,25 @@ internal fun ShareStateBadge(
 ) {
     Badge(
         when (month.state) {
-            ShareState.PAID -> "Paid"
-            ShareState.PARTLY_PAID -> "${money(month.paidMinor)} of ${money(month.shareMinor)}"
-            ShareState.NOT_YET_DUE -> "Not due yet"
-            ShareState.MISSING -> "Not paid"
-            ShareState.NOT_TRACKED -> "Not tracked"
+            ShareState.PAID -> {
+                stringResource(Res.string.shared_bills_state_paid)
+            }
+
+            ShareState.PARTLY_PAID -> {
+                stringResource(Res.string.shared_bills_state_partly_paid, money(month.paidMinor), money(month.shareMinor))
+            }
+
+            ShareState.NOT_YET_DUE -> {
+                stringResource(Res.string.shared_bills_state_not_due)
+            }
+
+            ShareState.MISSING -> {
+                stringResource(Res.string.shared_bills_state_missing)
+            }
+
+            ShareState.NOT_TRACKED -> {
+                stringResource(Res.string.shared_bills_state_not_tracked)
+            }
         },
         shareStateColor(month.state),
     )

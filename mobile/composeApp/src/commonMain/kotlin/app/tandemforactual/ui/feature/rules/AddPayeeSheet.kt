@@ -20,7 +20,11 @@ import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_cancel
+import app.tandemforactual.ui.generated.resources.accounts_name
 import app.tandemforactual.ui.generated.resources.rules_add_payee
+import app.tandemforactual.ui.generated.resources.rules_adding
+import app.tandemforactual.ui.generated.resources.tools_add_short
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import kotlinx.coroutines.CoroutineScope
@@ -58,14 +62,14 @@ internal fun AddPayeeSheet(
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
                     TandemActionButton(
-                        "Cancel",
+                        stringResource(Res.string.accounts_cancel),
                         TandemActionButtonTone.NEUTRAL,
                         modifier = Modifier.weight(1f),
                         enabled = !mobileSession.isPerformingBudgetAction,
                         onClick = onClose,
                     )
                     TandemActionButton(
-                        if (mobileSession.isPerformingBudgetAction) "Adding…" else "Add",
+                        stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.rules_adding else Res.string.tools_add_short),
                         TandemActionButtonTone.PRIMARY,
                         modifier = Modifier.weight(1f),
                         icon = Lucide.Plus,
@@ -92,7 +96,7 @@ internal fun AddPayeeSheet(
                 }
             },
         ) {
-            TextFieldCard("Name", name, onNameChange)
+            TextFieldCard(stringResource(Res.string.accounts_name), name, onNameChange)
             budgetActionFeedbackMessage(mobileSession)
         }
     }

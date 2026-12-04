@@ -27,7 +27,14 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_no_payee
+import app.tandemforactual.ui.generated.resources.shared_bills_member_owns
+import app.tandemforactual.ui.generated.resources.shared_bills_not_a_share
+import app.tandemforactual.ui.generated.resources.shared_bills_suggestions
+import app.tandemforactual.ui.generated.resources.shared_bills_suggestions_detail
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 private const val MAX_SUGGESTIONS = 5
 
@@ -47,7 +54,10 @@ internal fun SuggestedPayments(
             .take(MAX_SUGGESTIONS)
     if (suggestions.isEmpty() || state.readOnlyMode) return
     val scope = rememberCoroutineScope()
-    SectionCard("Might be a share", "Money in that matches what someone owes") {
+    SectionCard(
+        stringResource(Res.string.shared_bills_suggestions),
+        stringResource(Res.string.shared_bills_suggestions_detail),
+    ) {
         suggestions.forEachIndexed { index, suggestion ->
             if (index > 0) DividerLine()
             val id = suggestion.candidate.id
@@ -71,7 +81,7 @@ private fun SuggestionRow(
 ) {
     val payment = suggestion.candidate
     ListRow(
-        title = payment.payee.ifBlank { "No payee" },
+        title = payment.payee.ifBlank { stringResource(Res.string.accounts_no_payee) },
         subtitle = formatLiveDate(payment.date),
         trailing = state.maskedCurrency(payment.amountMinor),
         leading = RowLeading.None,
@@ -82,8 +92,17 @@ private fun SuggestionRow(
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
         suggestion.members.take(2).forEach { member ->
-            TandemActionButton("${member.name}’s", TandemActionButtonTone.PRIMARY, Modifier.weight(1f)) { onTag(member) }
+            TandemActionButton(
+                stringResource(Res.string.shared_bills_member_owns, member.name),
+                TandemActionButtonTone.PRIMARY,
+                Modifier.weight(1f),
+            ) { onTag(member) }
         }
-        TandemActionButton("Not a share", TandemActionButtonTone.NEUTRAL, Modifier.weight(1f), onClick = onDismiss)
+        TandemActionButton(
+            stringResource(Res.string.shared_bills_not_a_share),
+            TandemActionButtonTone.NEUTRAL,
+            Modifier.weight(1f),
+            onClick = onDismiss,
+        )
     }
 }

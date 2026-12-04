@@ -28,6 +28,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.rules_choose_field
+import app.tandemforactual.ui.generated.resources.rules_done
 import app.tandemforactual.ui.generated.resources.rules_find_field
 import app.tandemforactual.ui.generated.resources.rules_selected
 import com.composables.icons.lucide.Check
@@ -48,7 +49,7 @@ internal fun RuleChoiceField(
     var picked by remember(expanded, selectedIds) { mutableStateOf(selectedIds) }
     val chooseTitle = stringResource(Res.string.rules_choose_field, label.lowercase())
     val findHint = stringResource(Res.string.rules_find_field, label.lowercase())
-    val selectedDescription = stringResource(Res.string.rules_selected)
+    val doneLabel = stringResource(Res.string.rules_done)
     ListRow(
         label,
         trailing = selectedLabel,
@@ -70,7 +71,7 @@ internal fun RuleChoiceField(
             },
             actions = {
                 if (multiple) {
-                    PrimaryButton("Done", enabled = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
+                    PrimaryButton(doneLabel, enabled = picked.isNotEmpty(), modifier = Modifier.fillMaxWidth()) {
                         onSelect(options.map { it.first }.filter { it in picked })
                         close()
                     }
@@ -85,30 +86,41 @@ internal fun RuleChoiceField(
                     val needle = query.trim().lowercase()
                     if (needle.isEmpty()) options else options.filter { it.second.lowercase().contains(needle) }
                 }
-            LazyColumn(Modifier.weight(1f, fill = false).heightIn(max = 360.dp)) {
-                items(shown, key = { it.first }) { (id, name) ->
-                    val selected = id in picked
-                    ListRow(
-                        name,
-                        leading = RowLeading.None,
-                        options = ListRowOptions(dense = true),
-                        trailingContent =
-                            if (selected) {
-                                { Icon(Lucide.Check, contentDescription = selectedDescription, tint = tandemPalette.accent) }
-                            } else {
-                                null
-                            },
-                        onClick = {
-                            if (multiple) {
-                                picked = if (selected) picked - id else picked + id
-                            } else {
-                                onSelect(listOf(id))
-                                close()
-                            }
-                        },
-                    )
+            RuleChoiceList(Modifier.weight(1f, fill = false), shown, picked) { id, selected ->
+                if (multiple) {
+                    picked = if (selected) picked - id else picked + id
+                } else {
+                    onSelect(listOf(id))
+                    close()
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun RuleChoiceList(
+    modifier: Modifier,
+    shown: List<Pair<String, String>>,
+    picked: Set<String>,
+    onPick: (String, Boolean) -> Unit,
+) {
+    val selectedDescription = stringResource(Res.string.rules_selected)
+    LazyColumn(modifier.heightIn(max = 360.dp)) {
+        items(shown, key = { it.first }) { (id, name) ->
+            val selected = id in picked
+            ListRow(
+                name,
+                leading = RowLeading.None,
+                options = ListRowOptions(dense = true),
+                trailingContent =
+                    if (selected) {
+                        { Icon(Lucide.Check, contentDescription = selectedDescription, tint = tandemPalette.accent) }
+                    } else {
+                        null
+                    },
+                onClick = { onPick(id, selected) },
+            )
         }
     }
 }
