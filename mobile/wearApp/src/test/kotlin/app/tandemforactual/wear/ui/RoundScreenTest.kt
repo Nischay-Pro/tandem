@@ -79,7 +79,8 @@ class RoundScreenTest {
         val rows =
             shownBounds("Next: ${bill.name}", screen) +
                 shownBounds(WatchText.billAmount(summary, bill.amountMinor), screen) +
-                shownBounds(WatchText.billDate(bill.date), screen)
+                shownBounds(WatchText.billDate(bill.date), screen) +
+                shownBounds(WatchText.billDate(bill.date, weekday = false), screen)
         assertTrue("the next bill row is on screen", rows.isNotEmpty())
         return rows
     }
@@ -97,18 +98,30 @@ class RoundScreenTest {
         }
     }
 
+    private fun assertShownInFull(text: String) {
+        val layouts = mutableListOf<TextLayoutResult>()
+        composeTestRule
+            .onNodeWithText(text, useUnmergedTree = true)
+            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+        val layout = layouts.single()
+        assertEquals(1, layout.lineCount)
+        assertFalse("$text is cut short", layout.isLineEllipsized(0))
+        assertFalse("$text overflows", layout.hasVisualOverflow)
+    }
+
     @Test
     @Config(qualifiers = "w227dp-h227dp-round-xhdpi")
     fun theNextBillPayeeIsShownInFullOnARoundScreen() {
         showGlance()
-        val layouts = mutableListOf<TextLayoutResult>()
-        composeTestRule
-            .onNodeWithText("Next: ${bill.name}", useUnmergedTree = true)
-            .performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
-        val payee = layouts.single()
-        assertEquals(1, payee.lineCount)
-        assertFalse("the payee is cut short", payee.isLineEllipsized(0))
-        assertFalse("the payee overflows", payee.hasVisualOverflow)
+        assertShownInFull("Next: ${bill.name}")
+    }
+
+    @Test
+    @Config(qualifiers = "w227dp-h227dp-round-xhdpi")
+    fun theNextBillAmountIsShownInFullOnARoundScreen() {
+        showGlance()
+        assertShownInFull(WatchText.billAmount(summary, bill.amountMinor))
+        assertShownInFull(WatchText.billDate(bill.date, weekday = false))
     }
 
     @Test
@@ -118,7 +131,7 @@ class RoundScreenTest {
         composeTestRule
             .onNodeWithText("Next: ${bill.name}")
             .assertTextContains(WatchText.billAmount(summary, bill.amountMinor))
-            .assertTextContains(WatchText.billDate(bill.date))
+            .assertTextContains(WatchText.billDate(bill.date, weekday = false))
     }
 
     @Test

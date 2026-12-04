@@ -62,14 +62,12 @@ private fun StackedNextBillPanel(
         ) {
             Text(
                 WatchText.billAmount(summary, bill.amountMinor),
-                modifier = Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Text(
-                WatchText.billDate(bill.date),
+                WatchText.billDate(bill.date, weekday = false),
+                modifier = Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.labelSmall,
                 color = WearColors.muted,
                 maxLines = 1,

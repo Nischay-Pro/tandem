@@ -108,9 +108,12 @@ object WatchText {
     fun billDate(
         isoDate: String,
         locale: Locale = Locale.getDefault(),
-    ): String =
-        runCatching { DateTimeFormatter.ofPattern("EEE d MMM", locale).format(LocalDate.parse(isoDate)) }
+        weekday: Boolean = true,
+    ): String {
+        val pattern = if (weekday) "EEE d MMM" else "d MMM"
+        return runCatching { DateTimeFormatter.ofPattern(pattern, locale).format(LocalDate.parse(isoDate)) }
             .getOrDefault(isoDate)
+    }
 
     /** A bill's amount as money going out, without a minus sign. */
     fun billAmount(
