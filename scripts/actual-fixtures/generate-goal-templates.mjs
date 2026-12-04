@@ -27,10 +27,21 @@ globalThis.Date = class extends RealDate {
 const api =
   await import("../../services/api/node_modules/@actual-app/api/dist/index.js");
 const send = (name, args) => api.default.internal.send(name, args);
+// Each Actual release Tandem supports keeps its own fixtures, named by major.minor.
+const { version } = JSON.parse(
+  fs.readFileSync(
+    new URL(
+      "../../services/api/node_modules/@actual-app/api/package.json",
+      import.meta.url,
+    ),
+    "utf8",
+  ),
+);
 const dir = new URL(
-  "../../mobile/data/src/jvmTest/resources/actual/goal-templates/",
+  `../../mobile/data/src/jvmTest/resources/actual/goal-templates/${version.split(".").slice(0, 2).join(".")}/`,
   import.meta.url,
 );
+fs.mkdirSync(dir, { recursive: true });
 
 const monthly = (start, interval = 1) => ({
   frequency: "monthly",
@@ -537,6 +548,149 @@ const scenarios = [
     },
     steps: [{ check: true }, { apply: "2026-11" }],
   },
+  {
+    name: "forecast",
+    groups: [
+      { name: "Income", income: true, categories: ["Salary"] },
+      {
+        name: "Bills",
+        categories: [
+          "Power",
+          "Early",
+          "Overdue",
+          "Parts",
+          "Weekly",
+          "Often",
+          "Yearly",
+          "Done",
+          "Due",
+          "Unlinked",
+          "Elsewhere",
+          "Treats",
+          "Fresh",
+          "Rest",
+        ],
+      },
+    ],
+    transactions: [
+      ...salary(500000),
+      { date: "2026-11-05", amount: -2000, category: "Unlinked" },
+      { date: "2026-11-28", amount: -3000, category: "Unlinked" },
+      { date: "2026-12-14", amount: -1000, category: "Unlinked" },
+      { date: "2026-09-25", amount: -1800, category: "Treats" },
+      { date: "2026-10-09", amount: -2400, category: "Treats" },
+      { date: "2026-10-23", amount: -900, category: "Treats" },
+      { date: "2026-11-06", amount: -3300, category: "Treats" },
+    ],
+    budgets: [],
+    carryover: [],
+    schedules: [
+      { name: "Power", amount: -6000, date: monthly("2026-01-20") },
+      { name: "Early", amount: -4000, date: monthly("2026-01-25") },
+      { name: "Overdue", amount: -3500, date: monthly("2026-01-10") },
+      { name: "Parts", amount: -8000, date: monthly("2026-01-18") },
+      {
+        name: "Weekly",
+        amount: -1500,
+        date: {
+          frequency: "weekly",
+          start: "2026-01-02",
+          interval: 1,
+          endMode: "never",
+        },
+      },
+      {
+        name: "Often",
+        amount: -500,
+        date: {
+          frequency: "daily",
+          start: "2026-01-01",
+          interval: 10,
+          endMode: "never",
+        },
+      },
+      {
+        name: "Yearly",
+        amount: -60000,
+        date: {
+          frequency: "yearly",
+          start: "2027-03-01",
+          interval: 1,
+          endMode: "never",
+        },
+      },
+      {
+        name: "Done",
+        amount: -2500,
+        date: monthly("2026-01-08"),
+        completed: true,
+      },
+      { name: "Due", amount: -7000, date: monthly("2026-01-22") },
+      { name: "Elsewhere", amount: -1200, date: monthly("2026-01-05") },
+    ],
+    payments: [
+      {
+        schedule: "Power",
+        category: "Power",
+        date: "2026-10-20",
+        amount: -6000,
+      },
+      {
+        schedule: "Early",
+        category: "Early",
+        date: "2026-11-14",
+        amount: -4000,
+      },
+      {
+        schedule: "Overdue",
+        category: "Overdue",
+        date: "2026-11-03",
+        amount: -3500,
+      },
+      {
+        schedule: "Parts",
+        category: "Parts",
+        date: "2026-11-12",
+        amount: -5000,
+      },
+      {
+        schedule: "Parts",
+        category: "Parts",
+        date: "2026-11-13",
+        amount: -3000,
+      },
+      { schedule: "Done", category: "Done", date: "2026-11-08", amount: -2500 },
+      {
+        schedule: "Elsewhere",
+        category: "Power",
+        date: "2026-11-04",
+        amount: -1200,
+      },
+    ],
+    notes: {
+      Power: "#template schedule Power",
+      Early: "#template schedule Early",
+      Overdue: "#template schedule Overdue",
+      Parts: "#template schedule Parts",
+      Weekly: "#template schedule Weekly",
+      Often: "#template schedule Often",
+      Yearly: "#template schedule Yearly",
+      Done: "#template schedule Done",
+      Due: "#template schedule full Due",
+      Unlinked: "#template schedule Power",
+      Elsewhere: "#template schedule Elsewhere",
+      Treats: "#template average 8 weeks on Friday [increase 10%]",
+      Fresh: "#template average 2 weeks on monday",
+      Rest: "#template remainder",
+    },
+    steps: [
+      { apply: "2026-10" },
+      { apply: "2026-11" },
+      { apply: "2026-12" },
+      { overwrite: "2027-01" },
+      { overwrite: "2026-11" },
+    ],
+  },
 ];
 
 const lines = [
@@ -608,6 +762,14 @@ const lines = [
   "#template average 3 months [decrease 15]",
   "#template average 3 months [bump 5]",
   "#template average 0 months",
+  "#template average 4 weeks on Friday",
+  "#template average 1 week on monday [increase 10%]",
+  "#template average 2 weeks on funday",
+  "#template average 2 weeks friday",
+  "#template average weeks on friday",
+  "#template average 3 weeks",
+  "#template -100 by 2027-01",
+  "#template -50 by 2027-01 spend from 2026-11",
   "#template copy from 2 months ago",
   "#template copy from 2 months ago up to 50",
   "#template copy from 0 months ago",
@@ -742,6 +904,17 @@ async function build(scenario) {
       await send("schedule/update", { schedule: { id, completed: true } });
     }
     if (s.split) splits.push({ id, ...s.split });
+  }
+  if (scenario.payments) {
+    await api.addTransactions(
+      account,
+      scenario.payments.map((p) => ({
+        date: p.date,
+        amount: p.amount,
+        category: categories[p.category],
+        schedule: schedules[p.schedule],
+      })),
+    );
   }
   const resolve = (value) => {
     if (typeof value !== "string") return value;

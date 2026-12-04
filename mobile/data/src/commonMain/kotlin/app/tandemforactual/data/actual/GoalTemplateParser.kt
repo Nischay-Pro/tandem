@@ -1,17 +1,21 @@
 package app.tandemforactual.data.actual
 
 /**
- * Actual 26.11's `goal-template.pegjs`, by hand. Like the generated PEG parser, a choice keeps its first match and
- * never retries another branch when what follows fails, and a line is valid only when the match uses all of it.
+ * Actual's `goal-template.pegjs` for [release], by hand. Like the generated PEG parser, a choice keeps its first match
+ * and never retries another branch when what follows fails, and a line is valid only when the match uses all of it.
  */
 internal class GoalTemplateParser private constructor(
     private val input: String,
+    private val release: ActualRelease,
 ) {
     private var pos = 0
 
     companion object {
-        fun parse(line: String): GoalTemplate {
-            val parser = GoalTemplateParser(line)
+        fun parse(
+            line: String,
+            release: ActualRelease,
+        ): GoalTemplate {
+            val parser = GoalTemplateParser(line, release)
             val result = parser.expr()
             if (result == null || parser.pos != line.length) throw GoalTemplateSyntaxException("Invalid template: $line")
             return result
@@ -19,11 +23,22 @@ internal class GoalTemplateParser private constructor(
     }
 
     private fun expr(): GoalTemplate? =
-        sequenceOf(::percentage, ::periodic, ::byOrSpend, ::simple, ::limitOnly, ::schedule, ::remainder, ::average, ::copy, ::goal)
-            .firstNotNullOfOrNull { rule ->
-                pos = 0
-                rule()
-            }
+        sequenceOf(
+            ::percentage,
+            ::periodic,
+            ::byOrSpend,
+            ::simple,
+            ::limitOnly,
+            ::schedule,
+            ::remainder,
+            ::weeklyAverage,
+            ::average,
+            ::copy,
+            ::goal,
+        ).firstNotNullOfOrNull { rule ->
+            pos = 0
+            rule()
+        }
 
     private fun <T> optional(rule: () -> T?): T? {
         val start = pos
@@ -71,12 +86,12 @@ internal class GoalTemplateParser private constructor(
         return optional { if (literal("-")) digits() else null }?.let { it.toIntOrNull() ?: Int.MAX_VALUE } ?: 0
     }
 
-    private fun amount(): Double? =
+    private fun amount(signed: Boolean = true): Double? =
         optional {
             if (pos < input.length && input[pos].category == CharCategory.CURRENCY_SYMBOL) pos++
             spaces()
             val start = pos
-            literal("-")
+            if (signed) literal("-")
             if (digits() == null) return@optional null
             if (literal(".") && digits() != null) pos = minOf(pos, input.indexOf('.', start) + 3)
             input.substring(start, pos).toDouble()
@@ -218,7 +233,7 @@ internal class GoalTemplateParser private constructor(
     private fun byOrSpend(): GoalTemplate? {
         val priority = template() ?: return null
         spaces()
-        val amount = amount() ?: return null
+        val amount = amount(signed = release.legacy?.negativeTargets == true) ?: return null
         spaces()
         if (!literal("by")) return null
         spaces()
@@ -329,6 +344,30 @@ internal class GoalTemplateParser private constructor(
         return GoalTemplate("remainder", priority = null, weight = weight, limit = optional { limit() })
     }
 
+    private fun weeklyAverage(): GoalTemplate? {
+        if (release.legacy?.weeklyAverages == false) return null
+        val priority = template() ?: return null
+        spaces()
+        if (!literal("average")) return null
+        spaces()
+        val weeks = positive() ?: return null
+        spaces()
+        if (!literal("weeks") && !literal("week")) return null
+        spaces()
+        if (!literal("on")) return null
+        spaces()
+        val weekday = TEMPLATE_WEEKDAYS.firstOrNull { literal(it) } ?: return null
+        val adjustment = optional { modifiers() }
+        return GoalTemplate(
+            "weeklyAverage",
+            priority = priority,
+            numWeeks = weeks,
+            weekday = weekday,
+            adjustment = adjustment?.first,
+            adjustmentType = adjustment?.second,
+        )
+    }
+
     private fun average(): GoalTemplate? {
         val priority = template() ?: return null
         spaces()
@@ -363,3 +402,6 @@ internal class GoalTemplateParser private constructor(
         return GoalTemplate("goal", directive = "goal", priority = null, amount = amount() ?: return null)
     }
 }
+
+/** Actual's `WEEKDAYS`: Sunday first, as `Date.getDay()` counts them. */
+internal val TEMPLATE_WEEKDAYS = listOf("sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday")

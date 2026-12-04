@@ -6,7 +6,7 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 
-internal const val SUPPORTED_ACTUAL_SERVER_VERSION = "26.11.0"
+internal const val SUPPORTED_ACTUAL_SERVER_VERSION = "26.12.0"
 
 internal data class AccountActivitySnapshot(
     val transactions: List<TransactionItem>,

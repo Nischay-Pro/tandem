@@ -1,8 +1,13 @@
 # Actual compatibility
 
 Tandem syncs with Actual using Actual's own sync protocol, the one its web and
-desktop apps use. It is checked against **Actual server 26.11.0**, and `@actual-app/api` 26.11.0 records
+desktop apps use. It is checked against **Actual server 26.12.0**, and `@actual-app/api` 26.12.0 records
 the test fixtures.
+
+Tandem supports the three latest Actual releases, currently **26.11** and **26.12**.
+When Actual changes how it calculates something Tandem also calculates, such as budget
+templates, Tandem follows the release your server reports, so both apps budget the
+same amounts.
 
 ## What the app implements
 

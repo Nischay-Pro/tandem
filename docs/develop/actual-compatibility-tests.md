@@ -17,3 +17,18 @@ CI runs it in the API client job. Run it locally with Docker and the Android SDK
 
 When Actual releases a new version, update the image digest in the script and
 the fixtures, then rerun.
+
+Tandem supports the three latest Actual releases. The code always follows the
+newest release. When a new release changes logic Tandem ports:
+
+1. Add its `ActualRelease` entry and write the new behaviour as the main code.
+2. Move the previous release's behaviour into `Legacy<release>.kt`, which
+   implements `ActualLegacyRules`. Any larger old code goes in files named
+   `Legacy<release>*.kt`, and its tests in `Legacy<release>Test.kt`.
+3. Record the new release's goal-template fixtures with
+   `scripts/actual-fixtures/generate-goal-templates.mjs`. They go in their own
+   `goal-templates/<major>.<minor>/` folder.
+
+When a release leaves the window, delete its `ActualRelease` entry, its
+`Legacy<release>*` files and its fixture folder, and raise
+`MINIMUM_ACTUAL_VERSION`. Nothing else changes.

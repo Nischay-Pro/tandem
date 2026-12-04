@@ -14,10 +14,8 @@ class GoalTemplateLinesTest {
 
     @Test
     fun linesAreWrittenAsActualRendersThem() {
-        val golden =
-            Json
-                .parseToJsonElement(checkNotNull(javaClass.getResource("/actual/goal-templates/actual-golden.json")).readText())
-                .jsonObject
+        val path = "/actual/goal-templates/${parity.folder}/actual-golden.json"
+        val golden = Json.parseToJsonElement(checkNotNull(javaClass.getResource(path)).readText()).jsonObject
         val problems =
             golden.getValue("lines").jsonArray.map { it.jsonObject }.filter { it["rendered"] != null }.mapNotNull { entry ->
                 val template = GoalTemplate.fromJson(entry.getValue("template") as JsonObject)
@@ -59,7 +57,7 @@ class GoalTemplateLinesTest {
         assertEquals(120_000L, rent.goal)
         assertEquals(120_000L, rent.shortfall(budgeted = 0, balance = 0))
         assertEquals(0L, rent.shortfall(budgeted = 130_000, balance = 0))
-        f.edits.applyGoalTemplates("2026-09", force = false)
+        f.apply("2026-09", force = false)
         val emergency = f.engine().status("2026-09", f.id("Emergency"))
         assertEquals(true, emergency.longGoal)
         assertEquals(400_000L, emergency.shortfall(budgeted = 0, balance = 100_000))

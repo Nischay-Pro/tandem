@@ -1,6 +1,7 @@
 package app.tandemforactual.api.client
 
 import app.tandemforactual.data.actual.ActualEditException
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.ActualSyncException
 import app.tandemforactual.data.actual.UnsupportedRuleException
 import app.tandemforactual.data.actual.createRule
@@ -339,6 +340,7 @@ class TandemApiClientTest {
             assertEquals(1, client.previewBudgetGoalTemplates("group", "2027-03", false, listOf(dining), null).applied)
             assertEquals(1, client.applyBudgetGoalTemplates("group", "2027-03", false, null, null).applied)
             assertEquals(2_500L, client.budgetGoalTemplateStatus("group", "2027-03", dining, null).goal)
+            assertEquals(ActualRelease.ACTUAL_26_11, client.actualRelease())
             client.holdBudgetForNextMonth("group", "2026-11", 1_000, null)
             client.resetBudgetHold("group", "2026-11", null)
             client.setBudgetCategoryAmount("group", groceries, "2026-11", 900_000, null)

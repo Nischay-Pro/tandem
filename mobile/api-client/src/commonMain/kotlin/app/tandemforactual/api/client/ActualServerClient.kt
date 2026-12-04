@@ -1,5 +1,6 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.actual.SyncProtocol
 import app.tandemforactual.data.actual.SyncRequest
@@ -87,9 +88,17 @@ class ActualServerClient(
     serverUrl: String,
 ) {
     private val base = serverUrl.trimEnd('/')
+    private var release: ActualRelease? = null
 
     init {
         Url(base)
+    }
+
+    /** The Actual release this server runs, read once from `/info`; the newest while it can't be read. */
+    internal suspend fun actualRelease(): ActualRelease {
+        release?.let { return it }
+        val version = fetchServerVersions(http, base).actual
+        return ActualRelease.of(version).also { if (version != null) release = it }
     }
 
     var token: String? = null

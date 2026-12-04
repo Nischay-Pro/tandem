@@ -76,6 +76,7 @@ internal data class RecurConfig(
  */
 internal object ActualRecurrence {
     private const val MAX_EMPTY_PERIODS = 5_000
+    private const val WEEKEND_PAD = 3L
     private val weekdays =
         mapOf(
             "monday" to 1,
@@ -251,6 +252,24 @@ internal object ActualRecurrence {
                 ?: all.mapNotNull(::last).maxOrNull()
                 ?: return null
         return if (config.skipWeekend && !noSkipWeekend) skipWeekend(date, config.weekendSolveMode) else date
+    }
+
+    /**
+     * `getOccurrencesBetween`: every occurrence moved off a weekend when asked that lands in [start, end). A Saturday and a
+     * Sunday moved onto the same Monday both count.
+     */
+    fun occurrencesBetween(
+        config: RecurConfig,
+        start: Day,
+        end: Day,
+    ): List<Day> {
+        val last = end.plus(WEEKEND_PAD - 1)
+        return rules(config)
+            .flatMap { rule -> occurrences(rule, start.plus(-WEEKEND_PAD)).takeWhile { it <= last }.toList() }
+            .distinct()
+            .sorted()
+            .map { if (config.skipWeekend) skipWeekend(it, config.weekendSolveMode) else it }
+            .filter { it >= start && it < end }
     }
 
     /** `schedule/get-upcoming-dates`: the first [count] occurrences on or after [from], each moved off a weekend when asked. */

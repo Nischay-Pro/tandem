@@ -1,5 +1,6 @@
 package app.tandemforactual.api.client
 
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.actual.OperationStatus
 import app.tandemforactual.data.actual.createPayee
 import java.util.UUID
@@ -174,7 +175,7 @@ class ConcurrencyStressTest {
             val release = CountDownLatch(1)
             val work =
                 async {
-                    budget.goalTemplates("2026-11-21") {
+                    budget.goalTemplates("2026-11-21", ActualRelease.ACTUAL_26_12) {
                         started.complete(Unit)
                         release.await()
                     }

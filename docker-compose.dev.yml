@@ -56,7 +56,7 @@ services:
 
   actual-compat-server:
     profiles: ["actual-compat"]
-    image: ghcr.io/actualbudget/actual:26.11.0@sha256:06cf186569cf58d93e12659ff1a517b65b5b0ebee7050a3991d4bd8a1d398da6
+    image: ghcr.io/actualbudget/actual:26.12.0@sha256:8d54b6672b0f006b24280899baa16feb84f68b4e79b14040aaaed4227ebe3316
     user: "${ACTUAL_COMPAT_UID:-1000}:${ACTUAL_COMPAT_GID:-1000}"
     volumes:
       - ./.dev-tmp/actual/compat-gate-server:/data
@@ -77,7 +77,7 @@ services:
       - demo
 
   demo-actual:
-    image: ghcr.io/actualbudget/actual:26.11.0@sha256:06cf186569cf58d93e12659ff1a517b65b5b0ebee7050a3991d4bd8a1d398da6
+    image: ghcr.io/actualbudget/actual:26.12.0@sha256:8d54b6672b0f006b24280899baa16feb84f68b4e79b14040aaaed4227ebe3316
     volumes:
       - demo-actual-data:/data
     ports:

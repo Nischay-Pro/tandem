@@ -1,0 +1,32 @@
+package app.tandemforactual.data.actual
+
+/**
+ * How an older supported Actual release budgets differently from the newest one, which the rest of the code follows.
+ * Each such release has one implementation, named after it and kept in files named after it with its fixtures; when the
+ * release leaves the support window, deleting those files and its [ActualRelease] entry removes it completely.
+ */
+internal interface ActualLegacyRules {
+    /** `by` and `spend` amounts may be negative, and a target may take money back out of its category. */
+    val negativeTargets: Boolean
+
+    /** `average N weeks on <weekday>` is a template. */
+    val weeklyAverages: Boolean
+
+    /** Template amounts take the currency's own decimals instead of always two. */
+    val currencyDecimals: Boolean
+
+    /** A `by` or `spend` target whose month has passed stops the run instead of being skipped. */
+    val passedTargetsFail: Boolean
+
+    /** An envelope budget's income categories run their templates when asked for by name. */
+    val chosenIncomeCategories: Boolean
+
+    /** What a category's `schedule` templates add at one priority. */
+    fun schedules(
+        budget: GoalTemplateBudget,
+        category: GoalCategory,
+        templates: List<GoalTemplate>,
+        balance: Long,
+        fromLastMonth: Long,
+    ): Long
+}

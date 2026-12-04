@@ -14,16 +14,26 @@ internal data class GoalCategory(
     val isIncome: Boolean,
 )
 
-/** What a template run reads: the budget's sheet cells, its preferences, and the month being filled. */
+/** What a template run reads: the budget's sheet cells, its preferences, the month being filled and the rules to follow. */
 internal class GoalTemplateBudget(
     val db: ActualDatabase,
     val month: String,
-    val currentMonth: String,
+    val today: String,
+    release: ActualRelease,
     val tracking: Boolean,
     private val cells: Map<String, Map<String, Any?>>,
 ) {
     private val preferences = db.query("SELECT id, value FROM preferences").associate { it["id"] as String to it["value"] as String? }
-    val decimals = ACTUAL_CURRENCIES[preferences["defaultCurrencyCode"]]?.decimalPlaces ?: 2
+    val currentMonth = ActualMonths.fromIsoDate(today)
+
+    val legacy = release.legacy
+
+    /** Every amount has two implied decimals, whatever the currency. */
+    private val decimals =
+        when (legacy?.currencyDecimals) {
+            true -> ACTUAL_CURRENCIES[preferences["defaultCurrencyCode"]]?.decimalPlaces ?: 2
+            else -> 2
+        }
     val hideDecimal = preferences["hideFraction"] == "true"
     val table = if (tracking) "reflect_budgets" else "zero_budgets"
 
@@ -54,8 +64,8 @@ internal class GoalTemplateBudget(
 }
 
 /**
- * Actual 26.11's `CategoryTemplateContext`: one category's templates, run priority by priority against the money left
- * to budget, then its remainder share, an `up to` cap and its goal.
+ * Actual's `CategoryTemplateContext`: one category's templates, run priority by priority against the money left to
+ * budget, then its remainder share, an `up to` cap and its goal.
  */
 internal class GoalTemplateContext(
     val category: GoalCategory,
@@ -84,6 +94,9 @@ internal class GoalTemplateContext(
     }
 
     val isGoalOnly get() = templates.isEmpty() && remainders.isEmpty() && goals.isNotEmpty()
+
+    /** `hasOnlyExpiredTemplates` once the expired ones are left out: nothing to run, cap or aim for. */
+    val isEmpty get() = templates.isEmpty() && remainders.isEmpty() && goals.isEmpty() && !limitCheck
 
     fun hasRemainder() = remainderWeight > 0 && !limitMet
 
@@ -147,11 +160,7 @@ internal class GoalTemplateContext(
                     }
 
                     "schedule" -> {
-                        if (scheduleDone) {
-                            0L
-                        } else {
-                            GoalScheduleTemplates(budget, category).run(atPriority, fromLastMonth + toBudget, fromLastMonth)
-                        }
+                        if (scheduleDone) 0L else schedules(atPriority, toBudget)
                     }
 
                     else -> {
@@ -175,6 +184,13 @@ internal class GoalTemplateContext(
         toBudgetAmount += toBudget
         return if (category.isIncome) -toBudget else toBudget
     }
+
+    private fun schedules(
+        atPriority: List<GoalTemplate>,
+        toBudget: Long,
+    ): Long =
+        budget.legacy?.schedules(budget, category, atPriority, fromLastMonth + toBudget, fromLastMonth)
+            ?: GoalScheduleForecast(budget, category).run(atPriority, fromLastMonth + toBudget)
 
     fun runRemainder(
         budgetAvail: Long,
