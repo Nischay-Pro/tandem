@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.WorkspaceLayout
 import app.tandemforactual.ui.design.theme.AccentChoice
+import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
@@ -133,7 +134,7 @@ class SideRailLayoutTest {
                         modifier = Modifier.testTag("rail"),
                         layouts = listOf(WorkspaceLayout.SINGLE, WorkspaceLayout.TWO),
                         onOpenMenu = {},
-                        contentInsets = WindowInsets(top = 32.dp, bottom = 48.dp),
+                        contentInsets = WindowInsets(left = 48.dp, top = 32.dp, bottom = 48.dp),
                     )
                 }
             }
@@ -145,6 +146,7 @@ class SideRailLayoutTest {
         val rail = composeTestRule.onNodeWithTag("rail").fetchSemanticsNode().boundsInRoot
         assertEquals(window.top, rail.top)
         assertEquals(window.bottom, rail.bottom)
+        assertEquals(window.left, rail.left)
         val menu = composeTestRule.onNodeWithContentDescription("Menu").fetchSemanticsNode().boundsInRoot
         val layoutItem =
             composeTestRule
@@ -156,6 +158,10 @@ class SideRailLayoutTest {
         assertTrue(topGap >= 31.dp + TandemSpacing.medium, "menu should clear the top inset, found $topGap")
         assertTrue(bottomGap >= 47.dp + TandemSpacing.medium, "layout item should clear the bottom inset, found $bottomGap")
         assertTrue(bottomGap < 48.dp + TandemSpacing.medium * 2, "layout item should sit just above the bottom inset, found $bottomGap")
+        val itemStart = with(density) { (layoutItem.left - rail.left).toDp() }
+        val railWidth = with(density) { rail.width.toDp() }
+        assertTrue(itemStart >= 47.dp, "items should clear the side inset, found $itemStart")
+        assertTrue(railWidth >= 48.dp + TandemLayout.railWidth - 1.dp, "rail surface should cover the side inset, found $railWidth")
     }
 
     @Test

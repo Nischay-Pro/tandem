@@ -95,8 +95,7 @@ internal fun ShellScaffold(
                 .then(if (ctx.contentLocked) Modifier else Modifier.shellKeyboard(ctx, shortcutsEnabled, shortcuts, tabRoutes, typing))
                 .focusRequester(rootFocus)
                 .focusable()
-                .background(appBackgroundBrush(state.backgroundStyle, tandemPalette, state.theme == ThemeMode.PURE_BLACK))
-                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                .background(appBackgroundBrush(state.backgroundStyle, tandemPalette, state.theme == ThemeMode.PURE_BLACK)),
     ) {
         if (ctx.contentLocked) return@Box
         val railInset by animateDpAsState(
@@ -109,6 +108,7 @@ internal fun ShellScaffold(
             Modifier
                 .fillMaxSize()
                 .padding(start = railInset)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
                 .then(rememberShellFileDrop(ctx)),
         ) {
             ShellTopChrome(chrome, layout)

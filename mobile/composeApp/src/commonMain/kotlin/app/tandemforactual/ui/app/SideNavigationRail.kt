@@ -82,7 +82,7 @@ internal fun SideNavigationRail(
     layout: WorkspaceLayout = WorkspaceLayout.SINGLE,
     onLayout: (WorkspaceLayout) -> Unit = {},
     onOpenMenu: (() -> Unit)? = null,
-    contentInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical),
+    contentInsets: WindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Vertical + WindowInsetsSides.Start),
 ) {
     val palette = tandemPalette
     val items = navigationTabs()
@@ -94,9 +94,10 @@ internal fun SideNavigationRail(
         )
     BoxWithConstraints(
         modifier
-            .width(railWidth)
             .fillMaxHeight()
-            .background(palette.surface),
+            .background(palette.surface)
+            .windowInsetsPadding(contentInsets.only(WindowInsetsSides.Horizontal))
+            .width(railWidth),
     ) {
         Column(
             modifier =
@@ -104,7 +105,7 @@ internal fun SideNavigationRail(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
                     .heightIn(min = maxHeight)
-                    .windowInsetsPadding(contentInsets)
+                    .windowInsetsPadding(contentInsets.only(WindowInsetsSides.Vertical))
                     .padding(vertical = TandemSpacing.medium),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
