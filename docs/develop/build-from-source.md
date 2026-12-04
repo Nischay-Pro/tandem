@@ -76,6 +76,36 @@ need macOS and Xcode.
    completes. If ADB is unavailable, install Android SDK Platform-Tools and
    reconnect the device.
 
+## Reproduce a release APK
+
+Release APKs are reproducible: a rebuild of the release tag gives the same
+APK apart from the signature. Use the versions in the
+[toolchain reference](toolchain.md).
+
+1. **Build the unsigned release APKs** from a full clone (not shallow), with
+   the release version and its version code:
+
+   ```sh
+   git checkout <version>
+   pnpm install --frozen-lockfile
+   cd mobile
+   ./gradlew :androidApp:assembleRelease :wearApp:assembleRelease \
+     -PtandemVersionCode="$(git rev-list --count HEAD)" \
+     -PtandemVersionName=<version>
+   ```
+
+2. **Compare them with the published APKs** using
+   [apksigcopier](https://github.com/obfusk/apksigcopier):
+
+   ```sh
+   apksigcopier compare Tandem-<version>.apk \
+     --unsigned androidApp/build/outputs/apk/release/androidApp-release-unsigned.apk
+   apksigcopier compare Tandem-<version>-wear.apk \
+     --unsigned wearApp/build/outputs/apk/release/wearApp-release-unsigned.apk
+   ```
+
+   **Check:** both commands exit with status 0.
+
 ## Build the iOS app
 
 1. **Build the simulator app** on a Mac with Xcode selected:
