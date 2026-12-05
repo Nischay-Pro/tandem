@@ -49,7 +49,7 @@ class YahooPriceSourceTest {
             val server = Server { chart() }
             assertEquals(PriceQuote("AAPL", 34_587, "USD", 1_796_418_001), server.source().quote(" aapl "))
             val request = server.seen.single()
-            assertEquals("https://query1.finance.yahoo.com/v8/finance/chart/AAPL?range=1d&interval=1d", request.url.toString())
+            assertEquals("https://query2.finance.yahoo.com/v8/finance/chart/AAPL?range=1d&interval=1d", request.url.toString())
             assertNull(request.headers["Authorization"])
             assertNull(request.headers["Cookie"])
         }

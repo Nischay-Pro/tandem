@@ -84,5 +84,8 @@ class HoldingPricesTest {
         assertTrue(PriceLookups.claim(holdings, today))
         assertFalse(PriceLookups.claim(holdings.reversed(), today))
         assertTrue(PriceLookups.claim(holdings, "2026-12-06"))
+        PriceLookups.pause("2026-12-07")
+        assertFalse(PriceLookups.claim(holdings, "2026-12-07"))
+        assertTrue(PriceLookups.claim(holdings, "2026-12-08"))
     }
 }

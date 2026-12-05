@@ -46,7 +46,7 @@ sealed class PriceException(
     class BadResponse : PriceException("The price server sent a response Tandem couldn’t read.")
 }
 
-/** Delayed quotes from Yahoo Finance's public chart endpoint, which needs no key or account. */
+/** Delayed quotes from Yahoo Finance's public chart endpoint, which needs no key, cookie or crumb. One ticker per request, never retried. */
 class YahooPriceSource private constructor(
     private val http: HttpClient,
     private val root: String,
@@ -102,8 +102,8 @@ class YahooPriceSource private constructor(
     }
 
     companion object {
-        const val DEFAULT_URL = "https://query1.finance.yahoo.com"
-        private const val TIMEOUT_MILLIS = 15_000L
+        const val DEFAULT_URL = "https://query2.finance.yahoo.com"
+        private const val TIMEOUT_MILLIS = 10_000L
         private const val HUNDREDTHS = 100.0
         private val TICKER = Regex("^[A-Z0-9^][A-Z0-9.=^-]{0,19}$")
         private val CURRENCY = Regex("^[A-Z]{3}$")

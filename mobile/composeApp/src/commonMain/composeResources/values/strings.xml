@@ -203,6 +203,8 @@
     <string name="accounts_holdings_paid">Paid %1$s</string>
     <string name="accounts_holdings_priced">%1$s × %2$s · %3$s of holdings</string>
     <string name="accounts_holdings_prices_busy">Yahoo Finance is busy, so prices update later. Prices you entered still count.</string>
+    <string name="accounts_holdings_prices_off">Look up prices by ticker</string>
+    <string name="accounts_holdings_prices_off_detail">Off. Turn on Look up investment prices in Connected services.</string>
     <string name="accounts_holdings_prices_unknown">Yahoo Finance has no price for %1$s. Enter one by hand instead.</string>
     <string name="accounts_holdings_prices_unreachable">Couldn’t reach Yahoo Finance. Prices you entered still count.</string>
     <string name="accounts_holdings_prices_unreadable">Yahoo Finance sent prices Tandem couldn’t read. Prices you entered still count.</string>

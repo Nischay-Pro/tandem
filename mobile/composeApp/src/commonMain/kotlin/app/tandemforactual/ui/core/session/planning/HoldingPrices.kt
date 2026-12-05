@@ -67,13 +67,22 @@ internal suspend fun fetchHoldingPrices(
     return PriceFetchResult(updated, unknown, null)
 }
 
-/** Lookups already made this run, so leaving and reopening an account doesn't ask the server again. */
+/**
+ * Lookups already made this run, so leaving and reopening an account doesn't ask the server again, and a busy or
+ * unreachable server isn't asked again until the next day.
+ */
 internal object PriceLookups {
     private val made = mutableSetOf<String>()
+    private var pausedOn: String? = null
 
-    /** True the first time [holdings] are due for a lookup [today]. */
+    /** True the first time [holdings] are due for a lookup [today], unless lookups are paused for today. */
     fun claim(
         holdings: List<Holding>,
         today: String,
-    ): Boolean = made.add("$today:${holdings.map { it.id }.sorted().joinToString(",")}")
+    ): Boolean = pausedOn != today && made.add("$today:${holdings.map { it.id }.sorted().joinToString(",")}")
+
+    /** Stops lookups for the rest of [today] after the server was busy or out of reach. */
+    fun pause(today: String) {
+        pausedOn = today
+    }
 }
