@@ -41,6 +41,7 @@ import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.LocalCrashReports
 import app.tandemforactual.ui.core.session.LocalShareText
+import app.tandemforactual.ui.core.session.planning.receiptPhotoVersions
 import app.tandemforactual.ui.core.session.rememberBankIcon
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
@@ -50,6 +51,7 @@ import app.tandemforactual.ui.core.state.decodeAppTabBackStacks
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.core.state.routeContentStateKey
 import app.tandemforactual.ui.core.state.shouldRenderStandaloneRouteHeader
+import app.tandemforactual.ui.core.ui.LocalReceiptPhotoKeys
 import app.tandemforactual.ui.core.ui.accountIconFor
 import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
 import app.tandemforactual.ui.design.rows.LocalRowLogos
@@ -64,6 +66,7 @@ import app.tandemforactual.ui.design.templates.bottomBarPage
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.auth.needsEncryptedBudgetUnlock
+import kotlinx.coroutines.flow.map
 
 /** One route page with its remembered scroll position, optionally kept in the saveable state holder. */
 @Composable
@@ -212,6 +215,9 @@ private fun ShellRouteContent(
                 photo = { photosByName[it] },
             )
         }
+    val receiptKeys by remember(budgetId, ctx.mobileSession.databaseGeneration) {
+        ctx.mobileSession.receiptPhotoVersions(budgetId).map { it.keys }
+    }.collectAsState(emptySet())
     CompositionLocalProvider(
         LocalRouteScrollState provides routeScrollState,
         LocalRouteLazyListState provides routeLazyListState,
@@ -222,6 +228,7 @@ private fun ShellRouteContent(
         LocalShareText provides env.onShareText,
         LocalWindowHinge provides currentWindowHinge,
         LocalRowLogos provides logos,
+        LocalReceiptPhotoKeys provides receiptKeys,
     ) {
         ShellRoutePage(chrome, visibleEntry, pageModifier, includeChrome, routeScrollState, routeLazyListState)
     }

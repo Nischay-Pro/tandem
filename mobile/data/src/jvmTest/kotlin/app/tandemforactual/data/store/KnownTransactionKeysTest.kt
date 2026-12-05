@@ -63,6 +63,13 @@ class KnownTransactionKeysTest {
                 )
                 assertEquals(emptySet(), repository.knownTransactionKeys("budget", emptyList()))
                 assertFailsWith<InvalidLocalWriteException> { repository.knownTransactionKeys("", keys) }
+
+                assertEquals(
+                    mapOf("tandem:made-here" to "synced"),
+                    repository.actualTransactionIds("budget", listOf("tandem:made-here", "tandem:queued", "tandem:none")),
+                )
+                assertEquals(emptyMap(), repository.actualTransactionIds("budget", emptyList()))
+                assertFailsWith<InvalidLocalWriteException> { repository.actualTransactionIds("", listOf("x")) }
             } finally {
                 database.close()
             }

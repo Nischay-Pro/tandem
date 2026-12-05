@@ -128,16 +128,42 @@ class ReceiptPhotos(
     suspend fun save(
         key: String,
         jpeg: ByteArray,
+    ) = write(key, jpeg, now())
+
+    private suspend fun write(
+        key: String,
+        jpeg: ByteArray,
+        addedAt: Long,
     ) {
         require(jpeg.size in 1..MAX_PHOTO_BYTES) { "A receipt photo must be 1 to $MAX_PHOTO_BYTES bytes." }
         val previous = photo(key)
-        val photo = Photo(key, newVersion(), (jpeg.size + PART_BYTES - 1) / PART_BYTES, jpeg.size, now())
+        val photo = Photo(key, newVersion(), (jpeg.size + PART_BYTES - 1) / PART_BYTES, jpeg.size, addedAt)
         for (index in 0 until photo.parts) {
             val part = jpeg.copyOfRange(index * PART_BYTES, minOf(jpeg.size, (index + 1) * PART_BYTES))
             store.put(partId(photo, index), PART_TYPE, JsonObject(mapOf(DATA to JsonPrimitive(Base64.encode(part)))))
         }
         store.put(key, TYPE, photo.toJson())
         previous?.let { deleteParts(it) }
+    }
+
+    /**
+     * Moves photos kept under a Tandem id to the Actual id its transaction got once it reached Actual, keeping when each
+     * was added, so lists and searches find them by the transaction's id. [actualIds] maps Tandem ids to Actual ids.
+     * Returns how many were moved.
+     */
+    suspend fun adoptActualIds(actualIds: suspend (Set<String>) -> Map<String, String>): Int {
+        val waiting = photos().filter { it.key.startsWith(TANDEM_ID_PREFIX) }
+        if (waiting.isEmpty()) return 0
+        val ids = actualIds(waiting.mapTo(mutableSetOf()) { it.key })
+        var moved = 0
+        for (photo in waiting) {
+            val to = ids[photo.key] ?: continue
+            val jpeg = load(photo.key) ?: continue
+            if (photo(to) == null) write(to, jpeg, photo.addedAt)
+            delete(photo.key)
+            moved++
+        }
+        return moved
     }
 
     suspend fun delete(key: String) {

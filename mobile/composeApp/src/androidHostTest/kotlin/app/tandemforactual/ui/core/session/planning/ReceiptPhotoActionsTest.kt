@@ -1,9 +1,16 @@
 package app.tandemforactual.ui.core.session.planning
 
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.planning.ReceiptPhotoUsage
+import app.tandemforactual.data.planning.ReceiptPhotos
+import app.tandemforactual.data.store.AlertKind
+import app.tandemforactual.ui.MemoryCredentialStore
+import app.tandemforactual.ui.core.session.PlanningKeyring
+import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.receiptPhotoRemovalMessage
 import app.tandemforactual.ui.newPlanningTestDatabase
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
@@ -65,7 +72,7 @@ class ReceiptPhotoActionsTest {
                 assertFalse(session.saveReceiptPhoto("b1", emptyList(), byteArrayOf(2)))
                 assertFalse(session.saveReceiptPhoto("", listOf("t1"), byteArrayOf(2)))
                 assertFalse(session.saveReceiptPhoto("b1", listOf("t1"), ByteArray(0)))
-                assertEquals(0, session.tidyReceiptPhotos("b1", readOnly = false))
+                assertEquals(0, session.tidyReceiptPhotos("b1", readOnly = false).total)
                 assertContentEquals(byteArrayOf(1), session.loadReceiptPhoto("b1", listOf("t1")))
 
                 val offline = TandemMobileSession(TandemApiClient(), null, { 1_000L })
@@ -73,7 +80,7 @@ class ReceiptPhotoActionsTest {
                 assertFalse(offline.removeReceiptPhoto("b1", listOf("t1")))
                 assertNull(offline.loadReceiptPhoto("b1", listOf("t1")))
                 assertEquals(emptyList(), offline.receiptPhotoVersions("b1").toList())
-                assertEquals(0, offline.tidyReceiptPhotos("b1", readOnly = false))
+                assertEquals(0, offline.tidyReceiptPhotos("b1", readOnly = false).total)
             } finally {
                 database.close()
             }
@@ -97,11 +104,11 @@ class ReceiptPhotoActionsTest {
                 assertEquals(ReceiptPhotoUsage(2, 800_000), session.receiptPhotoUsage("b1").first())
 
                 now += 4 * 2_629_800_000L
-                assertEquals(2, session.tidyReceiptPhotos("b1", readOnly = false))
+                assertEquals(ReceiptPhotoRemoval(byAge = 2, bySize = 0), session.tidyReceiptPhotos("b1", readOnly = false))
                 assertEquals(ReceiptPhotoUsage(0, 0), session.receiptPhotoUsage("b1").first())
 
                 session.saveReceiptPhoto("b1", listOf("t1"), byteArrayOf(1))
-                assertEquals(0, session.tidyReceiptPhotos("b1", readOnly = true))
+                assertEquals(0, session.tidyReceiptPhotos("b1", readOnly = true).total)
                 session.setReadOnlyMode(true)
                 assertFalse(session.saveReceiptPhotoSettings("b1", ReceiptPhotoSettings()))
                 assertNull(session.deleteAllReceiptPhotos("b1"))
@@ -114,6 +121,30 @@ class ReceiptPhotoActionsTest {
                 assertEquals(ReceiptPhotoUsage(0, 0), offline.receiptPhotoUsage("b1").first())
                 assertFalse(offline.saveReceiptPhotoSettings("b1", ReceiptPhotoSettings()))
                 assertNull(offline.deleteAllReceiptPhotos("b1"))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun backgroundSyncRemovesOldPhotosAndSaysHowMany(): Unit =
+        runBlocking {
+            val database = newPlanningTestDatabase()
+            try {
+                val keys = MemoryCredentialStore()
+                assertNull(ReceiptPhotoReminders.alert(database, keys, "b1", 1_000))
+                val keyring = PlanningKeyring(keys)
+                val photos = ReceiptPhotos(PlanningStore(database.planningRecordDao(), "b1", keyring.cipherFor("b1")) { 1_000 }, { 1_000 })
+                photos.save(ReceiptPhotoSettings(keep = true, keepMonths = 3))
+                photos.save("t1", byteArrayOf(1))
+                photos.save("t2", byteArrayOf(2))
+                assertNull(ReceiptPhotoReminders.alert(database, keys, "b1", 2_000))
+
+                val alert = ReceiptPhotoReminders.alert(database, keys, "b1", 4 * 2_629_800_000L)
+                assertEquals(AlertKind.RECEIPT_PHOTOS, alert?.kind)
+                assertTrue(alert?.message.orEmpty().startsWith("Deleted 2 old receipt photos"))
+                assertEquals(emptyMap(), photos.attached().first())
+                assertNull(receiptPhotoRemovalMessage(ReceiptPhotoRemoval(0, 0)))
             } finally {
                 database.close()
             }

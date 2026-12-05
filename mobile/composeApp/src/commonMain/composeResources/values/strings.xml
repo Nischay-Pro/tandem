@@ -460,10 +460,12 @@
     <string name="activity_search_date_between">Date: %1$s – %2$s</string>
     <string name="activity_search_date_day_any_year">Date: %1$d %2$s (any year)</string>
     <string name="activity_search_date_is">Date is: %1$s</string>
+    <string name="activity_search_has_receipt">Has receipt</string>
     <string name="activity_search_income_at_least">Income at least: %1$s</string>
     <string name="activity_search_income_at_most">Income at most: %1$s</string>
     <string name="activity_search_income_is">Income is: %1$s</string>
     <string name="activity_search_no_matches">No matching transactions</string>
+    <string name="activity_search_no_receipt">No receipt</string>
     <string name="activity_search_notes_contain">Notes contain: %1$s</string>
     <string name="activity_search_payee_contains">Payee contains: %1$s</string>
     <string name="activity_search_payee_is">Payee is: %1$s</string>
@@ -2255,6 +2257,8 @@
     <string name="notifications_quiet_hours">Quiet hours</string>
     <string name="notifications_quiet_hours_off">Notifications can arrive at any time</string>
     <string name="notifications_quiet_hours_on">Silent %1$s</string>
+    <string name="notifications_receipt_photos">Receipt photo clean-up</string>
+    <string name="notifications_receipt_photos_detail">When old receipt photos are deleted to keep within your receipt photo settings</string>
     <string name="notifications_rejected_edits">Rejected edit alerts</string>
     <string name="notifications_rejected_edits_detail">When Actual rejects an edit</string>
     <string name="notifications_sync_and_safety">Sync and safety</string>
@@ -3913,6 +3917,11 @@
     <string name="session_read_only_mode">Read-only mode is on. Turn it off before changing this data.</string>
     <string name="session_read_only_mode_short">Read-only mode is on.</string>
     <string name="session_read_only_sample">The sample budget can’t be changed. Sign in to your own budget to make changes.</string>
+    <plurals name="session_receipts_removed">
+        <item quantity="one">Deleted %1$d old receipt photo to keep within your receipt photo settings. Its transaction is unchanged.</item>
+        <item quantity="other">Deleted %1$d old receipt photos to keep within your receipt photo settings. Their transactions are unchanged.</item>
+    </plurals>
+    <string name="session_receipts_removed_title">Receipt photos deleted</string>
     <string name="session_reconcile_no_changes">No transaction changes to save.</string>
     <string name="session_reconcile_nothing">There are no unreconciled transactions to review.</string>
     <string name="session_reconcile_queue_failed">Couldn’t queue reconciliation changes. Try again.</string>
@@ -4924,6 +4933,9 @@
     <string name="sync_pending_title_nothing_waiting">Nothing waiting to sync.</string>
     <string name="sync_pending_title_pending">Pending changes.</string>
     <string name="sync_pending_waiting_count">%1$d waiting to sync</string>
+    <string name="sync_receipts_almost_full_detail">%1$s of %2$s used. The oldest photos are deleted once the limit is reached.</string>
+    <string name="sync_receipts_almost_full_title">Receipt photos almost full</string>
+    <string name="sync_receipts_manage">Manage</string>
     <string name="sync_rejected_choose_budget_detail">Open an Actual budget to review rejected changes.</string>
     <string name="sync_rejected_kept_previous">Actual kept the previous value.</string>
     <string name="sync_rejected_none">No rejected edits need review.</string>
@@ -5172,6 +5184,7 @@
     <string name="transaction_row_amount_income">Income, %1$s</string>
     <string name="transaction_row_amount_none">No money moved, %1$s</string>
     <string name="transaction_row_amount_spending">Spending, %1$s</string>
+    <string name="transaction_row_has_receipt">Has a receipt photo</string>
     <string name="transaction_row_select">Select</string>
     <string name="transaction_save_add_another">Save and add another</string>
     <string name="transaction_sync_conflict_detail">This transaction also changed in Actual. Choose which version to keep.</string>

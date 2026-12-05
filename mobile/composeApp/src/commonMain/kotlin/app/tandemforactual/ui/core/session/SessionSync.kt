@@ -158,7 +158,7 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
         budgetQueue.updateBudgetReorderQueue { it.clearCompletedVisibilityOverrides(budgetId) }
         if (retryQueuedBudgetMutations) budgetQueue.retryQueuedBudgetReorders(budgetId, encryptionPassword)
     }
-    tidyReceiptPhotos(budgetId, readOnlyMode)
+    receiptPhotoRemovalMessage(tidyReceiptPhotos(budgetId, readOnlyMode))?.let(::reportBudgetActionMessage)
     planning.sync(budgetId)
     return summary
 }

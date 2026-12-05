@@ -400,6 +400,22 @@ interface BudgetRecordDao {
 
     @Query(
         """
+    SELECT importedId, recordId FROM (
+      SELECT recordId, CASE WHEN json_valid(COALESCE(localJson, remoteJson))
+        THEN json_extract(COALESCE(localJson, remoteJson), '$.importedId') END AS importedId
+      FROM budget_records
+      WHERE budgetId = :budgetId AND recordType = 'transaction' AND localDeleted = 0
+        AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    ) WHERE importedId IN (:importedIds) AND recordId != importedId
+    """,
+    )
+    suspend fun findTransactionIdsByImportedId(
+        budgetId: String,
+        importedIds: List<String>,
+    ): List<ImportedTransactionId>
+
+    @Query(
+        """
     SELECT recordId FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction' AND recordId IN (:keys)
       AND (localJson IS NOT NULL OR localDeleted = 1 OR remoteDeleted = 0)

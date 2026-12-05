@@ -134,6 +134,19 @@ suspend fun LocalBudgetRepository.knownTransactionKeys(
     return database.budgetRecordDao().findKnownTransactionKeys(budgetId, keys.distinct()).toSet()
 }
 
+/** The Actual id of each transaction Tandem added under one of [tandemIds], by that Tandem id. */
+suspend fun LocalBudgetRepository.actualTransactionIds(
+    budgetId: String,
+    tandemIds: Collection<String>,
+): Map<String, String> {
+    requireIdentifier(budgetId, "budgetId")
+    if (tandemIds.isEmpty()) return emptyMap()
+    return database
+        .budgetRecordDao()
+        .findTransactionIdsByImportedId(budgetId, tandemIds.distinct())
+        .associate { it.importedId to it.recordId }
+}
+
 suspend fun LocalBudgetRepository.findRecord(
     budgetId: String,
     recordType: String,
