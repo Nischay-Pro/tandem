@@ -22,6 +22,7 @@ class BudgetDashboardsTest {
                 card("flow", "p1", "cash-flow-card", y = 0, x = 0, meta = """{"name":""}"""),
                 card("lost", "gone", "sankey-card", y = 9, meta = "not json"),
                 card("trip", "p2", "spending-card", meta = null),
+                card("sum", "p2", "formula-card", y = 1, meta = """{"formula":"=1"}"""),
             )
             val pages = repository.readDashboards("budget")
             assertEquals(listOf("Main", "Trips"), pages.map { it.name })
@@ -31,7 +32,16 @@ class BudgetDashboardsTest {
             assertEquals("# Hello", main[1].text)
             assertNull(main[0].text)
             assertEquals(6L, main[0].width)
-            assertEquals(listOf("Monthly spending"), pages[1].cards.map { it.title })
+            assertEquals(listOf("Monthly spending", "Formula"), pages[1].cards.map { it.title })
+            assertNull(pages[1].cards.first().formula)
+            assertEquals(
+                "=1",
+                pages[1]
+                    .cards
+                    .last()
+                    .formula
+                    ?.formula,
+            )
         }
 
     @Test

@@ -32,7 +32,8 @@ class ActualDashboardsTest {
             "INSERT INTO dashboard (id, type, width, height, x, y, meta, tombstone, dashboard_page_id) VALUES " +
                 "('worth', 'net-worth-card', 6, 2, 0, 2, NULL, 0, 'main'), " +
                 "('note', 'markdown-card', 4, 2, 0, 0, '{\"content\":\"## Tips\"}', 0, 'main'), " +
-                "('gone', 'summary-card', 3, 2, 3, 0, NULL, 1, 'main')",
+                "('gone', 'summary-card', 3, 2, 3, 0, NULL, 1, 'main'), " +
+                "('sum', 'formula-card', 3, 2, 0, 9, '{\"formula\":\"=1\"}', 0, 'main')",
         )
         val records = ActualBudgetReader(db).read("2026-11-21").records
         assertEquals(listOf("Main"), records.filter { it.type == "dashboard-page" }.map { (it.body["name"] as JsonPrimitive).content })
@@ -41,5 +42,9 @@ class ActualDashboardsTest {
         assertEquals(JsonPrimitive("main"), cards.first().body["page"])
         assertEquals(JsonPrimitive("{\"content\":\"## Tips\"}"), cards.first().body["meta"])
         assertEquals(JsonPrimitive(6L), cards.last().body["width"])
+
+        db.execute("INSERT OR REPLACE INTO preferences (id, value) VALUES ('flags.formulaMode', 'true')")
+        val withFormulas = ActualBudgetReader(db).read("2026-11-21").records.filter { it.type == "dashboard-card" }
+        assertEquals(listOf("note", "worth", "sum"), withFormulas.map { it.id })
     }
 }

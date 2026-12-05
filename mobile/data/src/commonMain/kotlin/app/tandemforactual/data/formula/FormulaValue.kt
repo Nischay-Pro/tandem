@@ -1,0 +1,42 @@
+package app.tandemforactual.data.formula
+
+/** The kinds of error a formula cell can hold, named as Actual shows them after "Formula error:". */
+enum class FormulaErrorType {
+    DIV_BY_ZERO,
+    NAME,
+    VALUE,
+    NUM,
+    NA,
+    ERROR,
+}
+
+/** A value inside a formula, as Actual's spreadsheet engine holds it. */
+sealed interface FormulaValue {
+    data class Number(
+        val value: Double,
+    ) : FormulaValue
+
+    data class Text(
+        val value: String,
+    ) : FormulaValue
+
+    data class Bool(
+        val value: Boolean,
+    ) : FormulaValue
+
+    data class Error(
+        val type: FormulaErrorType,
+    ) : FormulaValue
+
+    /** A column of values, such as the categories a query covers. */
+    data class Range(
+        val values: List<FormulaValue>,
+    ) : FormulaValue
+
+    data object Empty : FormulaValue
+}
+
+/** A function Actual knows that Tandem can't calculate yet; the card says so instead of showing a wrong value. */
+class UnsupportedFormulaException(
+    val function: String,
+) : IllegalStateException("Tandem can't calculate $function yet")

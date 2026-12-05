@@ -1,0 +1,110 @@
+package app.tandemforactual.data.store
+
+import androidx.room3.Room
+import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.database.openTandemDatabase
+import app.tandemforactual.data.formula.FormulaErrorType
+import app.tandemforactual.data.formula.FormulaNumberFormat
+import app.tandemforactual.data.formula.FormulaOutcome
+import app.tandemforactual.data.formula.FormulaValue
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonObject
+
+class FormulaCardsTest {
+    private val format = formulaNumberFormat(null)
+
+    private fun meta(json: String?) = formulaCardMeta(json?.let { Json.parseToJsonElement(it) as JsonObject })
+
+    @Test
+    fun cardSettingsFallBackToActualsDefaults() {
+        assertEquals(FormulaCardMeta("=SUM(1, 2, 3)", "", true, null, null), meta(null))
+        assertEquals(32.0, meta("""{"fontSizeMode":"static","staticFontSize":0}""").staticFontSize)
+        val saved =
+            meta("""{"formula":"=1","colorFormula":"=2","showTitle":false,"fontSizeMode":"static","staticFontSize":20,"queries":{}}""")
+        assertEquals(FormulaCardMeta("=1", "=2", false, 20.0, JsonObject(emptyMap())), saved)
+        assertNull(meta("""{"fontSizeMode":"dynamic","staticFontSize":20}""").staticFontSize)
+    }
+
+    @Test
+    fun cardsReadTheBudgetOnThisDevice() =
+        runBlocking {
+            val database = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val repository = LocalBudgetRepository(database) { 1L }
+                val records =
+                    listOf(
+                        "transaction" to """{"id":"t1","account":"a1","amount":-1250,"date":"2026-03-10","category":"c1"}""",
+                        "category" to """{"id":"c1","name":"Food","group_id":"g1"}""",
+                        "category-group" to """{"id":"g1","name":"Everyday"}""",
+                        "payee" to """{"id":"p1","name":"Cafe"}""",
+                        "account" to """{"id":"a1","name":"Checking"}""",
+                        "budget-month" to """{"id":"2026-03","month":"2026-03"}""",
+                    )
+                repository.applyFullSnapshot(
+                    budgetId = "budget",
+                    generation = "g",
+                    cursor = "1",
+                    expectedCheckpoint = null,
+                    records = records.mapIndexed { i, (type, body) -> RemoteBudgetRecord("budget", type, "r$i", "v$i", body, "g") },
+                )
+                val budget = repository.readFormulaBudget("budget", "2026-03-20")
+                val card = meta("""{"formula":"=QUERY(\"all\")+BALANCE_OF(\"Checking\")","queries":{"all":{}}}""")
+                assertEquals(FormulaOutcome.Value(FormulaValue.Number(-25.0)), evaluateFormulaCard(card, budget, format).outcome)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun colourFormulasReadTheResultAndThemeColours() {
+        val budget = app.tandemforactual.data.formula.TEST_BUDGET
+
+        fun color(
+            formula: String,
+            colorFormula: String,
+        ) = evaluateFormulaCard(FormulaCardMeta(formula, colorFormula, true, null, null), budget, format).color
+        assertNull(color("=5", ""))
+        assertEquals("theme:noticeText", color("=5", "=IF(RESULT>0, theme_noticeText, \"#ff0000\")"))
+        assertEquals("hi", color("=\"hi\"", "=RESULT"))
+        assertEquals("true", color("=TRUE()", "=RESULT"))
+        assertEquals("1", color("=1/0", "=RESULT+1"))
+        assertNull(color("=0", "=RESULT"))
+        assertEquals("true", color("=1", "=TRUE()"))
+        assertNull(color("=1", "=FALSE()"))
+        assertNull(color("=1", "=\"\""))
+        assertNull(color("=1", "=1/0"))
+        assertNull(color("=1", "=other"))
+        assertNull(color("=1", "=A1"))
+        assertEquals(
+            FormulaOutcome.Failed(FormulaErrorType.DIV_BY_ZERO),
+            evaluateFormulaCard(FormulaCardMeta("=1/0", "", true, null, null), budget, format).outcome,
+        )
+        assertEquals(
+            FormulaOutcome.Failed(FormulaErrorType.NAME),
+            evaluateFormulaCard(FormulaCardMeta("=RESULT", "", true, null, null), budget, format).outcome,
+        )
+    }
+
+    @Test
+    fun numberFormatsComeFromTheBudgetsSettings() {
+        assertEquals(FormulaNumberFormat(2, ",", ".", "$", 2, symbolAfter = false, spaceBetween = false), format)
+
+        fun settings(
+            numberFormat: String?,
+            hideFraction: Boolean = false,
+        ) = BudgetDisplaySettings("EUR", "€", 2, numberFormat, hideFraction, "after", true)
+        assertEquals(
+            FormulaNumberFormat(2, ".", ",", "€", 2, symbolAfter = true, spaceBetween = true),
+            formulaNumberFormat(settings("dot-comma")),
+        )
+        assertEquals(" " to ",", formulaNumberFormat(settings("space-comma")).let { it.thousandsSeparator to it.decimalSeparator })
+        assertEquals("’" to ".", formulaNumberFormat(settings("apostrophe-dot")).let { it.thousandsSeparator to it.decimalSeparator })
+        assertEquals("," to ".", formulaNumberFormat(settings("comma-dot-in")).let { it.thousandsSeparator to it.decimalSeparator })
+        assertEquals(0, formulaNumberFormat(settings("comma-dot", hideFraction = true)).decimals)
+    }
+}

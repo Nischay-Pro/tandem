@@ -190,6 +190,7 @@ Tandem includes a full suite of local analytics built directly on your synced bu
 - **Built-in reports**: Net Worth, Cash Flow, Spending by Category, and Income vs. Expense.
 - **Custom Reports builder**: Build and save your own reports with custom date ranges, grouping, filters, and chart types.
 - **Custom Dashboards**: Arrange multiple report cards onto personalized dashboards.
+- **Formula cards**: Formula cards from Actual’s dashboards (turned on with Actual’s experimental formula mode) show their result in Tandem, worked out on your device from the card’s named queries with `QUERY`, `QUERY_COUNT`, `BALANCE_OF`, `BUDGET_QUERY` and common spreadsheet functions such as `SUM`, `IF` and `ROUND`. A card that uses a function Tandem can’t calculate yet, such as date or finance functions, says which one instead of showing a number. Create and edit formula cards in Actual.
 - **Monthly review**: A guided end-of-month recap comparing income, spending, savings rate, and top category changes.
 - **Spending trends & Spending forecast**: Track category trends over time and project where this month’s spending is headed based on your current pace.
 - **Bill calendar**: A calendar view of every scheduled bill and credit card due date across the month.

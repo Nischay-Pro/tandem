@@ -1,0 +1,95 @@
+package app.tandemforactual.data.formula
+
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+import kotlinx.serialization.json.jsonArray
+
+/** The budget records a formula card reads, as Tandem stores them. */
+class FormulaBudget(
+    transactions: List<JsonObject>,
+    categories: List<JsonObject>,
+    categoryGroups: List<JsonObject>,
+    payees: List<JsonObject>,
+    accounts: List<JsonObject>,
+    budgetMonths: List<JsonObject>,
+    internal val today: String,
+) {
+    internal val categories = categories
+    internal val accounts = accounts
+    internal val groupNames = categoryGroups.associate { it.field("id") to it.field("name") }
+    private val groupOf = categories.associate { it.field("id") to it.field("group_id") }
+    private val payeeNames = payees.associate { it.field("id") to it.field("name") }
+    private val categoryNames = categories.associate { it.field("id") to it.field("name") }
+    private val accountById = accounts.associateBy { it.field("id") }
+
+    /** Transactions as Actual's queries count them: split lines in place of the transaction they split. */
+    internal val transactions: List<ReportTransaction> =
+        transactions.filter { !(it.flag("isParent") ?: it.flag("is_parent") ?: false) }.map(::reportTransaction)
+
+    /** Each month's sheet cells by category: budgeted, spent, leftover and whether it carries over. */
+    private val months: Map<String, Map<String, Map<String, Any?>>> =
+        budgetMonths.associate { month ->
+            month.field("month").orEmpty() to
+                month["categoryGroups"]
+                    .let { it as? JsonArray }
+                    .orEmpty()
+                    .flatMap { (it as JsonObject)["categories"]?.jsonArray.orEmpty() }
+                    .associate { cell ->
+                        val category = cell as JsonObject
+                        category.field("id").orEmpty() to
+                            mapOf(
+                                "budget" to category.amount("budgeted"),
+                                "spent" to (category.amount("spent") ?: category.amount("received")),
+                                "leftover" to category.amount("balance"),
+                                "carryover" to category.flag("carryover"),
+                            )
+                    }
+        }
+
+    private fun reportTransaction(json: JsonObject): ReportTransaction {
+        val category = json.field("category")
+        val account = json.field("account")
+        val group = groupOf[category]
+        return ReportTransaction(
+            account = account,
+            amount = json.amount("amount")?.toLong() ?: 0L,
+            date = json.field("date").orEmpty(),
+            payee = json.field("payee"),
+            category = category,
+            categoryGroup = group,
+            notes = json.field("notes"),
+            importedPayee = json.field("importedPayee") ?: json.field("imported_payee"),
+            cleared = json.flag("cleared") == true,
+            reconciled = json.flag("reconciled") == true,
+            transfer = (json.field("transferId") ?: json.field("transfer_id")) != null,
+            parent = false,
+            accountOffBudget = accountById[account]?.flag("offbudget"),
+            names =
+                mapOf(
+                    "account" to accountById[account]?.field("name"),
+                    "payee" to payeeNames[json.field("payee")],
+                    "category" to categoryNames[category],
+                    "category_group" to groupNames[group],
+                ),
+        )
+    }
+
+    /** One card's named queries over this budget, as its formula reads them. */
+    fun card(queries: JsonObject?): FormulaData = FormulaCardData(this, queries ?: JsonObject(emptyMap()))
+
+    internal fun monthCell(
+        month: String,
+        category: String,
+        cell: String,
+    ): Any? = months[month]?.get(category)?.get(cell)
+}
+
+internal fun JsonObject.field(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
+
+internal fun JsonObject.flag(key: String): Boolean? = (this[key] as? JsonPrimitive)?.booleanOrNull
+
+internal fun JsonObject.amount(key: String): Double? = (this[key] as? JsonPrimitive)?.takeIf { !it.isString }?.doubleOrNull
