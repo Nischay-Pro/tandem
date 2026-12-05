@@ -205,7 +205,7 @@ class AssistantFunctionsTest {
             assertEquals("180.00", summary.spent)
             assertEquals("200.00", summary.budgeted)
             assertEquals(2, summary.months)
-            assertTrue(summary.sentence.endsWith("on Groceries in the last 3 months."), summary.sentence)
+            assertTrue(summary.sentence, summary.sentence.endsWith("on Groceries in the last 3 months."))
             val whole = success<AssistantSpendingSummary>(call("spendingSummary") {})
             assertEquals("180.00", whole.spent)
 
@@ -213,7 +213,7 @@ class AssistantFunctionsTest {
                 success<AssistantAverageComparison>(call("compareWithAverage") { setString("category", "Groceries").setInt("months", 1) })
             assertEquals(listOf("120.00", "60.00", "60.00"), listOf(average.spent, average.average, average.difference))
             assertEquals(1, average.months)
-            assertTrue(average.sentence.contains("more than your 1-month average"), average.sentence)
+            assertTrue(average.sentence, average.sentence.contains("more than your 1-month average"))
             assertTrue(failure(call("compareWithAverage") { setString("month", "last") }) is AppFunctionElementNotFoundException)
 
             val top = success<AssistantTopCategories>(call("topCategories") { setString("period", "last-3") })
@@ -225,7 +225,7 @@ class AssistantFunctionsTest {
 
             val over = success<AssistantOverBudget>(call("overBudgetCategories") { setString("period", "last-3") })
             assertEquals(listOf(AssistantOverBudgetCategory("Dining", 1), AssistantOverBudgetCategory("Groceries", 1)), over.categories)
-            assertTrue(over.sentence.endsWith("went over budget in the last 3 months."), over.sentence)
+            assertTrue(over.sentence, over.sentence.endsWith("went over budget in the last 3 months."))
             assertEquals("Groceries is over budget this month.", success<AssistantOverBudget>(call("overBudgetCategories") {}).sentence)
             assertTrue(failure(call("spendingSummary") { setString("category", "Rent") }) is AppFunctionElementNotFoundException)
         }
