@@ -60,8 +60,8 @@ import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.EyeOff
 import com.composables.icons.lucide.GripVertical
-import com.composables.icons.lucide.Hash
 import com.composables.icons.lucide.Landmark
+import com.composables.icons.lucide.List
 import com.composables.icons.lucide.Lock
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Palette
@@ -87,7 +87,7 @@ internal fun BudgetHeaderMenu(
         HeaderMenuAction(Lucide.ArrowLeftRight, stringResource(Res.string.menu_switch_budget), onClick = onSwitchBudget)
         HeaderMenuDivider()
         HeaderMenuLabel(stringResource(Res.string.header_category_amounts))
-        HeaderMenuChoice(Lucide.Hash, stringResource(Res.string.header_rows), selected = !state.budgetShowProgressBars, onClick = {
+        HeaderMenuChoice(Lucide.List, stringResource(Res.string.header_rows), selected = !state.budgetShowProgressBars, onClick = {
             state.budgetShowProgressBars = false
             onDismiss()
         })
