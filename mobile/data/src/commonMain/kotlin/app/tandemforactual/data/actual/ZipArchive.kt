@@ -6,9 +6,12 @@ class ZipFormatException(
 
 /** Reads the stored and deflated entries of a zip file, such as the budget files Actual's server returns. */
 object ZipArchive {
+    /** The most a budget download or backup may unpack to; real budgets are tens of megabytes. */
+    const val MAX_UNPACKED_BYTES = 256L shl 20
+
     fun read(
         bytes: ByteArray,
-        maxTotalBytes: Long = 1L shl 30,
+        maxTotalBytes: Long = MAX_UNPACKED_BYTES,
     ): Map<String, ByteArray> {
         val end = findEndOfCentralDirectory(bytes)
         val count = u16(bytes, end + 10)
