@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.design.feedback
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -48,6 +49,11 @@ internal fun ProgressBar(
         tandemMotionSpec(tandemReduceMotion, TandemMotion.REVEAL_MILLIS),
         label = "insight-progress",
     )
+    val fill by animateColorAsState(
+        color,
+        tandemMotionSpec(tandemReduceMotion, TandemMotion.REVEAL_MILLIS),
+        label = "insight-progress-colour",
+    )
     Box(
         modifier
             .semantics { progressBarRangeInfo = ProgressBarRangeInfo(filled, 0f..1f) }
@@ -61,7 +67,7 @@ internal fun ProgressBar(
                 .fillMaxHeight()
                 .fillMaxWidth(shown)
                 .clip(CircleShape)
-                .background(color),
+                .background(fill),
         )
         marker?.let { point ->
             Box(

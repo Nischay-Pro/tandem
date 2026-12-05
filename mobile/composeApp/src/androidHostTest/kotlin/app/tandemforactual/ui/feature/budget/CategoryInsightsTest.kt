@@ -42,6 +42,14 @@ class CategoryInsightsTest {
     }
 
     @Test
+    fun incomeProgressMeasuresReceivedAgainstExpected() {
+        assertEquals(0.25f, incomeProgress(receivedMinor = 500_00, expectedMinor = 2_000_00))
+        assertEquals(1f, incomeProgress(receivedMinor = 2_500_00, expectedMinor = 2_000_00))
+        assertEquals(1f, incomeProgress(receivedMinor = 10_00, expectedMinor = 0))
+        assertEquals(0f, incomeProgress(receivedMinor = -10_00, expectedMinor = 0))
+    }
+
+    @Test
     fun paceComparesSpendingWithAnEvenSpread() {
         assertEquals(CategoryPace(CategoryPaceStatus.ON_TRACK, 40_00, 260_00, 15), categoryPace(300_00, -40_00, 15, 30))
         assertEquals(CategoryPaceStatus.ON_TRACK, categoryPace(300_00, -160_00, 15, 30)?.status)
