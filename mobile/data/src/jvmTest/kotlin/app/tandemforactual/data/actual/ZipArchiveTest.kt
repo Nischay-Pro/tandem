@@ -71,6 +71,8 @@ class ZipArchiveTest {
         assertContentEquals(large, Inflater.inflate(deflate(large), large.size))
         val huge = zip(mapOf("db.sqlite" to text)).also { it.putU32(centralDirectory(it) + 24, 1L shl 30) }
         assertFailsWith<ZipFormatException> { ZipArchive.read(huge) }
+        val overLimit = zip(mapOf("db.sqlite" to text)).also { it.putU32(centralDirectory(it) + 24, ZipArchive.MAX_UNPACKED_BYTES + 1) }
+        assertFailsWith<ZipFormatException> { ZipArchive.read(overLimit) }
     }
 
     @Test
