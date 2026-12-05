@@ -73,7 +73,6 @@ internal fun FirstSyncScreen(
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     onRetrySync: () -> Unit,
-    notifications: SetupNotificationPermission?,
 ) {
     OnboardingLayout(
         content = {
@@ -82,7 +81,6 @@ internal fun FirstSyncScreen(
             FirstSyncStatusBadge(mobileSession.syncComplete(state.selectedBudgetId), mobileSession)
             FirstSyncStatusText(state, mobileSession, navigation)
             ExternalConnectionsSection(state)
-            notifications?.let { SetupAlertsSection(state, it) }
             if (!state.selectedBudgetEncrypted) SetupAutomationSection(state)
         },
         actions = { FirstSyncActions(state, mobileSession, navigation, onRetrySync) },

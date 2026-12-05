@@ -139,14 +139,12 @@ private fun leaveStartupRoute(
             val firstCachedBudget = selectedCachedBudget ?: availableCachedBudgets.firstOrNull()
             if (hasEncryptedStore) {
                 state.selectedBudgetEncrypted = true
-                backStack.clear()
-                backStack.add(navigator.newRouteEntry(startPage(state.startPageName, navigationRoutes(state.interfaceMode))))
+                openStartPage(state, shell, navigator)
             } else if (firstCachedBudget != null) {
                 state.selectedBudget = cachedBudgetName(state.selectedBudgetId, state.selectedBudget, firstCachedBudget)
                 state.selectedBudgetId = firstCachedBudget.budgetId
                 state.selectedBudgetEncrypted = firstCachedBudget.isEncrypted
-                backStack.clear()
-                backStack.add(navigator.newRouteEntry(startPage(state.startPageName, navigationRoutes(state.interfaceMode))))
+                openStartPage(state, shell, navigator)
             }
         }
 
@@ -159,6 +157,20 @@ private fun leaveStartupRoute(
             backStack.clear()
             backStack.add(navigator.newRouteEntry(AppRoute.WELCOME))
         }
+    }
+}
+
+/** Opens the start page, with the permissions step on top for an install that has never seen it. */
+private fun openStartPage(
+    state: AppState,
+    shell: AppShellState,
+    navigator: ShellNavigator,
+) {
+    shell.backStack.clear()
+    shell.backStack.add(navigator.newRouteEntry(startPage(state.startPageName, navigationRoutes(state.interfaceMode))))
+    if (!state.permissionsReviewed) {
+        state.permissionsFromStartup = true
+        shell.backStack.add(navigator.newRouteEntry(AppRoute.PERMISSIONS))
     }
 }
 

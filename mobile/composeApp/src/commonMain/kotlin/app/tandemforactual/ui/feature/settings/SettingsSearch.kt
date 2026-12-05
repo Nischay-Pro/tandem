@@ -35,6 +35,7 @@ import app.tandemforactual.ui.generated.resources.settings_language
 import app.tandemforactual.ui.generated.resources.settings_local_data
 import app.tandemforactual.ui.generated.resources.settings_manage_payees
 import app.tandemforactual.ui.generated.resources.settings_notifications
+import app.tandemforactual.ui.generated.resources.settings_permissions
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_about
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_appearance
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_automation
@@ -42,6 +43,7 @@ import app.tandemforactual.ui.generated.resources.settings_search_keywords_budge
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_connected
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_export
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_local_data
+import app.tandemforactual.ui.generated.resources.settings_search_keywords_permissions
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_security
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_server
 import app.tandemforactual.ui.generated.resources.settings_search_keywords_start
@@ -124,6 +126,13 @@ private fun generalEntries(): List<SettingsEntry> {
         ),
         SettingsEntry(Res.string.settings_language, general, Lucide.Languages),
         SettingsEntry(Res.string.settings_notifications, general, Lucide.Bell, AppRoute.NOTIFICATIONS),
+        SettingsEntry(
+            Res.string.settings_permissions,
+            general,
+            Lucide.ShieldCheck,
+            AppRoute.APP_PERMISSIONS,
+            Res.string.settings_search_keywords_permissions,
+        ),
         SettingsEntry(Res.string.home_customize, general, Lucide.Sparkles, AppRoute.HOME_LAYOUT),
         SettingsEntry(Res.string.mode_advanced, general, Lucide.SlidersHorizontal),
         SettingsEntry(Res.string.settings_balance_after_save, general, Lucide.WalletCards),

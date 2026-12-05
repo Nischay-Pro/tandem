@@ -9,6 +9,7 @@ import app.tandemforactual.ui.generated.resources.route_account_options
 import app.tandemforactual.ui.generated.resources.route_accounts
 import app.tandemforactual.ui.generated.resources.route_activity
 import app.tandemforactual.ui.generated.resources.route_activity_search
+import app.tandemforactual.ui.generated.resources.route_app_permissions
 import app.tandemforactual.ui.generated.resources.route_appearance
 import app.tandemforactual.ui.generated.resources.route_automation
 import app.tandemforactual.ui.generated.resources.route_bank_connections
@@ -52,6 +53,7 @@ import app.tandemforactual.ui.generated.resources.route_new_transaction
 import app.tandemforactual.ui.generated.resources.route_notifications
 import app.tandemforactual.ui.generated.resources.route_paycheck_planner
 import app.tandemforactual.ui.generated.resources.route_pending_changes
+import app.tandemforactual.ui.generated.resources.route_permissions
 import app.tandemforactual.ui.generated.resources.route_personalize
 import app.tandemforactual.ui.generated.resources.route_public_pensions
 import app.tandemforactual.ui.generated.resources.route_reimbursements
@@ -104,6 +106,7 @@ internal enum class AppRoute(
     LOCAL_SERVER_ADDRESS(Res.string.route_local_server_address),
     BUDGET_UNLOCK(Res.string.route_budget_unlock),
     FIRST_SYNC(Res.string.route_first_sync),
+    PERMISSIONS(Res.string.route_permissions),
     SETUP_COMPLETE(Res.string.route_setup_complete),
     PERSONALIZE(Res.string.route_personalize),
     HOME_LAYOUT(Res.string.route_home_layout),
@@ -139,6 +142,7 @@ internal enum class AppRoute(
     SERVER_DEVICE(Res.string.route_server_device),
     SECURITY_PRIVACY(Res.string.route_security_privacy),
     NOTIFICATIONS(Res.string.route_notifications),
+    APP_PERMISSIONS(Res.string.route_app_permissions),
     LOCAL_DATA(Res.string.route_local_data),
     AUTOMATION(Res.string.route_automation),
     CONNECTED_SERVICES(Res.string.route_connected_services),
@@ -193,6 +197,7 @@ internal fun AppRoute.isSetupRoute(): Boolean =
             AppRoute.BUDGET_CHOOSER,
             AppRoute.BUDGET_UNLOCK,
             AppRoute.FIRST_SYNC,
+            AppRoute.PERMISSIONS,
             AppRoute.PERSONALIZE,
             AppRoute.SETUP_COMPLETE,
         )
