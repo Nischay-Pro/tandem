@@ -22,6 +22,7 @@ enum class AlertKind(
     LARGE_TRANSACTION("largeTransactionAlerts"),
     UNCATEGORIZED("uncategorizedAlerts"),
     PRICE_RISE("priceRiseAlerts"),
+    RECEIPT_PHOTOS("receiptPhotoAlerts"),
 }
 
 /** A daily window, in minutes after midnight, when notifications stay silent. It may wrap past midnight. */

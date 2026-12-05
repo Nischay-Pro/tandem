@@ -46,6 +46,7 @@ import app.tandemforactual.ui.core.automation.budgetEventsAllowed
 import app.tandemforactual.ui.core.automation.openSealedInbox
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
 import app.tandemforactual.ui.core.session.CardDueReminders
+import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
 import app.tandemforactual.ui.core.session.SyncNetwork
 import java.time.LocalDate
 import java.time.LocalTime
@@ -264,6 +265,10 @@ class BackgroundBudgetSyncWorker(
             val keys = AndroidDeviceCredentialStore(applicationContext, PLANNING_KEY_STORE)
             CardDueReminders.alert(database, keys, repository, budgetId, today, policy, format)?.let(post)
         }
+        ReceiptPhotoReminders
+            .alert(database, AndroidDeviceCredentialStore(applicationContext, PLANNING_KEY_STORE), budgetId, System.currentTimeMillis())
+            ?.takeIf { policy.allows(AlertKind.RECEIPT_PHOTOS, minute) }
+            ?.let(post)
         if (policy.allows(AlertKind.LARGE_TRANSACTION, minute)) {
             largeTransactionAlert(repository, store, budgetId, today, policy, format)?.let(post)
         }

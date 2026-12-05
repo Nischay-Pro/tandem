@@ -40,6 +40,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Minus
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.Receipt
+import com.composables.icons.lucide.ReceiptText
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.WalletCards
@@ -114,6 +115,8 @@ internal fun ActivitySearchSuggestion(
                     ActivitySearchField.CATEGORY, ActivitySearchField.TAG -> Lucide.Tags
 
                     ActivitySearchField.TRANSFER -> Lucide.Zap
+
+                    ActivitySearchField.HAS_RECEIPT, ActivitySearchField.NO_RECEIPT -> Lucide.ReceiptText
 
                     ActivitySearchField.CLEARED,
                     ActivitySearchField.RECONCILED,
