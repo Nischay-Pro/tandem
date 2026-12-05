@@ -1,6 +1,9 @@
+import java.io.File
+import javax.xml.parsers.DocumentBuilderFactory
 import org.gradle.api.tasks.Sync
 import org.gradle.api.tasks.testing.logging.TestExceptionFormat
 import org.jetbrains.kotlin.gradle.plugin.mpp.NativeBuildType
+import org.w3c.dom.Element
 
 plugins {
   alias(libs.plugins.kotlinMultiplatform)
@@ -50,6 +53,61 @@ val generateTheSvgIconPack =
     outputs.dir(generatedTheSvgResources)
   }
 
+@CacheableTask
+abstract class GenerateTranslationCoverage : DefaultTask() {
+  @get:InputFiles
+  @get:PathSensitive(PathSensitivity.RELATIVE)
+  abstract val stringFiles: ConfigurableFileCollection
+
+  @get:OutputDirectory
+  abstract val outputDirectory: DirectoryProperty
+
+  @TaskAction
+  fun generate() {
+    val keys = stringFiles.files.associate { it.parentFile.name to resourceNames(it) }
+    val english = keys.getValue("values")
+    val coverage =
+      keys
+        .filterKeys { it != "values" }
+        .mapKeys { (folder, _) -> folder.removePrefix("values-").replace("-r", "-") }
+        .filterKeys { !Regex("^en(-|$)").containsMatchIn(it) }
+        .mapValues { (_, names) -> english.intersect(names).size * 100 / english.size }
+        .toSortedMap()
+    val entries = coverage.entries.joinToString("") { (tag, percent) -> "        \"$tag\" to $percent,\n" }
+    val file = outputDirectory.file("app/tandemforactual/ui/core/format/TranslationCoverage.kt").get().asFile
+    file.parentFile.mkdirs()
+    file.writeText(
+      "package app.tandemforactual.ui.core.format\n\n" +
+        "/** Generated during the build: the share of English strings each language translates. */\n" +
+        "internal val TRANSLATION_COVERAGE: Map<String, Int> =\n" +
+        "    mapOf(\n" +
+        entries +
+        "    )\n",
+    )
+  }
+
+  private fun resourceNames(file: File): Set<String> {
+    val nodes =
+      DocumentBuilderFactory
+        .newInstance()
+        .newDocumentBuilder()
+        .parse(file)
+        .documentElement.childNodes
+    return (0 until nodes.length)
+      .map { nodes.item(it) }
+      .filterIsInstance<Element>()
+      .filter { it.tagName == "string" || it.tagName == "plurals" }
+      .map { it.getAttribute("name") }
+      .toSet()
+  }
+}
+
+val generateTranslationCoverage =
+  tasks.register<GenerateTranslationCoverage>("generateTranslationCoverage") {
+    stringFiles.from(fileTree("src/commonMain/composeResources") { include("values*/strings.xml") })
+    outputDirectory.set(layout.buildDirectory.dir("generated/translationCoverage/commonMain/kotlin"))
+  }
+
 tasks.configureEach {
   if (
     name == "copyAndroidMainComposeResourcesToAndroidAssets" ||
@@ -87,6 +145,9 @@ kotlin {
   }
 
   sourceSets {
+    commonMain.configure {
+      kotlin.srcDir(generateTranslationCoverage.flatMap { it.outputDirectory })
+    }
     commonTest.dependencies {
       implementation(kotlin("test"))
       implementation(libs.ktorClientMock)
