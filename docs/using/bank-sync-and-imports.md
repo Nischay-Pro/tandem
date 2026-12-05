@@ -90,7 +90,8 @@ Tandem includes an offline **Receipt OCR Scanner** built directly into the trans
 
 - **Camera capture**: Tap **Scan receipt** when adding a transaction to photograph a paper receipt.
 - **Share a photo**: Share an existing receipt photo or screenshot from your gallery or another app directly into Tandem.
-- **100% on-device processing**: Tandem runs bundled TensorFlow Lite models locally on this device to locate text lines and read the **total amount**, **merchant name**, and **date**, then prefills the transaction form for you to verify before saving. No image is ever uploaded to any server.
+- **100% on-device processing**: Tandem runs bundled TensorFlow Lite models locally on this device to locate text lines and read the **total amount**, **merchant name**, and **date**, then prefills the transaction form for you to verify before saving.
+- **Receipt photos stay with the transaction**: with **Keep receipt photos** on under **Settings → Receipt photos** (off by default), the scanned photo is compressed (greyscale, about 100 KB by default) and saved with the transaction when you save it. Open the transaction to view, replace or remove it, or to add a photo to any transaction. Photos are encrypted with your planning details, travel only through the optional extension sync server and, unless you turn it off, Tandem backups, and are never sent to Actual. Deleting the transaction or the budget deletes its photos.
 
 ### Share an order confirmation or e-receipt
 

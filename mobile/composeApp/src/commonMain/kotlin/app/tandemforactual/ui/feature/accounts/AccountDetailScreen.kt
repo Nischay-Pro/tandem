@@ -141,7 +141,7 @@ private fun AccountDetailFooter(
     LoanCard(state, mobileSession, liveAccount)
     AccountNoteSection(state, mobileSession, liveAccount)
     DepositCard(state, mobileSession, liveAccount)
-    HoldingsCard(state, mobileSession, liveAccount)
+    HoldingsCard(state, mobileSession, navigation, liveAccount)
     SettingRow(
         stringResource(Res.string.route_account_options),
         stringResource(Res.string.accounts_close_account),

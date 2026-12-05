@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformMinuteOfDay
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.CardDueReminders
+import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
 import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import kotlin.time.Clock
 import kotlinx.coroutines.CancellationException
@@ -233,6 +234,11 @@ private suspend fun postSyncAlerts(
         val keys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
         CardDueReminders.alert(database, keys, repository, budgetId, today, policy, format)?.let(post)
     }
+    val planningKeys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
+    ReceiptPhotoReminders
+        .alert(database, planningKeys, budgetId, Clock.System.now().toEpochMilliseconds())
+        ?.takeIf { policy.allows(AlertKind.RECEIPT_PHOTOS, minute) }
+        ?.let(post)
     if (policy.allows(AlertKind.LARGE_TRANSACTION, minute)) {
         largeTransactionAlert(repository, store, budgetId, today, policy, format)?.let(post)
     }

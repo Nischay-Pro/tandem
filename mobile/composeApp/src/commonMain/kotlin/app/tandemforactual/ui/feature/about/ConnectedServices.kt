@@ -24,9 +24,12 @@ import app.tandemforactual.ui.generated.resources.about_service_if_turned_on
 import app.tandemforactual.ui.generated.resources.about_service_webdav
 import app.tandemforactual.ui.generated.resources.about_service_webdav_detail
 import app.tandemforactual.ui.generated.resources.about_service_when_tapped
+import app.tandemforactual.ui.generated.resources.about_service_yahoo
+import app.tandemforactual.ui.generated.resources.about_service_yahoo_detail
 import app.tandemforactual.ui.generated.resources.about_services
 import app.tandemforactual.ui.generated.resources.about_services_detail
 import com.composables.icons.lucide.ArrowLeftRight
+import com.composables.icons.lucide.ChartNoAxesCombined
 import com.composables.icons.lucide.Cloud
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Landmark
@@ -54,6 +57,12 @@ internal val connectedServices =
             Res.string.about_service_frankfurter,
             Res.string.about_service_frankfurter_detail,
             Lucide.ArrowLeftRight,
+            Res.string.about_service_if_turned_on,
+        ),
+        ConnectedService(
+            Res.string.about_service_yahoo,
+            Res.string.about_service_yahoo_detail,
+            Lucide.ChartNoAxesCombined,
             Res.string.about_service_if_turned_on,
         ),
         ConnectedService(

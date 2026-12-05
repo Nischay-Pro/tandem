@@ -98,13 +98,13 @@ class SettingsPagesTest {
             state.bankIconsEnabled = true
         }
         composeTestRule.onNodeWithText("Adding on · Reading off").performScrollTo()
-        composeTestRule.onNodeWithText("Bank logos on · Exchange rates off").assertExists()
+        composeTestRule.onNodeWithText("Bank logos on · Exchange rates off · Investment prices off").assertExists()
 
         composeTestRule.runOnIdle {
             state.automationReadsEnabled = true
             state.exchangeRateFetching = state.exchangeRateFetching.copy(enabled = true)
         }
         composeTestRule.onNodeWithText("Adding on · Reading on").assertExists()
-        composeTestRule.onNodeWithText("Bank logos on · Exchange rates on").assertExists()
+        composeTestRule.onNodeWithText("Bank logos on · Exchange rates on · Investment prices off").assertExists()
     }
 }

@@ -61,6 +61,8 @@
     <string name="about_service_webdav">Your WebDAV server</string>
     <string name="about_service_webdav_detail">Copies of automatic backups, only if you set up Upload to WebDAV. They’re encrypted if you set up Encrypt backups.</string>
     <string name="about_service_when_tapped">When you tap</string>
+    <string name="about_service_yahoo">Yahoo Finance</string>
+    <string name="about_service_yahoo_detail">Investment prices, only if you turn on Look up investment prices. Only tickers are sent.</string>
     <string name="about_services">Services Tandem connects to</string>
     <string name="about_services_detail">Nothing else is contacted. There’s no tracking or analytics.</string>
     <string name="about_supported_server">Supported Actual server</string>
@@ -200,6 +202,12 @@
     <string name="accounts_holdings_no_rate">No rate</string>
     <string name="accounts_holdings_paid">Paid %1$s</string>
     <string name="accounts_holdings_priced">%1$s × %2$s · %3$s of holdings</string>
+    <string name="accounts_holdings_prices_busy">Yahoo Finance is busy, so prices update later. Prices you entered still count.</string>
+    <string name="accounts_holdings_prices_off">Look up prices by ticker</string>
+    <string name="accounts_holdings_prices_off_detail">Off. Turn on Look up investment prices in Connected services.</string>
+    <string name="accounts_holdings_prices_unknown">Yahoo Finance has no price for %1$s. Enter one by hand instead.</string>
+    <string name="accounts_holdings_prices_unreachable">Couldn’t reach Yahoo Finance. Prices you entered still count.</string>
+    <string name="accounts_holdings_prices_unreadable">Yahoo Finance sent prices Tandem couldn’t read. Prices you entered still count.</string>
     <string name="accounts_holdings_reconcile">Update balance to match</string>
     <string name="accounts_holdings_reconcile_detail">Adds a %1$s adjustment to this account in Actual</string>
     <string name="accounts_holdings_set_up">Track holdings</string>
@@ -476,10 +484,12 @@
     <string name="activity_search_date_between">Date: %1$s – %2$s</string>
     <string name="activity_search_date_day_any_year">Date: %1$d %2$s (any year)</string>
     <string name="activity_search_date_is">Date is: %1$s</string>
+    <string name="activity_search_has_receipt">Has receipt</string>
     <string name="activity_search_income_at_least">Income at least: %1$s</string>
     <string name="activity_search_income_at_most">Income at most: %1$s</string>
     <string name="activity_search_income_is">Income is: %1$s</string>
     <string name="activity_search_no_matches">No matching transactions</string>
+    <string name="activity_search_no_receipt">No receipt</string>
     <string name="activity_search_notes_contain">Notes contain: %1$s</string>
     <string name="activity_search_payee_contains">Payee contains: %1$s</string>
     <string name="activity_search_payee_is">Payee is: %1$s</string>
@@ -605,7 +615,7 @@
     <string name="automation_answer_spent">You spent %1$s %2$s.</string>
     <string name="automation_answer_spent_category">You spent %1$s on %2$s %3$s.</string>
     <string name="automation_answer_tracking">This budget tracks spending, so there’s nothing to assign.</string>
-    <string name="automation_answer_unknown">Tandem can answer what’s left, spent or budgeted, account balances, what’s ready to assign, what’s over budget and which bills are due.</string>
+    <string name="automation_answer_unknown">Tandem can answer what’s left, spent or budgeted over a month, a year or recent months, account balances, what’s ready to assign, what’s over budget, which bills are due, how spending compares with your average and where most of it went.</string>
     <string name="automation_answer_which_account">Which account? Ask about one by name, such as your checking account.</string>
     <string name="automation_approve_open">Open Tandem to review this transaction.</string>
     <string name="automation_approved">Approved. It’s in the register now.</string>
@@ -656,6 +666,54 @@
     <string name="automation_month_missing">This device has no budget for %1$s yet. Open Tandem to sync it.</string>
     <string name="automation_needs_background_key">Encrypted budget: needs Schedule background sync</string>
     <string name="automation_no_encrypted">Not available for encrypted budgets</string>
+    <plurals name="automation_period_compare_less">
+        <item quantity="one">You spent %1$s on %2$s %3$s, %4$s less than your %5$d-month average of %6$s.</item>
+        <item quantity="other">You spent %1$s on %2$s %3$s, %4$s less than your %5$d-month average of %6$s.</item>
+    </plurals>
+    <string name="automation_period_compare_missing">This device has no earlier months to compare with yet. Open Tandem to sync them.</string>
+    <plurals name="automation_period_compare_more">
+        <item quantity="one">You spent %1$s on %2$s %3$s, %4$s more than your %5$d-month average of %6$s.</item>
+        <item quantity="other">You spent %1$s on %2$s %3$s, %4$s more than your %5$d-month average of %6$s.</item>
+    </plurals>
+    <plurals name="automation_period_compare_same">
+        <item quantity="one">You spent %1$s on %2$s %3$s, the same as your %4$d-month average.</item>
+        <item quantity="other">You spent %1$s on %2$s %3$s, the same as your %4$d-month average.</item>
+    </plurals>
+    <plurals name="automation_period_compare_total_less">
+        <item quantity="one">You spent %1$s %2$s, %3$s less than your %4$d-month average of %5$s.</item>
+        <item quantity="other">You spent %1$s %2$s, %3$s less than your %4$d-month average of %5$s.</item>
+    </plurals>
+    <plurals name="automation_period_compare_total_more">
+        <item quantity="one">You spent %1$s %2$s, %3$s more than your %4$d-month average of %5$s.</item>
+        <item quantity="other">You spent %1$s %2$s, %3$s more than your %4$d-month average of %5$s.</item>
+    </plurals>
+    <plurals name="automation_period_compare_total_same">
+        <item quantity="one">You spent %1$s %2$s, the same as your %3$d-month average.</item>
+        <item quantity="other">You spent %1$s %2$s, the same as your %3$d-month average.</item>
+    </plurals>
+    <string name="automation_period_many_over">%1$s and %2$s went over budget %3$s.</string>
+    <string name="automation_period_missing">This device has no budget for that time yet. Open Tandem to sync it.</string>
+    <string name="automation_period_none_over">Nothing went over budget %1$s.</string>
+    <string name="automation_period_one_over">%1$s went over budget %2$s.</string>
+    <plurals name="automation_period_over_months">
+        <item quantity="one">%1$s: %2$d month</item>
+        <item quantity="other">%1$s: %2$d months</item>
+    </plurals>
+    <plurals name="automation_period_recent">
+        <item quantity="one">in the last %1$d month</item>
+        <item quantity="other">in the last %1$d months</item>
+    </plurals>
+    <string name="automation_period_text_compare">%1$s: %2$s · average %3$s</string>
+    <string name="automation_period_text_compare_total">%1$s · average %2$s</string>
+    <string name="automation_period_text_item">%1$s: %2$s</string>
+    <string name="automation_period_text_spending">%1$s spent · %2$s budgeted</string>
+    <string name="automation_period_text_spending_category">%1$s: %2$s spent · %3$s budgeted</string>
+    <string name="automation_period_this_year">this year</string>
+    <string name="automation_period_top_none">Nothing was spent %1$s.</string>
+    <string name="automation_period_top_one">Your biggest spending %3$s was %1$s at %2$s.</string>
+    <string name="automation_period_top_three">Your biggest spending %7$s was %1$s at %2$s, then %3$s at %4$s and %5$s at %6$s.</string>
+    <string name="automation_period_top_two">Your biggest spending %5$s was %1$s at %2$s, then %3$s at %4$s.</string>
+    <string name="automation_period_year">in %1$s</string>
     <string name="automation_reads">Read balances</string>
     <string name="automation_reads_alerts">After background sync: a category over budget, a schedule due today or a failed sync</string>
     <string name="automation_reads_amounts">Left to spend, budgeted, spent and ready to assign, for the budget or one category</string>
@@ -1623,6 +1681,12 @@
     <string name="connections_exchange_rates_shared_source">Daily reference rates from Frankfurter, a free, open-source service</string>
     <string name="connections_exchange_rates_short">Exchange rates</string>
     <string name="connections_exchange_rates_subtitle">Daily rates from Frankfurter</string>
+    <string name="connections_investment_prices">Look up investment prices</string>
+    <string name="connections_investment_prices_detail">Tandem looks up the latest delayed price of each holding’s ticker from Yahoo Finance. Only tickers are sent, never amounts or account details.</string>
+    <string name="connections_investment_prices_shared_limit">Only tickers are sent, never amounts or account details</string>
+    <string name="connections_investment_prices_shared_source">Delayed market prices from Yahoo Finance</string>
+    <string name="connections_investment_prices_short">Investment prices</string>
+    <string name="connections_investment_prices_subtitle">Delayed prices from Yahoo Finance</string>
     <string name="connections_page_intro">Each stays off until you turn it on. No tracking or analytics.</string>
     <string name="connections_rate_server">Custom Frankfurter server (optional)</string>
     <string name="connections_rate_server_invalid">Use an https:// address, or http:// on your local network, ending in /v2.</string>
@@ -1872,6 +1936,18 @@
     <string name="household_invite">Join our budget “%1$s” in Tandem. Install Tandem, enter the server address %2$s and sign in with the account our Actual admin made for you.</string>
     <string name="household_invite_default_budget">Budget</string>
     <string name="household_invite_default_server">our Actual server</string>
+    <string name="household_month_detail">Spending by whose account paid it. Who owns which account stays in Tandem; nothing is written to Actual.</string>
+    <string name="household_month_edit">Edit people and accounts</string>
+    <string name="household_month_joint">Joint accounts</string>
+    <string name="household_month_joint_shared">%1$s of it shared costs, already split</string>
+    <string name="household_month_set_up">Set up people and accounts</string>
+    <string name="household_month_set_up_detail">Say whose accounts are whose and which categories are shared costs</string>
+    <string name="household_month_shared_paid">Paid %1$s of shared costs</string>
+    <string name="household_month_title">Who paid what this month</string>
+    <string name="household_people_detail">From Actual’s user directory. Everyone here sees the same accounts and transactions.</string>
+    <string name="household_people_title">People with access</string>
+    <string name="household_person_member">Can open this budget</string>
+    <string name="household_person_owner">Owner</string>
     <plurals name="household_private_count">
         <item quantity="one">%1$d private</item>
         <item quantity="other">%1$d private</item>
@@ -1881,6 +1957,28 @@
     <string name="household_rename_placeholder">Sam’s phone</string>
     <string name="household_rename_save">Save</string>
     <string name="household_rename_title">Name this device</string>
+    <string name="household_settle_even">All square</string>
+    <string name="household_settle_even_detail">Shared costs are split as agreed this month</string>
+    <string name="household_settle_owes">%1$s owes %2$s</string>
+    <string name="household_settle_owes_detail">Evens out this month’s shared costs</string>
+    <string name="household_setup_accounts">Whose accounts</string>
+    <string name="household_setup_accounts_detail">Spending from a joint account is already shared, so it isn’t settled up.</string>
+    <string name="household_setup_add_person">Add person</string>
+    <string name="household_setup_cancel">Cancel</string>
+    <string name="household_setup_joint">Joint</string>
+    <string name="household_setup_name">Name</string>
+    <string name="household_setup_people">People</string>
+    <string name="household_setup_people_detail">Leave every share blank to split shared costs evenly, or give shares that add up to 100%.</string>
+    <string name="household_setup_remove_person">Remove</string>
+    <string name="household_setup_save">Save</string>
+    <string name="household_setup_share">Share of shared costs (%)</string>
+    <string name="household_setup_share_placeholder">Even</string>
+    <string name="household_setup_shared">Shared costs</string>
+    <string name="household_setup_shared_detail">Spending in these categories is split between everyone, whoever paid.</string>
+    <string name="household_setup_shares_invalid">Shares must add up to 100%, or all be left blank.</string>
+    <string name="household_setup_stop">Stop splitting</string>
+    <string name="household_setup_stop_message">People, account owners and shared categories are removed from Tandem. Your budget in Actual doesn’t change.</string>
+    <string name="household_setup_stop_title">Stop splitting spending?</string>
     <string name="household_share_invite">Share an invite</string>
     <string name="household_share_openid">Your server uses OpenID, so each person gets their own sign-in</string>
     <string name="household_share_password">Your server uses one shared password. Switch it to OpenID to give each person their own sign-in.</string>
@@ -1908,6 +2006,7 @@
     <string name="household_this_budget">this budget</string>
     <string name="household_this_device_named">This device · Tap to rename</string>
     <string name="household_this_device_unnamed">This device · Not named yet · Tap to name it</string>
+    <string name="household_unnamed_person">Person %1$d</string>
     <string name="household_your_server_address">your server address</string>
     <string name="icon_picker_automatic">Automatic</string>
     <string name="icon_picker_change_group">Change the icon for %1$s</string>
@@ -2314,6 +2413,8 @@
     <string name="notifications_quiet_hours">Quiet hours</string>
     <string name="notifications_quiet_hours_off">Notifications can arrive at any time</string>
     <string name="notifications_quiet_hours_on">Silent %1$s</string>
+    <string name="notifications_receipt_photos">Receipt photo clean-up</string>
+    <string name="notifications_receipt_photos_detail">When old receipt photos are deleted to keep within your receipt photo settings</string>
     <string name="notifications_rejected_edits">Rejected edit alerts</string>
     <string name="notifications_rejected_edits_detail">When Actual rejects an edit</string>
     <string name="notifications_sync_and_safety">Sync and safety</string>
@@ -2734,6 +2835,7 @@
     <string name="reports_deleted_payee">Deleted payee</string>
     <string name="reports_details">Details</string>
     <string name="reports_each_month_from">%1$s each month from %2$s</string>
+    <string name="reports_each_period_from">%1$s in each period from %2$s</string>
     <plurals name="reports_filter_accounts">
         <item quantity="one">%1$d account</item>
         <item quantity="other">%1$d accounts</item>
@@ -2761,6 +2863,11 @@
     <string name="reports_grouping_payee">Payee</string>
     <string name="reports_highest_month">Highest · %1$s</string>
     <string name="reports_income_amount">Income %1$s</string>
+    <string name="reports_interval">Interval</string>
+    <string name="reports_interval_monthly">Monthly</string>
+    <string name="reports_interval_none">None</string>
+    <string name="reports_interval_quarterly">Quarterly</string>
+    <string name="reports_interval_yearly">Yearly</string>
     <string name="reports_kind_budgeted_and_spent">Budgeted and spent</string>
     <string name="reports_kind_income_and_spending">Income and spending</string>
     <string name="reports_kind_spending_by_category">Spending by category</string>
@@ -2795,6 +2902,7 @@
     <string name="reports_over_budget">Over budget</string>
     <string name="reports_period">Period</string>
     <string name="reports_previous_end_month">Previous end month</string>
+    <string name="reports_quarter_short">Q%1$d ’%2$s</string>
     <string name="reports_range_custom">Custom</string>
     <string name="reports_range_last_3_months">Last 3 months</string>
     <string name="reports_range_last_6_months">Last 6 months</string>
@@ -2837,6 +2945,7 @@
     <string name="reports_summary_spending_so_far">Spending so far this month is %1$s.</string>
     <string name="reports_table">Table</string>
     <string name="reports_to">To</string>
+    <string name="reports_trend">Trend</string>
     <string name="reports_view_category_activity">View %1$s activity</string>
     <string name="reports_view_month_transactions">View %1$s transactions</string>
     <string name="residence_add_period">Add a period</string>
@@ -3119,6 +3228,7 @@
     <string name="route_home">Home</string>
     <string name="route_home_layout">Personalize Home</string>
     <string name="route_household">Household</string>
+    <string name="route_household_setup">People and accounts</string>
     <string name="route_local_data">Local data and storage</string>
     <string name="route_local_server_address">Local address</string>
     <string name="route_manage_payees">Manage payees</string>
@@ -4013,6 +4123,11 @@
     <string name="session_read_only_mode">Read-only mode is on. Turn it off before changing this data.</string>
     <string name="session_read_only_mode_short">Read-only mode is on.</string>
     <string name="session_read_only_sample">The sample budget can’t be changed. Sign in to your own budget to make changes.</string>
+    <plurals name="session_receipts_removed">
+        <item quantity="one">Deleted %1$d old receipt photo to keep within your receipt photo settings. Its transaction is unchanged.</item>
+        <item quantity="other">Deleted %1$d old receipt photos to keep within your receipt photo settings. Their transactions are unchanged.</item>
+    </plurals>
+    <string name="session_receipts_removed_title">Receipt photos deleted</string>
     <string name="session_reconcile_no_changes">No transaction changes to save.</string>
     <string name="session_reconcile_nothing">There are no unreconciled transactions to review.</string>
     <string name="session_reconcile_queue_failed">Couldn’t queue reconciliation changes. Try again.</string>
@@ -4174,6 +4289,38 @@
     <string name="settings_notifications_detail">Sync problems and changes to review</string>
     <string name="settings_open_on">Open on</string>
     <string name="settings_personalize_detail">Sections, order, and goals</string>
+    <string name="settings_receipts_age">Delete photos older than</string>
+    <plurals name="settings_receipts_age_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <string name="settings_receipts_age_never">Never</string>
+    <string name="settings_receipts_backups">Include in backups</string>
+    <string name="settings_receipts_backups_detail">Photos go into Tandem backups. Extension sync always carries them, encrypted.</string>
+    <string name="settings_receipts_colour">Colour</string>
+    <string name="settings_receipts_colour_full">Full colour</string>
+    <string name="settings_receipts_colour_grey">Greyscale</string>
+    <string name="settings_receipts_delete_all">Delete all receipt photos</string>
+    <string name="settings_receipts_delete_all_confirm">Delete photos</string>
+    <string name="settings_receipts_delete_all_detail">Transactions stay as they are</string>
+    <string name="settings_receipts_delete_all_message">Every receipt photo in this budget is deleted on every device. Transactions stay as they are.</string>
+    <string name="settings_receipts_delete_all_title">Delete all receipt photos?</string>
+    <string name="settings_receipts_detail">Encrypted with your planning details and never sent to Actual. Photos past their age or over the limit are deleted automatically, oldest first; their transactions stay.</string>
+    <string name="settings_receipts_keep">Keep receipt photos</string>
+    <string name="settings_receipts_keep_detail">Save the photo with its transaction. When off, a scanned receipt is read and the photo is dropped.</string>
+    <string name="settings_receipts_limit">Storage limit</string>
+    <string name="settings_receipts_limit_gb">%1$d GB</string>
+    <string name="settings_receipts_limit_mb">%1$d MB</string>
+    <string name="settings_receipts_limit_none">No limit</string>
+    <string name="settings_receipts_quality">Photo size</string>
+    <string name="settings_receipts_quality_high">High, about 250 KB</string>
+    <string name="settings_receipts_quality_small">Small, about 60 KB</string>
+    <string name="settings_receipts_quality_standard">Standard, about 100 KB</string>
+    <string name="settings_receipts_title">Receipt photos</string>
+    <plurals name="settings_receipts_usage">
+        <item quantity="one">%1$s photo · %2$s · about %3$s per 100 receipts</item>
+        <item quantity="other">%1$s photos · %2$s · about %3$s per 100 receipts</item>
+    </plurals>
     <string name="settings_reports_and_insights">Reports and insights</string>
     <string name="settings_reports_and_insights_detail">Spending trends and custom reports use this month</string>
     <string name="settings_reset_personalization">Reset personalization</string>
@@ -4992,6 +5139,9 @@
     <string name="sync_pending_title_nothing_waiting">Nothing waiting to sync.</string>
     <string name="sync_pending_title_pending">Pending changes.</string>
     <string name="sync_pending_waiting_count">%1$d waiting to sync</string>
+    <string name="sync_receipts_almost_full_detail">%1$s of %2$s used. The oldest photos are deleted once the limit is reached.</string>
+    <string name="sync_receipts_almost_full_title">Receipt photos almost full</string>
+    <string name="sync_receipts_manage">Manage</string>
     <string name="sync_rejected_choose_budget_detail">Open an Actual budget to review rejected changes.</string>
     <string name="sync_rejected_kept_previous">Actual kept the previous value.</string>
     <string name="sync_rejected_none">No rejected edits need review.</string>
@@ -5240,6 +5390,7 @@
     <string name="transaction_row_amount_income">Income, %1$s</string>
     <string name="transaction_row_amount_none">No money moved, %1$s</string>
     <string name="transaction_row_amount_spending">Spending, %1$s</string>
+    <string name="transaction_row_has_receipt">Has a receipt photo</string>
     <string name="transaction_row_select">Select</string>
     <string name="transaction_save_add_another">Save and add another</string>
     <string name="transaction_sync_conflict_detail">This transaction also changed in Actual. Choose which version to keep.</string>
@@ -5304,6 +5455,19 @@
     <string name="transactions_receipt_items_subtotal">Items</string>
     <string name="transactions_receipt_items_total">Total</string>
     <string name="transactions_receipt_no_total">No total found. Try a flatter, well-lit photo.</string>
+    <string name="transactions_receipt_photo">Receipt</string>
+    <string name="transactions_receipt_photo_add">Add receipt photo</string>
+    <string name="transactions_receipt_photo_add_detail">Kept on this device and in Tandem’s backups, never sent to Actual</string>
+    <string name="transactions_receipt_photo_attached">Receipt photo</string>
+    <string name="transactions_receipt_photo_attached_detail">Kept with this transaction when you save</string>
+    <string name="transactions_receipt_photo_failed">Couldn’t save the photo. Try again.</string>
+    <string name="transactions_receipt_photo_hidden">Hidden while amounts are hidden. Tap to show.</string>
+    <string name="transactions_receipt_photo_remove">Remove photo</string>
+    <string name="transactions_receipt_photo_remove_message">It’s removed from this transaction on every device and left out of future backups.</string>
+    <string name="transactions_receipt_photo_remove_title">Remove receipt photo?</string>
+    <string name="transactions_receipt_photo_replace">Replace photo</string>
+    <string name="transactions_receipt_photo_saving">Saving photo…</string>
+    <string name="transactions_receipt_photo_view">View receipt photo</string>
     <string name="transactions_receipt_reading">Reading receipt</string>
     <string name="transactions_receipt_reading_progress">Reading receipt…</string>
     <string name="transactions_receipt_unreadable">Couldn’t read this receipt.</string>

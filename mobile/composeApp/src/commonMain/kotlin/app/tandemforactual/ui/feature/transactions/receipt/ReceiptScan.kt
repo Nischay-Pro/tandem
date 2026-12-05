@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.transactions.receipt
 import androidx.compose.runtime.Composable
+import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.ui.core.format.SharedTransactionText
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.matchAccountByDigits
@@ -29,6 +30,7 @@ internal data class ScannedReceipt(
 internal data class ReceiptScanResult(
     val lines: List<String>?,
     val errorMessage: String? = null,
+    val photo: ByteArray? = null,
 )
 
 internal class ReceiptScanner(
@@ -38,9 +40,14 @@ internal class ReceiptScanner(
     val readPhoto: (reference: String) -> Unit = {},
 )
 
-/** Opens the camera or photo library and reads the text of the chosen receipt on the device. */
+/**
+ * Opens the camera or photo library and reads the chosen receipt's text on the device unless [readText] is false. With
+ * [photo] settings it also hands back the receipt as a JPEG small enough to keep; without them the photo is dropped.
+ */
 @Composable
 internal expect fun rememberReceiptScanner(
+    readText: Boolean = true,
+    photo: ReceiptPhotoSettings? = null,
     onStarted: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit,
     onResult: (ReceiptScanResult) -> Unit,
 ): ReceiptScanner

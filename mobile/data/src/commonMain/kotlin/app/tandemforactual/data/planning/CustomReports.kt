@@ -35,6 +35,7 @@ data class CustomReport(
     val accountIds: List<String> = emptyList(),
     val categoryIds: List<String> = emptyList(),
     val payeeIds: List<String> = emptyList(),
+    val interval: ReportInterval = ReportInterval.NONE,
 ) {
     /** The first and last day the report covers, both included. */
     fun dates(today: String): Pair<String, String> {
@@ -90,6 +91,7 @@ data class CustomReport(
             "accountIds" to JsonArray(accountIds.map(::JsonPrimitive)),
             "categoryIds" to JsonArray(categoryIds.map(::JsonPrimitive)),
             "payeeIds" to JsonArray(payeeIds.map(::JsonPrimitive)),
+            "interval" to JsonPrimitive(interval.name),
         )
 
     companion object {
@@ -109,15 +111,20 @@ data class CustomReport(
             accountIds = body.texts("accountIds"),
             categoryIds = body.texts("categoryIds"),
             payeeIds = body.texts("payeeIds"),
+            interval = ReportInterval.entries.firstOrNull { it.name == body.text("interval") } ?: ReportInterval.NONE,
         )
     }
 }
 
-/** One group in a report: the category, payee or account id (null when the transaction has none), its total and count. */
+/**
+ * One group in a report: the category, payee or account id (null when the transaction has none), its total and count,
+ * and its total in each of the result's [CustomReportResult.intervals].
+ */
 data class ReportRow(
     val key: String?,
     val totalMinor: Long,
     val count: Int,
+    val intervals: List<Long> = emptyList(),
 )
 
 data class CustomReportResult(
@@ -128,6 +135,10 @@ data class CustomReportResult(
     val months: List<Pair<String, Long>>,
     val totalMinor: Long,
     val count: Int,
+    /** The interval keys the report is split into, oldest first; empty without an interval. */
+    val intervals: List<String> = emptyList(),
+    /** Every group's total in each of [intervals]. */
+    val intervalTotals: List<Long> = emptyList(),
 )
 
 object CustomReports {
@@ -171,10 +182,18 @@ object CustomReports {
                     }
                 Triple(key, date, value)
             }
+        val intervals = ReportIntervals.between(report.interval, from, to)
+        val slots = intervals.withIndex().associate { it.value to it.index }
+
+        fun split(list: List<Triple<String?, String, Long>>): List<Long> {
+            val sums = LongArray(intervals.size)
+            list.forEach { (_, date, value) -> slots[ReportIntervals.keyOf(report.interval, date)]?.let { sums[it] += value } }
+            return sums.toList()
+        }
         val rows =
             values
                 .groupBy { it.first }
-                .map { (key, list) -> ReportRow(key, list.sumOf { it.third }, list.size) }
+                .map { (key, list) -> ReportRow(key, list.sumOf { it.third }, list.size, split(list)) }
                 .sortedWith(compareByDescending<ReportRow> { it.totalMinor }.thenBy { it.key.orEmpty() })
         val byMonth = values.groupBy { it.second.take(7) }.mapValues { (_, list) -> list.sumOf { it.third } }
         val months =
@@ -183,7 +202,7 @@ object CustomReports {
                 .take(MAX_MONTHS)
                 .map { it to (byMonth[it] ?: 0) }
                 .toList()
-        return CustomReportResult(from, to, rows, months, values.sumOf { it.third }, values.size)
+        return CustomReportResult(from, to, rows, months, values.sumOf { it.third }, values.size, intervals, split(values))
     }
 
     private fun List<String>.matches(id: String?) = isEmpty() || id in this

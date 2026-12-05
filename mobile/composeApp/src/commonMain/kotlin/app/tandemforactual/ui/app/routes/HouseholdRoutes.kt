@@ -9,6 +9,7 @@ import app.tandemforactual.ui.app.ScreenContext
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.feature.household.HouseholdScreen
+import app.tandemforactual.ui.feature.household.HouseholdSetupScreen
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.menu_household
 import app.tandemforactual.ui.generated.resources.menu_household_hint
@@ -21,7 +22,13 @@ internal val householdScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit
         AppRoute.HOUSEHOLD to
             @Composable { ctx ->
                 with(ctx) {
-                    HouseholdScreen(state, mobileSession, deviceName)
+                    HouseholdScreen(state, mobileSession, deviceName) { navigation.open(AppRoute.HOUSEHOLD_SETUP) }
+                }
+            },
+        AppRoute.HOUSEHOLD_SETUP to
+            @Composable { ctx ->
+                with(ctx) {
+                    HouseholdSetupScreen(state, mobileSession, navigation, liveAccounts, liveBudgetMonth?.groups.orEmpty())
                 }
             },
     )

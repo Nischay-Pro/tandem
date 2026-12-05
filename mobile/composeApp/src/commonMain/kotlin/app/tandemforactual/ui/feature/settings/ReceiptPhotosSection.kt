@@ -1,0 +1,211 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.feature.settings
+
+import androidx.compose.foundation.layout.Column
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import app.tandemforactual.data.planning.ReceiptPhotoQuality
+import app.tandemforactual.data.planning.ReceiptPhotoSettings
+import app.tandemforactual.data.planning.ReceiptPhotoUsage
+import app.tandemforactual.ui.core.format.fileSize
+import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.deleteAllReceiptPhotos
+import app.tandemforactual.ui.core.session.planning.receiptPhotoSettings
+import app.tandemforactual.ui.core.session.planning.receiptPhotoTargetBytes
+import app.tandemforactual.ui.core.session.planning.receiptPhotoUsage
+import app.tandemforactual.ui.core.session.planning.saveReceiptPhotoSettings
+import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.feedback.AnimatedReveal
+import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
+import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.settings_receipts_age
+import app.tandemforactual.ui.generated.resources.settings_receipts_age_months
+import app.tandemforactual.ui.generated.resources.settings_receipts_age_never
+import app.tandemforactual.ui.generated.resources.settings_receipts_backups
+import app.tandemforactual.ui.generated.resources.settings_receipts_backups_detail
+import app.tandemforactual.ui.generated.resources.settings_receipts_colour
+import app.tandemforactual.ui.generated.resources.settings_receipts_colour_full
+import app.tandemforactual.ui.generated.resources.settings_receipts_colour_grey
+import app.tandemforactual.ui.generated.resources.settings_receipts_delete_all
+import app.tandemforactual.ui.generated.resources.settings_receipts_delete_all_confirm
+import app.tandemforactual.ui.generated.resources.settings_receipts_delete_all_detail
+import app.tandemforactual.ui.generated.resources.settings_receipts_delete_all_message
+import app.tandemforactual.ui.generated.resources.settings_receipts_delete_all_title
+import app.tandemforactual.ui.generated.resources.settings_receipts_detail
+import app.tandemforactual.ui.generated.resources.settings_receipts_keep
+import app.tandemforactual.ui.generated.resources.settings_receipts_keep_detail
+import app.tandemforactual.ui.generated.resources.settings_receipts_limit
+import app.tandemforactual.ui.generated.resources.settings_receipts_limit_gb
+import app.tandemforactual.ui.generated.resources.settings_receipts_limit_mb
+import app.tandemforactual.ui.generated.resources.settings_receipts_limit_none
+import app.tandemforactual.ui.generated.resources.settings_receipts_quality
+import app.tandemforactual.ui.generated.resources.settings_receipts_quality_high
+import app.tandemforactual.ui.generated.resources.settings_receipts_quality_small
+import app.tandemforactual.ui.generated.resources.settings_receipts_quality_standard
+import app.tandemforactual.ui.generated.resources.settings_receipts_title
+import app.tandemforactual.ui.generated.resources.settings_receipts_usage
+import app.tandemforactual.ui.generated.resources.setup_cancel
+import com.composables.icons.lucide.Archive
+import com.composables.icons.lucide.CalendarClock
+import com.composables.icons.lucide.HardDrive
+import com.composables.icons.lucide.Image
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Palette
+import com.composables.icons.lucide.Trash2
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** How long receipt photos can be kept, in months; 0 keeps them until they're removed. */
+internal val RECEIPT_PHOTO_KEEP_MONTHS = listOf(0, 3, 6, 12, 24)
+
+/** The storage limits offered for receipt photos, in megabytes; 0 sets no limit. */
+internal val RECEIPT_PHOTO_LIMITS_MB = listOf(100, 250, 500, 1_024, 0)
+
+/** What the photos take now and roughly what 100 more would, from their average size or the chosen size's target. */
+internal fun receiptPhotoEstimate(
+    usage: ReceiptPhotoUsage,
+    quality: ReceiptPhotoQuality,
+): Long = 100 * if (usage.count > 0) usage.bytes / usage.count else receiptPhotoTargetBytes(quality).toLong()
+
+/** Whether receipt photos are kept, how large, for how long and where they go, and the space they use. */
+@Composable
+internal fun ReceiptPhotosSection(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+) {
+    val budgetId = state.selectedBudgetId
+    val settings by remember(budgetId, mobileSession.databaseGeneration) {
+        mobileSession.receiptPhotoSettings(budgetId)
+    }.collectAsState(ReceiptPhotoSettings())
+    val usage by remember(budgetId, mobileSession.databaseGeneration) {
+        mobileSession.receiptPhotoUsage(budgetId)
+    }.collectAsState(ReceiptPhotoUsage(0, 0))
+    val scope = rememberCoroutineScope()
+    val save = { next: ReceiptPhotoSettings -> scope.launch { mobileSession.saveReceiptPhotoSettings(budgetId, next) } }
+    var confirmingDelete by remember { mutableStateOf(false) }
+    SectionCard(
+        stringResource(Res.string.settings_receipts_title),
+        pluralStringResource(
+            Res.plurals.settings_receipts_usage,
+            usage.count,
+            formatInteger(usage.count),
+            fileSize(usage.bytes).resolve(),
+            fileSize(receiptPhotoEstimate(usage, settings.quality)).resolve(),
+        ),
+        animateDetail = true,
+    ) {
+        ToggleRow(
+            stringResource(Res.string.settings_receipts_keep),
+            stringResource(Res.string.settings_receipts_keep_detail),
+            settings.keep,
+            enabled = !state.readOnlyMode,
+            leadingIcon = Lucide.Image,
+        ) { save(settings.copy(keep = it)) }
+        AnimatedReveal(visible = settings.keep) {
+            Column { ReceiptPhotoChoices(state, settings) { save(it) } }
+        }
+        if (usage.count > 0) {
+            DividerLine()
+            ListRow(
+                stringResource(Res.string.settings_receipts_delete_all),
+                stringResource(Res.string.settings_receipts_delete_all_detail),
+                leading = RowLeading.Icon(Lucide.Trash2),
+                options = ListRowOptions(showChevron = false),
+                onClick = { if (!state.readOnlyMode) confirmingDelete = true },
+            )
+        }
+        ListRow(stringResource(Res.string.settings_receipts_detail), leading = RowLeading.None, options = ListRowOptions(muted = true))
+    }
+    if (confirmingDelete) {
+        DestructiveConfirmationDialog(
+            title = stringResource(Res.string.settings_receipts_delete_all_title),
+            message = stringResource(Res.string.settings_receipts_delete_all_message),
+            confirmLabel = stringResource(Res.string.settings_receipts_delete_all_confirm),
+            dismissLabel = stringResource(Res.string.setup_cancel),
+            onDismissRequest = { confirmingDelete = false },
+        ) {
+            confirmingDelete = false
+            scope.launch { mobileSession.deleteAllReceiptPhotos(budgetId) }
+        }
+    }
+}
+
+@Composable
+private fun ReceiptPhotoChoices(
+    state: AppState,
+    settings: ReceiptPhotoSettings,
+    onChange: (ReceiptPhotoSettings) -> Unit,
+) {
+    DividerLine()
+    ChoiceRow(
+        stringResource(Res.string.settings_receipts_quality),
+        Lucide.HardDrive,
+        listOf(
+            ReceiptPhotoQuality.SMALL.name to stringResource(Res.string.settings_receipts_quality_small),
+            ReceiptPhotoQuality.STANDARD.name to stringResource(Res.string.settings_receipts_quality_standard),
+            ReceiptPhotoQuality.HIGH.name to stringResource(Res.string.settings_receipts_quality_high),
+        ),
+        settings.quality.name,
+    ) { name -> onChange(settings.copy(quality = ReceiptPhotoQuality.valueOf(name))) }
+    DividerLine()
+    ChoiceRow(
+        stringResource(Res.string.settings_receipts_colour),
+        Lucide.Palette,
+        listOf(
+            "grey" to stringResource(Res.string.settings_receipts_colour_grey),
+            "colour" to stringResource(Res.string.settings_receipts_colour_full),
+        ),
+        if (settings.colour) "colour" else "grey",
+    ) { onChange(settings.copy(colour = it == "colour")) }
+    DividerLine()
+    ChoiceRow(
+        stringResource(Res.string.settings_receipts_age),
+        Lucide.CalendarClock,
+        RECEIPT_PHOTO_KEEP_MONTHS.map { months ->
+            months.toString() to
+                if (months == 0) {
+                    stringResource(Res.string.settings_receipts_age_never)
+                } else {
+                    pluralStringResource(Res.plurals.settings_receipts_age_months, months, months)
+                }
+        },
+        settings.keepMonths.toString(),
+    ) { onChange(settings.copy(keepMonths = it.toInt())) }
+    DividerLine()
+    ChoiceRow(
+        stringResource(Res.string.settings_receipts_limit),
+        Lucide.Archive,
+        RECEIPT_PHOTO_LIMITS_MB.map { megabytes ->
+            megabytes.toString() to
+                when {
+                    megabytes == 0 -> stringResource(Res.string.settings_receipts_limit_none)
+                    megabytes % 1_024 == 0 -> stringResource(Res.string.settings_receipts_limit_gb, megabytes / 1_024)
+                    else -> stringResource(Res.string.settings_receipts_limit_mb, megabytes)
+                }
+        },
+        settings.limitMegabytes.toString(),
+    ) { onChange(settings.copy(limitMegabytes = it.toInt())) }
+    DividerLine()
+    ToggleRow(
+        stringResource(Res.string.settings_receipts_backups),
+        stringResource(Res.string.settings_receipts_backups_detail),
+        settings.includeInBackups,
+        enabled = !state.readOnlyMode,
+        leadingIcon = Lucide.Archive,
+    ) { onChange(settings.copy(includeInBackups = it)) }
+}

@@ -135,6 +135,29 @@ class ExternalConnectionsTest {
     }
 
     @Test
+    fun investmentPricesStayOffUntilTurnedOnDuringSetup() {
+        val saved = AppState()
+        assertFalse(saved.investmentPricesEnabled)
+        assertEquals("false", saved.persistentSettings()["investmentPricesEnabled"])
+        saved.restorePersistentSettings(mapOf("investmentPricesEnabled" to "true"))
+        assertTrue(saved.investmentPricesEnabled)
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        val mobileSession = session()
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                FirstSyncScreen(state, mobileSession, navigation, onRetrySync = {}, notifications = null)
+            }
+        }
+
+        composeTestRule
+            .onNodeWithText("Look up investment prices")
+            .performScrollTo()
+            .assertIsOff()
+            .performClick()
+        assertTrue(state.investmentPricesEnabled)
+    }
+
+    @Test
     fun connectedServicesPageTakesACustomRateServerOnlyWhenItsAddressIsUsable() {
         val state = AppState()
         composeTestRule.setContent {

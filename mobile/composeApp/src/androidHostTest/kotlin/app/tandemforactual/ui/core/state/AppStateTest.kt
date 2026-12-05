@@ -10,6 +10,7 @@ import app.tandemforactual.ui.design.theme.ThemeMode
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class AppStateTest {
@@ -131,6 +132,8 @@ class AppStateTest {
             }
 
         assertFalse(transactionFormHasUnsavedChanges(state, AppRoute.NEW_TRANSACTION))
+        state.transactionReceiptPhoto = byteArrayOf(1)
+        assertTrue(transactionFormHasUnsavedChanges(state, AppRoute.NEW_TRANSACTION))
         state.transactionPayee = "Corner Market"
         state.newTransactionPayeeId = "payee-id"
         state.transactionAmount = state.formatAmount(4_218)
@@ -139,6 +142,7 @@ class AppStateTest {
         restoreTransactionFormBaseline(state, AppRoute.NEW_TRANSACTION)
 
         assertFalse(transactionFormHasUnsavedChanges(state, AppRoute.NEW_TRANSACTION))
+        assertNull(state.transactionReceiptPhoto)
         assertEquals("", state.transactionPayee)
         assertEquals(0L, state.parseAmountMinorUnits(state.transactionAmount))
     }

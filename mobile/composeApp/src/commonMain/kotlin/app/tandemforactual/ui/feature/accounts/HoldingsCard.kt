@@ -3,11 +3,13 @@
 package app.tandemforactual.ui.feature.accounts
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import app.tandemforactual.api.client.YahooPriceSource
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.Holding
 import app.tandemforactual.data.planning.HoldingValue
@@ -19,6 +21,14 @@ import app.tandemforactual.ui.core.format.formatAccountMoney
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.wholePercent
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.LocalPriceSource
+import app.tandemforactual.ui.core.session.planning.PriceFetchProblem
+import app.tandemforactual.ui.core.session.planning.PriceFetchResult
+import app.tandemforactual.ui.core.session.planning.PriceLookups
+import app.tandemforactual.ui.core.session.planning.fetchHoldingPrices
+import app.tandemforactual.ui.core.session.planning.holdingsDueForPrice
+import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -43,6 +53,12 @@ import app.tandemforactual.ui.generated.resources.accounts_holdings_missing_rate
 import app.tandemforactual.ui.generated.resources.accounts_holdings_no_rate
 import app.tandemforactual.ui.generated.resources.accounts_holdings_paid
 import app.tandemforactual.ui.generated.resources.accounts_holdings_priced
+import app.tandemforactual.ui.generated.resources.accounts_holdings_prices_busy
+import app.tandemforactual.ui.generated.resources.accounts_holdings_prices_off
+import app.tandemforactual.ui.generated.resources.accounts_holdings_prices_off_detail
+import app.tandemforactual.ui.generated.resources.accounts_holdings_prices_unknown
+import app.tandemforactual.ui.generated.resources.accounts_holdings_prices_unreachable
+import app.tandemforactual.ui.generated.resources.accounts_holdings_prices_unreadable
 import app.tandemforactual.ui.generated.resources.accounts_holdings_reconcile
 import app.tandemforactual.ui.generated.resources.accounts_holdings_reconcile_detail
 import app.tandemforactual.ui.generated.resources.accounts_holdings_set_up
@@ -50,6 +66,7 @@ import app.tandemforactual.ui.generated.resources.accounts_holdings_set_up_detai
 import com.composables.icons.lucide.ChartNoAxesCombined
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Scale
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -61,6 +78,7 @@ private const val HIDDEN = "•••"
 internal fun HoldingsCard(
     state: AppState,
     mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
     account: LiveAccountSummary,
 ) {
     val planning = mobileSession.planning
@@ -96,6 +114,7 @@ internal fun HoldingsCard(
         }
         return
     }
+    val prices = rememberHoldingPrices(state, mobileSession, holdings, accountCurrency)
     val summary =
         remember(holdings, accountCurrency, state.budgetCurrencyCode, planning.exchangeRates) {
             HoldingsMath.summary(holdings, accountCurrency, state.budgetCurrencyCode, planning.exchangeRates)
@@ -112,11 +131,21 @@ internal fun HoldingsCard(
                 BodyText(stringResource(Res.string.accounts_holdings_missing_rates, summary.missingRates.sorted().joinToString(", ")))
             }
         }
+        prices?.let { PriceFetchNotice(it) }
         if (!state.readOnlyMode) {
             DividerLine()
             HoldingsReconcileRow(state, mobileSession, account, summary, money)
             DividerLine()
             ListRow(stringResource(Res.string.accounts_holdings_add), leading = RowLeading.Icon(Lucide.Plus), onClick = { open(null) })
+            if (!state.investmentPricesEnabled && holdings.any { YahooPriceSource.isTicker(it.name) }) {
+                DividerLine()
+                ListRow(
+                    stringResource(Res.string.accounts_holdings_prices_off),
+                    stringResource(Res.string.accounts_holdings_prices_off_detail),
+                    leading = RowLeading.Icon(Lucide.RefreshCw),
+                    onClick = { navigation.open(AppRoute.CONNECTED_SERVICES) },
+                )
+            }
         }
     }
 }
@@ -230,3 +259,46 @@ private fun signed(
     minor: Long,
     money: (Long) -> String,
 ): String = money(minor).let { if (minor > 0 && it != HIDDEN) "+$it" else it }
+
+/** Looks up prices by ticker once a day when the person turned investment prices on; the result of the last lookup. */
+@Composable
+private fun rememberHoldingPrices(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    holdings: List<Holding>,
+    accountCurrency: String,
+): PriceFetchResult? {
+    val open = LocalPriceSource.current
+    val today = platformTodayIsoDate()
+    val due = holdingsDueForPrice(holdings, today)
+    var result by remember(holdings.firstOrNull()?.accountId) { mutableStateOf<PriceFetchResult?>(null) }
+    LaunchedEffect(state.investmentPricesEnabled, state.readOnlyMode, due.map { it.id }, today) {
+        if (!state.investmentPricesEnabled || state.readOnlyMode || due.isEmpty() || !PriceLookups.claim(due, today)) return@LaunchedEffect
+        val source = open()
+        val fetched =
+            try {
+                fetchHoldingPrices(due, source, accountCurrency, today)
+            } finally {
+                (source as? AutoCloseable)?.close()
+            }
+        if (fetched.problem == PriceFetchProblem.BUSY || fetched.problem == PriceFetchProblem.UNREACHABLE) PriceLookups.pause(today)
+        fetched.updated.forEach { mobileSession.planning.saveHolding(state.selectedBudgetId, it) }
+        result = fetched
+    }
+    return result?.takeIf { state.investmentPricesEnabled && (it.problem != null || it.unknown.isNotEmpty()) }
+}
+
+@Composable
+private fun PriceFetchNotice(result: PriceFetchResult) {
+    SectionCardBody {
+        when (result.problem) {
+            PriceFetchProblem.UNREACHABLE -> BodyText(stringResource(Res.string.accounts_holdings_prices_unreachable))
+            PriceFetchProblem.BUSY -> BodyText(stringResource(Res.string.accounts_holdings_prices_busy))
+            PriceFetchProblem.UNREADABLE -> BodyText(stringResource(Res.string.accounts_holdings_prices_unreadable))
+            null -> Unit
+        }
+        if (result.unknown.isNotEmpty()) {
+            BodyText(stringResource(Res.string.accounts_holdings_prices_unknown, result.unknown.joinToString(", ")))
+        }
+    }
+}

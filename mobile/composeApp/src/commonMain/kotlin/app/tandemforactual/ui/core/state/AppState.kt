@@ -131,6 +131,9 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var transactionNotes by mutableStateOf("")
     var transactionSplit by mutableStateOf<TransactionSplitDraft?>(null)
 
+    /** The receipt photo scanned into the new transaction, kept with it once it's saved. */
+    var transactionReceiptPhoto by mutableStateOf<ByteArray?>(null)
+
     /** The split the edit form opened with, or null when the transaction being edited wasn't split. */
     var selectedTransactionSplit by mutableStateOf<TransactionSplitDraft?>(null)
     var selectedTransactionAmountMinor by mutableStateOf<Long?>(null)
@@ -169,6 +172,9 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
 
     /** Whether linked banks' icons are downloaded from their own websites. */
     var bankIconsEnabled by mutableStateOf(false)
+
+    /** Whether holdings' prices are looked up by ticker. */
+    var investmentPricesEnabled by mutableStateOf(false)
 
     /** Whether a two-finger double tap anywhere turns Hide budget amounts on or off. */
     var hideAmountsGesture by mutableStateOf(false)
@@ -356,6 +362,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
             "budgetGroupTotals" to budgetGroupTotals.toString(),
             "privacyModeEnabled" to privacyModeEnabled.toString(),
             "bankIconsEnabled" to bankIconsEnabled.toString(),
+            "investmentPricesEnabled" to investmentPricesEnabled.toString(),
             "hideAmountsGesture" to hideAmountsGesture.toString(),
             "hideAmountsShake" to hideAmountsShake.toString(),
             TrustedCertificates.PREFERENCE_KEY to trustedCertificates,
@@ -417,6 +424,12 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         automaticBackupResult = AutomaticBackupResult.decode(saved[AutomaticBackupResult.KEY])
     }
 
+    private fun restoreConnections(saved: Map<String, String>) {
+        bankIconsEnabled = saved["bankIconsEnabled"]?.toBooleanStrictOrNull() ?: bankIconsEnabled
+        investmentPricesEnabled = saved["investmentPricesEnabled"]?.toBooleanStrictOrNull() ?: investmentPricesEnabled
+        exchangeRateFetching = ExchangeRateFetching.from(saved)
+    }
+
     private fun restoreEditingLock(saved: Map<String, String>) {
         lockEditing = saved["readOnlyMode"]?.toBooleanStrictOrNull() ?: lockEditing
         actualUnsupported = saved["actualUnsupported"]?.toBooleanStrictOrNull() ?: actualUnsupported
@@ -435,7 +448,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         budgetStatusColors = saved["budgetStatusColors"]?.toBooleanStrictOrNull() ?: budgetStatusColors
         budgetGroupTotals = saved["budgetGroupTotals"]?.toBooleanStrictOrNull() ?: budgetGroupTotals
         privacyModeEnabled = saved["privacyModeEnabled"]?.toBooleanStrictOrNull() ?: privacyModeEnabled
-        bankIconsEnabled = saved["bankIconsEnabled"]?.toBooleanStrictOrNull() ?: bankIconsEnabled
+        restoreConnections(saved)
         hideAmountsGesture = saved["hideAmountsGesture"]?.toBooleanStrictOrNull() ?: hideAmountsGesture
         hideAmountsShake = saved["hideAmountsShake"]?.toBooleanStrictOrNull() ?: hideAmountsShake
         trustedCertificates = saved[TrustedCertificates.PREFERENCE_KEY] ?: trustedCertificates
@@ -445,7 +458,6 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         balanceAfterSaveEnabled = saved["balanceAfterSaveEnabled"]?.toBooleanStrictOrNull() ?: balanceAfterSaveEnabled
         keepCategoryOverRules = saved["keepCategoryOverRules"]?.toBooleanStrictOrNull() ?: keepCategoryOverRules
         restoreAutomationSettings(saved)
-        exchangeRateFetching = ExchangeRateFetching.from(saved)
         watchSettings = WatchSettings.from(saved)
         collapsedBudgetSections = saved["collapsedBudgetSections"] ?: collapsedBudgetSections
         pinnedCategoryIds = saved["pinnedCategoryIds"] ?: pinnedCategoryIds

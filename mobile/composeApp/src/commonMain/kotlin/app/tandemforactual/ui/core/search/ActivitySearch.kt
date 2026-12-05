@@ -36,6 +36,8 @@ internal enum class ActivitySearchField {
     INFLOW_IS,
     INFLOW_AT_LEAST,
     INFLOW_AT_MOST,
+    HAS_RECEIPT,
+    NO_RECEIPT,
 }
 
 internal enum class ActivitySortOrder(
@@ -78,6 +80,7 @@ internal data class ActivitySearchRecord(
     val matched: Boolean? = null,
     val transfer: Boolean = false,
     val recordId: String? = null,
+    val hasReceipt: Boolean = false,
 ) {
     val tagNames: List<String> = parseActivitySearchTags(notes)
 
@@ -94,6 +97,13 @@ internal data class ActivitySearchRecord(
             append(dateIso.lowercase())
         }
 }
+
+/** The records with whether each has a receipt photo, by [receiptKeys]; unchanged records are kept as they are. */
+internal fun List<ActivitySearchRecord>.withReceipts(receiptKeys: Set<String>): List<ActivitySearchRecord> =
+    map { record ->
+        val hasReceipt = record.recordId?.let { it in receiptKeys } == true
+        if (record.hasReceipt == hasReceipt) record else record.copy(hasReceipt = hasReceipt)
+    }
 
 internal data class PreparedActivitySearchFilter(
     val filter: ActivitySearchFilter,
@@ -282,6 +292,8 @@ private fun matchesFilter(
         ActivitySearchField.MATCHED -> record.matched == true
         ActivitySearchField.UNMATCHED -> record.matched == false
         ActivitySearchField.TRANSFER -> record.transfer
+        ActivitySearchField.HAS_RECEIPT -> record.hasReceipt
+        ActivitySearchField.NO_RECEIPT -> !record.hasReceipt
         ActivitySearchField.OUTFLOW_IS -> record.amountMinorUnits < 0 && expectedAmount != null && absoluteAmount == expectedAmount
         ActivitySearchField.OUTFLOW_AT_LEAST -> record.amountMinorUnits < 0 && expectedAmount != null && absoluteAmount >= expectedAmount
         ActivitySearchField.OUTFLOW_AT_MOST -> record.amountMinorUnits < 0 && expectedAmount != null && absoluteAmount <= expectedAmount

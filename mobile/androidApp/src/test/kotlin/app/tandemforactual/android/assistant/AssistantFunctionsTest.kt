@@ -61,6 +61,12 @@ class AssistantFunctionsTest {
 
     private lateinit var database: TandemDatabase
     private val month = LocalDate.now().toString().take(7)
+    private val lastMonth =
+        LocalDate
+            .now()
+            .minusMonths(1)
+            .toString()
+            .take(7)
 
     @Before
     fun openBudget() =
@@ -89,6 +95,7 @@ class AssistantFunctionsTest {
         val xml = javaClass.classLoader!!.getResource("assets/tandem_app_functions.xml")!!.readText()
         assertTrue(xml.contains("logTransaction"))
         assertTrue(xml.contains("leftToSpend"))
+        listOf("spendingSummary", "compareWithAverage", "topCategories", "overBudgetCategories").forEach { assertTrue(xml.contains(it)) }
     }
 
     @Test
@@ -189,6 +196,55 @@ class AssistantFunctionsTest {
         }
 
     @Test
+    fun periodFunctionsReadSeveralMonths() =
+        runBlocking {
+            val summary =
+                success<AssistantSpendingSummary>(
+                    call("spendingSummary") { setString("category", "groceries").setString("period", "last-3") },
+                )
+            assertEquals("180.00", summary.spent)
+            assertEquals("200.00", summary.budgeted)
+            assertEquals(2, summary.months)
+            assertTrue(summary.sentence, summary.sentence.endsWith("on Groceries in the last 3 months."))
+            val whole = success<AssistantSpendingSummary>(call("spendingSummary") {})
+            assertEquals("180.00", whole.spent)
+
+            val average =
+                success<AssistantAverageComparison>(call("compareWithAverage") { setString("category", "Groceries").setInt("months", 1) })
+            assertEquals(listOf("120.00", "60.00", "60.00"), listOf(average.spent, average.average, average.difference))
+            assertEquals(1, average.months)
+            assertTrue(average.sentence, average.sentence.contains("more than your 1-month average"))
+            assertTrue(failure(call("compareWithAverage") { setString("month", "last") }) is AppFunctionElementNotFoundException)
+
+            val top = success<AssistantTopCategories>(call("topCategories") { setString("period", "last-3") })
+            assertEquals(
+                listOf(AssistantCategorySpending("Groceries", "180.00"), AssistantCategorySpending("Dining", "30.00")),
+                top.categories,
+            )
+            assertEquals(1, success<AssistantTopCategories>(call("topCategories") { setInt("limit", 1) }).categories.size)
+
+            val over = success<AssistantOverBudget>(call("overBudgetCategories") { setString("period", "last-3") })
+            assertEquals(listOf(AssistantOverBudgetCategory("Dining", 1), AssistantOverBudgetCategory("Groceries", 1)), over.categories)
+            assertTrue(over.sentence, over.sentence.endsWith("went over budget in the last 3 months."))
+            assertEquals("Groceries is over budget this month.", success<AssistantOverBudget>(call("overBudgetCategories") {}).sentence)
+            assertTrue(failure(call("spendingSummary") { setString("category", "Rent") }) is AppFunctionElementNotFoundException)
+        }
+
+    @Test
+    fun periodFunctionsFollowTheReadRules() =
+        runBlocking {
+            val calls = listOf("spendingSummary", "compareWithAverage", "topCategories", "overBudgetCategories")
+            preferences("biometricLockEnabled" to "true")
+            calls.forEach { assertTrue(it, failure(call(it) {}) is AppFunctionDeniedException) }
+            preferences("biometricLockEnabled" to "false", "privacyModeEnabled" to "true")
+            calls.forEach { assertTrue(it, failure(call(it) {}) is AppFunctionDeniedException) }
+            preferences("privacyModeEnabled" to "false", "selectedBudgetEncrypted" to "true")
+            calls.forEach { assertTrue(it, failure(call(it) {}) is AppFunctionDeniedException) }
+            preferences("selectedBudgetEncrypted" to "false", AutomationAccess.READS to "false")
+            calls.forEach { assertTrue(it, failure(call(it) {}) is AppFunctionDisabledException) }
+        }
+
+    @Test
     fun directionSignsTheAmount() {
         fun amount(
             text: String,
@@ -254,6 +310,16 @@ class AssistantFunctionsTest {
         return execute(function, parameters)
     }
 
+    private suspend fun call(
+        name: String,
+        parameters: AppFunctionData.Builder.() -> Unit,
+    ): ExecuteAppFunctionResponse {
+        val function = function(name)
+        val builder = AppFunctionData.Builder(function.parameters, function.packageMetadata.components)
+        builder.parameters()
+        return execute(function, builder.build())
+    }
+
     private suspend fun execute(
         function: AppFunctionMetadata,
         parameters: AppFunctionData,
@@ -269,6 +335,14 @@ class AssistantFunctionsTest {
 
     private fun records() =
         listOf(
+            record(
+                "budget-month",
+                lastMonth,
+                """{"month":"$lastMonth","toBudget":0,"totalBudgeted":40000,"totalSpent":-9000,"totalBalance":31000,""" +
+                    """"categoryGroups":[{"id":"food","name":"Food","categories":[""" +
+                    """{"id":"groceries","name":"Groceries","budgeted":10000,"spent":-6000,"balance":4000},""" +
+                    """{"id":"dining","name":"Dining","budgeted":0,"spent":-3000,"balance":-3000}]}]}""",
+            ),
             record("account", "checking", """{"id":"checking","name":"Checking","offbudget":false,"closed":false}"""),
             record("category", "groceries", """{"id":"groceries","name":"Groceries","hidden":false}"""),
             record(

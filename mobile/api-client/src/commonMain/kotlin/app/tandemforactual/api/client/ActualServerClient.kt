@@ -34,6 +34,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
@@ -67,6 +68,15 @@ data class ActualRemoteFile(
     val name: String,
     val encryptKeyId: String?,
     val deleted: Boolean,
+    val users: List<ActualFileUser>,
+)
+
+/** Someone Actual lets open a budget file, from its user directory. */
+data class ActualFileUser(
+    val userId: String,
+    val displayName: String?,
+    val userName: String?,
+    val owner: Boolean,
 )
 
 data class ActualFileInfo(
@@ -194,8 +204,12 @@ class ActualServerClient(
                 name = file.text("name").orEmpty(),
                 encryptKeyId = file.text("encryptKeyId"),
                 deleted = (file["deleted"] as? JsonPrimitive)?.content.let { d -> d == "1" || d == "true" },
+                users = (file["usersWithAccess"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.fileUser() },
             )
         }
+
+    private fun JsonObject.fileUser(): ActualFileUser? =
+        text("userId")?.let { ActualFileUser(it, text("displayName"), text("userName"), text("owner") == "true") }
 
     /** The live file holding the budget whose sync group is [groupId]. */
     suspend fun budgetFile(groupId: String): ActualRemoteFile =

@@ -12,6 +12,7 @@ import app.tandemforactual.data.planning.OpenedBackup
 import app.tandemforactual.data.planning.PeriodKind
 import app.tandemforactual.data.regions.Region
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.fileSize
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BackupSecrets
@@ -27,7 +28,6 @@ import app.tandemforactual.ui.feature.export.RestoreTarget
 import app.tandemforactual.ui.feature.export.describeBackup
 import app.tandemforactual.ui.feature.export.exportFileName
 import app.tandemforactual.ui.feature.export.exportRangeDates
-import app.tandemforactual.ui.feature.export.fileSize
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.backup_check_from_named
 import app.tandemforactual.ui.generated.resources.backup_check_nothing
