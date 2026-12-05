@@ -69,7 +69,11 @@ class FrankfurterRateSource private constructor(
 
     override fun close() = http.close()
 
-    private val root = address(baseUrl) ?: throw ExchangeRateException.InvalidAddress()
+    private val root =
+        address(baseUrl) ?: run {
+            http.close()
+            throw ExchangeRateException.InvalidAddress()
+        }
 
     /** The newest rate for each currency, dated by the oldest of them so a stale rate never looks current. */
     override suspend fun latest(

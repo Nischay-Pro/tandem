@@ -7,7 +7,7 @@ import kotlinx.io.readByteArray
 import kotlinx.io.readString
 import kotlinx.io.writeString
 
-/** Keeps bank icons as files named after the bank's domain, which [bankIconHost] has already limited to safe characters. */
+/** Keeps bank icons as files named after the bank's domain, which must be hosts [bankIconHost] accepts. */
 class FileBankIconStore(
     directory: String,
 ) : BankIconStore {
@@ -61,7 +61,10 @@ class FileBankIconStore(
     private fun file(
         host: String,
         extension: String,
-    ) = Path(root, "$host.$extension")
+    ): Path {
+        require(bankIconHost(host) == host) { "Not a bank icon host" }
+        return Path(root, "$host.$extension")
+    }
 
     private fun write(
         path: Path,

@@ -185,10 +185,18 @@ class BankIconFetcherTest {
         assertEquals(BankIconFormat.SVG, bankIconFormat(" <svg xmlns='x'/>".encodeToByteArray()))
         assertEquals(BankIconFormat.SVG, bankIconFormat("<?xml version='1.0'?><svg/>".encodeToByteArray()))
         assertEquals(BankIconFormat.SVG, bankIconFormat("<!-- logo --><svg/>".encodeToByteArray()))
+        assertEquals(BankIconFormat.SVG, bankIconFormat("<svg><use href='#a'/><path fill='url(#g)'/></svg>".encodeToByteArray()))
         listOf(
             "<svg><script>alert(1)</script></svg>",
             "<svg><foreignObject/></svg>",
             "<svg><a href='javascript:x'/></svg>",
+            "<svg:svg><svg:script/></svg:svg>",
+            "<?xml version='1.0'?><!DOCTYPE svg [<!ENTITY a 'b'>]><svg/>",
+            "<svg onload='x()'/>",
+            "<svg><image href='https://tracker.example/i.png'/></svg>",
+            "<svg><use xlink:href='https://tracker.example/i.svg#a'/></svg>",
+            "<svg><style>@import 'https://tracker.example/s.css';</style></svg>",
+            "<svg><path fill='url(https://tracker.example/p)'/></svg>",
             "<?xml version='1.0'?><html/>",
             "<html><svg/></html>",
             "RIFF0000WAVE",
