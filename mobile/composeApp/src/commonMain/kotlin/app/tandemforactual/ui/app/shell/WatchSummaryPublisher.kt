@@ -56,18 +56,7 @@ internal fun PublishWatchSummary(
             session.pendingWrites.size,
             session.databaseGeneration,
         )
-    DisposableEffect(link, session) {
-        if (link === WatchPairing) {
-            WatchPairing.unlockedBudget = { id -> session.boundEncryptedDatabase?.takeIf { session.boundEncryptedBudgetId == id } }
-            WatchPairing.unlockedBudgetChanged = { ctx.coroutineScope.launch { ctx.budgetActions.syncNow() } }
-        }
-        onDispose {
-            if (link === WatchPairing) {
-                WatchPairing.unlockedBudget = { null }
-                WatchPairing.unlockedBudgetChanged = {}
-            }
-        }
-    }
+    if (link === WatchPairing) ShareUnlockedBudget(ctx)
     var previousSummaryKey by remember(link) { mutableStateOf<List<Any?>?>(null) }
     SideEffect {
         if (link === WatchPairing) {
@@ -108,6 +97,20 @@ internal fun PublishWatchSummary(
                     }.getOrNull()
                 }
             json?.let(link::sendSummary)
+        }
+    }
+}
+
+/** Lets the watch service add entries to the encrypted budget Tandem has unlocked, and sync after each one. */
+@Composable
+private fun ShareUnlockedBudget(ctx: ShellContext) {
+    val session = ctx.mobileSession
+    DisposableEffect(session) {
+        WatchPairing.unlockedBudget = { id -> session.boundEncryptedDatabase?.takeIf { session.boundEncryptedBudgetId == id } }
+        WatchPairing.unlockedBudgetChanged = { ctx.coroutineScope.launch { ctx.budgetActions.syncNow() } }
+        onDispose {
+            WatchPairing.unlockedBudget = { null }
+            WatchPairing.unlockedBudgetChanged = {}
         }
     }
 }
