@@ -35,6 +35,7 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_add_account
 import app.tandemforactual.ui.generated.resources.header_account_actions
+import app.tandemforactual.ui.generated.resources.header_cards
 import app.tandemforactual.ui.generated.resources.header_category_amounts
 import app.tandemforactual.ui.generated.resources.header_custom_order
 import app.tandemforactual.ui.generated.resources.header_fully_spent_categories
@@ -42,8 +43,7 @@ import app.tandemforactual.ui.generated.resources.header_group_totals
 import app.tandemforactual.ui.generated.resources.header_hide_amounts
 import app.tandemforactual.ui.generated.resources.header_lock_budget
 import app.tandemforactual.ui.generated.resources.header_manage_bank_connections
-import app.tandemforactual.ui.generated.resources.header_numbers
-import app.tandemforactual.ui.generated.resources.header_progress_bars
+import app.tandemforactual.ui.generated.resources.header_rows
 import app.tandemforactual.ui.generated.resources.header_selected
 import app.tandemforactual.ui.generated.resources.header_show
 import app.tandemforactual.ui.generated.resources.header_sort_accounts
@@ -87,13 +87,13 @@ internal fun BudgetHeaderMenu(
         HeaderMenuAction(Lucide.ArrowLeftRight, stringResource(Res.string.menu_switch_budget), onClick = onSwitchBudget)
         HeaderMenuDivider()
         HeaderMenuLabel(stringResource(Res.string.header_category_amounts))
-        HeaderMenuChoice(Lucide.Hash, stringResource(Res.string.header_numbers), selected = !state.budgetShowProgressBars, onClick = {
+        HeaderMenuChoice(Lucide.Hash, stringResource(Res.string.header_rows), selected = !state.budgetShowProgressBars, onClick = {
             state.budgetShowProgressBars = false
             onDismiss()
         })
         HeaderMenuChoice(
             Lucide.ChartNoAxesColumn,
-            stringResource(Res.string.header_progress_bars),
+            stringResource(Res.string.header_cards),
             selected = state.budgetShowProgressBars,
             onClick = {
                 state.budgetShowProgressBars = true

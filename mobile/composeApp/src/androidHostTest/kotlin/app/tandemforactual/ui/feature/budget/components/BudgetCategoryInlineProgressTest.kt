@@ -26,12 +26,13 @@ class BudgetCategoryInlineProgressTest {
     val composeTestRule = createComposeRule()
 
     @Test
-    fun numberRowsShowHowMuchOfEachCategoryIsUsed() {
+    fun rowsShowHowMuchOfEachCategoryIsUsedExceptWhenCompact() {
         val state = AppState().apply { privacyModeEnabled = true }
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 Column(Modifier.width(280.dp)) {
-                    BudgetCategoryCard(state, LiveCategorySummary("dining", "Dining", 100_00, -25_00, 75_00), compact = true) {}
+                    BudgetCategoryCard(state, LiveCategorySummary("dining", "Dining", 100_00, -25_00, 75_00), compact = false) {}
+                    BudgetCategoryCard(state, LiveCategorySummary("coffee", "Coffee", 100_00, -50_00, 50_00), compact = true) {}
                     BudgetCategoryCard(state, LiveCategorySummary("fuel", "Fuel", 100_00, -120_00, -20_00), compact = false) {}
                     BudgetCategoryCard(
                         state,

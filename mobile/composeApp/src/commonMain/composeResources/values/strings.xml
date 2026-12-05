@@ -1725,6 +1725,7 @@
     <string name="header_add_shared_bill">Add shared bill</string>
     <string name="header_add_transaction">Add transaction</string>
     <string name="header_budget_options">Budget options</string>
+    <string name="header_cards">Cards</string>
     <string name="header_category">Category</string>
     <string name="header_category_amounts">Category amounts</string>
     <string name="header_category_group">Category group</string>
@@ -1741,10 +1742,9 @@
     <string name="header_manage_bank_connections">Manage bank connections</string>
     <string name="header_menu">Menu</string>
     <string name="header_new_report">New report</string>
-    <string name="header_numbers">Numbers</string>
     <string name="header_offline_copy">Offline copy</string>
-    <string name="header_progress_bars">Progress bars</string>
     <string name="header_refresh_budgets">Refresh budgets</string>
+    <string name="header_rows">Rows</string>
     <string name="header_search_accounts">Search accounts</string>
     <string name="header_selected">Selected</string>
     <string name="header_show">Show</string>

@@ -166,7 +166,7 @@ private fun BudgetCategoryListCard(
             subtitleContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                     CategoryAssignedAndSpent(state, category, words)
-                    CategoryInlineProgress(state, category, words)
+                    if (!compact) CategoryInlineProgress(state, category, words)
                 }
             },
             onClick = onClick,
