@@ -252,6 +252,11 @@ class PlanningStore(
 
     suspend fun deletePaySchedule() = delete(PaySchedule.ID, PaySchedule.TYPE)
 
+    fun retirementOutlook(): Flow<RetirementOutlook?> =
+        observe(RetirementOutlook.TYPE).map { list -> list.firstNotNullOfOrNull { RetirementOutlook.fromJson(it.second) } }
+
+    suspend fun save(outlook: RetirementOutlook) = put(RetirementOutlook.ID, RetirementOutlook.TYPE, outlook.toJson())
+
     companion object {
         const val SCHEMA_VERSION = 1
 
