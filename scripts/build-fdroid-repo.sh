@@ -53,9 +53,10 @@ cp -r "$listing/images/icon.png" "$listing/images/featureGraphic.png" "$listing/
   "$listing/images/sevenInchScreenshots" "$listing/images/tenInchScreenshots" "$work/metadata/$app/en-US/images/"
 cp "$listing/images/icon.png" "$work/repo/icons/icon.png"
 
-docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e FDROID_REPO_KEYSTORE_PASSWORD \
+docker run --rm -e FDROID_REPO_KEYSTORE_PASSWORD -e OWNER="$(id -u):$(id -g)" \
   -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0="*" \
-  -v "$work:/repo" -w /repo "$image" update --pretty
+  -v "$work:/repo" -w /repo --entrypoint sh "$image" \
+  -c '. /etc/profile.d/bsenv.sh && "$fdroidserver/fdroid" update --pretty; status=$?; chown -R "$OWNER" /repo; exit $status'
 
 rm -f "$work"/repo/*.apk
 mkdir -p "$output"
