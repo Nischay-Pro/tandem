@@ -6,9 +6,9 @@ unsigned until the App Store release.
 
 ## Install on Android
 
-Choose one source. Google Play and F-Droid get the weekly releases and update
-the app for you. The nightly installs as its own app, separate from the other
-two, so you can keep both.
+Choose one source. Google Play, F-Droid, and Obtainium get the weekly releases
+and update the app for you. The nightly installs as its own app, separate from
+the others, so you can keep both.
 
 ### Google Play (beta)
 
@@ -31,7 +31,7 @@ same signed files as the
 keeps the app up to date.
 
 1. **Add the repository.** On the phone, open this link and choose your F-Droid
-   client (F-Droid, Droid-ify, or Neo Store):
+   client (F-Droid or Droid-ify):
 
    [https://tandem.nischay.pro/fdroid/repo?fingerprint=F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0](https://tandem.nischay.pro/fdroid/repo?fingerprint=F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0)
 
@@ -49,6 +49,19 @@ unstable updates in the client's settings.
 
 The F-Droid build is the same app as the Google Play build. If F-Droid reports
 a signature mismatch for an install from Google Play, uninstall that copy first.
+
+### Obtainium
+
+[Obtainium](https://github.com/ImranR98/Obtainium) installs the weekly releases
+straight from GitHub.
+
+1. **Add the app.** Tap **Add app** and enter
+   `https://github.com/Nischay-Pro/tandem` as the source URL.
+2. **Skip the nightly and watch builds.** Set **Filter release titles by regular
+   expression** to `^Tandem [0-9]{4}\.[0-9]+\.[0-9]+$` and **Filter APKs by
+   regular expression** to `^Tandem-[0-9.]+\.apk$`.
+3. **Choose stable or beta.** Leave **Include prereleases** off for stable
+   releases, or turn it on for the weekly betas. Then tap **Add** and install.
 
 ### Nightly APK from GitHub
 
