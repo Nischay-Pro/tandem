@@ -35,9 +35,9 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_balance_adjustment
 import app.tandemforactual.ui.generated.resources.accounts_balance_already
 import app.tandemforactual.ui.generated.resources.accounts_balance_enter_number
+import app.tandemforactual.ui.generated.resources.accounts_balance_save
 import app.tandemforactual.ui.generated.resources.accounts_new_balance
 import app.tandemforactual.ui.generated.resources.accounts_update_balance
-import app.tandemforactual.ui.generated.resources.bank_sync_save
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Scale
 import kotlinx.coroutines.CoroutineScope
@@ -74,7 +74,7 @@ internal fun AccountBalanceDialog(
             },
             actions = {
                 TandemActionButton(
-                    stringResource(Res.string.bank_sync_save),
+                    stringResource(Res.string.accounts_balance_save),
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
                     enabled = adjustment != null,

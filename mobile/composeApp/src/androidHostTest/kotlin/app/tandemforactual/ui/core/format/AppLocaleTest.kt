@@ -4,6 +4,7 @@ import java.util.Currency
 import java.util.Locale
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class AppLocaleTest {
     @Test
@@ -29,6 +30,15 @@ class AppLocaleTest {
         expected.forEach { tag ->
             assertEquals(tag, appLanguageTag(tag))
         }
+    }
+
+    @Test
+    fun everyTranslationIsOfferedAndPartOnesAreMarked() {
+        val translated = APP_LANGUAGES.map { it.tag }.filterNot { it == "en" || it.startsWith("en-") }
+        assertEquals(translated.toSet(), TRANSLATION_COVERAGE.keys)
+        assertEquals(TRANSLATION_COVERAGE["te"], partialTranslation("te"))
+        assertNull(partialTranslation("en"))
+        assertNull(partialTranslation("en-GB"))
     }
 
     @Test

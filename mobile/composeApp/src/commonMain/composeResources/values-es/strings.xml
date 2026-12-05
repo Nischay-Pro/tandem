@@ -27,8 +27,6 @@
     <string name="account_kind_savings">Ahorro</string>
     <string name="account_kind_type">Tipo</string>
     <string name="activity_search_clear">Borrar búsqueda</string>
-    <string name="activity_search_date_is_prefix">Fecha exacta:</string>
-    <string name="activity_search_date_prefix">Fecha:</string>
     <string name="activity_search_placeholder">Beneficiario, cuenta, categoría o importe</string>
     <string name="activity_search_remove_filter">Quitar %1$s</string>
     <string name="automation_encrypted">Presupuestos cifrados</string>

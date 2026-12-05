@@ -27,8 +27,6 @@
     <string name="account_kind_savings">Sparande</string>
     <string name="account_kind_type">Typ</string>
     <string name="activity_search_clear">Rensa sökning</string>
-    <string name="activity_search_date_is_prefix">Datum är:</string>
-    <string name="activity_search_date_prefix">Datum:</string>
     <string name="activity_search_placeholder">Mottagare, konto, kategori eller belopp</string>
     <string name="activity_search_remove_filter">Ta bort %1$s</string>
     <string name="automation_encrypted">Krypterade budgetar</string>

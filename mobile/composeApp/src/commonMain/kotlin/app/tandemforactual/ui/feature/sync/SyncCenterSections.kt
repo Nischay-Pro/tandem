@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.data.regions.global.bank.BankProviders
 import app.tandemforactual.ui.core.format.bankFailureLabel
+import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
@@ -267,7 +268,7 @@ internal fun SyncCenterActions(
             ListRow(
                 stringResource(if (busy) Res.string.sync_trying_again else Res.string.sync_try_again),
                 stringResource(Res.string.sync_center_retry_detail),
-                retryableCount.toString(),
+                formatInteger(retryableCount),
                 leading = RowLeading.Icon(Lucide.RotateCcw),
                 onClick = onRetry.takeIf { !busy },
             )
@@ -277,7 +278,7 @@ internal fun SyncCenterActions(
             ListRow(
                 stringResource(Res.string.sync_center_resolve_conflicts),
                 stringResource(Res.string.sync_center_resolve_detail),
-                conflictCount.toString(),
+                formatInteger(conflictCount),
                 leading = RowLeading.Icon(Lucide.GitMerge),
                 options = ListRowOptions(trailingColor = tandemPalette.warning),
                 onClick = onResolve,

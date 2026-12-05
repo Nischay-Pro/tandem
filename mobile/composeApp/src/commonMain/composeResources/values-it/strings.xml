@@ -27,8 +27,6 @@
     <string name="account_kind_savings">Risparmi</string>
     <string name="account_kind_type">Tipo</string>
     <string name="activity_search_clear">Cancella ricerca</string>
-    <string name="activity_search_date_is_prefix">In data:</string>
-    <string name="activity_search_date_prefix">Data:</string>
     <string name="activity_search_placeholder">Beneficiario, conto, categoria o importo</string>
     <string name="activity_search_remove_filter">Rimuovi %1$s</string>
     <string name="automation_encrypted">Budget crittografati</string>

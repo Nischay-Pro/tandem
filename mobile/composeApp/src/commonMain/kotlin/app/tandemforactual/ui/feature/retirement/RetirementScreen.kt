@@ -41,9 +41,13 @@ import app.tandemforactual.data.regions.global.retirement.RetirementPlan
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.data.regions.us.retirement.k401.EmployerMatch
 import app.tandemforactual.data.regions.us.retirement.k401.K401
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.displayName
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -67,6 +71,7 @@ import app.tandemforactual.ui.generated.resources.retirement_birth_year_notice
 import app.tandemforactual.ui.generated.resources.retirement_change_accounts
 import app.tandemforactual.ui.generated.resources.retirement_empty_detail
 import app.tandemforactual.ui.generated.resources.retirement_empty_title
+import app.tandemforactual.ui.generated.resources.retirement_financial_year
 import app.tandemforactual.ui.generated.resources.retirement_from_you_and_employer
 import app.tandemforactual.ui.generated.resources.retirement_limits_note
 import app.tandemforactual.ui.generated.resources.retirement_limits_unpublished
@@ -256,7 +261,12 @@ private fun RegionPlans(
 internal fun planYearLabel(
     plan: RetirementPlan,
     year: Int,
-): String = if (plan.yearStartMonth == 1) year.toString() else "FY $year–${((year + 1) % 100).toString().padStart(2, '0')}"
+): UiText =
+    if (plan.yearStartMonth == 1) {
+        year.toString().asUiText()
+    } else {
+        uiText(Res.string.retirement_financial_year, year.toString(), ((year + 1) % 100).toString().padStart(2, '0'))
+    }
 
 @Composable
 private fun PlanCard(
@@ -274,7 +284,7 @@ private fun PlanCard(
     val result = RetirementRoom.forYear(plan, profile, year, years, plan.planYear(context.today))
     val yours = result.yoursMinor
     val employer = result.employerMinor
-    val label = planYearLabel(plan, year)
+    val label = planYearLabel(plan, year).resolve()
 
     fun money(minor: Long) = if (context.hideAmounts) HIDDEN_AMOUNT else planMoney(minor, plan.currency)
     SectionCard(
@@ -304,7 +314,7 @@ private fun PlanCard(
                 )
             } else if (!lookup.published) {
                 Text(
-                    stringResource(Res.string.retirement_limits_unpublished, label, planYearLabel(plan, lookup.limit.year)),
+                    stringResource(Res.string.retirement_limits_unpublished, label, planYearLabel(plan, lookup.limit.year).resolve()),
                     color = palette.warning,
                     fontSize = TandemTypography.caption,
                 )

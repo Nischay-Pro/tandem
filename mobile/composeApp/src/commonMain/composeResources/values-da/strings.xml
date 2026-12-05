@@ -26,8 +26,6 @@
     <string name="account_kind_other">Andet</string>
     <string name="account_kind_savings">Opsparing</string>
     <string name="activity_search_clear">Ryd søgning</string>
-    <string name="activity_search_date_is_prefix">Dato er:</string>
-    <string name="activity_search_date_prefix">Dato:</string>
     <string name="activity_search_placeholder">Modtager, konto, kategori eller beløb</string>
     <string name="activity_search_remove_filter">Fjern %1$s</string>
     <string name="automation_encrypted">Krypterede budgetter</string>

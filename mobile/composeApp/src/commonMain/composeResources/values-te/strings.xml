@@ -19,8 +19,6 @@
     <string name="account_kind_savings">పొదుపు ఖాతా</string>
     <string name="account_kind_type">రకం</string>
     <string name="activity_search_clear">శోధనను తీసివేయండి</string>
-    <string name="activity_search_date_is_prefix">తేదీ:</string>
-    <string name="activity_search_date_prefix">తేదీ:</string>
     <string name="activity_search_placeholder">చెల్లింపు గ్రహీత, ఖాతా, వర్గం లేదా మొత్తం కోసం వెతకండి</string>
     <string name="activity_search_remove_filter">%1$s ను తీసివేయండి</string>
     <plurals name="bank_connections_linked_account_count">

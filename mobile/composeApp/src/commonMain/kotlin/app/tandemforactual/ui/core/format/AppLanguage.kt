@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.ChoiceRow
@@ -49,6 +50,7 @@ import app.tandemforactual.ui.generated.resources.language_name_pt_br
 import app.tandemforactual.ui.generated.resources.language_name_sv
 import app.tandemforactual.ui.generated.resources.language_name_te
 import app.tandemforactual.ui.generated.resources.language_name_zh_cn
+import app.tandemforactual.ui.generated.resources.language_partial
 import app.tandemforactual.ui.generated.resources.settings_language
 import app.tandemforactual.ui.generated.resources.settings_language_device
 import com.composables.icons.lucide.Languages
@@ -83,6 +85,9 @@ internal val APP_LANGUAGES =
         AppLanguage("te", "తెలుగు", Res.string.language_name_te),
         AppLanguage("zh-CN", "简体中文", Res.string.language_name_zh_cn),
     )
+
+/** The share of strings [tag] translates when it's only partly translated, or null when it's complete. */
+internal fun partialTranslation(tag: String): Int? = TRANSLATION_COVERAGE[tag]?.takeIf { it < 100 }
 
 /** A saved choice that's no longer offered falls back to the device language. */
 internal fun appLanguageTag(saved: String): String? = APP_LANGUAGES.firstOrNull { it.tag == saved }?.tag
@@ -170,10 +175,20 @@ private fun LanguagePickerContent(
             onDismiss()
         }
         APP_LANGUAGES.forEach { language ->
+            val partial = partialTranslation(language.tag)
             ChoiceRow(
                 language.nativeName,
                 stringResource(language.name).takeIf { it != language.nativeName },
                 selected = controller.current == language.tag,
+                trailing =
+                    partial?.let { share ->
+                        {
+                            Badge(
+                                stringResource(Res.string.language_partial, platformFormatWholePercentage(share.toLong())),
+                                palette.warning,
+                            )
+                        }
+                    },
             ) {
                 controller.choose(language.tag)
                 onDismiss()

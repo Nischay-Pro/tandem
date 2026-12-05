@@ -27,8 +27,6 @@
     <string name="account_kind_savings">Oszczędnościowe</string>
     <string name="account_kind_type">Typ</string>
     <string name="activity_search_clear">Wyczyść wyszukiwanie</string>
-    <string name="activity_search_date_is_prefix">Data to:</string>
-    <string name="activity_search_date_prefix">Data:</string>
     <string name="activity_search_placeholder">Odbiorca, konto, kategoria lub kwota</string>
     <string name="activity_search_remove_filter">Usuń filtr: %1$s</string>
     <string name="automation_encrypted">Szyfrowane budżety</string>

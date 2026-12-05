@@ -26,8 +26,6 @@
     <string name="account_kind_other">Annet</string>
     <string name="account_kind_savings">Sparekonto</string>
     <string name="activity_search_clear">Tøm søk</string>
-    <string name="activity_search_date_is_prefix">Dato er:</string>
-    <string name="activity_search_date_prefix">Dato:</string>
     <string name="activity_search_placeholder">Mottaker, konto, kategori eller beløp</string>
     <string name="activity_search_remove_filter">Fjern %1$s</string>
     <string name="automation_encrypted">Krypterte budsjetter</string>

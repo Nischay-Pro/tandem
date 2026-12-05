@@ -352,7 +352,7 @@ internal fun ReportMonthAxis(
         monthIds.forEachIndexed { index, monthId ->
             val isCurrentMonth = monthId == currentMonthId
             Text(
-                reportMonthAxisLabel(monthId, withYear = index == 0),
+                reportMonthAxisLabel(monthId, withYear = index == 0).resolve(),
                 modifier = Modifier.width(slotWidth),
                 color = if (isCurrentMonth) tandemPalette.accent else tandemPalette.muted,
                 fontSize = TandemTypography.caption,

@@ -31,8 +31,8 @@ import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.accounts_name
 import app.tandemforactual.ui.generated.resources.accounts_name_rename_placeholder
 import app.tandemforactual.ui.generated.resources.accounts_rename
+import app.tandemforactual.ui.generated.resources.accounts_rename_save
 import app.tandemforactual.ui.generated.resources.accounts_saving
-import app.tandemforactual.ui.generated.resources.bank_sync_save
 import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
@@ -90,7 +90,7 @@ internal fun RenameAccountSheet(
                         )
                         TandemActionButton(
                             stringResource(
-                                if (mobileSession.isPerformingBudgetAction) Res.string.accounts_saving else Res.string.bank_sync_save,
+                                if (mobileSession.isPerformingBudgetAction) Res.string.accounts_saving else Res.string.accounts_rename_save,
                             ),
                             TandemActionButtonTone.PRIMARY,
                             Modifier.weight(1f),
