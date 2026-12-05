@@ -173,7 +173,7 @@ class PaycheckPlannerTest {
                     PaydaysCard(PaySchedule(PayFrequency.SCHEDULE, scheduleId = "gone"), emptyList(), "2026-12-05", null)
                     PaydaysCard(PaySchedule(PayFrequency.SEMIMONTHLY, payDays = listOf(5, 20)), emptyList(), "2026-12-05", null)
                     PaydaysCard(PaySchedule(PayFrequency.SEMIMONTHLY), emptyList(), "2026-12-05", null)
-                    PaydaysCard(PaySchedule(PayFrequency.WEEKLY, weekday = 5), emptyList(), "2026-12-05", null)
+                    PaydaysCard(PaySchedule(PayFrequency.WEEKLY, weekday = 1), emptyList(), "2026-12-05", null)
                 }
             }
         }
@@ -181,7 +181,7 @@ class PaycheckPlannerTest {
         composeTestRule.onNodeWithText(shortDate("2026-12-11")).assertExists()
         composeTestRule.onNodeWithText("Every 2 weeks").assertExists()
         composeTestRule.onNodeWithText("Twice a month, on day 5 and day 20").assertExists()
-        composeTestRule.onNodeWithText("Every week on Friday").assertExists()
+        composeTestRule.onNodeWithText("Every week on Monday").assertExists()
         composeTestRule.onNodeWithText("Twice a month, on day 15 and the last day").assertExists()
         composeTestRule.onNodeWithText("The schedule your pay followed is gone. Choose your paydays again.").assertExists()
         composeTestRule.onNodeWithText("Planning the next 30 days from what you have now").assertExists()
