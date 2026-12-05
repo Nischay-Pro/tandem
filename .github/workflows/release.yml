@@ -172,9 +172,11 @@ jobs:
             :wearApp:assembleRelease \
             -PtandemVersionCode="$VERSION_CODE" \
             -PtandemVersionName="$VERSION_NAME"
-          for module in androidApp wearApp; do
+          for build in androidApp: wearApp:-wear; do
+            module="${build%%:*}"
+            suffix="${build#*:}"
             pipx run --spec apksigcopier==1.1.1 apksigcopier compare \
-              "$module/build/outputs/apk/release/$module-release.apk" \
+              "$RUNNER_TEMP/release/Tandem-$VERSION_NAME$suffix.apk" \
               --unsigned "$module/build/outputs/apk/release/$module-release-unsigned.apk"
           done
 
