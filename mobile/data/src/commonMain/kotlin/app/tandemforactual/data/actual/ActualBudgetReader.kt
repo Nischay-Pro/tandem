@@ -46,7 +46,7 @@ class ActualBudgetReader(
         categories.forEach { records += record("category", withNote(it.external(), notes[it.id])) }
         readPayees(records)
         readTags(records)
-        readDashboards(records)
+        readDashboards(records, preferences["flags.formulaMode"] == "true")
         val rules = rules()
         refreshScheduleJsonPaths(rules)
         scheduleRows().forEach { records += record("schedule", it) }
@@ -138,14 +138,21 @@ class ActualBudgetReader(
         }
     }
 
-    /** Dashboard pages and their cards, as Actual's reports page lays them out; budgets from before dashboards have none. */
-    private fun readDashboards(records: MutableList<ActualRecord>) {
+    /**
+     * Dashboard pages and their cards, as Actual's reports page lays them out; budgets from before dashboards have none.
+     * Formula cards show only while Actual's experimental formula mode is on, as on the desktop.
+     */
+    private fun readDashboards(
+        records: MutableList<ActualRecord>,
+        formulaMode: Boolean,
+    ) {
         val tables = db.query("SELECT name FROM sqlite_master WHERE type = 'table'").mapTo(HashSet()) { it["name"] }
         if ("dashboard" !in tables || "dashboard_pages" !in tables) return
         db.query("SELECT id, name FROM dashboard_pages WHERE tombstone = 0 ORDER BY name, id").forEach {
             records += record("dashboard-page", obj("id" to jsonString(it["id"]), "name" to jsonString(it["name"])))
         }
         db.query("SELECT * FROM dashboard WHERE tombstone = 0 ORDER BY y, x, id").forEach {
+            if (it["type"] == "formula-card" && !formulaMode) return@forEach
             records +=
                 record(
                     "dashboard-card",
