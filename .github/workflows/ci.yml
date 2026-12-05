@@ -229,6 +229,12 @@ jobs:
       - name: Test mobile strings.xml ordering guard
         run: python3 -m unittest discover -s scripts/tests -p 'test_strings_xml_order.py'
 
+      - name: Check translation keys and coverage
+        run: python3 scripts/check-translation-coverage.py
+
+      - name: Test the translation coverage guard
+        run: python3 -m unittest discover -s scripts/tests -p 'test_translation_coverage.py'
+
       - name: Test the lost translations guard
         run: python3 -m unittest discover -s scripts/tests -p 'test_translation_regressions.py'
 

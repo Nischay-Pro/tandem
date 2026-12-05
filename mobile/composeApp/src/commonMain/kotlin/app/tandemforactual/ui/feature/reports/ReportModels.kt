@@ -5,12 +5,15 @@ import app.tandemforactual.data.database.CategoryMonthAggregate
 import app.tandemforactual.data.database.MonthlyIncomeSpendingAggregate
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.ReportMonth
+import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatMonth
 import app.tandemforactual.ui.core.format.formatReportPercentage
 import app.tandemforactual.ui.core.format.formatShortMonth
 import app.tandemforactual.ui.core.format.formatShortMonthName
 import app.tandemforactual.ui.core.format.parseReportMonth
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.ReportPeriodMode
 import app.tandemforactual.ui.core.state.ReportRangePreset
@@ -19,6 +22,8 @@ import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.netWorthByMonth
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_month_short_year
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 
@@ -217,11 +222,14 @@ internal fun reportMonthLabelShort(monthId: String): String =
 internal fun reportMonthAxisLabel(
     monthId: String,
     withYear: Boolean = false,
-): String =
+): UiText =
     parseReportMonth(monthId)?.let {
         val name = formatShortMonthName(it.month)
-        if (withYear || it.month == 1) "$name ’${(it.year % 100).toString().padStart(2, '0')}" else name
-    } ?: monthId
+        when {
+            withYear || it.month == 1 -> uiText(Res.string.reports_month_short_year, name, (it.year % 100).toString().padStart(2, '0'))
+            else -> name.asUiText()
+        }
+    } ?: monthId.asUiText()
 
 internal fun categorySpendingPoints(
     aggregates: List<CategoryMonthAggregate>,

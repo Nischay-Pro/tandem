@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.feature.reports
 
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatInteger
+import app.tandemforactual.ui.core.format.formatShortMonthName
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppState
@@ -11,10 +13,10 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.reports_chart_point_income_spending
+import app.tandemforactual.ui.generated.resources.reports_month_short_year
 import app.tandemforactual.ui.generated.resources.reports_summary_category_spending
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
@@ -122,10 +124,11 @@ class ReportLoadingAndDrillDownTest {
 
     @Test
     fun monthLabelsShowTheYearOnJanuaryAndTheFirstMonth() {
-        assertEquals("${reportMonthAxisLabel("2026-03")} ’26", reportMonthAxisLabel("2026-03", withYear = true))
-        assertTrue(reportMonthAxisLabel("2026-01").endsWith(" ’26"))
-        assertFalse(reportMonthAxisLabel("2026-03").contains("’"))
-        assertEquals("oops", reportMonthAxisLabel("oops"))
+        val march = formatShortMonthName(3)
+        assertEquals(march.asUiText(), reportMonthAxisLabel("2026-03"))
+        assertEquals(uiText(Res.string.reports_month_short_year, march, "26"), reportMonthAxisLabel("2026-03", withYear = true))
+        assertEquals(uiText(Res.string.reports_month_short_year, formatShortMonthName(1), "26"), reportMonthAxisLabel("2026-01"))
+        assertEquals("oops".asUiText(), reportMonthAxisLabel("oops"))
     }
 
     @Test

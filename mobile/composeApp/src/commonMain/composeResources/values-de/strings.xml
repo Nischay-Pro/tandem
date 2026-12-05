@@ -27,8 +27,6 @@
     <string name="account_kind_savings">Sparkonto</string>
     <string name="account_kind_type">Kontoart</string>
     <string name="activity_search_clear">Suche zurücksetzen</string>
-    <string name="activity_search_date_is_prefix">Datum ist:</string>
-    <string name="activity_search_date_prefix">Datum:</string>
     <string name="activity_search_placeholder">Empfänger, Konto, Kategorie oder Betrag</string>
     <string name="activity_search_remove_filter">%1$s entfernen</string>
     <string name="automation_encrypted">Verschlüsselte Budgets</string>

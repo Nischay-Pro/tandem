@@ -63,6 +63,7 @@ import app.tandemforactual.ui.generated.resources.setup_public_http_warning
 import app.tandemforactual.ui.generated.resources.setup_secure_connection
 import app.tandemforactual.ui.generated.resources.setup_server
 import app.tandemforactual.ui.generated.resources.setup_sign_in
+import app.tandemforactual.ui.generated.resources.setup_step_count
 import com.composables.icons.lucide.ChevronLeft
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.delay
@@ -122,7 +123,11 @@ internal fun SetupStepHeader(
             Spacer(Modifier.weight(1f))
             LanguageButton()
             Text(
-                if (optional) stringResource(Res.string.setup_optional) else "${activeStep.toString().padStart(2, '0')} / 04",
+                if (optional) {
+                    stringResource(Res.string.setup_optional)
+                } else {
+                    stringResource(Res.string.setup_step_count, twoDigits(activeStep), twoDigits(stepNames.size))
+                },
                 color = palette.muted,
                 fontSize = TandemTypography.label,
                 fontWeight = FontWeight.Medium,
@@ -369,3 +374,5 @@ internal fun selectLatestCachedMonth(
     state.selectedMonthId = selectedMonthId
     state.selectedMonth = formatMonth(year, month)
 }
+
+private fun twoDigits(value: Int): String = value.toString().padStart(2, '0')

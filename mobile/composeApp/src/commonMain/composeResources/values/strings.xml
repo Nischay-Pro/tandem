@@ -110,6 +110,7 @@
     <string name="accounts_balance_enter_number">Enter the balance as a number.</string>
     <string name="accounts_balance_negative_a11y">Negative balance, %1$s</string>
     <string name="accounts_balance_owed">Balance owed</string>
+    <string name="accounts_balance_save">Save</string>
     <string name="accounts_balance_unavailable_a11y">Balance unavailable</string>
     <string name="accounts_budget_status">Budget status</string>
     <string name="accounts_cancel">Cancel</string>
@@ -377,6 +378,7 @@
     <string name="accounts_reconcile_transactions">Transactions</string>
     <string name="accounts_reconcile_working">Working…</string>
     <string name="accounts_rename">Rename account</string>
+    <string name="accounts_rename_save">Save</string>
     <string name="accounts_reorder">Reorder accounts</string>
     <string name="accounts_saving">Saving…</string>
     <string name="accounts_scope">Account scope</string>
@@ -1987,6 +1989,7 @@
     <string name="language_name_sv">Swedish</string>
     <string name="language_name_te">Telugu</string>
     <string name="language_name_zh_cn">Chinese (Simplified)</string>
+    <string name="language_partial">Partial · %1$s</string>
     <string name="layout_description">Screen layout: %1$s</string>
     <string name="layout_four">Four side by side</string>
     <string name="layout_grid">Four in a grid</string>
@@ -1999,6 +2002,7 @@
     <string name="local_data_available_offline">Available offline</string>
     <string name="local_data_cached_records">Cached records</string>
     <string name="local_data_choose_budget">Choose a budget to view the cache.</string>
+    <string name="local_data_delete_confirm">Delete</string>
     <string name="local_data_delete_from_server">Delete from server</string>
     <string name="local_data_delete_from_server_detail">Removes the shared copy from Actual; other devices may keep offline copies</string>
     <string name="local_data_delete_message">Removes the shared copy from Actual. Other devices can no longer sync it, though saved copies may remain. Actual can’t restore it. Back up first if you might need it. Tandem keeps this device’s copy as a dated backup.</string>
@@ -2015,6 +2019,7 @@
     <string name="local_data_pending_note">Pending edits stay on this device.</string>
     <string name="local_data_ready">Ready</string>
     <string name="local_data_remove">Remove from this device</string>
+    <string name="local_data_remove_confirm">Remove</string>
     <string name="local_data_remove_detail">Deletes the copy saved here. Your budget in Actual isn’t changed.</string>
     <string name="local_data_remove_message">Tandem deletes the copy saved on this device, including any saved password for it. You can download it again from your server. Your budget in Actual isn’t changed.</string>
     <string name="local_data_remove_title">Remove %1$s from this device?</string>
@@ -2585,6 +2590,7 @@
     <string name="reports_kind_spending_over_time">Spending over time</string>
     <string name="reports_largest_first">Largest %1$s first</string>
     <string name="reports_loading">Loading</string>
+    <string name="reports_month_short_year">%1$s ’%2$s</string>
     <string name="reports_monthly_history">Monthly history</string>
     <string name="reports_name">Name</string>
     <string name="reports_name_placeholder">Dining out this year</string>
@@ -2707,6 +2713,7 @@
     <string name="retirement_change_accounts">Change accounts</string>
     <string name="retirement_empty_detail">Tell Tandem where you save and which Actual accounts hold your 401(k), IRA, PPF or others. It works out each year’s room from your deposits.</string>
     <string name="retirement_empty_title">Track your retirement accounts</string>
+    <string name="retirement_financial_year">FY %1$s–%2$s</string>
     <string name="retirement_from_you_and_employer">%1$s from you and %2$s from your employer</string>
     <string name="retirement_limits_field">%1$s limit for %2$s</string>
     <string name="retirement_limits_intro">Limits come from each country’s published figures. If a rule changes before Tandem is updated, enter the new limit here. Leave it blank to use the published one.</string>
@@ -4111,6 +4118,7 @@
     <string name="setup_sign_in_to_this_server">Sign in to this server to choose a budget.</string>
     <string name="setup_sign_in_with_your_existing">Sign in with your existing Actual Budget account.</string>
     <string name="setup_signing_in">Signing in</string>
+    <string name="setup_step_count">%1$s / %2$s</string>
     <string name="setup_sync_again_whenever_you_need">Sync again whenever you need.</string>
     <string name="setup_sync_in_the_background">Sync in the background</string>
     <string name="setup_sync_over">SYNC OVER</string>

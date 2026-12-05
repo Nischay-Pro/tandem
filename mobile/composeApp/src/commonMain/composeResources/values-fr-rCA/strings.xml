@@ -23,8 +23,6 @@
     <string name="account_kind_other">Autre</string>
     <string name="account_kind_savings">Épargne</string>
     <string name="activity_search_clear">Effacer la recherche</string>
-    <string name="activity_search_date_is_prefix">Date exacte :</string>
-    <string name="activity_search_date_prefix">Date :</string>
     <string name="activity_search_placeholder">Bénéficiaire, compte, catégorie ou montant</string>
     <string name="activity_search_remove_filter">Retirer %1$s</string>
     <string name="automation_encrypted">Budgets chiffrés</string>

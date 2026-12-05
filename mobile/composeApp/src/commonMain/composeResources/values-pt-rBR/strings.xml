@@ -27,8 +27,6 @@
     <string name="account_kind_savings">Poupança</string>
     <string name="account_kind_type">Tipo</string>
     <string name="activity_search_clear">Limpar busca</string>
-    <string name="activity_search_date_is_prefix">Data exata:</string>
-    <string name="activity_search_date_prefix">Data:</string>
     <string name="activity_search_placeholder">Favorecido, conta, categoria ou valor</string>
     <string name="activity_search_remove_filter">Remover %1$s</string>
     <string name="automation_encrypted">Orçamentos criptografados</string>

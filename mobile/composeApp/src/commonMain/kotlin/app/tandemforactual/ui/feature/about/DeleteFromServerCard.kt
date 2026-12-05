@@ -32,13 +32,13 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.local_data_delete_confirm
 import app.tandemforactual.ui.generated.resources.local_data_delete_from_server
 import app.tandemforactual.ui.generated.resources.local_data_delete_from_server_detail
 import app.tandemforactual.ui.generated.resources.local_data_delete_message
 import app.tandemforactual.ui.generated.resources.local_data_delete_title
 import app.tandemforactual.ui.generated.resources.local_data_delete_type_name
 import app.tandemforactual.ui.generated.resources.local_data_deleting
-import app.tandemforactual.ui.generated.resources.payment_format_delete
 import app.tandemforactual.ui.generated.resources.server_back_up_first
 import app.tandemforactual.ui.generated.resources.setup_cancel
 import app.tandemforactual.ui.generated.resources.setup_server
@@ -92,7 +92,7 @@ private fun DeleteFromServerDialog(
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.local_data_delete_title, name),
         message = stringResource(Res.string.local_data_delete_message),
-        confirmLabel = stringResource(if (deleting) Res.string.local_data_deleting else Res.string.payment_format_delete),
+        confirmLabel = stringResource(if (deleting) Res.string.local_data_deleting else Res.string.local_data_delete_confirm),
         dismissLabel = stringResource(Res.string.setup_cancel),
         enabled = !deleting && deleteNameMatches(typed, name),
         dismissEnabled = !deleting,

@@ -61,6 +61,7 @@ import app.tandemforactual.ui.generated.resources.local_data_other_attention_det
 import app.tandemforactual.ui.generated.resources.local_data_pending_note
 import app.tandemforactual.ui.generated.resources.local_data_ready
 import app.tandemforactual.ui.generated.resources.local_data_remove
+import app.tandemforactual.ui.generated.resources.local_data_remove_confirm
 import app.tandemforactual.ui.generated.resources.local_data_remove_detail
 import app.tandemforactual.ui.generated.resources.local_data_remove_message
 import app.tandemforactual.ui.generated.resources.local_data_remove_title
@@ -68,7 +69,6 @@ import app.tandemforactual.ui.generated.resources.local_data_storage
 import app.tandemforactual.ui.generated.resources.local_data_this_budget
 import app.tandemforactual.ui.generated.resources.local_data_title
 import app.tandemforactual.ui.generated.resources.nav_accounts
-import app.tandemforactual.ui.generated.resources.payee_cleanup_remove_unused_confirm
 import app.tandemforactual.ui.generated.resources.server_back_up_first
 import app.tandemforactual.ui.generated.resources.setup_cancel
 import app.tandemforactual.ui.generated.resources.sync_history_filter_transactions
@@ -226,7 +226,7 @@ private fun RemoveBudgetFromDeviceDialog(
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.local_data_remove_title, budgetName),
         message = stringResource(Res.string.local_data_remove_message),
-        confirmLabel = stringResource(Res.string.payee_cleanup_remove_unused_confirm),
+        confirmLabel = stringResource(Res.string.local_data_remove_confirm),
         dismissLabel = stringResource(Res.string.setup_cancel),
         enabled = !removing && removalCheck != null && blocker == null,
         content = {
