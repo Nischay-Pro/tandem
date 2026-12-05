@@ -6,21 +6,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
+import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.ui.DevicePermission
 import app.tandemforactual.ui.design.theme.AccentChoice
 import app.tandemforactual.ui.design.theme.TandemTheme
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.feature.onboarding.FirstSyncScreen
-import app.tandemforactual.ui.feature.onboarding.SetupNotificationPermission
+import app.tandemforactual.ui.feature.onboarding.PermissionsStepScreen
+import app.tandemforactual.ui.feature.settings.PermissionsScreen
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.permissions_notifications
+import app.tandemforactual.ui.generated.resources.permissions_notifications_reason
+import com.composables.icons.lucide.Bell
+import com.composables.icons.lucide.Lucide
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import org.junit.Rule
 import org.junit.runner.RunWith
@@ -31,72 +41,118 @@ class SetupChoicesTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
+    private var openedRoute: AppRoute? = null
+    private var wentBack = false
+
     private val navigation =
-        AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
+        AppNavigation(
+            open = { openedRoute = it },
+            reset = {},
+            replaceTop = {},
+            newTransaction = {},
+            selectTab = {},
+            back = { wentBack = true },
+            backToList = {},
+        )
 
-    private fun show(
-        state: AppState,
-        notifications: SetupNotificationPermission?,
-    ) = show(state) { notifications }
+    private fun notifications(
+        allowed: Boolean,
+        allow: () -> Unit,
+    ) = DevicePermission(
+        "notifications",
+        Lucide.Bell,
+        Res.string.permissions_notifications,
+        Res.string.permissions_notifications_reason,
+        allowed,
+        allow,
+    )
 
-    private fun show(
+    private fun showStep(
         state: AppState,
-        notifications: () -> SetupNotificationPermission?,
+        notificationsAllowed: () -> Boolean,
+        permissions: () -> List<DevicePermission>,
     ) {
-        val mobileSession = TandemMobileSession(TandemApiClient(), null, { 0L })
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                FirstSyncScreen(state, mobileSession, navigation, onRetrySync = {}, notifications = notifications())
+                PermissionsStepScreen(state, navigation, notificationsAllowed(), permissions())
             }
         }
     }
 
     @Test
-    fun anAlertTurnsOnOnlyOnceNotificationsAreAllowed() {
+    fun allowingNotificationsRevealsTheAlertsWithEveryOneStillOff() {
         val state = AppState().apply { selectedBudgetId = "budget-1" }
+        var allowed by mutableStateOf(false)
         var asked = 0
-        var granted by mutableStateOf(false)
-        show(state) { SetupNotificationPermission(granted) { asked++ } }
+        showStep(state, { allowed }) { listOf(notifications(allowed) { asked++ }) }
 
-        composeTestRule
-            .onNodeWithText("Upcoming bills")
-            .performScrollTo()
-            .assertIsOff()
-            .performClick()
+        composeTestRule.onNodeWithText("Not allowed").assertExists()
+        composeTestRule.onNodeWithText("Upcoming bills").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Allow Notifications").performScrollTo().performClick()
         assertEquals(1, asked)
-        composeTestRule.onNodeWithText("Upcoming bills").assertIsOff()
-        assertFalse(state.upcomingBillAlerts)
-        composeTestRule.onNodeWithText("Allow notifications for Tandem", substring = true).assertExists()
-
-        composeTestRule.onNodeWithText("Overspending").performScrollTo().performClick()
-        assertEquals(2, asked)
-        granted = true
+        allowed = true
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Upcoming bills").assertIsOn()
-        assertTrue(state.upcomingBillAlerts && state.overspendingAlerts)
-        assertFalse(state.uncategorizedAlerts)
-        composeTestRule.onNodeWithText("Allow notifications for Tandem", substring = true).assertDoesNotExist()
+
+        composeTestRule.onNodeWithText("Allowed").assertExists()
+        composeTestRule.onNodeWithContentDescription("Allow Notifications").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Overspending").performScrollTo().assertIsOff()
+        composeTestRule.onNodeWithText("Upcoming bills").performScrollTo().assertIsOff()
+        assertFalse(state.upcomingBillAlerts || state.overspendingAlerts || state.uncategorizedAlerts)
+        composeTestRule.onNodeWithText("Upcoming bills").performClick().assertIsOn()
+        assertTrue(state.upcomingBillAlerts)
     }
 
     @Test
-    fun aDeniedPermissionLeavesTheAlertOff() {
-        val state = AppState().apply { selectedBudgetId = "budget-1" }
-        show(state, SetupNotificationPermission(granted = false) {})
-
-        composeTestRule.onNodeWithText("Upcoming bills").performScrollTo().performClick()
-        composeTestRule.onNodeWithText("Upcoming bills").performClick()
-        composeTestRule.onNodeWithText("Upcoming bills").assertIsOff()
-        assertFalse(state.upcomingBillAlerts)
-    }
-
-    @Test
-    fun grantedPermissionIsNotAskedAgainAndAutomationStartsOff() {
+    fun notNowHidesTheButtonsAndContinueCarriesOnWithSetup() {
         val state = AppState().apply { selectedBudgetId = "budget-1" }
         var asked = 0
-        show(state, SetupNotificationPermission(granted = true) { asked++ })
+        showStep(state, { false }) { listOf(notifications(false) { asked++ }) }
 
-        composeTestRule.onNodeWithText("Overspending").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+        assertTrue(state.permissionsReviewed)
+        composeTestRule.onNodeWithContentDescription("Skip Notifications for now").performScrollTo().performClick()
+        composeTestRule.onNodeWithContentDescription("Allow Notifications").assertDoesNotExist()
+        composeTestRule.onNodeWithText("Not allowed").assertExists()
+        composeTestRule.onNodeWithText("Continue").performClick()
         assertEquals(0, asked)
+        assertEquals(AppRoute.PERSONALIZE, openedRoute)
+    }
+
+    @Test
+    fun shownAtLaunchItReturnsToTheApp() {
+        val state =
+            AppState().apply {
+                selectedBudgetId = "budget-1"
+                permissionsFromStartup = true
+            }
+        showStep(state, { false }) { emptyList() }
+
+        composeTestRule.onNodeWithText("Continue").performClick()
+        assertTrue(wentBack)
+        assertNull(openedRoute)
+        assertFalse(state.permissionsFromStartup)
+    }
+
+    @Test
+    fun settingsOffersAllowWithoutNotNow() {
+        var asked = 0
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                PermissionsScreen(listOf(notifications(false) { asked++ }))
+            }
+        }
+
+        composeTestRule.onNodeWithContentDescription("Skip Notifications for now").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Allow Notifications").performClick()
+        assertEquals(1, asked)
+    }
+
+    @Test
+    fun firstSyncLeavesAlertsToThePermissionsStepAndAutomationStartsOff() {
+        val state = AppState().apply { selectedBudgetId = "budget-1" }
+        showFirstSync(state)
+
+        composeTestRule.onNodeWithText("Upcoming bills").assertDoesNotExist()
         composeTestRule
             .onNodeWithText("Add transactions")
             .performScrollTo()
@@ -111,12 +167,20 @@ class SetupChoicesTest {
     }
 
     @Test
-    fun withoutNotificationsOrForAnEncryptedBudgetThoseSectionsStayHidden() {
+    fun anEncryptedBudgetSetsUpAutomationLater() {
         val state = AppState().apply { selectedBudgetId = "budget-1" }
         state.selectedBudgetEncrypted = true
-        show(state, null)
+        showFirstSync(state)
 
-        composeTestRule.onNodeWithText("Upcoming bills").assertDoesNotExist()
         composeTestRule.onNodeWithText("Add transactions").assertDoesNotExist()
+    }
+
+    private fun showFirstSync(state: AppState) {
+        val mobileSession = TandemMobileSession(TandemApiClient(), null, { 0L })
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                FirstSyncScreen(state, mobileSession, navigation, onRetrySync = {})
+            }
+        }
     }
 }

@@ -48,6 +48,7 @@ internal fun ScreenshotScriptEffect(
                 ?.let { state.accent = it }
         }
         state.hasCompletedSyncOnboarding = true
+        state.permissionsReviewed = true
         state.hasDismissedBudgetHint = true
         if (!mobileSession.isAuthenticated) {
             state.serverUrl = screenshotScript.serverUrl

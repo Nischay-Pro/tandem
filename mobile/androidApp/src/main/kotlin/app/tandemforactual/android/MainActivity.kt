@@ -289,8 +289,10 @@ class MainActivity : FragmentActivity() {
     private fun receiveShare(intent: Intent) {
         val stream = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_STREAM, Uri::class.java)
         if (stream != null && receiveSharedFile(this, stream, intent.type, lifecycleScope)) return
-        if (intent.type == "text/plain") {
-            intent.getStringExtra(Intent.EXTRA_TEXT)?.takeIf { it.isNotBlank() }?.let(QuickActionEvents::shareText)
+        if (intent.type?.startsWith("text/") == true) {
+            listOf(Intent.EXTRA_HTML_TEXT, Intent.EXTRA_TEXT)
+                .firstNotNullOfOrNull { key -> intent.getCharSequenceExtra(key)?.toString()?.takeIf { it.isNotBlank() } }
+                ?.let(QuickActionEvents::shareText)
         }
     }
 
