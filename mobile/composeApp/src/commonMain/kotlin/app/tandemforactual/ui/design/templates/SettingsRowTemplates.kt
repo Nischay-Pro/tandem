@@ -33,7 +33,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
-import app.tandemforactual.ui.design.feedback.AnimatedStatusText
 import app.tandemforactual.ui.design.feedback.HapticEvent
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -294,30 +293,6 @@ internal fun SettingRow(
 }
 
 @Composable
-internal fun PreviewNote(text: String) {
-    val palette = tandemPalette
-    Row(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(TandemShapes.medium))
-                .background(palette.raised)
-                .padding(TandemSpacing.medium),
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Text("i", color = palette.accent, fontWeight = FontWeight.Bold, fontSize = TandemTypography.body)
-        AnimatedStatusText(
-            text,
-            palette.muted,
-            fontSize = TandemTypography.label,
-            lineHeight = TandemTypography.compactLineHeight,
-            animateSizeChanges = true,
-        )
-    }
-}
-
-@Composable
 internal fun InfoBubble(text: String) {
     InlineMessage(text, InlineMessageKind.INFO)
 }
@@ -352,12 +327,12 @@ internal fun AmountHero(
 }
 
 @Composable
-internal fun AnimatedPreviewNote(text: String?) {
+internal fun AnimatedErrorMessage(text: String?) {
     var retainedText by remember { mutableStateOf(text) }
     LaunchedEffect(text) {
         if (text != null) retainedText = text
     }
     AnimatedReveal(visible = text != null) {
-        PreviewNote(text ?: retainedText.orEmpty())
+        InlineMessage(text ?: retainedText.orEmpty(), InlineMessageKind.ERROR)
     }
 }

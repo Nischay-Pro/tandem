@@ -40,7 +40,7 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
-import app.tandemforactual.ui.design.templates.AnimatedPreviewNote
+import app.tandemforactual.ui.design.templates.AnimatedErrorMessage
 import app.tandemforactual.ui.design.templates.AttentionBanner
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -137,7 +137,7 @@ internal fun ServerDeviceScreen(
                 onForgetDevice,
             )
         }
-        AnimatedPreviewNote(mobileSession.credentialStorageError?.resolve())
+        AnimatedErrorMessage(mobileSession.credentialStorageError?.resolve())
         SignOutSection(mobileSession, device, navigation) { confirmation = it }
     }
     ServerDeviceConfirmation(

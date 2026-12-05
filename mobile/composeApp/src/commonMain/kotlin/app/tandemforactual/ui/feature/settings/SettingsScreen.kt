@@ -28,6 +28,8 @@ import app.tandemforactual.ui.core.ui.GettingStartedSheet
 import app.tandemforactual.ui.core.ui.externalConnectionsStatus
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -36,7 +38,6 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.DashboardCard
 import app.tandemforactual.ui.design.templates.PageGrid
-import app.tandemforactual.ui.design.templates.PreviewNote
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
@@ -132,7 +133,7 @@ internal fun SettingsScreen(
             DashboardCard("settings-storage-error", fullWidth = true) {
                 AnimatedReveal(visible = state.settingsStorageError != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-                        PreviewNote(state.settingsStorageError.orEmpty())
+                        InlineMessage(state.settingsStorageError.orEmpty(), InlineMessageKind.ERROR)
                         SecondaryButton(stringResource(Res.string.setup_try_again)) { state.settingsStorageRetry += 1 }
                     }
                 }
