@@ -73,6 +73,12 @@ class EraseDataConfirmationTest {
         composeTestRule.waitUntil(5_000) { composeTestRule.onAllNodesWithText("Erase").fetchSemanticsNodes().isNotEmpty() }
     }
 
+    private fun awaitText(text: String) {
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
     @Test
     fun erasingSaysWhichPlanningRecordsExistOnlyHereAndOffersABackup() {
         runBlocking {
@@ -83,9 +89,7 @@ class EraseDataConfirmationTest {
         }
         show()
 
-        composeTestRule
-            .onNodeWithText("2 goals and 1 shared bill haven’t synced anywhere else. Erasing deletes them for good.", substring = true)
-            .assertExists()
+        awaitText("2 goals and 1 shared bill haven’t synced anywhere else. Erasing deletes them for good.")
         composeTestRule.onNodeWithText("Erase").assertIsEnabled()
         composeTestRule.onNodeWithText("Back up first").performClick()
         composeTestRule.runOnIdle { assertEquals(AppRoute.EXPORT, opened) }
@@ -96,7 +100,7 @@ class EraseDataConfirmationTest {
         runBlocking { database.outboxDao().put(queuedWrite()) }
         show()
 
-        composeTestRule.onNodeWithText("Sync or resolve pending changes before signing out.").assertExists()
+        awaitText("Sync or resolve pending changes before signing out.")
         composeTestRule.onNodeWithText("Erase").assertIsNotEnabled()
     }
 

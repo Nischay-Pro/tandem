@@ -13,18 +13,20 @@ import app.tandemforactual.ui.core.automation.automationViaShortcuts
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
-import app.tandemforactual.ui.design.buttons.TandemActionButton
-import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
+import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_locked_allow
+import app.tandemforactual.ui.generated.resources.budget_locked_clear_failed
 import app.tandemforactual.ui.generated.resources.budget_locked_keep_off
 import app.tandemforactual.ui.generated.resources.budget_locked_risk
+import app.tandemforactual.ui.generated.resources.budget_locked_save_failed
 import app.tandemforactual.ui.generated.resources.budget_locked_sync_unavailable
 import app.tandemforactual.ui.generated.resources.budget_read_locked_keeps
 import app.tandemforactual.ui.generated.resources.budget_read_locked_needs_unlock
@@ -54,6 +56,7 @@ internal fun EncryptedBackgroundSyncToggle(state: AppState) {
         mutableStateOf(BackgroundBudgetKey.budgetIn(store) == state.selectedBudgetId)
     }
     var confirming by remember { mutableStateOf(false) }
+    var failure by remember(state.selectedBudgetId) { mutableStateOf<StringResource?>(null) }
     val unlocked = state.encryptedPassword.isNotBlank()
     val copy = if (automationViaShortcuts) READ_WHILE_LOCKED else SYNC_WHILE_LOCKED
     ToggleRow(
@@ -69,32 +72,42 @@ internal fun EncryptedBackgroundSyncToggle(state: AppState) {
         allowed && state.backgroundSyncEnabled,
         enabled = store != null && (allowed || unlocked),
     ) { enable ->
-        if (enable) {
-            confirming = true
-        } else {
-            runCatching { store?.clear() }
-            allowed = false
-            state.backgroundSyncEnabled = false
+        failure = null
+        when {
+            enable -> {
+                confirming = true
+            }
+
+            runCatching { store?.clear() }.isSuccess -> {
+                allowed = false
+                state.backgroundSyncEnabled = false
+            }
+
+            else -> {
+                failure = Res.string.budget_locked_clear_failed
+            }
         }
     }
+    FieldErrorMessage(failure?.let { stringResource(it) })
     TandemChoiceDialog(visible = confirming, onDismissRequest = { confirming = false }) {
         SheetCard(
             header = {
                 TandemModalHeader(stringResource(copy.question), onClose = { confirming = false }, leadingIcon = Lucide.ShieldAlert)
             },
             actions = {
-                SecondaryButton(stringResource(Res.string.budget_locked_keep_off), Modifier.fillMaxWidth()) { confirming = false }
+                PrimaryButton(stringResource(Res.string.budget_locked_keep_off), modifier = Modifier.fillMaxWidth()) { confirming = false }
+                SecondaryButton(stringResource(Res.string.budget_locked_allow), Modifier.fillMaxWidth()) {
+                    val key = BackgroundBudgetKey.encode(state.selectedBudgetId, state.encryptedPassword)
+                    val saved = store != null && runCatching { store.write(key) }.isSuccess
+                    allowed = saved
+                    state.backgroundSyncEnabled = saved
+                    if (!saved) failure = Res.string.budget_locked_save_failed
+                    confirming = false
+                }
             },
         ) {
             BodyText(stringResource(copy.keeps))
             BodyText(stringResource(Res.string.budget_locked_risk))
-            TandemActionButton(stringResource(Res.string.budget_locked_allow), TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
-                val saved =
-                    runCatching { store?.write(BackgroundBudgetKey.encode(state.selectedBudgetId, state.encryptedPassword)) }.isSuccess
-                allowed = saved && store != null
-                state.backgroundSyncEnabled = allowed
-                confirming = false
-            }
         }
     }
 }

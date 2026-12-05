@@ -1139,8 +1139,10 @@
     <string name="budget_leave_unassigned">Leave unassigned</string>
     <string name="budget_loading_month">Loading %1$s</string>
     <string name="budget_locked_allow">Allow on this device</string>
+    <string name="budget_locked_clear_failed">Couldn’t remove the saved password from this device, so this stays on. Try again.</string>
     <string name="budget_locked_keep_off">Keep it off</string>
     <string name="budget_locked_risk">Your budget stays encrypted on the server, but anyone who gets into this device and its apps could open it. Leave this off to keep the password only in your head and sync while unlocked.</string>
+    <string name="budget_locked_save_failed">Couldn’t save the password on this device, so this stays off. Try again.</string>
     <string name="budget_locked_sync_unavailable">Encrypted budgets sync only while unlocked.</string>
     <string name="budget_month_note">Month note</string>
     <string name="budget_month_note_placeholder">Plans or reminders for %1$s</string>

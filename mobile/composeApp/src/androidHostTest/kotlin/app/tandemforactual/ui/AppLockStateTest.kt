@@ -66,6 +66,24 @@ class AppLockStateTest {
     }
 
     @Test
+    fun everyReturnPastTheDelayCountsAsALockEvenWhenNeverUnlockedHere() {
+        var elapsedMillis = 0L
+        val lock = AppLockState { elapsedMillis }
+
+        lock.onForegroundChanged(false, AppLockDelay.ONE_MINUTE.millis)
+        elapsedMillis += AppLockDelay.ONE_MINUTE.millis - 1
+        lock.onForegroundChanged(true, AppLockDelay.ONE_MINUTE.millis)
+        kotlin.test.assertEquals(0, lock.timeoutLocks)
+
+        lock.onForegroundChanged(false, AppLockDelay.ONE_MINUTE.millis)
+        elapsedMillis += AppLockDelay.ONE_MINUTE.millis
+        lock.onForegroundChanged(true, AppLockDelay.ONE_MINUTE.millis)
+
+        assertFalse(lock.unlocked)
+        kotlin.test.assertEquals(1, lock.timeoutLocks)
+    }
+
+    @Test
     fun aRejectedSyncNeverUnlocksAnEncryptedBudget() {
         assertTrue(encryptedBudgetUnlockAccepted(syncSucceeded = true, serverReachable = true, offlineCheck = null))
         assertFalse(encryptedBudgetUnlockAccepted(syncSucceeded = false, serverReachable = true, offlineCheck = true))

@@ -10,6 +10,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.tandemforactual.api.client.AuthenticatedDevice
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
@@ -17,8 +18,10 @@ import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
+import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
+import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.eraseLossSummary
 import app.tandemforactual.ui.core.session.pendingDeviceChangeNotice
@@ -30,6 +33,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -40,6 +44,8 @@ import app.tandemforactual.ui.design.templates.AnimatedPreviewNote
 import app.tandemforactual.ui.design.templates.AttentionBanner
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
+import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.server_actual_password_not_saved
@@ -111,6 +117,7 @@ internal fun ServerDeviceScreen(
     val encryptedBudgetVault = LocalEncryptedBudgetVault.current
     val backgroundKeyStore = LocalBackgroundBudgetKeyStore.current
     val authenticator = LocalDeviceAuthenticator.current
+    val backupSecrets = LocalBackupSecrets.current
     val device = mobileSession.authenticatedDevice
     val scope = rememberCoroutineScope()
     var confirmation by rememberSaveable { mutableStateOf("") }
@@ -145,7 +152,7 @@ internal fun ServerDeviceScreen(
         onSignOut = {
             scope.launch {
                 if (mobileSession.signOutAndClearLocalData()) {
-                    eraseDeviceSecrets(encryptedBudgetVault, authenticator, backgroundKeyStore)
+                    eraseDeviceSecrets(encryptedBudgetVault, authenticator, backgroundKeyStore, backupSecrets)
                     state.clearBudgetSession()
                     navigation.reset(AppRoute.WELCOME)
                 }
@@ -156,15 +163,18 @@ internal fun ServerDeviceScreen(
     )
 }
 
-/** Deletes what erasing leaves outside the cached budgets: vaults, saved budget passwords and checks, and the background key. */
+/** Deletes what erasing leaves outside the cached budgets: vaults, saved budget passwords and checks, the background key and backup secrets. */
 internal fun eraseDeviceSecrets(
     vault: EncryptedBudgetVault?,
     authenticator: DeviceAuthenticator?,
     keyStore: DeviceCredentialStore?,
+    backupSecrets: BackupSecrets?,
 ) {
     vault?.deleteAll()
     authenticator?.eraseAllSecrets()
     runCatching { keyStore?.clear() }
+    runCatching { backupSecrets?.passphrase?.clear() }
+    runCatching { backupSecrets?.webDavPassword?.clear() }
 }
 
 /** The server address, the optional local address and whether the server answers. */
@@ -299,8 +309,8 @@ private fun SignOutSection(
         ListRow(
             stringResource(if (mobileSession.isSigningOut) Res.string.server_erasing else Res.string.server_sign_out_and_erase),
             stringResource(Res.string.server_sign_out_and_erase_detail),
-            leading = RowLeading.Icon(Lucide.Trash2),
-            options = ListRowOptions(muted = mobileSession.isSigningOut, trailingColor = tandemPalette.negative),
+            leading = RowLeading.Icon(Lucide.Trash2, tint = tandemPalette.negative),
+            options = ListRowOptions(muted = mobileSession.isSigningOut, titleColor = tandemPalette.negative),
             onClick = { if (!mobileSession.isSigningOut) onConfirm("signout") },
         )
     }
@@ -367,18 +377,20 @@ private fun EraseDataConfirmation(
     val check by produceState<EraseCheck?>(null) {
         value = EraseCheck(mobileSession.signOutBlocker(), eraseLossSummary(mobileSession.unsyncedPlanningRecords(), openBudgetId))
     }
-    val ready = check ?: return
-    val blocked = ready.blocker != null
+    val ready = check
     DestructiveConfirmationDialog(
         title = stringResource(Res.string.server_erase_confirm_title),
         message = stringResource(Res.string.server_erase_confirm_message),
         confirmLabel = stringResource(Res.string.server_erase),
         dismissLabel = stringResource(Res.string.setup_cancel),
-        enabled = !blocked && !mobileSession.isSigningOut,
+        enabled = ready != null && ready.blocker == null && !mobileSession.isSigningOut,
         dismissEnabled = !mobileSession.isSigningOut,
         content = {
-            ready.blocker?.let { InlineMessage(it.resolve(), InlineMessageKind.WARNING) }
-            ready.loss?.let {
+            if (ready == null) {
+                TandemLoadingIndicator(Modifier.size(TandemIconSize.medium), tandemPalette.accent, TandemSpacing.xxSmall)
+            }
+            ready?.blocker?.let { InlineMessage(it.resolve(), InlineMessageKind.WARNING) }
+            ready?.loss?.let {
                 InlineMessage(
                     it.resolve(),
                     InlineMessageKind.WARNING,
