@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -48,6 +49,7 @@ import app.tandemforactual.ui.feature.budget.categoryActivityShownMinor
 import app.tandemforactual.ui.feature.budget.categoryFundsMinor
 import app.tandemforactual.ui.feature.budget.categoryProgress
 import app.tandemforactual.ui.feature.budget.categorySpentMinor
+import app.tandemforactual.ui.feature.budget.incomeProgress
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_equation_budgeted
 import app.tandemforactual.ui.generated.resources.budget_equation_spent
@@ -161,7 +163,12 @@ private fun BudgetCategoryListCard(
             maskedName(category.name),
             leading = state.categoryLeading(category.id, category.name),
             options = ListRowOptions(dense = compact),
-            subtitleContent = { CategoryAssignedAndSpent(state, category, words) },
+            subtitleContent = {
+                Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+                    CategoryAssignedAndSpent(state, category, words)
+                    if (!compact) CategoryInlineProgress(state, category, words)
+                }
+            },
             onClick = onClick,
             trailingContent = {
                 if (reorder.isReordering) {
@@ -229,6 +236,45 @@ private fun CategoryAssignedAndSpent(
             color = tandemPalette.muted,
             fontSize = TandemTypography.caption,
         )
+    }
+}
+
+@Composable
+private fun CategoryInlineProgress(
+    state: AppState,
+    category: LiveCategorySummary,
+    words: BudgetCategoryWords,
+) {
+    val palette = tandemPalette
+    when {
+        !words.isIncome -> {
+            ProgressBar(
+                categoryProgress(category.balanceMinor, category.activityMinor),
+                categoryBarColor(state, category.balanceMinor < 0L),
+                style = ProgressBarStyle(palette.accent.copy(alpha = 0.16f), thickness = TandemSpacing.extraSmall),
+            )
+        }
+
+        words.plan != null -> {
+            ProgressBar(
+                incomeProgress(category.activityMinor, category.assignedMinor),
+                palette.positive,
+                style = ProgressBarStyle(palette.positive.copy(alpha = 0.16f), thickness = TandemSpacing.extraSmall),
+            )
+        }
+    }
+}
+
+@Composable
+private fun categoryBarColor(
+    state: AppState,
+    overspent: Boolean,
+): Color {
+    val palette = tandemPalette
+    return when {
+        !overspent -> palette.accent
+        state.budgetStatusColors -> palette.negative
+        else -> palette.text
     }
 }
 
@@ -337,7 +383,7 @@ private fun RowScope.CategoryProgressDetails(
         )
         ProgressBar(
             progress,
-            if (overspent && state.budgetStatusColors) palette.negative else palette.accent,
+            categoryBarColor(state, overspent),
             style = ProgressBarStyle(palette.accent.copy(alpha = 0.16f)),
         )
     }
@@ -355,12 +401,7 @@ private fun IncomeCategoryProgressCard(
     val palette = tandemPalette
     val received = category.activityMinor
     val expected = category.assignedMinor
-    val progress =
-        when {
-            expected > 0 -> (received.toDouble() / expected).toFloat().coerceIn(0f, 1f)
-            received > 0 -> 1f
-            else -> 0f
-        }
+    val progress = incomeProgress(received, expected)
     SurfaceCard(modifier = modifier, onClick = onClick, animateSizeChanges = false) {
         ListRow(
             maskedName(category.name),

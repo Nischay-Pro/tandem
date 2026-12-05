@@ -57,6 +57,17 @@ internal fun categoryActivityShownMinor(
     isIncome: Boolean,
 ): Long = if (isIncome) kotlin.math.abs(activityMinor) else categorySpentMinor(activityMinor)
 
+/** Share of an income category's expected money received so far. */
+internal fun incomeProgress(
+    receivedMinor: Long,
+    expectedMinor: Long,
+): Float =
+    when {
+        expectedMinor > 0L -> (receivedMinor.toDouble() / expectedMinor.toDouble()).toFloat().coerceIn(0f, 1f)
+        receivedMinor > 0L -> 1f
+        else -> 0f
+    }
+
 /** Share of a category's money already spent, for its progress bar. */
 internal fun categoryProgress(
     balanceMinor: Long,
