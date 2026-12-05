@@ -54,7 +54,7 @@ class TaskerConditionKeyTest {
         val update = TaskerEventUpdate("event-1")
         val key = TaskerKey.forApp(context, "net.dinglisch.android.taskerm")
         val keyed = TaskerSyncFailedRunner().getSatisfiedCondition(context, TaskerInput(TaskerKeyInput(key)), update)
-        assertEquals("Offline", (keyed as TaskerPluginResultConditionSatisfied).regular.error)
+        assertEquals("Offline", (keyed as TaskerPluginResultConditionSatisfied).regular?.error)
         listOf(null, "not-the-key", "com.example.spy:not-the-key").forEach { key ->
             val refused = TaskerSyncFailedRunner().getSatisfiedCondition(context, TaskerInput(TaskerKeyInput(key)), update)
             assertTrue(refused is TaskerPluginResultConditionUnsatisfied)
