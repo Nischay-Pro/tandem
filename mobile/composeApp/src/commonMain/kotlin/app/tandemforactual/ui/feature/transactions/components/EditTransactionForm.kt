@@ -17,6 +17,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.design.templates.FloatingTransactionDeleteAction
 import app.tandemforactual.ui.design.templates.FloatingTransactionSave
@@ -106,7 +107,7 @@ private fun editAmountIsValid(
     amountMinorUnits: Long,
 ): Boolean =
     parsedAmount != null &&
-        parsedAmount > 0 &&
+        parsedAmount in 1..MAX_TRANSACTION_AMOUNT_MINOR_UNITS &&
         state.transactionSplit?.isReady(amountMinorUnits, state::parseAmountMinorUnits) != false
 
 /** The form for editing the selected transaction, with the amount keypad, delete and save. */

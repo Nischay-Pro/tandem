@@ -54,20 +54,12 @@ internal fun ActualBudgetEdits.setBudget(
     }
 }
 
-private fun ActualBudgetEdits.requireAmount(
-    amount: Long,
-    message: String,
-    allowZero: Boolean = true,
-) {
-    if (amount < 0 || (!allowZero && amount == 0L) || amount > MAX_BUDGET_AMOUNT_MINOR) fail(message)
-}
-
 fun ActualBudgetEdits.setBudgetAmount(
     categoryId: String,
     month: String,
     amount: Long,
 ) = writer.batch {
-    requireAmount(amount, "Enter a budget amount up to 1,000,000,000 major units")
+    if (amount !in -MAX_BUDGET_AMOUNT_MINOR..MAX_BUDGET_AMOUNT_MINOR) fail("Enter a budget amount up to 1,000,000,000 major units")
     if (categories().none { it["id"] == categoryId }) fail("Category does not exist in this budget")
     if (month !in createdMonths().dropLast(1)) fail("No budget exists for month: $month")
     setBudget(month, categoryId, amount)

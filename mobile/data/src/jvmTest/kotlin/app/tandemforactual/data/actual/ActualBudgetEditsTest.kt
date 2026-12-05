@@ -453,7 +453,10 @@ class ActualBudgetEditsTest {
         f.edits.setBudgetAmount(groceries, month, 50_000)
         f.edits.setBudgetAmount(f.id("categories", "Old category"), month, 1)
         assertEquals(50_000L, f.category(month, groceries).value("budgeted"))
-        f.rejects("Enter a budget amount up to 1,000,000,000 major units") { setBudgetAmount(groceries, month, -1) }
+        f.edits.setBudgetAmount(dining, month, -2_500)
+        assertEquals(-2_500L, f.category(month, dining).value("budgeted"))
+        f.edits.setBudgetAmount(dining, month, 0)
+        f.rejects("Enter a budget amount up to 1,000,000,000 major units") { setBudgetAmount(groceries, month, -100_000_000_001) }
         f.rejects("Category does not exist in this budget") { setBudgetAmount("missing", month, 1) }
         f.rejects("No budget exists for month: 1990-01") { setBudgetAmount(groceries, "1990-01", 1) }
 

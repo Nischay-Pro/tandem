@@ -7,7 +7,6 @@ import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.session_assigned_negative
 import app.tandemforactual.ui.generated.resources.session_assigned_too_large
 import app.tandemforactual.ui.generated.resources.session_move_money_invalid
 import app.tandemforactual.ui.generated.resources.session_template_invalid
@@ -22,11 +21,7 @@ internal suspend fun BudgetEdits.setBudgetCategoryAmount(
     amountMinor: Long,
     encryptionPassword: String?,
 ): Boolean {
-    if (amountMinor < 0L) {
-        host.feedback.budgetActionMessage = uiText(Res.string.session_assigned_negative)
-        return false
-    }
-    if (amountMinor > 9_007_199_254_740_991L) {
+    if (amountMinor !in -9_007_199_254_740_991L..9_007_199_254_740_991L) {
         host.feedback.budgetActionMessage = uiText(Res.string.session_assigned_too_large)
         return false
     }

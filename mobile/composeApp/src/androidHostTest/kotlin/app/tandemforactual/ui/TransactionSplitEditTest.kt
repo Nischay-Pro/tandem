@@ -3,6 +3,7 @@ package app.tandemforactual.ui
 import androidx.compose.runtime.saveable.SaverScope
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
+import app.tandemforactual.ui.core.session.transactions.isValid
 import app.tandemforactual.ui.core.session.transactions.splitEditPatch
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.SplitEditLine
@@ -10,13 +11,16 @@ import app.tandemforactual.ui.core.state.SplitLine
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
 import app.tandemforactual.ui.core.state.findSplit
 import app.tandemforactual.ui.core.state.loadSplitForEdit
+import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 
@@ -177,5 +181,27 @@ class TransactionSplitEditTest {
         assertEquals(setOf("subtransactions", "notes", "payee", "category"), unsplit.keys)
         assertEquals(JsonNull, unsplit["notes"])
         assertEquals(JsonPrimitive("food"), unsplit["category"])
+    }
+
+    @Test
+    fun splittingACategorizedTransactionClearsTheParentsCategory() {
+        val base = Json.parseToJsonElement("""{"amount":-1000,"category":"food"}""").jsonObject
+        val lines = listOf(SplitEditLine(null, -600, "food"), SplitEditLine(null, -400, "home"))
+
+        assertEquals(JsonNull, splitEditPatch(base, SplitEdit("p", lines, -1000, "", null))["category"])
+        assertNull(splitEditPatch(JsonObject(base - "category"), SplitEdit("p", lines, -1000, "", null))["category"])
+    }
+
+    @Test
+    fun aSplitMustBeNonZeroWithinTheLimitAndAddUp() {
+        val lines = listOf(SplitEditLine(null, -600, "food"), SplitEditLine(null, -400, "home"))
+
+        assertTrue(SplitEdit("p", lines, -1000, "", null).isValid())
+        assertTrue(SplitEdit("p", emptyList(), -1000, "", null, unsplitCategoryId = "food").isValid())
+        assertFalse(SplitEdit("p", lines, -900, "", null).isValid())
+        assertFalse(SplitEdit("p", lines + SplitEditLine(null, 0, "fun"), -1000, "", null).isValid())
+        assertFalse(SplitEdit("p", emptyList(), 0, "", null).isValid())
+        assertFalse(SplitEdit("p", emptyList(), Long.MIN_VALUE, "", null).isValid())
+        assertFalse(SplitEdit("p", emptyList(), MAX_TRANSACTION_AMOUNT_MINOR_UNITS + 1, "", null).isValid())
     }
 }

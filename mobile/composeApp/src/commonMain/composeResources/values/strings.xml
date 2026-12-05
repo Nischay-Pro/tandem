@@ -3502,7 +3502,6 @@
     <string name="session_api_sync_history_reset">This budget’s sync history was reset in Actual. Download it again. Tandem keeps a backup of this device’s copy.</string>
     <string name="session_api_tandem_not_ready">Tandem is starting up. Try again in a moment.</string>
     <string name="session_api_tandem_route_unavailable">Tandem isn’t available here. Check the server address.</string>
-    <string name="session_assigned_negative">Assigned amounts can’t be negative.</string>
     <string name="session_assigned_too_large">Enter a smaller assigned amount.</string>
     <string name="session_backup_choose_folder">Choose a folder for automatic backups</string>
     <string name="session_backup_paused_passphrase">Automatic backups paused until a passphrase is set</string>
@@ -3866,6 +3865,7 @@
     <string name="session_sign_out_revocation_unconfirmed">Couldn’t confirm that the server removed this device. Sign in again to this server and check Settings.</string>
     <string name="session_sign_out_still_linked">The server still has this device linked. Sign in again to this server and unlink it in Settings.</string>
     <string name="session_split_account_date_in_actual">Change a split transaction’s account or date in Actual.</string>
+    <string name="session_split_invalid">Check the split: each line needs an amount, and the lines must add up to the total.</string>
     <string name="session_split_save_failed">Tandem couldn’t save this split. Try again.</string>
     <string name="session_split_stale">This split isn’t up to date. Sync the budget before editing.</string>
     <string name="session_statement_rows_range">Choose 1 to 1,000 rows to apply.</string>
