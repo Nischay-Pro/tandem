@@ -92,6 +92,7 @@ jobs:
     runs-on: ubuntu-26.04
     timeout-minutes: 15
     permissions:
+      actions: write
       contents: write
       packages: write
     env:
@@ -138,3 +139,8 @@ jobs:
           set -euo pipefail
           gh release edit "$VERSION" --repo "$GITHUB_REPOSITORY" --prerelease=false --latest
           echo "- GitHub release $VERSION is now a full release and marked latest." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Refresh the F-Droid repository
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run docs-site.yml --repo "$GITHUB_REPOSITORY" --ref main
