@@ -42,6 +42,7 @@ internal data class LiveBudgetMonthSummary(
     val heldForNextMonthPending: Boolean = false,
     val totalIncomeMinor: Long? = null,
     val lastMonthOverspentMinor: Long? = null,
+    val totalBalanceMinor: Long? = null,
 )
 
 internal fun BudgetRecordEntity.recordBody(): JsonObject? {
@@ -215,6 +216,7 @@ private class LiveBudgetMonthBuilder(
             heldForNextMonthPending = heldForNextMonthPending,
             totalIncomeMinor = month.longValue("totalIncome"),
             lastMonthOverspentMinor = month.longValue("lastMonthOverspent"),
+            totalBalanceMinor = month.longValue("totalBalance")?.plus(assignedDelta),
         )
     }
 

@@ -36,6 +36,8 @@ import app.tandemforactual.ui.generated.resources.module_recent_activity
 import app.tandemforactual.ui.generated.resources.module_recent_activity_detail
 import app.tandemforactual.ui.generated.resources.module_review_inbox
 import app.tandemforactual.ui.generated.resources.module_review_inbox_detail
+import app.tandemforactual.ui.generated.resources.module_safe_to_spend
+import app.tandemforactual.ui.generated.resources.module_safe_to_spend_detail
 import app.tandemforactual.ui.generated.resources.module_savings_goals
 import app.tandemforactual.ui.generated.resources.module_savings_goals_detail
 import app.tandemforactual.ui.generated.resources.module_shared_bills
@@ -46,6 +48,7 @@ import com.composables.icons.lucide.CalendarClock
 import com.composables.icons.lucide.ChartColumnIncreasing
 import com.composables.icons.lucide.ChartPie
 import com.composables.icons.lucide.CreditCard
+import com.composables.icons.lucide.HandCoins
 import com.composables.icons.lucide.Inbox
 import com.composables.icons.lucide.Landmark
 import com.composables.icons.lucide.LayoutDashboard
@@ -89,6 +92,7 @@ internal fun HomeModule.title(): StringResource =
         HomeModule.RECENT_ACTIVITY -> Res.string.module_recent_activity
         HomeModule.NET_WORTH -> Res.string.module_net_worth
         HomeModule.SHARED_BILLS -> Res.string.module_shared_bills
+        HomeModule.SAFE_TO_SPEND -> Res.string.module_safe_to_spend
     }
 
 internal fun HomeModule.detail(): StringResource =
@@ -105,6 +109,7 @@ internal fun HomeModule.detail(): StringResource =
         HomeModule.RECENT_ACTIVITY -> Res.string.module_recent_activity_detail
         HomeModule.NET_WORTH -> Res.string.module_net_worth_detail
         HomeModule.SHARED_BILLS -> Res.string.module_shared_bills_detail
+        HomeModule.SAFE_TO_SPEND -> Res.string.module_safe_to_spend_detail
     }
 
 internal fun FinancialGoal.icon(): ImageVector =
@@ -130,6 +135,7 @@ internal fun HomeModule.icon(): ImageVector =
         HomeModule.RECENT_ACTIVITY -> Lucide.ListChecks
         HomeModule.NET_WORTH -> Lucide.TrendingUp
         HomeModule.SHARED_BILLS -> Lucide.Users
+        HomeModule.SAFE_TO_SPEND -> Lucide.HandCoins
     }
 
 /** One suggestion per chosen goal: that goal's first module, never a long setup list. */
