@@ -169,6 +169,9 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     /** Whether linked banks' icons are downloaded from their own websites. */
     var bankIconsEnabled by mutableStateOf(false)
 
+    /** Whether holdings' prices are looked up by ticker. */
+    var investmentPricesEnabled by mutableStateOf(false)
+
     /** Whether a two-finger double tap anywhere turns Hide budget amounts on or off. */
     var hideAmountsGesture by mutableStateOf(false)
 
@@ -355,6 +358,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
             "budgetGroupTotals" to budgetGroupTotals.toString(),
             "privacyModeEnabled" to privacyModeEnabled.toString(),
             "bankIconsEnabled" to bankIconsEnabled.toString(),
+            "investmentPricesEnabled" to investmentPricesEnabled.toString(),
             "hideAmountsGesture" to hideAmountsGesture.toString(),
             "hideAmountsShake" to hideAmountsShake.toString(),
             TrustedCertificates.PREFERENCE_KEY to trustedCertificates,
@@ -435,6 +439,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         budgetGroupTotals = saved["budgetGroupTotals"]?.toBooleanStrictOrNull() ?: budgetGroupTotals
         privacyModeEnabled = saved["privacyModeEnabled"]?.toBooleanStrictOrNull() ?: privacyModeEnabled
         bankIconsEnabled = saved["bankIconsEnabled"]?.toBooleanStrictOrNull() ?: bankIconsEnabled
+        investmentPricesEnabled = saved["investmentPricesEnabled"]?.toBooleanStrictOrNull() ?: investmentPricesEnabled
         hideAmountsGesture = saved["hideAmountsGesture"]?.toBooleanStrictOrNull() ?: hideAmountsGesture
         hideAmountsShake = saved["hideAmountsShake"]?.toBooleanStrictOrNull() ?: hideAmountsShake
         trustedCertificates = saved[TrustedCertificates.PREFERENCE_KEY] ?: trustedCertificates

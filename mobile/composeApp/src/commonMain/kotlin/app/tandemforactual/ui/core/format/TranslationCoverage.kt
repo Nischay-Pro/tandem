@@ -10,11 +10,11 @@ internal val TRANSLATION_COVERAGE: Map<String, Int> =
         "fr" to 7,
         "fr-CA" to 7,
         "it" to 7,
-        "nb" to 8,
+        "nb" to 7,
         "nl" to 7,
         "pl" to 8,
         "pt-BR" to 8,
         "sv" to 7,
         "te" to 2,
-        "zh-CN" to 8,
+        "zh-CN" to 7,
     )

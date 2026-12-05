@@ -40,6 +40,12 @@ import app.tandemforactual.ui.generated.resources.connections_exchange_rates_sha
 import app.tandemforactual.ui.generated.resources.connections_exchange_rates_shared_source
 import app.tandemforactual.ui.generated.resources.connections_exchange_rates_short
 import app.tandemforactual.ui.generated.resources.connections_exchange_rates_subtitle
+import app.tandemforactual.ui.generated.resources.connections_investment_prices
+import app.tandemforactual.ui.generated.resources.connections_investment_prices_detail
+import app.tandemforactual.ui.generated.resources.connections_investment_prices_shared_limit
+import app.tandemforactual.ui.generated.resources.connections_investment_prices_shared_source
+import app.tandemforactual.ui.generated.resources.connections_investment_prices_short
+import app.tandemforactual.ui.generated.resources.connections_investment_prices_subtitle
 import app.tandemforactual.ui.generated.resources.connections_rate_server
 import app.tandemforactual.ui.generated.resources.connections_rate_server_invalid
 import app.tandemforactual.ui.generated.resources.connections_rate_server_save
@@ -80,6 +86,15 @@ internal val externalConnections =
             isOn = { it.exchangeRateFetching.enabled },
             turn = { state, on -> state.exchangeRateFetching = state.exchangeRateFetching.copy(enabled = on) },
             advanced = { ExchangeRateServerField(it) },
+        ),
+        ExternalConnection(
+            Res.string.connections_investment_prices,
+            Res.string.connections_investment_prices_detail,
+            Res.string.connections_investment_prices_short,
+            Res.string.connections_investment_prices_subtitle,
+            listOf(Res.string.connections_investment_prices_shared_source, Res.string.connections_investment_prices_shared_limit),
+            isOn = { it.investmentPricesEnabled },
+            turn = { state, on -> state.investmentPricesEnabled = on },
         ),
     )
 

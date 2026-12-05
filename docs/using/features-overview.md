@@ -133,6 +133,10 @@ Track credit cards, mortgages, auto loans, and personal loans with APR, minimum 
 
 Record fixed-term deposits and CDs with principal, interest rate, compounding cadence, and maturity date so you can see projected maturity values and upcoming maturity dates alongside your other accounts.
 
+### Investment holdings
+
+Record what an off-budget investment account holds (ticker or name, units, cost basis and an optional price) to see its market value, gain or loss and mix. Holdings stay in Tandem's encrypted planning details; **Update balance to match** adds the difference as one adjustment in Actual, the way Actual's reconcile updates an asset's value. Prices are entered by hand unless you turn on **Settings → Connected services → Look up investment prices**, which sends only tickers to Yahoo Finance.
+
 ### Multi-currency accounts and exchange rates
 
 Manage accounts in different currencies within the same budget:

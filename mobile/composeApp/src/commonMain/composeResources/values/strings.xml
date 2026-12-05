@@ -61,6 +61,8 @@
     <string name="about_service_webdav">Your WebDAV server</string>
     <string name="about_service_webdav_detail">Copies of automatic backups, only if you set up Upload to WebDAV. They’re encrypted if you set up Encrypt backups.</string>
     <string name="about_service_when_tapped">When you tap</string>
+    <string name="about_service_yahoo">Yahoo Finance</string>
+    <string name="about_service_yahoo_detail">Investment prices, only if you turn on Look up investment prices. Only tickers are sent.</string>
     <string name="about_services">Services Tandem connects to</string>
     <string name="about_services_detail">Nothing else is contacted. There’s no tracking or analytics.</string>
     <string name="about_supported_server">Supported Actual server</string>
@@ -200,6 +202,10 @@
     <string name="accounts_holdings_no_rate">No rate</string>
     <string name="accounts_holdings_paid">Paid %1$s</string>
     <string name="accounts_holdings_priced">%1$s × %2$s · %3$s of holdings</string>
+    <string name="accounts_holdings_prices_busy">Yahoo Finance is busy, so prices update later. Prices you entered still count.</string>
+    <string name="accounts_holdings_prices_unknown">Yahoo Finance has no price for %1$s. Enter one by hand instead.</string>
+    <string name="accounts_holdings_prices_unreachable">Couldn’t reach Yahoo Finance. Prices you entered still count.</string>
+    <string name="accounts_holdings_prices_unreadable">Yahoo Finance sent prices Tandem couldn’t read. Prices you entered still count.</string>
     <string name="accounts_holdings_reconcile">Update balance to match</string>
     <string name="accounts_holdings_reconcile_detail">Adds a %1$s adjustment to this account in Actual</string>
     <string name="accounts_holdings_set_up">Track holdings</string>
@@ -1623,6 +1629,12 @@
     <string name="connections_exchange_rates_shared_source">Daily reference rates from Frankfurter, a free, open-source service</string>
     <string name="connections_exchange_rates_short">Exchange rates</string>
     <string name="connections_exchange_rates_subtitle">Daily rates from Frankfurter</string>
+    <string name="connections_investment_prices">Look up investment prices</string>
+    <string name="connections_investment_prices_detail">Tandem looks up the latest delayed price of each holding’s ticker from Yahoo Finance. Only tickers are sent, never amounts or account details.</string>
+    <string name="connections_investment_prices_shared_limit">Only tickers are sent, never amounts or account details</string>
+    <string name="connections_investment_prices_shared_source">Delayed market prices from Yahoo Finance</string>
+    <string name="connections_investment_prices_short">Investment prices</string>
+    <string name="connections_investment_prices_subtitle">Delayed prices from Yahoo Finance</string>
     <string name="connections_page_intro">Each stays off until you turn it on. No tracking or analytics.</string>
     <string name="connections_rate_server">Custom Frankfurter server (optional)</string>
     <string name="connections_rate_server_invalid">Use an https:// address, or http:// on your local network, ending in /v2.</string>
