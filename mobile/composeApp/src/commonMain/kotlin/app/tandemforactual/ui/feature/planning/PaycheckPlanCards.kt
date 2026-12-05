@@ -14,6 +14,10 @@ import app.tandemforactual.data.planning.PlannedSchedule
 import app.tandemforactual.ui.core.format.CalendarDate
 import app.tandemforactual.ui.core.format.formatShortDate
 import app.tandemforactual.ui.core.format.formatShortMonth
+import app.tandemforactual.ui.core.format.formatWeekday
+import app.tandemforactual.ui.core.format.platformFirstWeekday
+import app.tandemforactual.ui.core.format.platformFullWeekdayName
+import app.tandemforactual.ui.core.format.platformWeekday
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -53,6 +57,7 @@ import app.tandemforactual.ui.generated.resources.paycheck_uncategorized
 import app.tandemforactual.ui.generated.resources.paycheck_upcoming_detail
 import app.tandemforactual.ui.generated.resources.paycheck_upcoming_title
 import app.tandemforactual.ui.generated.resources.paycheck_weekly
+import app.tandemforactual.ui.generated.resources.paycheck_weekly_on
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.pluralStringResource
@@ -79,6 +84,10 @@ internal fun PaydaysCard(
         when {
             followed != null -> {
                 followed.name
+            }
+
+            pay.frequency == PayFrequency.WEEKLY && pay.paydayWeekday != null -> {
+                stringResource(Res.string.paycheck_weekly_on, fullWeekdayName(pay.paydayWeekday ?: 1))
             }
 
             pay.frequency == PayFrequency.SEMIMONTHLY -> {
@@ -220,6 +229,18 @@ internal fun PayFrequency.label() =
         PayFrequency.IRREGULAR -> Res.string.paycheck_irregular
         PayFrequency.SCHEDULE -> Res.string.paycheck_from_schedule
     }
+
+/** Weekdays numbered 1 for Monday to 7 for Sunday, starting on the locale's first day of the week. */
+internal fun weekdaysInLocaleOrder(): List<Int> {
+    val first = 1 + (platformFirstWeekday() - platformWeekday(2026, 5, 1) + 7) % 7
+    return (0 until 7).map { (first + it - REFERENCE_MONDAY).mod(7) + 1 }
+}
+
+internal fun shortWeekdayName(weekday: Int): String = formatWeekday(2026, 5, REFERENCE_MONDAY + weekday - 1)
+
+internal fun fullWeekdayName(weekday: Int): String = platformFullWeekdayName(2026, 5, REFERENCE_MONDAY + weekday - 1)
+
+private const val REFERENCE_MONDAY = 4
 
 internal fun shortDate(iso: String): String =
     formatShortDate(CalendarDate(iso.take(4).toInt(), iso.substring(5, 7).toInt(), iso.substring(8, 10).toInt()))

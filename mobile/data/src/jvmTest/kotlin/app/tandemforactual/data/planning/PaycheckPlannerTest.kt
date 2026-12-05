@@ -61,6 +61,25 @@ class PaycheckPlannerTest {
     }
 
     @Test
+    fun weeklyPayFallsOnTheChosenWeekday() {
+        val fridays = PaySchedule(PayFrequency.WEEKLY, weekday = 5)
+        assertEquals(fridays, PaySchedule.fromJson(fridays.toJson()))
+        assertEquals(listOf("2026-12-11", "2026-12-18"), fridays.paydays("2026-12-06", "2026-12-20"))
+        assertEquals(listOf("2026-12-04", "2026-12-11"), fridays.paydays("2026-12-04", "2026-12-11"))
+        assertEquals(listOf("2026-12-07"), fridays.copy(weekday = 1, nextPayday = "2026-12-11").paydays("2026-12-05", "2026-12-10"))
+        assertEquals(null, PaySchedule(PayFrequency.BIWEEKLY, "2026-12-11", weekday = 5).toJson()["weekday"])
+
+        fun stored(day: Int) =
+            PaySchedule.fromJson(JsonObject(mapOf("frequency" to JsonPrimitive("WEEKLY"), "weekday" to JsonPrimitive(day))))
+        assertEquals(7, stored(7)?.weekday)
+        assertEquals(5, fridays.paydayWeekday)
+        assertEquals(5, PaySchedule(PayFrequency.WEEKLY, "2026-12-11").paydayWeekday)
+        assertNull(PaySchedule(PayFrequency.WEEKLY).paydayWeekday)
+        assertNull(stored(8)?.weekday)
+        assertNull(stored(0)?.weekday)
+    }
+
+    @Test
     fun twiceAMonthUsesTheChosenDaysAndAShortMonthsLastDay() {
         val firstAndFifteenth = PaySchedule(PayFrequency.SEMIMONTHLY, payDays = listOf(1, 15))
         assertEquals(firstAndFifteenth, PaySchedule.fromJson(firstAndFifteenth.toJson()))

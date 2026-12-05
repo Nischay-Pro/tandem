@@ -50,6 +50,7 @@ import app.tandemforactual.ui.generated.resources.paycheck_irregular_sheet_detai
 import app.tandemforactual.ui.generated.resources.paycheck_last_day_option
 import app.tandemforactual.ui.generated.resources.paycheck_monthly_detail
 import app.tandemforactual.ui.generated.resources.paycheck_next_payday
+import app.tandemforactual.ui.generated.resources.paycheck_payday_weekday
 import app.tandemforactual.ui.generated.resources.paycheck_remove
 import app.tandemforactual.ui.generated.resources.paycheck_remove_keep
 import app.tandemforactual.ui.generated.resources.paycheck_remove_message
@@ -80,6 +81,7 @@ internal fun PayScheduleSheet(
     var frequency by remember(pay, visible) { mutableStateOf(pay?.frequency ?: PayFrequency.BIWEEKLY) }
     var date by remember(pay, visible) { mutableStateOf(pay?.nextPayday) }
     var scheduleId by remember(pay, visible) { mutableStateOf(pay?.scheduleId) }
+    var weekday by remember(pay, visible) { mutableStateOf(pay?.paydayWeekday ?: DEFAULT_WEEKDAY) }
     var payDays by remember(pay, visible) { mutableStateOf(pay?.payDays ?: PaySchedule.DEFAULT_PAY_DAYS) }
     var takeHome by remember(pay, visible) { mutableStateOf(pay?.takeHomeMinor?.let { formatAmount(it, settings) }.orEmpty()) }
     var error by remember(visible) { mutableStateOf<StringResource?>(null) }
@@ -99,25 +101,22 @@ internal fun PayScheduleSheet(
                         val amount = takeHome.takeIf(String::isNotBlank)?.let { parseAmountMinorUnits(it, settings) }
                         val dated = date.takeIf { frequency.needsDate() }
                         val followed = scheduleId.takeIf { frequency == PayFrequency.SCHEDULE }
-                        val draft = PaySchedule(frequency, dated, amount, followed, payDays.sorted())
+                        val chosenWeekday = weekday.takeIf { frequency == PayFrequency.WEEKLY }
+                        val draft = PaySchedule(frequency, dated, amount, followed, payDays.sorted(), chosenWeekday)
                         error = payScheduleProblem(draft, amountTyped = takeHome.isNotBlank())
                         if (error == null) onSave(draft)
                     }
                 }
             },
         ) {
-            Text(
-                stringResource(Res.string.paycheck_how_often),
-                color = tandemPalette.text,
-                fontSize = TandemTypography.label,
-                fontWeight = FontWeight.SemiBold,
-            )
+            SheetLabel(stringResource(Res.string.paycheck_how_often))
             PillGrid(choices.map { it to stringResource(it.label()) }, frequency, { frequency = it }, columns = 2)
             Text(stringResource(frequency.detail()), color = tandemPalette.muted, fontSize = TandemTypography.label)
             if (frequency.needsDate()) {
                 val label = stringResource(Res.string.paycheck_next_payday)
                 DateField(label, date, stringResource(Res.string.paycheck_choose_date)) { date = it }
             }
+            if (frequency == PayFrequency.WEEKLY) WeekdayPicker(weekday) { weekday = it }
             if (frequency == PayFrequency.SEMIMONTHLY) {
                 PayDayField(Res.string.paycheck_first_payday, payDays[0]) { payDays = listOf(it, payDays[1]) }
                 PayDayField(Res.string.paycheck_second_payday, payDays[1]) { payDays = listOf(payDays[0], it) }
@@ -148,6 +147,21 @@ internal fun payScheduleProblem(
         else -> null
     }
 
+@Composable
+private fun SheetLabel(text: String) {
+    Text(text, color = tandemPalette.text, fontSize = TandemTypography.label, fontWeight = FontWeight.SemiBold)
+}
+
+/** The weekday weekly pay lands on, in the locale's week order. */
+@Composable
+private fun WeekdayPicker(
+    weekday: Int,
+    onSelect: (Int) -> Unit,
+) {
+    SheetLabel(stringResource(Res.string.paycheck_payday_weekday))
+    PillGrid(weekdaysInLocaleOrder().map { it to shortWeekdayName(it) }, weekday, onSelect, columns = 4)
+}
+
 /** One of the two days of the month pay arrives on, from the 1st to the last day. */
 @Composable
 private fun PayDayField(
@@ -169,7 +183,9 @@ private fun payDayOption(day: Int): String =
         stringResource(Res.string.paycheck_day_option, day)
     }
 
-private fun PayFrequency.needsDate() = this == PayFrequency.WEEKLY || this == PayFrequency.BIWEEKLY || this == PayFrequency.MONTHLY
+private fun PayFrequency.needsDate() = this == PayFrequency.BIWEEKLY || this == PayFrequency.MONTHLY
+
+private const val DEFAULT_WEEKDAY = 5
 
 private fun PayFrequency.detail(): StringResource =
     when (this) {

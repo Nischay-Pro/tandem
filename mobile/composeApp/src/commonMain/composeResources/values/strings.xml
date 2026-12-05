@@ -2304,6 +2304,7 @@
     <string name="paycheck_nothing_due">Nothing due</string>
     <string name="paycheck_on">Paycheck on %1$s</string>
     <string name="paycheck_open_this_month">Open this month to plan your paychecks</string>
+    <string name="paycheck_payday_weekday">Payday</string>
     <string name="paycheck_paydays">Paydays</string>
     <string name="paycheck_remove">Remove</string>
     <string name="paycheck_remove_keep">Keep</string>
@@ -2328,7 +2329,8 @@
     <string name="paycheck_upcoming_detail">Set this aside when each one lands</string>
     <string name="paycheck_upcoming_title">From each paycheck</string>
     <string name="paycheck_weekly">Weekly</string>
-    <string name="paycheck_weekly_detail">The same weekday every week, from your next payday</string>
+    <string name="paycheck_weekly_detail">The same day every week</string>
+    <string name="paycheck_weekly_on">Every week on %1$s</string>
     <string name="payee_cleanup_merge_confirm">Merge</string>
     <string name="payee_cleanup_merge_dismiss">Not now</string>
     <string name="payee_cleanup_merge_many_title">Merge %1$d groups of payees?</string>

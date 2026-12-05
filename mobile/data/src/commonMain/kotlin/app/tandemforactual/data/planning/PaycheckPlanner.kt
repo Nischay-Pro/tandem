@@ -12,8 +12,9 @@ import kotlinx.serialization.json.intOrNull
 enum class PayFrequency { WEEKLY, BIWEEKLY, SEMIMONTHLY, MONTHLY, IRREGULAR, SCHEDULE }
 
 /**
- * When pay arrives. [nextPayday] anchors weekly, every-two-weeks and monthly pay; twice-a-month pay falls on
- * [payDays], where a day a month doesn't have, such as the 31st, means its last day.
+ * When pay arrives. Weekly pay falls on [weekday] (1 is Monday, 7 Sunday), or on [nextPayday]'s weekday when none is
+ * set; [nextPayday] anchors every-two-weeks and monthly pay. Twice-a-month pay falls on [payDays], where a day a month
+ * doesn't have, such as the 31st, means its last day.
  */
 data class PaySchedule(
     val frequency: PayFrequency,
@@ -21,6 +22,7 @@ data class PaySchedule(
     val takeHomeMinor: Long? = null,
     val scheduleId: String? = null,
     val payDays: List<Int> = DEFAULT_PAY_DAYS,
+    val weekday: Int? = null,
 ) {
     fun toJson(): JsonObject =
         jsonOf(
@@ -28,8 +30,12 @@ data class PaySchedule(
             "nextPayday" to nextPayday.json(),
             "takeHomeMinor" to takeHomeMinor.json(),
             "scheduleId" to scheduleId.json(),
+            "weekday" to weekday.takeIf { frequency == PayFrequency.WEEKLY }.json(),
             "payDays" to if (frequency == PayFrequency.SEMIMONTHLY) JsonArray(payDays.map { JsonPrimitive(it) }) else JsonNull,
         )
+
+    /** The weekday weekly pay falls on: the one chosen, else the next payday's. */
+    val paydayWeekday: Int? get() = weekday ?: nextPayday?.let { Day.parse(it).weekday }
 
     /** The paydays from [from] through [through], both included, worked out from the frequency alone. */
     fun paydays(
@@ -42,7 +48,7 @@ data class PaySchedule(
         val days =
             when (frequency) {
                 PayFrequency.WEEKLY -> {
-                    anchor?.let { stepped(it, WEEK, start, end) }
+                    (weekday?.let { start.plus((it - start.weekday).mod(WEEK)) } ?: anchor)?.let { stepped(it, WEEK, start, end) }
                 }
 
                 PayFrequency.BIWEEKLY -> {
@@ -87,6 +93,7 @@ data class PaySchedule(
                 body.long("takeHomeMinor"),
                 body.text("scheduleId"),
                 payDays(body),
+                body.int("weekday")?.takeIf { it in 1..WEEK.toInt() },
             )
         }
 
