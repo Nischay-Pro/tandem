@@ -10,6 +10,8 @@ import app.tandemforactual.ui.core.session.budget.createBudgetTag
 import app.tandemforactual.ui.core.session.budget.deleteBudgetTag
 import app.tandemforactual.ui.core.session.budget.discoverBudgetTags
 import app.tandemforactual.ui.core.session.budget.saveBudgetTag
+import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_budget_action_sign_in_first
 import app.tandemforactual.ui.generated.resources.session_tag_name_invalid
@@ -34,6 +36,7 @@ class TagEditsTest {
                     .build()
             try {
                 val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
+                session.feedback.setBudgetActionRoute(AppRouteEntry(AppRoute.TAGS, 1))
                 val edits = session.budgetEdits
                 for (name in listOf(" ", "two words", "a#b", "##food")) {
                     assertFalse(edits.createBudgetTag("budget-1", TagDraft(name, null, ""), null))
