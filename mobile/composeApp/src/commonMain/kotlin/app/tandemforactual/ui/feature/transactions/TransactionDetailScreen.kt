@@ -66,6 +66,7 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.feature.transactions.receipt.TransactionReceiptCard
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.route_edit_transaction
 import app.tandemforactual.ui.generated.resources.sync_field_account
@@ -152,6 +153,7 @@ internal fun TransactionDetailScreen(
         val split = rememberTransactionSplit(state, mobileSession)
         split?.let { TransactionSplitParts(state, it) }
         ReimbursementCard(state, mobileSession, navigation)
+        TransactionReceiptCard(state, mobileSession, split?.parent?.recordId ?: state.selectedTransactionRecordId)
         EditTransactionButton(state, mobileSession, navigation, split)
         state.addAgainDraft()?.let { draft ->
             SecondaryButton(stringResource(Res.string.transactions_add_again), enabled = !state.readOnlyMode) {

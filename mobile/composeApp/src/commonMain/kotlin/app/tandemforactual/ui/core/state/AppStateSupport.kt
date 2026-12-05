@@ -84,7 +84,8 @@ internal fun transactionFormHasUnsavedChanges(
                 state.transactionDate != state.newTransactionInitialDate ||
                 state.transactionType != "Spending" ||
                 state.transactionNotes.isNotBlank() ||
-                state.transactionSplit != null
+                state.transactionSplit != null ||
+                state.transactionReceiptPhoto != null
         }
 
         AppRoute.EDIT_TRANSACTION -> {
@@ -129,6 +130,7 @@ internal fun restoreTransactionFormBaseline(
             state.transactionType = "Spending"
             state.transactionNotes = ""
             state.transactionSplit = null
+            state.transactionReceiptPhoto = null
         }
 
         AppRoute.EDIT_TRANSACTION -> {

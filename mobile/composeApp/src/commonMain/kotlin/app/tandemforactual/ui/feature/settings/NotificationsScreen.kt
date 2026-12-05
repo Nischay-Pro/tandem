@@ -69,6 +69,8 @@ import app.tandemforactual.ui.generated.resources.notifications_price_rise_detai
 import app.tandemforactual.ui.generated.resources.notifications_quiet_hours
 import app.tandemforactual.ui.generated.resources.notifications_quiet_hours_off
 import app.tandemforactual.ui.generated.resources.notifications_quiet_hours_on
+import app.tandemforactual.ui.generated.resources.notifications_receipt_photos
+import app.tandemforactual.ui.generated.resources.notifications_receipt_photos_detail
 import app.tandemforactual.ui.generated.resources.notifications_rejected_edits
 import app.tandemforactual.ui.generated.resources.notifications_rejected_edits_detail
 import app.tandemforactual.ui.generated.resources.notifications_sync_and_safety
@@ -301,6 +303,15 @@ private fun BillAlertOptions(
         state.cardDueAlerts,
     ) {
         state.cardDueAlerts = it
+        askOnEnable(it)
+    }
+    DividerLine()
+    ToggleRow(
+        stringResource(Res.string.notifications_receipt_photos),
+        stringResource(Res.string.notifications_receipt_photos_detail),
+        state.receiptPhotoAlerts,
+    ) {
+        state.receiptPhotoAlerts = it
         askOnEnable(it)
     }
 }

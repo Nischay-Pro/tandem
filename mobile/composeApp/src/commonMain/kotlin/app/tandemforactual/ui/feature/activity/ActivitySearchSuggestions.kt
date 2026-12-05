@@ -22,9 +22,11 @@ import app.tandemforactual.ui.generated.resources.activity_search_anything_conta
 import app.tandemforactual.ui.generated.resources.activity_search_approved
 import app.tandemforactual.ui.generated.resources.activity_search_category_is
 import app.tandemforactual.ui.generated.resources.activity_search_date_is
+import app.tandemforactual.ui.generated.resources.activity_search_has_receipt
 import app.tandemforactual.ui.generated.resources.activity_search_income_at_least
 import app.tandemforactual.ui.generated.resources.activity_search_income_at_most
 import app.tandemforactual.ui.generated.resources.activity_search_income_is
+import app.tandemforactual.ui.generated.resources.activity_search_no_receipt
 import app.tandemforactual.ui.generated.resources.activity_search_notes_contain
 import app.tandemforactual.ui.generated.resources.activity_search_payee_contains
 import app.tandemforactual.ui.generated.resources.activity_search_payee_is
@@ -238,6 +240,8 @@ private fun ActivitySearchSuggestionList.addStatus(
             "matched" -> ActivitySearchField.MATCHED to Res.string.accounts_import_action_matched
             "unmatched" -> ActivitySearchField.UNMATCHED to Res.string.activity_search_unmatched
             "transfer", "transfers" -> ActivitySearchField.TRANSFER to Res.string.transactions_type_transfer
+            "receipt", "receipts", "has receipt" -> ActivitySearchField.HAS_RECEIPT to Res.string.activity_search_has_receipt
+            "no receipt" -> ActivitySearchField.NO_RECEIPT to Res.string.activity_search_no_receipt
             else -> null
         }
     status?.let { (field, label) -> add(field, "", uiText(label)) }
