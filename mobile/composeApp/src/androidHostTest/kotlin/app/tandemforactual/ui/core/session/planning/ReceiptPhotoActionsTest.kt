@@ -1,6 +1,8 @@
 package app.tandemforactual.ui.core.session.planning
 
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.data.planning.ReceiptPhotoSettings
+import app.tandemforactual.data.planning.ReceiptPhotoUsage
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.newPlanningTestDatabase
 import kotlin.test.Test
@@ -63,7 +65,7 @@ class ReceiptPhotoActionsTest {
                 assertFalse(session.saveReceiptPhoto("b1", emptyList(), byteArrayOf(2)))
                 assertFalse(session.saveReceiptPhoto("", listOf("t1"), byteArrayOf(2)))
                 assertFalse(session.saveReceiptPhoto("b1", listOf("t1"), ByteArray(0)))
-                session.removeOrphanReceiptPhotos("b1")
+                assertEquals(0, session.tidyReceiptPhotos("b1", readOnly = false))
                 assertContentEquals(byteArrayOf(1), session.loadReceiptPhoto("b1", listOf("t1")))
 
                 val offline = TandemMobileSession(TandemApiClient(), null, { 1_000L })
@@ -71,7 +73,47 @@ class ReceiptPhotoActionsTest {
                 assertFalse(offline.removeReceiptPhoto("b1", listOf("t1")))
                 assertNull(offline.loadReceiptPhoto("b1", listOf("t1")))
                 assertEquals(emptyList(), offline.receiptPhotoVersions("b1").toList())
-                offline.removeOrphanReceiptPhotos("b1")
+                assertEquals(0, offline.tidyReceiptPhotos("b1", readOnly = false))
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
+    fun settingsRemoveOldPhotosAndKeepWithinTheLimit(): Unit =
+        runBlocking {
+            val database = newPlanningTestDatabase()
+            try {
+                var now = 1_000L
+                val session = TandemMobileSession(TandemApiClient(), database, { now })
+                assertEquals(ReceiptPhotoSettings(), session.receiptPhotoSettings("b1").first())
+                assertTrue(session.saveReceiptPhotoSettings("b1", ReceiptPhotoSettings(keep = true, keepMonths = 3, limitMegabytes = 1)))
+                session.saveReceiptPhoto("b1", listOf("old"), ByteArray(400_000))
+                now = 2_000
+                session.saveReceiptPhoto("b1", listOf("mid"), ByteArray(400_000))
+                now = 3_000
+                session.saveReceiptPhoto("b1", listOf("new"), ByteArray(400_000))
+                assertEquals(setOf("mid", "new"), session.receiptPhotoVersions("b1").first().keys)
+                assertEquals(ReceiptPhotoUsage(2, 800_000), session.receiptPhotoUsage("b1").first())
+
+                now += 4 * 2_629_800_000L
+                assertEquals(2, session.tidyReceiptPhotos("b1", readOnly = false))
+                assertEquals(ReceiptPhotoUsage(0, 0), session.receiptPhotoUsage("b1").first())
+
+                session.saveReceiptPhoto("b1", listOf("t1"), byteArrayOf(1))
+                assertEquals(0, session.tidyReceiptPhotos("b1", readOnly = true))
+                session.setReadOnlyMode(true)
+                assertFalse(session.saveReceiptPhotoSettings("b1", ReceiptPhotoSettings()))
+                assertNull(session.deleteAllReceiptPhotos("b1"))
+                session.setReadOnlyMode(false)
+                assertEquals(1, session.deleteAllReceiptPhotos("b1"))
+                assertTrue(session.saveReceiptPhotoSettings("b1", ReceiptPhotoSettings(keepMonths = 0, limitMegabytes = 0)))
+
+                val offline = TandemMobileSession(TandemApiClient(), null, { now })
+                assertEquals(ReceiptPhotoSettings(), offline.receiptPhotoSettings("b1").first())
+                assertEquals(ReceiptPhotoUsage(0, 0), offline.receiptPhotoUsage("b1").first())
+                assertFalse(offline.saveReceiptPhotoSettings("b1", ReceiptPhotoSettings()))
+                assertNull(offline.deleteAllReceiptPhotos("b1"))
             } finally {
                 database.close()
             }

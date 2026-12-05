@@ -22,7 +22,7 @@ import app.tandemforactual.ui.core.session.budget.hasPendingTransactionDependenc
 import app.tandemforactual.ui.core.session.budget.restoreBudgetReorderQueue
 import app.tandemforactual.ui.core.session.budget.retryQueuedBudgetReorders
 import app.tandemforactual.ui.core.session.budget.updateBudgetReorderQueue
-import app.tandemforactual.ui.core.session.planning.removeOrphanReceiptPhotos
+import app.tandemforactual.ui.core.session.planning.tidyReceiptPhotos
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_budgets_load_failed
 import app.tandemforactual.ui.generated.resources.session_budgets_load_failed_address
@@ -158,7 +158,7 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
         budgetQueue.updateBudgetReorderQueue { it.clearCompletedVisibilityOverrides(budgetId) }
         if (retryQueuedBudgetMutations) budgetQueue.retryQueuedBudgetReorders(budgetId, encryptionPassword)
     }
-    removeOrphanReceiptPhotos(budgetId)
+    tidyReceiptPhotos(budgetId, readOnlyMode)
     planning.sync(budgetId)
     return summary
 }

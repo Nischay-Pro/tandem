@@ -81,6 +81,7 @@ class ReceiptPhotosTest {
             assertEquals(emptyList(), live())
             assertNull(photos.load("txn"))
             assertFailsWith<IllegalArgumentException> { photos.save("txn", ByteArray(0)) }
+            assertFailsWith<IllegalArgumentException> { photos.save("txn", ByteArray(ReceiptPhotos.MAX_PHOTO_BYTES + 1)) }
         }
 
     @Test
@@ -152,6 +153,72 @@ class ReceiptPhotosTest {
             } finally {
                 db.close()
             }
+        }
+
+    @Test
+    fun photosAreOffUntilTurnedOnAndKeepTheirSettings() =
+        photosTest {
+            assertEquals(ReceiptPhotoSettings(), photos.settings().first())
+            val chosen =
+                ReceiptPhotoSettings(
+                    keep = true,
+                    quality = ReceiptPhotoQuality.HIGH,
+                    colour = true,
+                    keepMonths = 0,
+                    limitMegabytes = 0,
+                    includeInBackups = false,
+                )
+            photos.save(chosen)
+            assertEquals(chosen, photos.settings().first())
+            store.put(
+                "receipt-settings",
+                ReceiptPhotos.SETTINGS_TYPE,
+                JsonObject(mapOf("keepMonths" to JsonPrimitive(-3), "quality" to JsonPrimitive("HUGE"), "keep" to JsonPrimitive("maybe"))),
+            )
+            assertEquals(ReceiptPhotoSettings(), photos.settings().first())
+        }
+
+    @Test
+    fun backupsLeavePhotosOutOnlyWhenTheSettingsSaySo() =
+        photosTest {
+            photos.save("txn", bytes(3))
+            assertEquals(2, store.backupRecords().size)
+            photos.save(ReceiptPhotoSettings(includeInBackups = true))
+            assertEquals(3, store.backupRecords().size)
+            photos.save(ReceiptPhotoSettings(includeInBackups = false))
+            assertEquals(listOf(ReceiptPhotos.SETTINGS_TYPE), store.backupRecords().map { it.second })
+        }
+
+    @Test
+    fun aStorageLimitRemovesTheOldestPhotosFirst() =
+        photosTest {
+            photos.save("b-first", bytes(100))
+            photos.save("a-first", bytes(100))
+            clock = 2_000
+            photos.save("newest", bytes(100))
+
+            assertEquals(0, photos.removeOldestBeyond(300))
+            assertEquals(1, photos.removeOldestBeyond(250))
+            assertEquals(setOf("b-first", "newest"), photos.attached().first().keys)
+            assertEquals(2, photos.removeOldestBeyond(0))
+        }
+
+    @Test
+    fun countsPhotosAndRemovesOldOnesOrAll() =
+        photosTest {
+            assertEquals(ReceiptPhotoUsage(0, 0), photos.usage().first())
+            photos.save("old", bytes(ReceiptPhotos.PART_BYTES + 5))
+            clock = 5_000
+            photos.save("new", bytes(10))
+            store.put("damaged", ReceiptPhotos.TYPE, JsonObject(emptyMap()))
+
+            assertEquals(ReceiptPhotoUsage(2, ReceiptPhotos.PART_BYTES + 15L), photos.usage().first())
+            assertEquals(1, photos.removeAddedBefore(2_000))
+            assertEquals(setOf("new"), photos.attached().first().keys)
+            assertEquals(1, photos.deleteAll())
+            assertEquals(0, photos.deleteAll())
+            assertEquals(ReceiptPhotoUsage(0, 0), photos.usage().first())
+            assertEquals(listOf("damaged"), live())
         }
 
     private fun index(

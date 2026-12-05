@@ -1,5 +1,7 @@
 package app.tandemforactual.ui.core.session.planning
 
+import app.tandemforactual.data.planning.ReceiptPhotoSettings
+import app.tandemforactual.data.planning.ReceiptPhotoUsage
 import app.tandemforactual.data.planning.ReceiptPhotos
 import app.tandemforactual.data.store.countVisibleRecords
 import app.tandemforactual.data.store.knownTransactionKeys
@@ -8,12 +10,19 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.withContext
 
 /** How long a photo added with a Tandem id waits for its transaction to reach Actual before it counts as left behind. */
 internal const val RECEIPT_PHOTO_GRACE_MILLIS = 14L * 24 * 60 * 60 * 1000
 
 private const val TANDEM_ID_PREFIX = "tandem:"
+
+/** An average month, for keeping photos a number of months. */
+private const val MONTH_MILLIS = 2_629_800_000L
+
+private const val MEGABYTE = 1024L * 1024
 
 /** The keys a transaction's photo can be kept under: its id, then the Tandem id it was added with, which Actual keeps. */
 internal fun receiptPhotoKeys(
@@ -31,6 +40,44 @@ internal fun SessionHost.receiptPhotos(budgetId: String): ReceiptPhotos? =
 /** Each photo's version by transaction key, so a screen shows a photo again when it is added, replaced or removed. */
 internal fun SessionHost.receiptPhotoVersions(budgetId: String): Flow<Map<String, String>> =
     receiptPhotos(budgetId)?.attached() ?: emptyFlow()
+
+/** The budget's receipt photo settings, off until turned on. */
+internal fun SessionHost.receiptPhotoSettings(budgetId: String): Flow<ReceiptPhotoSettings> =
+    receiptPhotos(budgetId)?.settings() ?: flowOf(ReceiptPhotoSettings())
+
+/** How many photos the budget keeps and the space they take. */
+internal fun SessionHost.receiptPhotoUsage(budgetId: String): Flow<ReceiptPhotoUsage> =
+    receiptPhotos(budgetId)?.usage() ?: flowOf(ReceiptPhotoUsage(0, 0))
+
+/** Saves the settings and, when they set a shorter time to keep photos, removes the photos past it straight away. */
+internal suspend fun SessionHost.saveReceiptPhotoSettings(
+    budgetId: String,
+    settings: ReceiptPhotoSettings,
+): Boolean {
+    if (refuseWriteInReadOnlyMode()) return false
+    return receiptPhotoAction(false) {
+        val photos = receiptPhotos(budgetId) ?: return@receiptPhotoAction false
+        photos.save(settings)
+        removeExpired(photos, settings)
+        true
+    }
+}
+
+/** Removes every receipt photo in the budget; the transactions stay as they are. Returns how many were removed. */
+internal suspend fun SessionHost.deleteAllReceiptPhotos(budgetId: String): Int? {
+    if (refuseWriteInReadOnlyMode()) return null
+    return receiptPhotoAction(null) { receiptPhotos(budgetId)?.deleteAll() }
+}
+
+/** Removes photos past the time the settings keep them, then the oldest beyond the storage limit. Returns how many. */
+private suspend fun SessionHost.removeExpired(
+    photos: ReceiptPhotos,
+    settings: ReceiptPhotoSettings,
+): Int {
+    val byAge = if (settings.keepMonths > 0) photos.removeAddedBefore(nowEpochMillis() - settings.keepMonths * MONTH_MILLIS) else 0
+    val bySize = if (settings.limitMegabytes > 0) photos.removeOldestBeyond(settings.limitMegabytes * MEGABYTE) else 0
+    return byAge + bySize
+}
 
 /** The photo kept with the transaction known by [keys], or null when it has none or it can't be read. */
 internal suspend fun SessionHost.loadReceiptPhoto(
@@ -52,6 +99,7 @@ internal suspend fun SessionHost.saveReceiptPhoto(
     return receiptPhotoAction(false) {
         val photos = receiptPhotos(budgetId) ?: return@receiptPhotoAction false
         photos.save(photos.keyFor(keys) ?: keys.first(), jpeg)
+        removeExpired(photos, photos.settings().first())
         true
     }
 }
@@ -70,14 +118,21 @@ internal suspend fun SessionHost.removeReceiptPhoto(
 }
 
 /**
- * Removes photos whose transaction was deleted, here or on another device. Skipped until the budget holds transactions,
- * so a budget that hasn't downloaded yet never loses its photos.
+ * Removes photos past the time or storage the budget keeps them for, and photos whose transaction was deleted here or on another
+ * device. The second waits until the budget holds transactions, so a budget that hasn't downloaded never loses photos.
+ * Nothing is removed while the budget is read-only. Returns how many were removed.
  */
-internal suspend fun SessionHost.removeOrphanReceiptPhotos(budgetId: String) {
-    val repository = repository ?: return
-    receiptPhotoAction(Unit) {
-        if (repository.countVisibleRecords(budgetId, "transaction") == 0L) return@receiptPhotoAction
-        receiptPhotos(budgetId)?.removeOrphans(RECEIPT_PHOTO_GRACE_MILLIS) { repository.knownTransactionKeys(budgetId, it) }
+internal suspend fun SessionHost.tidyReceiptPhotos(
+    budgetId: String,
+    readOnly: Boolean,
+): Int {
+    val repository = repository ?: return 0
+    if (readOnly) return 0
+    return receiptPhotoAction(0) {
+        val photos = receiptPhotos(budgetId) ?: return@receiptPhotoAction 0
+        val expired = removeExpired(photos, photos.settings().first())
+        if (repository.countVisibleRecords(budgetId, "transaction") == 0L) return@receiptPhotoAction expired
+        expired + photos.removeOrphans(RECEIPT_PHOTO_GRACE_MILLIS) { repository.knownTransactionKeys(budgetId, it) }
     }
 }
 

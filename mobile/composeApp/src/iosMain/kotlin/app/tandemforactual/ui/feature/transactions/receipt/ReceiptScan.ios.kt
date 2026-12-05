@@ -6,7 +6,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.ui.core.platform.topViewController
+import app.tandemforactual.ui.core.session.planning.fitReceiptPhoto
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.useContents
 import kotlinx.cinterop.usePinned
@@ -16,12 +18,14 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
+import platform.CoreGraphics.kCGBlendModeLuminosity
 import platform.Foundation.NSData
 import platform.PhotosUI.PHPickerConfiguration
 import platform.PhotosUI.PHPickerFilter
 import platform.PhotosUI.PHPickerResult
 import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
+import platform.UIKit.UIColor
 import platform.UIKit.UIGraphicsBeginImageContextWithOptions
 import platform.UIKit.UIGraphicsEndImageContext
 import platform.UIKit.UIGraphicsGetImageFromCurrentImageContext
@@ -33,6 +37,7 @@ import platform.UIKit.UIImagePickerControllerOriginalImage
 import platform.UIKit.UIImagePickerControllerSourceType
 import platform.UIKit.UIModalPresentationFullScreen
 import platform.UIKit.UINavigationControllerDelegateProtocol
+import platform.UIKit.UIRectFill
 import platform.Vision.VNImageRequestHandler
 import platform.Vision.VNRecognizeTextRequest
 import platform.Vision.VNRecognizedText
@@ -44,13 +49,16 @@ import platform.posix.memcpy
 @Composable
 internal actual fun rememberReceiptScanner(
     readText: Boolean,
+    photo: ReceiptPhotoSettings?,
     onStarted: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit,
     onResult: (ReceiptScanResult) -> Unit,
 ): ReceiptScanner {
     val scope = rememberCoroutineScope()
     val started = rememberUpdatedState(onStarted)
     val result = rememberUpdatedState(onResult)
-    val delegate = remember { ReceiptPickerDelegate(scope, readText, { started.value(null) }) { result.value(it) } }
+    val photoSettings = rememberUpdatedState(photo)
+    val delegate =
+        remember { ReceiptPickerDelegate(scope, readText, { photoSettings.value }, { started.value(null) }) { result.value(it) } }
     return remember(delegate) {
         ReceiptScanner(
             canTakePhoto = UIImagePickerController.isSourceTypeAvailable(CAMERA),
@@ -63,6 +71,7 @@ internal actual fun rememberReceiptScanner(
 private class ReceiptPickerDelegate(
     private val scope: CoroutineScope,
     private val readText: Boolean,
+    private val photoSettings: () -> ReceiptPhotoSettings?,
     private val onStarted: () -> Unit,
     private val onResult: (ReceiptScanResult) -> Unit,
 ) : NSObject(),
@@ -120,7 +129,7 @@ private class ReceiptPickerDelegate(
     private fun read(image: UIImage) {
         onStarted()
         scope.launch {
-            val jpeg = withContext(Dispatchers.Default) { receiptJpeg(image) }
+            val jpeg = photoSettings()?.let { settings -> withContext(Dispatchers.Default) { receiptJpeg(image, settings) } }
             if (!readText) {
                 onResult(
                     jpeg?.let { ReceiptScanResult(emptyList(), photo = it) }
@@ -140,14 +149,24 @@ private const val IMAGE_TYPE = "public.image"
 
 private val CAMERA = UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
 
-/** The photo upright as a JPEG small enough to keep with the transaction. */
-private fun receiptJpeg(image: UIImage): ByteArray? {
+/** The photo upright as a JPEG small enough to keep with the transaction, in greyscale unless [settings] keep colour. */
+private fun receiptJpeg(
+    image: UIImage,
+    settings: ReceiptPhotoSettings,
+): ByteArray? {
     val (width, height) = image.size.useContents { width to height }
     if (width <= 0 || height <= 0) return null
-    return fitReceiptPhoto { edge, quality ->
+    return fitReceiptPhoto(settings.quality) { edge, quality ->
         val scale = minOf(1.0, edge / maxOf(width, height))
+        val area = CGRectMake(0.0, 0.0, width * scale, height * scale)
         UIGraphicsBeginImageContextWithOptions(CGSizeMake(width * scale, height * scale), true, 1.0)
-        image.drawInRect(CGRectMake(0.0, 0.0, width * scale, height * scale))
+        if (settings.colour) {
+            image.drawInRect(area)
+        } else {
+            UIColor.whiteColor.setFill()
+            UIRectFill(area)
+            image.drawInRect(area, blendMode = kCGBlendModeLuminosity, alpha = 1.0)
+        }
         val sized = UIGraphicsGetImageFromCurrentImageContext()
         UIGraphicsEndImageContext()
         sized?.let { UIImageJPEGRepresentation(it, quality / 100.0) }?.toByteArray()

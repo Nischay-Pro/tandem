@@ -3,7 +3,12 @@ package app.tandemforactual.ui.feature.transactions.receipt
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Canvas
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
 import android.graphics.Matrix
+import android.graphics.Paint
+import android.graphics.Rect
 import android.media.ExifInterface
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -20,9 +25,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
+import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.ui.core.platform.ReceiptReader
+import app.tandemforactual.ui.core.session.planning.fitReceiptPhoto
 import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -31,6 +39,7 @@ import kotlinx.coroutines.withContext
 @Composable
 internal actual fun rememberReceiptScanner(
     readText: Boolean,
+    photo: ReceiptPhotoSettings?,
     onStarted: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit,
     onResult: (ReceiptScanResult) -> Unit,
 ): ReceiptScanner {
@@ -38,26 +47,32 @@ internal actual fun rememberReceiptScanner(
     val scope = rememberCoroutineScope()
     val started = rememberUpdatedState(onStarted)
     val result = rememberUpdatedState(onResult)
+    val photoSettings = rememberUpdatedState(photo)
     var photoUri by rememberSaveable { mutableStateOf<String?>(null) }
     val read: (Uri) -> Unit = { uri ->
         started.value(null)
         scope.launch {
-            val photo = withContext(Dispatchers.Default) { runCatching { loadUpright(context, uri) }.getOrNull() }
-            if (photo == null) {
+            val picture = withContext(Dispatchers.Default) { runCatching { loadUpright(context, uri) }.getOrNull() }
+            if (picture == null) {
                 result.value(ReceiptScanResult(null, "Couldn’t open this photo. Choose another one."))
                 return@launch
             }
-            val jpeg = withContext(Dispatchers.Default) { runCatching { receiptJpeg(photo) }.getOrNull() }
+            val jpeg =
+                photoSettings.value?.let {
+                    withContext(
+                        Dispatchers.Default,
+                    ) { runCatching { receiptJpeg(picture, it) }.getOrNull() }
+                }
             if (!readText) {
-                photo.recycle()
+                picture.recycle()
                 result.value(
                     jpeg?.let { ReceiptScanResult(emptyList(), photo = it) }
                         ?: ReceiptScanResult(null, "Couldn’t open this photo. Choose another one."),
                 )
                 return@launch
             }
-            started.value(photo.asImageBitmap())
-            result.value(readReceipt(context, photo).copy(photo = jpeg))
+            started.value(picture.asImageBitmap())
+            result.value(readReceipt(context, picture).copy(photo = jpeg))
         }
     }
     val camera =
@@ -104,27 +119,27 @@ private suspend fun readReceipt(
         }
     }
 
-/** The photo as a JPEG small enough to keep with the transaction. */
-private fun receiptJpeg(photo: Bitmap): ByteArray? =
-    fitReceiptPhoto { edge, quality ->
+/** The photo as a JPEG small enough to keep with the transaction, in greyscale unless [settings] keep colour. */
+internal fun receiptJpeg(
+    photo: Bitmap,
+    settings: ReceiptPhotoSettings,
+): ByteArray? =
+    fitReceiptPhoto(settings.quality) { edge, quality ->
         val scale = minOf(1f, edge.toFloat() / maxOf(photo.width, photo.height))
-        val sized =
-            if (scale < 1f) {
-                Bitmap.createScaledBitmap(
-                    photo,
-                    (photo.width * scale).toInt().coerceAtLeast(1),
-                    (photo.height * scale).toInt().coerceAtLeast(1),
-                    true,
-                )
-            } else {
-                photo
+        val width = (photo.width * scale).roundToInt().coerceAtLeast(1)
+        val height = (photo.height * scale).roundToInt().coerceAtLeast(1)
+        val sized = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val paint =
+            Paint(Paint.FILTER_BITMAP_FLAG).apply {
+                if (!settings.colour) colorFilter = ColorMatrixColorFilter(ColorMatrix().apply { setSaturation(0f) })
             }
         try {
+            Canvas(sized).drawBitmap(photo, null, Rect(0, 0, width, height), paint)
             ByteArrayOutputStream().use { out ->
                 if (sized.compress(Bitmap.CompressFormat.JPEG, quality, out)) out.toByteArray() else null
             }
         } finally {
-            if (sized !== photo) sized.recycle()
+            sized.recycle()
         }
     }
 

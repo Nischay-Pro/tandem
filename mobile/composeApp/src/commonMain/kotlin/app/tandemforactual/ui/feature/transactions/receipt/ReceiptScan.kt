@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.transactions.receipt
 import androidx.compose.runtime.Composable
+import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.ui.core.format.SharedTransactionText
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.matchAccountByDigits
@@ -40,34 +41,16 @@ internal class ReceiptScanner(
 )
 
 /**
- * Opens the camera or photo library and hands back the chosen receipt as a JPEG small enough to keep, with its text read
- * on the device unless [readText] is false.
+ * Opens the camera or photo library and reads the chosen receipt's text on the device unless [readText] is false. With
+ * [photo] settings it also hands back the receipt as a JPEG small enough to keep; without them the photo is dropped.
  */
 @Composable
 internal expect fun rememberReceiptScanner(
     readText: Boolean = true,
+    photo: ReceiptPhotoSettings? = null,
     onStarted: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit,
     onResult: (ReceiptScanResult) -> Unit,
 ): ReceiptScanner
-
-/** The largest receipt photo kept with a transaction. */
-internal const val MAX_RECEIPT_PHOTO_BYTES = 400 * 1024
-
-private val receiptPhotoSteps = listOf(1_600 to 70, 1_280 to 60, 1_024 to 50)
-
-/**
- * Encodes a receipt photo at its largest edge and JPEG quality that fit [MAX_RECEIPT_PHOTO_BYTES], stepping down until one
- * does; the smallest attempt is kept when none fits.
- */
-internal fun fitReceiptPhoto(encode: (maxEdge: Int, quality: Int) -> ByteArray?): ByteArray? {
-    var smallest: ByteArray? = null
-    for ((edge, quality) in receiptPhotoSteps) {
-        val jpeg = encode(edge, quality) ?: return smallest
-        if (jpeg.size <= MAX_RECEIPT_PHOTO_BYTES) return jpeg
-        smallest = jpeg
-    }
-    return smallest
-}
 
 private val money = Regex("""(?<![\d.,])(\d{1,3}(?:[,. ]\d{3})+|\d+)[.,](\d{2})(?![\d%])""")
 private val totalWords =

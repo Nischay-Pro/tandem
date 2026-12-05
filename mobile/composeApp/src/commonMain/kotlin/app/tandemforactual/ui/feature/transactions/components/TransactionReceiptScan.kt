@@ -6,16 +6,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.ImageBitmap
+import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.ui.app.HeaderMenuAction
 import app.tandemforactual.ui.app.TandemHeaderMenu
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.planning.receiptPhotoSettings
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -97,8 +100,12 @@ internal fun rememberTransactionReceiptScan(
     val unreadable = stringResource(Res.string.transactions_receipt_unreadable)
     val noTotal = stringResource(Res.string.transactions_receipt_no_total)
     val filledIn = stringResource(Res.string.transactions_receipt_filled_in)
+    val photoSettings by remember(state.selectedBudgetId, mobileSession.databaseGeneration) {
+        mobileSession.receiptPhotoSettings(state.selectedBudgetId)
+    }.collectAsState(ReceiptPhotoSettings())
     scan.receiptScanner =
         rememberReceiptScanner(
+            photo = photoSettings.takeIf { it.keep },
             onStarted = scan::started,
         ) { result ->
             if (!scan.wantsResult()) return@rememberReceiptScanner

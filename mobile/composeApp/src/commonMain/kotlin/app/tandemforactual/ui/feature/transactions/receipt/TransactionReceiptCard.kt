@@ -19,10 +19,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.loadReceiptPhoto
 import app.tandemforactual.ui.core.session.planning.receiptPhotoKeys
+import app.tandemforactual.ui.core.session.planning.receiptPhotoSettings
 import app.tandemforactual.ui.core.session.planning.receiptPhotoVersions
 import app.tandemforactual.ui.core.session.planning.removeReceiptPhoto
 import app.tandemforactual.ui.core.session.planning.saveReceiptPhoto
@@ -81,13 +83,17 @@ internal fun TransactionReceiptCard(
     val versions by remember(budgetId, mobileSession.databaseGeneration) {
         mobileSession.receiptPhotoVersions(budgetId)
     }.collectAsState(emptyMap())
+    val settings by remember(budgetId, mobileSession.databaseGeneration) {
+        mobileSession.receiptPhotoSettings(budgetId)
+    }.collectAsState(ReceiptPhotoSettings())
     val version = keys.firstNotNullOfOrNull { versions[it] }
-    if (version == null && state.readOnlyMode) return
+    val canAdd = settings.keep && !state.readOnlyMode
+    if (version == null && !canAdd) return
     val jpeg by produceState<ByteArray?>(null, keys, version) {
         value = version?.let { mobileSession.loadReceiptPhoto(budgetId, keys) }
     }
     val photo = rememberReceiptPhotoImage(jpeg)
-    val actions = rememberReceiptPhotoActions(mobileSession, budgetId, keys)
+    val actions = rememberReceiptPhotoActions(mobileSession, budgetId, keys, settings.takeIf { it.keep })
     var viewing by remember { mutableStateOf<ImageBitmap?>(null) }
     SectionCard(stringResource(Res.string.transactions_receipt_photo)) {
         if (version == null) {
@@ -105,7 +111,7 @@ internal fun TransactionReceiptCard(
         } else {
             SectionCardBody {
                 ReceiptPhotoTile(photo, state.privacyModeEnabled, Modifier.fillMaxWidth().height(RECEIPT_TILE_HEIGHT)) { viewing = it }
-                if (!state.readOnlyMode) ReceiptPhotoButtons(actions)
+                if (!state.readOnlyMode) ReceiptPhotoButtons(actions, canReplace = canAdd)
             }
         }
         AnimatedReveal(visible = actions.failed) {
@@ -132,17 +138,22 @@ internal fun TransactionReceiptCard(
 }
 
 @Composable
-private fun ReceiptPhotoButtons(actions: ReceiptPhotoActions) {
+private fun ReceiptPhotoButtons(
+    actions: ReceiptPhotoActions,
+    canReplace: Boolean,
+) {
     Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Box(Modifier.weight(1f)) {
-            TandemActionButton(
-                stringResource(Res.string.transactions_receipt_photo_replace),
-                TandemActionButtonTone.NEUTRAL,
-                Modifier.fillMaxWidth(),
-                loading = actions.saving,
-                onClick = actions.source::start,
-            )
-            actions.source.Menu()
+        if (canReplace) {
+            Box(Modifier.weight(1f)) {
+                TandemActionButton(
+                    stringResource(Res.string.transactions_receipt_photo_replace),
+                    TandemActionButtonTone.NEUTRAL,
+                    Modifier.fillMaxWidth(),
+                    loading = actions.saving,
+                    onClick = actions.source::start,
+                )
+                actions.source.Menu()
+            }
         }
         TandemActionButton(
             stringResource(Res.string.transactions_receipt_photo_remove),
@@ -193,6 +204,7 @@ private fun rememberReceiptPhotoActions(
     mobileSession: TandemMobileSession,
     budgetId: String,
     keys: List<String>,
+    photo: ReceiptPhotoSettings?,
 ): ReceiptPhotoActions {
     val scope = rememberCoroutineScope()
     val actions =
@@ -203,7 +215,7 @@ private fun rememberReceiptPhotoActions(
                 inScope = { block -> scope.launch { block() } },
             )
         }
-    val scanner = rememberReceiptScanner(readText = false, onStarted = { actions.started() }, onResult = actions::picked)
+    val scanner = rememberReceiptScanner(readText = false, photo = photo, onStarted = { actions.started() }, onResult = actions::picked)
     actions.source = remember(scanner) { ReceiptPhotoSource(scanner) }
     LaunchedEffect(keys) { actions.failed = false }
     return actions

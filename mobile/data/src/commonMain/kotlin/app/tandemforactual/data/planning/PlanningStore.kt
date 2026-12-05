@@ -54,12 +54,16 @@ class PlanningStore(
     suspend fun find(recordId: String): JsonObject? =
         dao.find(budgetId, recordId)?.takeIf { !it.deleted }?.let { record -> runCatching { open(record) }.getOrNull() }
 
-    /** Every live planning record as id, type and body, for a backup; records this key can't open are left out. */
+    /**
+     * Every live planning record as id, type and body, for a backup; records this key can't open are left out, and so
+     * are receipt photos when the budget leaves them out of backups.
+     */
     suspend fun backupRecords(): List<Triple<String, String, JsonObject>> =
         dao
             .all(budgetId)
             .filter { !it.deleted && isBackedUp(it.recordType) }
             .mapNotNull { record -> runCatching { Triple(record.recordId, record.recordType, open(record)) }.getOrNull() }
+            .let(ReceiptPhotos::forBackup)
             .sortedWith(compareBy({ it.second }, { it.first }))
 
     suspend fun put(
