@@ -3138,9 +3138,11 @@
     <string name="rules_preview_none">Matches no transactions yet</string>
     <string name="rules_problem_amount">Enter an amount for “%1$s”.</string>
     <string name="rules_problem_both_amounts">Enter both amounts for “%1$s”.</string>
+    <string name="rules_problem_both_dates">Choose both dates for “%1$s”.</string>
     <string name="rules_problem_choose_account">Choose an account for this condition.</string>
     <string name="rules_problem_choose_category">Choose a category for this condition.</string>
     <string name="rules_problem_choose_payee">Choose a payee for this condition.</string>
+    <string name="rules_problem_date">Choose a date for “%1$s”.</string>
     <string name="rules_problem_field_set_twice">Each field can only be set once in a rule.</string>
     <string name="rules_problem_lower_amount_first">Enter the lower amount first for “%1$s”.</string>
     <string name="rules_problem_no_action">Add at least one action.</string>

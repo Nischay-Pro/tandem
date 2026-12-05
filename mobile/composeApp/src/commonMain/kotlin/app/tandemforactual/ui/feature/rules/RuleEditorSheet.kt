@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.data.actual.ActualRelease
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatAmount
@@ -191,6 +192,7 @@ private fun RuleEditorContent(
     val scope = rememberCoroutineScope()
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     val choices = rememberRuleChoices(mobileSession)
+    val dateRanges = ActualRelease.of(mobileSession.serverVersions?.actual).dateRanges
 
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         Column(
@@ -214,7 +216,7 @@ private fun RuleEditorContent(
                 )
             } else {
                 RuleStageCard(draft) { draft = it }
-                RuleConditionsCard(draft, choices, { draft = it }, { error = null })
+                RuleConditionsCard(draft, choices, dateRanges, { draft = it }, { error = null })
                 RuleActionsCard(draft, choices, { draft = it }, { error = null })
                 RulePreview(state, mobileSession, draft)
                 error?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
@@ -312,6 +314,7 @@ private fun RuleStageCard(
 private fun RuleConditionsCard(
     draft: RuleDraft,
     choices: RuleChoices,
+    dateRanges: Boolean,
     onDraftChange: (RuleDraft) -> Unit,
     onEdited: () -> Unit,
 ) {
@@ -339,6 +342,7 @@ private fun RuleConditionsCard(
                     condition = condition,
                     choices = choices,
                     removable = draft.conditions.size > 1,
+                    dateRanges = dateRanges,
                     onChange = { next ->
                         onDraftChange(draft.copy(conditions = draft.conditions.toMutableList().also { it[index] = next }))
                         onEdited()

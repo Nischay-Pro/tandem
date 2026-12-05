@@ -6,9 +6,11 @@ import app.tandemforactual.ui.generated.resources.activity_bulk_set_category
 import app.tandemforactual.ui.generated.resources.rules_action_append_notes
 import app.tandemforactual.ui.generated.resources.rules_problem_amount
 import app.tandemforactual.ui.generated.resources.rules_problem_both_amounts
+import app.tandemforactual.ui.generated.resources.rules_problem_both_dates
 import app.tandemforactual.ui.generated.resources.rules_problem_choose_account
 import app.tandemforactual.ui.generated.resources.rules_problem_choose_category
 import app.tandemforactual.ui.generated.resources.rules_problem_choose_payee
+import app.tandemforactual.ui.generated.resources.rules_problem_date
 import app.tandemforactual.ui.generated.resources.rules_problem_field_set_twice
 import app.tandemforactual.ui.generated.resources.rules_problem_lower_amount_first
 import app.tandemforactual.ui.generated.resources.rules_problem_no_action
@@ -19,9 +21,11 @@ import app.tandemforactual.ui.generated.resources.rules_problem_value
 import app.tandemforactual.ui.generated.resources.schedules_money_in
 import app.tandemforactual.ui.generated.resources.schedules_money_out
 import app.tandemforactual.ui.generated.resources.sync_field_amount
+import app.tandemforactual.ui.generated.resources.sync_field_date
 import app.tandemforactual.ui.generated.resources.sync_field_notes
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.serialization.json.Json
@@ -81,7 +85,10 @@ class RuleDraftsTest {
     fun leavesRulesWithUnsupportedPartsReadOnly() {
         val unsupported =
             listOf(
-                """{"conditions":[{"field":"date","op":"is","value":"2026-11-01"}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
+                """{"conditions":[{"field":"date","op":"is","value":"2026-11"}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
+                """{"conditions":[{"field":"date","op":"is","value":{"frequency":"monthly"}}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
+                """{"conditions":[{"field":"date","op":"isbetween","value":{"num1":"2026-11-01"}}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
+                """{"conditions":[{"field":"date","op":"isbetween","value":"2026-11-01"}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
                 """{"conditions":[{"field":"notes","op":"hasTags","value":"#a"}],"actions":[{"field":"notes","op":"set","value":"x"}]}""",
                 """{"conditions":[{"field":"notes","op":"is","value":"x"}],"actions":[{"op":"set-split-amount","value":50}]}""",
                 """{"conditions":[{"field":"notes","op":"is","value":"x"}],"actions":[{"op":"link-schedule","value":"s1"}]}""",
@@ -218,6 +225,61 @@ class RuleDraftsTest {
                 ),
             ),
         )
+    }
+
+    @Test
+    fun dateConditionsRoundTripWithRangesSavedEarliestFirst() {
+        val draft =
+            rule(
+                """
+                {"conditions":[
+                   {"field":"date","op":"isbetween","value":{"num1":"2026-11-01","num2":"2026-11-30"}},
+                   {"field":"date","op":"gte","value":"2026-10-15"}
+                 ],
+                 "actions":[{"field":"category","op":"set","value":"c1"}]}
+                """,
+            ).toRuleDraftOrNull(format)!!
+        assertEquals(
+            listOf(
+                RuleConditionDraft(RuleConditionField.DATE, "isbetween", date = "2026-11-01", dateTo = "2026-11-30"),
+                RuleConditionDraft(RuleConditionField.DATE, "gte", date = "2026-10-15"),
+            ),
+            draft.conditions,
+        )
+        val reversed =
+            draft.copy(
+                conditions = listOf(draft.conditions[0].copy(date = "2026-11-30", dateTo = "2026-11-01"), draft.conditions[1]),
+            )
+        assertEquals(
+            Json
+                .parseToJsonElement(
+                    """
+                [{"field":"date","op":"isbetween","range":{"num1":"2026-11-01","num2":"2026-11-30"}},
+                 {"field":"date","op":"gte","text":"2026-10-15"}]
+                """,
+                ).toString(),
+            reversed
+                .toRequestBody(parse)
+                .getOrThrow()
+                .getValue("conditions")
+                .toString(),
+        )
+    }
+
+    @Test
+    fun dateRangesNeedBothDatesAndAnActualThatKnowsThem() {
+        fun problem(condition: RuleConditionDraft) =
+            (RuleDraft(conditions = listOf(condition)).toRequestBody(parse).exceptionOrNull() as? RuleDraftProblem)?.text
+
+        val date = uiText(Res.string.sync_field_date)
+        assertEquals(uiText(Res.string.rules_problem_date, date), problem(RuleConditionDraft(RuleConditionField.DATE)))
+        assertEquals(
+            uiText(Res.string.rules_problem_both_dates, date),
+            problem(RuleConditionDraft(RuleConditionField.DATE, "isbetween", date = "2026-11-01")),
+        )
+        assertTrue("isbetween" in RuleConditionField.DATE.ops(dateRanges = true))
+        assertFalse("isbetween" in RuleConditionField.DATE.ops(dateRanges = false))
+        assertTrue("isbetween" in RuleConditionField.AMOUNT.ops(dateRanges = false))
     }
 
     @Test

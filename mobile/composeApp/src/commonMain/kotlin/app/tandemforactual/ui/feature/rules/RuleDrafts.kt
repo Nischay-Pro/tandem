@@ -13,9 +13,11 @@ import app.tandemforactual.ui.generated.resources.rules_action_set_cleared
 import app.tandemforactual.ui.generated.resources.rules_action_set_notes
 import app.tandemforactual.ui.generated.resources.rules_problem_amount
 import app.tandemforactual.ui.generated.resources.rules_problem_both_amounts
+import app.tandemforactual.ui.generated.resources.rules_problem_both_dates
 import app.tandemforactual.ui.generated.resources.rules_problem_choose_account
 import app.tandemforactual.ui.generated.resources.rules_problem_choose_category
 import app.tandemforactual.ui.generated.resources.rules_problem_choose_payee
+import app.tandemforactual.ui.generated.resources.rules_problem_date
 import app.tandemforactual.ui.generated.resources.rules_problem_field_set_twice
 import app.tandemforactual.ui.generated.resources.rules_problem_lower_amount_first
 import app.tandemforactual.ui.generated.resources.rules_problem_no_action
@@ -34,11 +36,13 @@ import app.tandemforactual.ui.generated.resources.schedules_money_out
 import app.tandemforactual.ui.generated.resources.sync_field_account
 import app.tandemforactual.ui.generated.resources.sync_field_amount
 import app.tandemforactual.ui.generated.resources.sync_field_category
+import app.tandemforactual.ui.generated.resources.sync_field_date
 import app.tandemforactual.ui.generated.resources.sync_field_notes
 import app.tandemforactual.ui.generated.resources.sync_field_payee
 import app.tandemforactual.ui.generated.resources.sync_history_field_imported_description
 import kotlin.math.absoluteValue
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -62,15 +66,22 @@ internal enum class RuleConditionField(
     AMOUNT("amount", Res.string.sync_field_amount, AMOUNT_OPS),
     MONEY_OUT("amount", Res.string.schedules_money_out, AMOUNT_OPS),
     MONEY_IN("amount", Res.string.schedules_money_in, AMOUNT_OPS),
+    DATE("date", Res.string.sync_field_date, DATE_OPS),
     ;
 
     val usesIds: Boolean get() = ops === ID_OPS
     val usesAmount: Boolean get() = ops === AMOUNT_OPS
+    val usesDate: Boolean get() = ops === DATE_OPS
+
+    /** The comparisons the server's Actual accepts; a date range needs Actual 26.12. */
+    fun ops(dateRanges: Boolean): List<String> = if (usesDate && !dateRanges) ops - "isbetween" else ops
 }
 
 private val ID_OPS = listOf("is", "isNot", "oneOf", "notOneOf")
 private val TEXT_OPS = listOf("is", "isNot", "contains", "doesNotContain", "matches")
 private val AMOUNT_OPS = listOf("is", "isapprox", "isbetween", "gt", "gte", "lt", "lte")
+private val DATE_OPS = listOf("is", "isapprox", "isbetween", "gt", "gte", "lt", "lte")
+private val ISO_DATE = Regex("\\d{4}-\\d{2}-\\d{2}")
 
 internal enum class RuleActionKind(
     val label: StringResource,
@@ -111,6 +122,8 @@ internal data class RuleConditionDraft(
     val ids: List<String> = emptyList(),
     val amountText: String = "",
     val amountMaxText: String = "",
+    val date: String = "",
+    val dateTo: String = "",
 )
 
 internal data class RuleActionDraft(
@@ -182,6 +195,15 @@ private fun JsonObject.toConditionDraft(formatAmount: (Long) -> String): RuleCon
             RuleConditionDraft(field, op, amountText = formatAmount((value as? JsonPrimitive)?.longOrNull ?: return null))
         }
 
+        field.usesDate && op == "isbetween" -> {
+            val range = value as? JsonObject ?: return null
+            RuleConditionDraft(field, op, date = range["num1"].isoDate() ?: return null, dateTo = range["num2"].isoDate() ?: return null)
+        }
+
+        field.usesDate -> {
+            RuleConditionDraft(field, op, date = value.isoDate() ?: return null)
+        }
+
         field.usesIds && op in setOf("oneOf", "notOneOf") -> {
             val ids = (value as? JsonArray)?.map { (it as? JsonPrimitive)?.contentOrNull ?: return null } ?: return null
             RuleConditionDraft(field, op, ids = ids)
@@ -197,6 +219,8 @@ private fun JsonObject.toConditionDraft(formatAmount: (Long) -> String): RuleCon
         }
     }
 }
+
+private fun JsonElement?.isoDate(): String? = (this as? JsonPrimitive)?.takeIf { it.isString }?.content?.takeIf { ISO_DATE.matches(it) }
 
 private fun JsonObject.toActionDraft(): RuleActionDraft? {
     if (this["options"] != null) return null
@@ -256,6 +280,14 @@ private fun RuleConditionDraft.problem(parseAmount: (String) -> Long?): UiText? 
 
         field.usesAmount -> {
             if (low == null) uiText(Res.string.rules_problem_amount, label) else null
+        }
+
+        field.usesDate && op == "isbetween" -> {
+            if (date.isEmpty() || dateTo.isEmpty()) uiText(Res.string.rules_problem_both_dates, label) else null
+        }
+
+        field.usesDate -> {
+            if (date.isEmpty()) uiText(Res.string.rules_problem_date, label) else null
         }
 
         field.usesIds -> {
@@ -319,6 +351,21 @@ private fun RuleConditionDraft.toWire(parseAmount: (String) -> Long?): JsonObjec
 
             field.usesAmount -> {
                 put("amountMinor", signedAmount(amountText, parseAmount)!!.signedFor(field))
+            }
+
+            field.usesDate && op == "isbetween" -> {
+                val ends = listOf(date, dateTo).sorted()
+                put(
+                    "range",
+                    buildJsonObject {
+                        put("num1", ends.first())
+                        put("num2", ends.last())
+                    },
+                )
+            }
+
+            field.usesDate -> {
+                put("text", date)
             }
 
             field.usesIds && op in setOf("oneOf", "notOneOf") -> {

@@ -3,6 +3,7 @@ package app.tandemforactual.data.actual
 /** Actual 26.11's template rules. Delete with [ActualRelease.ACTUAL_26_11], [Legacy2611Schedules] and its fixtures. */
 internal object Legacy2611 : ActualLegacyRules {
     override val negativeTargets = true
+    override val dateRanges = false
     override val weeklyAverages = false
     override val currencyDecimals = true
     override val passedTargetsFail = true

@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.ruleOperatorLabel
+import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -44,6 +45,7 @@ import app.tandemforactual.ui.generated.resources.rules_text
 import app.tandemforactual.ui.generated.resources.rules_to
 import app.tandemforactual.ui.generated.resources.sync_field_account
 import app.tandemforactual.ui.generated.resources.sync_field_category
+import app.tandemforactual.ui.generated.resources.sync_field_date
 import app.tandemforactual.ui.generated.resources.sync_field_notes
 import app.tandemforactual.ui.generated.resources.sync_field_payee
 import app.tandemforactual.ui.generated.resources.sync_value_cleared
@@ -75,6 +77,7 @@ internal fun RuleConditionEditor(
     condition: RuleConditionDraft,
     choices: RuleChoices,
     removable: Boolean,
+    dateRanges: Boolean,
     onChange: (RuleConditionDraft) -> Unit,
     onRemove: () -> Unit,
 ) {
@@ -95,7 +98,7 @@ internal fun RuleConditionEditor(
         RuleChoiceField(
             stringResource(Res.string.rules_comparison),
             ruleOperatorLabel(condition.op).resolve(),
-            condition.field.ops.map { it to ruleOperatorLabel(it).resolve() },
+            condition.field.ops(dateRanges).map { it to ruleOperatorLabel(it).resolve() },
             selectedIds = setOf(condition.op),
         ) { onChange(condition.withOp(it.first())) }
         val field = condition.field
@@ -134,12 +137,35 @@ private fun RuleConditionValueFields(
     ) {
         if (field.usesAmount) {
             RuleAmountFields(condition, onChange)
+        } else if (field.usesDate) {
+            RuleDateFields(condition, onChange)
         } else {
             TextFieldCard(
                 stringResource(if (condition.op == "matches") Res.string.rules_pattern else Res.string.rules_text),
                 condition.text,
                 { onChange(condition.copy(text = it)) },
             )
+        }
+    }
+}
+
+/** One date, or a from and to date for "is between". */
+@Composable
+private fun RuleDateFields(
+    condition: RuleConditionDraft,
+    onChange: (RuleConditionDraft) -> Unit,
+) {
+    val choose = stringResource(Res.string.rules_choose)
+    if (condition.op == "isbetween") {
+        DateField(stringResource(Res.string.rules_from), condition.date.ifEmpty { null }, choose) {
+            onChange(condition.copy(date = it.orEmpty()))
+        }
+        DateField(stringResource(Res.string.rules_to), condition.dateTo.ifEmpty { null }, choose) {
+            onChange(condition.copy(dateTo = it.orEmpty()))
+        }
+    } else {
+        DateField(stringResource(Res.string.sync_field_date), condition.date.ifEmpty { null }, choose) {
+            onChange(condition.copy(date = it.orEmpty()))
         }
     }
 }
