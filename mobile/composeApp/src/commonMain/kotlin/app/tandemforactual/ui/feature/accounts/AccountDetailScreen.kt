@@ -127,7 +127,7 @@ internal fun AccountDetailScreen(
     }
 }
 
-/** A card's payment readiness and statements, a loan's payoff, the account's note and the way to its options. */
+/** A card's payment readiness and statements, a loan's payoff, holdings, the account's note and the way to its options. */
 @Composable
 private fun AccountDetailFooter(
     state: AppState,
@@ -141,6 +141,7 @@ private fun AccountDetailFooter(
     LoanCard(state, mobileSession, liveAccount)
     AccountNoteSection(state, mobileSession, liveAccount)
     DepositCard(state, mobileSession, liveAccount)
+    HoldingsCard(state, mobileSession, liveAccount)
     SettingRow(
         stringResource(Res.string.route_account_options),
         stringResource(Res.string.accounts_close_account),

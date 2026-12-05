@@ -150,6 +150,7 @@ internal fun RetirementScreen(
     PageColumn(verticalSpacing = TandemSpacing.large) {
         if (years.size > 1) FilterPills(years.map { it to it.toString() }, year, { year = it })
         if (profiles.any { it.needsBirthYear }) BirthYearNotice { navigation.open(AppRoute.RETIREMENT_SETUP) }
+        RetirementOutlookCard(state, mobileSession, liveAccounts, profiles, currentYear)
         val order = mobileSession.planning.settings.regions
         val periods = mobileSession.planning.jurisdictionPeriods
         val livingIn = JurisdictionTimeline.regionsIn(periods, PeriodKind.RESIDENCE, today.take(7))

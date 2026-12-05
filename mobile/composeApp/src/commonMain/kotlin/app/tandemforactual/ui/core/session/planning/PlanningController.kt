@@ -17,6 +17,7 @@ import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.DepositTerms
 import app.tandemforactual.data.planning.DeviceName
 import app.tandemforactual.data.planning.ExchangeRate
+import app.tandemforactual.data.planning.Holding
 import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.PaySchedule
 import app.tandemforactual.data.planning.PensionEstimate
@@ -26,6 +27,7 @@ import app.tandemforactual.data.planning.PlanningSettings
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.PlanningSync
 import app.tandemforactual.data.planning.Reimbursement
+import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavingsGoal
@@ -53,6 +55,8 @@ internal class PlanningController(
     var debtTerms by mutableStateOf<List<DebtTerms>>(emptyList())
         private set
     var depositTerms by mutableStateOf<List<DepositTerms>>(emptyList())
+        private set
+    var holdings by mutableStateOf<List<Holding>>(emptyList())
         private set
     var retirementProfiles by mutableStateOf<List<RetirementProfile>>(emptyList())
     var reimbursements by mutableStateOf<List<Reimbursement>>(emptyList())
@@ -173,6 +177,10 @@ internal class PlanningController(
 
     /** When pay arrives, for the paycheck planner. */
     var paySchedule by mutableStateOf<PaySchedule?>(null)
+        private set
+
+    /** The assumptions behind the retirement simulation. */
+    var retirementOutlook by mutableStateOf<RetirementOutlook?>(null)
         private set
 
     /** Payment message formats the user wrote, tried before the built-in ones. */
@@ -394,6 +402,16 @@ internal class PlanningController(
         id: String,
     ): Boolean = planningStore(budgetId)?.deleteDepositTerms(id) != null
 
+    suspend fun saveHolding(
+        budgetId: String,
+        holding: Holding,
+    ): Boolean = planningStore(budgetId)?.save(holding) != null
+
+    suspend fun deleteHolding(
+        budgetId: String,
+        id: String,
+    ): Boolean = planningStore(budgetId)?.deleteHolding(id) != null
+
     suspend fun saveDebtTerms(
         budgetId: String,
         terms: DebtTerms,
@@ -444,6 +462,11 @@ internal class PlanningController(
 
     suspend fun deletePaySchedule(budgetId: String): Boolean = planningStore(budgetId)?.deletePaySchedule() != null
 
+    suspend fun saveRetirementOutlook(
+        budgetId: String,
+        outlook: RetirementOutlook,
+    ): Boolean = planningStore(budgetId)?.save(outlook) != null
+
     suspend fun savePaymentFormat(
         budgetId: String,
         format: CustomPaymentFormat,
@@ -474,6 +497,7 @@ internal class PlanningController(
         launch { store.savingsGoals().collect { savingsGoals = it } }
         launch { store.debtTerms().collect { debtTerms = it } }
         launch { store.depositTerms().collect { depositTerms = it } }
+        launch { store.holdings().collect { holdings = it } }
         launch { store.retirementProfiles().collect { retirementProfiles = it } }
         launch { store.reimbursements().collect { reimbursements = it } }
         launch { store.sharedBills().collect { sharedBills = it } }
@@ -499,6 +523,7 @@ internal class PlanningController(
         launch { store.accountIcons().collect { list -> accountIcons = list.associate { it.accountId to it.icon } } }
         launch { store.paymentFormats().collect { paymentFormats = it } }
         launch { store.paySchedule().collect { paySchedule = it } }
+        launch { store.retirementOutlook().collect { retirementOutlook = it } }
     }
 }
 

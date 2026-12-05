@@ -232,6 +232,13 @@ class PlanningStore(
 
     suspend fun deleteDepositTerms(id: String) = delete(id, DepositTerms.TYPE)
 
+    fun holdings(): Flow<List<Holding>> =
+        observe(Holding.TYPE).map { list -> list.map { (id, body) -> Holding.fromJson(id, body) }.sortedBy { it.name.lowercase() } }
+
+    suspend fun save(holding: Holding) = put(holding.id, Holding.TYPE, holding.toJson())
+
+    suspend fun deleteHolding(id: String) = delete(id, Holding.TYPE)
+
     fun paymentFormats(): Flow<List<CustomPaymentFormat>> =
         observe(CustomPaymentFormat.TYPE).map { list ->
             list.map { (id, body) -> CustomPaymentFormat.fromJson(id, body) }.sortedBy { it.name.lowercase() }
@@ -251,6 +258,11 @@ class PlanningStore(
     suspend fun save(pay: PaySchedule) = put(PaySchedule.ID, PaySchedule.TYPE, pay.toJson())
 
     suspend fun deletePaySchedule() = delete(PaySchedule.ID, PaySchedule.TYPE)
+
+    fun retirementOutlook(): Flow<RetirementOutlook?> =
+        observe(RetirementOutlook.TYPE).map { list -> list.firstNotNullOfOrNull { RetirementOutlook.fromJson(it.second) } }
+
+    suspend fun save(outlook: RetirementOutlook) = put(RetirementOutlook.ID, RetirementOutlook.TYPE, outlook.toJson())
 
     companion object {
         const val SCHEMA_VERSION = 1
