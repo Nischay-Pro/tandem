@@ -17,6 +17,7 @@ import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.DepositTerms
 import app.tandemforactual.data.planning.DeviceName
 import app.tandemforactual.data.planning.ExchangeRate
+import app.tandemforactual.data.planning.Holding
 import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.PaySchedule
 import app.tandemforactual.data.planning.PensionEstimate
@@ -53,6 +54,8 @@ internal class PlanningController(
     var debtTerms by mutableStateOf<List<DebtTerms>>(emptyList())
         private set
     var depositTerms by mutableStateOf<List<DepositTerms>>(emptyList())
+        private set
+    var holdings by mutableStateOf<List<Holding>>(emptyList())
         private set
     var retirementProfiles by mutableStateOf<List<RetirementProfile>>(emptyList())
     var reimbursements by mutableStateOf<List<Reimbursement>>(emptyList())
@@ -394,6 +397,16 @@ internal class PlanningController(
         id: String,
     ): Boolean = planningStore(budgetId)?.deleteDepositTerms(id) != null
 
+    suspend fun saveHolding(
+        budgetId: String,
+        holding: Holding,
+    ): Boolean = planningStore(budgetId)?.save(holding) != null
+
+    suspend fun deleteHolding(
+        budgetId: String,
+        id: String,
+    ): Boolean = planningStore(budgetId)?.deleteHolding(id) != null
+
     suspend fun saveDebtTerms(
         budgetId: String,
         terms: DebtTerms,
@@ -474,6 +487,7 @@ internal class PlanningController(
         launch { store.savingsGoals().collect { savingsGoals = it } }
         launch { store.debtTerms().collect { debtTerms = it } }
         launch { store.depositTerms().collect { depositTerms = it } }
+        launch { store.holdings().collect { holdings = it } }
         launch { store.retirementProfiles().collect { retirementProfiles = it } }
         launch { store.reimbursements().collect { reimbursements = it } }
         launch { store.sharedBills().collect { sharedBills = it } }

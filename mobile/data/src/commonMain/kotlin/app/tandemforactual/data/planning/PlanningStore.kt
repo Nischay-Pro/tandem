@@ -232,6 +232,13 @@ class PlanningStore(
 
     suspend fun deleteDepositTerms(id: String) = delete(id, DepositTerms.TYPE)
 
+    fun holdings(): Flow<List<Holding>> =
+        observe(Holding.TYPE).map { list -> list.map { (id, body) -> Holding.fromJson(id, body) }.sortedBy { it.name.lowercase() } }
+
+    suspend fun save(holding: Holding) = put(holding.id, Holding.TYPE, holding.toJson())
+
+    suspend fun deleteHolding(id: String) = delete(id, Holding.TYPE)
+
     fun paymentFormats(): Flow<List<CustomPaymentFormat>> =
         observe(CustomPaymentFormat.TYPE).map { list ->
             list.map { (id, body) -> CustomPaymentFormat.fromJson(id, body) }.sortedBy { it.name.lowercase() }
