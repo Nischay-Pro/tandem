@@ -124,7 +124,7 @@ internal fun parseSharedOrder(
     if (lines.size < MIN_ORDER_LINES || lines.none { orderWords.containsMatchIn(it) }) return null
     val totalLine = orderTotalLine(lines) ?: return null
     val total = lineAmounts(totalLine).lastOrNull() ?: return null
-    val itemLines = lines.map { it.replace(currencyNextToAmount, "").replace(spaces, " ").trim() }
+    val itemLines = lines.map { it.replace(currencyNextToAmount, " ").replace(spaces, " ").trim() }
     return SharedOrder(orderMerchant(lines), orderDate(lines, today), total, orderCurrency(totalLine, lines), itemLines)
 }
 
