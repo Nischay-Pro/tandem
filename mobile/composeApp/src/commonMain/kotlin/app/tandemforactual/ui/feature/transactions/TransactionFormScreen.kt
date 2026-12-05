@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.transactions
 import androidx.compose.runtime.Composable
+import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -33,6 +34,7 @@ internal fun TransactionFormScreen(
     onSaveTransaction: (String?, (Boolean) -> Unit) -> Unit,
     onDeleteTransaction: ((Boolean) -> Unit) -> Unit,
     onCreateTransaction: (String?, Boolean) -> Unit,
+    receiptCategories: () -> CategoryPickerModel,
 ) {
     if (state.readOnlyMode) {
         PageColumn {
@@ -47,7 +49,7 @@ internal fun TransactionFormScreen(
     val pickers = rememberTransactionFormPickerState()
     if (state.selectedBudgetId.isNotBlank()) {
         if (isNew) {
-            NewTransactionForm(state, navigation, mobileSession, liveAccounts, pickers, onCreateTransaction)
+            NewTransactionForm(state, navigation, mobileSession, liveAccounts, pickers, receiptCategories, onCreateTransaction)
         } else {
             EditTransactionForm(state, navigation, mobileSession, liveAccounts, pickers, onSaveTransaction, onDeleteTransaction)
         }

@@ -5183,6 +5183,24 @@
     <string name="transactions_reading_receipt">Reading receipt</string>
     <string name="transactions_receipt_filled_in">Filled in from the receipt. Check the details before saving.</string>
     <string name="transactions_receipt_finding">Finding the total, store and date on this device</string>
+    <string name="transactions_receipt_items_adjustments">Tax and discounts</string>
+    <plurals name="transactions_receipt_items_apply">
+        <item quantity="one">Split into %1$d category</item>
+        <item quantity="other">Split into %1$d categories</item>
+    </plurals>
+    <string name="transactions_receipt_items_choose">Choose a category</string>
+    <plurals name="transactions_receipt_items_found">
+        <item quantity="one">%1$d item found on the receipt</item>
+        <item quantity="other">%1$d items found on the receipt</item>
+    </plurals>
+    <string name="transactions_receipt_items_hint">Choose a category for each item. Tax and discounts are spread across the items by price.</string>
+    <string name="transactions_receipt_items_include">Include %1$s</string>
+    <string name="transactions_receipt_items_leave_out">Leave out %1$s</string>
+    <string name="transactions_receipt_items_left_out">Left out</string>
+    <string name="transactions_receipt_items_needs_two">Choose at least two categories to split.</string>
+    <string name="transactions_receipt_items_split">Split by item</string>
+    <string name="transactions_receipt_items_subtotal">Items</string>
+    <string name="transactions_receipt_items_total">Total</string>
     <string name="transactions_receipt_no_total">No total found. Try a flatter, well-lit photo.</string>
     <string name="transactions_receipt_reading">Reading receipt</string>
     <string name="transactions_receipt_reading_progress">Reading receipt…</string>
