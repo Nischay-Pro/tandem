@@ -103,7 +103,7 @@ class ActualDirectBudget private constructor(
                 },
             now = now,
         )
-    private val reader = ActualBudgetReader(db)
+    private val reader = ActualBudgetReader(db) { server.knownRelease }
     private val writer = ActualWriter(store, clock, now, newId)
     private val operations = ActualTransactionOperations(writer)
 
@@ -310,7 +310,7 @@ class ActualDirectBudget private constructor(
         locked {
             synchronize()
             runSchedules(today)
-            val result = writer.atOneMoment { block(ActualBudgetEdits(writer, { today })) }
+            val result = writer.atOneMoment { block(ActualBudgetEdits(writer, { today }, release = { server.knownRelease })) }
             runSchedulesLocally(today)
             syncWhenPossible()
             result

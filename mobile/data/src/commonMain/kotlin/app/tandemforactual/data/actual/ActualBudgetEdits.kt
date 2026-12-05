@@ -17,6 +17,7 @@ class ActualBudgetEdits(
     internal val writer: ActualWriter,
     internal val today: () -> String,
     internal val transactions: ActualTransactions = ActualTransactions(writer),
+    internal val release: () -> ActualRelease = { ActualRelease.entries.last() },
 ) {
     internal val db get() = writer.db
 

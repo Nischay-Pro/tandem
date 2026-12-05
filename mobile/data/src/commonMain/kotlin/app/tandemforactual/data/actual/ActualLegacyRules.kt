@@ -24,6 +24,9 @@ internal interface ActualLegacyRules {
     /** Budgets open with an API key made in Actual's security settings. */
     val apiKeys: Boolean
 
+    /** Budget months reach past the twelfth month ahead, following the latest amount, up to five years. */
+    val fiveYearBudgets: Boolean
+
     /** What a category's `schedule` templates add at one priority. */
     fun schedules(
         budget: GoalTemplateBudget,
