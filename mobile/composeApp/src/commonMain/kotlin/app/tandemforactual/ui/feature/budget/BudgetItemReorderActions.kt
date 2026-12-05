@@ -1,13 +1,11 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.budget
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.ReorderDragHandle
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -36,7 +34,7 @@ internal fun BudgetItemReorderActions(
     onDragBy: ((Float) -> Unit)? = null,
     onDragStopped: (() -> Unit)? = null,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         onToggleHidden?.let { toggleHidden ->
             TandemIconButton(
                 if (isHidden) Lucide.Eye else Lucide.EyeOff,

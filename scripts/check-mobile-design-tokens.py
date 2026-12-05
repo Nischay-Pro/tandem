@@ -27,12 +27,7 @@ LARGEST_ICON_TOKEN = 24
 DIALOG_CALL = re.compile(r"\b(?:AlertDialog|Dialog)\s*\(")
 HEADLINE_SIZE = re.compile(r"\bTandemTypography\.setupHeadline\b(?!LineHeight)")
 HEADLINE_FILE = UI_ROOT / "design/templates/ContentTemplates.kt"
-RAW_SETTINGS_SPACING = re.compile(r"\.(?:padding|spacedBy)\([^)]*\b\d+(?:\.\d+)?\.dp\b", re.DOTALL)
-SHARED_SETTINGS_SPACING_FILES = (
-    UI_ROOT / "feature/settings/AppearanceScreen.kt",
-    UI_ROOT / "design/templates/SettingRowLayout.kt",
-    UI_ROOT / "design/rows/ListRow.kt",
-)
+RAW_SPACING = re.compile(r"\.(?:padding|spacedBy)\([^)]*\b\d+(?:\.\d+)?\.dp\b", re.DOTALL)
 LAYOUT_CONTRACTS = {
     UI_ROOT / "design/theme/TandemTheme.kt": (
         re.compile(r"listRowMinHeight\s*=\s*64\.dp"),
@@ -111,13 +106,6 @@ def main() -> int:
                 relative = source.relative_to(ROOT)
                 violations.append(f"{relative}: shared row layout must use TandemLayout tokens")
 
-    for source in SHARED_SETTINGS_SPACING_FILES:
-        content = source.read_text(encoding="utf-8")
-        for match in RAW_SETTINGS_SPACING.finditer(content):
-            relative = source.relative_to(ROOT)
-            line_number = content.count("\n", 0, match.start()) + 1
-            violations.append(f"{relative}:{line_number}: raw settings/list spacing; use TandemSpacing or TandemLayout")
-
     for source in sorted(UI_ROOT.rglob("*.kt")):
         if source == THEME_FILE:
             continue
@@ -127,6 +115,10 @@ def main() -> int:
                 if pattern.search(line):
                     relative = source.relative_to(ROOT)
                     violations.append(f"{relative}:{line_number}: {rule}")
+        for match in RAW_SPACING.finditer(content):
+            relative = source.relative_to(ROOT)
+            line_number = content.count("\n", 0, match.start()) + 1
+            violations.append(f"{relative}:{line_number}: raw padding or spacing; use TandemSpacing or TandemLayout")
         for offset in raw_icon_sizes(content):
             relative = source.relative_to(ROOT)
             line_number = content.count("\n", 0, offset) + 1

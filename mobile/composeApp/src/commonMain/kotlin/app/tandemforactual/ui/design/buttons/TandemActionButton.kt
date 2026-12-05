@@ -81,6 +81,7 @@ internal fun TandemActionButton(
                 .background(containerColor)
                 .border(1.dp, outlineColor, shape)
                 .pointerHighlight(palette.text, shape, tandemReduceMotion, enabled && !loading)
+                .busySemantics(loading)
                 .clickable(
                     interactionSource = interactions,
                     indication = LocalIndication.current,

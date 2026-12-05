@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.design.money
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -12,6 +13,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -37,22 +39,25 @@ internal fun AvailableAmountPill(
             val label = stringResource(if (isOverspent) Res.string.amount_pill_overspent else Res.string.amount_pill_available, amount)
             Modifier.clearAndSetSemantics { contentDescription = label }
         }
+    val color =
+        when {
+            !statusColors -> palette.text
+            isOverspent -> palette.negative
+            else -> palette.positive
+        }
+    val shape = RoundedCornerShape(TandemShapes.pill)
     Row(
         Modifier
             .then(amountSemantics)
             .clip(RoundedCornerShape(TandemShapes.pill))
             .background(palette.raised)
+            .then(if (isOverspent) Modifier.border(1.dp, color, shape) else Modifier)
             .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.extraSmall),
     ) {
         PrivacyAmountText(
             amount,
             privacyModeEnabled = privacyModeEnabled,
-            color =
-                when {
-                    !statusColors -> palette.text
-                    isOverspent -> palette.negative
-                    else -> palette.positive
-                },
+            color = color,
             fontSize = TandemTypography.label,
             fontWeight = FontWeight.SemiBold,
             fractionDigits = fractionDigits,

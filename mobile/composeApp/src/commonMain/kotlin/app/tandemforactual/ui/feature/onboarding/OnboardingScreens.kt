@@ -136,7 +136,7 @@ internal fun SetupStepHeader(
         if (!optional) {
             Row(
                 Modifier
-                    .padding(start = 12.dp)
+                    .padding(start = TandemSpacing.medium)
                     .clearAndSetSemantics {
                         contentDescription = progressDescription
                     },

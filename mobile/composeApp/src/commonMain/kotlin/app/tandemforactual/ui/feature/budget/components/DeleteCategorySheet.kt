@@ -95,7 +95,7 @@ internal fun DeleteCategorySheet(
         if (category != null) {
             SurfaceCard(
                 Modifier
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = TandemSpacing.large)
                     .widthIn(max = 520.dp)
                     .fillMaxWidth()
                     .heightIn(max = 720.dp),

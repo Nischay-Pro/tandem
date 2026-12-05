@@ -75,7 +75,7 @@ internal fun SavingsGoalsCard(
             val detail = savingsGoalDetail(goal, saved, fraction, privacy, today, settings)
             Column(
                 Modifier.fillMaxWidth().padding(bottom = TandemSpacing.medium),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall + TandemSpacing.xxSmall),
             ) {
                 ListRow(
                     goal.name,

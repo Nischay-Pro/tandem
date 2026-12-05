@@ -2,27 +2,20 @@
 
 package app.tandemforactual.ui.feature.budget.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.dragReorderItemModifier
@@ -37,6 +30,8 @@ import app.tandemforactual.ui.core.state.toggleBudgetSection
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.ProgressBar
+import app.tandemforactual.ui.design.feedback.ProgressBarStyle
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -204,23 +199,11 @@ private fun BudgetGroupProgressBar(group: LiveCategoryGroupSummary) {
         } else {
             0f
         }
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(4.dp)
-            .clip(CircleShape)
-            .background(palette.accent.copy(alpha = 0.18f)),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth(groupProgress)
-                .height(4.dp)
-                .clip(CircleShape)
-                .background(
-                    if (group.balanceMinor < 0L) palette.warning else palette.accent,
-                ),
-        )
-    }
+    ProgressBar(
+        groupProgress,
+        if (group.balanceMinor < 0L) palette.warning else palette.accent,
+        style = ProgressBarStyle(palette.accent.copy(alpha = 0.18f), thickness = TandemSpacing.extraSmall),
+    )
 }
 
 @Composable

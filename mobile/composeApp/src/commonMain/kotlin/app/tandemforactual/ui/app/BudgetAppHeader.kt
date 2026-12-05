@@ -81,7 +81,7 @@ internal fun BudgetAppHeader(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
             Row(
-                modifier = Modifier.padding(bottom = 4.dp).heightIn(min = 48.dp),
+                modifier = Modifier.padding(bottom = TandemSpacing.extraSmall).heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 HeaderMenuButton(route, onOpenMenu)

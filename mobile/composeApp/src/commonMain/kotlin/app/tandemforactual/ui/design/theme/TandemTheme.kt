@@ -115,6 +115,7 @@ internal object TandemLayout {
     val listRowVerticalInset = TandemSpacing.small
     val compactListRowVerticalInset = TandemSpacing.extraSmall + TandemSpacing.xxSmall
     val listRowGap = TandemSpacing.medium
+    val insetDividerStart = 64.dp
     val listRowLeadingSize = 44.dp
     val rowBadgeSize = 18.dp
     val compactListRowLeadingSize = 36.dp
@@ -172,7 +173,7 @@ private val darkStatusColors =
         warning = Color(0xFFF5CE6E),
         negative = Color(0xFFFF8A65),
         approve = Color(0xFF3FB950),
-        decline = Color(0xFFF85149),
+        decline = Color(0xFFFF7B72),
     )
 
 private val lightStatusColors =

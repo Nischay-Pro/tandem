@@ -52,6 +52,7 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLogoLoader
 import app.tandemforactual.ui.design.theme.TandemMotion
+import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
@@ -93,7 +94,11 @@ internal fun BudgetSwitchSplash(
                 .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
             contentAlignment = Alignment.Center,
         ) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(20.dp)) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement =
+                    Arrangement.spacedBy(TandemSpacing.large + TandemSpacing.extraSmall),
+            ) {
                 TandemLogoLoader(
                     Modifier.size(88.dp),
                     contentDescription =
@@ -124,7 +129,7 @@ internal fun BudgetSwitchSplash(
                 }
                 Text(
                     shownName.orEmpty(),
-                    Modifier.padding(horizontal = 32.dp),
+                    Modifier.padding(horizontal = TandemSpacing.extraLarge + TandemSpacing.small),
                     color = palette.muted,
                     fontSize = TandemTypography.body,
                     fontWeight = FontWeight.Medium,
@@ -179,7 +184,7 @@ private fun LabeledModeSwitch(
                 .background(palette.surface)
                 .border(1.dp, palette.border, CircleShape)
                 .indication(interactions, LocalIndication.current)
-                .padding(2.dp),
+                .padding(TandemSpacing.xxSmall),
         ) {
             Box(
                 Modifier

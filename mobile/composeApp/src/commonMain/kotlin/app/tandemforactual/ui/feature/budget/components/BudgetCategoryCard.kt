@@ -8,12 +8,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -22,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
@@ -30,13 +26,16 @@ import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.SelectedIcon
 import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.ProgressBar
+import app.tandemforactual.ui.design.feedback.ProgressBarStyle
 import app.tandemforactual.ui.design.money.AvailableAmountPill
 import app.tandemforactual.ui.design.money.PrivacyAmountText
+import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -56,7 +55,7 @@ import app.tandemforactual.ui.generated.resources.budget_received_amount
 import app.tandemforactual.ui.generated.resources.budget_received_of_expected
 import app.tandemforactual.ui.generated.resources.budget_row_spent_available
 import app.tandemforactual.ui.generated.resources.budget_row_spent_remaining
-import app.tandemforactual.ui.generated.resources.budget_spent_of
+import app.tandemforactual.ui.generated.resources.budget_spent_of_funds
 import app.tandemforactual.ui.generated.resources.budget_status_over
 import app.tandemforactual.ui.generated.resources.budget_status_remaining
 import app.tandemforactual.ui.generated.resources.budget_word_assigned
@@ -325,41 +324,22 @@ private fun RowScope.CategoryProgressDetails(
             )
             if (category.pendingChanges) PendingBudgetSyncIcon()
         }
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
-        ) {
-            PrivacyAmountText(
-                state.formatCurrency(spentMinor),
-                privacyModeEnabled = state.privacyModeEnabled,
-                fractionDigits = state.currencyFractionDigitsForDisplay,
-                color = palette.muted,
-                fontSize = TandemTypography.caption,
-            )
-            Text(stringResource(Res.string.budget_spent_of), color = palette.muted, fontSize = TandemTypography.caption)
-            PrivacyAmountText(
-                state.formatCurrency(categoryFundsMinor(category.balanceMinor, category.activityMinor)),
-                privacyModeEnabled = state.privacyModeEnabled,
-                fractionDigits = state.currencyFractionDigitsForDisplay,
-                color = palette.muted,
-                fontSize = TandemTypography.caption,
-            )
-        }
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .height(6.dp)
-                .clip(CircleShape)
-                .background(palette.accent.copy(alpha = 0.16f)),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth(progress)
-                    .fillMaxHeight()
-                    .clip(CircleShape)
-                    .background(if (overspent && state.budgetStatusColors) palette.negative else palette.accent),
-            )
-        }
+        val funds = categoryFundsMinor(category.balanceMinor, category.activityMinor)
+        Text(
+            amountAnnotatedString(
+                stringResource(Res.string.budget_spent_of_funds, state.maskedCurrency(spentMinor), state.maskedCurrency(funds)),
+                state.currencyFractionDigitsForDisplay,
+            ),
+            color = palette.muted,
+            fontSize = TandemTypography.caption,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        ProgressBar(
+            progress,
+            if (overspent && state.budgetStatusColors) palette.negative else palette.accent,
+            style = ProgressBarStyle(palette.accent.copy(alpha = 0.16f)),
+        )
     }
 }
 

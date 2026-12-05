@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.FloatingAction
 import app.tandemforactual.ui.app.FloatingActionClearance
 import app.tandemforactual.ui.core.navigation.openRulesUsing
@@ -52,6 +51,7 @@ import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.templates.bottomBarOverlap
+import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.feature.budget.components.AddCategoryDialog
 import app.tandemforactual.ui.feature.budget.components.CategoryGroupListContext
 import app.tandemforactual.ui.feature.budget.components.CategoryGroupReorder
@@ -151,7 +151,7 @@ internal fun CategoryGroupScreen(
                     Modifier
                         .align(Alignment.BottomEnd)
                         .padding(bottom = bottomBarOverlap())
-                        .padding(end = 20.dp, bottom = 20.dp),
+                        .padding(end = TandemSpacing.screen, bottom = TandemSpacing.screen),
             )
         }
     }

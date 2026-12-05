@@ -144,10 +144,10 @@ private fun ModeLayoutSketch(
                 112.dp,
             ).clip(RoundedCornerShape(TandemShapes.control))
             .background(palette.background)
-            .padding(10.dp),
+            .padding(TandemSpacing.small + TandemSpacing.xxSmall),
     ) {
         if (mode == InterfaceMode.MINIMAL) {
-            Column(verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall + TandemSpacing.xxSmall)) {
                 Box(
                     Modifier
                         .fillMaxWidth(0.55f)
@@ -166,13 +166,13 @@ private fun ModeLayoutSketch(
                 }
             }
         } else {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall + TandemSpacing.xxSmall)) {
                 Column(
-                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                    verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
                 ) { repeat(5) { Box(Modifier.size(10.dp).clip(CircleShape).background(block)) } }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                     repeat(4) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                             Box(
                                 Modifier
                                     .weight(1f)

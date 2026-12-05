@@ -76,9 +76,9 @@ internal fun ChoiceCard(
             .background(background)
             .border(if (selected) 1.5.dp else 1.dp, border, shape)
             .then(selection)
-            .padding(horizontal = TandemSpacing.medium, vertical = 14.dp),
+            .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.medium + TandemSpacing.xxSmall),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium + TandemSpacing.xxSmall),
     ) {
         if (icon != null) {
             Box(
@@ -98,7 +98,7 @@ internal fun ChoiceCard(
                 )
             }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 Text(title, color = palette.text, fontSize = TandemTypography.action, fontWeight = FontWeight.SemiBold)
                 if (badge != null) {
@@ -108,7 +108,7 @@ internal fun ChoiceCard(
                             .clip(
                                 CircleShape,
                             ).background(palette.accent.copy(alpha = 0.16f))
-                            .padding(horizontal = 8.dp, vertical = 2.dp),
+                            .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.xxSmall),
                         color = palette.accent,
                         fontSize = TandemTypography.micro,
                         fontWeight = FontWeight.SemiBold,
@@ -159,9 +159,13 @@ internal fun AddChip(added: Boolean) {
     val background by animateColorAsState(if (added) palette.accent else palette.raised, motion, label = "add-chip-bg")
     val content by animateColorAsState(if (added) palette.accentContent else palette.text, motion, label = "add-chip-content")
     Row(
-        Modifier.clip(CircleShape).background(background).padding(horizontal = 12.dp, vertical = 7.dp),
+        Modifier.clip(CircleShape).background(background).padding(
+            horizontal = TandemSpacing.medium,
+            vertical =
+                TandemSpacing.extraSmall + TandemSpacing.xxSmall,
+        ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
         Icon(
             if (added) Lucide.Check else Lucide.Plus,
