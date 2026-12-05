@@ -560,12 +560,8 @@ class ActualEngineEdgeCaseTest {
             val engine = ActualSyncEngine(store, server.transport, "group", "file", XorCipher()) { now }
             store.apply(listOf(CrdtMessage(clock.clock.send(now), "payees", "p1", "name", CrdtValue.Text("Pending"))), clock, false)
 
-            val error =
-                assertFailsWith<ActualSyncException> {
-                    runBlocking { engine.fullSync(clock, null, receiveOnly = true) }
-                }
-            assertEquals("out-of-sync", error.reason)
-            assertTrue(server.requests.isNotEmpty())
+            runBlocking { engine.fullSync(clock, null, receiveOnly = true) }
+            assertTrue(server.requests.size in 2..3)
             assertTrue(server.requests.all { it.messages.isEmpty() })
             assertTrue(server.store.isEmpty())
 

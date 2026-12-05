@@ -4,6 +4,9 @@ import androidx.room3.Room
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.database.openTandemDatabase
+import app.tandemforactual.data.store.BudgetReadOnlyException
+import app.tandemforactual.data.store.ReadOnlyReason
+import app.tandemforactual.data.store.WriteLock
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -100,6 +103,42 @@ class PlanningSyncTest {
         assertFalse(wrapped.equals("x"))
         assertEquals(wrapped.hashCode(), wrapped.copy().hashCode())
     }
+
+    @Test
+    fun aReadOnlyBudgetOnlyDownloadsPlanningRecords(): Unit =
+        runBlocking {
+            val phoneDb = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                var reason: ReadOnlyReason? = null
+                val lock = WriteLock { reason }
+                val server = FakeServer()
+                val key = PlanningCipher.newKey()
+                val cipher = PlanningCipher(key)
+                val sync = PlanningSync(phoneDb.planningRecordDao(), "b", server.transport(), writeLock = lock)
+                val store = PlanningStore(phoneDb.planningRecordDao(), "b", cipher, writeLock = lock) { 1L }
+                store.save(SavingsGoal("g", "Holiday", 1_000, "USD"))
+                reason = ReadOnlyReason.LOCKED
+                assertFailsWith<BudgetReadOnlyException> { store.save(SavingsGoal("n", "Car", 9_000, "USD")) }
+                assertFailsWith<BudgetReadOnlyException> { store.delete("g", SavingsGoal.TYPE) }
+                assertContentEquals(key, sync.agreeOnKey(key, ByteArray(32) { 3 }))
+                assertEquals(null, server.key)
+                assertEquals(0, sync.sync(cipher, 0).uploaded)
+                assertTrue(server.records.isEmpty())
+                assertFailsWith<BudgetReadOnlyException> { sync.rotate(key, PlanningCipher.newKey(), ByteArray(32)) {} }
+                reason = null
+                assertEquals(1, sync.sync(cipher, 0).uploaded)
+                assertFailsWith<BudgetReadOnlyException> {
+                    PlanningStore(
+                        phoneDb.planningRecordDao(),
+                        "demo-1",
+                        cipher,
+                        writeLock = lock,
+                    ) { 1L }.save(SavingsGoal("g", "Holiday", 1, "USD"))
+                }
+            } finally {
+                phoneDb.close()
+            }
+        }
 
     @Test
     fun aServiceRestoredFromABackupGetsBackWhatItLost(): Unit =

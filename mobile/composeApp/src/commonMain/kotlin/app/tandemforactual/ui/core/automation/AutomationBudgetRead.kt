@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.automation
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.data.store.readAccountBalance
@@ -102,7 +103,7 @@ suspend fun readAutomationBudget(
     input: AutomationReadInput,
     todayIso: String,
 ): AutomationBudgetNumbers {
-    val repository = LocalBudgetRepository(database) { 0L }
+    val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
     val month = automationInput(input.month) ?: todayIso.take(7)
     if (!MONTH.matches(month)) {
         throw AutomationException(AutomationErrorCode.MONTH, uiText(Res.string.automation_month_format, todayIso.take(7)))

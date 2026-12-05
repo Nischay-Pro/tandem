@@ -13,6 +13,7 @@ import android.os.Build
 import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.ui.app.QuickAction
+import app.tandemforactual.ui.core.session.ReadOnlyAlert
 
 internal object BudgetSystemNotifications {
     private const val CHANNEL_ID = "tandem-budget-alerts"
@@ -21,6 +22,7 @@ internal object BudgetSystemNotifications {
     private const val REJECTED_ID = 4103
     private const val SIGN_IN_REQUIRED_ID = 4104
     private const val OVERSPENDING_ID = 4105
+    internal const val READ_ONLY_ID = 4106
     internal const val LOCAL_ALERT_BASE_ID = 4200
 
     fun initialize(context: Context) {
@@ -93,6 +95,14 @@ internal object BudgetSystemNotifications {
     ) {
         if (message == null) return
         show(context, OVERSPENDING_ID, context.getString(R.string.notification_over_budget_title), message)
+    }
+
+    /** The one read-only notice, updated in place; tapping it opens the read-only setting. */
+    fun readOnly(
+        context: Context,
+        alert: ReadOnlyAlert,
+    ) {
+        show(context, READ_ONLY_ID, alert.title, alert.message, QuickAction.READ_ONLY.link)
     }
 
     /** Posts a policy-checked alert; each kind replaces its own earlier notification. */

@@ -5,11 +5,13 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import kotlinx.serialization.json.put
 
 suspend fun LocalBudgetRepository.enqueueWrite(request: LocalWriteRequest): EnqueuedLocalWrite {
+    writeLock.requireWritable(request.budgetId)
     validateWriteRequest(request)
     return database.withWriteTransaction { enqueueWriteInTransaction(request) }
 }
 
 suspend fun LocalBudgetRepository.enqueueWrites(requests: List<LocalWriteRequest>): List<EnqueuedLocalWrite> {
+    requests.forEach { writeLock.requireWritable(it.budgetId) }
     requests.forEach(::validateWriteRequest)
     require(requests.map { it.operationId }.distinct().size == requests.size) { "operation IDs must be unique" }
     require(requests.map { Triple(it.budgetId, it.recordType, it.recordId) }.distinct().size == requests.size) {
@@ -89,8 +91,10 @@ private suspend fun LocalBudgetRepository.enqueueWriteInTransaction(request: Loc
     return EnqueuedLocalWrite(operation, replayed = false, replacedUnsent = false)
 }
 
+/** Null while the budget is read-only, so queued writes wait on this device until it's unlocked. */
 suspend fun LocalBudgetRepository.claimNextWrite(budgetId: String): OutboxOperationEntity? {
     requireIdentifier(budgetId, "budgetId")
+    if (writeLock.reasonFor(budgetId) != null) return null
     return database.withWriteTransaction {
         val outbox = database.outboxDao()
         val next = outbox.findNextQueued(budgetId) ?: return@withWriteTransaction null
@@ -157,8 +161,9 @@ suspend fun LocalBudgetRepository.returnWriteToQueue(
         queued
     }
 
-suspend fun LocalBudgetRepository.retryUncertainWrite(operationId: String): OutboxOperationEntity =
-    database.withWriteTransaction {
+suspend fun LocalBudgetRepository.retryUncertainWrite(operationId: String): OutboxOperationEntity {
+    writeLock.requireWritable()
+    return database.withWriteTransaction {
         val outbox = database.outboxDao()
         val operation = outbox.find(operationId) ?: throw NoSuchElementException("Local write not found")
         if (operation.status != LocalWriteStatus.UNCERTAIN.name.lowercase()) {
@@ -174,6 +179,7 @@ suspend fun LocalBudgetRepository.retryUncertainWrite(operationId: String): Outb
         outbox.put(queued)
         queued
     }
+}
 
 suspend fun LocalBudgetRepository.discardWrite(operationId: String): OutboxOperationEntity =
     database.withWriteTransaction {
@@ -199,8 +205,9 @@ suspend fun LocalBudgetRepository.discardWrite(operationId: String): OutboxOpera
     }
 
 /** Puts a new record the user just discarded back in the queue, so deleting an unsent transaction can be undone. */
-suspend fun LocalBudgetRepository.restoreDiscardedCreate(operationId: String): OutboxOperationEntity =
-    database.withWriteTransaction {
+suspend fun LocalBudgetRepository.restoreDiscardedCreate(operationId: String): OutboxOperationEntity {
+    writeLock.requireWritable()
+    return database.withWriteTransaction {
         val outbox = database.outboxDao()
         val operation = outbox.find(operationId) ?: throw NoSuchElementException("Local write not found")
         if (operation.status != LocalWriteStatus.DISCARDED.name.lowercase() || operation.action != LocalWriteAction.CREATE.name) {
@@ -223,6 +230,7 @@ suspend fun LocalBudgetRepository.restoreDiscardedCreate(operationId: String): O
         applyLocalOverlay(records, current, request)
         restored
     }
+}
 
 internal fun OutboxOperationEntity.toWriteRequest(): LocalWriteRequest =
     LocalWriteRequest(

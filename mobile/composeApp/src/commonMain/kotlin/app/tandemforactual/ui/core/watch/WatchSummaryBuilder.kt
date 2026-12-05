@@ -5,6 +5,7 @@ import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.WatchSettings
 import app.tandemforactual.data.store.WatchSummaryText
 import app.tandemforactual.data.store.dailyAllowance
@@ -81,7 +82,15 @@ suspend fun watchSummary(
             return locked
         }
     try {
-        val visible = visibleSummary(LocalBudgetRepository(database) { nowEpochMs }, budgetId, locked, settings, preferences, todayIso)
+        val visible =
+            visibleSummary(
+                LocalBudgetRepository(database, writeLock = ReadingOnly) { nowEpochMs },
+                budgetId,
+                locked,
+                settings,
+                preferences,
+                todayIso,
+            )
         return if (preferences["privacyModeEnabled"] == "true") visible.withoutAmounts() else visible
     } finally {
         if (database !== mainDatabase) database.close()

@@ -18,6 +18,7 @@ import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.ui.core.session.AutomaticBackupPlatform
 import app.tandemforactual.ui.core.session.AutomaticBackupResult
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
@@ -117,7 +118,11 @@ private class AndroidAutomaticBackupPlatform(
     override fun planningKeys(): DeviceCredentialStore = AndroidDeviceCredentialStore(context, PLANNING_KEY_STORE)
 
     override fun apiClient(): TandemApiClient =
-        TandemApiClient(allowInsecurePrivateNetwork = true, budgetFiles = sealedBudgetFiles(context))
+        TandemApiClient(
+            allowInsecurePrivateNetwork = true,
+            budgetFiles = sealedBudgetFiles(context),
+            writeLock = PreferenceWriteLock(TandemProcess.database(context)),
+        )
 
     override suspend fun openVault(
         budgetId: String,

@@ -2,6 +2,8 @@ package app.tandemforactual.ui.core.platform
 
 import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.LocalAlert
+import app.tandemforactual.ui.core.session.ReadOnlyAlert
+import app.tandemforactual.ui.core.session.ReadOnlyAlerts
 import platform.Foundation.setValue
 import platform.UserNotifications.UNMutableNotificationContent
 import platform.UserNotifications.UNNotificationRequest
@@ -31,4 +33,21 @@ internal fun postIosLocalAlert(alert: LocalAlert) {
             null,
         )
     UNUserNotificationCenter.currentNotificationCenter().addNotificationRequest(request, null)
+}
+
+/** The one read-only notice, replaced in place; tapping it opens the read-only setting. */
+internal fun postIosReadOnlyAlert(alert: ReadOnlyAlert) {
+    val content = UNMutableNotificationContent()
+    content.setTitle(alert.title)
+    content.setBody(alert.message)
+    content.setUserInfo(mapOf<Any?, Any?>("link" to "${APP_LINK_PREFIX}read-only"))
+    UNUserNotificationCenter.currentNotificationCenter().addNotificationRequest(
+        UNNotificationRequest.requestWithIdentifier("tandem-read-only", content, null),
+        null,
+    )
+}
+
+/** Posts the read-only notice after a change from outside the app was refused for read-only. */
+internal suspend fun postIosReadOnlyRefusal() {
+    runCatching { postIosReadOnlyAlert(ReadOnlyAlerts.refused(iosTandemDatabase)) }
 }

@@ -13,6 +13,7 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.WidgetAccount
 import app.tandemforactual.data.store.WidgetCategory
 import app.tandemforactual.data.store.widgetAccountChoices
@@ -60,7 +61,7 @@ class WidgetSetupActivity : ComponentActivity() {
 
     private suspend fun load(kind: SetupKind): Pair<Map<String, String>, WidgetSetupContent> {
         val database = TandemProcess.database(applicationContext)
-        val repository = LocalBudgetRepository(database) { System.currentTimeMillis() }
+        val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { System.currentTimeMillis() }
         val saved = runCatching { AppPreferencesStore(database).read() }.getOrDefault(emptyMap())
         if (kind == SetupKind.QUICK_ADD) {
             accounts = runCatching { widgetAccountChoices(repository, saved) }.getOrNull().orEmpty()

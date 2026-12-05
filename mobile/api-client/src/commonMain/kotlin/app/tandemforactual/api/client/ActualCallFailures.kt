@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.ActualEditException
 import app.tandemforactual.data.actual.ActualSyncException
 import app.tandemforactual.data.actual.InvalidTransactionRequestException
 import app.tandemforactual.data.actual.UnsupportedRuleException
+import app.tandemforactual.data.store.BudgetReadOnlyException
 import io.ktor.client.HttpClient
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
@@ -62,6 +63,8 @@ internal suspend fun <T> callActual(
         throw error
     } catch (error: TandemApiException) {
         throw error
+    } catch (error: BudgetReadOnlyException) {
+        throw TandemApiException(READ_ONLY_ERROR, 403, error)
     } catch (error: ActualEditException) {
         throw TandemApiException(error.code ?: "invalid_request", 422, error, error.message)
     } catch (error: UnsupportedRuleException) {
@@ -93,6 +96,9 @@ internal suspend fun <T> callActual(
         throw TandemApiException("unexpected_error", null, error)
     }
 }
+
+/** The error code of an edit refused because the budget is read-only on this device. */
+const val READ_ONLY_ERROR = "read_only"
 
 private fun serverErrorCode(reason: String): String =
     when (reason) {

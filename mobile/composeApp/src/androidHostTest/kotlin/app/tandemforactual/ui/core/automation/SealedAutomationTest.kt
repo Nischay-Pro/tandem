@@ -72,6 +72,18 @@ class SealedAutomationTest {
         }
 
     @Test
+    fun sealedEntriesWaitWhileTheBudgetIsReadOnly() =
+        withBudgets { vault, main ->
+            unlock(vault, main)
+            seal(main, coffee())
+            AppPreferencesStore(main).putValue("readOnlyMode", "true")
+            assertEquals(SealedInboxResult(0, emptyList(), 0), unlock(vault, main))
+            assertTrue(pending(vault).isEmpty())
+            AppPreferencesStore(main).putValue("readOnlyMode", "false")
+            assertEquals(1, unlock(vault, main).added)
+        }
+
+    @Test
     fun aLockedTransferIsSealedWithItsOtherAccount() =
         withBudgets { vault, main ->
             unlock(vault, main)

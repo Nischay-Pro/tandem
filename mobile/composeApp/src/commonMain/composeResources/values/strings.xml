@@ -2676,6 +2676,29 @@
     <string name="privacy_amount_hidden">Amount hidden</string>
     <string name="privacy_amount_hidden_state">Hidden. Tap to reveal briefly.</string>
     <string name="privacy_amount_visible_state">Visible temporarily.</string>
+    <plurals name="read_only_alert_held">
+        <item quantity="one">%1$d change is waiting on this device and goes up once read-only is off.</item>
+        <item quantity="other">%1$d changes are waiting on this device and go up once read-only is off.</item>
+    </plurals>
+    <string name="read_only_alert_open">Tap to open the setting.</string>
+    <plurals name="read_only_alert_refused">
+        <item quantity="one">%1$d change from outside Tandem wasn’t saved.</item>
+        <item quantity="other">%1$d changes from outside Tandem weren’t saved.</item>
+    </plurals>
+    <string name="read_only_alert_title">Read-only is on</string>
+    <string name="read_only_change_not_saved">Read-only is on — this change wasn’t saved.</string>
+    <string name="read_only_confirm_automations">Automations, Siri, the watch and notification actions can’t add or change anything.</string>
+    <string name="read_only_confirm_background">Bank sync and automatic clean-ups pause on this device.</string>
+    <string name="read_only_confirm_bank_history">Banks only keep a limited history for bank sync (GoCardless access lasts 90 days), so if read-only stays on for a long time, the oldest missed transactions may not be fetchable afterwards.</string>
+    <string name="read_only_confirm_intro">This device will only download the budget. Until you turn read-only off:</string>
+    <plurals name="read_only_confirm_pending">
+        <item quantity="one">%1$d change waiting to sync stays on this device, unsent.</item>
+        <item quantity="other">%1$d changes waiting to sync stay on this device, unsent.</item>
+    </plurals>
+    <string name="read_only_confirm_schedules">Scheduled transactions won’t be posted from this device.</string>
+    <string name="read_only_confirm_title">Turn on read-only?</string>
+    <string name="read_only_confirm_turn_on">Turn on</string>
+    <string name="read_only_turn_off">Turn off</string>
     <string name="reconcile_difference_matched">Matches your statement</string>
     <string name="reconcile_difference_unmatched">Tick transactions until this is 0</string>
     <string name="reconcile_sign_make_negative">Make the balance negative</string>
@@ -3646,6 +3669,7 @@
     <string name="security_biometric_unavailable">Not available on this device</string>
     <string name="security_biometric_unlock">Biometric unlock</string>
     <string name="security_biometric_unlock_budget_first">Unlock this budget before setting up biometric unlock</string>
+    <string name="security_cancel">Cancel</string>
     <string name="security_encrypted_budget">Encrypted budget</string>
     <string name="security_encrypted_budget_locked">Locked</string>
     <string name="security_encrypted_budget_locked_detail">Enter the budget encryption password to open it</string>
@@ -3664,7 +3688,6 @@
     <string name="security_lock_editing">Lock editing</string>
     <string name="security_lock_editing_actual_unsupported">Locked until your Actual server is updated</string>
     <string name="security_lock_editing_detail">Blocks budget changes on this device</string>
-    <string name="security_lock_editing_sync_first">Sync pending edits first</string>
     <string name="security_privacy">Privacy</string>
     <string name="security_shake_to_hide">Shake to hide amounts</string>
     <string name="security_shake_to_hide_detail">Shake the phone to turn Hide budget amounts on or off</string>
@@ -4080,6 +4103,7 @@
     <string name="session_queue_sign_in_to_send">Saved on this device. Sign in again to send it.</string>
     <string name="session_queue_waiting_connection">Saved on this device. Waiting for a connection to Tandem.</string>
     <string name="session_queue_waiting_connection_refresh">Waiting for a connection to refresh this category group.</string>
+    <string name="session_queue_waiting_read_only">Waiting on this device until read-only is off.</string>
     <string name="session_queue_waiting_recovery">Saved on this device. Waiting for Tandem to recover.</string>
     <string name="session_queue_waiting_refresh_retry">Saved on this device. Waiting to refresh Actual before trying again.</string>
     <string name="session_queue_waiting_server_update">Saved on this device. Waiting for your Tandem server to be updated.</string>

@@ -20,6 +20,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.data.store.BudgetSyncCoordinator
 import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.uiText
@@ -54,6 +55,7 @@ internal class TandemMobileSession(
     override val currentDateIso: () -> String = ::platformTodayIsoDate,
     internal val openIdLoginProofState: OpenIdLoginProofState = OpenIdLoginProofState(nowEpochMillis),
     internal val revokeCurrentDeviceForSignOut: suspend () -> Unit = { apiClient.revokeCurrentDevice() },
+    override val writeLock: SessionWriteLock = SessionWriteLock(database),
 ) : SessionHost {
     /** Bank providers, links and bank sync. */
     val banking =
@@ -106,7 +108,7 @@ internal class TandemMobileSession(
         val database: TandemDatabase,
         val budgetId: String? = null,
     ) {
-        val repository = LocalBudgetRepository(database, nowEpochMillis)
+        val repository = LocalBudgetRepository(database, writeLock = writeLock, now = nowEpochMillis)
         val queuePersistence = LocalBudgetRepositoryMutationQueuePersistence(repository)
         val coordinator =
             BudgetSyncCoordinator(
@@ -121,7 +123,7 @@ internal class TandemMobileSession(
     override val repository: LocalBudgetRepository? get() = storage?.repository
 
     /** Goals, debts, retirement, reimbursements and the other planning records Actual doesn't hold. */
-    override val planning = PlanningController(apiClient, { storage?.database }, nowEpochMillis)
+    override val planning = PlanningController(apiClient, { storage?.database }, writeLock, nowEpochMillis) { reportReadOnly(it) }
 
     override val budgetMutationQueuePersistence: BudgetMutationQueuePersistence?
         get() = queuePersistenceOverride ?: storage?.queuePersistence
@@ -289,9 +291,7 @@ internal class TandemMobileSession(
 
     override suspend fun budgetCacheOwnerForLocalEdit(): String? = cacheOwnerForLocalEdit()
 
-    internal var readOnlyMode = false
-    private var sampleOpen = false
-    private var actualUnsupported = false
+    internal val readOnlyMode: Boolean get() = writeLock.current != null
 
     /**
      * Lock editing, which the sample budget always has on (it never syncs, so its changes would have nowhere to go), as
@@ -302,9 +302,13 @@ internal class TandemMobileSession(
         sample: Boolean = false,
         actualUnsupported: Boolean = false,
     ) {
-        readOnlyMode = enabled || sample || actualUnsupported
-        sampleOpen = sample
-        this.actualUnsupported = actualUnsupported
+        writeLock.current =
+            when {
+                sample -> ReadOnlyReason.SAMPLE_BUDGET
+                actualUnsupported -> ReadOnlyReason.ACTUAL_UNSUPPORTED
+                enabled -> ReadOnlyReason.LOCKED
+                else -> null
+            }
     }
 
     override fun clearTransactionWriteMessage() {
@@ -313,14 +317,19 @@ internal class TandemMobileSession(
     }
 
     override fun refuseWriteInReadOnlyMode(): Boolean {
-        if (!readOnlyMode) return false
+        val reason = writeLock.current ?: return false
         transactionWriteMessage =
-            when {
-                sampleOpen -> uiText(Res.string.session_read_only_sample)
-                actualUnsupported -> uiText(Res.string.session_read_only_actual)
-                else -> uiText(Res.string.session_read_only_mode)
+            when (reason) {
+                ReadOnlyReason.SAMPLE_BUDGET -> uiText(Res.string.session_read_only_sample)
+                ReadOnlyReason.ACTUAL_UNSUPPORTED -> uiText(Res.string.session_read_only_actual)
+                ReadOnlyReason.LOCKED -> uiText(Res.string.session_read_only_mode)
             }
+        transactions.showReadOnlyNotice(reason)
         return true
+    }
+
+    override fun reportReadOnly(reason: ReadOnlyReason) {
+        transactions.showReadOnlyNotice(reason)
     }
 
     var lastSyncSummary by mutableStateOf<BudgetSyncSummary?>(null)

@@ -14,6 +14,7 @@ import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.NotificationPolicy
+import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.forBudget
 import app.tandemforactual.data.store.largeTransactionAlert
 import app.tandemforactual.data.store.overspendingAlert
@@ -28,6 +29,7 @@ import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformMinuteOfDay
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.CardDueReminders
+import app.tandemforactual.ui.core.session.ReadOnlyAlerts
 import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
 import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import kotlin.time.Clock
@@ -118,6 +120,7 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
                     app.tandemforactual.data.database
                         .IosActualBudgetFiles(),
                 today = ::platformTodayIsoDate,
+                writeLock = PreferenceWriteLock(database),
             )
         apiClient = sessionClient
         val authenticatedDevice = sessionClient.restoreStoredSession(storedSession)
@@ -134,7 +137,11 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
             }
         try {
             if (password != null) applySealedInbox(database, budgetDatabase, budgetId, password)
-            val repository = LocalBudgetRepository(budgetDatabase) { Clock.System.now().toEpochMilliseconds() }
+            val repository =
+                LocalBudgetRepository(
+                    budgetDatabase,
+                    writeLock = PreferenceWriteLock(database),
+                ) { Clock.System.now().toEpochMilliseconds() }
             val summary = syncWithBanks(sessionClient, database, repository, budgetId, password)
             val alerts = SyncAlertChoices(overspendingAlertsEnabled, conflictAlertsEnabled, rejectedAlertsEnabled, password != null)
             postSyncAlerts(database, repository, preferences, budgetId, summary, alerts)
@@ -246,6 +253,7 @@ private suspend fun postSyncAlerts(
         priceRiseAlert(repository, store, budgetId, today, policy, format)?.let(post)
     }
     uncategorizedAlert(repository, store, budgetId, today, policy, minute, format)?.let(post)
+    if (policy.quietHours?.contains(minute) != true) ReadOnlyAlerts.afterSync(database, repository, budgetId)?.let(::postIosReadOnlyAlert)
     return if (policy.quietHours?.contains(minute) == true) {
         IosBackgroundSyncAlerts(taskSucceeded = true)
     } else {

@@ -55,6 +55,7 @@ internal data class UndoNotice(
     val detail: UiText? = null,
     /** Where the notice's action leads when the change can't be undone here. */
     val openRoute: AppRoute? = null,
+    val actionLabel: UiText? = null,
 )
 
 internal data class BudgetActionFeedback(

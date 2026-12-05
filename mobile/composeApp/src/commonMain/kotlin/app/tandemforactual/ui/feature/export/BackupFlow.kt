@@ -53,6 +53,7 @@ import app.tandemforactual.ui.generated.resources.backup_restored_without_extras
 import app.tandemforactual.ui.generated.resources.backup_server_unreachable
 import app.tandemforactual.ui.generated.resources.backup_signed_out
 import app.tandemforactual.ui.generated.resources.backup_wrong_passphrase
+import app.tandemforactual.ui.generated.resources.read_only_change_not_saved
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -258,6 +259,10 @@ internal class BackupFlow(
     fun confirmRestore(budgetPassword: String = "") {
         val backup = pendingRestore ?: return
         if (restoring) return
+        if (state.readOnlyMode) {
+            restoreError = uiText(Res.string.read_only_change_not_saved)
+            return
+        }
         if (restoreTarget == RestoreTarget.EXTRAS_ONLY || backup.database == null) {
             val targetBudgetId = state.selectedBudgetId
             pendingRestore = null

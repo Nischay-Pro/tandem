@@ -34,6 +34,8 @@ import app.tandemforactual.data.actual.setOrders
 import app.tandemforactual.data.actual.setPayeeDefaultCategory
 import app.tandemforactual.data.actual.updateRule
 import app.tandemforactual.data.database.ActualBudgetFiles
+import app.tandemforactual.data.store.UnlockedWriteLock
+import app.tandemforactual.data.store.WriteLock
 import io.ktor.client.HttpClient
 import kotlin.time.Clock
 import kotlin.uuid.Uuid
@@ -53,7 +55,8 @@ import kotlinx.serialization.json.put
 
 /**
  * Talks to the user's Actual server directly. Budgets are downloaded into [budgetFiles], synced with Actual's own
- * protocol, and edited on the device with Actual's rules. [close] closes the open budgets and [http].
+ * protocol, and edited on the device with Actual's rules. [close] closes the open budgets and [http]. While [writeLock] is
+ * locked, budgets only download and refuse every edit.
  */
 class TandemApiClient(
     internal val allowInsecurePrivateNetwork: Boolean = false,
@@ -62,6 +65,7 @@ class TandemApiClient(
     var today: () -> String = ::localTodayIsoDate,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
     internal val newId: () -> String = { Uuid.random().toString() },
+    internal val writeLock: WriteLock = UnlockedWriteLock,
 ) : AutoCloseable {
     internal val sessionMutex = Mutex()
 
@@ -290,6 +294,7 @@ class TandemApiClient(
                         ) { files.install(budgetId, it) }
                     }
                 }
+            budget.writeLock = writeLock
             openBudgets[budgetId] = budget
             budget
         }

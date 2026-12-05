@@ -36,7 +36,9 @@ data class ActualSyncResult(
 
 /**
  * Exchanges messages with an Actual server until both Merkle tries agree, following Actual's own `fullSync`: send
- * local messages since the last sync, apply what comes back, then walk back to wherever the tries still differ.
+ * local messages since the last sync, apply what comes back, then walk back to wherever the tries still differ. With
+ * `receiveOnly` nothing is sent, so it stops once walking back brings nothing new, as unsent local edits keep the tries
+ * apart.
  */
 class ActualSyncEngine(
     private val store: ActualMessageStore,
@@ -92,6 +94,7 @@ class ActualSyncEngine(
                     syncedTimestamp = clock.clock.timestamp.toString()
                     MerkleTrie.diff(serverMerkle, clock.merkle)
                 } ?: return ActualSyncResult(received, syncedTimestamp)
+            if (receiveOnly && diff == prevDiff) return ActualSyncResult(received, syncedTimestamp)
             if ((count >= 10 && diff == prevDiff) || count >= 100) throw ActualSyncException("out-of-sync")
             since = ActualTimestamp(diff, 0, "0").toString()
             count = if (localTimeChanged) 0 else count + 1

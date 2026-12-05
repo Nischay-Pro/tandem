@@ -10,6 +10,7 @@ import app.tandemforactual.data.store.PeriodOverBudget
 import app.tandemforactual.data.store.PeriodSpending
 import app.tandemforactual.data.store.PeriodTotal
 import app.tandemforactual.data.store.QuestionPeriod
+import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.averageComparison
 import app.tandemforactual.data.store.findPeriodCategory
 import app.tandemforactual.data.store.monthsBefore
@@ -142,7 +143,7 @@ suspend fun automationAverage(
     val single = QuestionPeriod.Month(month, current = month == todayIso.take(7))
     val read = periodRead(database, budgetId, single) { uiText(Res.string.automation_month_missing, reportMonthLabel(month)) }
     val count = (averageMonths ?: DEFAULT_AVERAGE_MONTHS).coerceIn(1, MAX_AVERAGE_MONTHS)
-    val earlier = readPeriodMonths(LocalBudgetRepository(database) { 0L }, budgetId, monthsBefore(month, count))
+    val earlier = readPeriodMonths(LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }, budgetId, monthsBefore(month, count))
     val named = read.category(category, earlier)
     val comparison =
         averageComparison(read.months.single(), earlier, named?.id)
@@ -296,7 +297,7 @@ private suspend fun periodRead(
     period: QuestionPeriod,
     missing: () -> UiText = { uiText(Res.string.automation_period_missing) },
 ): PeriodRead {
-    val repository = LocalBudgetRepository(database) { 0L }
+    val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
     val months = readPeriodMonths(repository, budgetId, period.months)
     if (months.isEmpty()) throw AutomationException(AutomationErrorCode.NOT_ON_DEVICE, missing())
     return PeriodRead(months, repository.readBudgetDisplaySettings(budgetId), periodLabel(period))

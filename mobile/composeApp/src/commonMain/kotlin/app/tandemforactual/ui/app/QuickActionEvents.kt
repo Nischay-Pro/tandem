@@ -17,6 +17,7 @@ enum class QuickAction(
     MOVE_MONEY("move-money"),
     BILL("bill"),
     SUBSCRIPTIONS("subscriptions"),
+    READ_ONLY("read-only"),
     ;
 
     val link: String get() = "$APP_LINK_PREFIX$slug"
@@ -107,7 +108,7 @@ object QuickActionEvents {
             }
 
             QuickAction.BUDGET_CHECKUP, QuickAction.ACCOUNTS, QuickAction.REVIEW_TRANSACTIONS, QuickAction.MOVE_MONEY, QuickAction.BILL,
-            QuickAction.SUBSCRIPTIONS,
+            QuickAction.SUBSCRIPTIONS, QuickAction.READ_ONLY,
             -> {
                 mutableDestination.value = action
             }

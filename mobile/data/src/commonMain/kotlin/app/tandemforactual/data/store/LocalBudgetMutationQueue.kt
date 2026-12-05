@@ -47,6 +47,7 @@ private val RECORD_CREATE_ACTIONS = setOf("CREATE_CATEGORY", "CREATE_PAYEE", "CR
 private val SENDING_STATUSES = setOf("queued", "sending")
 private val REVIEW_STATUSES = setOf("uncertain", "conflict")
 
+/** While the budget is read-only the queue can still be rewritten or shortened, but never gain a new mutation. */
 suspend fun LocalBudgetRepository.replaceBudgetMutationQueue(
     items: List<LocalBudgetMutationOutboxItem>,
     metadataJson: String,
@@ -59,10 +60,12 @@ suspend fun LocalBudgetRepository.replaceBudgetMutationQueue(
         requireIdentifier(item.action, "action")
         requireIdentifier(item.recordId, "recordId")
     }
+    val locked = writeLock.reason()
     database.withWriteTransaction {
         val outbox = database.outboxDao()
         val existing = outbox.findByRecordType(BUDGET_MUTATION_RECORD_TYPE)
         val requestedIds = items.mapTo(mutableSetOf()) { it.operationId }
+        if (locked != null && items.any { outbox.find(it.operationId) == null }) throw BudgetReadOnlyException(locked)
         items.forEach { item ->
             val previous = outbox.find(item.operationId)
             val operation = queuedBudgetMutationOperation(item)
@@ -93,9 +96,11 @@ suspend fun LocalBudgetRepository.replaceBudgetMutationQueue(
     }
 }
 
-suspend fun LocalBudgetRepository.beginBudgetMutation(operationId: String): Boolean =
-    database.withWriteTransaction {
-        requireIdentifier(operationId, "operationId")
+/** False while the budget is read-only, so the mutation waits on this device until it's unlocked. */
+suspend fun LocalBudgetRepository.beginBudgetMutation(operationId: String): Boolean {
+    requireIdentifier(operationId, "operationId")
+    if (writeLock.isLocked()) return false
+    return database.withWriteTransaction {
         val outbox = database.outboxDao()
         val operation = outbox.find(operationId) ?: return@withWriteTransaction false
         if (operation.recordType != BUDGET_MUTATION_RECORD_TYPE || operation.status != "queued") {
@@ -103,6 +108,7 @@ suspend fun LocalBudgetRepository.beginBudgetMutation(operationId: String): Bool
         }
         outbox.markSending(operationId, now()) == 1
     }
+}
 
 suspend fun LocalBudgetRepository.completeBudgetMutation(operationId: String): OutboxOperationEntity =
     updateBudgetMutationStatus(
@@ -162,12 +168,14 @@ suspend fun LocalBudgetRepository.returnBudgetMutationToQueue(
         errorCode = errorCode,
     )
 
-suspend fun LocalBudgetRepository.retryBudgetMutationAfterReview(operationId: String): OutboxOperationEntity =
-    updateBudgetMutationStatus(
+suspend fun LocalBudgetRepository.retryBudgetMutationAfterReview(operationId: String): OutboxOperationEntity {
+    writeLock.requireWritable()
+    return updateBudgetMutationStatus(
         operationId = operationId,
         fromStatuses = setOf("uncertain", "conflict"),
         status = LocalWriteStatus.QUEUED,
     )
+}
 
 private suspend fun LocalBudgetRepository.updateBudgetMutationStatus(
     operationId: String,

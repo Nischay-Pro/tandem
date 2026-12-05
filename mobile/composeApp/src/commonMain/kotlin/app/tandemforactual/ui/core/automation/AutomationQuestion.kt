@@ -4,6 +4,7 @@ import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.QuestionPeriod
+import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.dueSchedules
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.questionPeriod
@@ -157,7 +158,7 @@ private suspend fun overspentAnswer(
     whenText: String,
 ): String {
     val body =
-        LocalBudgetRepository(database) { 0L }.findRecord(budgetId, "budget-month", month)?.recordBody()
+        LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }.findRecord(budgetId, "budget-month", month)?.recordBody()
             ?: return getString(Res.string.automation_month_missing, reportMonthLabel(month))
     val over =
         (body["categoryGroups"] as? JsonArray)
@@ -178,7 +179,7 @@ private suspend fun billsAnswer(
     budgetId: String,
     todayIso: String,
 ): String {
-    val repository = LocalBudgetRepository(database) { 0L }
+    val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
     val due = dueSchedules(repository, budgetId, todayIso, ActualDates.addDays(todayIso, BILL_DAYS))
     val settings = repository.readBudgetDisplaySettings(budgetId)
     if (due.isEmpty()) return getString(Res.string.automation_answer_no_bills)

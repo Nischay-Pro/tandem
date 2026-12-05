@@ -10,6 +10,7 @@ import app.tandemforactual.data.regions.global.bank.BrowserBankProvider
 import app.tandemforactual.data.regions.global.bank.BrowserLink
 import app.tandemforactual.data.regions.global.bank.BrowserLinkStatus
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.isLocked
 import kotlinx.coroutines.sync.withLock
 
 suspend fun TandemApiClient.bankInstitutions(
@@ -78,6 +79,7 @@ suspend fun TandemApiClient.claimDueBankSync(
     preferences: AppPreferencesStore,
     now: Long,
 ): Boolean {
+    if (writeLock.isLocked()) return false
     val key = "$LAST_AUTOMATIC_BANK_SYNC_KEY:$budgetId"
     val lastRun = preferences.read()[key]?.toLongOrNull()
     if (!automaticBankSyncDue(budgetId, encryptionPassword, now, lastRun)) return false

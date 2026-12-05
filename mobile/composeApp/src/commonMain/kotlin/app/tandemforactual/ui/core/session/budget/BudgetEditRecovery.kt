@@ -86,6 +86,10 @@ internal fun BudgetEditQueue.retryBudgetMutation(operationId: String) {
 }
 
 private suspend fun BudgetEditQueue.retryBudgetMutationNow(operationId: String) {
+    host.writeLock.reason()?.let {
+        host.reportReadOnly(it)
+        return
+    }
     val localRepository = host.repository ?: return
     val operation = host.pendingWrites.firstOrNull { it.operationId == operationId } ?: return
     val request = retryRequestFor(operation) ?: return

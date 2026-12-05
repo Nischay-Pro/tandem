@@ -4,6 +4,8 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.data.store.PreferenceWriteLock
+import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.readPendingWrites
@@ -32,8 +34,10 @@ suspend fun markAutomatedTransactionCleared(
     budgetId: String,
     transactionId: String,
     nowEpochMs: Long,
+    writeLock: WriteLock = PreferenceWriteLock(database),
 ): Boolean {
-    val repository = LocalBudgetRepository(database) { nowEpochMs }
+    writeLock.requireAutomationWritable(budgetId)
+    val repository = LocalBudgetRepository(database, writeLock = writeLock) { nowEpochMs }
     val record = repository.findRecord(budgetId, "transaction", transactionId)
     val body =
         record?.takeUnless { it.remoteDeleted }?.recordBody()

@@ -36,4 +36,8 @@ class AppPreferencesStore(
             dao.putAll(listOf(AppPreferenceEntity(name, value)))
         }
     }
+
+    suspend fun remove(name: String) {
+        database.withWriteTransaction { dao.delete(name) }
+    }
 }

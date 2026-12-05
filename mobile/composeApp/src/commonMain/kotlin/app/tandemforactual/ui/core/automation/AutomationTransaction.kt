@@ -8,6 +8,8 @@ import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalRecordProjection
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.data.store.PreferenceWriteLock
+import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.automationReviewKey
 import app.tandemforactual.data.store.cleanMerchantText
 import app.tandemforactual.data.store.decodeHeldTransactions
@@ -142,7 +144,8 @@ private class ResolvedTransaction(
  * Actual's rules run on it. A repeat of an [AutomationTransactionInput.externalId] within 30 days adds nothing and
  * returns the first transaction. Names resolve to the budget's own accounts, categories and payees: an unknown
  * category leaves it uncategorized, an unknown account fails, and an unknown payee is created when it syncs. With
- * [reviewFirst] it is also held under To approve on its account until the user approves it.
+ * [reviewFirst] it is also held under To approve on its account until the user approves it. [writeLock] is the main
+ * database's lock when [database] is an encrypted budget's.
  */
 suspend fun addAutomatedTransaction(
     database: TandemDatabase,
@@ -153,9 +156,11 @@ suspend fun addAutomatedTransaction(
     nowEpochMs: Long,
     transactionId: String = "tandem:${Uuid.random()}",
     reviewFirst: Boolean = false,
+    writeLock: WriteLock = PreferenceWriteLock(database),
 ): AutomatedTransaction =
     automationWrites.withLock {
-        val repository = LocalBudgetRepository(database) { nowEpochMs }
+        writeLock.requireAutomationWritable(budgetId)
+        val repository = LocalBudgetRepository(database, writeLock = writeLock) { nowEpochMs }
         val log = AutomationLog(database, budgetId)
         val settings = repository.readBudgetDisplaySettings(budgetId)
         val externalId = automationInput(input.externalId)

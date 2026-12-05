@@ -87,6 +87,32 @@ class BudgetSyncCoordinatorTest {
         }
 
     @Test
+    fun aReadOnlySyncDownloadsButSendsNothingUntilUnlocked() =
+        runBlocking {
+            val database = newDatabase()
+            try {
+                var reason: ReadOnlyReason? = null
+                val repository = LocalBudgetRepository(database, writeLock = WriteLock { reason }) { 100L }
+                val remote = FakeBudgetSyncRemote(snapshot(records = listOf(transaction())))
+                val coordinator = BudgetSyncCoordinator(repository, remote)
+                coordinator.synchronize(BUDGET, sendQueuedWrites = false)
+                repository.enqueueWrite(updateRequest())
+                reason = ReadOnlyReason.LOCKED
+
+                val locked = coordinator.synchronize(BUDGET)
+
+                assertEquals(0, locked.writesCommitted)
+                assertTrue(remote.submittedOperations.isEmpty())
+                assertEquals("queued", repository.readPendingWrites(BUDGET).single().status)
+                reason = null
+                coordinator.synchronize(BUDGET)
+                assertEquals(1, remote.submittedOperations.size)
+            } finally {
+                database.close()
+            }
+        }
+
+    @Test
     fun synchronizePrunesExpiredTerminalHistoryAndPreservesUncertainWrites() =
         runBlocking {
             val database = newDatabase()

@@ -37,9 +37,19 @@ Open **Settings → Security and privacy → Biometric unlock** to protect Tande
 
 ### Lock editing (read-only mode)
 
-Turn on **Settings → Security and privacy → Lock editing** to put Tandem into read-only mode on this device. While enabled, you can browse budgets, accounts, and reports freely, but every budget change is blocked.
+Turn on **Settings → Security and privacy → Lock editing** to put Tandem into read-only mode on this device. Tandem asks you to confirm first and lists what it will hold back. While it’s on, you can browse budgets, accounts, and reports freely, and syncing still downloads changes made elsewhere, but nothing on this device changes the budget:
 
-> **Note:** If you have unsent local edits waiting in **Pending Changes**, sync them first before turning on **Lock editing**.
+- Changes waiting in **Pending Changes** stay on this device, unsent, until you turn read-only off.
+- Scheduled transactions aren’t posted from this device.
+- Bank sync, automatic receipt photo clean-ups, and automatic exchange-rate updates pause.
+- Transactions sealed for a locked encrypted budget stay sealed until read-only is off.
+- Automations, Siri, Shortcuts, the watch, and notification actions such as **Undo** are refused.
+
+A change you try in the app shows **Read-only is on — this change wasn’t saved**, with **Turn off** to open the setting. Changes refused outside the app, and changes a background sync left waiting, are summed up in one notification that updates in place; tap it to open the setting.
+
+> **Note:** Banks only keep a limited history for bank sync (GoCardless access lasts 90 days). If read-only stays on for a long time, the oldest missed bank transactions may not be fetchable afterwards.
+
+The sample budget is always read-only, and so is a budget on an Actual server release Tandem no longer supports.
 
 ### How encrypted budgets behave offline and in background sync
 

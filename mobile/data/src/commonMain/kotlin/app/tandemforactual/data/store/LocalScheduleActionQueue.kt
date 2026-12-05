@@ -12,8 +12,9 @@ suspend fun LocalBudgetRepository.readScheduleActionQueue(): List<OutboxOperatio
         .filter { it.status in setOf("queued", "sending", "uncertain", "conflict", "rejected") }
 }
 
-suspend fun LocalBudgetRepository.enqueueScheduleAction(item: LocalScheduleActionOutboxItem): OutboxOperationEntity =
-    database.withWriteTransaction {
+suspend fun LocalBudgetRepository.enqueueScheduleAction(item: LocalScheduleActionOutboxItem): OutboxOperationEntity {
+    writeLock.requireWritable(item.budgetId)
+    return database.withWriteTransaction {
         requireIdentifier(item.operationId, "operationId")
         requireIdentifier(item.budgetId, "budgetId")
         requireIdentifier(item.scheduleId, "scheduleId")
@@ -78,6 +79,7 @@ suspend fun LocalBudgetRepository.enqueueScheduleAction(item: LocalScheduleActio
         outbox.insert(operation)
         operation
     }
+}
 
 suspend fun LocalBudgetRepository.cancelQueuedScheduleAction(operationId: String): Boolean =
     database.withWriteTransaction {
@@ -87,8 +89,10 @@ suspend fun LocalBudgetRepository.cancelQueuedScheduleAction(operationId: String
         outbox.deleteQueuedOperation(operationId) == 1
     }
 
-suspend fun LocalBudgetRepository.beginScheduleAction(operationId: String): Boolean =
-    database.withWriteTransaction {
+/** False while the budget is read-only, so the action waits on this device until it's unlocked. */
+suspend fun LocalBudgetRepository.beginScheduleAction(operationId: String): Boolean {
+    if (writeLock.isLocked()) return false
+    return database.withWriteTransaction {
         val outbox = database.outboxDao()
         val operation = outbox.find(operationId) ?: return@withWriteTransaction false
         if (operation.recordType != SCHEDULE_ACTION_RECORD_TYPE || operation.status != "queued") {
@@ -96,6 +100,7 @@ suspend fun LocalBudgetRepository.beginScheduleAction(operationId: String): Bool
         }
         outbox.markSending(operationId, now()) == 1
     }
+}
 
 suspend fun LocalBudgetRepository.completeScheduleAction(operationId: String): OutboxOperationEntity =
     updateScheduleActionStatus(operationId, setOf("sending", "uncertain"), LocalWriteStatus.COMMITTED)
@@ -120,8 +125,10 @@ suspend fun LocalBudgetRepository.markScheduleActionRejected(
     errorCode: String,
 ): OutboxOperationEntity = updateScheduleActionStatus(operationId, setOf("queued", "sending"), LocalWriteStatus.REJECTED, errorCode)
 
-suspend fun LocalBudgetRepository.retryScheduleActionCheck(operationId: String): OutboxOperationEntity =
-    updateScheduleActionStatus(operationId, setOf("uncertain"), LocalWriteStatus.QUEUED)
+suspend fun LocalBudgetRepository.retryScheduleActionCheck(operationId: String): OutboxOperationEntity {
+    writeLock.requireWritable()
+    return updateScheduleActionStatus(operationId, setOf("uncertain"), LocalWriteStatus.QUEUED)
+}
 
 private suspend fun LocalBudgetRepository.updateScheduleActionStatus(
     operationId: String,

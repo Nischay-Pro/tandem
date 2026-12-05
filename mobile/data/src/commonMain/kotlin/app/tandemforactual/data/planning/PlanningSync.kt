@@ -1,5 +1,9 @@
 package app.tandemforactual.data.planning
 
+import app.tandemforactual.data.store.UnlockedWriteLock
+import app.tandemforactual.data.store.WriteLock
+import app.tandemforactual.data.store.isLocked
+import app.tandemforactual.data.store.requireWritable
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
@@ -71,12 +75,14 @@ data class PlanningSyncResult(
  * another device got there first, the edit is re-based on the newest revision so the latest writer wins, except that an
  * edit never brings back a record another device deleted. A record marked
  * private stays on this device; one that was shared before goes up as a deletion so other devices drop it. The cursor only
- * advances after received records are stored, and a failure leaves local edits pending for the next attempt.
+ * advances after received records are stored, and a failure leaves local edits pending for the next attempt. While
+ * [writeLock] is locked it only downloads: local edits and this device's key wait until it's unlocked.
  */
 class PlanningSync(
     private val dao: PlanningRecordDao,
     private val budgetId: String,
     private val transport: PlanningTransport,
+    private val writeLock: WriteLock = UnlockedWriteLock,
 ) {
     /** Agrees on one planning key: shares this device's key if none exists yet, else adopts the shared one. */
     suspend fun agreeOnKey(
@@ -85,6 +91,7 @@ class PlanningSync(
     ): ByteArray {
         val shared = transport.key()
         if (shared == null) {
+            if (writeLock.isLocked()) return localKey
             if (transport.putKey(PlanningKeys.wrap(localKey, secret, budgetId), null)) return localKey
             return PlanningKeys.unwrap(checkNotNull(transport.key()), secret, budgetId)
         }
@@ -102,6 +109,7 @@ class PlanningSync(
         newSecret: ByteArray,
         keep: (ByteArray) -> Unit,
     ): Boolean {
+        writeLock.requireWritable(budgetId)
         downloadChanges(transport.changes(0), null)
         dao.requeueAll(budgetId)
         if (!transport.putKey(PlanningKeys.wrap(to, newSecret, budgetId), PlanningKeys.keyId(from))) return false
@@ -150,11 +158,12 @@ class PlanningSync(
         cursor: Long,
         anchor: String? = null,
     ): PlanningSyncResult {
-        var uploaded = uploadPending(cipher)
+        val sending = !writeLock.isLocked()
+        var uploaded = if (sending) uploadPending(cipher) else 0
         val first = transport.changes(cursor, anchor)
         if (!first.restored) return downloadChanges(first, anchor).copy(uploaded = uploaded)
         val result = recoverFromRestore()
-        uploaded += uploadPending(cipher)
+        if (sending) uploaded += uploadPending(cipher)
         return result.copy(uploaded = uploaded)
     }
 

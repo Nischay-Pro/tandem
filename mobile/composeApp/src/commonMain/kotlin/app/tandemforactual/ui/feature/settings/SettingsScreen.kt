@@ -389,6 +389,7 @@ private fun PlanningRecoveryKeyRow(
         onReplaceKey = {
             scope.launch { if (mobileSession.planning.replacePlanningKey(state.selectedBudgetId)) keyVersion++ }
         },
+        canReplace = !state.readOnlyMode,
         onDismiss = { showingRecoveryKey = false },
     )
 }

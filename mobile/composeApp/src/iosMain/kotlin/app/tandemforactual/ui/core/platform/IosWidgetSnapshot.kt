@@ -3,6 +3,7 @@ package app.tandemforactual.ui.core.platform
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.WidgetSnapshotText
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.widgetSnapshotJson
@@ -34,7 +35,7 @@ fun readIosWidgetSnapshot(completion: (String?) -> Unit) {
                 val vault = readableVault(preferences)
                 try {
                     widgetSnapshotJson(
-                        LocalBudgetRepository(vault ?: database) { Clock.System.now().toEpochMilliseconds() },
+                        LocalBudgetRepository(vault ?: database, writeLock = ReadingOnly) { Clock.System.now().toEpochMilliseconds() },
                         if (vault == null) preferences else preferences - "selectedBudgetEncrypted",
                         platformTodayIsoDate(),
                         widgetSnapshotText(),

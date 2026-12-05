@@ -6,6 +6,8 @@ import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.ReceiptPhotos
 import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.LocalAlert
+import app.tandemforactual.data.store.PreferenceWriteLock
+import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.pluralUiText
@@ -21,7 +23,10 @@ import org.jetbrains.compose.resources.getString
 internal fun receiptPhotoRemovalMessage(removal: ReceiptPhotoRemoval): UiText? =
     removal.total.takeIf { it > 0 }?.let { pluralUiText(Res.plurals.session_receipts_removed, it, it) }
 
-/** Keeps receipt photos within their settings during background sync on either platform, and says what it removed. */
+/**
+ * Keeps receipt photos within their settings during background sync on either platform, and says what it removed. Nothing
+ * is removed while the budget is read-only.
+ */
 object ReceiptPhotoReminders {
     /** Removes photos too old or over the limit, and returns the notification to post, or null when none were removed. */
     suspend fun alert(
@@ -30,8 +35,11 @@ object ReceiptPhotoReminders {
         budgetId: String,
         now: Long,
     ): LocalAlert? {
+        val lock = PreferenceWriteLock(database)
+        if (lock.isLocked()) return null
         val key = PlanningKeyring(planningKeys).existingKey(budgetId) ?: return null
-        val photos = ReceiptPhotos(PlanningStore(database.planningRecordDao(), budgetId, PlanningCipher(key)) { now }, { now })
+        val store = PlanningStore(database.planningRecordDao(), budgetId, PlanningCipher(key), writeLock = lock) { now }
+        val photos = ReceiptPhotos(store, { now })
         val message = receiptPhotoRemovalMessage(photos.removePast(photos.settings().first(), now))?.load() ?: return null
         return LocalAlert(AlertKind.RECEIPT_PHOTOS, getString(Res.string.session_receipts_removed_title), message)
     }

@@ -3,6 +3,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import app.tandemforactual.data.store.beginBudgetMutation
+import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
@@ -24,6 +25,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_change_no_longer_pending
 import app.tandemforactual.ui.generated.resources.session_queue_refresh_save_failed
 import app.tandemforactual.ui.generated.resources.session_queue_waiting_connection
+import app.tandemforactual.ui.generated.resources.session_queue_waiting_read_only
 import app.tandemforactual.ui.generated.resources.session_queue_waiting_refresh_retry
 import app.tandemforactual.ui.generated.resources.session_queue_waiting_server_update
 import kotlinx.coroutines.CancellationException
@@ -62,6 +64,12 @@ internal suspend fun BudgetEditQueue.processQueuedBudgetReorders() {
             updateBudgetReorderQueue { it.resumeAfterConnection() }
         } else {
             observedRetrySignal = budgetReorderRetrySignal
+        }
+        if (host.writeLock.isLocked()) {
+            updateBudgetReorderQueue { it.waitForConnection(request, uiText(Res.string.session_queue_waiting_read_only)) }
+            while (host.writeLock.isLocked()) delay(READ_ONLY_RECHECK_MILLIS)
+            updateBudgetReorderQueue { it.resumeAfterConnection() }
+            continue
         }
         if (!host.isServerReachable || !host.apiClient.isAuthenticated) {
             updateBudgetReorderQueue { it.waitForConnection(request, uiText(Res.string.session_queue_waiting_connection)) }
@@ -242,3 +250,5 @@ private suspend fun BudgetEditQueue.sendBudgetMutation(request: QueuedBudgetReor
     )
     persistCurrentBudgetReorderQueue()
 }
+
+private const val READ_ONLY_RECHECK_MILLIS = 1_000L

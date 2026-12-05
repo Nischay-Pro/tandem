@@ -5,6 +5,7 @@ import app.tandemforactual.data.planning.ReceiptPhotoUsage
 import app.tandemforactual.data.planning.ReceiptPhotos
 import app.tandemforactual.data.store.actualTransactionIds
 import app.tandemforactual.data.store.countVisibleRecords
+import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.knownTransactionKeys
 import app.tandemforactual.ui.core.session.SessionHost
 import kotlinx.coroutines.CancellationException
@@ -143,7 +144,7 @@ internal suspend fun SessionHost.tidyReceiptPhotos(
 ): ReceiptPhotoRemoval {
     val none = ReceiptPhotoRemoval(0, 0)
     val repository = repository ?: return none
-    if (readOnly) return none
+    if (readOnly || writeLock.isLocked()) return none
     return receiptPhotoAction(none) {
         val photos = receiptPhotos(budgetId) ?: return@receiptPhotoAction none
         val expired = removeExpired(photos, photos.settings().first())

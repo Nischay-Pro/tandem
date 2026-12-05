@@ -14,6 +14,7 @@ import app.tandemforactual.data.store.CategoryWidgetSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.MonthlySpendingWidgetSummary
 import app.tandemforactual.data.store.NetWorthWidgetSummary
+import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.UpcomingBillsWidgetSummary
 import app.tandemforactual.data.store.accountBalancesWidgetSummary
 import app.tandemforactual.data.store.budgetWidgetSummary
@@ -136,7 +137,7 @@ internal object TandemWidgets {
         accountChoices: Map<Int, List<String>>,
     ): WidgetData {
         val database = TandemProcess.database(context)
-        val repository = LocalBudgetRepository(database) { System.currentTimeMillis() }
+        val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { System.currentTimeMillis() }
         val preferences = AppPreferencesStore(database).read()
         val today = LocalDate.now().toString()
         val budget = if (wanted.budget) budgetWidgetSummary(repository, preferences, today) else null

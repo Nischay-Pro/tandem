@@ -78,6 +78,7 @@ internal fun AccountOptionsScreen(
                 currency ?: state.budgetCurrencyCode,
                 onKindChange = { scope.launch { mobileSession.planning.saveAccountKind(state.selectedBudgetId, liveAccount.id, it) } },
                 onNetworkChange = { scope.launch { mobileSession.planning.saveCardNetwork(state.selectedBudgetId, liveAccount.id, it) } },
+                editable = !state.readOnlyMode,
             ) { navigation.open(AppRoute.EXCHANGE_RATES) }
             if (liveAccount.kind.owesMoney) AccountDebtTermsRow(liveAccount, state, mobileSession, month)
             ImportReviewToggle(state, mobileSession, liveAccount.id)

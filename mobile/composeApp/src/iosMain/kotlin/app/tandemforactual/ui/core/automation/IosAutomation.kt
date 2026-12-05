@@ -8,6 +8,7 @@ import app.tandemforactual.ui.core.platform.IosEncryptedBudgetVault
 import app.tandemforactual.ui.core.platform.IosInboxFile
 import app.tandemforactual.ui.core.platform.iosReadablePassword
 import app.tandemforactual.ui.core.platform.iosTandemDatabase
+import app.tandemforactual.ui.core.platform.postIosReadOnlyRefusal
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_approve_open
 import app.tandemforactual.ui.generated.resources.automation_approved
@@ -319,7 +320,8 @@ object IosAutomation {
                     } else {
                         undoAutomatedTransaction(iosTandemDatabase, budgetId, transactionId, now)
                     }
-                }.getOrNull()
+                }.onFailure { if ((it as? AutomationException)?.code == AutomationErrorCode.READ_ONLY) postIosReadOnlyRefusal() }
+                    .getOrNull()
             completion(
                 when (result) {
                     AutomationUndo.REMOVED -> {
@@ -344,6 +346,7 @@ object IosAutomation {
     ) {
         scope.launch {
             val outcome = runCatching { block() }
+            if ((outcome.exceptionOrNull() as? AutomationException)?.code == AutomationErrorCode.READ_ONLY) postIosReadOnlyRefusal()
             val failure =
                 outcome.exceptionOrNull()?.let { error ->
                     (error as? AutomationException)?.let { IosAutomationFailure(it.code, it.loadMessage()) }

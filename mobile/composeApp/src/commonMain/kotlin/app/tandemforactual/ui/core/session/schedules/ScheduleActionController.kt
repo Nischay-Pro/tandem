@@ -11,6 +11,7 @@ import app.tandemforactual.data.store.beginScheduleAction
 import app.tandemforactual.data.store.cancelQueuedScheduleAction
 import app.tandemforactual.data.store.completeScheduleAction
 import app.tandemforactual.data.store.findWrite
+import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.data.store.markScheduleActionConflict
 import app.tandemforactual.data.store.markScheduleActionRejected
 import app.tandemforactual.data.store.markScheduleActionUncertain
@@ -254,6 +255,7 @@ internal class ScheduleActionController(
 
     /** Checks the action can be sent by this signed-in account and budget, and claims it; invalid actions are rejected. */
     private suspend fun prepare(request: OutboxOperationEntity): Prepared {
+        if (host.writeLock.isLocked()) return Prepared.Wait
         if (!host.isCurrentIdentityCacheOwner() || !canSendNow(request, host.activeBudgetCacheOwner())) return Prepared.Wait
         val payload = queuedPayload(request) ?: return Prepared.Wait
         val encryptionPassword = host.scheduleActionEncryptionPasswords[request.budgetId]

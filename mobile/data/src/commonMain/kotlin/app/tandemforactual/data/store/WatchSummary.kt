@@ -56,7 +56,7 @@ fun watchQuickAddRefusal(preferences: Map<String, String>): WatchQuickAddRefusal
     when {
         !WatchSettings.from(preferences).quickAddEnabled -> WatchQuickAddRefusal.QUICK_ADD_OFF
         (sharedBudgetId(preferences) == null) -> WatchQuickAddRefusal.NO_BUDGET
-        preferences["readOnlyMode"] == "true" -> WatchQuickAddRefusal.READ_ONLY
+        readOnlyReason(preferences) != null -> WatchQuickAddRefusal.READ_ONLY
         else -> null
     }
 
