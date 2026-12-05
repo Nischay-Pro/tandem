@@ -46,7 +46,7 @@ class RuleTextTest {
         }
 
     @Test
-    fun unknownObjectValuesAndMissingValuesStayReadable(): Unit =
+    fun unknownObjectValuesAreLeftOutAndMissingValuesStayReadable(): Unit =
         runBlocking {
             val text =
                 ruleText(
@@ -59,7 +59,7 @@ class RuleTextTest {
                     usd,
                 )
 
-            assertEquals("Amount is between {\"low\":1} · Notes is", text.conditions.load())
+            assertEquals("Amount is between · Notes is", text.conditions.load())
             assertEquals("No actions", text.actions.load())
             assertEquals("Runs last", text.stage?.load())
         }

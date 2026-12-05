@@ -12,12 +12,11 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.planning.Reimbursement
 import app.tandemforactual.ui.core.format.asUiText
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.cards.StatTile
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -87,7 +86,7 @@ internal fun ReimbursementsScreen(
                             claimLabel(item, today),
                         ).joinToString(" · ")
                             .ifBlank { null },
-                        state.formatCurrency(item.amountMinor),
+                        state.maskedCurrency(item.amountMinor),
                         leading = RowLeading.Payee(item.description, Lucide.HandCoins),
                         options =
                             ListRowOptions(
@@ -120,7 +119,7 @@ internal fun ReimbursementsScreen(
                             item.from,
                             item.receivedOn?.let { stringResource(Res.string.reimbursement_paid_back_on, formatLiveDate(it)) },
                         ).joinToString(" · ").ifBlank { null },
-                        state.formatCurrency(item.amountMinor),
+                        state.maskedCurrency(item.amountMinor),
                         leading = RowLeading.Icon(Lucide.CircleCheck),
                         options = ListRowOptions(showChevron = false, muted = true),
                     )
@@ -139,13 +138,13 @@ private fun ReimbursementTotals(
     Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         StatTile(
             stringResource(Res.string.reimbursement_still_owed),
-            state.formatCurrency(pending.sumOf { it.amountMinor }),
+            state.maskedCurrency(pending.sumOf { it.amountMinor }),
             pluralStringResource(Res.plurals.reimbursement_pending_count, pending.size, pending.size),
             Modifier.weight(1f),
         )
         StatTile(
             stringResource(Res.string.reimbursement_paid_back),
-            state.formatCurrency(received.sumOf { it.amountMinor }),
+            state.maskedCurrency(received.sumOf { it.amountMinor }),
             pluralStringResource(Res.plurals.reimbursement_received_count, received.size, received.size),
             Modifier.weight(1f),
         )

@@ -12,6 +12,9 @@ import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.tandemFadeEnter
 import app.tandemforactual.ui.design.theme.tandemFadeExit
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.loading_content_failed
+import org.jetbrains.compose.resources.stringResource
 
 /** What a screen that loads its data has to show. */
 internal sealed interface LoadState<out T> {
@@ -51,14 +54,17 @@ internal val LoadState<*>.slot: Int
             is LoadState.Ready -> 3
         }
 
-/** Shows [state]'s slot, crossfading from skeleton to content, empty or error instead of cutting between them. */
+/**
+ * Shows [state]'s slot, crossfading from skeleton to content, empty or error instead of cutting between them. The error
+ * message is for logs; the default error slot shows plain words instead.
+ */
 @Composable
 internal fun <T> LoadingContent(
     state: LoadState<T>,
     modifier: Modifier = Modifier,
     loading: @Composable () -> Unit = { SkeletonRows() },
     empty: @Composable () -> Unit = {},
-    error: @Composable (message: String) -> Unit = {},
+    error: @Composable (message: String) -> Unit = { ErrorState(stringResource(Res.string.loading_content_failed), onRetry = null) },
     content: @Composable (T) -> Unit,
 ) {
     val reduceMotion = tandemReduceMotion

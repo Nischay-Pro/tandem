@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.Compounding
@@ -44,7 +43,6 @@ import app.tandemforactual.ui.generated.resources.backup_interval_monthly
 import app.tandemforactual.ui.generated.resources.shared_bills_yearly
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /** Whole months from [today]'s month to the month of [date], at least one. */
@@ -74,16 +72,15 @@ internal fun DepositCard(
 ) {
     val terms = mobileSession.planning.depositTerms.firstOrNull { it.accountId == account.id }
     var editing by remember(account.id) { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
     DepositTermsSheet(editing, account, terms, state, onDismiss = { editing = false }) { saved ->
-        scope.launch {
-            if (saved == null) {
-                terms?.let { mobileSession.planning.deleteDepositTerms(state.selectedBudgetId, it.id) }
-            } else {
-                mobileSession.planning.saveDepositTerms(state.selectedBudgetId, saved)
+        val done =
+            when {
+                saved != null -> mobileSession.planning.saveDepositTerms(state.selectedBudgetId, saved)
+                terms != null -> mobileSession.planning.deleteDepositTerms(state.selectedBudgetId, terms.id)
+                else -> true
             }
-        }
-        editing = false
+        if (done) editing = false
+        done
     }
     if (terms == null) {
         if (account.kind != AccountKind.SAVINGS || state.readOnlyMode) return

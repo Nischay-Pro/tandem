@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.core.state
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
@@ -42,6 +41,7 @@ import app.tandemforactual.ui.generated.resources.sync_write_discarded
 import app.tandemforactual.ui.generated.resources.sync_write_saved
 import app.tandemforactual.ui.generated.resources.sync_write_sending
 import app.tandemforactual.ui.generated.resources.sync_write_sent
+import app.tandemforactual.ui.generated.resources.sync_write_status_unknown
 import app.tandemforactual.ui.generated.resources.sync_write_superseded
 import app.tandemforactual.ui.generated.resources.sync_write_undone
 import app.tandemforactual.ui.generated.resources.transaction_sync_unconfirmed
@@ -149,7 +149,7 @@ internal fun deviceWriteStatusLabel(
         "rejected" -> uiText(Res.string.sync_rejected_title)
         "conflict" -> uiText(Res.string.sync_needs_review)
         "uncertain" -> uiText(Res.string.transaction_sync_unconfirmed)
-        else -> status.replaceFirstChar { it.uppercase() }.asUiText()
+        else -> uiText(Res.string.sync_write_status_unknown)
     }
 
 /** Short status shown under the budget name, so sync state reads at a glance without opening Sync Center. */

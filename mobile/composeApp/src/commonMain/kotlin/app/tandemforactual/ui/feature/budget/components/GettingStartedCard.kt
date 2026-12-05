@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.feature.budget.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,10 +14,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.core.ui.GettingStartedTips
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TouchTarget
+import app.tandemforactual.ui.design.buttons.TouchTargetAction
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -58,18 +58,19 @@ internal fun GettingStartedCard(onDismiss: () -> Unit) {
                 )
             }
             GettingStartedTips()
-            Text(
-                stringResource(Res.string.budget_got_it),
-                Modifier
-                    .align(Alignment.End)
-                    .clip(RoundedCornerShape(TandemShapes.capsule))
-                    .background(palette.accent.copy(alpha = 0.16f))
-                    .clickable(role = Role.Button, onClick = onDismiss)
-                    .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
-                color = palette.accent,
-                fontSize = TandemTypography.compactBody,
-                fontWeight = FontWeight.SemiBold,
-            )
+            TouchTarget(TouchTargetAction(onDismiss), Modifier.align(Alignment.End)) { pressed ->
+                Text(
+                    stringResource(Res.string.budget_got_it),
+                    Modifier
+                        .clip(RoundedCornerShape(TandemShapes.capsule))
+                        .background(palette.accent.copy(alpha = 0.16f))
+                        .then(pressed)
+                        .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
+                    color = palette.accent,
+                    fontSize = TandemTypography.compactBody,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
 }

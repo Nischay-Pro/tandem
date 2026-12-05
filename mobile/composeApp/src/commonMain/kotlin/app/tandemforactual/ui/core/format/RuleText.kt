@@ -188,7 +188,7 @@ internal class RuleValueText(
         when (raw) {
             is JsonArray -> raw.mapNotNull { primitive(wireField, it as? JsonPrimitive) }.joinToString(", ").asUiText()
             is JsonPrimitive -> primitive(wireField, raw)?.asUiText()
-            is JsonObject -> range(wireField, raw) ?: raw.toString().asUiText()
+            is JsonObject -> range(wireField, raw)
             else -> null
         }
 

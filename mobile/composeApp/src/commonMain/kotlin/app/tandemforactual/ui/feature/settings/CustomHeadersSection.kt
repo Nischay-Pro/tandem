@@ -12,10 +12,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.formatServerHeaders
 import app.tandemforactual.ui.core.format.headersProblem
 import app.tandemforactual.ui.core.format.parseServerHeaders
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.updateCustomHeaders
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -30,6 +32,7 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.server_custom_headers
 import app.tandemforactual.ui.generated.resources.server_custom_headers_detail
 import app.tandemforactual.ui.generated.resources.server_headers_one_per_line
+import app.tandemforactual.ui.generated.resources.server_headers_saved
 import app.tandemforactual.ui.generated.resources.server_save_headers
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -39,6 +42,8 @@ import org.jetbrains.compose.resources.stringResource
 internal fun CustomHeadersSection(mobileSession: TandemMobileSession) {
     val current = formatServerHeaders(mobileSession.apiClient.customHeaders)
     var text by remember(current) { mutableStateOf(current) }
+    var saving by remember { mutableStateOf(false) }
+    var outcome by remember { mutableStateOf<Pair<UiText, InlineMessageKind>?>(null) }
     val parsed = parseServerHeaders(text)
     val scope = rememberCoroutineScope()
     SectionCard(stringResource(Res.string.server_custom_headers), stringResource(Res.string.server_custom_headers_detail)) {
@@ -46,7 +51,10 @@ internal fun CustomHeadersSection(mobileSession: TandemMobileSession) {
             TextFieldCard(
                 stringResource(Res.string.server_headers_one_per_line),
                 text,
-                { text = it },
+                {
+                    text = it
+                    outcome = null
+                },
                 TextFieldOptions(
                     placeholder = "CF-Access-Client-Id: …",
                     singleLine = false,
@@ -58,13 +66,23 @@ internal fun CustomHeadersSection(mobileSession: TandemMobileSession) {
                 ),
             )
             parsed.headersProblem()?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
+            outcome?.let { (message, kind) -> InlineMessage(message.resolve(), kind) }
             TandemActionButton(
                 stringResource(Res.string.server_save_headers),
                 TandemActionButtonTone.NEUTRAL,
                 Modifier.fillMaxWidth(),
                 enabled = text != current && parsed.isSuccess,
+                loading = saving,
             ) {
-                parsed.getOrNull()?.let { headers -> scope.launch { mobileSession.updateCustomHeaders(headers) } }
+                val headers = parsed.getOrNull() ?: return@TandemActionButton
+                saving = true
+                scope.launch {
+                    mobileSession.updateCustomHeaders(headers)
+                    outcome =
+                        mobileSession.credentialStorageError?.let { it to InlineMessageKind.WARNING }
+                            ?: (uiText(Res.string.server_headers_saved) to InlineMessageKind.SUCCESS)
+                    saving = false
+                }
             }
         }
     }

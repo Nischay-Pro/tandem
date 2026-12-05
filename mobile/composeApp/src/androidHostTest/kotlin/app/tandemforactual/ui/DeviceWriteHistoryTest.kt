@@ -1,6 +1,5 @@
 package app.tandemforactual.ui
 
-import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.deviceWriteActionLabel
 import app.tandemforactual.ui.core.state.deviceWriteStatusLabel
@@ -13,6 +12,7 @@ import app.tandemforactual.ui.generated.resources.sync_rejected_title
 import app.tandemforactual.ui.generated.resources.sync_write_discarded
 import app.tandemforactual.ui.generated.resources.sync_write_sending
 import app.tandemforactual.ui.generated.resources.sync_write_sent
+import app.tandemforactual.ui.generated.resources.sync_write_status_unknown
 import app.tandemforactual.ui.generated.resources.sync_write_superseded
 import app.tandemforactual.ui.generated.resources.sync_write_undone
 import app.tandemforactual.ui.generated.resources.transaction_sync_unconfirmed
@@ -35,6 +35,6 @@ class DeviceWriteHistoryTest {
         assertEquals(uiText(Res.string.sync_write_sending), deviceWriteStatusLabel("sending", null))
         assertEquals(uiText(Res.string.sync_rejected_title), deviceWriteStatusLabel("rejected", null))
         assertEquals(uiText(Res.string.transaction_sync_unconfirmed), deviceWriteStatusLabel("uncertain", null))
-        assertEquals("Applying".asUiText(), deviceWriteStatusLabel("applying", null))
+        assertEquals(uiText(Res.string.sync_write_status_unknown), deviceWriteStatusLabel("applying", null))
     }
 }

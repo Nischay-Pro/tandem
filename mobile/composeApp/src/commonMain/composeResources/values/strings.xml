@@ -858,6 +858,7 @@
     <string name="bank_failure_needs_attention">the bank needs attention</string>
     <string name="bank_failure_rate_limited">the bank asked to wait before syncing again</string>
     <string name="bank_failure_sign_in_required">the bank needs you to sign in again</string>
+    <string name="bank_failure_unknown">the bank reported a problem</string>
     <string name="bank_failure_unreadable_transaction">a transaction from the bank couldn’t be read</string>
     <string name="bank_find">Find your bank</string>
     <string name="bank_find_more">Showing %1$d of %2$d. Type more of the name to narrow it down.</string>
@@ -1643,10 +1644,13 @@
     <string name="decide_connect_detail">Start with a simple Home. Personalize any time in Settings.</string>
     <string name="decide_personalize">Personalize Tandem</string>
     <string name="decide_personalize_detail">Pick your goals and get a Home that fits them</string>
+    <string name="deposit_terms_change_failed">Tandem couldn’t save the deposit terms on this device. Try again.</string>
+    <string name="deposit_terms_remove">Remove</string>
     <string name="deposit_terms_remove_confirm">Remove terms</string>
     <string name="deposit_terms_remove_dismiss">Keep terms</string>
     <string name="deposit_terms_remove_message">The rate, monthly amount and maturity date for this account are removed.</string>
     <string name="deposit_terms_remove_title">Remove deposit terms?</string>
+    <string name="deposit_terms_save">Save</string>
     <string name="device_auth_locked_out">Too many tries. Unlock your device with its screen lock, then try again.</string>
     <string name="device_auth_not_recognized">Didn’t recognize you. Try again.</string>
     <string name="device_auth_unavailable">Biometric unlock isn’t available right now. Check this device’s screen lock settings, then try again.</string>
@@ -1996,6 +2000,7 @@
     <string name="layout_single">One screen</string>
     <string name="layout_three">Three side by side</string>
     <string name="layout_two">Two side by side</string>
+    <string name="loading_content_failed">Tandem couldn’t load this. Try again in a moment.</string>
     <string name="loan_payment_finish">Finish recording a payment</string>
     <string name="loan_payment_finish_detail">Some of it isn’t recorded yet</string>
     <string name="loan_payment_partly_recorded">The transfer into %1$s is recorded. Record again to add the rest.</string>
@@ -2231,6 +2236,7 @@
         <item quantity="one">Remove 1 payee?</item>
         <item quantity="other">Remove %1$d payees?</item>
     </plurals>
+    <string name="payment_format_change_failed">Tandem couldn’t save this format on this device. Try again.</string>
     <string name="payment_format_delete">Delete</string>
     <string name="payment_format_delete_confirm">Delete format</string>
     <string name="payment_format_delete_dismiss">Keep format</string>
@@ -3132,6 +3138,7 @@
     <string name="rules_problem_no_condition">Add at least one condition.</string>
     <string name="rules_problem_pattern">Enter a valid pattern for “%1$s”.</string>
     <string name="rules_problem_text">Enter text for “%1$s”.</string>
+    <string name="rules_problem_unreadable">Tandem couldn’t read this rule. Check each condition and action.</string>
     <string name="rules_problem_value">Choose a value for “%1$s”.</string>
     <string name="rules_remove_action">Remove action %1$d</string>
     <string name="rules_remove_condition">Remove condition %1$d</string>
@@ -3421,6 +3428,7 @@
     <string name="server_erase_confirm_title">Sign out and erase data?</string>
     <string name="server_erasing">Erasing…</string>
     <string name="server_headers_one_per_line">Headers, one per line</string>
+    <string name="server_headers_saved">Headers saved. Tandem sends them with every request to this server.</string>
     <string name="server_local_address">Local address</string>
     <string name="server_local_address_confirmed">Your server confirmed this address. Tandem uses it on this network.</string>
     <string name="server_local_address_explainer">On your home network or VPN, Tandem can talk to your server directly. It uses this address only after your server proves it’s yours, and uses %1$s everywhere else.</string>
@@ -4004,6 +4012,7 @@
     <string name="setup_add_your_actual_budget_server">Add your Actual Budget server address to continue.</string>
     <string name="setup_address_home_network">Home network address</string>
     <string name="setup_address_used_before">Used before</string>
+    <string name="setup_alerts_allow_notifications">Allow notifications for Tandem to turn these alerts on.</string>
     <string name="setup_alerts_bills">Upcoming bills</string>
     <string name="setup_alerts_bills_detail">Before a scheduled bill is due</string>
     <string name="setup_alerts_detail">Each one stays off until you turn it on. Tandem asks for permission the first time.</string>
@@ -4903,6 +4912,7 @@
     <string name="sync_write_saved">Saved</string>
     <string name="sync_write_sending">Sending</string>
     <string name="sync_write_sent">Sent</string>
+    <string name="sync_write_status_unknown">Status unknown</string>
     <string name="sync_write_superseded">Replaced by a later edit</string>
     <string name="sync_write_undone">Undone</string>
     <string name="tap_to_pay">Tap to pay</string>
@@ -5041,6 +5051,7 @@
     <string name="transactions_split_transaction">Split transaction</string>
     <string name="transactions_synced_to_actual">Synced to Actual</string>
     <string name="transactions_take_photo">Take a photo</string>
+    <string name="transactions_template_change_failed">Tandem couldn’t update your templates on this device. Try again.</string>
     <string name="transactions_type_income">Income</string>
     <string name="transactions_type_spending">Spending</string>
     <string name="transactions_type_transfer">Transfer</string>

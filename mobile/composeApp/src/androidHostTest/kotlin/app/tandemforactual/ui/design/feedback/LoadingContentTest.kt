@@ -67,4 +67,15 @@ class LoadingContentTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Nothing yet").assertExists()
     }
+
+    @Test
+    fun theDefaultErrorSlotShowsPlainWordsInsteadOfTheMessage() {
+        composeTestRule.setContent {
+            TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
+                LoadingContent<String>(LoadState.Error("SQLiteException: database is locked")) { Text(it) }
+            }
+        }
+        composeTestRule.onNodeWithText("Tandem couldn’t load this. Try again in a moment.").assertExists()
+        composeTestRule.onNodeWithText("database is locked", substring = true).assertDoesNotExist()
+    }
 }

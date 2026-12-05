@@ -382,16 +382,12 @@ internal class PlanningController(
     suspend fun saveDepositTerms(
         budgetId: String,
         terms: DepositTerms,
-    ) {
-        planningStore(budgetId)?.save(terms)
-    }
+    ): Boolean = planningStore(budgetId)?.save(terms) != null
 
     suspend fun deleteDepositTerms(
         budgetId: String,
         id: String,
-    ) {
-        planningStore(budgetId)?.deleteDepositTerms(id)
-    }
+    ): Boolean = planningStore(budgetId)?.deleteDepositTerms(id) != null
 
     suspend fun saveDebtTerms(
         budgetId: String,
@@ -434,9 +430,7 @@ internal class PlanningController(
     suspend fun deleteTransactionTemplate(
         budgetId: String,
         id: String,
-    ) {
-        planningStore(budgetId)?.deleteTransactionTemplate(id)
-    }
+    ): Boolean = planningStore(budgetId)?.deleteTransactionTemplate(id) != null
 
     suspend fun savePaymentFormat(
         budgetId: String,
@@ -446,9 +440,7 @@ internal class PlanningController(
     suspend fun deletePaymentFormat(
         budgetId: String,
         id: String,
-    ) {
-        planningStore(budgetId)?.deletePaymentFormat(id)
-    }
+    ): Boolean = planningStore(budgetId)?.deletePaymentFormat(id) != null
 
     /** Every planning and profile record in the budget, or null when its planning store isn't open. */
     suspend fun backupRecords(budgetId: String): List<Triple<String, String, kotlinx.serialization.json.JsonObject>>? =
