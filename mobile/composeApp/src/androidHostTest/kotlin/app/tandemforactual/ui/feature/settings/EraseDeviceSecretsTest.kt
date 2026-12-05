@@ -3,6 +3,7 @@ package app.tandemforactual.ui.feature.settings
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
+import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.PendingEncryptedBudget
@@ -11,7 +12,7 @@ import kotlin.test.assertEquals
 
 class EraseDeviceSecretsTest {
     @Test
-    fun erasingDeletesVaultsSavedPasswordsTheirChecksAndTheBackgroundKey() {
+    fun erasingDeletesVaultsSavedPasswordsTheirChecksTheBackgroundKeyAndBackupSecrets() {
         val calls = mutableListOf<String>()
         val vault =
             object : EncryptedBudgetVault {
@@ -58,9 +59,27 @@ class EraseDeviceSecretsTest {
                 }
             }
 
-        eraseDeviceSecrets(vault, authenticator, keyStore)
-        eraseDeviceSecrets(null, null, null)
+        val backupSecrets = BackupSecrets(recordingStore(calls, "backup passphrase"), recordingStore(calls, "WebDAV password"))
 
-        assertEquals(listOf("vaults", "secrets and checks", "background key"), calls)
+        eraseDeviceSecrets(vault, authenticator, keyStore, backupSecrets)
+        eraseDeviceSecrets(null, null, null, null)
+
+        assertEquals(
+            listOf("vaults", "secrets and checks", "background key", "backup passphrase", "WebDAV password"),
+            calls,
+        )
+    }
+
+    private fun recordingStore(
+        calls: MutableList<String>,
+        name: String,
+    ) = object : DeviceCredentialStore {
+        override fun read(): String? = "saved"
+
+        override fun write(value: String) = Unit
+
+        override fun clear() {
+            calls += name
+        }
     }
 }

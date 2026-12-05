@@ -61,6 +61,7 @@ import org.jetbrains.compose.resources.stringResource
 
 internal data class ListRowOptions(
     val trailingColor: Color? = null,
+    val titleColor: Color? = null,
     val dense: Boolean = false,
     val muted: Boolean = false,
     val animateChanges: Boolean = false,

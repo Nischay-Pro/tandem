@@ -26,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,6 +84,7 @@ import com.composables.icons.lucide.FingerprintPattern
 import com.composables.icons.lucide.LockKeyhole
 import com.composables.icons.lucide.Lucide
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -102,6 +104,11 @@ internal fun AppLockGate(
 ) {
     LaunchedEffect(lockState.unlocked, state.selectedBudgetEncrypted) {
         if (!lockState.unlocked && state.selectedBudgetEncrypted) state.encryptedPassword = ""
+    }
+    LaunchedEffect(lockState) {
+        snapshotFlow { lockState.timeoutLocks }.drop(1).collect {
+            if (state.selectedBudgetEncrypted) state.encryptedPassword = ""
+        }
     }
     LaunchedEffect(mobileSession.budgetPasswordRejection) {
         val rejection = mobileSession.budgetPasswordRejection

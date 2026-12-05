@@ -79,14 +79,18 @@ internal class EncryptedBudgetUnlocker(
         progress.checking = true
         form.error = null
         scope.launch {
-            if (vault != null) {
-                val result = mobileSession.unlockEncryptedBudget(vault, budgetId, candidate, vaultKey)
+            try {
+                if (vault != null) {
+                    val result = mobileSession.unlockEncryptedBudget(vault, budgetId, candidate, vaultKey)
+                    progress.checking = false
+                    applyVaultResult(result, candidate, fromBiometrics)
+                    if (result == EncryptedBudgetUnlockResult.UNLOCKED && fromBiometrics && vaultKey == null) keepVaultKey(candidate)
+                } else {
+                    unlockBySync(candidate, fromBiometrics)
+                }
+            } finally {
                 progress.checking = false
-                applyVaultResult(result, candidate, fromBiometrics)
-                if (result == EncryptedBudgetUnlockResult.UNLOCKED && fromBiometrics && vaultKey == null) keepVaultKey(candidate)
-                return@launch
             }
-            unlockBySync(candidate, fromBiometrics)
         }
     }
 

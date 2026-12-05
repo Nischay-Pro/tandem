@@ -83,7 +83,7 @@ internal fun ListRow(
     trailingContent: (@Composable () -> Unit)? = null,
 ) {
     val palette = tandemPalette
-    val titleColor = if (options.muted) palette.muted else palette.text
+    val titleColor = if (options.muted) palette.muted else options.titleColor ?: palette.text
     val rowMinHeight = if (options.dense) TandemLayout.compactListRowMinHeight else TandemLayout.listRowMinHeight
     val stackTrailing = LocalDensity.current.fontScale >= 1.5f
     val haptics = rememberTandemHaptics()

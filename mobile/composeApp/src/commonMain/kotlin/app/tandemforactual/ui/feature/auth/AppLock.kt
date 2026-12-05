@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.auth
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,6 +30,10 @@ internal class AppLockState(
 ) {
     var unlocked by mutableStateOf(false)
         private set
+
+    /** Counts every return past the delay, even when already locked, so an unlock made elsewhere is dropped too. */
+    var timeoutLocks by mutableIntStateOf(0)
+        private set
     private var backgroundedAt by mutableLongStateOf(-1L)
 
     /** Locks again on return once the app has been away for [delayMillis]. */
@@ -40,6 +45,7 @@ internal class AppLockState(
             backgroundedAt = monotonicMillis()
         } else if (backgroundedAt >= 0 && monotonicMillis() - backgroundedAt >= delayMillis) {
             unlocked = false
+            timeoutLocks += 1
             backgroundedAt = -1L
         }
     }
