@@ -31,7 +31,7 @@ class FormulaBudget(
         transactions.filter { !(it.flag("isParent") ?: it.flag("is_parent") ?: false) }.map(::reportTransaction)
 
     /** Each month's sheet cells by category: budgeted, spent, leftover and whether it carries over. */
-    internal val months: Map<String, Map<String, Map<String, Any?>>> =
+    private val months: Map<String, Map<String, Map<String, Any?>>> =
         budgetMonths.associate { month ->
             month.field("month").orEmpty() to
                 month["categoryGroups"]
