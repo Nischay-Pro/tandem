@@ -1,11 +1,56 @@
 # Install the Tandem app
 
-Tandem ships nightly prerelease builds for Android (phones, tablets, and
-foldables), Wear OS watches, and iOS/iPadOS (including an embedded Apple Watch
-app), ahead of upcoming Google Play and App Store releases. The Android nightly
-installs as its own app, separate from store releases, so you can keep both.
+Tandem is available for Android on Google Play (beta), from its own F-Droid
+repository, and as APKs on GitHub. iPhone and iPad builds are nightly and
+unsigned until the App Store release.
 
 ## Install on Android
+
+Choose one source. Google Play and F-Droid get the weekly releases and update
+the app for you. The nightly installs as its own app, separate from the other
+two, so you can keep both.
+
+### Google Play (beta)
+
+1. **Join the testers group.** Sign in to
+   [tandem-testers](https://groups.google.com/g/tandem-testers) with the Google
+   account you use on the phone, and join the group.
+2. **Install from Google Play.** Open
+   [Tandem on Google Play](https://play.google.com/store/apps/details?id=app.tandemforactual.android)
+   on the phone and install it.
+
+   **Check:** the Play page shows an install button. If it says the app isn't
+   available, wait a few minutes after joining the group and open the link
+   again.
+
+### F-Droid
+
+Tandem has its own F-Droid repository with the weekly releases. The APKs are the
+same signed files as the
+[GitHub releases](https://github.com/Nischay-Pro/tandem/releases), and F-Droid
+keeps the app up to date.
+
+1. **Add the repository.** On the phone, open this link and choose your F-Droid
+   client (F-Droid, Droid-ify, or Neo Store):
+
+   [https://tandem.nischay.pro/fdroid/repo?fingerprint=F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0](https://tandem.nischay.pro/fdroid/repo?fingerprint=F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0)
+
+   To add it by hand, use the address `https://tandem.nischay.pro/fdroid/repo`
+   and check that the client shows this fingerprint:
+
+   ```text
+   F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0
+   ```
+
+2. **Install Tandem for Actual Budget** from the repository.
+
+F-Droid offers stable releases by default. To get the weekly betas, turn on
+unstable updates in the client's settings.
+
+The F-Droid build is the same app as the Google Play build. If F-Droid reports
+a signature mismatch for an install from Google Play, uninstall that copy first.
+
+### Nightly APK from GitHub
 
 1. **Download the APK and its checksum** from the
    [latest nightly release](https://github.com/Nischay-Pro/tandem/releases/tag/nightly).
@@ -40,7 +85,9 @@ installs as its own app, separate from store releases, so you can keep both.
    installation, use its settings prompt for that file source, then reopen the
    APK.
 
-4. **Connect to your budget.** Enter your Actual server's HTTPS address and
+## Connect to your budget
+
+1. **Connect to your budget.** Enter your Actual server's HTTPS address and
    sign in:
    - **Password sign-in:** enter your Actual server password.
    - **OpenID sign-in:** if your Actual server uses OpenID, Tandem opens your
@@ -69,39 +116,11 @@ installs as its own app, separate from store releases, so you can keep both.
    and automation from Shortcuts, Siri, Tasker or assistants. Automation isn't
    offered here for encrypted budgets; set it up later in Settings.
 
-5. **Choose how Tandem syncs.** After the first sync, choose whether Tandem
+2. **Choose how Tandem syncs.** After the first sync, choose whether Tandem
    should sync in the background. Under **Sync over**, choose **Wi-Fi**,
    **Mobile**, or **Both** for automatic sync. Tandem
    treats hotspots and metered Wi-Fi as mobile data. **Sync now** is available
    on any connection. You can change these choices in Settings.
-
-## Install from F-Droid
-
-Tandem has its own F-Droid repository with the weekly releases. The APKs are the
-same signed files as the
-[GitHub releases](https://github.com/Nischay-Pro/tandem/releases), and F-Droid
-keeps the app up to date.
-
-1. **Add the repository.** On the phone, open this link and choose your F-Droid
-   client (F-Droid, Droid-ify, or Neo Store):
-
-   [https://tandem.nischay.pro/fdroid/repo?fingerprint=F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0](https://tandem.nischay.pro/fdroid/repo?fingerprint=F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0)
-
-   To add it by hand, use the address `https://tandem.nischay.pro/fdroid/repo`
-   and check that the client shows this fingerprint:
-
-   ```text
-   F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0
-   ```
-
-2. **Install Tandem for Actual Budget** from the repository.
-
-F-Droid offers stable releases by default. To get the weekly betas, turn on
-unstable updates in the client's settings.
-
-The F-Droid build is the same app as the Google Play build, not a separate one
-like the nightly. If F-Droid reports a signature mismatch for an install from
-Google Play, uninstall that copy first.
 
 ## Try Tandem with sample data
 
@@ -120,8 +139,11 @@ It falls back to your main address when the local address is unavailable.
 
 ## Install on a Wear OS watch
 
-The watch app is the `-wear.apk` in the same nightly release. It signs in
-through the phone app, so install Tandem on the phone first.
+The watch app signs in through the phone app, so install Tandem on the phone
+first. If the phone app came from Google Play, open the Play Store on the watch
+and install Tandem there.
+
+For the nightly, the watch app is the `-wear.apk` in the same nightly release:
 
 1. **Turn on Wi-Fi debugging on the watch.** In the watch's **Settings →
    Developer options**, turn on **ADB debugging** and **Debug over Wi-Fi**,
@@ -138,8 +160,11 @@ through the phone app, so install Tandem on the phone first.
 
 ## Install on iPhone and iPad
 
-Tandem does not currently have an App Store or TestFlight build. The nightly
-release provides an unsigned `.ipa` and a matching `.ipa.sha256` checksum file.
+Tandem isn't on the App Store or TestFlight yet. Download the unsigned `.ipa`
+and its `.ipa.sha256` checksum file from the
+[latest nightly release](https://github.com/Nischay-Pro/tandem/releases/tag/nightly).
+If a nightly has no `.ipa`, its iOS build didn't finish; use the previous one
+from the [releases list](https://github.com/Nischay-Pro/tandem/releases).
 Verify the checksum before installing (using `shasum -a 256 -c` on macOS or
 `sha256sum -c` on Linux/WSL), then install the `.ipa` with AltStore or
 Sideloadly, which sign it with your Apple ID.
