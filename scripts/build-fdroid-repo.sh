@@ -9,7 +9,7 @@ repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 repository="${GITHUB_REPOSITORY:-Nischay-Pro/tandem}"
 app=app.tandemforactual.android
 image=registry.gitlab.com/fdroid/docker-executable-fdroidserver@sha256:bfafb88b9df30051d960d82a84707122cb94685b1bbcf10169c531bc3d43e84d
-keep="${FDROID_KEEP_RELEASES:-6}"
+keep="${FDROID_KEEP_RELEASES:-4}"
 
 mapfile -t releases < <(
   gh api --paginate "repos/$repository/releases" \
@@ -58,7 +58,6 @@ docker run --rm -e FDROID_REPO_KEYSTORE_PASSWORD -e OWNER="$(id -u):$(id -g)" \
   -v "$work:/repo" -w /repo --entrypoint sh "$image" \
   -c '. /etc/profile.d/bsenv.sh && "$fdroidserver/fdroid" update --pretty; status=$?; chown -R "$OWNER" /repo; exit $status'
 
-rm -f "$work"/repo/*.apk
 mkdir -p "$output"
 rm -rf "$output/repo"
 rm -rf "$work/repo/status"
