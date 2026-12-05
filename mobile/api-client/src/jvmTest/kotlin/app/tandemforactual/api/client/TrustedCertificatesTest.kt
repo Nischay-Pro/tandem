@@ -37,6 +37,22 @@ class TrustedCertificatesTest {
     }
 
     @Test
+    fun concurrentTrustsAndRefusalsAreAllKept() {
+        val threads =
+            (0 until 8).map { thread ->
+                Thread {
+                    repeat(200) {
+                        TrustedCertificates.trust(PresentedCertificate("race.home", "$thread:$it"))
+                        TrustedCertificates.refused(PresentedCertificate("race.home", "$thread:$it"))
+                    }
+                }.apply { start() }
+            }
+        threads.forEach(Thread::join)
+        assertEquals(1600, TrustedCertificates.encode().lines().size)
+        assertTrue(TrustedCertificates.refusalsFor("race.home") >= 1600)
+    }
+
+    @Test
     fun aRefusedCertificateDuringACallIsReportedAsUntrusted(): Unit =
         runBlocking {
             fun failing(error: Exception): suspend () -> Unit =

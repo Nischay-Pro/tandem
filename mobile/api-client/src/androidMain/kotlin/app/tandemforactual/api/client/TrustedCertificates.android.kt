@@ -13,7 +13,6 @@ import javax.net.ssl.SSLEngine
 import javax.net.ssl.SSLSocket
 import javax.net.ssl.TrustManagerFactory
 import javax.net.ssl.X509ExtendedTrustManager
-import javax.net.ssl.X509TrustManager
 import okhttp3.OkHttpClient
 
 internal actual fun platformHttpClient(block: HttpClientConfig<*>.() -> Unit): HttpClient =
@@ -29,48 +28,48 @@ internal fun OkHttpClient.Builder.trustPinnedCertificates(): OkHttpClient.Builde
     val platformVerifier = HttpsURLConnection.getDefaultHostnameVerifier()
     return sslSocketFactory(context.socketFactory, trustManager).hostnameVerifier { host, session ->
         platformVerifier.verify(host, session) ||
-            TrustedCertificates.trusts(host, certificateFingerprint(session.peerCertificates.first().encoded))
+            session.peerCertificates.firstOrNull()?.let { TrustedCertificates.trusts(host, certificateFingerprint(it.encoded)) } == true
     }
 }
 
-internal fun systemTrustManager(): X509TrustManager {
+internal fun systemTrustManager(): X509ExtendedTrustManager {
     val factory = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
     factory.init(null as KeyStore?)
-    return factory.trustManagers.filterIsInstance<X509TrustManager>().first()
+    return factory.trustManagers.filterIsInstance<X509ExtendedTrustManager>().first()
 }
 
 /** Checks a server with [system] first; a certificate it refuses passes only when trusted for the host presenting it. */
 internal class PinnedCertificateTrustManager(
-    private val system: X509TrustManager,
+    private val system: X509ExtendedTrustManager,
 ) : X509ExtendedTrustManager() {
     override fun checkServerTrusted(
         chain: Array<X509Certificate>,
         authType: String,
         socket: Socket,
-    ) = check(chain, authType, (socket as? SSLSocket)?.handshakeSession?.peerHost)
+    ) = check(chain, (socket as? SSLSocket)?.handshakeSession?.peerHost) { system.checkServerTrusted(chain, authType, socket) }
 
     override fun checkServerTrusted(
         chain: Array<X509Certificate>,
         authType: String,
         engine: SSLEngine,
-    ) = check(chain, authType, engine.peerHost)
+    ) = check(chain, engine.peerHost) { system.checkServerTrusted(chain, authType, engine) }
 
     override fun checkServerTrusted(
         chain: Array<X509Certificate>,
         authType: String,
-    ) = check(chain, authType, null)
+    ) = check(chain, null) { system.checkServerTrusted(chain, authType) }
 
     override fun checkClientTrusted(
         chain: Array<X509Certificate>,
         authType: String,
         socket: Socket,
-    ) = system.checkClientTrusted(chain, authType)
+    ) = system.checkClientTrusted(chain, authType, socket)
 
     override fun checkClientTrusted(
         chain: Array<X509Certificate>,
         authType: String,
         engine: SSLEngine,
-    ) = system.checkClientTrusted(chain, authType)
+    ) = system.checkClientTrusted(chain, authType, engine)
 
     override fun checkClientTrusted(
         chain: Array<X509Certificate>,
@@ -79,15 +78,16 @@ internal class PinnedCertificateTrustManager(
 
     override fun getAcceptedIssuers(): Array<X509Certificate> = system.acceptedIssuers
 
-    private fun check(
+    private inline fun check(
         chain: Array<X509Certificate>,
-        authType: String,
         host: String?,
+        verify: () -> Unit,
     ) {
         try {
-            system.checkServerTrusted(chain, authType)
+            verify()
         } catch (refused: CertificateException) {
-            val presented = PresentedCertificate(host.orEmpty(), certificateFingerprint(chain.first().encoded))
+            val leaf = chain.firstOrNull() ?: throw refused
+            val presented = PresentedCertificate(host.orEmpty(), certificateFingerprint(leaf.encoded))
             if (host != null && TrustedCertificates.trusts(host, presented.fingerprint)) return
             TrustedCertificates.refused(presented)
             throw refused

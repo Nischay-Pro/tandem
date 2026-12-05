@@ -41,6 +41,8 @@ class ServerUrlTest {
             "fe80::1:2:3:4:5:6:7",
             "::",
             "zzzz::1",
+            "::fc00:1",
+            "::fe80:1",
             "1:2:3:4:5:6:7:zzzzz",
         ).forEach { assertFalse(isLocalHttpHost(it), it) }
     }

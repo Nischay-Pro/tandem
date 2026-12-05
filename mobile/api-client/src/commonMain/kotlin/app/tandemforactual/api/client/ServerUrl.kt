@@ -64,7 +64,7 @@ fun isLocalHttpHost(value: String): Boolean {
             val rightGroups = right.split(':').filter(String::isNotEmpty)
             val groups = leftGroups + rightGroups
             if (groups.isEmpty() || groups.size >= 8 || groups.any { !it.isIpv6Hextet() }) return false
-            (leftGroups.firstOrNull() ?: rightGroups.first()).toIntOrNull(16) ?: return false
+            leftGroups.firstOrNull()?.toInt(16) ?: return false
         } else {
             val groups = host.split(':')
             if (groups.size != 8 || groups.any { !it.isIpv6Hextet() }) return false
