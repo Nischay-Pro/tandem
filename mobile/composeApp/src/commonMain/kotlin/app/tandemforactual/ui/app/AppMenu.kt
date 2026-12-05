@@ -19,6 +19,7 @@ import app.tandemforactual.ui.app.routes.rulesMenu
 import app.tandemforactual.ui.app.routes.schedulesMenu
 import app.tandemforactual.ui.app.routes.sharedBillsMenu
 import app.tandemforactual.ui.app.routes.syncMenu
+import app.tandemforactual.ui.app.routes.tagsMenu
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.AppRoute
@@ -117,6 +118,7 @@ internal val menuEntries: List<MenuEntry> =
             residenceMenu +
             rulesMenu +
             schedulesMenu +
+            tagsMenu +
             syncMenu +
             emptyList()
     ).sortedBy { it.order }

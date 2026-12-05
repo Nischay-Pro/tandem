@@ -97,7 +97,7 @@ private fun NewTransactionFormContent(
             if (state.transactionType != "Transfer" && !offBudget) {
                 TransactionSplitCard(state, navigation, amountMinorUnits, dismissKeypad)
             }
-            TransactionNotesField(state) { focused ->
+            TransactionNotesField(state, mobileSession) { focused ->
                 notesFocused = focused
                 if (focused) amountEntry.keypadVisible = false
             }

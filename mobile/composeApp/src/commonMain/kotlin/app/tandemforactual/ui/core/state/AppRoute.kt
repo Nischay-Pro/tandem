@@ -83,6 +83,7 @@ import app.tandemforactual.ui.generated.resources.route_subscriptions
 import app.tandemforactual.ui.generated.resources.route_switch_budget
 import app.tandemforactual.ui.generated.resources.route_sync_center
 import app.tandemforactual.ui.generated.resources.route_sync_preferences
+import app.tandemforactual.ui.generated.resources.route_tags
 import app.tandemforactual.ui.generated.resources.route_transaction_detail
 import app.tandemforactual.ui.generated.resources.route_uncertain_write
 import app.tandemforactual.ui.generated.resources.route_watch
@@ -178,6 +179,7 @@ internal enum class AppRoute(
     EXCHANGE_RATES(Res.string.route_exchange_rates),
     HOUSEHOLD(Res.string.route_household),
     PAYCHECK_PLANNER(Res.string.route_paycheck_planner),
+    TAGS(Res.string.route_tags),
 }
 
 internal fun AppRoute.isSetupRoute(): Boolean =

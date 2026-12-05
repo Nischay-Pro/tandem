@@ -29,6 +29,7 @@ import app.tandemforactual.ui.app.routes.selectorScreens
 import app.tandemforactual.ui.app.routes.settingsScreens
 import app.tandemforactual.ui.app.routes.sharedBillsScreens
 import app.tandemforactual.ui.app.routes.syncScreens
+import app.tandemforactual.ui.app.routes.tagsScreens
 import app.tandemforactual.ui.app.routes.transactionsScreens
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -169,6 +170,7 @@ internal val screenRoutes: List<Map<AppRoute, @Composable (ScreenContext) -> Uni
         selectorScreens,
         settingsScreens,
         syncScreens,
+        tagsScreens,
         transactionsScreens,
     )
 
