@@ -37,15 +37,6 @@ class TranslationCoverageTest(unittest.TestCase):
         self.assertIn('<item quantity="other">%d dní</item>', pruned)
         self.assertNotIn("Pryč", pruned)
 
-    def test_coverage_rounds_down(self) -> None:
-        source = {f"key_{index}" for index in range(300)}
-        self.assertEqual(CHECKER.coverage_percent(source, ["key_1", "key_2", "key_3", "gone"]), 1)
-        self.assertEqual(CHECKER.coverage_percent(source, sorted(source)), 100)
-
-    def test_locale_tags_follow_the_picker(self) -> None:
-        self.assertEqual(CHECKER.locale_tag("values-pt-rBR"), "pt-BR")
-        self.assertEqual(CHECKER.locale_tag("values-te"), "te")
-
 
 if __name__ == "__main__":
     unittest.main()

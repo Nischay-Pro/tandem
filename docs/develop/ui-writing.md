@@ -122,10 +122,9 @@ screens move over as they're touched.
   its short, commented allowlist.
 - A translation is a sibling folder with the same keys, such as `values-fr/strings.xml`. Compose picks it
   from the device language, and any key it lacks falls back to English.
-- A translation may only hold keys English still has. The language picker marks a language Partial with
-  the share of strings it translates, from the generated `TranslationCoverage.kt`. Run
-  `python3 scripts/check-translation-coverage.py --fix` to drop orphaned keys and refresh that file; CI
-  fails while either is out of date.
+- A translation may only hold keys English still has. Run `python3 scripts/check-translation-coverage.py --fix`
+  to drop orphaned keys; CI fails while any remain. The language picker marks a language Partial with the
+  share of strings it translates, which the build works out from the `strings.xml` files.
 - Translations come from Crowdin as pull requests from `l10n_main`. CI fails a pull request that drops a
   translation or turns it back into the English text while the English is unchanged. When that is intended,
   such as a translator choosing the English word, add the `translations-reviewed` label and re-run CI.
