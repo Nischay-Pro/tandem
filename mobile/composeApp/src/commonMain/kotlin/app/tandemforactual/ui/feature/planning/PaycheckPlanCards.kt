@@ -31,11 +31,13 @@ import app.tandemforactual.ui.generated.resources.paycheck_biweekly
 import app.tandemforactual.ui.generated.resources.paycheck_cover_detail
 import app.tandemforactual.ui.generated.resources.paycheck_cover_title
 import app.tandemforactual.ui.generated.resources.paycheck_covered
+import app.tandemforactual.ui.generated.resources.paycheck_day
 import app.tandemforactual.ui.generated.resources.paycheck_edit
 import app.tandemforactual.ui.generated.resources.paycheck_extra_months
 import app.tandemforactual.ui.generated.resources.paycheck_from_schedule
 import app.tandemforactual.ui.generated.resources.paycheck_irregular
 import app.tandemforactual.ui.generated.resources.paycheck_irregular_detail
+import app.tandemforactual.ui.generated.resources.paycheck_last_day
 import app.tandemforactual.ui.generated.resources.paycheck_left_over
 import app.tandemforactual.ui.generated.resources.paycheck_monthly
 import app.tandemforactual.ui.generated.resources.paycheck_next_payday
@@ -46,6 +48,7 @@ import app.tandemforactual.ui.generated.resources.paycheck_paydays
 import app.tandemforactual.ui.generated.resources.paycheck_schedule_missing
 import app.tandemforactual.ui.generated.resources.paycheck_semimonthly
 import app.tandemforactual.ui.generated.resources.paycheck_short
+import app.tandemforactual.ui.generated.resources.paycheck_twice_on
 import app.tandemforactual.ui.generated.resources.paycheck_uncategorized
 import app.tandemforactual.ui.generated.resources.paycheck_upcoming_detail
 import app.tandemforactual.ui.generated.resources.paycheck_upcoming_title
@@ -72,7 +75,24 @@ internal fun PaydaysCard(
 ) {
     val followed = planned.firstOrNull { it.id == pay.scheduleId }
     val next = PaycheckPlanner.paydays(pay, today, followed).firstOrNull()
-    val frequency = followed?.name ?: stringResource(pay.frequency.label())
+    val frequency =
+        when {
+            followed != null -> {
+                followed.name
+            }
+
+            pay.frequency == PayFrequency.SEMIMONTHLY -> {
+                stringResource(
+                    Res.string.paycheck_twice_on,
+                    payDayWords(pay.payDays[0]),
+                    payDayWords(pay.payDays[1]),
+                )
+            }
+
+            else -> {
+                stringResource(pay.frequency.label())
+            }
+        }
     SectionCard(
         stringResource(Res.string.paycheck_paydays),
         frequency,
@@ -186,6 +206,10 @@ private fun ShareRows(
         )
     }
 }
+
+@Composable
+private fun payDayWords(day: Int): String =
+    if (day == PaySchedule.LAST_DAY) stringResource(Res.string.paycheck_last_day) else stringResource(Res.string.paycheck_day, day)
 
 internal fun PayFrequency.label() =
     when (this) {

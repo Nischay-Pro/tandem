@@ -2,7 +2,11 @@ package app.tandemforactual.data.planning
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 
@@ -54,6 +58,34 @@ class PaycheckPlannerTest {
         assertEquals(emptyList(), PaySchedule(PayFrequency.MONTHLY).paydays("2027-01-01", "2027-03-31"))
         assertEquals(emptyList(), PaySchedule(PayFrequency.IRREGULAR).paydays("2027-01-01", "2027-03-31"))
         assertEquals(emptyList(), PaySchedule(PayFrequency.SCHEDULE, scheduleId = "salary").paydays("2027-01-01", "2027-03-31"))
+    }
+
+    @Test
+    fun twiceAMonthUsesTheChosenDaysAndAShortMonthsLastDay() {
+        val firstAndFifteenth = PaySchedule(PayFrequency.SEMIMONTHLY, payDays = listOf(1, 15))
+        assertEquals(firstAndFifteenth, PaySchedule.fromJson(firstAndFifteenth.toJson()))
+        assertEquals(listOf("2027-01-15", "2027-02-01", "2027-02-15"), firstAndFifteenth.paydays("2027-01-10", "2027-02-20"))
+        val late = PaySchedule(PayFrequency.SEMIMONTHLY, payDays = listOf(31, 30))
+        assertEquals(listOf("2027-01-30", "2027-01-31", "2027-02-28", "2027-03-30"), late.paydays("2027-01-01", "2027-03-30"))
+        assertEquals(
+            listOf("2028-02-05", "2028-02-20"),
+            PaySchedule(PayFrequency.SEMIMONTHLY, payDays = listOf(20, 5)).paydays("2028-02-01", "2028-02-29"),
+        )
+
+        fun stored(vararg days: JsonElement) =
+            PaySchedule.fromJson(JsonObject(mapOf("frequency" to JsonPrimitive("SEMIMONTHLY"), "payDays" to JsonArray(days.toList()))))
+        assertEquals(listOf(5, 20), stored(JsonPrimitive(20), JsonPrimitive(5))?.payDays)
+        assertEquals(PaySchedule.DEFAULT_PAY_DAYS, stored(JsonPrimitive(5))?.payDays)
+        assertEquals(PaySchedule.DEFAULT_PAY_DAYS, stored(JsonPrimitive(5), JsonPrimitive(5))?.payDays)
+        assertEquals(PaySchedule.DEFAULT_PAY_DAYS, stored(JsonPrimitive(0), JsonPrimitive(32))?.payDays)
+        assertEquals(PaySchedule.DEFAULT_PAY_DAYS, stored(JsonPrimitive("x"), JsonPrimitive(5))?.payDays)
+        assertEquals(
+            PaySchedule.DEFAULT_PAY_DAYS,
+            PaySchedule.fromJson(JsonObject(mapOf("frequency" to JsonPrimitive("SEMIMONTHLY"))))?.payDays,
+        )
+        assertEquals(null, PaySchedule(PayFrequency.MONTHLY, payDays = listOf(1, 15)).toJson()["payDays"])
+        assertTrue(PaySchedule.valid(listOf(1, 31)))
+        assertFalse(PaySchedule.valid(listOf(31, 31)))
     }
 
     @Test
