@@ -207,14 +207,14 @@ object IosAutomation {
         ask: String,
         category: String?,
         account: String?,
-        month: String?,
+        period: String?,
+        averageMonths: String?,
         budget: String?,
-        completion: (String?, IosAutomationFailure?) -> Unit,
+        completion: (AutomationAnswer?, IosAutomationFailure?) -> Unit,
     ) = answer(completion) {
         val target = automationTarget(AppPreferencesStore(iosTandemDatabase).read(), AutomationKind.READ, budget)
-        withReadableBudget(target) { database ->
-            answerAutomationQuestion(database, target.budgetId, AutomationQuestion(ask, category, account, month), platformTodayIsoDate())
-        }
+        val question = AutomationQuestion(ask, category, account, period, averageMonths?.trim()?.toIntOrNull())
+        withReadableBudget(target) { database -> answerAutomationQuestion(database, target.budgetId, question, platformTodayIsoDate()) }
     }
 
     /** The names Ask Tandem may show the on-device model: only once reading budget numbers is allowed right now. */

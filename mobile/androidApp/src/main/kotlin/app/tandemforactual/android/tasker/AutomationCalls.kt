@@ -83,9 +83,15 @@ internal object AutomationCalls {
     suspend fun read(
         context: Context,
         input: AutomationReadInput,
-    ): AutomationBudgetNumbers {
+    ): AutomationBudgetNumbers = read(context) { database, budgetId, today -> readAutomationBudget(database, budgetId, input, today) }
+
+    /** Runs [block] on the open budget under the read rules: the opt-in, app lock, Hide budget amounts and encryption. */
+    suspend fun <T> read(
+        context: Context,
+        block: suspend (database: TandemDatabase, budgetId: String, todayIso: String) -> T,
+    ): T {
         val target = automationTarget(preferences(context), AutomationKind.READ)
-        return withBudget(context, target) { readAutomationBudget(it, target.budgetId, input, LocalDate.now().toString()) }
+        return withBudget(context, target) { block(it, target.budgetId, LocalDate.now().toString()) }
     }
 
     /** A stored event for Tasker, once reads are allowed for it; null when it's gone, closed or the budget is locked. */

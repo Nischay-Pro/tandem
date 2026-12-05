@@ -605,7 +605,7 @@
     <string name="automation_answer_spent">You spent %1$s %2$s.</string>
     <string name="automation_answer_spent_category">You spent %1$s on %2$s %3$s.</string>
     <string name="automation_answer_tracking">This budget tracks spending, so there’s nothing to assign.</string>
-    <string name="automation_answer_unknown">Tandem can answer what’s left, spent or budgeted, account balances, what’s ready to assign, what’s over budget and which bills are due.</string>
+    <string name="automation_answer_unknown">Tandem can answer what’s left, spent or budgeted over a month, a year or recent months, account balances, what’s ready to assign, what’s over budget, which bills are due, how spending compares with your average and where most of it went.</string>
     <string name="automation_answer_which_account">Which account? Ask about one by name, such as your checking account.</string>
     <string name="automation_approve_open">Open Tandem to review this transaction.</string>
     <string name="automation_approved">Approved. It’s in the register now.</string>
@@ -656,6 +656,54 @@
     <string name="automation_month_missing">This device has no budget for %1$s yet. Open Tandem to sync it.</string>
     <string name="automation_needs_background_key">Encrypted budget: needs Schedule background sync</string>
     <string name="automation_no_encrypted">Not available for encrypted budgets</string>
+    <plurals name="automation_period_compare_less">
+        <item quantity="one">You spent %1$s on %2$s %3$s, %4$s less than your %5$d-month average of %6$s.</item>
+        <item quantity="other">You spent %1$s on %2$s %3$s, %4$s less than your %5$d-month average of %6$s.</item>
+    </plurals>
+    <string name="automation_period_compare_missing">This device has no earlier months to compare with yet. Open Tandem to sync them.</string>
+    <plurals name="automation_period_compare_more">
+        <item quantity="one">You spent %1$s on %2$s %3$s, %4$s more than your %5$d-month average of %6$s.</item>
+        <item quantity="other">You spent %1$s on %2$s %3$s, %4$s more than your %5$d-month average of %6$s.</item>
+    </plurals>
+    <plurals name="automation_period_compare_same">
+        <item quantity="one">You spent %1$s on %2$s %3$s, the same as your %4$d-month average.</item>
+        <item quantity="other">You spent %1$s on %2$s %3$s, the same as your %4$d-month average.</item>
+    </plurals>
+    <plurals name="automation_period_compare_total_less">
+        <item quantity="one">You spent %1$s %2$s, %3$s less than your %4$d-month average of %5$s.</item>
+        <item quantity="other">You spent %1$s %2$s, %3$s less than your %4$d-month average of %5$s.</item>
+    </plurals>
+    <plurals name="automation_period_compare_total_more">
+        <item quantity="one">You spent %1$s %2$s, %3$s more than your %4$d-month average of %5$s.</item>
+        <item quantity="other">You spent %1$s %2$s, %3$s more than your %4$d-month average of %5$s.</item>
+    </plurals>
+    <plurals name="automation_period_compare_total_same">
+        <item quantity="one">You spent %1$s %2$s, the same as your %3$d-month average.</item>
+        <item quantity="other">You spent %1$s %2$s, the same as your %3$d-month average.</item>
+    </plurals>
+    <string name="automation_period_many_over">%1$s and %2$s went over budget %3$s.</string>
+    <string name="automation_period_missing">This device has no budget for that time yet. Open Tandem to sync it.</string>
+    <string name="automation_period_none_over">Nothing went over budget %1$s.</string>
+    <string name="automation_period_one_over">%1$s went over budget %2$s.</string>
+    <plurals name="automation_period_over_months">
+        <item quantity="one">%1$s: %2$d month</item>
+        <item quantity="other">%1$s: %2$d months</item>
+    </plurals>
+    <plurals name="automation_period_recent">
+        <item quantity="one">in the last %1$d month</item>
+        <item quantity="other">in the last %1$d months</item>
+    </plurals>
+    <string name="automation_period_text_compare">%1$s: %2$s · average %3$s</string>
+    <string name="automation_period_text_compare_total">%1$s · average %2$s</string>
+    <string name="automation_period_text_item">%1$s: %2$s</string>
+    <string name="automation_period_text_spending">%1$s spent · %2$s budgeted</string>
+    <string name="automation_period_text_spending_category">%1$s: %2$s spent · %3$s budgeted</string>
+    <string name="automation_period_this_year">this year</string>
+    <string name="automation_period_top_none">Nothing was spent %1$s.</string>
+    <string name="automation_period_top_one">Your biggest spending %3$s was %1$s at %2$s.</string>
+    <string name="automation_period_top_three">Your biggest spending %7$s was %1$s at %2$s, then %3$s at %4$s and %5$s at %6$s.</string>
+    <string name="automation_period_top_two">Your biggest spending %5$s was %1$s at %2$s, then %3$s at %4$s.</string>
+    <string name="automation_period_year">in %1$s</string>
     <string name="automation_reads">Read balances</string>
     <string name="automation_reads_alerts">After background sync: a category over budget, a schedule due today or a failed sync</string>
     <string name="automation_reads_amounts">Left to spend, budgeted, spent and ready to assign, for the budget or one category</string>
