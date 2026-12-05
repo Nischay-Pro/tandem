@@ -23,6 +23,7 @@ enum class AlertKind(
     UNCATEGORIZED("uncategorizedAlerts"),
     PRICE_RISE("priceRiseAlerts"),
     OTHER_DEVICE_CHANGES("otherDeviceChangeAlerts"),
+    RECEIPT_PHOTOS("receiptPhotoAlerts"),
 }
 
 /** A daily window, in minutes after midnight, when notifications stay silent. It may wrap past midnight. */

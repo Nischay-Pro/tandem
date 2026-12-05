@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.OpenedBackup
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.fileSize
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.platformFormatDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.resolve
@@ -49,8 +50,6 @@ import app.tandemforactual.ui.generated.resources.backup_restore_extras_only
 import app.tandemforactual.ui.generated.resources.backup_restore_extras_only_detail
 import app.tandemforactual.ui.generated.resources.backup_restore_no_local_replace
 import app.tandemforactual.ui.generated.resources.backup_restore_title
-import app.tandemforactual.ui.generated.resources.backup_size_kb
-import app.tandemforactual.ui.generated.resources.backup_size_mb
 import app.tandemforactual.ui.generated.resources.nav_budget
 import app.tandemforactual.ui.generated.resources.setup_budget_encryption_password
 import app.tandemforactual.ui.generated.resources.setup_encrypted
@@ -132,7 +131,7 @@ private fun BackupFacts(
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         backup.database?.let {
             Fact(stringResource(Res.string.nav_budget), backup.budgetName ?: stringResource(Res.string.backup_fact_not_named))
-            Fact(stringResource(Res.string.backup_fact_budget_size), fileSize(it.size).resolve())
+            Fact(stringResource(Res.string.backup_fact_budget_size), fileSize(it.size.toLong()).resolve())
         }
         made?.let { Fact(stringResource(Res.string.backup_fact_made_on), it) }
         Fact(stringResource(Res.string.backup_fact_extras), formatInteger(backup.extras.size))
@@ -154,13 +153,3 @@ private fun Fact(
         Text(value, color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
     }
 }
-
-/** A file size in KB below a megabyte, otherwise in MB to one decimal place. */
-internal fun fileSize(bytes: Int): UiText {
-    if (bytes < MEGABYTE) return uiText(Res.string.backup_size_kb, formatInteger((bytes + KILOBYTE - 1) / KILOBYTE))
-    val tenths = bytes.toLong() * 10 / MEGABYTE
-    return uiText(Res.string.backup_size_mb, "${tenths / 10}.${tenths % 10}")
-}
-
-private const val KILOBYTE = 1024
-private const val MEGABYTE = 1024 * 1024

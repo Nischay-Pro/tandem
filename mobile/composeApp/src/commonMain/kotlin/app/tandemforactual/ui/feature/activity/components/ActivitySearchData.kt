@@ -31,6 +31,8 @@ import app.tandemforactual.ui.feature.activity.sortActivitySearchIndices
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_action_matched
 import app.tandemforactual.ui.generated.resources.activity_search_approved
+import app.tandemforactual.ui.generated.resources.activity_search_has_receipt
+import app.tandemforactual.ui.generated.resources.activity_search_no_receipt
 import app.tandemforactual.ui.generated.resources.activity_search_tag
 import app.tandemforactual.ui.generated.resources.activity_search_unapproved
 import app.tandemforactual.ui.generated.resources.activity_search_unmatched
@@ -176,6 +178,10 @@ internal fun rememberActivityQuickFilters(searchableRecords: List<ActivitySearch
             if (searchableRecords.any { it.matched != null }) {
                 add(ActivitySearchFilter(ActivitySearchField.MATCHED, "", uiText(Res.string.accounts_import_action_matched)))
                 add(ActivitySearchFilter(ActivitySearchField.UNMATCHED, "", uiText(Res.string.activity_search_unmatched)))
+            }
+            if (searchableRecords.any { it.hasReceipt }) {
+                add(ActivitySearchFilter(ActivitySearchField.HAS_RECEIPT, "", uiText(Res.string.activity_search_has_receipt)))
+                add(ActivitySearchFilter(ActivitySearchField.NO_RECEIPT, "", uiText(Res.string.activity_search_no_receipt)))
             }
             if (searchableRecords.any { it.transfer }) {
                 add(ActivitySearchFilter(ActivitySearchField.TRANSFER, "", uiText(Res.string.transactions_type_transfer)))

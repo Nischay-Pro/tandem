@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.planning.CustomReport
 import app.tandemforactual.data.planning.ReportFlow
 import app.tandemforactual.data.planning.ReportGrouping
+import app.tandemforactual.data.planning.ReportInterval
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
@@ -92,6 +93,7 @@ internal fun CustomReport.summary(): List<UiText> {
     return listOfNotNull(
         defaultName(),
         if (range == ReportRange.CUSTOM) "${formatLiveDate(startDate)} – ${formatLiveDate(endDate)}".asUiText() else uiText(range.label),
+        interval.takeIf { it != ReportInterval.NONE }?.let { uiText(it.label) },
         filters.takeIf { it > 0 }?.let { pluralUiText(Res.plurals.reports_filters, it, it) },
     )
 }

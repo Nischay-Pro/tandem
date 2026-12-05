@@ -31,9 +31,11 @@ import app.tandemforactual.data.planning.CustomReports
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.data.planning.ReportFlow
 import app.tandemforactual.data.planning.ReportGrouping
+import app.tandemforactual.data.planning.ReportInterval
 import app.tandemforactual.data.planning.ReportRange
 import app.tandemforactual.data.planning.ReportRow
 import app.tandemforactual.data.planning.SpendingInsights
+import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -48,7 +50,6 @@ import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
 import app.tandemforactual.ui.design.cards.SurfaceCard
-import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -87,8 +88,9 @@ import app.tandemforactual.ui.generated.resources.reports_delete
 import app.tandemforactual.ui.generated.resources.reports_delete_message
 import app.tandemforactual.ui.generated.resources.reports_delete_title
 import app.tandemforactual.ui.generated.resources.reports_each_month_from
+import app.tandemforactual.ui.generated.resources.reports_each_period_from
 import app.tandemforactual.ui.generated.resources.reports_group_by
-import app.tandemforactual.ui.generated.resources.reports_highest_month
+import app.tandemforactual.ui.generated.resources.reports_interval
 import app.tandemforactual.ui.generated.resources.reports_largest_first
 import app.tandemforactual.ui.generated.resources.reports_noun_account
 import app.tandemforactual.ui.generated.resources.reports_noun_category
@@ -121,7 +123,9 @@ internal fun CustomReportScreen(
     var naming by remember { mutableStateOf(false) }
     var confirmDelete by remember { mutableStateOf(false) }
     var picking by remember { mutableStateOf<ReportFilterKind?>(null) }
-    val transactions = rememberBudgetTransactions(state, mobileSession)
+    val converter = mobileSession.budgetCurrencyConverter(state)
+    val records = rememberBudgetTransactions(state, mobileSession)
+    val transactions = remember(records, converter) { records?.let { converter.transactionsInBudgetCurrency(it) } }
     val names = mobileSession.rememberRecordNames()
     val income = remember(mobileSession.categoryRecords, mobileSession.categoryGroupRecords) { mobileSession.incomeCategoryIds() }
     val today = platformTodayIsoDate()
@@ -255,6 +259,13 @@ private fun ReportControls(
                 contentPadding = PaddingValues(horizontal = TandemSpacing.large),
             )
             if (draft.range == ReportRange.CUSTOM) CustomRangeFields(draft, onChange)
+            ControlLabel(stringResource(Res.string.reports_interval))
+            FilterPills(
+                ReportInterval.entries.map { it to stringResource(it.label) },
+                draft.interval,
+                { onChange(draft.copy(interval = it)) },
+                contentPadding = PaddingValues(horizontal = TandemSpacing.large),
+            )
             ReportFilterRows(draft, names, onPick)
         }
     }
@@ -334,7 +345,36 @@ private fun ReportResult(
             fontSize = TandemTypography.compactBody,
         )
     }
-    if (result.months.size >= 3) CustomReportTrend(state, report, result)
+    if (report.interval == ReportInterval.NONE) {
+        if (result.months.size >= 3) {
+            CustomReportTrend(
+                state,
+                report,
+                result.months.map { reportMonthLabelShort(it.first) to it.second },
+                result.from,
+                Res.string.reports_each_month_from,
+            )
+        }
+        CustomReportGroups(state, report, result, names)
+        ReportTable(state, report, result, names)
+    } else {
+        val labels = result.intervals.map { reportIntervalLabel(report.interval, it).resolve() }
+        if (result.intervals.size >= 2) {
+            CustomReportTrend(state, report, labels.zip(result.intervalTotals), result.from, Res.string.reports_each_period_from)
+        }
+        CustomReportIntervalTrend(state, report, result, names, groupNoun(report.grouping))
+        CustomReportIntervalTable(state, report, result, names)
+    }
+}
+
+@Composable
+private fun CustomReportGroups(
+    state: AppState,
+    report: CustomReport,
+    result: CustomReportResult,
+    names: RecordNames,
+) {
+    val palette = tandemPalette
     SectionCard(stringResource(Res.string.reports_chart), stringResource(Res.string.reports_largest_first, groupNoun(report.grouping))) {
         val top = result.rows.take(MAX_CHART_ROWS)
         val largest = top.maxOf { kotlin.math.abs(it.totalMinor) }.coerceAtLeast(1)
@@ -368,61 +408,6 @@ private fun ReportResult(
                     fontSize = TandemTypography.caption,
                 )
             }
-        }
-    }
-    ReportTable(state, report, result, names)
-}
-
-/** The monthly totals as a line with its first and last month, scrubbable to read any month. */
-@Composable
-private fun CustomReportTrend(
-    state: AppState,
-    report: CustomReport,
-    result: CustomReportResult,
-) {
-    val palette = tandemPalette
-    var scrub by remember(result) { mutableStateOf<Int?>(null) }
-    val values = result.months.map { it.second }
-    val shown = scrub ?: values.indices.maxBy { values[it] }
-    val monthLabel = reportMonthLabelShort(result.months[shown].first)
-    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                if (scrub == null) stringResource(Res.string.reports_highest_month, monthLabel) else monthLabel,
-                Modifier.weight(1f),
-                color = palette.muted,
-                fontSize = TandemTypography.caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                state.maskedCurrency(values[shown]),
-                color = if (values[shown] < 0) palette.negative else palette.text,
-                fontSize = TandemTypography.compactBody,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        AreaChart(
-            values,
-            stringResource(Res.string.reports_each_month_from, stringResource(report.flow.label), formatLiveDate(result.from)),
-            height = 140.dp,
-            selected = scrub,
-            accessibilityInitialSelection = shown,
-            accessibilityPointDescription = { index ->
-                "${reportMonthLabelShort(result.months[index].first)}, ${state.maskedCurrency(values[index])}"
-            },
-            onScrub = { scrub = it },
-        )
-        Row {
-            Text(
-                reportMonthLabelShort(result.months.first().first),
-                Modifier.weight(1f),
-                color = palette.muted,
-                fontSize = TandemTypography.caption,
-            )
-            Text(reportMonthLabelShort(result.months.last().first), color = palette.muted, fontSize = TandemTypography.caption)
         }
     }
 }

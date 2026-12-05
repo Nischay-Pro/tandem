@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.ConvertedTotal
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.convertMinor
@@ -39,6 +40,16 @@ internal data class BudgetCurrencyConverter(
             .filter { it != budgetCurrency && rateBetween(it, budgetCurrency, rates) == null }
             .distinct()
             .sorted()
+
+    /** [transactions] in the budget's currency at each one's date, leaving out those whose currency has no rate. */
+    fun transactionsInBudgetCurrency(transactions: List<SearchableBudgetTransaction>): List<SearchableBudgetTransaction> {
+        if (accountCurrencies.values.all { it == budgetCurrency }) return transactions
+        return transactions.mapNotNull { tx ->
+            val account = tx.accountId ?: return@mapNotNull tx
+            val amount = tx.amountMinor ?: return@mapNotNull tx
+            convert(account, amount, tx.recordDate?.take(10))?.let { tx.copy(amountMinor = it) }
+        }
+    }
 
     fun total(accounts: List<Pair<String, Long?>>): ConvertedTotal =
         convertedTotal(accounts.map { (id, balance) -> (balance ?: 0L) to accountCurrencies[id] }, budgetCurrency, rates)

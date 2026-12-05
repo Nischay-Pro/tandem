@@ -6,9 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
@@ -34,6 +36,7 @@ import app.tandemforactual.ui.design.rows.RowContextMenu
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.RowMenuAction
 import app.tandemforactual.ui.design.rows.SwipeToDeleteBox
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -44,12 +47,14 @@ import app.tandemforactual.ui.generated.resources.sync_open_label
 import app.tandemforactual.ui.generated.resources.transaction_row_amount_income
 import app.tandemforactual.ui.generated.resources.transaction_row_amount_none
 import app.tandemforactual.ui.generated.resources.transaction_row_amount_spending
+import app.tandemforactual.ui.generated.resources.transaction_row_has_receipt
 import app.tandemforactual.ui.generated.resources.transaction_row_select
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.ExternalLink
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Receipt
+import com.composables.icons.lucide.ReceiptText
 import com.composables.icons.lucide.Square
 import com.composables.icons.lucide.SquareCheck
 import com.composables.icons.lucide.Trash2
@@ -78,6 +83,7 @@ internal fun TransactionRow(
 ) {
     val palette = tandemPalette
     val amountText = formatSignedCurrency(transaction.amountMinorUnits, transaction.displaySettings)
+    val hasReceipt = transaction.recordId?.let { it in LocalReceiptPhotoKeys.current } == true
     Column(modifier) {
         if (showDateHeader) {
             Text(
@@ -96,7 +102,7 @@ internal fun TransactionRow(
                 selectionMode,
                 selected,
                 showAccount,
-                TrailingExtras(syncStatus, runningBalance),
+                TrailingExtras(syncStatus, runningBalance, hasReceipt),
                 highlighted,
                 onLongClick,
                 onClick,
@@ -157,7 +163,8 @@ private fun TransactionRowContent(
 ) {
     val palette = tandemPalette
     val secondaryLabel = activityTransactionSubtitle(transaction, showAccount)
-    val customTrailing = activityStyle || extras.syncStatus != null || extras.runningBalance != null || privacyModeEnabled
+    val customTrailing =
+        activityStyle || extras.syncStatus != null || extras.runningBalance != null || privacyModeEnabled || extras.hasReceipt
     Box(
         Modifier
             .padding(horizontal = if (highlighted) TandemSpacing.extraSmall else 0.dp)
@@ -192,10 +199,11 @@ private fun TransactionRowContent(
     }
 }
 
-/** What can sit under a row's amount: its sync state and the account's balance after it. */
+/** What can sit by a row's amount: its sync state, the account's balance after it and whether it has a receipt photo. */
 private data class TrailingExtras(
     val syncStatus: String?,
     val runningBalance: String?,
+    val hasReceipt: Boolean,
 )
 
 /** The amount, the balance after it and the sync chip shown at the end of an activity-style transaction row. */
@@ -210,15 +218,25 @@ private fun TransactionRowTrailing(
         horizontalAlignment = Alignment.End,
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
-        ActivityTransactionAmount(
-            amountText,
-            amountMinorUnits = transaction.amountMinorUnits,
-            privacyModeEnabled = privacyModeEnabled,
-            fractionDigits =
-                transaction.displaySettings
-                    ?.takeUnless { it.hideFraction }
-                    ?.currencyFractionDigits ?: 0,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+            if (extras.hasReceipt) {
+                Icon(
+                    Lucide.ReceiptText,
+                    contentDescription = stringResource(Res.string.transaction_row_has_receipt),
+                    modifier = Modifier.size(TandemIconSize.small),
+                    tint = tandemPalette.muted,
+                )
+            }
+            ActivityTransactionAmount(
+                amountText,
+                amountMinorUnits = transaction.amountMinorUnits,
+                privacyModeEnabled = privacyModeEnabled,
+                fractionDigits =
+                    transaction.displaySettings
+                        ?.takeUnless { it.hideFraction }
+                        ?.currencyFractionDigits ?: 0,
+            )
+        }
         extras.runningBalance?.takeUnless { privacyModeEnabled }?.let {
             Text(it, color = tandemPalette.muted, fontSize = TandemTypography.micro)
         }

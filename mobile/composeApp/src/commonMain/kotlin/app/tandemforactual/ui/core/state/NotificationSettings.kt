@@ -28,6 +28,9 @@ internal interface NotificationSettings {
 
     /** Whether edits another device made to the budget are announced after a background sync. */
     var otherDeviceChangeAlerts: Boolean
+
+    /** Whether removing old receipt photos to keep within their settings is announced. */
+    var receiptPhotoAlerts: Boolean
     var quietHours: String
     var largeTransactionMinor: Long
     var billLeadDays: Int
@@ -48,6 +51,7 @@ internal class NotificationSettingsState : NotificationSettings {
     override var largeTransactionAlerts by mutableStateOf(false)
     override var priceRiseAlerts by mutableStateOf(false)
     override var otherDeviceChangeAlerts by mutableStateOf(false)
+    override var receiptPhotoAlerts by mutableStateOf(false)
     override var quietHours by mutableStateOf("")
     override var largeTransactionMinor by mutableStateOf(NotificationPolicy.DEFAULT_LARGE_TRANSACTION_MINOR)
     override var billLeadDays by mutableStateOf(NotificationPolicy.DEFAULT_BILL_LEAD_DAYS)
@@ -68,6 +72,7 @@ internal fun NotificationSettings.notificationPreferences(): Map<String, String>
         "largeTransactionAlerts" to largeTransactionAlerts.toString(),
         "priceRiseAlerts" to priceRiseAlerts.toString(),
         "otherDeviceChangeAlerts" to otherDeviceChangeAlerts.toString(),
+        "receiptPhotoAlerts" to receiptPhotoAlerts.toString(),
         NotificationPolicy.QUIET_HOURS to quietHours,
         NotificationPolicy.LARGE_TRANSACTION_MINOR to largeTransactionMinor.toString(),
         NotificationPolicy.BILL_LEAD_DAYS to billLeadDays.toString(),
@@ -89,6 +94,7 @@ internal fun NotificationSettings.restoreNotificationSettings(saved: Map<String,
     largeTransactionAlerts = saved["largeTransactionAlerts"]?.toBooleanStrictOrNull() ?: largeTransactionAlerts
     priceRiseAlerts = saved["priceRiseAlerts"]?.toBooleanStrictOrNull() ?: priceRiseAlerts
     otherDeviceChangeAlerts = saved["otherDeviceChangeAlerts"]?.toBooleanStrictOrNull() ?: otherDeviceChangeAlerts
+    receiptPhotoAlerts = saved["receiptPhotoAlerts"]?.toBooleanStrictOrNull() ?: receiptPhotoAlerts
     quietHours = saved[NotificationPolicy.QUIET_HOURS]?.takeIf { QuietHours.parse(it) != null } ?: quietHours
     largeTransactionMinor =
         saved[NotificationPolicy.LARGE_TRANSACTION_MINOR]?.toLongOrNull()?.takeIf { it > 0 } ?: largeTransactionMinor

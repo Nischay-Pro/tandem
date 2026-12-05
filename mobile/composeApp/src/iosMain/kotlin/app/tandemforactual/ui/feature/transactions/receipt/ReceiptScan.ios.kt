@@ -6,45 +6,59 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import app.tandemforactual.data.planning.ReceiptPhotoSettings
 import app.tandemforactual.ui.core.platform.topViewController
+import app.tandemforactual.ui.core.session.planning.fitReceiptPhoto
+import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.useContents
+import kotlinx.cinterop.usePinned
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import platform.CoreGraphics.CGBlendMode
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
+import platform.Foundation.NSData
 import platform.PhotosUI.PHPickerConfiguration
 import platform.PhotosUI.PHPickerFilter
 import platform.PhotosUI.PHPickerResult
 import platform.PhotosUI.PHPickerViewController
 import platform.PhotosUI.PHPickerViewControllerDelegateProtocol
+import platform.UIKit.UIColor
 import platform.UIKit.UIGraphicsBeginImageContextWithOptions
 import platform.UIKit.UIGraphicsEndImageContext
 import platform.UIKit.UIGraphicsGetImageFromCurrentImageContext
 import platform.UIKit.UIImage
+import platform.UIKit.UIImageJPEGRepresentation
 import platform.UIKit.UIImagePickerController
 import platform.UIKit.UIImagePickerControllerDelegateProtocol
 import platform.UIKit.UIImagePickerControllerOriginalImage
 import platform.UIKit.UIImagePickerControllerSourceType
 import platform.UIKit.UIModalPresentationFullScreen
 import platform.UIKit.UINavigationControllerDelegateProtocol
+import platform.UIKit.UIRectFill
 import platform.Vision.VNImageRequestHandler
 import platform.Vision.VNRecognizeTextRequest
 import platform.Vision.VNRecognizedText
 import platform.Vision.VNRecognizedTextObservation
 import platform.Vision.VNRequestTextRecognitionLevelAccurate
 import platform.darwin.NSObject
+import platform.posix.memcpy
 
 @Composable
 internal actual fun rememberReceiptScanner(
+    readText: Boolean,
+    photo: ReceiptPhotoSettings?,
     onStarted: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit,
     onResult: (ReceiptScanResult) -> Unit,
 ): ReceiptScanner {
     val scope = rememberCoroutineScope()
     val started = rememberUpdatedState(onStarted)
     val result = rememberUpdatedState(onResult)
-    val delegate = remember { ReceiptPickerDelegate(scope, { started.value(null) }) { result.value(it) } }
+    val photoSettings = rememberUpdatedState(photo)
+    val delegate =
+        remember { ReceiptPickerDelegate(scope, readText, { photoSettings.value }, { started.value(null) }) { result.value(it) } }
     return remember(delegate) {
         ReceiptScanner(
             canTakePhoto = UIImagePickerController.isSourceTypeAvailable(CAMERA),
@@ -56,6 +70,8 @@ internal actual fun rememberReceiptScanner(
 
 private class ReceiptPickerDelegate(
     private val scope: CoroutineScope,
+    private val readText: Boolean,
+    private val photoSettings: () -> ReceiptPhotoSettings?,
     private val onStarted: () -> Unit,
     private val onResult: (ReceiptScanResult) -> Unit,
 ) : NSObject(),
@@ -113,8 +129,18 @@ private class ReceiptPickerDelegate(
     private fun read(image: UIImage) {
         onStarted()
         scope.launch {
+            val jpeg = photoSettings()?.let { settings -> withContext(Dispatchers.Default) { receiptJpeg(image, settings) } }
+            if (!readText) {
+                onResult(
+                    jpeg?.let { ReceiptScanResult(emptyList(), photo = it) }
+                        ?: ReceiptScanResult(null, "Couldn’t open this photo. Try another one."),
+                )
+                return@launch
+            }
             val lines = withContext(Dispatchers.Default) { recognize(image) }
-            onResult(lines?.let { ReceiptScanResult(it) } ?: ReceiptScanResult(null, "Couldn’t read this receipt. Try a sharper photo."))
+            val scanned =
+                lines?.let { ReceiptScanResult(it) } ?: ReceiptScanResult(null, "Couldn’t read this receipt. Try a sharper photo.")
+            onResult(scanned.copy(photo = jpeg))
         }
     }
 }
@@ -122,6 +148,37 @@ private class ReceiptPickerDelegate(
 private const val IMAGE_TYPE = "public.image"
 
 private val CAMERA = UIImagePickerControllerSourceType.UIImagePickerControllerSourceTypeCamera
+
+/** The photo upright as a JPEG small enough to keep with the transaction, in greyscale unless [settings] keep colour. */
+private fun receiptJpeg(
+    image: UIImage,
+    settings: ReceiptPhotoSettings,
+): ByteArray? {
+    val (width, height) = image.size.useContents { width to height }
+    if (width <= 0 || height <= 0) return null
+    return fitReceiptPhoto(settings.quality) { edge, quality ->
+        val scale = minOf(1.0, edge / maxOf(width, height))
+        val area = CGRectMake(0.0, 0.0, width * scale, height * scale)
+        UIGraphicsBeginImageContextWithOptions(CGSizeMake(width * scale, height * scale), true, 1.0)
+        if (settings.colour) {
+            image.drawInRect(area)
+        } else {
+            UIColor.whiteColor.setFill()
+            UIRectFill(area)
+            image.drawInRect(area, blendMode = CGBlendMode.kCGBlendModeLuminosity, alpha = 1.0)
+        }
+        val sized = UIGraphicsGetImageFromCurrentImageContext()
+        UIGraphicsEndImageContext()
+        sized?.let { UIImageJPEGRepresentation(it, quality / 100.0) }?.toByteArray()
+    }
+}
+
+private fun NSData.toByteArray(): ByteArray {
+    val size = length.toInt()
+    val out = ByteArray(size)
+    if (size > 0) out.usePinned { memcpy(it.addressOf(0), bytes, length) }
+    return out
+}
 
 private fun recognize(image: UIImage): List<String>? {
     val (width, height) = image.size.useContents { width to height }

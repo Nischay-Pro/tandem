@@ -70,6 +70,7 @@ internal suspend fun TransactionController.createTransaction(
     confirmedFutureDate: String? = null,
     splitLines: List<Pair<Long, String>>? = null,
     rulesSetCategory: Boolean = false,
+    transactionId: String = "tandem:${Uuid.random()}",
 ): Boolean {
     host.reportTransactionWriteMessage(null)
     if (host.refuseWriteInReadOnlyMode()) return false
@@ -94,12 +95,13 @@ internal suspend fun TransactionController.createTransaction(
             isTransfer,
             splitLines,
         ) ?: return false
-    val writeRequest = prepareNewTransactionWriteRequest(budgetId, target, amount, date, payeeId, notes, rulesSetCategory)
+    val writeRequest = prepareNewTransactionWriteRequest(budgetId, transactionId, target, amount, date, payeeId, notes, rulesSetCategory)
     return saveNewTransaction(localRepository, budgetId, encryptionPassword, writeRequest)
 }
 
 private fun TransactionController.prepareNewTransactionWriteRequest(
     budgetId: String,
+    transactionId: String,
     target: ValidatedNewTransactionTarget,
     amount: Long,
     date: String,
@@ -107,7 +109,6 @@ private fun TransactionController.prepareNewTransactionWriteRequest(
     notes: String,
     rulesSetCategory: Boolean,
 ): LocalWriteRequest {
-    val transactionId = "tandem:${Uuid.random()}"
     val operationId = Uuid.random().toString()
     val split = target.splitLines?.let(::splitLinesJson)
     val requestedCategoryId = target.categoryId.takeIf { split == null }

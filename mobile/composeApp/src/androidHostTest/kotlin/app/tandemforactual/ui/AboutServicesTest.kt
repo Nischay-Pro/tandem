@@ -34,7 +34,7 @@ class AboutServicesTest {
         }
 
         assertEquals(
-            listOf("Your Actual server", "Frankfurter", "Bank websites", "Your WebDAV server", "Pages in your browser"),
+            listOf("Your Actual server", "Frankfurter", "Yahoo Finance", "Bank websites", "Your WebDAV server", "Pages in your browser"),
             services.map { it.first },
         )
         composeTestRule.onNodeWithText("Services Tandem connects to").performScrollTo()

@@ -139,3 +139,93 @@ data class AssistantAccountBalance(
     val balance: String,
     val sentence: String,
 )
+
+/**
+ * Spending over a period, as decimal numbers with a dot in the budget's currency.
+ *
+ * @property spent What was spent; refunds make it smaller.
+ * @property budgeted What was budgeted.
+ * @property months How many months of the period this device has.
+ * @property text A short summary to show, such as "Travel: $1,240.00 spent · $1,500.00 budgeted".
+ * @property sentence The answer as a sentence to say, such as "You spent $1,240.00 on Travel this year."
+ */
+@AppFunctionSerializable(isDescribedByKDoc = true)
+data class AssistantSpendingSummary(
+    val spent: String,
+    val budgeted: String,
+    val months: Int,
+    val text: String,
+    val sentence: String,
+)
+
+/**
+ * One month's spending against the average of the months before it, as decimal numbers with a dot.
+ *
+ * @property spent What was spent in the month.
+ * @property average The average of the earlier months this device has.
+ * @property difference How much more was spent than the average; negative when less.
+ * @property months How many earlier months the average covers.
+ * @property text A short summary to show, such as "Dining: $320.00 · average $250.00".
+ * @property sentence The answer as a sentence to say.
+ */
+@AppFunctionSerializable(isDescribedByKDoc = true)
+data class AssistantAverageComparison(
+    val spent: String,
+    val average: String,
+    val difference: String,
+    val months: Int,
+    val text: String,
+    val sentence: String,
+)
+
+/**
+ * A category and what was spent in it.
+ *
+ * @property name The category's name.
+ * @property spent What was spent, as a decimal number with a dot.
+ */
+@AppFunctionSerializable(isDescribedByKDoc = true)
+data class AssistantCategorySpending(
+    val name: String,
+    val spent: String,
+)
+
+/**
+ * The categories where the most money went, biggest first.
+ *
+ * @property categories The categories with what was spent in each.
+ * @property text A short summary to show.
+ * @property sentence The answer as a sentence to say.
+ */
+@AppFunctionSerializable(isDescribedByKDoc = true)
+data class AssistantTopCategories(
+    val categories: List<AssistantCategorySpending>,
+    val text: String,
+    val sentence: String,
+)
+
+/**
+ * A category that ended one or more months over budget.
+ *
+ * @property name The category's name.
+ * @property months In how many months of the period it ended over budget.
+ */
+@AppFunctionSerializable(isDescribedByKDoc = true)
+data class AssistantOverBudgetCategory(
+    val name: String,
+    val months: Int,
+)
+
+/**
+ * The categories that are or went over budget.
+ *
+ * @property categories The categories, the ones over budget most often first.
+ * @property text A short summary to show.
+ * @property sentence The answer as a sentence to say.
+ */
+@AppFunctionSerializable(isDescribedByKDoc = true)
+data class AssistantOverBudget(
+    val categories: List<AssistantOverBudgetCategory>,
+    val text: String,
+    val sentence: String,
+)

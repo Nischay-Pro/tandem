@@ -160,6 +160,8 @@ private fun settingsCards(
         DashboardCard("settings-budget") { BudgetSyncSection(state, navigation) }.takeUnless { sample },
         DashboardCard("settings-privacy") { PrivacySection(state, navigation, mobileSession) },
         DashboardCard("settings-data") { YourDataSection(navigation) },
+        DashboardCard("settings-receipts") { ReceiptPhotosSection(state, mobileSession) }
+            .takeUnless { sample || state.selectedBudgetId.isBlank() },
         DashboardCard("settings-automation") { AutomationConnectionsSection(state, navigation) },
         DashboardCard("settings-support") { SupportSection(navigation) },
     )
