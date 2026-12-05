@@ -91,7 +91,8 @@ Actual remains the source of truth.
      [Google Play](https://play.google.com/store/apps/details?id=app.tandemforactual.android)
      (beta: join [tandem-testers](https://groups.google.com/g/tandem-testers)
      first), the
-     [F-Droid repository](docs/using/install-app.md#f-droid), or the
+     [F-Droid repository](docs/using/install-app.md#f-droid),
+     [Obtainium](docs/using/install-app.md#obtainium), or the
      [nightly APK](https://github.com/Nischay-Pro/tandem/releases/tag/nightly).
    - **iPhone, iPad, and Apple Watch:** the unsigned `.ipa` in the
      [nightly release](https://github.com/Nischay-Pro/tandem/releases/tag/nightly),
