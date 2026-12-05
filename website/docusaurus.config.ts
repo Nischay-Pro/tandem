@@ -16,7 +16,7 @@ const config: Config = {
   organizationName: "Nischay-Pro",
   projectName: "tandem",
 
-  onBrokenLinks: "warn",
+  onBrokenLinks: "throw",
   staticDirectories: ["static", "../docs/images"],
 
   scripts: [
@@ -35,7 +35,7 @@ const config: Config = {
   markdown: {
     mermaid: true,
     hooks: {
-      onBrokenMarkdownLinks: "warn",
+      onBrokenMarkdownLinks: "throw",
     },
   },
 

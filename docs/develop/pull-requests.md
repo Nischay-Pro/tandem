@@ -1,7 +1,7 @@
 # Pull requests
 
 For contributors opening a pull request. CI checks the title and description
-described here; the [template](../../.github/pull_request_template.md) fills in
+described here; the [template](https://github.com/Nischay-Pro/tandem/blob/main/.github/pull_request_template.md) fills in
 the structure for you.
 
 ## Scope

@@ -3,7 +3,13 @@ import { useColorMode } from "@docusaurus/theme-common";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import Layout from "@theme/Layout";
 import clsx from "clsx";
-import { type ReactNode, useEffect, useState } from "react";
+import {
+  type KeyboardEvent,
+  type ReactNode,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import styles from "./index.module.css";
 
 interface AccentOption {
@@ -570,6 +576,100 @@ function ThemedScreenshot({
   return <img src={src} alt={alt} className={className} />;
 }
 
+type PreviewMode = "auto" | "light" | "dark";
+
+function TabBar({
+  idPrefix,
+  label,
+  items,
+  activeId,
+  onSelect,
+}: {
+  idPrefix: string;
+  label: string;
+  items: ReadonlyArray<{ id: string; label: string }>;
+  activeId: string;
+  onSelect: (id: string) => void;
+}): ReactNode {
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    const index = items.findIndex((item) => item.id === activeId);
+    const next =
+      event.key === "ArrowRight"
+        ? (index + 1) % items.length
+        : event.key === "ArrowLeft"
+          ? (index - 1 + items.length) % items.length
+          : event.key === "Home"
+            ? 0
+            : event.key === "End"
+              ? items.length - 1
+              : -1;
+    if (next < 0) return;
+    event.preventDefault();
+    onSelect(items[next].id);
+    document.getElementById(`${idPrefix}-tab-${items[next].id}`)?.focus();
+  };
+  return (
+    <div className={styles.tabBarWrap}>
+      <div
+        className={styles.tabBar}
+        role="tablist"
+        aria-label={label}
+        onKeyDown={onKeyDown}
+      >
+        {items.map((item) => (
+          <button
+            key={item.id}
+            id={`${idPrefix}-tab-${item.id}`}
+            type="button"
+            role="tab"
+            aria-selected={item.id === activeId}
+            aria-controls={`${idPrefix}-panel`}
+            tabIndex={item.id === activeId ? 0 : -1}
+            className={clsx(
+              styles.tabBtn,
+              item.id === activeId && styles.tabBtnActive,
+            )}
+            onClick={() => onSelect(item.id)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const tabPanel = (idPrefix: string, activeId: string) => ({
+  id: `${idPrefix}-panel`,
+  role: "tabpanel",
+  "aria-labelledby": `${idPrefix}-tab-${activeId}`,
+});
+
+function PreviewModeToggle({
+  mode,
+  onChange,
+}: {
+  mode: PreviewMode;
+  onChange: (mode: PreviewMode) => void;
+}): ReactNode {
+  return (
+    <div className={styles.modeToggleRow}>
+      <span className={styles.modeToggleLabel}>Preview theme:</span>
+      {(["auto", "light", "dark"] as const).map((m) => (
+        <button
+          key={m}
+          type="button"
+          aria-pressed={mode === m}
+          className={clsx(styles.modePill, mode === m && styles.modePillActive)}
+          onClick={() => onChange(m)}
+        >
+          {m === "auto" ? "Auto" : m === "light" ? "Light" : "Dark"}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function HomeContent(): ReactNode {
   const markUrl = useBaseUrl("img/tandem-mark.svg");
   const { colorMode } = useColorMode();
@@ -577,11 +677,15 @@ function HomeContent(): ReactNode {
   const [activeAccent, setActiveAccent] = useState(ACCENTS[0].id);
   const [activeTab, setActiveTab] = useState(CAPABILITY_GROUPS[0].id);
   const [activeDevice, setActiveDevice] = useState(DEVICE_SHOTS[0].id);
-  const [devicePreviewMode, setDevicePreviewMode] = useState<
-    "auto" | "light" | "dark"
-  >("auto");
+  const [devicePreviewMode, setDevicePreviewMode] =
+    useState<PreviewMode>("auto");
+  const [accentPreviewMode, setAccentPreviewMode] =
+    useState<PreviewMode>("auto");
   const [activeRecipe, setActiveRecipe] = useState(AUTOMATION_RECIPES[0].id);
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">(
+    "idle",
+  );
+  const copyTimer = useRef<number | undefined>(undefined);
 
   const currentAccent =
     ACCENTS.find((a) => a.id === activeAccent) ?? ACCENTS[0];
@@ -610,11 +714,20 @@ function HomeContent(): ReactNode {
     };
   }, [activeAccent, colorMode]);
 
-  const handleCopy = (): void => {
-    if (typeof navigator !== "undefined" && navigator.clipboard) {
-      void navigator.clipboard.writeText(currentRecipe.snippet);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+  useEffect(() => () => window.clearTimeout(copyTimer.current), []);
+
+  const showCopyState = (state: "copied" | "failed"): void => {
+    setCopyState(state);
+    window.clearTimeout(copyTimer.current);
+    copyTimer.current = window.setTimeout(() => setCopyState("idle"), 1800);
+  };
+
+  const handleCopy = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(currentRecipe.snippet);
+      showCopyState("copied");
+    } catch {
+      showCopyState("failed");
     }
   };
 
@@ -710,47 +823,33 @@ function HomeContent(): ReactNode {
             personalization — every tool is included out of the box.
           </p>
         </div>
-        <div className={styles.tabBarWrap}>
-          <div
-            className={styles.tabBar}
-            role="tablist"
-            aria-label="Feature categories"
-          >
-            {CAPABILITY_GROUPS.map((group) => (
-              <button
-                key={group.id}
-                type="button"
-                role="tab"
-                aria-selected={group.id === currentGroup.id}
-                className={clsx(
-                  styles.tabBtn,
-                  group.id === currentGroup.id && styles.tabBtnActive,
-                )}
-                onClick={() => setActiveTab(group.id)}
-              >
-                {group.label}
-              </button>
+        <TabBar
+          idPrefix="features"
+          label="Feature categories"
+          items={CAPABILITY_GROUPS}
+          activeId={currentGroup.id}
+          onSelect={setActiveTab}
+        />
+        <div {...tabPanel("features", currentGroup.id)}>
+          <div className={styles.featureGalleryPreview}>
+            <ThemedScreenshot
+              lightSrc={currentGroup.lightSrc}
+              darkSrc={currentGroup.darkSrc}
+              alt={currentGroup.alt}
+              className={styles.featureGalleryImg}
+            />
+            <p className={styles.featureGalleryCaption}>
+              {currentGroup.caption} — click screenshot to zoom
+            </p>
+          </div>
+          <div className={styles.featureListGrid}>
+            {currentGroup.items.map((item) => (
+              <article key={item.name} className={styles.featureMiniCard}>
+                <h3>{item.name}</h3>
+                <p>{item.detail}</p>
+              </article>
             ))}
           </div>
-        </div>
-        <div className={styles.featureGalleryPreview}>
-          <ThemedScreenshot
-            lightSrc={currentGroup.lightSrc}
-            darkSrc={currentGroup.darkSrc}
-            alt={currentGroup.alt}
-            className={styles.featureGalleryImg}
-          />
-          <p className={styles.featureGalleryCaption}>
-            {currentGroup.caption} — click screenshot to zoom
-          </p>
-        </div>
-        <div className={styles.featureListGrid} role="tabpanel">
-          {currentGroup.items.map((item) => (
-            <article key={item.name} className={styles.featureMiniCard}>
-              <h3>{item.name}</h3>
-              <p>{item.detail}</p>
-            </article>
-          ))}
         </div>
         <div
           className={styles.heroActions}
@@ -777,31 +876,18 @@ function HomeContent(): ReactNode {
           </p>
         </div>
 
-        <div className={styles.tabBarWrap}>
-          <div
-            className={styles.tabBar}
-            role="tablist"
-            aria-label="Device screenshots"
-          >
-            {DEVICE_SHOTS.map((shot) => (
-              <button
-                key={shot.id}
-                type="button"
-                role="tab"
-                aria-selected={shot.id === currentDevice.id}
-                className={clsx(
-                  styles.tabBtn,
-                  shot.id === currentDevice.id && styles.tabBtnActive,
-                )}
-                onClick={() => setActiveDevice(shot.id)}
-              >
-                {shot.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <TabBar
+          idPrefix="devices"
+          label="Device screenshots"
+          items={DEVICE_SHOTS}
+          activeId={currentDevice.id}
+          onSelect={setActiveDevice}
+        />
 
-        <div className={styles.showcaseRow} role="tabpanel">
+        <div
+          className={styles.showcaseRow}
+          {...tabPanel("devices", currentDevice.id)}
+        >
           <div className={styles.showcaseCopy}>
             <h3>{currentDevice.title}</h3>
             <p>{currentDevice.description}</p>
@@ -811,22 +897,10 @@ function HomeContent(): ReactNode {
               ))}
             </ul>
             {currentDevice.darkSrc && (
-              <div className={styles.modeToggleRow}>
-                <span className={styles.modeToggleLabel}>Preview theme:</span>
-                {(["auto", "light", "dark"] as const).map((m) => (
-                  <button
-                    key={m}
-                    type="button"
-                    className={clsx(
-                      styles.modePill,
-                      devicePreviewMode === m && styles.modePillActive,
-                    )}
-                    onClick={() => setDevicePreviewMode(m)}
-                  >
-                    {m === "auto" ? "Auto" : m === "light" ? "Light" : "Dark"}
-                  </button>
-                ))}
-              </div>
+              <PreviewModeToggle
+                mode={devicePreviewMode}
+                onChange={setDevicePreviewMode}
+              />
             )}
           </div>
           <div className={styles.showcaseMedia}>
@@ -888,29 +962,17 @@ function HomeContent(): ReactNode {
                 ))}
               </div>
             </div>
-            <div className={styles.modeToggleRow}>
-              <span className={styles.modeToggleLabel}>Preview theme:</span>
-              {(["auto", "light", "dark"] as const).map((m) => (
-                <button
-                  key={m}
-                  type="button"
-                  className={clsx(
-                    styles.modePill,
-                    devicePreviewMode === m && styles.modePillActive,
-                  )}
-                  onClick={() => setDevicePreviewMode(m)}
-                >
-                  {m === "auto" ? "Auto" : m === "light" ? "Light" : "Dark"}
-                </button>
-              ))}
-            </div>
+            <PreviewModeToggle
+              mode={accentPreviewMode}
+              onChange={setAccentPreviewMode}
+            />
           </div>
           <div className={styles.showcaseMedia}>
             <ThemedScreenshot
               lightSrc={currentAccent.lightShot}
               darkSrc={currentAccent.darkShot}
               forcedMode={
-                devicePreviewMode === "auto" ? undefined : devicePreviewMode
+                accentPreviewMode === "auto" ? undefined : accentPreviewMode
               }
               alt={`Tandem shown in ${currentAccent.name} accent theme`}
               className={styles.heroAccentScreenshot}
@@ -989,34 +1051,22 @@ function HomeContent(): ReactNode {
           </p>
         </div>
 
-        <div className={styles.tabBarWrap}>
-          <div
-            className={styles.tabBar}
-            role="tablist"
-            aria-label="Automation platforms"
-          >
-            {AUTOMATION_RECIPES.map((recipe) => (
-              <button
-                key={recipe.id}
-                type="button"
-                role="tab"
-                aria-selected={recipe.id === currentRecipe.id}
-                className={clsx(
-                  styles.tabBtn,
-                  recipe.id === currentRecipe.id && styles.tabBtnActive,
-                )}
-                onClick={() => {
-                  setActiveRecipe(recipe.id);
-                  setCopied(false);
-                }}
-              >
-                {recipe.label}
-              </button>
-            ))}
-          </div>
-        </div>
+        <TabBar
+          idPrefix="automations"
+          label="Automation platforms"
+          items={AUTOMATION_RECIPES}
+          activeId={currentRecipe.id}
+          onSelect={(id) => {
+            setActiveRecipe(id);
+            window.clearTimeout(copyTimer.current);
+            setCopyState("idle");
+          }}
+        />
 
-        <div className={styles.recipeStage} role="tabpanel">
+        <div
+          className={styles.recipeStage}
+          {...tabPanel("automations", currentRecipe.id)}
+        >
           <div className={styles.recipeHeader}>
             <h3>{currentRecipe.title}</h3>
             <p>{currentRecipe.summary}</p>
@@ -1025,9 +1075,14 @@ function HomeContent(): ReactNode {
             <button
               type="button"
               className={styles.copyBtn}
-              onClick={handleCopy}
+              onClick={() => void handleCopy()}
+              aria-live="polite"
             >
-              {copied ? "Copied!" : "Copy"}
+              {copyState === "copied"
+                ? "Copied!"
+                : copyState === "failed"
+                  ? "Copy failed"
+                  : "Copy"}
             </button>
             <pre className={styles.recipeCode}>
               <code>{currentRecipe.snippet}</code>

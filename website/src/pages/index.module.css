@@ -70,6 +70,14 @@
   color: transparent;
 }
 
+[data-theme="dark"] .heroAccent {
+  background-image: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--ifm-color-primary) 65%, #ffffff) 0%,
+    var(--ifm-color-primary) 100%
+  );
+}
+
 .heroSubtitle {
   font-size: clamp(1.05rem, 1.8vw, 1.28rem);
   line-height: 1.6;
@@ -136,8 +144,8 @@
 }
 
 .swatch {
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
   border-radius: 999px;
   border: 2px solid transparent;
   cursor: pointer;
