@@ -27,6 +27,7 @@ import app.tandemforactual.data.planning.PlanningSettings
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.planning.PlanningSync
 import app.tandemforactual.data.planning.Reimbursement
+import app.tandemforactual.data.planning.RetirementOutlook
 import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavingsGoal
@@ -176,6 +177,10 @@ internal class PlanningController(
 
     /** When pay arrives, for the paycheck planner. */
     var paySchedule by mutableStateOf<PaySchedule?>(null)
+        private set
+
+    /** The assumptions behind the retirement simulation. */
+    var retirementOutlook by mutableStateOf<RetirementOutlook?>(null)
         private set
 
     /** Payment message formats the user wrote, tried before the built-in ones. */
@@ -457,6 +462,11 @@ internal class PlanningController(
 
     suspend fun deletePaySchedule(budgetId: String): Boolean = planningStore(budgetId)?.deletePaySchedule() != null
 
+    suspend fun saveRetirementOutlook(
+        budgetId: String,
+        outlook: RetirementOutlook,
+    ): Boolean = planningStore(budgetId)?.save(outlook) != null
+
     suspend fun savePaymentFormat(
         budgetId: String,
         format: CustomPaymentFormat,
@@ -513,6 +523,7 @@ internal class PlanningController(
         launch { store.accountIcons().collect { list -> accountIcons = list.associate { it.accountId to it.icon } } }
         launch { store.paymentFormats().collect { paymentFormats = it } }
         launch { store.paySchedule().collect { paySchedule = it } }
+        launch { store.retirementOutlook().collect { retirementOutlook = it } }
     }
 }
 
