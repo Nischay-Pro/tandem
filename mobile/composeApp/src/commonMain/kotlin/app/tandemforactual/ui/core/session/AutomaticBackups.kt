@@ -6,6 +6,7 @@ import app.tandemforactual.api.client.budgetBackup
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
+import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
@@ -210,7 +211,13 @@ object AutomaticBackups {
         val planning =
             key?.let {
                 planningBackupJson(
-                    PlanningStore(planningDatabase.planningRecordDao(), budgetId, PlanningCipher(it), now).backupRecords(),
+                    PlanningStore(
+                        planningDatabase.planningRecordDao(),
+                        budgetId,
+                        PlanningCipher(it),
+                        writeLock = ReadingOnly,
+                        now = now,
+                    ).backupRecords(),
                     PlanningBackupSource(budgetId, budgetName, platformTodayIsoDate()),
                 )
             }

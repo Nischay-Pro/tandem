@@ -7,6 +7,7 @@ import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningStore
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalAlert
+import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.otherDeviceChangesAlert
 import kotlinx.coroutines.flow.first
 
@@ -23,7 +24,7 @@ object OtherDeviceChangeNotices {
         val history = runCatchingExceptCancellation { client.budgetChangeHistory(budgetId, password) }.getOrNull() ?: return null
         val names =
             PlanningKeyring(planningKeys).existingKey(budgetId)?.let { key ->
-                PlanningStore(database.planningRecordDao(), budgetId, PlanningCipher(key)) { 0L }
+                PlanningStore(database.planningRecordDao(), budgetId, PlanningCipher(key), writeLock = ReadingOnly) { 0L }
                     .deviceNames()
                     .first()
                     .associate { it.node to it.name }

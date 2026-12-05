@@ -8,9 +8,11 @@ import app.tandemforactual.android.AndroidEncryptedBudgetVault
 import app.tandemforactual.android.AndroidInboxFile
 import app.tandemforactual.android.BACKGROUND_KEY_STORE
 import app.tandemforactual.android.BackgroundBudgetSyncScheduler
+import app.tandemforactual.android.ReadOnlyNotifications
 import app.tandemforactual.android.TandemProcess
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.ui.core.automation.AutomatedTransaction
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationBudgetNumbers
@@ -52,21 +54,24 @@ internal object AutomationCalls {
         source: String,
     ): AutomatedTransaction {
         val preferences = preferences(context)
-        val target = automationTarget(preferences, AutomationKind.WRITE)
+        val target = ReadOnlyNotifications.refusing(context) { automationTarget(preferences, AutomationKind.WRITE) }
         val today = LocalDate.now().toString()
         val now = System.currentTimeMillis()
         val added =
             try {
-                withBudget(context, target) { database ->
-                    addAutomatedTransaction(
-                        database,
-                        target.budgetId,
-                        input,
-                        source,
-                        today,
-                        now,
-                        reviewFirst = AutomationAccess.reviewFirst(preferences),
-                    )
+                ReadOnlyNotifications.refusing(context) {
+                    withBudget(context, target) { database ->
+                        addAutomatedTransaction(
+                            database,
+                            target.budgetId,
+                            input,
+                            source,
+                            today,
+                            now,
+                            reviewFirst = AutomationAccess.reviewFirst(preferences),
+                            writeLock = PreferenceWriteLock(TandemProcess.database(context)),
+                        )
+                    }
                 }
             } catch (error: AutomationException) {
                 if (error.code != AutomationErrorCode.BUDGET_LOCKED) throw error
@@ -146,8 +151,14 @@ internal object AutomationCalls {
     ): AutomationUndo {
         val inbox = AndroidInboxFile.forBudget(context, target.budgetId)
         if (target.encrypted && withdrawSealedTransaction(inbox, target.budgetId, transactionId)) return AutomationUndo.REMOVED
+        val writeLock = PreferenceWriteLock(TandemProcess.database(context))
         val result =
-            withBudget(context, target) { undoAutomatedTransaction(it, target.budgetId, transactionId, System.currentTimeMillis()) }
+            ReadOnlyNotifications.refusing(context) {
+                withBudget(
+                    context,
+                    target,
+                ) { undoAutomatedTransaction(it, target.budgetId, transactionId, System.currentTimeMillis(), writeLock) }
+            }
         if (result == AutomationUndo.DELETING) requestSync(context)
         return result
     }

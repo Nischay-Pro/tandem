@@ -76,7 +76,7 @@ internal suspend fun TandemMobileSession.unlockEncryptedBudget(
     if (!hadStore) {
         val legacyWrites = mainBudgetWrites(budgetId)
         if (legacyWrites.isNotEmpty()) {
-            LocalBudgetRepository(pending.database, nowEpochMillis).importBudgetWrites(legacyWrites)
+            LocalBudgetRepository(pending.database, writeLock = writeLock, now = nowEpochMillis).importBudgetWrites(legacyWrites)
         }
     }
     bindEncryptedBudgetDatabase(budgetId, pending.database)

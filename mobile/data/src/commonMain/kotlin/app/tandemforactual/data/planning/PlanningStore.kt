@@ -1,6 +1,9 @@
 package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.actual.civilFromDays
+import app.tandemforactual.data.store.UnlockedWriteLock
+import app.tandemforactual.data.store.WriteLock
+import app.tandemforactual.data.store.requireWritable
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
@@ -8,20 +11,22 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 
-/** Reads and writes one budget's planning records, sealing each with the budget's planning key. */
+/** Reads and writes one budget's planning records, sealing each with the budget's planning key; [writeLock] guards writes. */
 class PlanningStore(
     private val dao: PlanningRecordDao,
     private val budgetId: String,
     private val currentCipher: () -> PlanningCipher,
     private val localYearAt: (Long) -> Int,
+    private val writeLock: WriteLock,
     private val now: () -> Long,
 ) {
     constructor(
         dao: PlanningRecordDao,
         budgetId: String,
         cipher: PlanningCipher,
+        writeLock: WriteLock = UnlockedWriteLock,
         now: () -> Long,
-    ) : this(dao, budgetId, { cipher }, { utcYearAt(it) }, now)
+    ) : this(dao, budgetId, { cipher }, { utcYearAt(it) }, writeLock, now)
 
     /** Read on every use, so records stay readable after this device adopts a key shared by another device. */
     private val cipher: PlanningCipher get() = currentCipher()
@@ -83,6 +88,7 @@ class PlanningStore(
         body: JsonObject,
         deleted: Boolean,
     ) {
+        writeLock.requireWritable(budgetId)
         do {
             val existing = dao.find(budgetId, recordId)
             val revision = (existing?.revision ?: 0) + 1

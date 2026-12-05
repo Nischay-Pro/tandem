@@ -173,6 +173,7 @@ class DirectBudgetSyncRemote(
                 client.call { budget.submit(operation) }
             } catch (error: TandemApiException) {
                 if (error.httpStatus == 422) throw BudgetSyncRemoteException(error.errorCode, 422, error)
+                if (error.errorCode == READ_ONLY_ERROR) throw BudgetSyncRemoteException(error.errorCode, 403, error)
                 throw error
             }
         try {

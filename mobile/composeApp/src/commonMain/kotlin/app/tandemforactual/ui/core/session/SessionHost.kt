@@ -8,6 +8,8 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetSyncCoordinator
 import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.ReadOnlyReason
+import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.session.budget.BudgetEditQueue
 import app.tandemforactual.ui.core.session.conflicts.ConflictController
@@ -75,6 +77,11 @@ internal interface SessionHost {
     fun replacePendingWrites(writes: List<OutboxOperationEntity>)
 
     fun refuseWriteInReadOnlyMode(): Boolean
+
+    val writeLock: WriteLock
+
+    /** Tells the person a change wasn't saved because the budget is read-only. */
+    fun reportReadOnly(reason: ReadOnlyReason)
 
     suspend fun isCurrentIdentityCacheOwner(): Boolean
 

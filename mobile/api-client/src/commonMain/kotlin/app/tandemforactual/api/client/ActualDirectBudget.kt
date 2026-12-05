@@ -37,7 +37,11 @@ import app.tandemforactual.data.planning.AccountMovement
 import app.tandemforactual.data.planning.PlanningKeys
 import app.tandemforactual.data.planning.TaggedPayment
 import app.tandemforactual.data.store.BudgetSyncProtocolException
+import app.tandemforactual.data.store.UnlockedWriteLock
+import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.bulkGroupOf
+import app.tandemforactual.data.store.isLocked
+import app.tandemforactual.data.store.requireWritable
 import kotlin.coroutines.AbstractCoroutineContextElement
 import kotlin.coroutines.CoroutineContext
 import kotlinx.coroutines.CancellationException
@@ -67,6 +71,9 @@ class ActualDirectBudget private constructor(
     key: ActualBudgetKey?,
 ) {
     internal val keySecret: ByteArray? = key?.secret
+
+    /** While locked, syncs only download and every edit is refused, so nothing reaches Actual from this device. */
+    internal var writeLock: WriteLock = UnlockedWriteLock
 
     init {
         if (downloaded) {
@@ -114,7 +121,7 @@ class ActualDirectBudget private constructor(
     private suspend fun synchronize(): ActualSyncResult {
         val lastSyncedTimestamp =
             locked { db.first("SELECT timestamp FROM tandem_direct_sync WHERE id = 1")?.get("timestamp") as String? }
-        val result = syncEngine.fullSync(clock, lastSyncedTimestamp)
+        val result = syncEngine.fullSync(clock, lastSyncedTimestamp, receiveOnly = writeLock.isLocked())
         locked { db.execute("UPDATE tandem_direct_sync SET timestamp = ? WHERE id = 1", result.lastSyncedTimestamp) }
         return result
     }
@@ -137,7 +144,7 @@ class ActualDirectBudget private constructor(
     suspend fun refreshProjection(today: String) =
         locked {
             synchronize()
-            runSchedules(today)
+            if (!writeLock.isLocked()) runSchedules(today)
             val sync = synchronize()
             BudgetSyncJson.projectDirectSnapshot(reader.read(today), groupId, cacheGeneration, sync.lastSyncedTimestamp)
         }
@@ -181,6 +188,7 @@ class ActualDirectBudget private constructor(
 
     /** Downloads each bank-linked account through the Actual server and reconciles it, as Actual's bank sync does. */
     suspend fun bankSync(today: String): Int {
+        writeLock.requireWritable()
         sync()
         val accounts = locked { ActualBankSync(writer, { today }).linkedAccounts() }
         var changed = 0
@@ -294,6 +302,7 @@ class ActualDirectBudget private constructor(
     /** Reverts one edit from the change history against freshly synced state, then uploads the reversal. */
     suspend fun undoChange(id: String): UndoResult =
         locked {
+            writeLock.requireWritable()
             synchronize()
             val history = ActualChangeHistory(writer)
             val set =
@@ -308,6 +317,7 @@ class ActualDirectBudget private constructor(
         block: (ActualBudgetEdits) -> T,
     ): T =
         locked {
+            writeLock.requireWritable()
             synchronize()
             runSchedules(today)
             val result = writer.atOneMoment { block(ActualBudgetEdits(writer, { today }, release = { server.knownRelease })) }
@@ -336,7 +346,10 @@ class ActualDirectBudget private constructor(
         patch: JsonObject,
         baseSnapshot: JsonObject?,
         group: String? = null,
-    ) = locked { operations.submit(operationId, transactionId, action, patch, baseSnapshot, group) }
+    ) = locked {
+        writeLock.requireWritable()
+        operations.submit(operationId, transactionId, action, patch, baseSnapshot, group)
+    }
 
     internal suspend fun outcome(operationId: String) = locked { operations.find(operationId) }
 

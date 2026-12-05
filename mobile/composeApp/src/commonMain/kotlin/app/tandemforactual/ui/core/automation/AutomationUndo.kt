@@ -4,6 +4,9 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
+import app.tandemforactual.data.store.PreferenceWriteLock
+import app.tandemforactual.data.store.ReadingOnly
+import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.discardWrite
 import app.tandemforactual.data.store.enqueueWrite
 import app.tandemforactual.data.store.findRecord
@@ -33,8 +36,10 @@ suspend fun undoAutomatedTransaction(
     budgetId: String,
     transactionId: String,
     nowEpochMs: Long,
+    writeLock: WriteLock = PreferenceWriteLock(database),
 ): AutomationUndo {
-    val repository = LocalBudgetRepository(database) { nowEpochMs }
+    writeLock.requireAutomationWritable(budgetId)
+    val repository = LocalBudgetRepository(database, writeLock = writeLock) { nowEpochMs }
     val pending =
         repository.readPendingWrites(budgetId).filter {
             it.recordType == "transaction" && it.recordId == transactionId && it.status in UNSYNCED_TRANSACTION_WRITE_STATUSES
@@ -92,7 +97,7 @@ suspend fun automationChoices(
     database: TandemDatabase,
     budgetId: String,
 ): AutomationChoices {
-    val repository = LocalBudgetRepository(database) { 0L }
+    val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
     return AutomationChoices(
         accounts = repository.offered(budgetId, "account").map { it.name }.distinct(),
         categories = repository.offered(budgetId, "category").map { it.name }.distinct(),
@@ -105,7 +110,7 @@ suspend fun automationRecords(
     database: TandemDatabase,
     budgetId: String,
 ): AutomationRecords {
-    val repository = LocalBudgetRepository(database) { 0L }
+    val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }
     return AutomationRecords(
         repository.offered(budgetId, "account"),
         repository.offered(budgetId, "category"),

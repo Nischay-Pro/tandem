@@ -2,7 +2,10 @@ package app.tandemforactual.ui.core.platform
 
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.ReadingOnly
+import app.tandemforactual.data.store.WatchQuickAddRefusal
 import app.tandemforactual.data.store.sharedBudgetId
+import app.tandemforactual.data.store.watchQuickAddRefusal
 import app.tandemforactual.data.store.watchSummaryJson
 import app.tandemforactual.ui.core.automation.WatchQuickAddEntry
 import app.tandemforactual.ui.core.automation.WatchQuickAddReply
@@ -55,7 +58,7 @@ object IosWatch : WatchLink {
                 runCatching {
                     val database = iosTandemDatabase
                     watchSummaryJson(
-                        LocalBudgetRepository(database) { Clock.System.now().toEpochMilliseconds() },
+                        LocalBudgetRepository(database, writeLock = ReadingOnly) { Clock.System.now().toEpochMilliseconds() },
                         AppPreferencesStore(database).read(),
                         platformTodayIsoDate(),
                         Clock.System.now().toEpochMilliseconds(),
@@ -85,6 +88,7 @@ object IosWatch : WatchLink {
                     quickAdds.withLock {
                         val database = iosTandemDatabase
                         val preferences = AppPreferencesStore(database).read()
+                        if (watchQuickAddRefusal(preferences) == WatchQuickAddRefusal.READ_ONLY) postIosReadOnlyRefusal()
                         addWatchQuickAdd(
                             database,
                             preferences,

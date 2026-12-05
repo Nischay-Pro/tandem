@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.session
 
+import app.tandemforactual.api.client.READ_ONLY_ERROR
 import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.data.store.BudgetSyncRemoteException
 import app.tandemforactual.ui.core.format.UiText
@@ -50,6 +51,7 @@ import app.tandemforactual.ui.generated.resources.session_api_status_unauthorize
 import app.tandemforactual.ui.generated.resources.session_api_sync_history_reset
 import app.tandemforactual.ui.generated.resources.session_api_tandem_not_ready
 import app.tandemforactual.ui.generated.resources.session_api_tandem_route_unavailable
+import app.tandemforactual.ui.generated.resources.session_read_only_mode
 import app.tandemforactual.ui.generated.resources.session_saved_not_refreshed
 import app.tandemforactual.ui.generated.resources.session_sync_recovery_check_server
 import app.tandemforactual.ui.generated.resources.session_sync_recovery_choose_budget
@@ -75,6 +77,7 @@ internal fun apiFailureMessage(
     val effectiveStatus = apiFailureHttpStatus(errorCode, httpStatus)
     return when (errorCode) {
         "actual_only" -> uiText(Res.string.session_api_actual_only)
+        READ_ONLY_ERROR -> uiText(Res.string.session_read_only_mode)
         "address_unreachable", "network-error" -> unreachableMessage(host, deviceOffline)
         "certificate_untrusted" -> uiText(Res.string.session_api_certificate_untrusted)
         "actual_unavailable" -> uiText(Res.string.session_api_actual_unavailable)

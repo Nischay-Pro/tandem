@@ -10,6 +10,7 @@ import app.tandemforactual.data.regions.us.retirement.k401.MatchBand
 import app.tandemforactual.data.regions.us.retirement.k401.MatchTier
 import app.tandemforactual.data.regions.us.retirement.k401.Vesting
 import app.tandemforactual.data.regions.us.retirement.k401.VestingStep
+import app.tandemforactual.data.store.UnlockedWriteLock
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -107,7 +108,7 @@ class PlanningStoreTest {
             try {
                 val cipher = PlanningCipher(PlanningCipher.newKey())
                 val newYearsEveInUtc = 1_767_225_000_000
-                val store = PlanningStore(db.planningRecordDao(), "budget-1", { cipher }, { 2026 }) { newYearsEveInUtc }
+                val store = PlanningStore(db.planningRecordDao(), "budget-1", { cipher }, { 2026 }, UnlockedWriteLock) { newYearsEveInUtc }
                 store.put("us-401k", RetirementProfile.TYPE, JsonObject(mapOf("age" to JsonPrimitive(49))))
                 assertEquals(
                     2026,

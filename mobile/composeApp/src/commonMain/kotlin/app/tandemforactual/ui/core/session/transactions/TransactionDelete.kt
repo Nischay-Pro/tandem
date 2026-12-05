@@ -84,7 +84,7 @@ internal suspend fun TransactionController.undoTransactionDeletes(notice: UndoNo
 internal fun undoNoticeActionLabel(notice: UndoNotice): UiText? =
     when {
         notice.transactionIds.isNotEmpty() || notice.undo != null -> uiText(Res.string.session_undo)
-        else -> notice.openRoute?.title?.let { uiText(it) }
+        else -> notice.actionLabel ?: notice.openRoute?.title?.let { uiText(it) }
     }
 
 private suspend fun restoreDeletedTransaction(

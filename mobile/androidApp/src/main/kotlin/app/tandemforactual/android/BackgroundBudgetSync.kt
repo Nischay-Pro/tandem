@@ -31,6 +31,7 @@ import app.tandemforactual.data.store.BudgetSyncSummary
 import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.NotificationPolicy
+import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.data.store.forBudget
 import app.tandemforactual.data.store.largeTransactionAlert
 import app.tandemforactual.data.store.overspendingAlert
@@ -128,10 +129,12 @@ class BackgroundBudgetSyncWorker(
             if (preferences["backgroundSyncEnabled"] != "true" && !requested) return Result.success()
             val budgetId = sharedBudgetId(preferences) ?: return Result.success()
             val storedSession = credentialStore.read() ?: return Result.success()
+            val writeLock = PreferenceWriteLock(database)
             val sessionClient =
                 TandemApiClient(
                     allowInsecurePrivateNetwork = true,
                     budgetFiles = sealedBudgetFiles(applicationContext),
+                    writeLock = writeLock,
                 )
             apiClient = sessionClient
             val authenticatedDevice = sessionClient.restoreStoredSession(storedSession)
@@ -145,21 +148,7 @@ class BackgroundBudgetSyncWorker(
                 return Result.success()
             }
             try {
-                progress.show(R.string.progress_syncing_budget)
-                if (password != null) applySealedInbox(database, budgetDatabase, budgetId, password)
-                val repository = LocalBudgetRepository(budgetDatabase) { System.currentTimeMillis() }
-                val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(sessionClient))
-                var summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
-                val banksSynced =
-                    syncBanksIfDue(sessionClient, budgetId, password, AppPreferencesStore(database)) {
-                        progress.show(R.string.progress_syncing_banks)
-                    }
-                if (banksSynced) {
-                    summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
-                }
-                postAlerts(database, repository, budgetId, preferences, summary, encrypted = password != null)
-                postOtherDeviceChanges(database, sessionClient, budgetId, preferences, password)
-                announceToTasker(database, budgetDatabase, budgetId, preferences)
+                syncOpenBudget(OpenBudget(database, budgetDatabase, sessionClient, writeLock, budgetId, password), preferences, progress)
             } finally {
                 if (budgetDatabase !== database) budgetDatabase.close()
             }
@@ -187,6 +176,36 @@ class BackgroundBudgetSyncWorker(
             apiClient?.close()
             progress.clear()
         }
+    }
+
+    private suspend fun syncOpenBudget(
+        open: OpenBudget,
+        preferences: Map<String, String>,
+        progress: BackgroundWorkProgress,
+    ) {
+        val database = open.database
+        val budgetDatabase = open.budgetDatabase
+        val sessionClient = open.client
+        val budgetId = open.budgetId
+        val password = open.password
+        progress.show(R.string.progress_syncing_budget)
+        if (password != null) applySealedInbox(database, budgetDatabase, budgetId, password)
+        val repository = LocalBudgetRepository(budgetDatabase, writeLock = open.writeLock) { System.currentTimeMillis() }
+        val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(sessionClient))
+        var summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
+        val banksSynced =
+            syncBanksIfDue(sessionClient, budgetId, password, AppPreferencesStore(database)) {
+                progress.show(R.string.progress_syncing_banks)
+            }
+        if (banksSynced) {
+            summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
+        }
+        postAlerts(database, repository, budgetId, preferences, summary, encrypted = password != null)
+        if (NotificationPolicy.read(preferences).quietHours?.contains(LocalTime.now().let { it.hour * 60 + it.minute }) != true) {
+            ReadOnlyNotifications.afterSync(applicationContext, database, repository, budgetId)
+        }
+        postOtherDeviceChanges(database, sessionClient, budgetId, preferences, password)
+        announceToTasker(database, budgetDatabase, budgetId, preferences)
     }
 
     private suspend fun applySealedInbox(
@@ -339,6 +358,15 @@ private suspend fun currencyFormatter(
     val digits = settings?.currencyFractionDigits ?: 2
     return { minor -> format.format(java.math.BigDecimal.valueOf(minor, digits)) }
 }
+
+private class OpenBudget(
+    val database: TandemDatabase,
+    val budgetDatabase: TandemDatabase,
+    val client: TandemApiClient,
+    val writeLock: PreferenceWriteLock,
+    val budgetId: String,
+    val password: String?,
+)
 
 internal enum class BackgroundSyncFailureAction {
     PAIR_AGAIN,

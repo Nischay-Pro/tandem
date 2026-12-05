@@ -7,6 +7,7 @@ import app.tandemforactual.api.client.ExchangeRateSource
 import app.tandemforactual.api.client.FrankfurterRateSource
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.fetchedRateChanges
+import app.tandemforactual.data.store.isLocked
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -121,6 +122,7 @@ data class ExchangeRateFetching(
 /**
  * Fetches today's rates from the budget's currency to each account currency, and the budget's history for a currency
  * with no fetched rates yet. Only month-ends and the newest rate are kept, and a rate entered by hand is never replaced.
+ * Nothing is fetched while the budget is read-only.
  */
 internal suspend fun PlanningController.fetchExchangeRates(
     budgetId: String,
@@ -129,6 +131,7 @@ internal suspend fun PlanningController.fetchExchangeRates(
     today: String,
     historyStart: String?,
 ) {
+    if (writeLock.isLocked()) return
     val store = planningStore(budgetId) ?: return
     val foreign =
         store

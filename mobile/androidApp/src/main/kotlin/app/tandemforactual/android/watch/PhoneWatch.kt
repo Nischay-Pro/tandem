@@ -3,6 +3,7 @@ package app.tandemforactual.android.watch
 import android.content.Context
 import app.tandemforactual.android.AndroidInboxFile
 import app.tandemforactual.android.R
+import app.tandemforactual.android.ReadOnlyNotifications
 import app.tandemforactual.android.TandemProcess
 import app.tandemforactual.android.tasker.AutomationCalls
 import app.tandemforactual.android.tasker.AutomationNotifications
@@ -129,6 +130,7 @@ internal object PhoneWatch {
                     sealFromWatch(database, AndroidInboxFile.forBudget(context, target.budgetId), preferences, target, locked, date, now)
                 },
             )
+        if (outcome.readOnly) ReadOnlyNotifications.refused(context)
         val added = outcome.added
         val target = outcome.target
         if (outcome.result.status == WatchQuickAddStatus.ADDED && added != null && target != null) {

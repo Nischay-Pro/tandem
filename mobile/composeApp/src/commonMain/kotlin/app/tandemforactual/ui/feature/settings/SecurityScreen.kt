@@ -7,6 +7,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.security.AppLockDelay
 import app.tandemforactual.ui.core.security.BiometricKind
@@ -16,11 +17,13 @@ import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.security.budgetPasswordSecretId
 import app.tandemforactual.ui.core.security.failureMessage
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.readOnlyConfirmationLines
 import app.tandemforactual.ui.core.session.unlockSecret
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.unsentWrites
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
+import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.feedback.LabelText
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -29,12 +32,16 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.AnimatedErrorMessage
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.lock_unlock_with_button
+import app.tandemforactual.ui.generated.resources.read_only_confirm_intro
+import app.tandemforactual.ui.generated.resources.read_only_confirm_title
+import app.tandemforactual.ui.generated.resources.read_only_confirm_turn_on
 import app.tandemforactual.ui.generated.resources.security_app_access
 import app.tandemforactual.ui.generated.resources.security_biometric_encrypted_detail
 import app.tandemforactual.ui.generated.resources.security_biometric_needs_screen_lock
@@ -45,6 +52,7 @@ import app.tandemforactual.ui.generated.resources.security_biometric_turn_on
 import app.tandemforactual.ui.generated.resources.security_biometric_unavailable
 import app.tandemforactual.ui.generated.resources.security_biometric_unlock
 import app.tandemforactual.ui.generated.resources.security_biometric_unlock_budget_first
+import app.tandemforactual.ui.generated.resources.security_cancel
 import app.tandemforactual.ui.generated.resources.security_encrypted_budget
 import app.tandemforactual.ui.generated.resources.security_encrypted_budget_locked
 import app.tandemforactual.ui.generated.resources.security_encrypted_budget_locked_detail
@@ -59,7 +67,6 @@ import app.tandemforactual.ui.generated.resources.security_lock_after
 import app.tandemforactual.ui.generated.resources.security_lock_editing
 import app.tandemforactual.ui.generated.resources.security_lock_editing_actual_unsupported
 import app.tandemforactual.ui.generated.resources.security_lock_editing_detail
-import app.tandemforactual.ui.generated.resources.security_lock_editing_sync_first
 import app.tandemforactual.ui.generated.resources.security_privacy
 import app.tandemforactual.ui.generated.resources.security_shake_to_hide
 import app.tandemforactual.ui.generated.resources.security_shake_to_hide_detail
@@ -73,10 +80,10 @@ internal fun SecurityScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
 ) {
-    val hasPendingWrites = mobileSession.pendingWrites.unsentWrites().isNotEmpty()
-    val canChangeReadOnly = state.lockEditing || !hasPendingWrites
+    val pendingWrites = mobileSession.pendingWrites.unsentWrites().size
+    val hasBankLinks = mobileSession.banking.linkedAccountsForBudget(state.selectedBudgetId).isNotEmpty()
     PageColumn {
-        AppAccessSection(state, hasPendingWrites, canChangeReadOnly)
+        AppAccessSection(state, pendingWrites, hasBankLinks)
         SectionCard(stringResource(Res.string.security_privacy)) {
             ToggleRow(
                 title = stringResource(Res.string.security_hide_amounts),
@@ -131,13 +138,14 @@ internal fun SecurityScreen(
     }
 }
 
-/** Biometric unlock, how soon it locks again, and the editing lock. */
+/** Biometric unlock, how soon it locks again, and the editing lock, which asks first because of what it holds back. */
 @Composable
 private fun AppAccessSection(
     state: AppState,
-    hasPendingWrites: Boolean,
-    canChangeReadOnly: Boolean,
+    pendingWrites: Int,
+    hasBankLinks: Boolean,
 ) {
+    var confirmReadOnly by remember { mutableStateOf(false) }
     SectionCard(stringResource(Res.string.security_app_access)) {
         BiometricUnlockToggle(state)
         AnimatedReveal(visible = state.biometricLockEnabled) {
@@ -153,15 +161,40 @@ private fun AppAccessSection(
                 stringResource(
                     when {
                         state.actualUnsupported -> Res.string.security_lock_editing_actual_unsupported
-                        hasPendingWrites && !state.lockEditing -> Res.string.security_lock_editing_sync_first
                         else -> Res.string.security_lock_editing_detail
                     },
                 ),
             checked = state.lockEditing,
-            enabled = canChangeReadOnly,
-            onChange = { state.lockEditing = it },
+            onChange = { on -> if (on) confirmReadOnly = true else state.lockEditing = false },
         )
     }
+    if (confirmReadOnly) {
+        ReadOnlyConfirmation(
+            lines = readOnlyConfirmationLines(pendingWrites, hasBankLinks),
+            onDismiss = { confirmReadOnly = false },
+        ) {
+            confirmReadOnly = false
+            state.lockEditing = true
+        }
+    }
+}
+
+/** Says what read-only will hold back before it is turned on. */
+@Composable
+private fun ReadOnlyConfirmation(
+    lines: List<UiText>,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    DestructiveConfirmationDialog(
+        title = stringResource(Res.string.read_only_confirm_title),
+        message = stringResource(Res.string.read_only_confirm_intro),
+        confirmLabel = stringResource(Res.string.read_only_confirm_turn_on),
+        dismissLabel = stringResource(Res.string.security_cancel),
+        content = { lines.forEach { BodyText(it.resolve()) } },
+        onDismissRequest = onDismiss,
+        onConfirm = onConfirm,
+    )
 }
 
 /** How long Tandem can stay in the background before it asks for the device lock again. */

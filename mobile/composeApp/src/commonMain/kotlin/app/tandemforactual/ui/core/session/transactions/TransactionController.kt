@@ -2,9 +2,11 @@ package app.tandemforactual.ui.core.session.transactions
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import app.tandemforactual.data.store.ReadOnlyReason
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.session.SessionHost
 import app.tandemforactual.ui.core.session.UndoNotice
+import app.tandemforactual.ui.core.session.readOnlyNotice
 import app.tandemforactual.ui.core.session.transactions.TransactionController
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 
@@ -32,6 +34,12 @@ internal class TransactionController(
     ) {
         undoNoticeCount += 1
         undoNotice = UndoNotice(undoNoticeCount, message, budgetId, emptySet(), title = title, kind = kind, detail = detail)
+    }
+
+    /** Says a change wasn't saved because the budget is read-only, offering the setting when it can be turned off. */
+    fun showReadOnlyNotice(reason: ReadOnlyReason) {
+        undoNoticeCount += 1
+        undoNotice = readOnlyNotice(undoNoticeCount, reason)
     }
 
     fun dismissUndoNotice(id: Long) {

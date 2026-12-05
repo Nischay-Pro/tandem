@@ -158,7 +158,9 @@ class InvalidLocalWriteException(
     cause: Throwable? = null,
 ) : IllegalArgumentException(message, cause)
 
+/** [writeLock] guards every write that would reach Actual; pass the main database's lock when [database] is a vault. */
 class LocalBudgetRepository(
     internal val database: TandemDatabase,
+    internal val writeLock: WriteLock = PreferenceWriteLock(database),
     internal val now: () -> Long,
 )

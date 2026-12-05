@@ -42,6 +42,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun AccountKindPicker(
     kind: AccountKind,
     suggested: Boolean,
+    enabled: Boolean = true,
     onKindChange: (AccountKind) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -57,7 +58,7 @@ internal fun AccountKindPicker(
                 ),
             trailing = accountKindPickerLabel(kind),
             leading = RowLeading.Icon(accountKindIcon(kind)),
-            onClick = { expanded = true },
+            onClick = { expanded = true }.takeIf { enabled },
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             AccountKind.entries.forEach { option ->
@@ -103,6 +104,7 @@ private fun accountKindPickerLabel(kind: AccountKind): String =
 @Composable
 internal fun CardNetworkPicker(
     network: CardNetwork?,
+    enabled: Boolean = true,
     onNetworkChange: (CardNetwork?) -> Unit,
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -113,7 +115,7 @@ internal fun CardNetworkPicker(
             stringResource(Res.string.card_network_label),
             trailing = network?.label ?: noneLabel,
             leading = RowLeading.Merchant(mark, Lucide.CreditCard),
-            onClick = { expanded = true },
+            onClick = { expanded = true }.takeIf { enabled },
         )
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             (listOf<CardNetwork?>(null) + CardNetwork.entries).forEach { option ->

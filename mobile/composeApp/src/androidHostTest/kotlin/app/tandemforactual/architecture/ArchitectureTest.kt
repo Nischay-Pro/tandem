@@ -183,6 +183,69 @@ class ArchitectureTest {
         )
     }
 
+    /** Every store that can change the budget is opened with an explicit write lock, so read-only mode can't be skipped. */
+    @Test
+    fun budgetStoresAreOpenedWithTheWriteLock() {
+        val guarded = Regex("""(?<![\w.])(LocalBudgetRepository|PlanningStore|PlanningSync|TandemApiClient)\(""")
+        check(
+            "write-lock",
+            allModules
+                .flatMap { (module, file) ->
+                    guarded
+                        .findAll(file.text)
+                        .filterNot {
+                            file.text
+                                .substring(0, it.range.first)
+                                .trimEnd()
+                                .endsWith("class")
+                        }.filterNot { "writeLock" in arguments(file.text, it.range.last) }
+                        .map { "$module:${file.name} ${it.groupValues[1]}" }
+                }.distinct(),
+        )
+    }
+
+    /** Only the guarded chokepoints touch the outbox, the planning records and Actual's CRDT writer directly. */
+    @Test
+    fun rawBudgetWritesStayBehindTheGuard() {
+        val outbox = Regex("""\boutboxDao\(\)""")
+        val writer = Regex("""(?<![\w.])(ActualWriter|ActualBudgetEdits)\(""")
+        val planning = Regex("""planningRecordDao\(\)\s*\??\.\s*(put|replace|insertIfAbsent|storeReceived|requeue\w*)\(""")
+        val writerFiles = setOf("api-client:ActualDirectBudget", "api-client:DemoBudgetBuilder")
+        check(
+            "raw-write",
+            allModules.flatMap { (module, file) ->
+                val pkg = file.pkg()
+                listOfNotNull(
+                    "outbox".takeIf {
+                        outbox.containsMatchIn(file.text) && pkg != "app.tandemforactual.data.store" &&
+                            pkg != "app.tandemforactual.data.database"
+                    },
+                    "crdt-writer".takeIf {
+                        writer.containsMatchIn(file.text.replace(Regex("""class\s+(ActualWriter|ActualBudgetEdits)\("""), "")) &&
+                            pkg != "app.tandemforactual.data.actual" &&
+                            "$module:${file.name}" !in writerFiles
+                    },
+                    "planning-records".takeIf { planning.containsMatchIn(file.text) && pkg != "app.tandemforactual.data.planning" },
+                ).map { "$module:${file.name} $it" }
+            },
+        )
+    }
+
+    /** The text between the parenthesis at [open] and the one that closes it. */
+    private fun arguments(
+        text: String,
+        open: Int,
+    ): String {
+        var depth = 0
+        for (index in open until text.length) {
+            when (text[index]) {
+                '(' -> depth++
+                ')' -> if (--depth == 0) return text.substring(open, index)
+            }
+        }
+        return text.substring(open)
+    }
+
     /** Lines that hold code: blank lines, comments, and a file's package and imports don't count. */
     private fun codeLines(
         text: String,

@@ -45,6 +45,7 @@ internal fun RecoveryKeySheet(
     recoveryKey: String,
     onUseKey: (ByteArray) -> Unit,
     onReplaceKey: () -> Unit,
+    canReplace: Boolean,
     onDismiss: () -> Unit,
 ) {
     var confirmingReplace by remember(visible) { mutableStateOf(false) }
@@ -87,7 +88,7 @@ internal fun RecoveryKeySheet(
                 val key = parseRecoveryKey(entered)
                 if (key == null) error = incompleteKey else onUseKey(key)
             }
-            ReplaceKeyAction(confirmingReplace, { confirmingReplace = true }, onReplaceKey)
+            if (canReplace) ReplaceKeyAction(confirmingReplace, { confirmingReplace = true }, onReplaceKey)
         }
     }
 }

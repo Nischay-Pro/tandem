@@ -19,6 +19,7 @@ import app.tandemforactual.data.store.LocalRecordProjection
 import app.tandemforactual.data.store.LocalWriteAction
 import app.tandemforactual.data.store.LocalWriteRequest
 import app.tandemforactual.data.store.RemoteBudgetRecord
+import app.tandemforactual.data.store.UnlockedWriteLock
 import app.tandemforactual.data.store.applyFullSnapshot
 import app.tandemforactual.data.store.beginBudgetMutation
 import app.tandemforactual.data.store.budgetWrites
@@ -663,7 +664,14 @@ class TandemMobileSessionTest {
             try {
                 val session = TandemMobileSession(TandemApiClient(), database, { 1_000L })
                 val keyring = session.planning.keyring
-                val store = PlanningStore(database.planningRecordDao(), "budget-1", { keyring.cipherFor("budget-1") }, { 2026 }) { 1_000L }
+                val store =
+                    PlanningStore(
+                        database.planningRecordDao(),
+                        "budget-1",
+                        { keyring.cipherFor("budget-1") },
+                        { 2026 },
+                        UnlockedWriteLock,
+                    ) { 1_000L }
                 store.put("goal-1", SavingsGoal.TYPE, JsonObject(emptyMap()))
                 assertTrue(database.planningRecordDao().all("budget-1").isNotEmpty())
                 assertNotNull(keyring.existingKey("budget-1"))

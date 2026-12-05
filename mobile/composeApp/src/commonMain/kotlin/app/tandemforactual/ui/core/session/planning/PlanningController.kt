@@ -34,6 +34,9 @@ import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SavingsGoal
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.data.planning.TransactionTemplate
+import app.tandemforactual.data.store.ReadOnlyReason
+import app.tandemforactual.data.store.WriteLock
+import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.ui.core.format.platformIsoDateAtEpochMilliseconds
 import app.tandemforactual.ui.core.session.PlanningKeyring
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
@@ -48,7 +51,9 @@ import kotlinx.coroutines.withContext
 internal class PlanningController(
     private val apiClient: TandemApiClient,
     private val database: () -> TandemDatabase?,
+    internal val writeLock: WriteLock,
     private val nowEpochMillis: () -> Long,
+    private val onReadOnly: (ReadOnlyReason) -> Unit,
 ) {
     var keyring = PlanningKeyring(null)
     var savingsGoals by mutableStateOf<List<SavingsGoal>>(emptyList())
@@ -86,7 +91,7 @@ internal class PlanningController(
         accountId: String,
         currency: String,
     ) {
-        planningStore(budgetId)?.save(AccountCurrency(accountId, currency))
+        writableStore(budgetId)?.save(AccountCurrency(accountId, currency))
     }
 
     suspend fun saveAccountKind(
@@ -95,7 +100,7 @@ internal class PlanningController(
         kind: AccountKind,
     ) {
         val network = accountCardNetworks[accountId]?.takeIf { kind == AccountKind.CREDIT_CARD }
-        planningStore(budgetId)?.save(AccountKindChoice(accountId, kind, network))
+        writableStore(budgetId)?.save(AccountKindChoice(accountId, kind, network))
     }
 
     /** Sets a credit card's network; choosing one also confirms the account is a credit card. */
@@ -104,7 +109,7 @@ internal class PlanningController(
         accountId: String,
         network: CardNetwork?,
     ) {
-        planningStore(budgetId)?.save(AccountKindChoice(accountId, AccountKind.CREDIT_CARD, network))
+        writableStore(budgetId)?.save(AccountKindChoice(accountId, AccountKind.CREDIT_CARD, network))
     }
 
     /** Shows [icon] for the account, or its usual icon again when null. */
@@ -113,7 +118,7 @@ internal class PlanningController(
         accountId: String,
         icon: String?,
     ) {
-        val store = planningStore(budgetId) ?: return
+        val store = writableStore(budgetId) ?: return
         if (icon == null) store.deleteAccountIcon(accountId) else store.save(AccountIconChoice(accountId, icon))
     }
 
@@ -123,7 +128,7 @@ internal class PlanningController(
         fromAccountId: String,
         toAccountId: String,
     ) {
-        val store = planningStore(budgetId) ?: return
+        val store = writableStore(budgetId) ?: return
         val choice =
             store
                 .accountKinds()
@@ -139,7 +144,7 @@ internal class PlanningController(
         pensionId: String,
         estimate: PensionEstimate?,
     ) {
-        val store = planningStore(budgetId) ?: return
+        val store = writableStore(budgetId) ?: return
         if (estimate == null) store.deletePensionEstimate(pensionId) else store.save(estimate)
     }
 
@@ -147,14 +152,14 @@ internal class PlanningController(
         budgetId: String,
         rate: ExchangeRate,
     ) {
-        planningStore(budgetId)?.save(rate)
+        writableStore(budgetId)?.save(rate)
     }
 
     suspend fun deleteExchangeRate(
         budgetId: String,
         rate: ExchangeRate,
     ) {
-        planningStore(budgetId)?.deleteExchangeRate(rate)
+        writableStore(budgetId)?.deleteExchangeRate(rate)
     }
 
     /** Names this device's Actual node, so change history on every device can say which device made an edit. */
@@ -164,7 +169,7 @@ internal class PlanningController(
         name: String,
     ) {
         if (node.isBlank() || name.isBlank()) return
-        planningStore(budgetId)?.save(DeviceName(node, name.trim().take(40)))
+        writableStore(budgetId)?.save(DeviceName(node, name.trim().take(40)))
     }
 
     var customReports by mutableStateOf<List<CustomReport>>(emptyList())
@@ -202,8 +207,24 @@ internal class PlanningController(
 
     internal fun planningStore(budgetId: String): PlanningStore? =
         database()?.let {
-            PlanningStore(it.planningRecordDao(), budgetId, { keyring.cipherFor(budgetId) }, ::localYearAt, nowEpochMillis)
+            PlanningStore(
+                it.planningRecordDao(),
+                budgetId,
+                { keyring.cipherFor(budgetId) },
+                ::localYearAt,
+                writeLock = writeLock,
+                now = nowEpochMillis,
+            )
         }
+
+    /** The store for a change, or null after saying why when the budget is read-only. */
+    internal suspend fun writableStore(budgetId: String): PlanningStore? {
+        writeLock.reasonFor(budgetId)?.let {
+            onReadOnly(it)
+            return null
+        }
+        return planningStore(budgetId)
+    }
 
     var syncStatus by mutableStateOf(PlanningSyncStatus.OFF)
         private set
@@ -228,7 +249,7 @@ internal class PlanningController(
                 }
                 withContext(Dispatchers.Default) {
                     val keyring = keyring
-                    val sync = PlanningSync(dao, budgetId, transport)
+                    val sync = PlanningSync(dao, budgetId, transport, writeLock = writeLock)
                     val local = keyring.key(budgetId)
                     val shared = agreeOnKey(sync, budgetId, local)
                     if (!shared.contentEquals(local)) sync.switchKey(local, shared) { keyring.replaceKey(budgetId, it) }
@@ -270,6 +291,7 @@ internal class PlanningController(
      * keep syncing; the lost one can't read anything synced afterwards. Returns false when it couldn't be replaced.
      */
     suspend fun replacePlanningKey(budgetId: String): Boolean {
+        if (writableStore(budgetId) == null) return false
         val dao = database()?.planningRecordDao() ?: return false
         val transport =
             try {
@@ -287,7 +309,7 @@ internal class PlanningController(
                     keyring.setPreviousRecoveryKey(budgetId, oldRecovery)
                     keyring.setRecoveryKey(budgetId, newRecovery)
                     val done =
-                        PlanningSync(dao, budgetId, transport).rotate(keyring.key(budgetId), newKey, newRecovery) {
+                        PlanningSync(dao, budgetId, transport, writeLock = writeLock).rotate(keyring.key(budgetId), newKey, newRecovery) {
                             keyring.replaceKey(budgetId, it)
                         }
                     if (!done) keyring.setRecoveryKey(budgetId, oldRecovery)
@@ -316,35 +338,35 @@ internal class PlanningController(
         budgetId: String,
         bill: SharedBill,
     ) {
-        planningStore(budgetId)?.save(bill)
+        writableStore(budgetId)?.save(bill)
     }
 
     suspend fun deleteSharedBill(
         budgetId: String,
         id: String,
     ) {
-        planningStore(budgetId)?.deleteSharedBill(id)
+        writableStore(budgetId)?.deleteSharedBill(id)
     }
 
     suspend fun saveReimbursement(
         budgetId: String,
         reimbursement: Reimbursement,
     ) {
-        planningStore(budgetId)?.save(reimbursement)
+        writableStore(budgetId)?.save(reimbursement)
     }
 
     suspend fun deleteReimbursement(
         budgetId: String,
         transactionId: String,
     ) {
-        planningStore(budgetId)?.deleteReimbursement(transactionId)
+        writableStore(budgetId)?.deleteReimbursement(transactionId)
     }
 
     suspend fun saveRetirementProfile(
         budgetId: String,
         profile: RetirementProfile,
     ) {
-        planningStore(budgetId)?.save(profile)
+        writableStore(budgetId)?.save(profile)
     }
 
     /** Saves the wizard's answers in one go: the chosen countries and the plans kept, removing plans no longer picked. */
@@ -353,7 +375,7 @@ internal class PlanningController(
         regions: List<String>,
         profiles: List<RetirementProfile>,
     ) {
-        val store = planningStore(budgetId) ?: return
+        val store = writableStore(budgetId) ?: return
         store.save(settings.copy(regions = regions))
         retirementProfiles.filter { old -> profiles.none { it.planId == old.planId } }.forEach { store.deleteRetirementProfile(it.planId) }
         profiles.forEach { store.save(it) }
@@ -363,7 +385,7 @@ internal class PlanningController(
         budgetId: String,
         periods: List<JurisdictionPeriod>,
     ) {
-        val store = planningStore(budgetId) ?: return
+        val store = writableStore(budgetId) ?: return
         periods.forEach { store.save(it) }
     }
 
@@ -371,7 +393,7 @@ internal class PlanningController(
         budgetId: String,
         id: String,
     ) {
-        planningStore(budgetId)?.deleteJurisdictionPeriod(id)
+        writableStore(budgetId)?.deleteJurisdictionPeriod(id)
     }
 
     /** Adds [region] to the countries planning covers, so its plans are offered in retirement setup. */
@@ -380,7 +402,7 @@ internal class PlanningController(
         region: String,
     ) {
         if (region in settings.regions) return
-        planningStore(budgetId)?.save(settings.copy(regions = settings.regions + region))
+        writableStore(budgetId)?.save(settings.copy(regions = settings.regions + region))
     }
 
     /** Hides budget checkup findings the person has marked as fine, keyed `KIND:id`. */
@@ -388,107 +410,107 @@ internal class PlanningController(
         budgetId: String,
         keys: List<String>,
     ) {
-        planningStore(budgetId)?.ignoreChecks(keys)
+        writableStore(budgetId)?.ignoreChecks(keys)
     }
 
     suspend fun saveSavingsGoal(
         budgetId: String,
         goal: SavingsGoal,
     ) {
-        planningStore(budgetId)?.save(goal)
+        writableStore(budgetId)?.save(goal)
     }
 
     suspend fun deleteSavingsGoal(
         budgetId: String,
         goalId: String,
     ) {
-        planningStore(budgetId)?.delete(goalId, SavingsGoal.TYPE)
+        writableStore(budgetId)?.delete(goalId, SavingsGoal.TYPE)
     }
 
     suspend fun saveDepositTerms(
         budgetId: String,
         terms: DepositTerms,
-    ): Boolean = planningStore(budgetId)?.save(terms) != null
+    ): Boolean = writableStore(budgetId)?.save(terms) != null
 
     suspend fun deleteDepositTerms(
         budgetId: String,
         id: String,
-    ): Boolean = planningStore(budgetId)?.deleteDepositTerms(id) != null
+    ): Boolean = writableStore(budgetId)?.deleteDepositTerms(id) != null
 
     suspend fun saveHolding(
         budgetId: String,
         holding: Holding,
-    ): Boolean = planningStore(budgetId)?.save(holding) != null
+    ): Boolean = writableStore(budgetId)?.save(holding) != null
 
     suspend fun deleteHolding(
         budgetId: String,
         id: String,
-    ): Boolean = planningStore(budgetId)?.deleteHolding(id) != null
+    ): Boolean = writableStore(budgetId)?.deleteHolding(id) != null
 
     suspend fun saveDebtTerms(
         budgetId: String,
         terms: DebtTerms,
     ) {
-        planningStore(budgetId)?.save(terms)
+        writableStore(budgetId)?.save(terms)
     }
 
     suspend fun saveCustomReport(
         budgetId: String,
         report: CustomReport,
     ) {
-        planningStore(budgetId)?.save(report)
+        writableStore(budgetId)?.save(report)
     }
 
     suspend fun deleteCustomReport(
         budgetId: String,
         id: String,
     ) {
-        planningStore(budgetId)?.deleteCustomReport(id)
+        writableStore(budgetId)?.deleteCustomReport(id)
     }
 
     suspend fun saveSearch(
         budgetId: String,
         search: SavedSearch,
-    ): Boolean = planningStore(budgetId)?.save(search) != null
+    ): Boolean = writableStore(budgetId)?.save(search) != null
 
     suspend fun deleteSavedSearch(
         budgetId: String,
         id: String,
     ) {
-        planningStore(budgetId)?.deleteSavedSearch(id)
+        writableStore(budgetId)?.deleteSavedSearch(id)
     }
 
     suspend fun saveTransactionTemplate(
         budgetId: String,
         template: TransactionTemplate,
-    ): Boolean = planningStore(budgetId)?.save(template) != null
+    ): Boolean = writableStore(budgetId)?.save(template) != null
 
     suspend fun deleteTransactionTemplate(
         budgetId: String,
         id: String,
-    ): Boolean = planningStore(budgetId)?.deleteTransactionTemplate(id) != null
+    ): Boolean = writableStore(budgetId)?.deleteTransactionTemplate(id) != null
 
     suspend fun savePaySchedule(
         budgetId: String,
         pay: PaySchedule,
-    ): Boolean = planningStore(budgetId)?.save(pay) != null
+    ): Boolean = writableStore(budgetId)?.save(pay) != null
 
-    suspend fun deletePaySchedule(budgetId: String): Boolean = planningStore(budgetId)?.deletePaySchedule() != null
+    suspend fun deletePaySchedule(budgetId: String): Boolean = writableStore(budgetId)?.deletePaySchedule() != null
 
     suspend fun saveRetirementOutlook(
         budgetId: String,
         outlook: RetirementOutlook,
-    ): Boolean = planningStore(budgetId)?.save(outlook) != null
+    ): Boolean = writableStore(budgetId)?.save(outlook) != null
 
     suspend fun savePaymentFormat(
         budgetId: String,
         format: CustomPaymentFormat,
-    ): Boolean = planningStore(budgetId)?.save(format) != null
+    ): Boolean = writableStore(budgetId)?.save(format) != null
 
     suspend fun deletePaymentFormat(
         budgetId: String,
         id: String,
-    ): Boolean = planningStore(budgetId)?.deletePaymentFormat(id) != null
+    ): Boolean = writableStore(budgetId)?.deletePaymentFormat(id) != null
 
     /** Every planning and profile record in the budget, or null when its planning store isn't open. */
     suspend fun backupRecords(budgetId: String): List<Triple<String, String, kotlinx.serialization.json.JsonObject>>? =
@@ -499,7 +521,7 @@ internal class PlanningController(
         budgetId: String,
         records: List<Triple<String, String, kotlinx.serialization.json.JsonObject>>,
     ): Int {
-        val store = planningStore(budgetId) ?: return 0
+        val store = writableStore(budgetId) ?: return 0
         records.forEach { (id, type, body) -> store.put(id, type, body) }
         return records.size
     }

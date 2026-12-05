@@ -10,6 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.withFrameNanos
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.bankSyncFailureAlert
+import app.tandemforactual.data.store.clearReadOnlyNotices
 import app.tandemforactual.data.store.forBudget
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.data.store.uncategorizedAlert
@@ -70,6 +71,11 @@ internal fun SessionQueueEffects(
     }
     SideEffect {
         mobileSession.setReadOnlyMode(state.lockEditing, isDemoBudgetId(state.selectedBudgetId), state.actualUnsupported)
+    }
+    LaunchedEffect(state.readOnlyMode, appPreferencesStore) {
+        if (state.readOnlyMode) return@LaunchedEffect
+        runCatching { appPreferencesStore?.clearReadOnlyNotices() }
+        mobileSession.schedules.retryQueuedScheduleActions()
     }
     val serverVersions = mobileSession.serverVersions
     LaunchedEffect(serverVersions) {
@@ -193,6 +199,7 @@ private fun QuickDestinationEffect(ctx: ShellContext) {
                 QuickAction.MOVE_MONEY -> moveMoneyTarget(state)
                 QuickAction.BILL -> billTarget(state)
                 QuickAction.SUBSCRIPTIONS -> AppRoute.SUBSCRIPTIONS
+                QuickAction.READ_ONLY -> AppRoute.SECURITY_PRIVACY
                 else -> null
             } ?: return@LaunchedEffect
         state.menuOpen = false

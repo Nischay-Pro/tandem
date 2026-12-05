@@ -11,7 +11,7 @@ import app.tandemforactual.ui.core.state.AppState
 
 /**
  * Fetches exchange rates while fetching is on: once a day for the open budget, when it opens or syncs, and again when
- * its currencies or the rate server change. Nothing is fetched while it's off.
+ * its currencies or the rate server change. Nothing is fetched while it's off or the budget is read-only.
  */
 @Composable
 internal fun FetchExchangeRatesWhenOn(
@@ -28,8 +28,16 @@ internal fun FetchExchangeRatesWhenOn(
             .sorted()
             .joinToString(",")
     val source = LocalExchangeRateSource.current
-    LaunchedEffect(fetching.enabled, fetching.server, budgetId, budgetCurrency, foreign, mobileSession.lastSyncSummary) {
-        if (!fetching.enabled || budgetId.isBlank() || foreign.isEmpty()) return@LaunchedEffect
+    LaunchedEffect(
+        fetching.enabled,
+        fetching.server,
+        budgetId,
+        budgetCurrency,
+        foreign,
+        mobileSession.lastSyncSummary,
+        state.readOnlyMode,
+    ) {
+        if (!fetching.enabled || state.readOnlyMode || budgetId.isBlank() || foreign.isEmpty()) return@LaunchedEffect
         val today = platformTodayIsoDate()
         val historyStart =
             mobileSession.budgetMonthIds

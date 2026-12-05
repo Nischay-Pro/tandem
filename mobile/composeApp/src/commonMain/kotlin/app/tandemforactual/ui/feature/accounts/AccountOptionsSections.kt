@@ -94,15 +94,16 @@ internal fun AccountOptionsDetails(
     currency: String,
     onKindChange: (AccountKind) -> Unit,
     onNetworkChange: (CardNetwork?) -> Unit,
+    editable: Boolean,
     onOpenExchangeRates: () -> Unit,
 ) {
     SectionCard(stringResource(Res.string.header_account)) {
         ListRow(stringResource(Res.string.accounts_name), stringResource(Res.string.accounts_name_rename_placeholder), account.name)
         DividerLine()
-        AccountKindPicker(account.kind, suggested = !account.kindChosen, onKindChange)
+        AccountKindPicker(account.kind, suggested = !account.kindChosen, enabled = editable, onKindChange = onKindChange)
         DividerLine()
         if (account.kind == AccountKind.CREDIT_CARD) {
-            CardNetworkPicker(account.cardNetwork, onNetworkChange)
+            CardNetworkPicker(account.cardNetwork, enabled = editable, onNetworkChange = onNetworkChange)
             DividerLine()
         }
         ListRow(stringResource(Res.string.accounts_balance), stringResource(Res.string.accounts_current_balance), accountBalance)

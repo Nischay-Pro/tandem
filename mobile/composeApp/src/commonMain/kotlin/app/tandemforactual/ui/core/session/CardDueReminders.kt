@@ -11,6 +11,7 @@ import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.NotificationPolicy
+import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.findRecords
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.daysInMonth
@@ -82,7 +83,13 @@ object CardDueReminders {
         formatAmount: (Long) -> String,
     ): LocalAlert? {
         val key = PlanningKeyring(planningKeys).existingKey(budgetId) ?: return null
-        val terms = PlanningStore(database.planningRecordDao(), budgetId, PlanningCipher(key)) { 0L }.debtTerms().first()
+        val terms =
+            PlanningStore(
+                database.planningRecordDao(),
+                budgetId,
+                PlanningCipher(key),
+                writeLock = ReadingOnly,
+            ) { 0L }.debtTerms().first()
         val unnamed = getString(Res.string.session_card_due_unnamed)
         val accounts =
             repository

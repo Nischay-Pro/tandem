@@ -1,14 +1,17 @@
 package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.ReadOnlyReason
+import app.tandemforactual.data.store.WriteLock
 import app.tandemforactual.data.store.isDemoBudgetId
+import app.tandemforactual.data.store.readOnlyReason
+import app.tandemforactual.data.store.reasonFor
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
-import app.tandemforactual.ui.core.state.actualUnsupportedSaved
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_error_actual_unsupported
 import app.tandemforactual.ui.generated.resources.automation_error_amounts_hidden
@@ -67,6 +70,27 @@ object AutomationErrorCode {
 
 enum class AutomationKind { WRITE, READ }
 
+/** The refusal an automation gets while the budget is read-only. */
+fun readOnlyAutomationError(reason: ReadOnlyReason): AutomationException =
+    when (reason) {
+        ReadOnlyReason.SAMPLE_BUDGET -> {
+            AutomationException(AutomationErrorCode.NO_BUDGET, uiText(Res.string.automation_error_sample_budget))
+        }
+
+        ReadOnlyReason.ACTUAL_UNSUPPORTED -> {
+            AutomationException(AutomationErrorCode.READ_ONLY, uiText(Res.string.automation_error_actual_unsupported))
+        }
+
+        ReadOnlyReason.LOCKED -> {
+            AutomationException(AutomationErrorCode.READ_ONLY, uiText(Res.string.automation_error_read_only))
+        }
+    }
+
+/** Refuses an automated change while [budgetId] is read-only, as [automationTarget] does from the saved settings. */
+suspend fun WriteLock.requireAutomationWritable(budgetId: String) {
+    reasonFor(budgetId)?.let { throw readOnlyAutomationError(it) }
+}
+
 /** The open budget an automation call works on. */
 data class AutomationTarget(
     val budgetId: String,
@@ -102,12 +126,7 @@ fun automationTarget(
         throw AutomationException(AutomationErrorCode.NO_BUDGET, uiText(Res.string.automation_error_sample_budget))
     }
     val chosen = automationInput(budgetId)?.takeIf { it != selected }?.let { AutomationBudgets.find(preferences, it) }
-    if (kind == AutomationKind.WRITE && actualUnsupportedSaved(preferences)) {
-        throw AutomationException(AutomationErrorCode.READ_ONLY, uiText(Res.string.automation_error_actual_unsupported))
-    }
-    if (kind == AutomationKind.WRITE && preferences["readOnlyMode"] == "true") {
-        throw AutomationException(AutomationErrorCode.READ_ONLY, uiText(Res.string.automation_error_read_only))
-    }
+    if (kind == AutomationKind.WRITE) readOnlyReason(preferences)?.let { throw readOnlyAutomationError(it) }
     if (kind == AutomationKind.READ) requireAmountsVisible(preferences)
     return chosen?.let { AutomationTarget(it.id, it.encrypted) }
         ?: AutomationTarget(selected, preferences["selectedBudgetEncrypted"] == "true")

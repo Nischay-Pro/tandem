@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.LocalLanAccess
 import app.tandemforactual.ui.core.session.OpenIdLoginProofState
 import app.tandemforactual.ui.core.session.PlanningKeyring
+import app.tandemforactual.ui.core.session.SessionWriteLock
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.loadCachedBudgets
 import app.tandemforactual.ui.core.session.restoreStoredSession
@@ -30,9 +31,15 @@ import app.tandemforactual.ui.feature.onboarding.cleanServerAddress
 /** Creates the API client and the mobile session the whole app shares. */
 @Composable
 internal fun rememberShellSession(env: ShellEnvironment): TandemMobileSession {
+    val writeLock = remember(env.database) { SessionWriteLock(env.database) }
     val apiClient =
-        remember(env.allowInsecurePrivateNetwork, env.actualBudgetFiles) {
-            TandemApiClient(env.allowInsecurePrivateNetwork, budgetFiles = env.actualBudgetFiles, today = ::platformTodayIsoDate)
+        remember(env.allowInsecurePrivateNetwork, env.actualBudgetFiles, writeLock) {
+            TandemApiClient(
+                env.allowInsecurePrivateNetwork,
+                budgetFiles = env.actualBudgetFiles,
+                today = ::platformTodayIsoDate,
+                writeLock = writeLock,
+            )
         }
     val openIdLoginProofState =
         rememberSaveable(saver = OpenIdLoginProofState.saver(env.nowEpochMillis)) {
@@ -45,6 +52,7 @@ internal fun rememberShellSession(env: ShellEnvironment): TandemMobileSession {
             env.nowEpochMillis,
             env.deviceCredentialStore,
             openIdLoginProofState = openIdLoginProofState,
+            writeLock = writeLock,
         ).apply { planning.keyring = PlanningKeyring(env.planningKeyStore) }
     }
 }

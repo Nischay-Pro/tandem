@@ -215,7 +215,7 @@ private suspend fun TandemMobileSession.storeReplayInNewVault(
             return false
         }
     try {
-        LocalBudgetRepository(fresh.database, nowEpochMillis).importBudgetWrites(replay)
+        LocalBudgetRepository(fresh.database, writeLock = writeLock, now = nowEpochMillis).importBudgetWrites(replay)
         fresh.commit()
     } catch (error: CancellationException) {
         fresh.discard()

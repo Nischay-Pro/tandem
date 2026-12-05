@@ -4,6 +4,7 @@ import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.LocalBudgetRepository
 import app.tandemforactual.data.store.OverspentCategory
+import app.tandemforactual.data.store.ReadingOnly
 import app.tandemforactual.data.store.dueSchedules
 import app.tandemforactual.data.store.findRecord
 import app.tandemforactual.data.store.newlyOverspentCategories
@@ -63,7 +64,7 @@ private suspend fun budgetAutomationEvents(
     nowEpochMs: Long,
 ): List<AutomationEvent> {
     val store = AppPreferencesStore(mainDatabase)
-    val repository = LocalBudgetRepository(budgetDatabase) { nowEpochMs }
+    val repository = LocalBudgetRepository(budgetDatabase, writeLock = ReadingOnly) { nowEpochMs }
     val digits = repository.readBudgetDisplaySettings(budgetId)?.currencyFractionDigits ?: 2
     val overspent =
         newlyOverspentCategories(repository, store, OVERSPENT_KEY, budgetId, todayIso.take(7)).orEmpty().map { category ->
@@ -153,7 +154,9 @@ suspend fun categoriesOverBudget(
     category: String?,
     todayIso: String,
 ): List<OverspentCategory> {
-    val record = LocalBudgetRepository(database) { 0L }.findRecord(budgetId, "budget-month", todayIso.take(7)) ?: return emptyList()
+    val record =
+        LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }.findRecord(budgetId, "budget-month", todayIso.take(7))
+            ?: return emptyList()
     val all = overspentCategories(record.localJson ?: record.remoteJson.orEmpty())
     val wanted = automationInput(category) ?: return all
     return all.filter { it.id == wanted || it.name.trim().equals(wanted, ignoreCase = true) }
@@ -165,7 +168,8 @@ suspend fun overBudgetValues(
     budgetId: String,
     categories: List<OverspentCategory>,
 ): Map<String, String> {
-    val digits = LocalBudgetRepository(database) { 0L }.readBudgetDisplaySettings(budgetId)?.currencyFractionDigits ?: 2
+    val digits =
+        LocalBudgetRepository(database, writeLock = ReadingOnly) { 0L }.readBudgetDisplaySettings(budgetId)?.currencyFractionDigits ?: 2
     return mapOf(
         AutomationEventValue.CATEGORY to categories.joinToString(", ") { it.name },
         AutomationEventValue.OVERSPENT_BY to automationDecimal(-categories.sumOf { it.balanceMinor }, digits),

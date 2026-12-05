@@ -5,6 +5,7 @@ package app.tandemforactual.ui.core.platform
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.data.database.IosActualBudgetFiles
 import app.tandemforactual.data.database.TandemDatabase
+import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.AutomaticBackupPlatform
 import app.tandemforactual.ui.core.session.AutomaticBackups
@@ -38,6 +39,7 @@ internal class IosAutomaticBackupPlatform : AutomaticBackupPlatform {
             allowInsecurePrivateNetwork = true,
             budgetFiles = IosActualBudgetFiles(),
             today = ::platformTodayIsoDate,
+            writeLock = PreferenceWriteLock(iosTandemDatabase),
         )
 
     override suspend fun openVault(
