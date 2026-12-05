@@ -24,19 +24,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatAmount
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.createBudgetRule
 import app.tandemforactual.ui.core.session.budget.deleteBudgetRule
 import app.tandemforactual.ui.core.session.budget.editBudgetRule
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
@@ -50,8 +49,9 @@ import app.tandemforactual.ui.core.usage.WhereUsedSheet
 import app.tandemforactual.ui.core.usage.isChecking
 import app.tandemforactual.ui.core.usage.rememberRecordUsage
 import app.tandemforactual.ui.design.buttons.PrimaryButton
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -95,12 +95,14 @@ import app.tandemforactual.ui.generated.resources.rules_preview_count
 import app.tandemforactual.ui.generated.resources.rules_preview_detail
 import app.tandemforactual.ui.generated.resources.rules_preview_many
 import app.tandemforactual.ui.generated.resources.rules_preview_none
+import app.tandemforactual.ui.generated.resources.rules_problem_unreadable
 import app.tandemforactual.ui.generated.resources.rules_run_order
 import app.tandemforactual.ui.generated.resources.rules_save_rule
 import app.tandemforactual.ui.generated.resources.rules_then
 import app.tandemforactual.ui.generated.resources.rules_this_rule
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.pluralStringResource
@@ -225,7 +227,7 @@ private fun RuleEditorContent(
                 ) {
                     val body =
                         draft.toRequestBody { text -> state.parseAmountMinorUnits(text) }.getOrElse {
-                            error = (it as? RuleDraftProblem)?.text ?: it.message.orEmpty().asUiText()
+                            error = (it as? RuleDraftProblem)?.text ?: uiText(Res.string.rules_problem_unreadable)
                             return@PrimaryButton
                         }
                     scope.launch {
@@ -259,9 +261,11 @@ private fun RuleManageActions(
 ) {
     var showUsage by remember(ruleId) { mutableStateOf(false) }
     SurfaceCard { WhereUsedRow { showUsage = true } }
-    SecondaryButton(
+    TandemActionButton(
         stringResource(Res.string.rules_delete_rule),
-        modifier = Modifier.fillMaxWidth(),
+        TandemActionButtonTone.DESTRUCTIVE,
+        Modifier.fillMaxWidth(),
+        icon = Lucide.Trash2,
         enabled = canDelete,
         onClick = onDelete,
     )
@@ -472,7 +476,7 @@ private fun RulePreview(
                 ListRow(
                     row.name ?: stringResource(Res.string.accounts_no_payee),
                     listOfNotNull(row.date?.let(::formatLiveDate), row.account).joinToString(" · "),
-                    row.amount?.let(state::formatCurrency),
+                    row.amount?.let(state::maskedCurrency),
                     leading = RowLeading.Payee(row.name),
                     options = ListRowOptions(showChevron = false, dense = true),
                 )

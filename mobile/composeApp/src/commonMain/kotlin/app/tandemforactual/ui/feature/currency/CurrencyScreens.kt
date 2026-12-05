@@ -236,7 +236,7 @@ private fun ForeignCurrencySections(
                     ListRowOptions(
                         badge = if (rate == null) RowBadge(null, palette.warning, stringResource(Res.string.currency_needs_rate)) else null,
                     ),
-                onClick = { onEditRate(code) },
+                onClick = { onEditRate(code) }.takeIf { !state.readOnlyMode },
             )
         }
     }

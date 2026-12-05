@@ -8,6 +8,7 @@ import app.tandemforactual.ui.generated.resources.bank_failure_message_unreadabl
 import app.tandemforactual.ui.generated.resources.bank_failure_needs_attention
 import app.tandemforactual.ui.generated.resources.bank_failure_rate_limited
 import app.tandemforactual.ui.generated.resources.bank_failure_sign_in_required
+import app.tandemforactual.ui.generated.resources.bank_failure_unknown
 import app.tandemforactual.ui.generated.resources.bank_failure_unreadable_transaction
 
 /** Plain words for the bank error codes Actual's providers return. */
@@ -18,7 +19,7 @@ internal fun bankFailureLabel(code: String): UiText =
         "ACCOUNT_NEEDS_ATTENTION" -> uiText(Res.string.bank_failure_needs_attention)
         "NO_ACCOUNTS", "ACCOUNT_MISSING" -> uiText(Res.string.bank_failure_account_missing)
         "UNREADABLE_TRANSACTION" -> uiText(Res.string.bank_failure_unreadable_transaction)
-        else -> code.lowercase().replace('_', ' ').asUiText()
+        else -> uiText(Res.string.bank_failure_unknown)
     }
 
 /** Why a linked account's last sync failed, and what to do about it; [browser] banks are relinked by signing in again. */

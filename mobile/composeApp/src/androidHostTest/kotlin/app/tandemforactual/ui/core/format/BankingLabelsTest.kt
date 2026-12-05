@@ -8,6 +8,7 @@ import app.tandemforactual.ui.generated.resources.bank_failure_message_unreadabl
 import app.tandemforactual.ui.generated.resources.bank_failure_needs_attention
 import app.tandemforactual.ui.generated.resources.bank_failure_rate_limited
 import app.tandemforactual.ui.generated.resources.bank_failure_sign_in_required
+import app.tandemforactual.ui.generated.resources.bank_failure_unknown
 import app.tandemforactual.ui.generated.resources.bank_failure_unreadable_transaction
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -31,7 +32,7 @@ class BankingLabelsTest {
             bankFailureMessage("account_missing", browser = false),
         )
         assertEquals(
-            uiText(Res.string.bank_failure_message_sign_in, "some code".asUiText()),
+            uiText(Res.string.bank_failure_message_sign_in, uiText(Res.string.bank_failure_unknown)),
             bankFailureMessage("SOME_CODE", true),
         )
     }
@@ -42,5 +43,6 @@ class BankingLabelsTest {
         assertEquals(uiText(Res.string.bank_failure_rate_limited), bankFailureLabel("rate_limit_exceeded"))
         assertEquals(uiText(Res.string.bank_failure_needs_attention), bankFailureLabel("ACCOUNT_NEEDS_ATTENTION"))
         assertEquals(uiText(Res.string.bank_failure_account_missing), bankFailureLabel("NO_ACCOUNTS"))
+        assertEquals(uiText(Res.string.bank_failure_unknown), bankFailureLabel("INTERNAL_ERROR"))
     }
 }

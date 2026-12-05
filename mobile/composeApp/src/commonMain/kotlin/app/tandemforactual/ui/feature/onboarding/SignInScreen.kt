@@ -1,7 +1,6 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.onboarding
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -20,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -38,6 +36,8 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
+import app.tandemforactual.ui.design.buttons.TouchTarget
+import app.tandemforactual.ui.design.buttons.TouchTargetAction
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LabelText
@@ -166,18 +166,24 @@ private fun SignInServerRow(
             )
         }
         if (serverAddressIsValid(state.serverUrl)) {
-            Text(
-                stringResource(Res.string.setup_change),
-                modifier =
-                    Modifier
-                        .clip(RoundedCornerShape(TandemShapes.small))
-                        .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.setup_change_server_address)) {
-                            navigation.open(AppRoute.SERVER_ADDRESS)
-                        }.padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.extraSmall),
-                color = palette.accent,
-                fontSize = TandemTypography.label,
-                fontWeight = FontWeight.SemiBold,
-            )
+            val change =
+                TouchTargetAction(
+                    { navigation.open(AppRoute.SERVER_ADDRESS) },
+                    onClickLabel = stringResource(Res.string.setup_change_server_address),
+                )
+            TouchTarget(change) { pressed ->
+                Text(
+                    stringResource(Res.string.setup_change),
+                    modifier =
+                        Modifier
+                            .clip(RoundedCornerShape(TandemShapes.small))
+                            .then(pressed)
+                            .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.extraSmall),
+                    color = palette.accent,
+                    fontSize = TandemTypography.label,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
 }

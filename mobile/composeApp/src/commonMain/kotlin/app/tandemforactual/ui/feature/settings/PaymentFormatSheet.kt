@@ -4,7 +4,6 @@ package app.tandemforactual.ui.feature.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -21,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -48,6 +48,8 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
+import app.tandemforactual.ui.design.buttons.TouchTarget
+import app.tandemforactual.ui.design.buttons.TouchTargetAction
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
@@ -62,6 +64,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.payment_format_change_failed
 import app.tandemforactual.ui.generated.resources.payment_format_delete
 import app.tandemforactual.ui.generated.resources.payment_format_delete_confirm
 import app.tandemforactual.ui.generated.resources.payment_format_delete_dismiss
@@ -108,6 +111,7 @@ internal fun PaymentFormatSheet(
         mutableStateOf(initial.pattern.isNotBlank() && paymentPattern(initial.sample, recovered) != initial.pattern)
     }
     var written by remember(initial.id) { mutableStateOf(initial.pattern) }
+    var failed by remember(initial.id) { mutableStateOf(false) }
     val pattern = if (writing) written else paymentPattern(sample, marks)
     val problem = remember(pattern, sample, writing, marks) { formatProblem(pattern, sample, writing, marks) }
     val reads =
@@ -123,12 +127,11 @@ internal fun PaymentFormatSheet(
             maxWidth = 560.dp,
             header = { TandemModalHeader(title = stringResource(Res.string.payment_format_title), onClose = onClose) },
             actions = {
-                FormatActions(existing, enabled = problem == null && !state.readOnlyMode, onDelete = {
-                    scope.launch { mobileSession.planning.deletePaymentFormat(budgetId, initial.id) }
-                    onClose()
+                FormatActions(existing, problem == null, editable = !state.readOnlyMode, onDelete = {
+                    scope.launch { if (mobileSession.planning.deletePaymentFormat(budgetId, initial.id)) onClose() else failed = true }
                 }) {
                     val saved = CustomPaymentFormat(initial.id, name.trim(), pattern, sample)
-                    scope.launch { if (mobileSession.planning.savePaymentFormat(budgetId, saved)) onClose() }
+                    scope.launch { if (mobileSession.planning.savePaymentFormat(budgetId, saved)) onClose() else failed = true }
                 }
             },
         ) {
@@ -161,6 +164,7 @@ internal fun PaymentFormatSheet(
                 writing = on
             }
             if (writing) PatternField(written) { written = it }
+            if (failed) InlineMessage(stringResource(Res.string.payment_format_change_failed), InlineMessageKind.ERROR)
         }
     }
 }
@@ -191,10 +195,7 @@ private fun MessageMarker(
     val words = remember(sample) { messageWords(sample) }
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Text(stringResource(Res.string.payment_format_tap_label), color = palette.muted, fontSize = TandemTypography.label)
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-            verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-        ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             PaymentPart.entries.forEach { part ->
                 val marked = marks.firstOrNull { it.part == part }?.let { sample.substring(it.start, it.end) }
                 val label = stringResource(part.label)
@@ -210,7 +211,6 @@ private fun MessageMarker(
                 .border(1.dp, palette.border, RoundedCornerShape(TandemShapes.control))
                 .padding(TandemSpacing.medium),
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
-            verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
         ) {
             words.forEach { word ->
                 val part = marks.firstOrNull { word.start >= it.start && word.end <= it.end }?.part
@@ -233,19 +233,22 @@ private fun MarkChip(
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(TandemShapes.pill)
-    Text(
-        text,
-        Modifier
-            .background(if (selected) color.copy(alpha = 0.22f) else Color.Transparent, shape)
-            .border(1.dp, color.copy(alpha = if (selected) 0.9f else 0.4f), shape)
-            .clickable(role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.extraSmall),
-        color = tandemPalette.text,
-        fontSize = TandemTypography.label,
-        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
+    TouchTarget(TouchTargetAction(onClick, Role.RadioButton, selected = selected)) { pressed ->
+        Text(
+            text,
+            Modifier
+                .clip(shape)
+                .background(if (selected) color.copy(alpha = 0.22f) else Color.Transparent, shape)
+                .border(1.dp, color.copy(alpha = if (selected) 0.9f else 0.4f), shape)
+                .then(pressed)
+                .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.extraSmall),
+            color = tandemPalette.text,
+            fontSize = TandemTypography.label,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
 }
 
 @Composable
@@ -255,16 +258,19 @@ private fun WordChip(
     onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(TandemShapes.small)
-    Text(
-        text,
-        Modifier
-            .background(color?.copy(alpha = 0.24f) ?: Color.Transparent, shape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = TandemSpacing.extraSmall, vertical = TandemSpacing.extraSmall),
-        color = tandemPalette.text,
-        fontSize = TandemTypography.body,
-        fontWeight = if (color != null) FontWeight.SemiBold else FontWeight.Normal,
-    )
+    TouchTarget(TouchTargetAction(onClick)) { pressed ->
+        Text(
+            text,
+            Modifier
+                .clip(shape)
+                .background(color?.copy(alpha = 0.24f) ?: Color.Transparent, shape)
+                .then(pressed)
+                .padding(horizontal = TandemSpacing.extraSmall, vertical = TandemSpacing.extraSmall),
+            color = tandemPalette.text,
+            fontSize = TandemTypography.body,
+            fontWeight = if (color != null) FontWeight.SemiBold else FontWeight.Normal,
+        )
+    }
 }
 
 @Composable
@@ -286,7 +292,8 @@ private fun PatternField(
 @Composable
 private fun FormatActions(
     existing: Boolean,
-    enabled: Boolean,
+    complete: Boolean,
+    editable: Boolean,
     onDelete: () -> Unit,
     onSave: () -> Unit,
 ) {
@@ -302,6 +309,7 @@ private fun FormatActions(
                 ),
                 Modifier.weight(1f),
                 icon = Lucide.Trash2,
+                enabled = editable,
                 onConfirm = onDelete,
             )
         }
@@ -310,7 +318,7 @@ private fun FormatActions(
             TandemActionButtonTone.PRIMARY,
             Modifier.weight(1f),
             icon = Lucide.Check,
-            enabled = enabled,
+            enabled = complete && editable,
             onClick = onSave,
         )
     }

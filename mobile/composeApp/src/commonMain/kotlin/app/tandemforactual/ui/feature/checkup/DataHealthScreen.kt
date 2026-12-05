@@ -38,7 +38,6 @@ import app.tandemforactual.data.actual.HealthRow
 import app.tandemforactual.data.actual.RuleFinding
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.RuleText
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.load
 import app.tandemforactual.ui.core.format.ruleNamesByField
 import app.tandemforactual.ui.core.format.ruleText
@@ -52,8 +51,8 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -614,7 +613,7 @@ private fun HealthRowItem(
     ListRow(
         row.name ?: stringResource(if (row.amount != null) Res.string.accounts_no_payee else Res.string.checkup_unnamed),
         detail,
-        row.amount?.let(state::formatCurrency),
+        row.amount?.let(state::maskedCurrency),
         leading = RowLeading.Icon(kind.icon()),
         options = ListRowOptions(showChevron = clickable),
         onClick = if (clickable) onClick else null,

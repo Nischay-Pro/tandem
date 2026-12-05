@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -44,13 +45,15 @@ import app.tandemforactual.ui.generated.resources.accounts_deposit_matures_on
 import app.tandemforactual.ui.generated.resources.accounts_deposit_no_maturity
 import app.tandemforactual.ui.generated.resources.accounts_deposit_rate_problem
 import app.tandemforactual.ui.generated.resources.accounts_deposit_yearly_rate
-import app.tandemforactual.ui.generated.resources.bank_sync_save
+import app.tandemforactual.ui.generated.resources.deposit_terms_change_failed
+import app.tandemforactual.ui.generated.resources.deposit_terms_remove
 import app.tandemforactual.ui.generated.resources.deposit_terms_remove_confirm
 import app.tandemforactual.ui.generated.resources.deposit_terms_remove_dismiss
 import app.tandemforactual.ui.generated.resources.deposit_terms_remove_message
 import app.tandemforactual.ui.generated.resources.deposit_terms_remove_title
-import app.tandemforactual.ui.generated.resources.transactions_remove
+import app.tandemforactual.ui.generated.resources.deposit_terms_save
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -94,7 +97,7 @@ internal fun DepositTermsSheet(
     terms: DepositTerms?,
     state: AppState,
     onDismiss: () -> Unit,
-    onSave: (DepositTerms?) -> Unit,
+    onSave: suspend (DepositTerms?) -> Boolean,
 ) {
     val settings = state.budgetDisplaySettings
     var rate by remember(terms, visible) {
@@ -107,6 +110,10 @@ internal fun DepositTermsSheet(
     }
     var maturesOn by remember(terms, visible) { mutableStateOf(terms?.maturesOn.orEmpty()) }
     var error by remember(terms, visible) { mutableStateOf<StringResource?>(null) }
+    val scope = rememberCoroutineScope()
+    val save: (DepositTerms?) -> Unit = { saved ->
+        scope.launch { if (!onSave(saved)) error = Res.string.deposit_terms_change_failed }
+    }
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
             header = { TandemModalHeader(account.name, onClose = onDismiss) },
@@ -114,7 +121,7 @@ internal fun DepositTermsSheet(
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     if (terms != null) {
                         ConfirmedDestructiveButton(
-                            stringResource(Res.string.transactions_remove),
+                            stringResource(Res.string.deposit_terms_remove),
                             DestructiveConfirmation(
                                 stringResource(Res.string.deposit_terms_remove_title),
                                 stringResource(Res.string.deposit_terms_remove_message),
@@ -122,13 +129,13 @@ internal fun DepositTermsSheet(
                                 stringResource(Res.string.deposit_terms_remove_dismiss),
                             ),
                             Modifier.weight(1f),
-                        ) { onSave(null) }
+                        ) { save(null) }
                     }
-                    TandemActionButton(stringResource(Res.string.bank_sync_save), TandemActionButtonTone.PRIMARY, Modifier.weight(1f)) {
+                    TandemActionButton(stringResource(Res.string.deposit_terms_save), TandemActionButtonTone.PRIMARY, Modifier.weight(1f)) {
                         val id = terms?.id ?: Uuid.random().toString()
                         val result = depositTermsFrom(id, account.id, rate, compounding, contribution, maturesOn, settings)
                         error = (result.exceptionOrNull() as? DepositTermsProblem)?.text
-                        result.getOrNull()?.let(onSave)
+                        result.getOrNull()?.let(save)
                     }
                 }
             },
@@ -137,7 +144,10 @@ internal fun DepositTermsSheet(
                 stringResource(Res.string.accounts_deposit_yearly_rate),
                 rate,
                 { rate = it.take(6) },
-                TextFieldOptions(placeholder = "7.25", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)),
+                TextFieldOptions(
+                    placeholder = formatRateBasisPoints(725).removeSuffix("%"),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                ),
             )
             FilterPills(compoundingLabels(), compounding, { compounding = it })
             TextFieldCard(

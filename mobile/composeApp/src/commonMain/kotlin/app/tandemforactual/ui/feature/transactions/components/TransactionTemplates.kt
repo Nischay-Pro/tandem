@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.feature.transactions.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -19,7 +18,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.semantics.Role
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.TransactionTemplate
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -29,6 +27,10 @@ import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.design.buttons.TouchTarget
+import app.tandemforactual.ui.design.buttons.TouchTargetAction
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -40,6 +42,7 @@ import app.tandemforactual.ui.generated.resources.transactions_remove_template
 import app.tandemforactual.ui.generated.resources.transactions_remove_template_message
 import app.tandemforactual.ui.generated.resources.transactions_remove_template_title
 import app.tandemforactual.ui.generated.resources.transactions_save_as_template
+import app.tandemforactual.ui.generated.resources.transactions_template_change_failed
 import kotlin.math.abs
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
@@ -96,6 +99,7 @@ internal fun TransactionTemplatesRow(
     val templates = mobileSession.planning.transactionTemplates
     val current = templateFromForm(state, "")
     var pendingDelete by remember { mutableStateOf<TransactionTemplate?>(null) }
+    var failed by remember { mutableStateOf(false) }
     if (templates.isEmpty() && current == null && pendingDelete == null) return
     val scope = rememberCoroutineScope()
     val budgetId = state.selectedBudgetId
@@ -110,7 +114,7 @@ internal fun TransactionTemplatesRow(
             if (current != null && templates.none { it.payeeName == current.payeeName && it.amountMinor == current.amountMinor }) {
                 TemplateChip(stringResource(Res.string.transactions_save_as_template)) {
                     val saved = current.copy(id = Uuid.random().toString())
-                    scope.launch { mobileSession.planning.saveTransactionTemplate(budgetId, saved) }
+                    scope.launch { failed = !mobileSession.planning.saveTransactionTemplate(budgetId, saved) }
                 }
             }
         }
@@ -129,9 +133,10 @@ internal fun TransactionTemplatesRow(
             onDismissRequest = { pendingDelete = null },
         ) {
             pendingDelete = null
-            scope.launch { mobileSession.planning.deleteTransactionTemplate(budgetId, template.id) }
+            scope.launch { failed = !mobileSession.planning.deleteTransactionTemplate(budgetId, template.id) }
         }
     }
+    if (failed) InlineMessage(stringResource(Res.string.transactions_template_change_failed), InlineMessageKind.ERROR)
 }
 
 @Composable
@@ -141,18 +146,17 @@ private fun TemplateChip(
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
-    Text(
-        label,
-        Modifier
-            .clip(CircleShape)
-            .background(palette.raised)
-            .combinedClickable(
-                role = Role.Button,
-                onLongClickLabel = stringResource(Res.string.transactions_remove_template).takeIf { onLongClick != null },
-                onLongClick = onLongClick,
-                onClick = onClick,
-            ).padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
-        color = palette.text,
-        fontSize = TandemTypography.compactBody,
-    )
+    val removeLabel = stringResource(Res.string.transactions_remove_template).takeIf { onLongClick != null }
+    TouchTarget(TouchTargetAction(onClick, onLongClick = onLongClick, onLongClickLabel = removeLabel)) { pressed ->
+        Text(
+            label,
+            Modifier
+                .clip(CircleShape)
+                .background(palette.raised)
+                .then(pressed)
+                .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
+            color = palette.text,
+            fontSize = TandemTypography.compactBody,
+        )
+    }
 }
