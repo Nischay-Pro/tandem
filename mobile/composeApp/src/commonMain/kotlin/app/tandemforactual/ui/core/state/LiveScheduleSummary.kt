@@ -1,7 +1,9 @@
 package app.tandemforactual.ui.core.state
 
+import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -58,4 +60,16 @@ internal fun queuedScheduleSummary(
         canSkip = false,
         postsTransaction = fields.booleanValue("postsTransaction") == true,
     )
+}
+
+/** The category a schedule's rule sets, read from its plain "set category" action. */
+internal fun scheduleCategoryId(
+    ruleRecords: List<BudgetRecordEntity>,
+    ruleId: String?,
+): String? {
+    val rule = ruleRecords.firstOrNull { it.recordId == ruleId }?.recordBody() ?: return null
+    return (rule["actions"] as? JsonArray)
+        ?.mapNotNull { it as? JsonObject }
+        ?.firstOrNull { it.stringValue("op") == "set" && it.stringValue("field") == "category" && it["options"] !is JsonObject }
+        ?.stringValue("value")
 }

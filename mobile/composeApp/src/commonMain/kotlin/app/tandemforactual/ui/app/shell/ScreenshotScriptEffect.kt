@@ -141,6 +141,7 @@ private val SCRIPTED_OPEN_ROUTES: Map<String, AppRoute> =
         "budget-checkup" to AppRoute.DATA_HEALTH,
         "what-if" to AppRoute.WHAT_IF,
         "extra-money" to AppRoute.EXTRA_MONEY,
+        "paycheck-planner" to AppRoute.PAYCHECK_PLANNER,
         "goal-timeline" to AppRoute.GOAL_TIMELINE,
         "debt-payoff" to AppRoute.DEBT_PAYOFF,
         "retirement" to AppRoute.RETIREMENT,

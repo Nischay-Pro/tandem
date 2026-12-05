@@ -4,17 +4,17 @@ package app.tandemforactual.ui.core.format
 internal val TRANSLATION_COVERAGE: Map<String, Int> =
     mapOf(
         "cs" to 8,
-        "da" to 8,
+        "da" to 7,
         "de" to 8,
         "es" to 8,
         "fr" to 7,
         "fr-CA" to 7,
-        "it" to 8,
+        "it" to 7,
         "nb" to 8,
         "nl" to 8,
         "pl" to 8,
         "pt-BR" to 8,
-        "sv" to 8,
+        "sv" to 7,
         "te" to 2,
         "zh-CN" to 8,
     )

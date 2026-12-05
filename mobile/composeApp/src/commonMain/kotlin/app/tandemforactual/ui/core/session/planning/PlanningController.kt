@@ -18,6 +18,7 @@ import app.tandemforactual.data.planning.DepositTerms
 import app.tandemforactual.data.planning.DeviceName
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.JurisdictionPeriod
+import app.tandemforactual.data.planning.PaySchedule
 import app.tandemforactual.data.planning.PensionEstimate
 import app.tandemforactual.data.planning.PlanningCipher
 import app.tandemforactual.data.planning.PlanningKeyMismatchException
@@ -168,6 +169,10 @@ internal class PlanningController(
 
     /** One-tap entries for new transactions, by payee. */
     var transactionTemplates by mutableStateOf<List<TransactionTemplate>>(emptyList())
+        private set
+
+    /** When pay arrives, for the paycheck planner. */
+    var paySchedule by mutableStateOf<PaySchedule?>(null)
         private set
 
     /** Payment message formats the user wrote, tried before the built-in ones. */
@@ -432,6 +437,13 @@ internal class PlanningController(
         id: String,
     ): Boolean = planningStore(budgetId)?.deleteTransactionTemplate(id) != null
 
+    suspend fun savePaySchedule(
+        budgetId: String,
+        pay: PaySchedule,
+    ): Boolean = planningStore(budgetId)?.save(pay) != null
+
+    suspend fun deletePaySchedule(budgetId: String): Boolean = planningStore(budgetId)?.deletePaySchedule() != null
+
     suspend fun savePaymentFormat(
         budgetId: String,
         format: CustomPaymentFormat,
@@ -486,6 +498,7 @@ internal class PlanningController(
         launch { store.transactionTemplates().collect { transactionTemplates = it } }
         launch { store.accountIcons().collect { list -> accountIcons = list.associate { it.accountId to it.icon } } }
         launch { store.paymentFormats().collect { paymentFormats = it } }
+        launch { store.paySchedule().collect { paySchedule = it } }
     }
 }
 
