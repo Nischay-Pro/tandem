@@ -14,6 +14,7 @@ struct LogTransactionIntent: AppIntent {
     static let description: IntentDescription? = IntentDescription(
         "Adds a transaction to the open budget without opening Tandem. Turn on Allow automation apps to add transactions in Tandem’s settings first."
     )
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Amount")
     var amount: Double
@@ -146,6 +147,7 @@ struct TransferMoneyIntent: AppIntent {
     static let description: IntentDescription? = IntentDescription(
         "Moves money from one account to another in the open budget without opening Tandem. Turn on Allow automation apps to add transactions in Tandem’s settings first."
     )
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Amount")
     var amount: Double
@@ -208,6 +210,7 @@ struct MarkClearedIntent: AppIntent {
     static let description: IntentDescription? = IntentDescription(
         "Marks a transaction cleared, such as the result of Log transaction. Needs Allow automation apps to add transactions on."
     )
+    static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
     @Parameter(title: "Transaction ID")
     var transactionId: String
@@ -878,8 +881,9 @@ final class TandemAutomationNotifications: NSObject, UNUserNotificationCenterDel
             TandemAutomation.approve(budgetId: info.budgetId, transactionId: info.transactionId) { message in
                 let content = UNMutableNotificationContent()
                 content.title = message
-                center.add(UNNotificationRequest(identifier: info.transactionId, content: content, trigger: nil))
-                completionHandler()
+                center.add(UNNotificationRequest(identifier: info.transactionId, content: content, trigger: nil)) { _ in
+                    completionHandler()
+                }
             }
             return
         }

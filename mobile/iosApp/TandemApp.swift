@@ -24,7 +24,7 @@ struct TandemApp: App {
                 }
                 .onOpenURL { url in
                     if url.isFileURL {
-                        StatementDrop.open(url)
+                        if StatementDrop.accepts(url) { StatementDrop.open(url) }
                     } else if !QuickActionEvents.shared.openLink(link: url.absoluteString) {
                         AuthReturnEvents.shared.publish(uri: url.absoluteString)
                     }

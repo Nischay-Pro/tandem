@@ -23,6 +23,7 @@ import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.uncategorizedAlert
 import app.tandemforactual.data.store.upcomingBillsAlert
+import app.tandemforactual.ui.core.automation.openSealedInbox
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformMinuteOfDay
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -131,6 +132,7 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
                 IosEncryptedBudgetVault().open(budgetId, password) ?: return forgetReadablePassword()
             }
         try {
+            if (password != null) applySealedInbox(database, budgetDatabase, budgetId, password)
             val repository = LocalBudgetRepository(budgetDatabase) { Clock.System.now().toEpochMilliseconds() }
             val summary = syncWithBanks(sessionClient, database, repository, budgetId, password)
             val alerts = SyncAlertChoices(overspendingAlertsEnabled, conflictAlertsEnabled, rejectedAlertsEnabled, password != null)
@@ -152,6 +154,18 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
         IosBackgroundSyncAlerts(taskSucceeded = false, notifySyncFailure = syncRemindersEnabled)
     } finally {
         apiClient?.close()
+    }
+}
+
+/** Adds what Shortcuts, Siri and the watch sealed for the locked budget, so it syncs now instead of on the next open. */
+private suspend fun applySealedInbox(
+    database: TandemDatabase,
+    budgetDatabase: TandemDatabase,
+    budgetId: String,
+    password: String,
+) {
+    runCatchingExceptCancellation {
+        openSealedInbox(budgetDatabase, database, IosInboxFile.forBudget(budgetId), budgetId, password, platformTodayIsoDate())
     }
 }
 
