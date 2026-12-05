@@ -2308,6 +2308,8 @@
     <string name="notifications_money">Money</string>
     <string name="notifications_needs_review">Needs review alerts</string>
     <string name="notifications_needs_review_detail">When a change needs review</string>
+    <string name="notifications_other_devices">Changes from other devices</string>
+    <string name="notifications_other_devices_detail">When another device edits this budget, named as on Household</string>
     <string name="notifications_overspending">Overspending alerts</string>
     <string name="notifications_price_rise">Subscription price went up</string>
     <string name="notifications_price_rise_detail">When a subscription charges more than before</string>
