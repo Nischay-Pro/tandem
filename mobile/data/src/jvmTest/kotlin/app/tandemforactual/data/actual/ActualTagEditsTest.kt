@@ -60,15 +60,15 @@ class ActualTagEditsTest {
         assertEquals("#690CB0", b.tag(food)["color"])
         assertEquals("Meals out", b.tag(food)["description"])
         assertEquals(0L, b.tag(food)["hidden"])
-        val plain = b.edits.createTag("trip")
+        val plain = b.edits.createTag("trip", null, null)
         assertNull(b.tag(plain)["color"])
         assertNull(b.tag(plain)["description"])
-        b.rejects("A tag with that name already exists") { createTag("food") }
-        b.rejects("Tag names can't be empty or contain spaces or #") { createTag(" ") }
-        b.rejects("Tag names can't be empty or contain spaces or #") { createTag("two words") }
-        b.rejects("Tag names can't be empty or contain spaces or #") { createTag("a#b") }
-        b.rejects("Tag names can't be empty or contain spaces or #") { createTag("no break") }
-        b.rejects("Choose a tag color") { createTag("x", "red") }
+        b.rejects("A tag with that name already exists") { createTag("food", null, null) }
+        b.rejects("Tag names can't be empty or contain spaces or #") { createTag(" ", null, null) }
+        b.rejects("Tag names can't be empty or contain spaces or #") { createTag("two words", null, null) }
+        b.rejects("Tag names can't be empty or contain spaces or #") { createTag("a#b", null, null) }
+        b.rejects("Tag names can't be empty or contain spaces or #") { createTag("no\u00A0break", null, null) }
+        b.rejects("Choose a tag color") { createTag("x", "red", null) }
         b.edits.deleteTag(food)
         assertEquals(1L, b.tag(food)["tombstone"])
         assertEquals(food, b.edits.createTag("food", null, ""))
@@ -80,8 +80,8 @@ class ActualTagEditsTest {
     @Test
     fun savingRenamesTheTagInEveryNoteAndKeepsDetails() {
         val b = budget()
-        val food = b.edits.createTag("food")
-        b.edits.createTag("gone").also { b.edits.deleteTag(it) }
+        val food = b.edits.createTag("food", null, null)
+        b.edits.createTag("gone", null, null).also { b.edits.deleteTag(it) }
         val tagged = b.transaction("Lunch #food #foodie ##food #food#work")
         val untouched = b.transaction("No tags here")
         val deleted = b.transaction("#food", tombstone = 1)
@@ -97,7 +97,7 @@ class ActualTagEditsTest {
         b.edits.saveTag(food, "meals", null, null, hidden = false)
         assertNull(b.tag(food)["color"])
         assertEquals(0L, b.tag(food)["hidden"])
-        b.edits.createTag("trip")
+        b.edits.createTag("trip", null, null)
         b.rejects("A tag with that name already exists") { renameTag(food, "trip") }
         b.rejects("A tag with that name already exists") { renameTag(food, "gone") }
         b.rejects("Choose a tag in this budget") { renameTag("missing", "x") }
@@ -109,8 +109,8 @@ class ActualTagEditsTest {
     @Test
     fun discoversTagsUsedInNotes() {
         val b = budget()
-        b.edits.createTag("saved")
-        val old = b.edits.createTag("old").also { b.edits.deleteTag(it) }
+        b.edits.createTag("saved", null, null)
+        val old = b.edits.createTag("old", null, null).also { b.edits.deleteTag(it) }
         b.transaction("#saved #new ##escaped #old")
         b.transaction("#new#also")
         b.transaction("#hidden", tombstone = 1)
@@ -130,8 +130,8 @@ class ActualTagEditsTest {
     fun readsSavedTagsIntoRecords() {
         val b = budget()
         val trip = b.edits.createTag("trip", "#388E3C", "Holidays")
-        b.edits.createTag("gone").also { b.edits.deleteTag(it) }
-        b.edits.updateTag(b.edits.createTag("food"), null, null, hidden = true)
+        b.edits.createTag("gone", null, null).also { b.edits.deleteTag(it) }
+        b.edits.updateTag(b.edits.createTag("food", null, null), null, null, hidden = true)
         val tags = ActualBudgetReader(b.db).read("2026-11-21").records.filter { it.type == "tag" }
         assertEquals(listOf("food", "trip"), tags.map { (it.body["tag"] as JsonPrimitive).content })
         assertEquals(JsonPrimitive(true), tags[0].body["hidden"])
@@ -147,7 +147,7 @@ class ActualTagEditsTest {
         b.db.execute("DROP TABLE tags")
         assertTrue(ActualBudgetReader(b.db).read("2026-11-21").records.none { it.type == "tag" })
         val message = "Open this budget in Actual once to start using tags"
-        b.rejects(message) { createTag("x") }
+        b.rejects(message) { createTag("x", null, null) }
         b.rejects(message) { updateTag("x", null, null, false) }
         b.rejects(message) { renameTag("x", "y") }
         b.rejects(message) { deleteTag("x") }
@@ -158,7 +158,7 @@ class ActualTagEditsTest {
     fun notesHelpersMatchActual() {
         assertEquals("#b x ##a #b#c", renameTagInNotes("#a x ##a #a#c", "a", "b"))
         assertEquals("#\$1 #\$1 #axb", renameTagInNotes("#a.b #a.b #axb", "a.b", "\$1"))
-        assertEquals("#x rest", renameTagInNotes("#a rest", "a", "x"))
+        assertEquals("#x\u00A0rest", renameTagInNotes("#a\u00A0rest", "a", "x"))
         assertEquals(listOf("a", "b"), extractTagsFromText("#a ##skip #b #a"))
     }
 }

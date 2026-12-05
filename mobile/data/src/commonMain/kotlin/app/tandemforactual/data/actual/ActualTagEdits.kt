@@ -68,8 +68,8 @@ private fun ActualBudgetEdits.liveTag(id: String) =
 /** `tags-create`: a deleted tag with the same name comes back with the new details instead of a second row. */
 fun ActualBudgetEdits.createTag(
     tag: String,
-    color: String? = null,
-    description: String? = null,
+    color: String?,
+    description: String?,
 ): String =
     writer.batch {
         tagsTable()
@@ -136,7 +136,7 @@ fun ActualBudgetEdits.discoverTags(): Int =
                 .flatMap { extractTagsFromText(it["notes"] as String) }
                 .distinct()
                 .filter { it !in saved }
-        found.forEach { createTag(it) }
+        found.forEach { createTag(it, null, null) }
         found.size
     }
 
