@@ -90,15 +90,8 @@ internal fun AccountOptionsScreen(
             }
         }
     }
-    RenameAccountSheet(
-        visible = renameDialog && liveAccount != null,
-        account = liveAccount,
-        value = renameValue,
-        onValueChange = { renameValue = it },
-        onClose = { renameDialog = false },
-        state = state,
-        mobileSession = mobileSession,
-    )
+    val renaming = renameDialog && liveAccount != null
+    RenameAccountSheet(renaming, liveAccount, renameValue, { renameValue = it }, { renameDialog = false }, state, mobileSession)
     if (liveAccount != null) AccountUsageSheet(showUsage, liveAccount, state, mobileSession, navigation) { showUsage = false }
     if (confirmClose && liveAccount != null) {
         CloseAccountDialog(

@@ -37,7 +37,6 @@ import app.tandemforactual.ui.core.state.planHome
 import app.tandemforactual.ui.core.state.trackingMonthFigures
 import app.tandemforactual.ui.core.state.uncategorized
 import app.tandemforactual.ui.core.ui.AutoAssignSheet
-import app.tandemforactual.ui.core.ui.DebtOverviewCard
 import app.tandemforactual.ui.core.ui.LiveUpcomingBillsCard
 import app.tandemforactual.ui.core.ui.PlanningEditors
 import app.tandemforactual.ui.core.ui.SavingsGoalsCard
@@ -274,18 +273,8 @@ private fun HomeEntryCard(
             BudgetSummaryCard(module, state, navigation, month, money)
         }
 
-        HomeModule.DEBT_OVERVIEW -> {
-            DebtOverviewCard(
-                open.filter { (it.balanceMinor ?: 0) < 0 },
-                mobileSession.planning.debtTerms,
-                settings,
-                state.privacyModeEnabled,
-                money,
-            ) { editors.debtAccount = it }
-        }
-
-        HomeModule.CARD_READINESS -> {
-            CardReadinessHomeCard(module, state, mobileSession, navigation, open, month)
+        HomeModule.DEBT_OVERVIEW, HomeModule.CARD_READINESS -> {
+            HomeDebtEntry(module, state, mobileSession, editors, navigation, open, month, money)
         }
 
         HomeModule.NET_WORTH -> {

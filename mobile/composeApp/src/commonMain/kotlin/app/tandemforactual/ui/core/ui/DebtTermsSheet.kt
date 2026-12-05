@@ -123,19 +123,12 @@ internal fun DebtTermsSheet(
                 TextFieldOptions(placeholder = "12", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
             )
             if (kind == DebtKind.CARD) {
-                TextFieldCard(
-                    stringResource(Res.string.debt_terms_statement_close_day),
-                    closeDay,
+                CardTermsFields(
+                    CardTermsValues(closeDay, limit, categories.firstOrNull { it.id == debtCategoryId }?.name),
+                    settings,
                     { closeDay = it.filter(Char::isDigit).take(2) },
-                    TextFieldOptions(placeholder = "24", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
-                )
-                TextFieldCard(stringResource(Res.string.debt_terms_credit_limit), limit, { limit = it }, settings.amountOptions())
-                ListRow(
-                    stringResource(Res.string.debt_terms_debt_category),
-                    categories.firstOrNull { it.id == debtCategoryId }?.name ?: stringResource(Res.string.debt_terms_debt_category_none),
-                    leading = RowLeading.Icon(Lucide.PiggyBank),
-                    onClick = { choosingCategory = true },
-                )
+                    { limit = it },
+                ) { choosingCategory = true }
             }
             ToggleRow(
                 stringResource(Res.string.planning_keep_private),
@@ -149,6 +142,36 @@ internal fun DebtTermsSheet(
         debtCategoryId = it
         choosingCategory = false
     }
+}
+
+/** A card's closing day, credit limit and debt category as typed or picked. */
+private class CardTermsValues(
+    val closeDay: String,
+    val limit: String,
+    val debtCategory: String?,
+)
+
+@Composable
+private fun CardTermsFields(
+    values: CardTermsValues,
+    settings: BudgetDisplaySettings?,
+    onCloseDayChange: (String) -> Unit,
+    onLimitChange: (String) -> Unit,
+    onPickCategory: () -> Unit,
+) {
+    TextFieldCard(
+        stringResource(Res.string.debt_terms_statement_close_day),
+        values.closeDay,
+        onCloseDayChange,
+        TextFieldOptions(placeholder = "24", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
+    )
+    TextFieldCard(stringResource(Res.string.debt_terms_credit_limit), values.limit, onLimitChange, settings.amountOptions())
+    ListRow(
+        stringResource(Res.string.debt_terms_debt_category),
+        values.debtCategory ?: stringResource(Res.string.debt_terms_debt_category_none),
+        leading = RowLeading.Icon(Lucide.PiggyBank),
+        onClick = onPickCategory,
+    )
 }
 
 /** The kind of debt an account's type suggests, for terms not yet saved. */

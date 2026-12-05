@@ -17,6 +17,8 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.ui.CardReadinessRow
+import app.tandemforactual.ui.core.ui.DebtOverviewCard
+import app.tandemforactual.ui.core.ui.PlanningEditors
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.cardReadinessRows
 import app.tandemforactual.ui.core.ui.cardReadinessStatus
@@ -37,6 +39,31 @@ import app.tandemforactual.ui.generated.resources.card_ready_pick_category
 import app.tandemforactual.ui.generated.resources.currency_missing_rates
 import app.tandemforactual.ui.generated.resources.home_cards_all_covered
 import org.jetbrains.compose.resources.stringResource
+
+/** Debt overview or card payments on Home. */
+@Composable
+internal fun HomeDebtEntry(
+    module: HomeModule,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    editors: PlanningEditors,
+    navigation: AppNavigation,
+    open: List<LiveAccountSummary>,
+    month: LiveBudgetMonthSummary?,
+    money: @Composable (Long) -> Unit,
+) {
+    if (module == HomeModule.CARD_READINESS) {
+        CardReadinessHomeCard(module, state, mobileSession, navigation, open, month)
+        return
+    }
+    DebtOverviewCard(
+        open.filter { (it.balanceMinor ?: 0) < 0 },
+        mobileSession.planning.debtTerms,
+        mobileSession.budgetDisplaySettings,
+        state.privacyModeEnabled,
+        money,
+    ) { editors.debtAccount = it }
+}
 
 /** Each credit card with what the budget has set aside for it and what is carried as debt, opening the card on tap. */
 @Composable
