@@ -6,11 +6,13 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.RouteListDetailPanes
 import app.tandemforactual.ui.app.ScreenContext
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.ui.rememberDevicePermissions
 import app.tandemforactual.ui.feature.settings.AppearanceScreen
 import app.tandemforactual.ui.feature.settings.AutomationScreen
 import app.tandemforactual.ui.feature.settings.ConnectedServicesScreen
 import app.tandemforactual.ui.feature.settings.LocalServerAddressScreen
 import app.tandemforactual.ui.feature.settings.NotificationsScreen
+import app.tandemforactual.ui.feature.settings.PermissionsScreen
 import app.tandemforactual.ui.feature.settings.SecurityScreen
 import app.tandemforactual.ui.feature.settings.ServerDeviceScreen
 import app.tandemforactual.ui.feature.settings.SettingsScreen
@@ -28,6 +30,7 @@ private val settingsPaneRoutes =
         AppRoute.SYNC_PREFERENCES,
         AppRoute.SERVER_DEVICE,
         AppRoute.NOTIFICATIONS,
+        AppRoute.APP_PERMISSIONS,
         AppRoute.SECURITY_PRIVACY,
         AppRoute.LOCAL_DATA,
         AppRoute.AUTOMATION,
@@ -96,6 +99,12 @@ internal val settingsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                         notificationPermissionEnabled,
                         onToggleNotificationPermission,
                     )
+                }
+            },
+        AppRoute.APP_PERMISSIONS to
+            @Composable { ctx ->
+                with(ctx) {
+                    PermissionsScreen(rememberDevicePermissions(state, notificationPermissionEnabled, onToggleNotificationPermission))
                 }
             },
     )

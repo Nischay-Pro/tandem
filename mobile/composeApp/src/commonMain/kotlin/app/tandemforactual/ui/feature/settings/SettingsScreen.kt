@@ -71,6 +71,8 @@ import app.tandemforactual.ui.generated.resources.settings_manage_payees
 import app.tandemforactual.ui.generated.resources.settings_manage_payees_detail
 import app.tandemforactual.ui.generated.resources.settings_notifications
 import app.tandemforactual.ui.generated.resources.settings_notifications_detail
+import app.tandemforactual.ui.generated.resources.settings_permissions
+import app.tandemforactual.ui.generated.resources.settings_permissions_detail
 import app.tandemforactual.ui.generated.resources.settings_personalize_detail
 import app.tandemforactual.ui.generated.resources.settings_reset_personalization
 import app.tandemforactual.ui.generated.resources.settings_reset_personalization_confirm
@@ -217,6 +219,14 @@ private fun GeneralSection(
             stringResource(Res.string.settings_notifications_detail),
             Lucide.Bell,
             AppRoute.NOTIFICATIONS,
+            navigation,
+        )
+        DividerLine()
+        SettingsPageRow(
+            stringResource(Res.string.settings_permissions),
+            stringResource(Res.string.settings_permissions_detail),
+            Lucide.ShieldCheck,
+            AppRoute.APP_PERMISSIONS,
             navigation,
         )
         DividerLine()

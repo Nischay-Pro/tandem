@@ -6,12 +6,13 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.app.ScreenContext
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.ui.rememberDevicePermissions
 import app.tandemforactual.ui.feature.onboarding.BudgetChooserScreen
 import app.tandemforactual.ui.feature.onboarding.BudgetUnlockScreen
 import app.tandemforactual.ui.feature.onboarding.FirstSyncScreen
+import app.tandemforactual.ui.feature.onboarding.PermissionsStepScreen
 import app.tandemforactual.ui.feature.onboarding.ServerAddressScreen
 import app.tandemforactual.ui.feature.onboarding.SetupCompleteScreen
-import app.tandemforactual.ui.feature.onboarding.SetupNotificationPermission
 import app.tandemforactual.ui.feature.onboarding.SignInScreen
 import app.tandemforactual.ui.feature.onboarding.StartupScreen
 import app.tandemforactual.ui.feature.onboarding.SwitchBudgetScreen
@@ -67,18 +68,17 @@ internal val onboardingScreens: Map<AppRoute, @Composable (ScreenContext) -> Uni
         AppRoute.FIRST_SYNC to
             @Composable { ctx ->
                 with(ctx) {
-                    FirstSyncScreen(
-                        state = state,
-                        mobileSession = mobileSession,
-                        navigation = navigation,
-                        onRetrySync = onRetrySync,
-                        notifications =
-                            onRequestNotificationPermission?.let {
-                                SetupNotificationPermission(
-                                    notificationPermissionEnabled,
-                                    it,
-                                )
-                            },
+                    FirstSyncScreen(state, mobileSession, navigation, onRetrySync)
+                }
+            },
+        AppRoute.PERMISSIONS to
+            @Composable { ctx ->
+                with(ctx) {
+                    PermissionsStepScreen(
+                        state,
+                        navigation,
+                        notificationsAllowed = notificationPermissionEnabled == true,
+                        permissions = rememberDevicePermissions(state, notificationPermissionEnabled, onToggleNotificationPermission),
                     )
                 }
             },

@@ -318,7 +318,12 @@ internal fun FirstSyncCompletionAction(
     }
 }
 
-internal fun nextSetupRoute(state: AppState): AppRoute = if (state.experience == null) AppRoute.PERSONALIZE else AppRoute.SETUP_COMPLETE
+internal fun nextSetupRoute(state: AppState): AppRoute =
+    when {
+        !state.permissionsReviewed -> AppRoute.PERMISSIONS
+        state.experience == null -> AppRoute.PERSONALIZE
+        else -> AppRoute.SETUP_COMPLETE
+    }
 
 internal fun continueSetup(
     state: AppState,

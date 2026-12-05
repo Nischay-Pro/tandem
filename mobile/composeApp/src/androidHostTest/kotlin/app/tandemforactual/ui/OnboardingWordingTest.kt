@@ -234,7 +234,7 @@ class OnboardingWordingTest {
     }
 
     @Test
-    fun firstSyncLeadsToPersonalizationWithoutAskingForNotifications() {
+    fun firstSyncLeadsToPermissionsOnceThenPersonalization() {
         val state = AppState().apply { selectedBudgetId = "budget-1" }
         val route = mutableStateOf(AppRoute.FIRST_SYNC)
         val navigation = noOpNavigation().copy(open = { route.value = it })
@@ -249,7 +249,9 @@ class OnboardingWordingTest {
         composeTestRule.onNodeWithText("Done").assertIsNotEnabled()
         composeTestRule.runOnIdle { syncComplete.value = true }
         composeTestRule.onNodeWithText("Done").assertIsEnabled().performClick()
-        assertEquals(AppRoute.PERSONALIZE, route.value)
+        assertEquals(AppRoute.PERMISSIONS, route.value)
+        state.permissionsReviewed = true
+        assertEquals(AppRoute.PERSONALIZE, nextSetupRoute(state))
         state.updateExperience { it.copy(personalizationDeferred = true) }
         assertEquals(AppRoute.SETUP_COMPLETE, nextSetupRoute(state))
     }

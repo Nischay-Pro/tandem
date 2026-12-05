@@ -105,6 +105,7 @@ internal fun AppRoute.showsBottomNavigation(): Boolean =
         AppRoute.BUDGET_CHOOSER,
         AppRoute.BUDGET_UNLOCK,
         AppRoute.FIRST_SYNC,
+        AppRoute.PERMISSIONS,
         AppRoute.PERSONALIZE,
         AppRoute.SETUP_COMPLETE,
         AppRoute.NEW_TRANSACTION,

@@ -132,11 +132,24 @@ straight from GitHub.
    open the same address in a browser and confirm Actual loads.
 
    While the first sync runs, you can turn on a few optional extras. All of
-   them start off: connections to other services (bank logos, exchange rates),
-   notifications for upcoming bills, overspending and new transactions to
-   categorize (Tandem asks for notification permission when you turn one on),
+   them start off: connections to other services (bank logos, exchange rates)
    and automation from Shortcuts, Siri, Tasker or assistants. Automation isn't
    offered here for encrypted budgets; set it up later in Settings.
+
+   Next, Tandem lists the permissions you might otherwise miss, each with why
+   it helps and whether it's allowed. Tap **Allow** for the system prompt, or
+   for its settings page if the prompt can't be shown again, or **Not now**.
+   Nothing here is required. What's listed depends on your device:
+   - **Notifications** (iOS and Android 13 or later). Allowing them turns no
+     alert on; Tandem then shows alerts for upcoming bills, overspending and
+     new transactions to categorize, all off until you choose.
+   - **Local network**, only when your server address is on your home
+     network (Android 17 or later).
+   - **Background sync**: on Android, set battery use to **Unrestricted** in
+     App info; on iOS, turn on **Background App Refresh**.
+
+   The camera and biometric unlock are asked for only when you first use
+   them. Change any of these later under **Settings → Permissions**.
 
 2. **Choose how Tandem syncs.** After the first sync, choose whether Tandem
    should sync in the background. Under **Sync over**, choose **Wi-Fi**,

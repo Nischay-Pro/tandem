@@ -252,6 +252,12 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var automaticBackupResult by mutableStateOf<AutomaticBackupResult?>(null)
     var syncNetwork by mutableStateOf(SyncNetwork.ANY)
     var hasCompletedSyncOnboarding by mutableStateOf(false)
+
+    /** Set once the permissions step has been shown, so it shows only once per install. */
+    var permissionsReviewed by mutableStateOf(false)
+
+    /** The permissions step was opened at launch for an install that never saw it, so it returns to the app. */
+    var permissionsFromStartup by mutableStateOf(false)
     var interfaceMode by mutableStateOf(InterfaceMode.MINIMAL)
     var modeSwitchTarget by mutableStateOf<InterfaceMode?>(null)
 
@@ -409,6 +415,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
             mapOf(
                 "syncNetwork" to syncNetwork.name,
                 "hasCompletedSyncOnboarding" to hasCompletedSyncOnboarding.toString(),
+                "permissionsReviewed" to permissionsReviewed.toString(),
                 "interfaceMode" to interfaceMode.name,
                 "experienceSettingsJson" to experienceSettingsJson,
                 "backupLogJson" to backupLogJson,
@@ -499,6 +506,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         restoreAutomaticBackupStatus(saved)
         syncNetwork = SyncNetwork.restore(saved["syncNetwork"], saved["syncOnWifi"]?.toBooleanStrictOrNull()) ?: syncNetwork
         hasCompletedSyncOnboarding = saved["hasCompletedSyncOnboarding"]?.toBooleanStrictOrNull() ?: hasCompletedSyncOnboarding
+        permissionsReviewed = saved["permissionsReviewed"]?.toBooleanStrictOrNull() ?: permissionsReviewed
         interfaceMode = InterfaceMode.entries.firstOrNull { it.name == saved["interfaceMode"] } ?: interfaceMode
         experienceSettingsJson = saved["experienceSettingsJson"] ?: experienceSettingsJson
         backupLogJson = saved["backupLogJson"] ?: backupLogJson

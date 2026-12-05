@@ -130,5 +130,6 @@ class BottomNavigationVisibilityTest {
         assertFalse(AppRoute.PERSONALIZE.showsBottomNavigation())
         assertFalse(AppRoute.BUDGET_UNLOCK.showsBottomNavigation())
         assertFalse(AppRoute.SETUP_COMPLETE.showsBottomNavigation())
+        assertFalse(AppRoute.PERMISSIONS.showsBottomNavigation())
     }
 }
