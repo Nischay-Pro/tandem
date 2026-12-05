@@ -67,7 +67,8 @@ internal actual fun rememberFileDropTarget(
                         drag.clipData
                             ?.takeIf { it.itemCount > 0 }
                             ?.getItemAt(0)
-                            ?.uri ?: return false
+                            ?.uri
+                            ?.takeIf { isSharedFromAnotherApp(it.scheme, it.authority, context.packageName) } ?: return false
                     permissions.hold(context.findActivity()?.requestDragAndDropPermissions(drag))
                     val resolver = context.contentResolver
                     scope.launch {
@@ -128,3 +129,17 @@ private tailrec fun Context.findActivity(): Activity? =
         is ContextWrapper -> baseContext.findActivity()
         else -> null
     }
+
+/**
+ * Only another app's content link is read: a file path or a link to one of Tandem's own providers would be opened
+ * with Tandem's access to its private storage.
+ */
+internal fun isSharedFromAnotherApp(
+    scheme: String?,
+    authority: String?,
+    packageName: String,
+): Boolean =
+    scheme == "content" &&
+        authority != null &&
+        authority != packageName &&
+        !authority.startsWith("$packageName.")

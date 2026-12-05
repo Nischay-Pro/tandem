@@ -21,7 +21,7 @@ internal object BudgetSystemNotifications {
     private const val REJECTED_ID = 4103
     private const val SIGN_IN_REQUIRED_ID = 4104
     private const val OVERSPENDING_ID = 4105
-    private const val LOCAL_ALERT_BASE_ID = 4200
+    internal const val LOCAL_ALERT_BASE_ID = 4200
 
     fun initialize(context: Context) {
         val applicationContext = context.applicationContext

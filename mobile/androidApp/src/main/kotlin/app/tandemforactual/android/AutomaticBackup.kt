@@ -15,9 +15,8 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.data.database.TandemDatabase
-import app.tandemforactual.data.database.openTandemDatabase
-import app.tandemforactual.data.database.tandemDatabaseBuilder
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.session.AutomaticBackupPlatform
 import app.tandemforactual.ui.core.session.AutomaticBackupResult
@@ -84,10 +83,10 @@ class AutomaticBackupWorker(
     params: WorkerParameters,
 ) : CoroutineWorker(appContext, params) {
     override suspend fun doWork(): Result {
-        val database = runCatching { openTandemDatabase(tandemDatabaseBuilder(applicationContext)) }.getOrElse { return Result.retry() }
+        val database = runCatching { TandemProcess.database(applicationContext) }.getOrElse { return Result.retry() }
         val progress = BackupProgress(BackgroundWorkProgress(applicationContext, BackgroundWork.BACKUP))
         return try {
-            val settings = AutomaticBackupSettings.from(AppPreferencesStore(database).read())
+            val settings = AutomaticBackupSettings.from(AppPreferencesStore(database).read().also(TrustedCertificates::restoreFrom))
             val result =
                 runAutomaticBackup(database, AndroidAutomaticBackupPlatform(applicationContext, progress), System.currentTimeMillis())
                     ?: return Result.success()
@@ -95,7 +94,6 @@ class AutomaticBackupWorker(
             if (result.outcome == AutomaticBackupResult.Outcome.FAILED) Result.retry() else Result.success()
         } finally {
             progress.clear()
-            database.close()
         }
     }
 }

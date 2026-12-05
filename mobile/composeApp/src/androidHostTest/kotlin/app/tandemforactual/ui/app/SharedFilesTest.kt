@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.app
 
+import app.tandemforactual.ui.core.platform.isSharedFromAnotherApp
 import kotlin.test.Test
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
