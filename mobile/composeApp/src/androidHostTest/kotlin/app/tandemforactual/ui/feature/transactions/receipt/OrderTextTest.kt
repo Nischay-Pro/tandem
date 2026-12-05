@@ -178,6 +178,14 @@ class OrderTextTest {
     }
 
     @Test
+    fun keepsAUnitPriceAndALineTotalApartWhenACurrencySignSitsBetweenThem() {
+        val order = parseSharedOrder("Order 12\nTea 2 x £1.50 £3.00\nCoffee 1 x 9,50 € 9,50 €\nTotal £12.50", today)
+
+        assertEquals(listOf("Order 12", "Tea 2 x 1.50 3.00", "Coffee 1 x 9,50 9,50", "Total 12.50"), order?.lines)
+        assertEquals(listOf(ReceiptLineItem("Tea", 300), ReceiptLineItem("Coffee", 950)), order?.items)
+    }
+
+    @Test
     fun convertsHundredthsToTheBudgetsMinorUnits() {
         assertEquals(1_234L, hundredthsToMinor(1_234, 2))
         assertEquals(5_980L, hundredthsToMinor(598_000, 0))
