@@ -3,8 +3,10 @@ package app.tandemforactual.ui.core.automation
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.LocalBudgetRepository
+import app.tandemforactual.data.store.QuestionPeriod
 import app.tandemforactual.data.store.dueSchedules
 import app.tandemforactual.data.store.findRecord
+import app.tandemforactual.data.store.questionPeriod
 import app.tandemforactual.data.store.readBudgetDisplaySettings
 import app.tandemforactual.ui.core.format.CalendarDate
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -32,8 +34,6 @@ import app.tandemforactual.ui.generated.resources.automation_answer_tracking
 import app.tandemforactual.ui.generated.resources.automation_answer_unknown
 import app.tandemforactual.ui.generated.resources.automation_answer_which_account
 import app.tandemforactual.ui.generated.resources.automation_month_missing
-import app.tandemforactual.ui.generated.resources.session_save_in_month
-import app.tandemforactual.ui.generated.resources.session_save_this_month
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import org.jetbrains.compose.resources.getPluralString
@@ -41,14 +41,16 @@ import org.jetbrains.compose.resources.getString
 
 /**
  * A budget question asked in someone's own words, as the on-device model understood it: what they want ([ask], one of
- * `left`, `spent`, `budgeted`, `balance`, `ready`, `overspent` or `bills`), about which category or account, and for
- * which month (`this`, `last` or `YYYY-MM`). The model only shapes the question; the answer comes from the device's copy.
+ * `left`, `spent`, `budgeted`, `balance`, `ready`, `overspent`, `bills`, `average` or `top`), about which category or
+ * account, over which [period] (see [questionPeriod]) and, for `average`, against how many earlier months. The model
+ * only shapes the question; the answer comes from the device's copy.
  */
 data class AutomationQuestion(
     val ask: String,
     val category: String? = null,
     val account: String? = null,
-    val month: String? = null,
+    val period: String? = null,
+    val averageMonths: Int? = null,
 )
 
 /** What Siri says back, read from this device's copy of [budgetId] only. */
@@ -57,26 +59,46 @@ suspend fun answerAutomationQuestion(
     budgetId: String,
     question: AutomationQuestion,
     todayIso: String,
-): String {
-    val month = questionMonth(question.month, todayIso)
-    val period =
-        if (month == todayIso.take(7)) {
-            getString(Res.string.session_save_this_month)
-        } else {
-            getString(Res.string.session_save_in_month, reportMonthLabel(month))
-        }
+): AutomationAnswer {
+    val period = questionPeriod(question.period, todayIso)
+    val ranged = period !is QuestionPeriod.Month
+    val month = period.months.last()
+    val whenText = periodLabel(QuestionPeriod.Month(month, current = month == todayIso.take(7)))
     val category = automationInput(question.category)
     val read = AutomationReadInput(category = category, month = month)
-    return when (question.ask.trim().lowercase()) {
-        "left" -> readAutomationBudget(database, budgetId, read, todayIso).leftToSpend(category).sentence
-        "spent" -> spentAnswer(database, budgetId, read, todayIso, period)
-        "budgeted" -> budgetedAnswer(database, budgetId, read, todayIso, period)
-        "balance" -> balanceAnswer(database, budgetId, question.account, todayIso)
-        "ready" -> readyAnswer(database, budgetId, read, todayIso, period)
-        "overspent" -> overspentAnswer(database, budgetId, month, period)
-        "bills" -> billsAnswer(database, budgetId, todayIso)
-        else -> getString(Res.string.automation_answer_unknown)
-    }
+    val ask = question.ask.trim().lowercase()
+    if (ranged && ask in RANGED_ASKS) return rangedAnswer(database, budgetId, ask, question, todayIso)
+    val sentence =
+        when (ask) {
+            "left" -> readAutomationBudget(database, budgetId, read, todayIso).leftToSpend(category).sentence
+            "spent" -> spentAnswer(database, budgetId, read, todayIso, whenText)
+            "budgeted" -> budgetedAnswer(database, budgetId, read, todayIso, whenText)
+            "balance" -> balanceAnswer(database, budgetId, question.account, todayIso)
+            "ready" -> readyAnswer(database, budgetId, read, todayIso, whenText)
+            "overspent" -> overspentAnswer(database, budgetId, month, whenText)
+            "bills" -> billsAnswer(database, budgetId, todayIso)
+            "average" -> return automationAverage(database, budgetId, category, question.period, question.averageMonths, todayIso).answer
+            "top" -> return automationTopCategories(database, budgetId, question.period, null, todayIso).answer
+            else -> getString(Res.string.automation_answer_unknown)
+        }
+    return AutomationAnswer(sentence, sentence)
+}
+
+private suspend fun rangedAnswer(
+    database: TandemDatabase,
+    budgetId: String,
+    ask: String,
+    question: AutomationQuestion,
+    todayIso: String,
+): AutomationAnswer {
+    if (ask == "overspent") return automationOverBudget(database, budgetId, question.period, todayIso).answer
+    val spending = automationPeriodSpending(database, budgetId, question.category, question.period, todayIso)
+    if (ask == "spent") return spending.answer
+    val amount = formatCurrency(spending.total.budgetedMinor, spending.displaySettings)
+    val sentence =
+        spending.category?.let { getString(Res.string.automation_answer_budgeted_category, amount, it, spending.periodLabel) }
+            ?: getString(Res.string.automation_answer_budgeted, amount, spending.periodLabel)
+    return AutomationAnswer(spending.answer.text, sentence)
 }
 
 private suspend fun spentAnswer(
@@ -172,27 +194,8 @@ private suspend fun billsAnswer(
     }
 }
 
-/** `this`, `last` or a `YYYY-MM` the model gave, as a budget month; anything else means this month. */
-internal fun questionMonth(
-    month: String?,
-    todayIso: String,
-): String {
-    val current = todayIso.take(7)
-    return when (val text = month?.trim()?.lowercase()) {
-        null, "", "this" -> current
-        "last" -> previousMonth(current)
-        else -> text.takeIf { MONTH_TEXT.matches(it) && it <= current } ?: current
-    }
-}
-
-private fun previousMonth(month: String): String {
-    val year = month.take(4).toInt()
-    val number = month.substring(5, 7).toInt()
-    return if (number == 1) "${year - 1}-12" else "$year-${(number - 1).toString().padStart(2, '0')}"
-}
-
 private fun dayLabel(date: String): String =
     formatShortDate(CalendarDate(date.take(4).toInt(), date.substring(5, 7).toInt(), date.substring(8).toInt()))
 
-private val MONTH_TEXT = Regex("^[0-9]{4}-(0[1-9]|1[0-2])$")
+private val RANGED_ASKS = setOf("spent", "budgeted", "overspent")
 private const val BILL_DAYS = 7

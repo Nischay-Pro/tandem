@@ -51,11 +51,13 @@ final class AutomationIntentTests: XCTestCase {
     }
 
     func testShapedQuestionsTrimAndDropEmptyFields() {
-        let shaped = ShapedQuestion(ask: " Spent ", category: " Dining out ", account: "", month: "  ")
+        let shaped = ShapedQuestion(ask: " Spent ", category: " Dining out ", account: "", period: "  ")
         XCTAssertEqual(shaped.ask, "spent")
         XCTAssertEqual(shaped.category, "Dining out")
         XCTAssertNil(shaped.account)
-        XCTAssertNil(shaped.month)
+        XCTAssertNil(shaped.period)
+        XCTAssertNil(shaped.average)
+        XCTAssertEqual(ShapedQuestion(ask: "top", category: "", account: "", period: " Last Year ").period, "last-year")
     }
 
     func testTheQuestionsWordsAreMatchedToBudgetNamesInCode() {
@@ -70,9 +72,15 @@ final class AutomationIntentTests: XCTestCase {
     func testModelAnswersMustUseKnownNamesAndValues() {
         let categories = ["Dining out", "Rent"]
         let accounts = ["Checking"]
-        func check(_ ask: String, _ category: String = "", _ account: String = "", _ month: String = "") -> ShapedQuestion? {
+        func check(
+            _ ask: String,
+            _ category: String = "",
+            _ account: String = "",
+            _ period: String = "",
+            average: String = ""
+        ) -> ShapedQuestion? {
             BudgetQuestionReader.checked(
-                ShapedQuestion(ask: ask, category: category, account: account, month: month),
+                ShapedQuestion(ask: ask, category: category, account: account, period: period, average: average),
                 categories: categories,
                 accounts: accounts
             )
@@ -84,6 +92,13 @@ final class AutomationIntentTests: XCTestCase {
         XCTAssertNil(check("left", "Holidays"))
         XCTAssertNil(check("balance", "", "Savings"))
         XCTAssertNil(check("spent", "Rent", "", "next year"))
+        XCTAssertEqual(check("spent", "rent", "", "year")?.period, "year")
+        XCTAssertEqual(check("overspent", "", "", "last 3 months")?.period, "last-3-months")
+        XCTAssertEqual(check("top", "", "", "2025")?.period, "2025")
+        XCTAssertEqual(check("average", "dining out", "", "", average: "6")?.average, "6")
+        XCTAssertNil(check("average", "dining out", "", "", average: "forever"))
+        XCTAssertNil(check("average", "", "", "", average: "40"))
+        XCTAssertNil(check("top", "", "", "someday"))
     }
 
     func testUndoNeedsBothTheBudgetAndTheTransaction() {
