@@ -1,0 +1,116 @@
+package app.tandemforactual.data.store
+
+import app.tandemforactual.data.actual.formatNumber
+import app.tandemforactual.data.formula.FormulaBudget
+import app.tandemforactual.data.formula.FormulaEvaluator
+import app.tandemforactual.data.formula.FormulaNumberFormat
+import app.tandemforactual.data.formula.FormulaOutcome
+import app.tandemforactual.data.formula.FormulaValue
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
+
+internal const val FORMULA_CARD = "formula-card"
+
+private val FORMULA_RECORD_TYPES = listOf("transaction", "category", "category-group", "payee", "account", "budget-month")
+
+/** A formula card's settings as Actual saves them in the card, with Actual's defaults filled in. */
+data class FormulaCardMeta(
+    val formula: String,
+    val colorFormula: String,
+    val showTitle: Boolean,
+    val staticFontSize: Double?,
+    val queries: JsonObject?,
+)
+
+/** What a formula card shows: the result, and the colour its colour formula picks, such as `#ff0000` or `theme:errorText`. */
+data class FormulaCardResult(
+    val outcome: FormulaOutcome,
+    val color: String?,
+)
+
+internal fun formulaCardMeta(meta: JsonObject?): FormulaCardMeta {
+    fun text(key: String) = (meta?.get(key) as? JsonPrimitive)?.contentOrNull?.takeIf(String::isNotEmpty)
+
+    val static = text("fontSizeMode") == "static"
+    return FormulaCardMeta(
+        formula = text("formula") ?: "=SUM(1, 2, 3)",
+        colorFormula = text("colorFormula").orEmpty(),
+        showTitle = (meta?.get("showTitle") as? JsonPrimitive)?.booleanOrNull ?: true,
+        staticFontSize = if (static) (meta?.get("staticFontSize") as? JsonPrimitive)?.doubleOrNull?.takeIf { it != 0.0 } ?: 32.0 else null,
+        queries = meta?.get("queries") as? JsonObject,
+    )
+}
+
+/** The budget data formula cards read, from the records on this device, for [todayIso]. */
+suspend fun LocalBudgetRepository.readFormulaBudget(
+    budgetId: String,
+    todayIso: String,
+): FormulaBudget {
+    val bodies = FORMULA_RECORD_TYPES.associateWith { type -> findRecords(budgetId, type).mapNotNull { it.body() } }
+    return FormulaBudget(
+        transactions = bodies.getValue("transaction"),
+        categories = bodies.getValue("category"),
+        categoryGroups = bodies.getValue("category-group"),
+        payees = bodies.getValue("payee"),
+        accounts = bodies.getValue("account"),
+        budgetMonths = bodies.getValue("budget-month"),
+        today = todayIso,
+    )
+}
+
+/** Evaluates a formula card and its colour formula as Actual does, reading `RESULT` and `theme_…` names in the colour. */
+fun evaluateFormulaCard(
+    meta: FormulaCardMeta,
+    budget: FormulaBudget,
+    format: FormulaNumberFormat,
+): FormulaCardResult {
+    val data = budget.card(meta.queries)
+    val outcome = FormulaEvaluator(data, format) { null }.evaluate(meta.formula)
+    if (meta.colorFormula.isEmpty()) return FormulaCardResult(outcome, null)
+    val result =
+        when (val value = (outcome as? FormulaOutcome.Value)?.value) {
+            is FormulaValue.Number, is FormulaValue.Text -> value
+            is FormulaValue.Bool -> FormulaValue.Text(value.value.toString())
+            else -> FormulaValue.Number(0.0)
+        }
+    val names: (String) -> FormulaValue? = { name ->
+        when {
+            name.equals("RESULT", ignoreCase = true) -> result
+            name.startsWith("theme_", ignoreCase = true) -> FormulaValue.Text("theme:" + name.drop(6))
+            else -> null
+        }
+    }
+    val color =
+        when (val value = (FormulaEvaluator(data, format, names).evaluate(meta.colorFormula) as? FormulaOutcome.Value)?.value) {
+            is FormulaValue.Text -> value.value.takeIf(String::isNotEmpty)
+            is FormulaValue.Number -> value.value.takeIf { it != 0.0 }?.let(::formatNumber)
+            is FormulaValue.Bool -> "true".takeIf { value.value }
+            else -> null
+        }
+    return FormulaCardResult(outcome, color)
+}
+
+/** FORMATNUMBER and FORMATCURRENCY defaults from the budget's settings, as Actual derives them. */
+fun formulaNumberFormat(settings: BudgetDisplaySettings?): FormulaNumberFormat {
+    val (thousands, decimal) =
+        when (settings?.numberFormat) {
+            "dot-comma" -> "." to ","
+            "space-comma" -> "\u202F" to ","
+            "apostrophe-dot" -> "\u2019" to "."
+            "comma-dot-in" -> "," to "."
+            else -> "," to "."
+        }
+    val digits = settings?.currencyFractionDigits ?: 2
+    return FormulaNumberFormat(
+        decimals = if (settings?.hideFraction == true) 0 else digits,
+        thousandsSeparator = thousands,
+        decimalSeparator = decimal,
+        currencySymbol = settings?.currencySymbol ?: "$",
+        currencyDecimals = digits,
+        symbolAfter = settings?.currencySymbolPosition == "after",
+        spaceBetween = settings?.currencySpaceBetweenAmountAndSymbol == true,
+    )
+}

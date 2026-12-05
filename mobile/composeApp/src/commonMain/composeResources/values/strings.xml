@@ -2407,6 +2407,8 @@
     <string name="notifications_money">Money</string>
     <string name="notifications_needs_review">Needs review alerts</string>
     <string name="notifications_needs_review_detail">When a change needs review</string>
+    <string name="notifications_other_devices">Changes from other devices</string>
+    <string name="notifications_other_devices_detail">When another device edits this budget, named as on Household</string>
     <string name="notifications_overspending">Overspending alerts</string>
     <string name="notifications_price_rise">Subscription price went up</string>
     <string name="notifications_price_rise_detail">When a subscription charges more than before</string>
@@ -2845,6 +2847,9 @@
     </plurals>
     <string name="reports_dashboard_empty">No cards on this dashboard</string>
     <string name="reports_dashboard_empty_detail">Add cards to it in Actual on the desktop and sync to see them here.</string>
+    <string name="reports_dashboard_formula_error">Formula error: %1$s</string>
+    <string name="reports_dashboard_formula_start">Formula must start with =</string>
+    <string name="reports_dashboard_formula_unsupported">Uses %1$s, which Tandem can’t calculate yet; see this card in Actual</string>
     <string name="reports_dashboard_no_text">No text yet</string>
     <string name="reports_dashboard_not_drawn">Shown in Actual on the desktop; Tandem doesn’t draw this card yet</string>
     <string name="reports_dashboard_open_as_report">Open it as a Tandem report</string>

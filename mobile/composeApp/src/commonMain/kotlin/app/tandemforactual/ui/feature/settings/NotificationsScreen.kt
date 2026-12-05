@@ -63,6 +63,8 @@ import app.tandemforactual.ui.generated.resources.notifications_large_transactio
 import app.tandemforactual.ui.generated.resources.notifications_money
 import app.tandemforactual.ui.generated.resources.notifications_needs_review
 import app.tandemforactual.ui.generated.resources.notifications_needs_review_detail
+import app.tandemforactual.ui.generated.resources.notifications_other_devices
+import app.tandemforactual.ui.generated.resources.notifications_other_devices_detail
 import app.tandemforactual.ui.generated.resources.notifications_overspending
 import app.tandemforactual.ui.generated.resources.notifications_price_rise
 import app.tandemforactual.ui.generated.resources.notifications_price_rise_detail
@@ -128,6 +130,15 @@ internal fun NotificationsScreen(
                 state.rejectedEditAlerts,
             ) {
                 state.rejectedEditAlerts = it
+                askOnEnable(it)
+            }
+            DividerLine()
+            ToggleRow(
+                stringResource(Res.string.notifications_other_devices),
+                stringResource(Res.string.notifications_other_devices_detail),
+                state.otherDeviceChangeAlerts,
+            ) {
+                state.otherDeviceChangeAlerts = it
                 askOnEnable(it)
             }
             DividerLine()

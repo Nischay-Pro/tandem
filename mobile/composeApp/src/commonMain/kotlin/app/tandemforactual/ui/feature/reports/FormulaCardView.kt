@@ -1,0 +1,129 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.feature.reports
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
+import app.tandemforactual.data.actual.jsMathRound
+import app.tandemforactual.data.formula.FormulaOutcome
+import app.tandemforactual.data.formula.FormulaValue
+import app.tandemforactual.data.store.BudgetDashboardCard
+import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.data.store.FormulaCardResult
+import app.tandemforactual.ui.core.format.formatReportCurrency
+import app.tandemforactual.ui.design.money.PrivacyAmountText
+import app.tandemforactual.ui.design.rows.NoteText
+import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.design.theme.TandemPalette
+import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.reports_dashboard_formula_error
+import app.tandemforactual.ui.generated.resources.reports_dashboard_formula_start
+import app.tandemforactual.ui.generated.resources.reports_dashboard_formula_unsupported
+import kotlin.math.pow
+import org.jetbrains.compose.resources.stringResource
+
+/** A formula card from Actual: its result, sized and coloured as the card's settings say. */
+@Composable
+internal fun FormulaCardView(
+    card: BudgetDashboardCard,
+    result: FormulaCardResult?,
+    displaySettings: BudgetDisplaySettings?,
+    hideAmounts: Boolean,
+) {
+    val meta = card.formula ?: return
+    SectionCard(if (meta.showTitle) card.title else "") {
+        SectionCardBody {
+            val current = result ?: return@SectionCardBody
+            val outcome = current.outcome
+            if (outcome is FormulaOutcome.Unsupported) {
+                NoteText(stringResource(Res.string.reports_dashboard_formula_unsupported, outcome.function))
+                return@SectionCardBody
+            }
+            val text =
+                when (outcome) {
+                    is FormulaOutcome.Value -> {
+                        formulaText(outcome.value, displaySettings)
+                    }
+
+                    is FormulaOutcome.Failed -> {
+                        outcome.error?.let { stringResource(Res.string.reports_dashboard_formula_error, it.name) }
+                            ?: stringResource(Res.string.reports_dashboard_formula_start)
+                    }
+
+                    is FormulaOutcome.Unsupported -> {
+                        ""
+                    }
+                }
+            val palette = tandemPalette
+            val color = formulaColor(current.color, palette) ?: if (outcome is FormulaOutcome.Failed) palette.negative else palette.text
+            val number = (outcome as? FormulaOutcome.Value)?.value is FormulaValue.Number
+            PrivacyAmountText(
+                text = text,
+                privacyModeEnabled = hideAmounts && outcome is FormulaOutcome.Value,
+                modifier = Modifier.fillMaxWidth(),
+                color = color,
+                fontSize = meta.staticFontSize?.sp ?: TandemTypography.amount,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                maxLines = text.lines().size,
+                overflow = TextOverflow.Ellipsis,
+                fractionDigits = if (number) displaySettings?.currencyFractionDigits ?: 2 else 0,
+            )
+        }
+    }
+}
+
+/** A result as Actual's formula card shows it: numbers as money, text as written, nothing for an empty cell. */
+internal fun formulaText(
+    value: FormulaValue,
+    displaySettings: BudgetDisplaySettings?,
+): String =
+    when (value) {
+        is FormulaValue.Number -> {
+            val digits = displaySettings?.currencyFractionDigits ?: 2
+            formatReportCurrency(jsMathRound(value.value * 10.0.pow(digits)).toLong(), displaySettings)
+        }
+
+        is FormulaValue.Text -> {
+            value.value
+        }
+
+        is FormulaValue.Bool -> {
+            value.value.toString()
+        }
+
+        else -> {
+            ""
+        }
+    }
+
+/** The colour a colour formula picked: a `#rgb` or `#rrggbb` hex value, or one of Actual's theme colours by its role. */
+internal fun formulaColor(
+    color: String?,
+    palette: TandemPalette,
+): Color? {
+    val value = color?.trim() ?: return null
+    if (value.startsWith("theme:")) {
+        val role = value.removePrefix("theme:").lowercase()
+        return when {
+            "error" in role || "negative" in role -> palette.negative
+            "warning" in role -> palette.warning
+            "notice" in role || "success" in role || "positive" in role -> palette.positive
+            "subdued" in role -> palette.muted
+            else -> palette.text
+        }
+    }
+    val hex = value.removePrefix("#").takeIf { value.startsWith("#") && (it.length == 3 || it.length == 6) } ?: return null
+    val full = if (hex.length == 3) hex.map { "$it$it" }.joinToString("") else hex
+    val rgb = full.toLongOrNull(16) ?: return null
+    return Color(red = (rgb shr 16 and 0xFF).toInt(), green = (rgb shr 8 and 0xFF).toInt(), blue = (rgb and 0xFF).toInt())
+}
