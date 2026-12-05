@@ -167,6 +167,20 @@ class CashFlowScreenTest {
     }
 
     @Test
+    fun theMonthsAheadProjectionSwitchesHorizons() {
+        showCashFlow(listOf(schedule("gym", "Gym", ActualDates.addDays(platformTodayIsoDate(), 5))))
+
+        composeTestRule.waitUntil(5_000) {
+            composeTestRule.onAllNodes(hasText("Expected in 6 months")).fetchSemanticsNodes().isNotEmpty()
+        }
+        composeTestRule.onNodeWithText("24 months").performScrollTo().performClick()
+        composeTestRule.waitForIdle()
+
+        composeTestRule.onNodeWithText("Expected in 24 months").assertExists()
+        composeTestRule.onNodeWithText("There isn’t a full month of history yet, so only schedules are projected.").assertExists()
+    }
+
+    @Test
     fun tappingAnOverduePaymentOpensItsActionsRightHereAndPostsIt() {
         showOverdueRent()
 

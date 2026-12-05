@@ -154,6 +154,7 @@ internal fun CashFlowScreen(
                 )
             }
             MissingRatesMessage(converter.missingRates(onBudget))
+            BalanceProjectionSection(state, mobileSession, accounts, schedules, converter)
         },
         secondary = { CashFlowEvents(state, events, horizon, sheet::open) },
     )
