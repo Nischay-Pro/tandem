@@ -101,8 +101,10 @@ straight from GitHub.
 ## Connect to your budget
 
 1. **Connect to your budget.** Enter your Actual server's HTTPS address and
-   sign in:
-   - **Password sign-in:** enter your Actual server password.
+   sign in. Three different passwords can come up, and each setup screen has a
+   short question you can tap to see which one it wants:
+   - **Password sign-in:** enter your Actual server password, the one you type
+     when Actual asks you to sign in on the web.
    - **OpenID sign-in:** if your Actual server uses OpenID, Tandem opens your
      browser to complete sign-in and returns to the app.
    - **API key:** with Actual 26.12 or newer, choose **API key** and paste a key
@@ -110,14 +112,21 @@ straight from GitHub.
      the key was made for, and revoking the key in Actual signs Tandem out.
      Creating, uploading or deleting budgets and changing server settings still
      need your password or OpenID.
-   - **Custom HTTP headers:** if your server sits behind an access proxy (such
-     as Cloudflare Access or Authelia), expand the custom headers option during
-     setup to send required request headers.
+   - **Custom HTTP headers:** if a login page sits in front of your server
+     (such as Cloudflare Access or Authelia), turn on **Custom headers** on the
+     server screen and enter the headers it gives apps, such as a service
+     token's `CF-Access-Client-Id` and `CF-Access-Client-Secret`. Tandem can't
+     fill in that login page, so when it stops sign-in Tandem says so and points
+     you back to this option.
    - **Self-signed certificates:** if your server uses a self-signed TLS
      certificate, Tandem shows its SHA-256 fingerprint so you can verify and
      trust it on this device.
 
-   Then choose a budget. Encrypted budgets ask for their budget password.
+   Then choose a budget. Encrypted budgets ask for their budget encryption
+   password, which you chose when you turned on encryption in Actual. It's not
+   your Actual password, and neither Tandem nor your server can reset it. If
+   it's lost, create a new key in Actual's encryption settings on a device where
+   the budget is still open.
 
    **Check:** Tandem reports that the first sync is complete. If sign-in fails,
    open the same address in a browser and confirm Actual loads.

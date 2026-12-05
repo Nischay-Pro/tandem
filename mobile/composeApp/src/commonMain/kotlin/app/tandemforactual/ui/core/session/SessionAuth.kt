@@ -93,12 +93,7 @@ internal suspend fun TandemMobileSession.loadActualLoginMethods(
         throw error
     } catch (error: TandemApiException) {
         isServerReachable = error.indicatesTandemReachable()
-        signInError =
-            error.userFacingMessage(
-                uiText(Res.string.session_sign_in_options_failed),
-                ApiFailureContext.SIGN_IN,
-                serverAddressHost(serverUrl),
-            )
+        signInError = signInOptionsFailureMessage(error.errorCode, error.httpStatus, serverAddressHost(serverUrl))
     } catch (_: Exception) {
         isServerReachable = false
         signInError =
@@ -141,10 +136,11 @@ internal suspend fun TandemMobileSession.signInWithPassword(
 internal suspend fun TandemMobileSession.signInWithApiKey(
     serverUrl: String,
     key: String,
-): Boolean = signIn(serverUrl) { apiClient.signInWithToken(serverUrl, key) }
+): Boolean = signIn(serverUrl, usingApiKey = true) { apiClient.signInWithToken(serverUrl, key) }
 
 private suspend fun TandemMobileSession.signIn(
     serverUrl: String,
+    usingApiKey: Boolean = false,
     attempt: suspend () -> AuthenticatedDevice,
 ): Boolean {
     signInError = null
@@ -166,12 +162,7 @@ private suspend fun TandemMobileSession.signIn(
         throw error
     } catch (error: TandemApiException) {
         isServerReachable = error.indicatesTandemReachable()
-        signInError =
-            error.userFacingMessage(
-                uiText(Res.string.session_sign_in_failed),
-                ApiFailureContext.SIGN_IN,
-                serverAddressHost(serverUrl),
-            )
+        signInError = signInFailureMessage(error.errorCode, error.httpStatus, serverAddressHost(serverUrl), usingApiKey)
         restorePreviousSessionAfterSignIn(previousSession)
         false
     } catch (_: Exception) {

@@ -38,6 +38,7 @@ import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
 import app.tandemforactual.ui.design.buttons.TouchTarget
 import app.tandemforactual.ui.design.buttons.TouchTargetAction
+import app.tandemforactual.ui.design.feedback.HelpDisclosure
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LabelText
@@ -72,6 +73,12 @@ import app.tandemforactual.ui.generated.resources.setup_server_is_reachable
 import app.tandemforactual.ui.generated.resources.setup_server_password_not_set
 import app.tandemforactual.ui.generated.resources.setup_set_server_address
 import app.tandemforactual.ui.generated.resources.setup_sign_in
+import app.tandemforactual.ui.generated.resources.setup_sign_in_api_key_help
+import app.tandemforactual.ui.generated.resources.setup_sign_in_api_key_question
+import app.tandemforactual.ui.generated.resources.setup_sign_in_openid_help
+import app.tandemforactual.ui.generated.resources.setup_sign_in_openid_question
+import app.tandemforactual.ui.generated.resources.setup_sign_in_password_help
+import app.tandemforactual.ui.generated.resources.setup_sign_in_password_question
 import app.tandemforactual.ui.generated.resources.setup_sign_in_to_actual
 import app.tandemforactual.ui.generated.resources.setup_sign_in_with_your_existing
 import app.tandemforactual.ui.generated.resources.setup_signing_in
@@ -250,6 +257,12 @@ private fun SignInOptions(
             val methods = mobileSession.actualLoginMethods
             if (methods?.apiKeys == true) SignInMethodSelector(state, methods.active("password"))
             if (passwordActive) SignInCredentialField(state, onSubmitPassword)
+            if (openIdActive && !passwordActive) {
+                HelpDisclosure(
+                    stringResource(Res.string.setup_sign_in_openid_question),
+                    stringResource(Res.string.setup_sign_in_openid_help),
+                )
+            }
             mobileSession.signInError?.let { error -> InlineMessage(error.resolve(), InlineMessageKind.ERROR) }
             mobileSession.credentialStorageError?.let { error -> InlineMessage(error.resolve(), InlineMessageKind.ERROR) }
             if (!passwordActive && !openIdActive) {
@@ -313,6 +326,11 @@ private fun SignInCredentialField(
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
     )
+    if (key) {
+        HelpDisclosure(stringResource(Res.string.setup_sign_in_api_key_question), stringResource(Res.string.setup_sign_in_api_key_help))
+    } else {
+        HelpDisclosure(stringResource(Res.string.setup_sign_in_password_question), stringResource(Res.string.setup_sign_in_password_help))
+    }
 }
 
 /** Sign in with a password or OpenID, or set the server address first. */
