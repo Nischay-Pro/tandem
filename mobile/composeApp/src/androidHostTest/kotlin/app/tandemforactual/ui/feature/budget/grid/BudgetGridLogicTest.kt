@@ -32,6 +32,8 @@ class BudgetGridLogicTest {
         assertNull(evaluateAmount("1/0", parse))
         assertNull(evaluateAmount("(1+2", parse))
         assertNull(evaluateAmount("ten+2", parse))
+        assertNull(evaluateAmount("99999999999*99999999999", parse))
+        assertNull(evaluateAmount("-99999999999*99999999999", parse))
     }
 
     @Test

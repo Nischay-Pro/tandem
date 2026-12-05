@@ -76,4 +76,26 @@ class CashFlowEventsTest {
         assertEquals(listOf("rent"), opened)
         assertNull(FlowEvent("2027-01-01", "rent", "Rent", -1_000).onTap(open))
     }
+
+    @Test
+    fun amountsComeInTheBudgetsCurrencyAndSchedulesWithoutARateAreLeftOut() {
+        val schedules =
+            listOf(
+                schedule("rent", "2027-01-01"),
+                schedule("tokyo rent", "2027-01-01", account = "yen", amount = -100_000),
+                schedule("paris rent", "2027-01-01", account = "euro"),
+            )
+        val rates = mapOf("checking" to 1.0, "yen" to 0.01)
+        val accounts = listOf(account("checking"), account("yen"), account("euro"))
+        val inDollars: (String?, Long) -> Long? = { accountId, amount -> rates[accountId]?.let { (amount * it).toLong() } }
+
+        val events = cashFlowEvents(schedules, accounts, "2026-12-10", "2027-01-15", inDollars)
+
+        assertEquals(
+            listOf(FlowEvent("2027-01-01", "rent", "rent", -1_000), FlowEvent("2027-01-01", "tokyo rent", "tokyo rent", -1_000)),
+            events,
+        )
+        assertEquals(1, flowSign(schedule("card", "2027-01-01", transferTo = "visa"), setOf("checking")))
+        assertNull(flowSign(schedule("save", "2027-01-01", transferTo = "savings"), setOf("checking", "savings")))
+    }
 }

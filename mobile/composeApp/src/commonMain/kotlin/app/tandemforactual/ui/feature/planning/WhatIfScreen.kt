@@ -21,6 +21,7 @@ import app.tandemforactual.data.planning.GoalTimeline
 import app.tandemforactual.data.planning.PayoffStrategy
 import app.tandemforactual.data.planning.PlanningMath
 import app.tandemforactual.data.planning.SavingsGoal
+import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.monthLabel
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
@@ -29,6 +30,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.cards.IntroCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -106,7 +108,9 @@ internal fun WhatIfScreen(
     val spare = leftover.coerceAtLeast(0)
     val debtExtra = spare * toDebt / 100
     val goalExtra = spare - debtExtra
-    val debts = whatIfDebts(liveAccounts, mobileSession.planning.debtTerms)
+    val converter = mobileSession.budgetCurrencyConverter(state)
+    val accounts = remember(liveAccounts, converter) { converter.inBudgetCurrency(liveAccounts) }
+    val debts = whatIfDebts(accounts, mobileSession.planning.debtTerms)
     val goals = mobileSession.planning.savingsGoals
     val today = platformTodayIsoDate()
 
@@ -129,10 +133,11 @@ internal fun WhatIfScreen(
                 onSpendingChange = { spendingChange = it },
                 onToDebtChange = { toDebt = it },
             )
+            MissingRatesMessage(converter.missingRates(liveAccounts.filterNot(LiveAccountSummary::closed)))
         },
         secondary = {
             if (debts.isNotEmpty()) WhatIfDebtCard(state, debtExtra, basePlan, newPlan, { monthLabel(today, it) })
-            if (goals.isNotEmpty()) WhatIfGoalsCard(state, goals, goalExtra, { it.saved(month, liveAccounts) }, { monthLabel(today, it) })
+            if (goals.isNotEmpty()) WhatIfGoalsCard(state, goals, goalExtra, { it.saved(month, accounts) }, { monthLabel(today, it) })
             if (debts.isEmpty() && goals.isEmpty()) {
                 EmptyStateCard(
                     stringResource(Res.string.planning_what_if_empty_title),

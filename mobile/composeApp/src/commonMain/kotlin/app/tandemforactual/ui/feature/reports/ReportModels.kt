@@ -173,7 +173,7 @@ internal fun createReportHistoryWindow(
             .minOrNull()
             ?.takeIf { it <= todayMonthId } ?: todayMonthId
     return ReportWindow(
-        startDate = "$startMonthId-01",
+        startDate = ALL_DATES_START,
         throughDate = today,
         startMonthId = startMonthId,
         endMonthId = todayMonthId,
@@ -181,6 +181,8 @@ internal fun createReportHistoryWindow(
         allDates = true,
     )
 }
+
+private const val ALL_DATES_START = "0000-01-01"
 
 private fun reportMonthsBetween(
     startMonthId: String,

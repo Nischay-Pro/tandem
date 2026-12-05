@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.budget.grid
 
+import kotlin.math.abs
 import kotlin.math.roundToLong
 
 private const val OPERATORS = "+-*/()×÷−"
@@ -19,8 +20,10 @@ internal fun evaluateAmount(
     val tokens = tokenize(input, parse) ?: return null
     val parser = ExpressionParser(tokens, unit.toDouble())
     val value = parser.sum() ?: return null
-    return if (parser.finished && value.isFinite()) value.roundToLong() else null
+    return if (parser.finished && abs(value) <= MAX_EXPRESSION_MINOR) value.roundToLong() else null
 }
+
+private const val MAX_EXPRESSION_MINOR = 9_007_199_254_740_991.0
 
 private sealed interface Token {
     data class Number(

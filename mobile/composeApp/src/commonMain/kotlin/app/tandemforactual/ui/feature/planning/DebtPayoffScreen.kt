@@ -20,6 +20,7 @@ import app.tandemforactual.data.planning.DebtPlan
 import app.tandemforactual.data.planning.DebtTerms
 import app.tandemforactual.data.planning.PayoffStrategy
 import app.tandemforactual.data.planning.PlanningMath
+import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.monthLabel
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.transactionDateLabels
@@ -29,6 +30,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.formatRateBasisPoints
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
 import app.tandemforactual.ui.core.ui.saved
@@ -105,9 +107,12 @@ internal fun DebtPayoffScreen(
     var chosenExtra by rememberSaveable { mutableStateOf<Long?>(null) }
     var scrub by remember { mutableStateOf<Int?>(null) }
     val terms = mobileSession.planning.debtTerms
+    val converter = mobileSession.budgetCurrencyConverter(state)
+    val accounts = remember(liveAccounts, converter) { converter.inBudgetCurrency(liveAccounts) }
+    val missingRates = converter.missingRates(liveAccounts.filter { !it.closed && (it.balanceMinor ?: 0) < 0 })
 
     fun termsFor(account: LiveAccountSummary) = terms.firstOrNull { it.accountId == account.id }
-    val debts = liveAccounts.filter { !it.closed && (it.balanceMinor ?: 0) < 0 && termsFor(it)?.kind != DebtKind.NOT_DEBT }
+    val debts = accounts.filter { !it.closed && (it.balanceMinor ?: 0) < 0 && termsFor(it)?.kind != DebtKind.NOT_DEBT }
     val paidInFull = debts.filter { termsFor(it)?.paysInFull == true }
     val ready =
         debts.filterNot { it in paidInFull }.mapNotNull { account ->
@@ -140,6 +145,7 @@ internal fun DebtPayoffScreen(
                 )
                 YourDebts(debts, ::termsFor, state) { editors.debtAccount = it }
             }
+            MissingRatesMessage(missingRates)
         }
         return
     }
@@ -156,6 +162,7 @@ internal fun DebtPayoffScreen(
                 PayoffOrderCard(state, plan, strategy, debts, terms, { monthLabel(today, it) }) { editors.debtAccount = it }
             }
             YourDebts(debts, ::termsFor, state) { editors.debtAccount = it }
+            MissingRatesMessage(missingRates)
             Text(
                 stringResource(Res.string.planning_debt_note),
                 color = tandemPalette.muted,
