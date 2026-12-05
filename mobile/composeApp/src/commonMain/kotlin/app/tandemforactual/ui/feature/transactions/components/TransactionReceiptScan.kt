@@ -22,25 +22,35 @@ import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.feature.transactions.receipt.ReceiptPhotoViewer
 import app.tandemforactual.ui.feature.transactions.receipt.ReceiptScanner
 import app.tandemforactual.ui.feature.transactions.receipt.fillNewTransaction
 import app.tandemforactual.ui.feature.transactions.receipt.parseReceiptText
+import app.tandemforactual.ui.feature.transactions.receipt.rememberReceiptPhotoImage
 import app.tandemforactual.ui.feature.transactions.receipt.rememberReceiptScanner
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.account_icon_choose_photo
 import app.tandemforactual.ui.generated.resources.transactions_reading_receipt
 import app.tandemforactual.ui.generated.resources.transactions_receipt_filled_in
 import app.tandemforactual.ui.generated.resources.transactions_receipt_no_total
+import app.tandemforactual.ui.generated.resources.transactions_receipt_photo_attached
+import app.tandemforactual.ui.generated.resources.transactions_receipt_photo_attached_detail
+import app.tandemforactual.ui.generated.resources.transactions_receipt_photo_remove
 import app.tandemforactual.ui.generated.resources.transactions_receipt_unreadable
 import app.tandemforactual.ui.generated.resources.transactions_scan_receipt
 import app.tandemforactual.ui.generated.resources.transactions_take_photo
 import com.composables.icons.lucide.Camera
 import com.composables.icons.lucide.Image
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.ReceiptText
 import com.composables.icons.lucide.Scan
+import com.composables.icons.lucide.X
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -92,6 +102,7 @@ internal fun rememberTransactionReceiptScan(
             onStarted = scan::started,
         ) { result ->
             if (!scan.wantsResult()) return@rememberReceiptScanner
+            result.photo?.let { state.transactionReceiptPhoto = it }
             val lines = result.lines
             if (lines == null) {
                 scan.scanningReceipt = false
@@ -171,4 +182,27 @@ internal fun TransactionReceiptScanMessage(scan: TransactionReceiptScanState) {
             InlineMessage(text, kind, owner = FeedbackMessageOwner.Action("transaction.receipt"))
         }
     }
+}
+
+/** The scanned receipt photo the new transaction keeps once saved: tap to look at it, or leave it out. */
+@Composable
+internal fun NewTransactionReceiptPhoto(state: AppState) {
+    val photo = rememberReceiptPhotoImage(state.transactionReceiptPhoto)
+    var viewing by remember { mutableStateOf<ImageBitmap?>(null) }
+    AnimatedReveal(visible = state.transactionReceiptPhoto != null) {
+        SectionCard(title = "") {
+            ListRow(
+                stringResource(Res.string.transactions_receipt_photo_attached),
+                subtitle = stringResource(Res.string.transactions_receipt_photo_attached_detail),
+                leading = RowLeading.Icon(Lucide.ReceiptText),
+                onClick = { viewing = photo },
+                trailingContent = {
+                    TandemIconButton(Lucide.X, stringResource(Res.string.transactions_receipt_photo_remove)) {
+                        state.transactionReceiptPhoto = null
+                    }
+                },
+            )
+        }
+    }
+    ReceiptPhotoViewer(viewing, onDismiss = { viewing = null })
 }

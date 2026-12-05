@@ -140,6 +140,7 @@ private fun NewTransactionTools(
         TransactionReceiptScanButton(receiptScan, onDismissKeypad)
     }
     TransactionReceiptScanMessage(receiptScan)
+    NewTransactionReceiptPhoto(state)
 }
 
 /** Cancel on the left, save on the right; long-pressing save is a shortcut for Save and add another. */

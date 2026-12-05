@@ -50,6 +50,10 @@ class PlanningStore(
             records.mapNotNull { record -> runCatching { record.recordId to open(record) }.getOrNull() }
         }
 
+    /** One live record's body, or null when it is missing, deleted or sealed with a key this device doesn't hold. */
+    suspend fun find(recordId: String): JsonObject? =
+        dao.find(budgetId, recordId)?.takeIf { !it.deleted }?.let { record -> runCatching { open(record) }.getOrNull() }
+
     /** Every live planning record as id, type and body, for a backup; records this key can't open are left out. */
     suspend fun backupRecords(): List<Triple<String, String, JsonObject>> =
         dao

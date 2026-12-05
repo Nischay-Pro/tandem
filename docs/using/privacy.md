@@ -37,7 +37,10 @@ under **Settings → Server and device**.
 - Your budget copy, pending edits, settings and planning details are stored on
   your device. Encrypted budgets stay encrypted at rest and can require your
   password or biometrics to open.
-- Receipt photos are read on your device and aren't uploaded anywhere.
+- Receipt photos are read on your device. A photo you keep with a
+  transaction is stored encrypted with your planning details, so it's shared
+  only through the optional extension sync server and your Tandem backups. It's
+  never sent to Actual.
 - Watch apps get only the summaries and quick-add choices your phone sends
   them.
 - Automation apps such as Tasker, Shortcuts or assistants can add

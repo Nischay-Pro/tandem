@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.FileProvider
 import app.tandemforactual.ui.core.platform.ReceiptReader
+import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,7 @@ import kotlinx.coroutines.withContext
 internal actual fun rememberReceiptScanner(
     onStarted: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit,
     onResult: (ReceiptScanResult) -> Unit,
+    readText: Boolean,
 ): ReceiptScanner {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -45,8 +47,17 @@ internal actual fun rememberReceiptScanner(
                 result.value(ReceiptScanResult(null, "Couldn’t open this photo. Choose another one."))
                 return@launch
             }
+            val jpeg = withContext(Dispatchers.Default) { runCatching { receiptJpeg(photo) }.getOrNull() }
+            if (!readText) {
+                photo.recycle()
+                result.value(
+                    jpeg?.let { ReceiptScanResult(emptyList(), photo = it) }
+                        ?: ReceiptScanResult(null, "Couldn’t open this photo. Choose another one."),
+                )
+                return@launch
+            }
             started.value(photo.asImageBitmap())
-            result.value(readReceipt(context, photo))
+            result.value(readReceipt(context, photo).copy(photo = jpeg))
         }
     }
     val camera =
@@ -90,6 +101,30 @@ private suspend fun readReceipt(
             ReceiptScanResult(null, "Receipt reading isn’t available on this device.")
         } catch (_: Exception) {
             ReceiptScanResult(null, "Couldn’t read this receipt. Try a sharper photo.")
+        }
+    }
+
+/** The photo as a JPEG small enough to keep with the transaction. */
+private fun receiptJpeg(photo: Bitmap): ByteArray? =
+    fitReceiptPhoto { edge, quality ->
+        val scale = minOf(1f, edge.toFloat() / maxOf(photo.width, photo.height))
+        val sized =
+            if (scale < 1f) {
+                Bitmap.createScaledBitmap(
+                    photo,
+                    (photo.width * scale).toInt().coerceAtLeast(1),
+                    (photo.height * scale).toInt().coerceAtLeast(1),
+                    true,
+                )
+            } else {
+                photo
+            }
+        try {
+            ByteArrayOutputStream().use { out ->
+                if (sized.compress(Bitmap.CompressFormat.JPEG, quality, out)) out.toByteArray() else null
+            }
+        } finally {
+            if (sized !== photo) sized.recycle()
         }
     }
 

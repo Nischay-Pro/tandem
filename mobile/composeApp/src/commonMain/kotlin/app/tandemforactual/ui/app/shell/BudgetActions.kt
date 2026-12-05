@@ -4,6 +4,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.requestBudgetOrderFlush
 import app.tandemforactual.ui.core.session.conflicts.ConflictController
+import app.tandemforactual.ui.core.session.planning.saveReceiptPhoto
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.core.state.startAnotherTransaction
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_split_account_date_in_actual
+import kotlin.uuid.Uuid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
@@ -202,6 +204,8 @@ internal class BudgetActions(
                     state.formatAmount(if (state.transactionType == "Income") unsignedAmount else -unsignedAmount)
                 } ?: state.transactionAmount
             val after = state.formCategoryEntries(mobileSession)
+            val receiptPhoto = state.transactionReceiptPhoto
+            val transactionId = "tandem:${Uuid.random()}"
             launchSave {
                 val accountChange =
                     enteredAmount?.let { amount ->
@@ -227,9 +231,11 @@ internal class BudgetActions(
                                 ?.takeIf { state.transactionType != "Transfer" }
                                 ?.signedLines(state::parseAmountMinorUnits, income = state.transactionType == "Income"),
                         rulesSetCategory = !state.keepCategoryOverRules,
+                        transactionId = transactionId,
                     )
                 haptics.performResult(created)
                 if (created) {
+                    receiptPhoto?.let { mobileSession.saveReceiptPhoto(state.selectedBudgetId, listOf(transactionId), it) }
                     state.lastTransactionAccountId = state.newTransactionAccountId
                     if (addAnother) {
                         startAnotherTransaction(state)

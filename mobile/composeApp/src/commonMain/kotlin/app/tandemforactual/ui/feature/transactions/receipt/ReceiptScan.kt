@@ -29,6 +29,7 @@ internal data class ScannedReceipt(
 internal data class ReceiptScanResult(
     val lines: List<String>?,
     val errorMessage: String? = null,
+    val photo: ByteArray? = null,
 )
 
 internal class ReceiptScanner(
@@ -38,12 +39,35 @@ internal class ReceiptScanner(
     val readPhoto: (reference: String) -> Unit = {},
 )
 
-/** Opens the camera or photo library and reads the text of the chosen receipt on the device. */
+/**
+ * Opens the camera or photo library and hands back the chosen receipt as a JPEG small enough to keep, with its text read
+ * on the device unless [readText] is false.
+ */
 @Composable
 internal expect fun rememberReceiptScanner(
     onStarted: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit,
     onResult: (ReceiptScanResult) -> Unit,
+    readText: Boolean = true,
 ): ReceiptScanner
+
+/** The largest receipt photo kept with a transaction. */
+internal const val MAX_RECEIPT_PHOTO_BYTES = 400 * 1024
+
+private val receiptPhotoSteps = listOf(1_600 to 70, 1_280 to 60, 1_024 to 50)
+
+/**
+ * Encodes a receipt photo at its largest edge and JPEG quality that fit [MAX_RECEIPT_PHOTO_BYTES], stepping down until one
+ * does; the smallest attempt is kept when none fits.
+ */
+internal fun fitReceiptPhoto(encode: (maxEdge: Int, quality: Int) -> ByteArray?): ByteArray? {
+    var smallest: ByteArray? = null
+    for ((edge, quality) in receiptPhotoSteps) {
+        val jpeg = encode(edge, quality) ?: return smallest
+        if (jpeg.size <= MAX_RECEIPT_PHOTO_BYTES) return jpeg
+        smallest = jpeg
+    }
+    return smallest
+}
 
 private val money = Regex("""(?<![\d.,])(\d{1,3}(?:[,. ]\d{3})+|\d+)[.,](\d{2})(?![\d%])""")
 private val totalWords =

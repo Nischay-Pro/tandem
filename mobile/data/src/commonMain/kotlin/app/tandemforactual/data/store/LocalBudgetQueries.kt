@@ -121,6 +121,19 @@ suspend fun LocalBudgetRepository.countVisibleRecords(
     return database.budgetRecordDao().countVisible(budgetId, recordType)
 }
 
+/**
+ * Which of [keys] still name a transaction on this device, by its id or the Tandem id Actual keeps as its imported id. A
+ * deletion that hasn't synced yet still counts, so it can be undone with everything that belongs to it.
+ */
+suspend fun LocalBudgetRepository.knownTransactionKeys(
+    budgetId: String,
+    keys: Collection<String>,
+): Set<String> {
+    requireIdentifier(budgetId, "budgetId")
+    if (keys.isEmpty()) return emptySet()
+    return database.budgetRecordDao().findKnownTransactionKeys(budgetId, keys.distinct()).toSet()
+}
+
 suspend fun LocalBudgetRepository.findRecord(
     budgetId: String,
     recordType: String,

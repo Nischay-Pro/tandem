@@ -130,6 +130,9 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var transactionNotes by mutableStateOf("")
     var transactionSplit by mutableStateOf<TransactionSplitDraft?>(null)
 
+    /** The receipt photo scanned into the new transaction, kept with it once it's saved. */
+    var transactionReceiptPhoto by mutableStateOf<ByteArray?>(null)
+
     /** The split the edit form opened with, or null when the transaction being edited wasn't split. */
     var selectedTransactionSplit by mutableStateOf<TransactionSplitDraft?>(null)
     var selectedTransactionAmountMinor by mutableStateOf<Long?>(null)

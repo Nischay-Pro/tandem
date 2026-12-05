@@ -75,4 +75,31 @@ class ReceiptScanTest {
         assertTrue(parseReceiptText(emptyList(), "2026-11-21").isEmpty)
         assertEquals(ScannedReceipt(null, "Corner Cafe", null), parseReceiptText(listOf("Corner Cafe"), "2026-11-21"))
     }
+
+    @Test
+    fun aReceiptPhotoStepsDownUntilItFits() {
+        val tried = mutableListOf<Pair<Int, Int>>()
+        val fits =
+            fitReceiptPhoto { edge, quality ->
+                tried += edge to quality
+                ByteArray(if (edge > 1_280) MAX_RECEIPT_PHOTO_BYTES + 1 else MAX_RECEIPT_PHOTO_BYTES)
+            }
+        assertEquals(listOf(1_600 to 70, 1_280 to 60), tried)
+        assertEquals(MAX_RECEIPT_PHOTO_BYTES, fits?.size)
+
+        assertEquals(MAX_RECEIPT_PHOTO_BYTES + 2, fitReceiptPhoto { edge, _ -> ByteArray(MAX_RECEIPT_PHOTO_BYTES + edge / 512) }?.size)
+        assertNull(fitReceiptPhoto { _, _ -> null })
+        assertEquals(
+            MAX_RECEIPT_PHOTO_BYTES + 1,
+            fitReceiptPhoto { edge, _ ->
+                if (edge >
+                    1_280
+                ) {
+                    ByteArray(MAX_RECEIPT_PHOTO_BYTES + 1)
+                } else {
+                    null
+                }
+            }?.size,
+        )
+    }
 }
