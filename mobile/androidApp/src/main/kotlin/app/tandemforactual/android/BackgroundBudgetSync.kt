@@ -46,6 +46,7 @@ import app.tandemforactual.ui.core.automation.budgetEventsAllowed
 import app.tandemforactual.ui.core.automation.openSealedInbox
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
 import app.tandemforactual.ui.core.session.CardDueReminders
+import app.tandemforactual.ui.core.session.OtherDeviceChangeNotices
 import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
 import app.tandemforactual.ui.core.session.SyncNetwork
 import java.time.LocalDate
@@ -157,6 +158,7 @@ class BackgroundBudgetSyncWorker(
                     summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
                 }
                 postAlerts(database, repository, budgetId, preferences, summary, encrypted = password != null)
+                postOtherDeviceChanges(database, sessionClient, budgetId, preferences, password)
                 announceToTasker(database, budgetDatabase, budgetId, preferences)
             } finally {
                 if (budgetDatabase !== database) budgetDatabase.close()
@@ -276,6 +278,21 @@ class BackgroundBudgetSyncWorker(
             priceRiseAlert(repository, store, budgetId, today, policy, format)?.let(post)
         }
         uncategorizedAlert(repository, store, budgetId, today, policy, minute, format)?.let(post)
+    }
+
+    private suspend fun postOtherDeviceChanges(
+        database: TandemDatabase,
+        client: TandemApiClient,
+        budgetId: String,
+        preferences: Map<String, String>,
+        password: String?,
+    ) {
+        val policy = NotificationPolicy.read(preferences)
+        if (!policy.allows(AlertKind.OTHER_DEVICE_CHANGES, LocalTime.now().let { it.hour * 60 + it.minute })) return
+        val keys = AndroidDeviceCredentialStore(applicationContext, PLANNING_KEY_STORE)
+        OtherDeviceChangeNotices.alert(database, keys, client, budgetId, password)?.let {
+            BudgetSystemNotifications.post(applicationContext, policy.forBudget(it, password != null))
+        }
     }
 
     private suspend fun apiFailureResult(

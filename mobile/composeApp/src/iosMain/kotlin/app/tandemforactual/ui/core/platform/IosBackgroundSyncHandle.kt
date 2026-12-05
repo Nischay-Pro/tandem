@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.platformMinuteOfDay
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.CardDueReminders
+import app.tandemforactual.ui.core.session.OtherDeviceChangeNotices
 import app.tandemforactual.ui.core.session.ReceiptPhotoReminders
 import app.tandemforactual.ui.core.session.runCatchingExceptCancellation
 import kotlin.time.Clock
@@ -137,6 +138,7 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
             val repository = LocalBudgetRepository(budgetDatabase) { Clock.System.now().toEpochMilliseconds() }
             val summary = syncWithBanks(sessionClient, database, repository, budgetId, password)
             val alerts = SyncAlertChoices(overspendingAlertsEnabled, conflictAlertsEnabled, rejectedAlertsEnabled, password != null)
+            postOtherDeviceChanges(database, sessionClient, preferences, budgetId, password)
             postSyncAlerts(database, repository, preferences, budgetId, summary, alerts)
         } finally {
             if (budgetDatabase !== database) budgetDatabase.close()
@@ -195,6 +197,21 @@ private suspend fun syncWithBanks(
     } catch (_: TandemApiException) {
     }
     return client.withExclusiveSession { coordinator.synchronize(budgetId, password) }
+}
+
+private suspend fun postOtherDeviceChanges(
+    database: TandemDatabase,
+    client: TandemApiClient,
+    preferences: Map<String, String>,
+    budgetId: String,
+    password: String?,
+) {
+    val policy = NotificationPolicy.read(preferences)
+    if (!policy.allows(AlertKind.OTHER_DEVICE_CHANGES, platformMinuteOfDay())) return
+    val keys = IosDeviceCredentialStore(SecurityIosKeychainClient("planning-keys"))
+    OtherDeviceChangeNotices.alert(database, keys, client, budgetId, password)?.let {
+        postIosLocalAlert(policy.forBudget(it, password != null))
+    }
 }
 
 private class SyncAlertChoices(

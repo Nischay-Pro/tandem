@@ -22,6 +22,7 @@ enum class AlertKind(
     LARGE_TRANSACTION("largeTransactionAlerts"),
     UNCATEGORIZED("uncategorizedAlerts"),
     PRICE_RISE("priceRiseAlerts"),
+    OTHER_DEVICE_CHANGES("otherDeviceChangeAlerts"),
     RECEIPT_PHOTOS("receiptPhotoAlerts"),
 }
 
