@@ -6,7 +6,12 @@ import styles from "./styles.module.css";
 
 export default function SearchBar(): ReactNode {
   const [open, setOpen] = useState(false);
+  const [shortcut, setShortcut] = useState("Ctrl K");
   const modalRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (/Mac|iPhone|iPad/.test(navigator.platform)) setShortcut("⌘K");
+  }, []);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent): void => {
@@ -23,11 +28,42 @@ export default function SearchBar(): ReactNode {
 
   useEffect(() => {
     if (!open) return;
+    const opener = document.activeElement as HTMLElement | null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
     const timer = window.setTimeout(() => {
       const input = modalRef.current?.querySelector<HTMLInputElement>("input");
       input?.focus();
     }, 30);
-    return () => window.clearTimeout(timer);
+    const trapFocus = (event: KeyboardEvent): void => {
+      if (event.key !== "Tab" || !modalRef.current) return;
+      const focusable = [
+        ...modalRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      ];
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      const inside = modalRef.current.contains(document.activeElement);
+      if (event.shiftKey && (!inside || document.activeElement === first)) {
+        event.preventDefault();
+        last.focus();
+      } else if (
+        !event.shiftKey &&
+        (!inside || document.activeElement === last)
+      ) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+    document.addEventListener("keydown", trapFocus);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("keydown", trapFocus);
+      document.body.style.overflow = overflow;
+      opener?.focus();
+    };
   }, [open]);
 
   const modal =
@@ -102,7 +138,7 @@ export default function SearchBar(): ReactNode {
           <path d="m21 21-4.3-4.3" />
         </svg>
         <span className={styles.triggerText}>Search</span>
-        <kbd className={styles.kbd}>⌘K</kbd>
+        <kbd className={styles.kbd}>{shortcut}</kbd>
       </button>
       {modal}
     </>
