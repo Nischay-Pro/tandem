@@ -119,6 +119,21 @@ internal suspend fun TandemMobileSession.adjustAccountBalance(
         displaySettings = state.budgetDisplaySettings,
     )
 
+/** [account]'s balance from transactions dated today or earlier, as the device holds it. */
+@Composable
+internal fun rememberBalanceToday(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    account: LiveAccountSummary,
+): Long {
+    val today = platformTodayIsoDate()
+    val local =
+        remember(state.selectedBudgetId, account.id, today) {
+            mobileSession.repository?.observeAccountBalanceThrough(state.selectedBudgetId, account.id, today)
+        }?.collectAsState(null)?.value
+    return local ?: account.balanceMinor ?: 0L
+}
+
 /** The Update balance dialog for [account], saving the adjustment through the transaction outbox. */
 @Composable
 internal fun AccountBalanceUpdate(
@@ -128,12 +143,8 @@ internal fun AccountBalanceUpdate(
     account: LiveAccountSummary,
     scope: CoroutineScope,
 ) {
-    val today = platformTodayIsoDate()
-    val local =
-        remember(state.selectedBudgetId, account.id, today) {
-            mobileSession.repository?.observeAccountBalanceThrough(state.selectedBudgetId, account.id, today)
-        }?.collectAsState(null)?.value
-    AccountBalanceDialog(visible.value, state, local ?: account.balanceMinor ?: 0L, onDismiss = { visible.value = false }) { adjustment ->
+    val current = rememberBalanceToday(state, mobileSession, account)
+    AccountBalanceDialog(visible.value, state, current, onDismiss = { visible.value = false }) { adjustment ->
         visible.value = false
         scope.launch { mobileSession.adjustAccountBalance(state, account.id, adjustment) }
     }

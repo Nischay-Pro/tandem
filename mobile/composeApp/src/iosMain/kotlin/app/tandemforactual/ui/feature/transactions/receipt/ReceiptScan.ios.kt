@@ -16,9 +16,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import platform.CoreGraphics.CGBlendMode
 import platform.CoreGraphics.CGRectMake
 import platform.CoreGraphics.CGSizeMake
-import platform.CoreGraphics.kCGBlendModeLuminosity
 import platform.Foundation.NSData
 import platform.PhotosUI.PHPickerConfiguration
 import platform.PhotosUI.PHPickerFilter
@@ -165,7 +165,7 @@ private fun receiptJpeg(
         } else {
             UIColor.whiteColor.setFill()
             UIRectFill(area)
-            image.drawInRect(area, blendMode = kCGBlendModeLuminosity, alpha = 1.0)
+            image.drawInRect(area, blendMode = CGBlendMode.kCGBlendModeLuminosity, alpha = 1.0)
         }
         val sized = UIGraphicsGetImageFromCurrentImageContext()
         UIGraphicsEndImageContext()

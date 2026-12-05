@@ -16,6 +16,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.performClick
 import app.tandemforactual.api.client.TandemApiClient
+import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -170,6 +171,7 @@ private fun NewTransaction(session: TandemMobileSession) {
         session,
         emptyList(),
         TransactionFormPickerState(),
+        receiptCategories = { CategoryPickerModel(emptyList(), emptyList(), emptyList(), emptyList()) },
         onCreateTransaction = { _, _ -> },
     )
 }

@@ -64,6 +64,9 @@ internal class TransactionReceiptScanState {
     var receiptPreview by mutableStateOf<ImageBitmap?>(null)
     var showReceiptMenu by mutableStateOf(false)
     var receiptMessage by mutableStateOf<Pair<String, InlineMessageKind>?>(null)
+
+    /** The text read from the last receipt, for splitting the transaction by its items. */
+    var receiptLines by mutableStateOf<List<String>?>(null)
     lateinit var receiptScanner: ReceiptScanner
     private var cancelled = false
 
@@ -73,7 +76,10 @@ internal class TransactionReceiptScanState {
 
     fun started(preview: ImageBitmap?) {
         if (preview != null && cancelled) return
-        if (preview == null) cancelled = false
+        if (preview == null) {
+            cancelled = false
+            receiptLines = null
+        }
         scanningReceipt = true
         if (preview != null) receiptPreview = preview
         receiptMessage = null
@@ -117,6 +123,7 @@ internal fun rememberTransactionReceiptScan(
                 return@rememberReceiptScanner
             }
             val receipt = parseReceiptText(lines, platformTodayIsoDate())
+            scan.receiptLines = lines
             scanScope.launch {
                 fillNewTransaction(state, mobileSession, receipt.amountMinor, receipt.merchant, receipt.date)
                 scan.scanningReceipt = false
