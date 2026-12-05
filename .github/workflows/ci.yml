@@ -348,6 +348,24 @@ jobs:
             :data:testAndroidHostTest \
             :data:koverVerify \
             :data:ktlintCheck
+        id: data_checks
+
+      - name: Generate data coverage report after verification failure
+        if: always() && steps.data_checks.outcome == 'failure'
+        working-directory: mobile
+        run: |
+          ./gradlew :data:koverHtmlReport :data:koverXmlReport
+          python3 ../scripts/print-uncovered-lines.py data/build/reports/kover/report.xml
+        continue-on-error: true
+
+      - name: Upload data coverage report
+        if: always() && steps.data_checks.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: data-kover-report
+          path: mobile/data/build/reports/kover/html/
+          if-no-files-found: warn
+          retention-days: 7
 
   compose_android:
     name: Compose · Android host
