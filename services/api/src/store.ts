@@ -64,6 +64,8 @@ export interface ExtensionStore {
   close(): Promise<void>;
 }
 
+export const WRITES_KEPT_PER_RECORD = 50;
+
 /** Accepts a write only as the next revision of what the server holds, so concurrent edits surface as conflicts. */
 function acceptable(current: SealedRecord | undefined, write: RecordWrite) {
   const base = current?.revision ?? null;
@@ -107,6 +109,9 @@ export class InMemoryExtensionStore implements ExtensionStore {
     scoped.set(recordId, stored);
     const log = this.writes.get(scope) ?? new Map<number, string>();
     this.writes.set(scope, log.set(stored.seq, recordId));
+    const history = [...log].filter(([, id]) => id === recordId);
+    for (const [seq] of history.slice(0, -WRITES_KEPT_PER_RECORD))
+      log.delete(seq);
     return { status: "stored" as const, seq: stored.seq };
   }
 
@@ -156,6 +161,7 @@ CREATE TABLE IF NOT EXISTS planning_writes (
   record_id TEXT NOT NULL,
   PRIMARY KEY (scope, seq)
 );
+CREATE INDEX IF NOT EXISTS planning_writes_record ON planning_writes (scope, record_id, seq);
 INSERT INTO planning_writes (scope, seq, record_id)
   SELECT scope, seq, record_id FROM planning_records ON CONFLICT DO NOTHING;
 CREATE TABLE IF NOT EXISTS planning_keys (
@@ -278,6 +284,12 @@ export class PostgresExtensionStore implements ExtensionStore {
          ON CONFLICT (scope, seq) DO UPDATE SET record_id = EXCLUDED.record_id`,
         [scope, seq, recordId],
       );
+      await client.query(
+        `DELETE FROM planning_writes WHERE scope = $1 AND record_id = $2 AND seq < (
+           SELECT seq FROM planning_writes WHERE scope = $1 AND record_id = $2
+           ORDER BY seq DESC OFFSET $3 LIMIT 1)`,
+        [scope, recordId, WRITES_KEPT_PER_RECORD - 1],
+      );
       return { status: "stored" as const, seq };
     });
   }
@@ -329,16 +341,19 @@ export class PostgresExtensionStore implements ExtensionStore {
     work: (client: PoolClient) => Promise<T>,
   ): Promise<T> {
     const client = await this.pool.connect();
+    let broken = false;
     try {
       await client.query("BEGIN");
       const result = await work(client);
       await client.query("COMMIT");
       return result;
     } catch (error) {
-      await client.query("ROLLBACK");
+      await client.query("ROLLBACK").catch(() => {
+        broken = true;
+      });
       throw error;
     } finally {
-      client.release();
+      client.release(broken);
     }
   }
 }

@@ -35,11 +35,14 @@ const errorSchema = {
   },
   required: ["error"],
 } as const;
-const base64 = {
-  type: "string",
-  maxLength: MAX_CIPHERTEXT,
-  pattern: "^[A-Za-z0-9+/]*={0,2}$",
-} as const;
+const base64 = (maxLength: number) =>
+  ({
+    type: "string",
+    maxLength,
+    pattern: "^[A-Za-z0-9+/]*={0,2}$",
+  }) as const;
+const shortBase64 = { ...base64(64), minLength: 1 } as const;
+const keyId = { type: "string", minLength: 1, maxLength: 64 } as const;
 const sealedRecord = {
   type: "object",
   properties: {
@@ -66,10 +69,10 @@ const sealedRecord = {
 const wrappedKey = {
   type: "object",
   properties: {
-    keyId: { type: "string", minLength: 1, maxLength: 64 },
-    wrappedKey: base64,
-    wrapSalt: base64,
-    keyCheck: base64,
+    keyId,
+    wrappedKey: { ...base64(1024), minLength: 1 },
+    wrapSalt: shortBase64,
+    keyCheck: shortBase64,
   },
   required: ["keyId", "wrappedKey", "wrapSalt", "keyCheck"],
 } as const;
@@ -144,7 +147,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     },
   });
   app.addHook("onSend", async (_request, reply) => {
-    reply.header("cache-control", "no-store");
+    reply.headers({
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "referrer-policy": "no-referrer",
+    });
   });
   const verifiedLimit = options.requestsPerMinute ?? 600;
   const unverifiedLimit = options.unverifiedRequestsPerMinute ?? 120;
@@ -198,6 +206,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.get(
     "/extension/v1/health/live",
     {
+      config: { rateLimit: false },
       schema: {
         operationId: "getLiveness",
         response: {
@@ -211,6 +220,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
   app.get(
     "/extension/v1/health/ready",
     {
+      config: { rateLimit: false },
       schema: {
         operationId: "getReadiness",
         response: {
@@ -249,6 +259,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
               features: { type: "array", items: { type: "string" } },
             },
           },
+          429: errorSchema,
         },
       },
     },
@@ -268,9 +279,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         params: budgetParams,
         response: {
           200: wrappedKey,
+          400: errorSchema,
           401: errorSchema,
           403: errorSchema,
           404: errorSchema,
+          429: errorSchema,
           503: errorSchema,
         },
       },
@@ -313,15 +326,17 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
           ...wrappedKey,
           properties: {
             ...wrappedKey.properties,
-            expectedKeyId: { type: ["string", "null"] },
+            expectedKeyId: { ...keyId, type: ["string", "null"] },
           },
           required: [...wrappedKey.required, "expectedKeyId"],
         },
         response: {
           200: { type: "object", properties: { status: { type: "string" } } },
+          400: errorSchema,
           401: errorSchema,
           403: errorSchema,
           409: errorSchema,
+          429: errorSchema,
           503: errorSchema,
         },
       },
@@ -381,8 +396,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
               restored: { type: "boolean" },
             },
           },
+          400: errorSchema,
           401: errorSchema,
           403: errorSchema,
+          429: errorSchema,
           503: errorSchema,
         },
       },
@@ -434,8 +451,8 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
               maximum: MAX_SAFE,
             },
             deleted: { type: "boolean" },
-            iv: base64,
-            ciphertext: base64,
+            iv: shortBase64,
+            ciphertext: base64(MAX_CIPHERTEXT),
           },
           required: [
             "recordType",
@@ -449,6 +466,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         },
         response: {
           200: { type: "object", properties: { seq: { type: "integer" } } },
+          400: errorSchema,
           401: errorSchema,
           403: errorSchema,
           409: {
@@ -458,6 +476,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
               current: { anyOf: [sealedRecord, { type: "null" }] },
             },
           },
+          429: errorSchema,
           503: errorSchema,
         },
       },

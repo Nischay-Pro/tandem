@@ -43,7 +43,12 @@ export async function run(
   });
   await app.listen({ host: config.host, port: config.port });
   const stop = () => {
-    void app.close().then(() => store.close());
+    void app
+      .close()
+      .finally(() => store.close())
+      .catch((error: Error) =>
+        process.stderr.write(`Shutdown failed: ${error.message}\n`),
+      );
   };
   onSignal("SIGINT", stop);
   onSignal("SIGTERM", stop);
