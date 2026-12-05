@@ -86,9 +86,21 @@ Actual remains the source of truth.
 ## Get started
 
 1. Run an Actual Budget server.
-2. [Install the app](docs/using/install-app.md) on Android, Wear OS, iPhone,
-   iPad, or Apple Watch, enter your Actual server's HTTPS address, and sign in
-   with your Actual password or OpenID (with optional custom proxy headers or
+2. Install the app:
+   - **Android and Wear OS:**
+     [Google Play](https://play.google.com/store/apps/details?id=app.tandemforactual.android)
+     (beta: join [tandem-testers](https://groups.google.com/g/tandem-testers)
+     first), the
+     [F-Droid repository](docs/using/install-app.md#f-droid), or the
+     [nightly APK](https://github.com/Nischay-Pro/tandem/releases/tag/nightly).
+   - **iPhone, iPad, and Apple Watch:** the unsigned `.ipa` in the
+     [nightly release](https://github.com/Nischay-Pro/tandem/releases/tag/nightly),
+     installed with AltStore or Sideloadly.
+
+   See [Install the app](docs/using/install-app.md) for each step.
+
+3. Enter your Actual server's HTTPS address and sign in with your Actual
+   password, OpenID, or an API key (with optional custom proxy headers or
    self-signed certificate trust).
 
 Encrypted budgets open with their budget password (and optional biometric
