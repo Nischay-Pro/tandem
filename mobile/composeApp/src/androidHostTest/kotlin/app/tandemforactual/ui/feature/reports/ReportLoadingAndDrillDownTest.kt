@@ -17,7 +17,6 @@ import app.tandemforactual.ui.generated.resources.reports_month_short_year
 import app.tandemforactual.ui.generated.resources.reports_summary_category_spending
 import kotlin.test.Test
 import kotlin.test.assertEquals
-import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
