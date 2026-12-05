@@ -13,8 +13,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Takes a file shared into Tandem: a photo opens a new transaction filled from the receipt, and a statement opens
- * Accounts to choose where it's imported. Returns false for files Tandem doesn't read.
+ * Takes a file shared into Tandem: a photo, PDF or saved order email opens a new transaction filled from the receipt,
+ * and a statement opens Accounts to choose where it's imported. Returns false for files Tandem doesn't read.
  */
 fun receiveSharedFile(
     context: Context,
@@ -24,7 +24,9 @@ fun receiveSharedFile(
 ): Boolean {
     if (!isSharedFromAnotherApp(uri.scheme, uri.authority, context.packageName)) return false
     val resolver = context.contentResolver
-    return when (droppedFileKind(mimeType ?: resolver.getType(uri), resolver.displayName(uri))) {
+    val type = mimeType ?: resolver.getType(uri)
+    val name = resolver.displayName(uri)
+    return when (droppedFileKind(type, name)) {
         DroppedFileKind.IMAGE -> {
             QuickActionEvents.shareReceiptPhoto(uri.toString())
             true
@@ -36,7 +38,9 @@ fun receiveSharedFile(
         }
 
         null -> {
-            false
+            val document = sharedDocumentKind(type, name) ?: return false
+            receiveSharedDocument(context, uri, document, scope)
+            true
         }
     }
 }

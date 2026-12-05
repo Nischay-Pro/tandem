@@ -1,3 +1,4 @@
+import PDFKit
 import UIKit
 import UniformTypeIdentifiers
 
@@ -19,13 +20,24 @@ final class ShareViewController: UIViewController {
 
     private func loadSharedText(_ completion: @escaping (String?) -> Void) {
         let providers = (extensionContext?.inputItems as? [NSExtensionItem] ?? []).flatMap { $0.attachments ?? [] }
-        guard let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.plainText.identifier) }) else {
+        if let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(UTType.pdf.identifier) }) {
+            provider.loadItem(forTypeIdentifier: UTType.pdf.identifier) { item, _ in
+                let document = (item as? URL).flatMap(PDFDocument.init(url:)) ?? (item as? Data).flatMap(PDFDocument.init(data:))
+                DispatchQueue.main.async { completion(document?.string) }
+            }
+            return
+        }
+        let type = [UTType.html, UTType.plainText].first { type in
+            providers.contains { $0.hasItemConformingToTypeIdentifier(type.identifier) }
+        }
+        guard let type, let provider = providers.first(where: { $0.hasItemConformingToTypeIdentifier(type.identifier) }) else {
             completion(nil)
             return
         }
-        provider.loadItem(forTypeIdentifier: UTType.plainText.identifier) { item, _ in
-            let text = (item as? String) ?? (item as? Data).flatMap { String(data: $0, encoding: .utf8) }
-            DispatchQueue.main.async { completion(text) }
+        provider.loadItem(forTypeIdentifier: type.identifier) { item, _ in
+            let data = (item as? Data) ?? (item as? URL).flatMap { try? Data(contentsOf: $0) }
+            let text = (item as? String) ?? (item as? NSAttributedString)?.string ?? data.flatMap { String(data: $0, encoding: .utf8) }
+            DispatchQueue.main.async { completion(text.map(SharedTextInbox.withoutHiddenMarkup)) }
         }
     }
 
@@ -33,7 +45,7 @@ final class ShareViewController: UIViewController {
         titleLabel.text = saved ? "Saved to Tandem" : "Nothing to add"
         detailLabel.text = saved
             ? "Open Tandem to finish adding this transaction."
-            : "Share text from a bank message or receipt to start a transaction."
+            : "Share a bank message, order confirmation or receipt to start a transaction."
         doneButton.isHidden = false
         UIAccessibility.post(notification: .screenChanged, argument: titleLabel)
     }

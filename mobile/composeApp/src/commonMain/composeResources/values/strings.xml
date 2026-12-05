@@ -5275,6 +5275,8 @@
     <string name="transactions_no_matches">No matches</string>
     <string name="transactions_not_synced_to_actual">Changes not synced to Actual</string>
     <string name="transactions_open_budget_first">Open an Actual budget before adding or editing a transaction.</string>
+    <string name="transactions_order_filled_in">Filled in from the order. Check the details before saving.</string>
+    <string name="transactions_order_other_currency">This order was paid in another currency, so its total (%1$s) is in the notes. Enter the amount in your budget’s currency.</string>
     <string name="transactions_payee_came_in_as">Came in as “%1$s”</string>
     <string name="transactions_payee_text">Payee text</string>
     <string name="transactions_read_only_actual_detail">Tandem no longer supports your Actual server’s version. Update Actual to edit this transaction.</string>

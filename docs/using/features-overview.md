@@ -154,7 +154,7 @@ Manage accounts in different currencies within the same budget:
 
 ### On-device receipt OCR scanner
 
-Capture a paper receipt with the camera or share a receipt photo directly into Tandem from another app. Tandem runs bundled on-device machine-learning models (`detect.tflite` and `read.tflite`) to extract the **total amount**, **merchant**, and **date** and prefill a new transaction. Receipt photos never leave this device. See [Bank sync, statement imports, and backups](bank-sync-and-imports.md#on-device-receipt-scanning) for details.
+Capture a paper receipt with the camera or share a receipt photo directly into Tandem from another app. Tandem runs bundled on-device machine-learning models (`detect.tflite` and `read.tflite`) to extract the **total amount**, **merchant**, and **date** and prefill a new transaction. Receipt photos never leave this device. You can also share an order confirmation or e-receipt, as text, an HTML email, or a PDF, to fill in the merchant, date, total, and items the same way. See [Bank sync, statement imports, and backups](bank-sync-and-imports.md#on-device-receipt-scanning) for details.
 
 ### Transaction Review queue
 

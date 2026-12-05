@@ -24,8 +24,9 @@ private val itemsEnd =
     )
 private val notAnItem =
     Regex(
-        """\b(tax|vat|gst|hst|pst|tip|gratuity|service\s*charge|discount|coupon|savings?|saved|promo|rounding|change|cash|visa|""" +
-            """mastercard|amex|debit|credit|tender(ed)?|paid|payment|points|qty|items?|date|time|tel|phone)\b""",
+        """\b(tax|vat|gst|hst|pst|tip|gratuity|service\s*charge|fees?|shipping|delivery|handling|postage|discount|coupon|savings?|""" +
+            """saved|promo|rounding|change|cash|visa|mastercard|amex|debit|credit|tender(ed)?|paid|payment|points|qty|items?|date|""" +
+            """(?<!-)time|tel|phone)\b""",
         RegexOption.IGNORE_CASE,
     )
 private val leadingQuantity = Regex("""^\d+(?:[.,]\d+)?\s*[x@×](?=\s|\d)\s*(\d+[.,]\d{2}\s+)?""", RegexOption.IGNORE_CASE)

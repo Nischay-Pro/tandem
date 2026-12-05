@@ -61,6 +61,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var menuOpen by mutableStateOf(false)
     var receiptScanRequested by mutableStateOf(false)
     var pendingReceiptPhoto by mutableStateOf<String?>(null)
+    var pendingOrderText by mutableStateOf<String?>(null)
     var pendingStatementFile by mutableStateOf<PickedStatementFile?>(null)
     var reportsMonthId by mutableStateOf(currentMonthId())
     var selectedReportKindName by mutableStateOf(ReportKind.SPENDING_BY_CATEGORY.name)
