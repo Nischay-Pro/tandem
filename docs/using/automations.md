@@ -154,6 +154,8 @@ Wallet amounts such as `$4.50`, `1.234,56 €` or `₹1,234` are read as money o
 
 Tandem includes a native Tasker plugin with **2 Actions**, **3 Events**, and **1 State**. In Tasker, choose **Plugin → Tandem** and pick the action, event, or state you need.
 
+Saving a Tandem action, event, or state gives the automation app its own key; only Tasker, MacroDroid, Automate, and Locale get one. **Settings → Automation → Apps with access** lists the apps holding a key, and removing one stops everything that app saved until you save it again. While app lock is on, Tandem's setup screens ask you to unlock first.
+
 > **Tip on unset Tasker variables**: If you pass an unset Tasker variable (such as `%payee` when a regex didn't match), Tandem treats it as blank instead of writing the literal text `"%payee"`. Errors return in Tasker's `%err` (numeric error code `1`–`16`, or `99` for an unexpected error) and `%errmsg` (human-readable message) without crashing your task.
 
 ### Tasker Actions

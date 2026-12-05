@@ -7,6 +7,7 @@ import app.tandemforactual.ui.feature.automation.AutomationSetupContent
 import com.joaomgcd.taskerpluginlibrary.runner.TaskerPluginResultErrorWithOutput
 import com.joaomgcd.taskerpluginlibrary.runner.TaskerPluginResultSucess
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -67,7 +68,15 @@ class TaskerPluginTest {
     @Test
     fun namesTheAppThatSaveHandsTheSettingsTo() {
         val content = AutomationSetupContent("Add transaction", "Adds a transaction.", emptyList(), emptyMap())
-        assertTrue(content.forCaller(context, "Tasker").intro.endsWith("Only save if you opened this from Tasker."))
+        assertTrue(content.forCaller(context, SetupCaller("Tasker", allowed = true)).intro.endsWith("opened this from Tasker."))
+        assertTrue(content.forCaller(context, SetupCaller("Spy", allowed = false)).intro.contains("Spy isn’t a supported automation app"))
         assertEquals(content, content.forCaller(context, null))
+    }
+
+    @Test
+    fun appLockCoversSetupScreens() {
+        assertTrue(setupNeedsUnlock(mapOf("biometricLockEnabled" to "true")))
+        assertFalse(setupNeedsUnlock(mapOf("biometricLockEnabled" to "false")))
+        assertFalse(setupNeedsUnlock(emptyMap()))
     }
 }
