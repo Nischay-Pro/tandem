@@ -8,12 +8,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -27,6 +29,7 @@ import app.tandemforactual.ui.design.inputs.isValidTransferDestination
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
 import app.tandemforactual.ui.design.templates.FloatingTransactionSave
 import app.tandemforactual.ui.feature.transactions.TransactionAccountPickerDialog
+import app.tandemforactual.ui.feature.transactions.receipt.ReceiptItemsSplit
 import app.tandemforactual.ui.feature.transactions.receipt.ReceiptScanOverlay
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.setup_cancel
@@ -41,10 +44,11 @@ internal fun NewTransactionForm(
     mobileSession: TandemMobileSession,
     liveAccounts: List<LiveAccountSummary>,
     pickers: TransactionFormPickerState,
+    receiptCategories: () -> CategoryPickerModel,
     onCreateTransaction: (String?, Boolean) -> Unit,
 ) {
     TransactionFormFrame { layout ->
-        NewTransactionFormContent(state, navigation, mobileSession, liveAccounts, pickers, layout, onCreateTransaction)
+        NewTransactionFormContent(state, navigation, mobileSession, liveAccounts, pickers, layout, receiptCategories, onCreateTransaction)
     }
 }
 
@@ -56,6 +60,7 @@ private fun NewTransactionFormContent(
     liveAccounts: List<LiveAccountSummary>,
     pickers: TransactionFormPickerState,
     layout: TransactionFormLayout,
+    receiptCategories: () -> CategoryPickerModel,
     onCreateTransaction: (String?, Boolean) -> Unit,
 ) {
     val amountEntry = rememberTransactionAmountEntryState(keypadVisible = !layout.keypadStartsClosed)
@@ -69,6 +74,7 @@ private fun NewTransactionFormContent(
     val offBudget = liveAccounts.isOffBudget(state.newTransactionAccountId)
     val transactionTargetIsValid = newTransactionTargetIsValid(state, mobileSession, offBudget)
     val receiptScan = rememberTransactionReceiptScan(state, mobileSession) { amountEntry.keypadVisible = false }
+    LaunchedEffect(state.transactionsAddedInARow) { receiptScan.receiptLines = null }
     val dismissKeypad = dismissKeypadAction(amountEntry)
     val save = rememberNewTransactionSave(state, offBudget, budgetAmountPreview, dismissKeypad, onCreateTransaction)
     val saveEnabled =
@@ -95,6 +101,7 @@ private fun NewTransactionFormContent(
             val category = save.categoryField(state)
             TransactionFormDetailsCard(state, navigation, pickers, offBudget, dismissKeypad, showCategory = !splitting, category = category)
             if (state.transactionType != "Transfer" && !offBudget) {
+                ReceiptItemsSplit(state, receiptScan.receiptLines, receiptCategories)
                 TransactionSplitCard(state, navigation, amountMinorUnits, dismissKeypad)
             }
             TransactionNotesField(state, mobileSession) { focused ->

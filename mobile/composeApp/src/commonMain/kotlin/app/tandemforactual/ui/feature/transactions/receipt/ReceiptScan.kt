@@ -52,7 +52,7 @@ internal expect fun rememberReceiptScanner(
     onResult: (ReceiptScanResult) -> Unit,
 ): ReceiptScanner
 
-private val money = Regex("""(?<![\d.,])(\d{1,3}(?:[,. ]\d{3})+|\d+)[.,](\d{2})(?![\d%])""")
+internal val money = Regex("""(?<![\d.,])(\d{1,3}(?:[,. ]\d{3})+|\d+)[.,](\d{2})(?![\d%])""")
 private val totalWords =
     listOf(
         Regex(
@@ -119,7 +119,7 @@ private fun receiptMerchant(lines: List<String>): String? =
         ?.let { name -> if (name.none(Char::isLowerCase)) capitalizeWords(name) else name }
         ?.takeIf { it.length >= 2 }
 
-private fun capitalizeWords(name: String) =
+internal fun capitalizeWords(name: String) =
     name.lowercase().split(' ').joinToString(" ") { word -> word.replaceFirstChar(Char::uppercaseChar) }
 
 internal fun receiptDate(

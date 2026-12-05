@@ -147,7 +147,7 @@ Manage accounts in different currencies within the same budget:
 ### Adding, editing, and protecting transactions
 
 - **Fast entry**: Add expenses, income, or transfers between accounts with payee autocomplete, category lookup, date picker, cleared toggle, and notes.
-- **Split transactions**: Divide a single transaction across multiple categories with a live remaining-amount indicator until the split balances to zero.
+- **Split transactions**: Divide a single transaction across multiple categories with a live remaining-amount indicator until the split balances to zero. After scanning a receipt, **Split by item** lists the items Tandem read, lets you send each to a category, spreads tax and discounts across them by price, and saves a standard Actual split.
 - **Transaction Templates**: Save recurring or frequent purchases (such as a weekly coffee shop order or a multi-way paycheck split) as one-tap templates so you can log them in seconds.
 - **Saved Activity searches**: Filter Activity by payee, category, account, date range, cleared status, or amount, and save frequent searches for one-tap reuse.
 - **Reconciled transaction protection**: Tandem warns you before editing or deleting a reconciled transaction so your reconciled balance stays intact.
@@ -204,7 +204,7 @@ Beyond day-to-day budgeting, Tandem includes an integrated planning suite. Plann
 
 - **What-if scenarios**: Model life changes (a raise, a new recurring expense, a lump-sum purchase, or changing savings contributions) and see the impact on your monthly cash flow and goals.
 - **Extra money allocator**: Decide where a bonus, tax refund, or windfall goes by prioritizing employer match, high-interest debt, emergency savings, and personal goals.
-- **Paycheck planner**: Set how often you’re paid (weekly, every two weeks, twice a month, monthly, irregular, or following a pay schedule in Actual) and Tandem splits your scheduled bills across paychecks. It shows what each paycheck should set aside, flags months with an extra paycheck, and assigns what the bills before your next payday still need from To budget in one tap.
+- **Paycheck planner**: Set how often you’re paid (weekly on the weekday you choose, every two weeks, twice a month on two days you choose, monthly, irregular, or following a pay schedule in Actual; a day a shorter month doesn’t have falls on its last day) and Tandem splits your scheduled bills across paychecks. It shows what each paycheck should set aside, flags months with an extra paycheck, and assigns what the bills before your next payday still need from To budget in one tap.
 - **Goal timeline**: Track multiple savings targets with target dates, required monthly contributions, and projected completion dates.
 - **Debt payoff planner**: Compare **Debt Snowball** (smallest balance first) vs. **Debt Avalanche** (highest interest rate first) with payoff dates and total interest saved.
 - **Retirement & Savings**: Plan across country-aware tax-advantaged accounts — including **401(k)**, **IRA**, **HSA**, and **RRSP** contribution room, employer match and vesting schedules, annual plan limits, and public pensions.
