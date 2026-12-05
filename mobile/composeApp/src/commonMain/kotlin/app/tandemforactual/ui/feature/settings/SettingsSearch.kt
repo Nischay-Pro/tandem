@@ -59,6 +59,7 @@ import app.tandemforactual.ui.generated.resources.settings_section_your_data
 import app.tandemforactual.ui.generated.resources.settings_security
 import app.tandemforactual.ui.generated.resources.settings_server_device
 import app.tandemforactual.ui.generated.resources.settings_sync_preferences
+import app.tandemforactual.ui.generated.resources.settings_tags
 import app.tandemforactual.ui.generated.resources.watch_title
 import com.composables.icons.lucide.Bell
 import com.composables.icons.lucide.BookOpen
@@ -66,6 +67,7 @@ import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Database
 import com.composables.icons.lucide.FileDown
 import com.composables.icons.lucide.Globe
+import com.composables.icons.lucide.Hash
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Languages
 import com.composables.icons.lucide.ListChecks
@@ -141,6 +143,7 @@ private fun budgetEntries(): List<SettingsEntry> {
             Res.string.settings_search_keywords_budget,
         ),
         SettingsEntry(Res.string.settings_manage_payees, budget, Lucide.Tags, AppRoute.MANAGE_PAYEES),
+        SettingsEntry(Res.string.settings_tags, budget, Lucide.Hash, AppRoute.TAGS),
         SettingsEntry(Res.string.settings_budget_rules, budget, Lucide.ListChecks, AppRoute.BUDGET_RULES),
         SettingsEntry(
             Res.string.settings_sync_preferences,
