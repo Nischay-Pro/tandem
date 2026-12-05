@@ -28,7 +28,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -36,6 +35,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.uncategorized
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
@@ -130,7 +130,7 @@ internal fun TransactionReviewScreen(
                 ?: stringResource(Res.string.review_categorize)
         ReviewCard(
             current,
-            formatCurrency(current.amountMinorUnits, state.budgetDisplaySettings),
+            state.maskedCurrency(current.amountMinorUnits),
             accept,
             footer = { ReviewCardFooter(suggestion?.let(categoryName)) { picking = true } },
             onSkip = { queue = queue.skip() },

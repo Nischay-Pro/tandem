@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.feature.export
 
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -11,6 +12,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.ui.core.format.UiText
@@ -27,6 +29,7 @@ import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -34,7 +37,9 @@ import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.PageColumn
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.backup_intro
 import app.tandemforactual.ui.generated.resources.backup_restore_from_file
@@ -90,7 +95,13 @@ internal fun ExportScreen(
                 stringResource(Res.string.backup_restore_from_file),
                 stringResource(Res.string.backup_restore_from_file_detail),
                 leading = RowLeading.Icon(Lucide.ArchiveRestore),
-                onClick = backup::startRestore,
+                onClick = backup::startRestore.takeUnless { backup.opening },
+                trailingContent =
+                    if (backup.opening) {
+                        { TandemLoadingIndicator(Modifier.size(TandemIconSize.small), tandemPalette.accent, 2.dp) }
+                    } else {
+                        null
+                    },
             )
         }
         SectionCard(stringResource(Res.string.export_section)) {
@@ -103,7 +114,7 @@ internal fun ExportScreen(
         }
     }
     ExportCsvDialog(exporting, state, mobileSession, share, onDone = { exporting = false }) { message = it }
-    BackupPassphraseDialog(backup.askingPassphrase, backup.error, backup::dismiss, backup::submit)
+    BackupPassphraseDialog(backup.askingPassphrase, backup.error, backup.opening, backup::dismiss, backup::submit)
     RestoreBackupSheet(backup, state.selectedBudget)
 }
 
@@ -187,7 +198,7 @@ internal fun exportFileName(
 
 private fun exportFileStem(budgetName: String): String =
     budgetName
-        .ifBlank { "budget" }
         .replace(Regex("[^A-Za-z0-9]+"), "-")
         .trim('-')
         .lowercase()
+        .ifBlank { "budget" }

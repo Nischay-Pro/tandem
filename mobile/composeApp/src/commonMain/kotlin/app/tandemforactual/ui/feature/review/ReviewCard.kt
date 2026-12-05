@@ -4,8 +4,9 @@ package app.tandemforactual.ui.feature.review
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -29,6 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,9 +52,11 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
@@ -89,31 +93,38 @@ internal fun ReviewCard(
     val scope = rememberCoroutineScope()
     val reduceMotion = tandemReduceMotion
     val skipLabel = stringResource(Res.string.review_skip_for_now)
+    val skip by rememberUpdatedState(onSkip)
+    val accept by rememberUpdatedState(onAccept)
     BoxWithConstraints(modifier) {
         val width = with(LocalDensity.current) { maxWidth.toPx() }
-        val progress = (offset.value / (width * SWIPE_THRESHOLD)).coerceIn(-1f, 1f)
+        val progress = swipeProgress(offset.value, width)
         Box(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer {
                     translationX = offset.value
                     rotationZ = if (reduceMotion) 0f else progress * 8f
-                }.pointerInput(item.recordId) {
+                }.pointerInput(item.recordId, reduceMotion) {
+                    val settle: AnimationSpec<Float> = if (reduceMotion) snap() else spring()
                     detectHorizontalDragGestures(
                         onDragEnd = {
-                            val decided = abs(offset.value) > width * SWIPE_THRESHOLD
+                            val cardWidth = size.width.toFloat()
+                            val decided = abs(swipeProgress(offset.value, cardWidth)) >= 1f
                             scope.launch {
                                 if (decided) {
                                     val toRight = offset.value > 0
-                                    offset.animateTo(if (toRight) width * 1.4f else -width * 1.4f, tween(180))
-                                    if (toRight) onAccept() else onSkip()
+                                    offset.animateTo(
+                                        if (toRight) cardWidth * 1.4f else -cardWidth * 1.4f,
+                                        tandemMotionSpec(reduceMotion, TandemMotion.CONTROL_MILLIS),
+                                    )
+                                    if (toRight) accept() else skip()
                                     offset.snapTo(0f)
                                 } else {
-                                    offset.animateTo(0f, spring())
+                                    offset.animateTo(0f, settle)
                                 }
                             }
                         },
-                        onDragCancel = { scope.launch { offset.animateTo(0f, spring()) } },
+                        onDragCancel = { scope.launch { offset.animateTo(0f, settle) } },
                     ) { change, delta ->
                         change.consume()
                         scope.launch { offset.snapTo(offset.value + delta) }
@@ -121,8 +132,8 @@ internal fun ReviewCard(
                 }.semantics {
                     customActions =
                         listOf(
-                            CustomAccessibilityAction(skipLabel) { onSkip().let { true } },
-                            CustomAccessibilityAction(acceptLabel) { onAccept().let { true } },
+                            CustomAccessibilityAction(skipLabel) { skip().let { true } },
+                            CustomAccessibilityAction(acceptLabel) { accept().let { true } },
                         )
                 },
         ) {
@@ -131,6 +142,12 @@ internal fun ReviewCard(
         }
     }
 }
+
+/** How far toward deciding a drag of [offset] is on a card [width] wide, from -1 (skip) to 1 (accept). */
+internal fun swipeProgress(
+    offset: Float,
+    width: Float,
+): Float = if (width > 0f && offset.isFinite()) (offset / (width * SWIPE_THRESHOLD)).coerceIn(-1f, 1f) else 0f
 
 @Composable
 private fun ReviewCardFace(
@@ -229,8 +246,13 @@ private fun SwipeHint(
     val tint = if (accept) palette.approve else palette.decline
     val markContent = if (accept) palette.approveContent else palette.declineContent
     val decided = abs(progress) >= 1f
-    val circle by animateColorAsState(if (decided) tint else palette.background.copy(alpha = 0.9f), label = "review-swipe-circle")
-    val mark by animateColorAsState(if (decided) markContent else tint, label = "review-swipe-mark")
+    val colorSpec = tandemMotionSpec<Color>(tandemReduceMotion, TandemMotion.COLOR_MILLIS)
+    val circle by animateColorAsState(
+        if (decided) tint else palette.background.copy(alpha = 0.9f),
+        colorSpec,
+        label = "review-swipe-circle",
+    )
+    val mark by animateColorAsState(if (decided) markContent else tint, colorSpec, label = "review-swipe-mark")
     val shape = RoundedCornerShape(TandemShapes.capsule)
     Box(
         Modifier
