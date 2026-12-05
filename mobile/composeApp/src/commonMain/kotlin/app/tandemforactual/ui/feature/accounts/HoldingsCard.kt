@@ -15,6 +15,7 @@ import app.tandemforactual.data.planning.HoldingValue
 import app.tandemforactual.data.planning.HoldingsMath
 import app.tandemforactual.data.planning.HoldingsSummary
 import app.tandemforactual.ui.core.format.approximateInBudgetCurrency
+import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.formatAccountMoney
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.wholePercent
@@ -218,22 +219,23 @@ private fun HoldingsReconcileRow(
         }
         return
     }
+    val reconcile = {
+        saving = true
+        scope.launch {
+            try {
+                mobileSession.adjustAccountBalance(state, account.id, adjustment)
+            } finally {
+                saving = false
+            }
+        }
+        Unit
+    }
     ListRow(
         stringResource(Res.string.accounts_holdings_reconcile),
         stringResource(Res.string.accounts_holdings_reconcile_detail, signed(adjustment, money)),
         leading = RowLeading.Icon(Lucide.Scale),
         options = ListRowOptions(muted = saving),
-        onClick =
-            {
-                saving = true
-                scope.launch {
-                    try {
-                        mobileSession.adjustAccountBalance(state, account.id, adjustment)
-                    } finally {
-                        saving = false
-                    }
-                }
-            }.takeUnless { saving || account.closed || mobileSession.isPerformingBudgetAction },
+        onClick = reconcile.takeUnless { saving || account.closed || mobileSession.isPerformingBudgetAction },
     )
 }
 
