@@ -199,7 +199,7 @@ private fun AccountsCard(
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
             accounts.forEach { account ->
                 Text(account.name, color = tandemPalette.text, fontSize = TandemTypography.label)
-                FilterPills(options, owners[account.id].orEmpty(), { owner -> draft.setOwner(account.id, owner) })
+                FilterPills(options, draft.owners[account.id].orEmpty(), { owner -> draft.setOwner(account.id, owner) })
             }
         }
     }
