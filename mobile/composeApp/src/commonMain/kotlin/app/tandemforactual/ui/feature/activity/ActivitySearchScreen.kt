@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.search.ActivitySortOrder
+import app.tandemforactual.ui.core.search.withReceipts
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -44,6 +45,7 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
+import app.tandemforactual.ui.core.ui.LocalReceiptPhotoKeys
 import app.tandemforactual.ui.core.ui.ScheduledOccurrencesCard
 import app.tandemforactual.ui.core.ui.TransactionRow
 import app.tandemforactual.ui.core.ui.TransactionSelectionFloatingBar
@@ -106,7 +108,8 @@ internal fun ActivitySearchScreen(
                 cached.sourceRecords === cachedSearch?.searchableRecords
         }
     val index = rememberActivitySearchIndex(state, mobileSession, isLiveBudget, cachedSearch)
-    val searchableRecords = index.searchableRecords
+    val receiptKeys = LocalReceiptPhotoKeys.current
+    val searchableRecords = remember(index.searchableRecords, receiptKeys) { index.searchableRecords.withReceipts(receiptKeys) }
     val quickFilters = rememberActivityQuickFilters(searchableRecords)
     val evaluation = rememberActivitySearchEvaluation(state, search, filters, searchableRecords, quickFilters, cachedEvaluation)
     ActivitySearchSelectionTotalEffect(state.selectedBudgetId, isLiveBudget, selection, searchableRecords, onActivitySelectionTotalChanged)

@@ -104,6 +104,12 @@ data class SearchableBudgetTransaction(
     val isParent: Boolean = false,
 )
 
+/** A transaction Tandem added, by the Tandem id Actual keeps as its imported id and the id Actual gave it. */
+data class ImportedTransactionId(
+    val importedId: String,
+    val recordId: String,
+)
+
 data class RemoteBudgetRecordKey(
     val recordType: String,
     val recordId: String,

@@ -117,9 +117,14 @@ class CustomReportsTest {
                 listOf("a"),
                 listOf("c"),
                 listOf("p"),
+                ReportInterval.YEARLY,
             )
         assertEquals(report, CustomReport.fromJson("r1", report.toJson()))
-        val odd = Json.parseToJsonElement("""{"range":"NOPE","grouping":"NOPE","flow":"NOPE","accountIds":[1,{}]}""").jsonObject
+        val odd =
+            Json
+                .parseToJsonElement(
+                    """{"range":"NOPE","grouping":"NOPE","flow":"NOPE","interval":"NOPE","accountIds":[1,{}]}""",
+                ).jsonObject
         assertEquals(CustomReport("r2", "", accountIds = listOf("1")), CustomReport.fromJson("r2", odd))
     }
 }

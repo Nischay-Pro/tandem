@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.format
 
+import app.tandemforactual.data.database.SearchableBudgetTransaction
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -34,5 +35,31 @@ class BudgetCurrencyConverterTest {
         val accounts = listOf(account("won", 1), account("euro", 1), account("euro", 2), account("yen", 3), account("dollars", 4))
 
         assertEquals(listOf("EUR", "KRW"), converter.missingRates(accounts))
+    }
+
+    @Test
+    fun transactionsComeInTheBudgetsCurrencyAtTheirDate() {
+        fun tx(
+            account: String?,
+            amount: Long?,
+            date: String = "2026-11-02",
+        ) = SearchableBudgetTransaction("id", date, account, null, null, amount, null, null, null, null, null, false, false)
+
+        val transactions =
+            listOf(
+                tx("dollars", -500),
+                tx("yen", -30_000),
+                tx("yen", -30_000, "2026-10-01"),
+                tx("euro", -10),
+                tx(null, -1),
+                tx("yen", null),
+            )
+
+        assertEquals(
+            listOf(tx("dollars", -500), tx("yen", -201), tx("yen", -201, "2026-10-01"), tx(null, -1), tx("yen", null)),
+            converter.transactionsInBudgetCurrency(transactions),
+        )
+        val local = BudgetCurrencyConverter(mapOf("dollars" to "USD"), "USD", emptyList())
+        assertEquals(transactions, local.transactionsInBudgetCurrency(transactions))
     }
 }

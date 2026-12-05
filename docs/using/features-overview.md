@@ -133,6 +133,10 @@ Track credit cards, mortgages, auto loans, and personal loans with APR, minimum 
 
 Record fixed-term deposits and CDs with principal, interest rate, compounding cadence, and maturity date so you can see projected maturity values and upcoming maturity dates alongside your other accounts.
 
+### Investment holdings
+
+Record what an off-budget investment account holds (ticker or name, units, cost basis and an optional price) to see its market value, gain or loss and mix. Holdings stay in Tandem's encrypted planning details; **Update balance to match** adds the difference as one adjustment in Actual, the way Actual's reconcile updates an asset's value. Prices are entered by hand unless you turn on **Settings → Connected services → Look up investment prices**, which sends only tickers to Yahoo Finance.
+
 ### Multi-currency accounts and exchange rates
 
 Manage accounts in different currencies within the same budget:
@@ -154,7 +158,7 @@ Manage accounts in different currencies within the same budget:
 
 ### On-device receipt OCR scanner
 
-Capture a paper receipt with the camera or share a receipt photo directly into Tandem from another app. Tandem runs bundled on-device machine-learning models (`detect.tflite` and `read.tflite`) to extract the **total amount**, **merchant**, and **date** and prefill a new transaction. Receipt photos never leave this device. See [Bank sync, statement imports, and backups](bank-sync-and-imports.md#on-device-receipt-scanning) for details.
+Capture a paper receipt with the camera or share a receipt photo directly into Tandem from another app. Tandem runs bundled on-device machine-learning models (`detect.tflite` and `read.tflite`) to extract the **total amount**, **merchant**, and **date** and prefill a new transaction. With **Keep receipt photos** turned on under **Settings → Receipt photos** (off by default), the photo is kept with the transaction: view, replace or remove it from the transaction's details, or add one to any transaction later. Choose the photo size and colour, how long photos are kept and a storage limit; the oldest photos are deleted first. Tandem stores it encrypted with your planning details, so it travels only through extension sync and Tandem backups and is never sent to Actual, which has no attachments. See [Bank sync, statement imports, and backups](bank-sync-and-imports.md#on-device-receipt-scanning) for details.
 
 ### Transaction Review queue
 

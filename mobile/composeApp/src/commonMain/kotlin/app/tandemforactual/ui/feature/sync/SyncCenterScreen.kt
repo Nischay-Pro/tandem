@@ -103,6 +103,7 @@ internal fun SyncCenterScreen(
         item(key = "sync-center-overview") {
             SyncCenterOverview(state, mobileSession, navigation, work, onSyncNow) { confirmingDownload = true }
         }
+        item(key = "sync-center-receipt-storage") { ReceiptPhotoStorageBanner(state.selectedBudgetId, mobileSession, navigation) }
         if (work.attentionCount > 0) {
             item(key = "sync-center-review-section") {
                 SyncNeedsReviewSection(
