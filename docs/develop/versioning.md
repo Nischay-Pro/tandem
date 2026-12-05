@@ -76,6 +76,15 @@ prerelease, publish it as a full release on GitHub.
   frames fresh captures with `scripts/screenshots/store-assets.mjs` and opens
   a pull request when the images changed. Play's API has no foldable
   screenshots, so upload those in Play Console.
+- **F-Droid:** the documentation site serves an F-Droid repository at
+  `/fdroid/repo`, built by `scripts/build-fdroid-repo.sh` from the phone APKs
+  of the last six releases. Only the signed index and listing are hosted; a
+  Cloudflare redirect rule sends `/fdroid/repo/Tandem-*.apk` to the GitHub
+  release. The newest full release is the suggested version, so betas reach
+  only clients with unstable updates on. Each release and promotion rebuilds
+  the site. The index key lives in the `release` environment as
+  `FDROID_REPO_KEYSTORE_BASE64` and `FDROID_REPO_KEYSTORE_PASSWORD`; a new key
+  makes every user add the repository again.
 
 ## Promotion to stable
 

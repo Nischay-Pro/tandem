@@ -75,6 +75,34 @@ installs as its own app, separate from store releases, so you can keep both.
    treats hotspots and metered Wi-Fi as mobile data. **Sync now** is available
    on any connection. You can change these choices in Settings.
 
+## Install from F-Droid
+
+Tandem has its own F-Droid repository with the weekly releases. The APKs are the
+same signed files as the
+[GitHub releases](https://github.com/Nischay-Pro/tandem/releases), and F-Droid
+keeps the app up to date.
+
+1. **Add the repository.** On the phone, open this link and choose your F-Droid
+   client (F-Droid, Droid-ify, or Neo Store):
+
+   [https://tandem.nischay.pro/fdroid/repo?fingerprint=F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0](https://tandem.nischay.pro/fdroid/repo?fingerprint=F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0)
+
+   To add it by hand, use the address `https://tandem.nischay.pro/fdroid/repo`
+   and check that the client shows this fingerprint:
+
+   ```text
+   F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0
+   ```
+
+2. **Install Tandem for Actual Budget** from the repository.
+
+F-Droid offers stable releases by default. To get the weekly betas, turn on
+unstable updates in the client's settings.
+
+The F-Droid build is the same app as the Google Play build, not a separate one
+like the nightly. If F-Droid reports a signature mismatch for an install from
+Google Play, uninstall that copy first.
+
 ## Try Tandem with sample data
 
 No Actual server yet? On the welcome screen, tap **Try with sample data** and pick an **Envelope budget** or a **Tracking budget**. Tandem builds a made-up household with a year of history on your device, dated up to today, and opens it.

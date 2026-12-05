@@ -1,0 +1,14 @@
+repo_url: https://tandem.nischay.pro/fdroid/repo
+repo_name: Tandem
+repo_icon: icon.png
+repo_description: >-
+  Tandem for Actual Budget, the same signed APKs as the GitHub releases.
+  Turn on unstable updates in your F-Droid client to get the weekly betas.
+archive_older: 0
+repo_keyalias: tandem-fdroid-repo
+keystore: /repo/keystore.p12
+keystorepass:
+  env: FDROID_REPO_KEYSTORE_PASSWORD
+keypass:
+  env: FDROID_REPO_KEYSTORE_PASSWORD
+keydname: CN=Tandem F-Droid repo, O=Tandem
