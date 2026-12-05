@@ -201,6 +201,8 @@ class ActivitySearchTest {
                 it.field == ActivitySearchField.TAG && it.value == "DIY"
             },
         )
+        assertEquals(listOf("home"), activitySearchSuggestions("#ho", listOf(tagged)).map { it.value })
+        assertTrue(activitySearchSuggestions("##ho", listOf(tagged)).none { it.field == ActivitySearchField.TAG })
     }
 
     @Test

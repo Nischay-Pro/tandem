@@ -89,6 +89,8 @@ import app.tandemforactual.ui.generated.resources.settings_server_device
 import app.tandemforactual.ui.generated.resources.settings_server_device_detail
 import app.tandemforactual.ui.generated.resources.settings_sync_preferences
 import app.tandemforactual.ui.generated.resources.settings_sync_preferences_detail
+import app.tandemforactual.ui.generated.resources.settings_tags
+import app.tandemforactual.ui.generated.resources.settings_tags_detail
 import app.tandemforactual.ui.generated.resources.setup_try_again
 import app.tandemforactual.ui.generated.resources.watch_title
 import com.composables.icons.lucide.Bell
@@ -97,6 +99,7 @@ import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.Database
 import com.composables.icons.lucide.FileDown
 import com.composables.icons.lucide.Globe
+import com.composables.icons.lucide.Hash
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.KeyRound
 import com.composables.icons.lucide.Languages
@@ -293,6 +296,14 @@ private fun BudgetSyncSection(
             leading = RowLeading.Icon(Lucide.Tags),
             options = ListRowOptions(subtitleMaxLines = 2),
             onClick = { navigation.open(AppRoute.MANAGE_PAYEES) },
+        )
+        DividerLine()
+        ListRow(
+            stringResource(Res.string.settings_tags),
+            stringResource(Res.string.settings_tags_detail),
+            leading = RowLeading.Icon(Lucide.Hash),
+            options = ListRowOptions(subtitleMaxLines = 2),
+            onClick = { navigation.open(AppRoute.TAGS) },
         )
         DividerLine()
         ListRow(
