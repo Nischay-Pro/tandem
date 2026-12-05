@@ -18,14 +18,15 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.templates.AnimatedPreviewNote
+import app.tandemforactual.ui.design.templates.AnimatedErrorMessage
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
-import app.tandemforactual.ui.design.templates.PreviewNote
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -113,12 +114,13 @@ internal fun BudgetPreferencesScreen(
                 stringResource(Res.string.budget_pref_per_category),
             )
         }
-        PreviewNote(
+        InlineMessage(
             if (isTrackingBudget) {
                 stringResource(Res.string.budget_pref_rollover_tracking_note)
             } else {
                 stringResource(Res.string.budget_pref_rollover_envelope_note)
             },
+            InlineMessageKind.INFO,
         )
     }
 }
@@ -167,7 +169,7 @@ internal fun SyncPreferencesScreen(
                 onClick = { navigation.open(AppRoute.SYNC_CENTER) },
             )
         }
-        AnimatedPreviewNote(mobileSession.syncError?.resolve())
+        AnimatedErrorMessage(mobileSession.syncError?.resolve())
     }
 }
 

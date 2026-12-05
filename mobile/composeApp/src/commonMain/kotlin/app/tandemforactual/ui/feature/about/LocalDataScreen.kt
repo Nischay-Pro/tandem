@@ -43,7 +43,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.AmountHero
-import app.tandemforactual.ui.design.templates.AnimatedPreviewNote
+import app.tandemforactual.ui.design.templates.AnimatedErrorMessage
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -142,7 +142,7 @@ internal fun LocalDataScreen(
             if (mobileSession.isAuthenticated && !state.readOnlyMode) DeleteFromServerCard(state, mobileSession, navigation)
             removeError?.let { InlineMessage(it, InlineMessageKind.ERROR) }
         }
-        AnimatedPreviewNote(mobileSession.syncError?.resolve())
+        AnimatedErrorMessage(mobileSession.syncError?.resolve())
         if (mobileSession.pendingWrites.unsentWrites().isNotEmpty()) InfoBubble(stringResource(Res.string.local_data_pending_note))
     }
     if (confirmRemove) {
