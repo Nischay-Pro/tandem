@@ -33,6 +33,11 @@ while (($#)); do
   fi
   shift
 done
+printf '%s\n' "$url" >> "$TANDEM_SETUP_TEST_URLS"
+if [[ "$url" == https://api.github.com/* ]]; then
+  printf '[{"tag_name": "nightly"}, {"tag_name": "2026.12.7"}, {"tag_name": "2026.12.6"}]'
+  exit 0
+fi
 file="${url##*/}"
 if [[ "$file" == configure-docker-nginx.sh ]]; then
   cp "$TANDEM_SETUP_TEST_NGINX_HELPER" "$destination"
@@ -53,6 +58,7 @@ printf 'No matching HTTPS Nginx site was detected.\n'
 SH
 chmod +x "$fake_bin"/*
 
+export TANDEM_SETUP_TEST_URLS="$test_root/urls"
 install_directory="$test_root/tandem"
 printf 'beta\nhttp://actual:5006\n' |
   PATH="$fake_bin:$PATH" \
@@ -150,5 +156,43 @@ if printf 'bad@sha256\n' | PATH="$fake_bin:$PATH" \
   exit 1
 fi
 test ! -e "$test_root/invalid/.env"
+
+printf 'beta\nhttp://actual:5006\n' |
+  PATH="$fake_bin:$PATH" \
+    TANDEM_INSTALL_DIRECTORY="$test_root/released" \
+    TANDEM_SETUP_TEST_SOURCE="$project_root/deploy" \
+    TANDEM_SETUP_TEST_NGINX_HELPER="$test_root/nginx-helper" \
+    TANDEM_SETUP_TEST_NETWORK="$test_root/network" \
+    bash "$project_root/deploy/tandem-setup.sh" > "$test_root/released.log"
+grep -Fq 'Using the deployment files from Tandem 2026.12.7.' "$test_root/released.log"
+grep -Fxq 'https://raw.githubusercontent.com/Nischay-Pro/tandem/2026.12.7/deploy/configure-docker-nginx.sh' \
+  "$TANDEM_SETUP_TEST_URLS"
+! grep -Fq '/main/deploy' "$TANDEM_SETUP_TEST_URLS"
+
+if printf 'beta\nhttp://actual:5006\n' | PATH="$fake_bin:$PATH" \
+  TANDEM_INSTALL_DIRECTORY="$test_root/insecure" \
+  TANDEM_SETUP_TEST_SOURCE="$project_root/deploy" \
+  TANDEM_SETUP_TEST_NGINX_HELPER="$test_root/nginx-helper" \
+  TANDEM_SETUP_TEST_NETWORK="$test_root/network" \
+  TANDEM_DEPLOY_BASE_URL=http://downloads.invalid/deploy \
+  bash "$project_root/deploy/tandem-setup.sh" > "$test_root/insecure.log" 2>&1; then
+  echo 'Setup downloaded deployment files over plain HTTP.' >&2
+  exit 1
+fi
+test ! -e "$test_root/insecure/.env"
+
+for query_url in 'http://actual:5006/?a=b' 'http://actual:5006/#top'; do
+  if printf 'beta\n%s\n' "$query_url" | PATH="$fake_bin:$PATH" \
+    TANDEM_INSTALL_DIRECTORY="$test_root/query" \
+    TANDEM_SETUP_TEST_SOURCE="$project_root/deploy" \
+    TANDEM_SETUP_TEST_NGINX_HELPER="$test_root/nginx-helper" \
+    TANDEM_SETUP_TEST_NETWORK="$test_root/network" \
+    TANDEM_DEPLOY_BASE_URL=https://downloads.invalid/deploy \
+    bash "$project_root/deploy/tandem-setup.sh" > "$test_root/query.log" 2>&1; then
+    echo 'Setup accepted an Actual server URL with a query or fragment.' >&2
+    exit 1
+  fi
+  test ! -e "$test_root/query/.env"
+done
 
 echo 'Tandem setup writes one root docker-compose.yml and .env, asks for the Actual server URL, refreshes Compose, preserves settings, and uses a mutable API tag.'

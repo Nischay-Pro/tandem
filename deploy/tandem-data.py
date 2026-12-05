@@ -109,13 +109,14 @@ def backup(prefix: Path) -> None:
         if db_temp.stat().st_size == 0:
             raise RuntimeError("The backup file is empty; the backup was not saved.")
         os.replace(db_temp, db_output)
-        marker_tmp = marker.with_name(f".{marker.name}.{os.getpid()}.tmp")
-        marker_tmp.write_text(
-            f"{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}\n{prefix.name}\n",
-            encoding="utf-8",
-        )
-        marker_tmp.chmod(0o600)
-        os.replace(marker_tmp, marker)
+        marker_fd, marker_tmp = tempfile.mkstemp(prefix=f".{marker.name}.", dir=marker.parent)
+        try:
+            with os.fdopen(marker_fd, "w", encoding="utf-8") as stream:
+                stream.write(f"{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}\n{prefix.name}\n")
+            os.replace(marker_tmp, marker)
+        except BaseException:
+            Path(marker_tmp).unlink(missing_ok=True)
+            raise
         success = True
         if encrypted:
             print("Wrote an encrypted PostgreSQL backup with mode 600. Keep the passphrase separate from the backup.")
@@ -133,7 +134,6 @@ def restore(prefix: Path) -> None:
     compose_command = compose()
     with tempfile.TemporaryDirectory(prefix="tandem-restore-") as temporary:
         db_input, _encrypted, key_file = decrypt_backup(prefix, Path(temporary))
-        db_input.chmod(0o600)
         with db_input.open("rb") as source:
             command(*compose_command, "exec", "-T", "tandem-postgres", "pg_restore", "--list", stdin=source, stdout=subprocess.DEVNULL)
 
