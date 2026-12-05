@@ -2734,6 +2734,7 @@
     <string name="reports_deleted_payee">Deleted payee</string>
     <string name="reports_details">Details</string>
     <string name="reports_each_month_from">%1$s each month from %2$s</string>
+    <string name="reports_each_period_from">%1$s in each period from %2$s</string>
     <plurals name="reports_filter_accounts">
         <item quantity="one">%1$d account</item>
         <item quantity="other">%1$d accounts</item>
@@ -2761,6 +2762,11 @@
     <string name="reports_grouping_payee">Payee</string>
     <string name="reports_highest_month">Highest · %1$s</string>
     <string name="reports_income_amount">Income %1$s</string>
+    <string name="reports_interval">Interval</string>
+    <string name="reports_interval_monthly">Monthly</string>
+    <string name="reports_interval_none">None</string>
+    <string name="reports_interval_quarterly">Quarterly</string>
+    <string name="reports_interval_yearly">Yearly</string>
     <string name="reports_kind_budgeted_and_spent">Budgeted and spent</string>
     <string name="reports_kind_income_and_spending">Income and spending</string>
     <string name="reports_kind_spending_by_category">Spending by category</string>
@@ -2795,6 +2801,7 @@
     <string name="reports_over_budget">Over budget</string>
     <string name="reports_period">Period</string>
     <string name="reports_previous_end_month">Previous end month</string>
+    <string name="reports_quarter_short">Q%1$d ’%2$s</string>
     <string name="reports_range_custom">Custom</string>
     <string name="reports_range_last_3_months">Last 3 months</string>
     <string name="reports_range_last_6_months">Last 6 months</string>
@@ -2837,6 +2844,7 @@
     <string name="reports_summary_spending_so_far">Spending so far this month is %1$s.</string>
     <string name="reports_table">Table</string>
     <string name="reports_to">To</string>
+    <string name="reports_trend">Trend</string>
     <string name="reports_view_category_activity">View %1$s activity</string>
     <string name="reports_view_month_transactions">View %1$s transactions</string>
     <string name="residence_add_period">Add a period</string>
