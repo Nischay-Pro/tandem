@@ -1964,6 +1964,31 @@
         <item quantity="one">Projected balance for the next %1$d day</item>
         <item quantity="other">Projected balance for the next %1$d days</item>
     </plurals>
+    <string name="insights_projection_between">Likely between %1$s and %2$s</string>
+    <plurals name="insights_projection_chart">
+        <item quantity="one">Projected balance for the next %1$d month, with a likely range</item>
+        <item quantity="other">Projected balance for the next %1$d months, with a likely range</item>
+    </plurals>
+    <string name="insights_projection_detail">Schedules plus your usual spending outside them</string>
+    <string name="insights_projection_dips_expected">Your balance is expected to fall to %1$s around %2$s.</string>
+    <string name="insights_projection_dips_possible">In a lean stretch your balance could fall to %1$s around %2$s.</string>
+    <string name="insights_projection_expected">Expected</string>
+    <plurals name="insights_projection_in_months">
+        <item quantity="one">Expected in %1$d month</item>
+        <item quantity="other">Expected in %1$d months</item>
+    </plurals>
+    <plurals name="insights_projection_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <string name="insights_projection_no_history">There isn’t a full month of history yet, so only schedules are projected.</string>
+    <string name="insights_projection_no_range">A likely range appears once there are two full months of history.</string>
+    <plurals name="insights_projection_note">
+        <item quantity="one">Spending outside schedules uses your average from the last %1$d full month. The range holds about 8 in 10 outcomes if months vary like recent ones.</item>
+        <item quantity="other">Spending outside schedules uses your average from the last %1$d full months. The range holds about 8 in 10 outcomes if months vary like recent ones.</item>
+    </plurals>
+    <string name="insights_projection_range">Likely range</string>
+    <string name="insights_projection_title">Months ahead</string>
     <plurals name="insights_purchases">
         <item quantity="one">%1$d purchase</item>
         <item quantity="other">%1$d purchases</item>
