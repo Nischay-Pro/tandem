@@ -31,7 +31,7 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
-import app.tandemforactual.ui.design.templates.AnimatedPreviewNote
+import app.tandemforactual.ui.design.templates.AnimatedErrorMessage
 import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemBrandMark
@@ -124,7 +124,7 @@ internal fun AboutScreen(
                 onClick = { navigation.open(AppRoute.MERCHANT_ICON_LICENSES) },
             )
         }
-        AnimatedPreviewNote(merchantIconMatcherLoadError)
+        AnimatedErrorMessage(merchantIconMatcherLoadError)
     }
 }
 

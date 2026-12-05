@@ -42,6 +42,7 @@ import app.tandemforactual.ui.generated.resources.route_goal_timeline
 import app.tandemforactual.ui.generated.resources.route_home
 import app.tandemforactual.ui.generated.resources.route_home_layout
 import app.tandemforactual.ui.generated.resources.route_household
+import app.tandemforactual.ui.generated.resources.route_household_setup
 import app.tandemforactual.ui.generated.resources.route_local_data
 import app.tandemforactual.ui.generated.resources.route_local_server_address
 import app.tandemforactual.ui.generated.resources.route_manage_payees
@@ -178,6 +179,7 @@ internal enum class AppRoute(
     EXPORT(Res.string.route_export),
     EXCHANGE_RATES(Res.string.route_exchange_rates),
     HOUSEHOLD(Res.string.route_household),
+    HOUSEHOLD_SETUP(Res.string.route_household_setup),
     PAYCHECK_PLANNER(Res.string.route_paycheck_planner),
     TAGS(Res.string.route_tags),
 }

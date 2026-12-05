@@ -33,7 +33,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
-import app.tandemforactual.ui.design.templates.AnimatedPreviewNote
+import app.tandemforactual.ui.design.templates.AnimatedErrorMessage
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -134,7 +134,7 @@ internal fun SecurityScreen(
                     ),
             )
         }
-        AnimatedPreviewNote(mobileSession.credentialStorageError?.resolve())
+        AnimatedErrorMessage(mobileSession.credentialStorageError?.resolve())
     }
 }
 
