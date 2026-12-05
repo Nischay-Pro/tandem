@@ -39,7 +39,9 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.tags.rememberBudgetTags
 import app.tandemforactual.ui.core.ui.DatePickerDialog
+import app.tandemforactual.ui.core.ui.TagNotesField
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.FeedbackMessageOwner
@@ -50,7 +52,6 @@ import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
-import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.TransactionAmountField
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
@@ -276,12 +277,15 @@ internal fun TransactionFormDetailsCard(
 @Composable
 internal fun TransactionNotesField(
     state: AppState,
+    mobileSession: TandemMobileSession,
     onFocusedChange: (Boolean) -> Unit,
 ) {
-    TextFieldCard(
+    val tags by rememberBudgetTags(mobileSession, state.selectedBudgetId)
+    TagNotesField(
         stringResource(Res.string.sync_field_notes),
         state.transactionNotes,
         { state.transactionNotes = it },
+        tags,
         TextFieldOptions(
             placeholder = stringResource(Res.string.transactions_add_note),
             singleLine = false,

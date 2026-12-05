@@ -49,7 +49,9 @@ internal fun activitySearchSuggestions(
 ): List<ActivitySearchFilter> {
     val value = query.trim()
     if (value.isEmpty()) return emptyList()
-    if (value.startsWith("tag:", ignoreCase = true)) return tagSuggestions(value, records)
+    if (value.startsWith("tag:", ignoreCase = true) || (value.startsWith("#") && !value.startsWith("##"))) {
+        return tagSuggestions(value, records)
+    }
     val explicitDatePrefix = hasExplicitActivitySearchDatePrefix(value)
     val dateQuery = parseActivitySearchDateQuery(value)
     val rawDateLabel = stripActivitySearchDatePrefix(value)
