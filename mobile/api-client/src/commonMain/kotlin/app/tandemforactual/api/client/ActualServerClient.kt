@@ -84,7 +84,7 @@ data class ActualKeyInfo(
 
 /** Talks to an Actual server's own HTTP API, the same endpoints Actual's web client uses. */
 class ActualServerClient(
-    private val http: HttpClient,
+    internal var http: HttpClient,
     serverUrl: String,
 ) {
     private val base = serverUrl.trimEnd('/')

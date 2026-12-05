@@ -17,10 +17,12 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.contentType
 import io.ktor.http.encodeURLParameter
+import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 import kotlinx.coroutines.CancellationException
+import kotlinx.io.IOException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
@@ -42,12 +44,19 @@ class ExtensionSyncException(
 /** Talks to Tandem's optional extension sync for one budget, authorized by the Actual session token. */
 @OptIn(ExperimentalEncodingApi::class)
 class ExtensionSyncClient(
-    private val http: HttpClient,
+    private val http: () -> HttpClient,
     serverUrl: String,
-    private val budgetId: String,
+    budgetId: String,
     private val token: () -> String?,
 ) : PlanningTransport {
-    private val base = "${serverUrl.trimEnd('/')}/extension/v1/budgets/$budgetId"
+    private val base = "${serverUrl.trimEnd('/')}/extension/v1/budgets/${budgetId.encodeURLPathPart()}"
+
+    private suspend fun send(block: suspend HttpClient.() -> HttpResponse): HttpResponse =
+        try {
+            http().block()
+        } catch (_: IOException) {
+            throw ExtensionSyncException(null)
+        }
 
     private fun HttpRequestBuilder.auth() = header("x-actual-token", token() ?: throw TandemApiException("sign_in_required"))
 
@@ -57,7 +66,7 @@ class ExtensionSyncClient(
     }
 
     override suspend fun key(): WrappedPlanningKey? {
-        val response = http.get("$base/key") { auth() }
+        val response = send { get("$base/key") { auth() } }
         if (response.status == HttpStatusCode.NotFound) return null
         val body = json(response)
         return WrappedPlanningKey(
@@ -73,18 +82,20 @@ class ExtensionSyncClient(
         expectedKeyId: String?,
     ): Boolean {
         val response =
-            http.put("$base/key") {
-                auth()
-                contentType(ContentType.Application.Json)
-                setBody(
-                    buildJsonObject {
-                        put("keyId", key.keyId)
-                        put("wrappedKey", Base64.encode(key.wrappedKey))
-                        put("wrapSalt", Base64.encode(key.wrapSalt))
-                        put("keyCheck", Base64.encode(key.keyCheck))
-                        put("expectedKeyId", expectedKeyId?.let(::JsonPrimitive) ?: JsonNull)
-                    }.toString(),
-                )
+            send {
+                put("$base/key") {
+                    auth()
+                    contentType(ContentType.Application.Json)
+                    setBody(
+                        buildJsonObject {
+                            put("keyId", key.keyId)
+                            put("wrappedKey", Base64.encode(key.wrappedKey))
+                            put("wrapSalt", Base64.encode(key.wrapSalt))
+                            put("keyCheck", Base64.encode(key.keyCheck))
+                            put("expectedKeyId", expectedKeyId?.let(::JsonPrimitive) ?: JsonNull)
+                        }.toString(),
+                    )
+                }
             }
         if (response.status == HttpStatusCode.Conflict) return false
         json(response)
@@ -96,7 +107,7 @@ class ExtensionSyncClient(
         anchor: String?,
     ): RemotePlanningPage {
         val query = anchor?.let { "&anchor=${it.encodeURLParameter()}" }.orEmpty()
-        val body = json(http.get("$base/changes?after=$after&limit=200$query") { auth() })
+        val body = json(send { get("$base/changes?after=$after&limit=200$query") { auth() } })
         return RemotePlanningPage(
             body.getValue("records").jsonArray.map { record(it.jsonObject) },
             body.getValue("cursor").jsonPrimitive.long,
@@ -116,24 +127,27 @@ class ExtensionSyncClient(
         ciphertext: ByteArray,
     ): RemoteWrite {
         val response =
-            http.put("$base/records/$recordId") {
-                auth()
-                contentType(ContentType.Application.Json)
-                setBody(
-                    buildJsonObject {
-                        put("recordType", recordType)
-                        put("schemaVersion", schemaVersion)
-                        put("revision", revision)
-                        put("baseRevision", baseRevision?.let(::JsonPrimitive) ?: JsonNull)
-                        put("deleted", deleted)
-                        put("iv", Base64.encode(iv))
-                        put("ciphertext", Base64.encode(ciphertext))
-                    }.toString(),
-                )
+            send {
+                put("$base/records/${recordId.encodeURLPathPart()}") {
+                    auth()
+                    contentType(ContentType.Application.Json)
+                    setBody(
+                        buildJsonObject {
+                            put("recordType", recordType)
+                            put("schemaVersion", schemaVersion)
+                            put("revision", revision)
+                            put("baseRevision", baseRevision?.let(::JsonPrimitive) ?: JsonNull)
+                            put("deleted", deleted)
+                            put("iv", Base64.encode(iv))
+                            put("ciphertext", Base64.encode(ciphertext))
+                        }.toString(),
+                    )
+                }
             }
         if (response.status == HttpStatusCode.Conflict) {
-            val current = Json.parseToJsonElement(response.bodyAsText()).jsonObject["current"]
-            return RemoteWrite.Conflict((current as? JsonObject)?.let(::record))
+            val text = response.bodyAsText()
+            val body = runCatching { Json.parseToJsonElement(text).jsonObject }.getOrNull() ?: throw ExtensionSyncException(409)
+            return RemoteWrite.Conflict((body["current"] as? JsonObject)?.let(::record))
         }
         return RemoteWrite.Stored(json(response).getValue("seq").jsonPrimitive.long)
     }

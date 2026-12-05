@@ -70,7 +70,10 @@ class TandemApiClient(
         set(value) {
             if (value == field) return
             field = value
+            val previous = serverHttp
             serverHttp = http.withHeaders(value)
+            server?.http = serverHttp
+            if (previous !== http) previous.close()
         }
     internal var serverHttp: HttpClient = http
         private set
@@ -382,7 +385,7 @@ class TandemApiClient(
             extensionAvailable = answer
             extensionBackoff = 0
         }
-        return if (extensionAvailable == true) ExtensionSyncClient(serverHttp, url, budgetId) { server?.token } else null
+        return if (extensionAvailable == true) ExtensionSyncClient({ serverHttp }, url, budgetId) { server?.token } else null
     }
 
     private fun forgetExtension() {
@@ -392,7 +395,7 @@ class TandemApiClient(
     }
 
     /** The Actual key of an open encrypted budget, used to wrap its planning key. */
-    fun budgetSecret(budgetId: String): ByteArray? = openBudgets[budgetId]?.keySecret
+    suspend fun budgetSecret(budgetId: String): ByteArray? = budgetMutex.withLock { openBudgets[budgetId]?.keySecret }
 
     /** Sets the device's copy aside as a dated backup, for when Actual reset the budget's sync history. */
     suspend fun retireBudget(budgetId: String) {
@@ -731,6 +734,7 @@ class TandemApiClient(
     override fun close() {
         openBudgets.values.forEach { runCatching { it.closeNow() } }
         openBudgets.clear()
+        if (serverHttp !== http) serverHttp.close()
         http.close()
     }
 }

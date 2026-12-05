@@ -86,7 +86,7 @@ class ExtensionSyncClientTest {
                     },
                 )
             var token: String? = "session"
-            val client = ExtensionSyncClient(http, "https://actual.example/", "b1") { token }
+            val client = ExtensionSyncClient({ http }, "https://actual.example/", "b1") { token }
             assertNull(client.key())
             val key = WrappedPlanningKey("k", byteArrayOf(1, 2), byteArrayOf(3), byteArrayOf(4))
             assertTrue(client.putKey(key, null))
@@ -114,6 +114,29 @@ class ExtensionSyncClientTest {
             assertEquals("GET /extension/v1/budgets/b1/changes?after=3&limit=200 session", seen.first { "changes" in it })
             token = null
             assertEquals("sign_in_required", assertFailsWith<TandemApiException> { client.changes(0) }.errorCode)
+        }
+
+    @Test
+    fun encodesIdsAndReportsUnreachableOrGarbledReplies(): Unit =
+        runBlocking {
+            val paths = mutableListOf<String>()
+            var offline = false
+            val http =
+                HttpClient(
+                    MockEngine { request ->
+                        paths += request.url.encodedPath
+                        if (offline) throw kotlinx.io.IOException("offline")
+                        respond("<html>proxy</html>", HttpStatusCode.Conflict)
+                    },
+                )
+            val client = ExtensionSyncClient({ http }, "https://a", "b/1") { "session" }
+            assertEquals(
+                409,
+                assertFailsWith<ExtensionSyncException> { client.put("r/2", "t", 1, 1, null, false, byteArrayOf(), byteArrayOf()) }.status,
+            )
+            assertEquals("/extension/v1/budgets/b%2F1/records/r%2F2", paths.single())
+            offline = true
+            assertNull(assertFailsWith<ExtensionSyncException> { client.key() }.status)
         }
 
     @Test
