@@ -297,6 +297,7 @@ class ActualTransactionOperationsTest {
                     put("account", savings)
                     put("date", "2026-11-23")
                     put("cleared", true)
+                    put("reconciled", true)
                     put("payee", market)
                 }
             assertEquals(OperationStatus.COMMITTED, submit(id, "update", moved, reader.transaction(id)).status)
@@ -324,6 +325,20 @@ class ActualTransactionOperationsTest {
                 }
             assertEquals(OperationStatus.COMMITTED, submit(id, "update", resplit, before).status)
             assertEquals(listOf(listOf(savings, 20261123L, 1L, shop), listOf(savings, 20261123L, 1L, own)), lines(id))
+
+            val threeLines =
+                buildJsonObject {
+                    put(
+                        "subtransactions",
+                        JsonArray(listOf(line(-1000) + ("id" to kept[0]), line(-134) + ("id" to kept[1]), line(-100)).map(::JsonObject)),
+                    )
+                }
+            assertEquals(OperationStatus.COMMITTED, submit(id, "update", threeLines, reader.transaction(id)).status)
+            val parentId = db.first("SELECT id FROM v_transactions WHERE imported_id = ?", id)?.get("id") ?: id
+            assertEquals(
+                listOf(1L, 1L, 1L),
+                db.query("SELECT reconciled FROM v_transactions WHERE parent_id = ?", parentId).map { it["reconciled"] },
+            )
         }
 
     @Test

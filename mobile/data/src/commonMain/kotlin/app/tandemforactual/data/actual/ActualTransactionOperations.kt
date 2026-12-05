@@ -270,6 +270,7 @@ class ActualTransactionOperations(
                         "account" to latest.value("account"),
                         "date" to latest.value("date"),
                         "cleared" to latest.value("cleared"),
+                        "reconciled" to latest.value("reconciled"),
                         "is_child" to true,
                         "parent_id" to actualId,
                     )

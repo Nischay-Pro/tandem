@@ -30,10 +30,10 @@ internal class GoalTemplateRunners(
         val count = template.periodCount.toLong()
         val shift: (String) -> String =
             when (template.period) {
-                "day" -> { date -> GoalMonths.addDays(date, count) }
-                "week" -> { date -> GoalMonths.addDays(date, count * DAYS_PER_WEEK) }
-                "month" -> { date -> ActualMonths.add(date, count.toInt()) }
-                "year" -> { date -> ActualMonths.add(date, count.toInt() * MONTHS_PER_YEAR) }
+                "day" -> { date -> GoalMonths.addDays(date, minOf(count, MAX_PERIOD_DAYS)) }
+                "week" -> { date -> GoalMonths.addDays(date, minOf(count * DAYS_PER_WEEK, MAX_PERIOD_DAYS)) }
+                "month" -> { date -> ActualMonths.add(date, minOf(count, MAX_PERIOD_MONTHS).toInt()) }
+                "year" -> { date -> ActualMonths.add(date, minOf(count * MONTHS_PER_YEAR, MAX_PERIOD_MONTHS).toInt()) }
                 else -> throw GoalTemplateException("Unrecognized periodic period: ${template.period}")
             }
         var date = template.starting.ifEmpty { "${budget.month}-01" }
@@ -214,6 +214,8 @@ internal class GoalTemplateRunners(
         const val FULL_WEEKS_DAYS = 28L
         const val DAYS_PER_WEEK = 7L
         const val MONTHS_PER_YEAR = 12
+        const val MAX_PERIOD_MONTHS = 12_000L
+        const val MAX_PERIOD_DAYS = 366_000L
         const val PERCENT = 100.0
     }
 }

@@ -415,7 +415,7 @@ class ActualRuleEngine(
         val childActions = actions.filter { it.splitIndex != 0 }
         val result = LinkedHashMap(transaction)
         parentActions.forEach { exec(it, result) }
-        if (actions.maxOfOrNull { it.splitIndex } ?: 0 == 0 || truthy(result["is_child"])) return result
+        if ((actions.maxOfOrNull { it.splitIndex } ?: 0) <= 0 || truthy(result["is_child"])) return result
         return split(childActions, result, newId)
     }
 
@@ -459,7 +459,7 @@ class ActualRuleEngine(
         val list = mutableListOf<MutableMap<String, Any?>>(parent, first)
         for (action in actions) {
             val index = action.splitIndex + 1
-            if (index >= list.size) {
+            while (index >= list.size) {
                 val previous = list.last()
                 list +=
                     child(parent, ((previous["sort_order"] as Number?)?.toLong() ?: 0L) - 1, newId, previous["payee"] ?: parent["payee"])

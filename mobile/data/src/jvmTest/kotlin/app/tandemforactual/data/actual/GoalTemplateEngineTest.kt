@@ -45,6 +45,37 @@ class GoalTemplateEngineTest {
     }
 
     @Test
+    fun aHugeRepeatIntervalBudgetsOnlyTheStartingMonth() {
+        val f = parity.fixture("editor")
+
+        fun budgeted(
+            period: String,
+            count: Long,
+            month: String,
+        ): Long? {
+            f.db.execute(
+                "UPDATE categories SET goal_def = ? WHERE id = ?",
+                """[{"type":"periodic","amount":5,"period":{"period":"$period","amount":$count},"starting":"2026-10-01","priority":0,"directive":"template"}]""",
+                f.id("Odd"),
+            )
+            return f
+                .engine()
+                .preview(month, force = true, listOf(f.id("Odd")))
+                .values
+                .singleOrNull()
+                ?.budgeted
+        }
+
+        val once = budgeted("year", 1, "2026-10")
+        assertTrue(once != null)
+        assertEquals(once, budgeted("year", 300_000_000, "2026-10"))
+        assertEquals(once, budgeted("month", 2_000_000_000, "2026-10"))
+        assertEquals(once, budgeted("week", 2_000_000_000, "2026-10"))
+        assertEquals(once, budgeted("day", 2_000_000_000, "2026-10"))
+        assertEquals(budgeted("year", 1, "2026-11"), budgeted("year", 300_000_000, "2026-11"))
+    }
+
+    @Test
     fun aBadMonthIsRefused() {
         val error = assertFailsWith<ActualEditException> { parity.fixture("yen").apply("2026-13", force = false) }
         assertEquals("Choose a valid budget month", error.message)
