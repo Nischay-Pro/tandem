@@ -58,6 +58,7 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
                 }
 
                 override suspend fun discard() {
+                    runCatching { database.close() }
                     deleteEncryptedTandemDatabase(path)
                 }
             }
