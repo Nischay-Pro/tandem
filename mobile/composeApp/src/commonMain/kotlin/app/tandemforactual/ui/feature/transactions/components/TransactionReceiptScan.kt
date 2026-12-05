@@ -33,12 +33,16 @@ import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.transactions.receipt.ReceiptPhotoViewer
 import app.tandemforactual.ui.feature.transactions.receipt.ReceiptScanner
+import app.tandemforactual.ui.feature.transactions.receipt.fillFromOrder
 import app.tandemforactual.ui.feature.transactions.receipt.fillNewTransaction
 import app.tandemforactual.ui.feature.transactions.receipt.parseReceiptText
+import app.tandemforactual.ui.feature.transactions.receipt.parseSharedOrder
 import app.tandemforactual.ui.feature.transactions.receipt.rememberReceiptPhotoImage
 import app.tandemforactual.ui.feature.transactions.receipt.rememberReceiptScanner
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.account_icon_choose_photo
+import app.tandemforactual.ui.generated.resources.transactions_order_filled_in
+import app.tandemforactual.ui.generated.resources.transactions_order_other_currency
 import app.tandemforactual.ui.generated.resources.transactions_reading_receipt
 import app.tandemforactual.ui.generated.resources.transactions_receipt_filled_in
 import app.tandemforactual.ui.generated.resources.transactions_receipt_no_total
@@ -56,6 +60,7 @@ import com.composables.icons.lucide.Scan
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /** A receipt being read into the new transaction: its progress, preview, menu and result message. */
@@ -150,7 +155,32 @@ internal fun rememberTransactionReceiptScan(
         onScanRequested()
         scan.receiptScanner.readPhoto(photo)
     }
+    SharedOrderEffect(state, mobileSession, scan)
     return scan
+}
+
+/** Fills the form from an order confirmation or e-receipt shared into Tandem, keeping its items for a split. */
+@Composable
+private fun SharedOrderEffect(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    scan: TransactionReceiptScanState,
+) {
+    val filledIn = stringResource(Res.string.transactions_order_filled_in)
+    LaunchedEffect(state.pendingOrderText) {
+        val text = state.pendingOrderText ?: return@LaunchedEffect
+        state.pendingOrderText = null
+        delay(TandemMotion.ROUTE_MILLIS.toLong())
+        val order = parseSharedOrder(text, platformTodayIsoDate()) ?: return@LaunchedEffect
+        scan.receiptLines = order.lines
+        val foreign = fillFromOrder(state, mobileSession, order)
+        scan.receiptMessage =
+            if (foreign == null) {
+                filledIn to InlineMessageKind.SUCCESS
+            } else {
+                getString(Res.string.transactions_order_other_currency, foreign) to InlineMessageKind.WARNING
+            }
+    }
 }
 
 /** The "Scan receipt" button with its camera or library menu and the scan result message. */

@@ -39,6 +39,7 @@ import app.tandemforactual.ui.feature.onboarding.abandonedServerAddressFix
 import app.tandemforactual.ui.feature.onboarding.changeServerAddress
 import app.tandemforactual.ui.feature.transactions.receipt.fillFromSharedText
 import app.tandemforactual.ui.feature.transactions.receipt.fillNewTransaction
+import app.tandemforactual.ui.feature.transactions.receipt.parseSharedOrder
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.shell_icon_sources_load_failed
 import app.tandemforactual.ui.generated.resources.shell_merchant_icons_load_failed
@@ -144,11 +145,7 @@ internal fun NavigationEffects(ctx: ShellContext) {
             if (QuickActionEvents.consumeReceiptScan()) state.receiptScanRequested = true
             QuickActionEvents.consumeSharedReceiptPhoto()?.let { state.pendingReceiptPhoto = it }
             ctx.navigator.newTransaction(QuickActionEvents.consumeRequestedAccount())
-            val formats = customPaymentFormats(mobileSession.planning.paymentFormats) + BUILT_IN_PAYMENT_FORMATS
-            QuickActionEvents.consumeSharedText()?.let { readSharedTransactionText(it, formats) }?.let { shared ->
-                val accounts = shell.liveAccounts.filterNot { it.closed }.map { it.id to it.name }
-                fillFromSharedText(state, mobileSession, shared, accounts)
-            }
+            QuickActionEvents.consumeSharedText()?.let { fillFromShared(ctx, it) }
             QuickActionEvents.consumeQuickAddDraft()?.let { draft ->
                 val fractionDigits = state.budgetDisplaySettings?.currencyFractionDigits ?: 2
                 fillNewTransaction(state, mobileSession, draft.amountMinor(fractionDigits), draft.payee)
@@ -156,6 +153,26 @@ internal fun NavigationEffects(ctx: ShellContext) {
         }
     }
     QuickDestinationEffect(ctx)
+}
+
+/** An order confirmation or e-receipt goes to the form to read with its items; anything else is read as a payment message. */
+private suspend fun fillFromShared(
+    ctx: ShellContext,
+    text: String,
+) {
+    val state = ctx.state
+    val mobileSession = ctx.mobileSession
+    if (parseSharedOrder(text, platformTodayIsoDate()) != null) {
+        state.pendingOrderText = text
+        return
+    }
+    val formats = customPaymentFormats(mobileSession.planning.paymentFormats) + BUILT_IN_PAYMENT_FORMATS
+    val shared = readSharedTransactionText(text, formats) ?: return
+    val accounts =
+        ctx.shell.liveAccounts
+            .filterNot { it.closed }
+            .map { it.id to it.name }
+    fillFromSharedText(state, mobileSession, shared, accounts)
 }
 
 @Composable

@@ -26,7 +26,12 @@ final class SharedTextInboxTests: XCTestCase {
         let saved = Date(timeIntervalSince1970: 1_000)
         XCTAssertTrue(SharedTextInbox.save("Paid", to: defaults, now: saved))
         XCTAssertNil(SharedTextInbox.take(from: defaults, now: saved.addingTimeInterval(SharedTextInbox.maxAge + 1)))
-        XCTAssertTrue(SharedTextInbox.save(String(repeating: "a", count: 5_000), to: defaults))
+        XCTAssertTrue(SharedTextInbox.save(String(repeating: "a", count: SharedTextInbox.maxLength + 10), to: defaults))
         XCTAssertEqual(SharedTextInbox.take(from: defaults)?.count, SharedTextInbox.maxLength)
+    }
+
+    func testHtmlHeadAndStylesAreDropped() {
+        let html = "<html><head><title>Receipt</title></head><style>td { color: red }</style><body>Total $5.00</body></html>"
+        XCTAssertEqual(SharedTextInbox.withoutHiddenMarkup(html), "<html>  <body>Total $5.00</body></html>")
     }
 }

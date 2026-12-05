@@ -211,6 +211,27 @@ internal suspend fun fillFromSharedText(
     }
 }
 
+/**
+ * Fills the new transaction from a shared order: total, date and merchant. A total in another currency than the budget's
+ * goes to the notes instead of the amount; that total, like "USD 67.39", is returned so the person can be told.
+ */
+internal suspend fun fillFromOrder(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    order: SharedOrder,
+): String? {
+    val settings = state.budgetDisplaySettings
+    val budgetCurrency = settings?.currencyCode?.uppercase()?.takeIf { it.isNotBlank() }
+    val foreign = order.currency?.takeIf { budgetCurrency != null && it != budgetCurrency }
+    val amount = order.totalMinor?.takeIf { foreign == null }?.let { hundredthsToMinor(it, settings?.currencyFractionDigits ?: 2) }
+    fillNewTransaction(state, mobileSession, amount, order.merchant, order.date)
+    val total = order.totalMinor ?: return null
+    if (foreign == null) return null
+    val foreignTotal = "$foreign ${total / 100}.${(total % 100).toString().padStart(2, '0')}"
+    state.transactionNotes = listOf(state.transactionNotes, foreignTotal).filter(String::isNotBlank).joinToString(" · ").take(MAX_NOTES)
+    return foreignTotal
+}
+
 /** A saved transaction's date and the fields a payment reference can be kept in. */
 internal data class KnownPayment(
     val date: String?,
