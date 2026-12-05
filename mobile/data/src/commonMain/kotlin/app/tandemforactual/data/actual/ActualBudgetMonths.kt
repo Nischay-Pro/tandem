@@ -42,12 +42,13 @@ internal data class BudgetGroup(
 
 /**
  * Actual's `getBudgetRange`: three months before the first transaction through twelve after the current month,
- * extended to three months past the latest non-zero amount but never more than sixty months ahead.
+ * extended from Actual 26.12 to three months past the latest non-zero amount but never more than sixty months ahead.
  */
 internal fun actualCreatedMonths(
     db: ActualDatabase,
     currentMonth: String,
     tracking: Boolean,
+    release: ActualRelease,
 ): List<String> {
     val earliest =
         db.first("SELECT date FROM transactions WHERE isChild=0 AND date IS NOT NULL ORDER BY date ASC LIMIT 1")?.get("date")?.let {
@@ -63,7 +64,7 @@ internal fun actualCreatedMonths(
             ?.takeIf { it > 0 }
             ?.let { ActualMonths.of((it / 100).toInt(), (it % 100).toInt()) }
     var end = ActualMonths.add(currentMonth, MIN_MONTHS_AHEAD)
-    if (latest != null) {
+    if (latest != null && release.legacy?.fiveYearBudgets != false) {
         val planned = ActualMonths.add(latest, MONTHS_AFTER_LATEST_ALLOCATION)
         if (planned > end) end = minOf(planned, ActualMonths.add(currentMonth, MAX_MONTHS_AHEAD))
     }
@@ -82,6 +83,7 @@ internal class ActualBudgetMonths(
     private val db: ActualDatabase,
     private val groups: List<BudgetGroup>,
     private val tracking: Boolean,
+    private val release: ActualRelease,
 ) {
     private data class Cell(
         val amount: Any?,
@@ -93,7 +95,7 @@ internal class ActualBudgetMonths(
     private val buffered = HashMap<String, Any?>()
     private val sums = HashMap<String, Long>()
 
-    fun createdMonths(currentMonth: String): List<String> = actualCreatedMonths(db, currentMonth, tracking)
+    fun createdMonths(currentMonth: String): List<String> = actualCreatedMonths(db, currentMonth, tracking, release)
 
     fun compute(
         months: List<String>,

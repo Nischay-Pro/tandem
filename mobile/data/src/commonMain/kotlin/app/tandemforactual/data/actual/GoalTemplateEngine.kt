@@ -153,7 +153,8 @@ class GoalTemplateEngine(
         force: Boolean,
         categoryIds: Collection<String>?,
     ): Computed {
-        val budget = GoalTemplateBudget(db, month, today, release, tracking, ActualBudgetReader(db).budgetCells(today, tracking))
+        val budget =
+            GoalTemplateBudget(db, month, today, release, tracking, ActualBudgetReader(db) { release }.budgetCells(today, tracking))
         val templates = templates()
         var available = budget.value(month, if (tracking) "total-saved" else "to-budget")
         val contexts = mutableListOf<GoalTemplateContext>()

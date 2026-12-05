@@ -56,7 +56,10 @@ class ActualBudgetEditsTest {
         }
     }
 
-    private fun fixture(name: String = "parity-envelope"): Fixture {
+    private fun fixture(
+        name: String = "parity-envelope",
+        release: ActualRelease = ActualRelease.entries.last(),
+    ): Fixture {
         val entries = ZipArchive.read(checkNotNull(javaClass.getResource("/actual/$name/budget.zip")).readBytes())
         val file =
             File.createTempFile("edits", ".sqlite").apply {
@@ -79,7 +82,7 @@ class ActualBudgetEditsTest {
             }.fullSync(clock, null)
         }
         val writer = ActualWriter(store, clock, System::currentTimeMillis) { UUID.randomUUID().toString() }
-        return Fixture(db, ActualBudgetEdits(writer, { today }))
+        return Fixture(db, ActualBudgetEdits(writer, { today }, release = { release }))
     }
 
     private fun Fixture.rejects(
@@ -604,6 +607,24 @@ class ActualBudgetEditsTest {
         f.edits.setBudget("2031-10", groceries, 0)
         f.edits.setBudget("2031-07", groceries, 0)
         assertEquals("2028-02", lastMonth())
+    }
+
+    @Test
+    fun actual2611BudgetMonthsStopTwelveMonthsAhead() {
+        val f = fixture(release = ActualRelease.ACTUAL_26_11)
+        val groceries = f.id("categories", "Groceries")
+
+        fun lastMonth(release: ActualRelease) =
+            ActualBudgetReader(f.db) { release }
+                .read(today)
+                .records
+                .filter { it.type == "budget-month" }
+                .maxOf { it.id }
+        f.edits.setBudgetAmount(groceries, "2027-10", 1_000)
+        assertEquals("2027-10", lastMonth(ActualRelease.ACTUAL_26_11))
+        assertEquals("2027-11", f.edits.createdMonths().last())
+        f.rejects("No budget exists for month: 2027-11") { setBudgetAmount(groceries, "2027-11", 1) }
+        assertEquals("2027-12", lastMonth(ActualRelease.ACTUAL_26_12))
     }
 
     @Test

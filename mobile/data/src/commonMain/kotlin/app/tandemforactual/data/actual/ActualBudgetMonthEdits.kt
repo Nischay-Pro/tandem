@@ -5,14 +5,15 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 
-internal fun ActualBudgetEdits.createdMonths(): List<String> = actualCreatedMonths(db, ActualMonths.fromIsoDate(today()), tracking())
+internal fun ActualBudgetEdits.createdMonths(): List<String> =
+    actualCreatedMonths(db, ActualMonths.fromIsoDate(today()), tracking(), release())
 
 private fun ActualBudgetEdits.requireMonth(month: String) {
     if (!Regex("^\\d{4}-(0[1-9]|1[0-2])$").matches(month)) fail("Choose a valid budget month")
 }
 
 private fun ActualBudgetEdits.monthData(month: String): JsonObject =
-    ActualBudgetReader(db).budgetMonth(today(), month) ?: fail("No budget exists for month: $month")
+    ActualBudgetReader(db, release).budgetMonth(today(), month) ?: fail("No budget exists for month: $month")
 
 private fun ActualBudgetEdits.monthCategories(month: String): List<JsonObject> =
     monthData(month).getValue("categoryGroups").jsonArray.flatMap { group ->

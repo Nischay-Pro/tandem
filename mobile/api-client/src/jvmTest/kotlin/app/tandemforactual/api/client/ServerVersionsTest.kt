@@ -82,7 +82,9 @@ class ServerVersionsTest {
             val server = FakeActualServer().apply { actualVersion = oldest.firstVersion }
             val client = TandemApiClient(http = server.http, budgetFiles = TempBudgetFiles())
             client.signInWithPassword("https://budget.example", "test", "Phone")
+            assertEquals(newest, client.requireServer().knownRelease)
             assertEquals(oldest, client.actualRelease())
+            assertEquals(oldest, client.requireServer().knownRelease)
             server.actualVersion = newest.firstVersion
             assertEquals(oldest, client.actualRelease())
             client.readServerVersions()

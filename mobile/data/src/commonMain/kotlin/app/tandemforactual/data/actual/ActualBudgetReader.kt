@@ -27,6 +27,7 @@ data class ActualSnapshot(
 /** Reads a synced Actual database into Tandem's budget records, with budget months computed on the device. */
 class ActualBudgetReader(
     private val db: ActualDatabase,
+    private val release: () -> ActualRelease = { ActualRelease.entries.last() },
 ) {
     private val tandemId = Regex("^tandem:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$", RegexOption.IGNORE_CASE)
 
@@ -79,7 +80,7 @@ class ActualBudgetReader(
         today: String,
         tracking: Boolean,
     ): Map<String, Map<String, Any?>> {
-        val months = ActualBudgetMonths(db, categoryGroups(categories()), tracking)
+        val months = ActualBudgetMonths(db, categoryGroups(categories()), tracking, release())
         return months.cells(months.createdMonths(ActualMonths.fromIsoDate(today)))
     }
 
@@ -89,7 +90,7 @@ class ActualBudgetReader(
         groups: List<BudgetGroup>,
         notes: Map<String, String>,
     ): List<Pair<String, JsonObject>> {
-        val months = ActualBudgetMonths(db, groups, preferences["budgetType"] == "tracking")
+        val months = ActualBudgetMonths(db, groups, preferences["budgetType"] == "tracking", release())
         val created = months.createdMonths(ActualMonths.fromIsoDate(today))
         return months.compute(created, created.dropLast(1)).map { (month, body) ->
             month to withNote(body, notes[ActualNoteIds.month(month)])

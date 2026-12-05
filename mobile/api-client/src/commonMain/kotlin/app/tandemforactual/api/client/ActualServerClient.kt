@@ -102,6 +102,9 @@ class ActualServerClient(
         return ActualRelease.of(version)
     }
 
+    /** The release last read from the server, without asking it again; the newest until one is known. */
+    internal val knownRelease get() = release ?: ActualRelease.entries.last()
+
     /** Follows the Actual [version] the server reports, keeping the last one known while it can't say. */
     internal fun rememberActualVersion(version: String?) {
         if (version != null) release = ActualRelease.of(version)
