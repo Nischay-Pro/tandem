@@ -100,6 +100,17 @@ class WebDavClientTest {
         }
 
     @Test
+    fun listsOnlyTheFilesInsideTheFolder(): Unit =
+        runBlocking {
+            val body =
+                "<d:multistatus><d:href>https://cloud.example/dav/My%20Backups/</d:href>" +
+                    "<d:href>/dav/My%20Backups/My%20Backups</d:href><d:href>/dav/My%20Backups/a%20b.zip</d:href></d:multistatus>"
+            val http = HttpClient(MockEngine { respond(body, HttpStatusCode.MultiStatus) })
+            val client = WebDavClient(http, "https://cloud.example/dav/My%20Backups", "a", "b")
+            assertEquals(listOf("My Backups", "a b.zip"), client.list())
+        }
+
+    @Test
     fun explainsWhatWentWrong(): Unit =
         runBlocking {
             val insecure =

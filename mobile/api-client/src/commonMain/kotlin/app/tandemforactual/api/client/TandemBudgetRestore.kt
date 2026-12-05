@@ -68,7 +68,7 @@ internal fun clearSyncHistory(db: ActualDatabase) {
     db.transaction {
         CLEARED_TABLES.filter(tables::contains).forEach { db.execute("DELETE FROM $it") }
         TOMBSTONED_TABLES.filter(tables::contains).forEach { db.execute("DELETE FROM $it WHERE tombstone = 1") }
-        tables.filter { it.startsWith("tandem_") }.forEach { db.execute("DROP TABLE $it") }
+        tables.filter { it.startsWith("tandem_") }.forEach { db.execute("DROP TABLE \"${it.replace("\"", "\"\"")}\"") }
     }
 }
 

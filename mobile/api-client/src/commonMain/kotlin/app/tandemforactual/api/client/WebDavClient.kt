@@ -10,10 +10,13 @@ import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
+import io.ktor.http.URLBuilder
+import io.ktor.http.Url
 import io.ktor.http.content.ByteArrayContent
 import io.ktor.http.decodeURLPart
 import io.ktor.http.encodeURLPathPart
 import io.ktor.http.isSuccess
+import io.ktor.http.takeFrom
 import kotlin.io.encoding.Base64
 import kotlin.io.encoding.ExperimentalEncodingApi
 
@@ -91,9 +94,17 @@ class WebDavClient(
     suspend fun list(): List<String> {
         val response = send(PROPFIND, folder) { header("Depth", "1") }
         if (!response.status.isSuccess()) fail(response, WebDavProblem.LIST_FOLDER)
+        val own = Url(folder).encodedPath.trimEnd('/').decodeURLPart()
         return hrefs(response.bodyAsText())
-            .map { it.trimEnd('/').substringAfterLast('/').decodeURLPart() }
-            .filter { it.isNotEmpty() && !folder.trimEnd('/').endsWith("/$it") }
+            .map {
+                URLBuilder(folder)
+                    .takeFrom(it)
+                    .build()
+                    .encodedPath
+                    .trimEnd('/')
+            }.filter { it.decodeURLPart() != own }
+            .map { it.substringAfterLast('/').decodeURLPart() }
+            .filter { it.isNotEmpty() }
             .distinct()
     }
 

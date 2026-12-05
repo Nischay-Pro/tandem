@@ -4,6 +4,7 @@ import java.nio.file.Files
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlinx.coroutines.runBlocking
 
@@ -32,6 +33,15 @@ class FileBankIconStoreTest {
 
             java.io.File(directory, "odd.com.missing").writeText("not a time")
             assertNull(reopened.missingSince("odd.com"))
+        }
+
+    @Test
+    fun refusesNamesThatAreNotBankHosts(): Unit =
+        runBlocking {
+            val store = FileBankIconStore(Files.createTempDirectory("bank-icons").toString())
+            listOf("../bank.com", "a/b.com", "Bank.com").forEach { host ->
+                assertFailsWith<IllegalArgumentException>(host) { store.missingSince(host) }
+            }
         }
 
     @Test
