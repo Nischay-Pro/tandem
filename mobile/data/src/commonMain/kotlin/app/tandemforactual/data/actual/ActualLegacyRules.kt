@@ -9,6 +9,9 @@ internal interface ActualLegacyRules {
     /** `by` and `spend` amounts may be negative, and a target may take money back out of its category. */
     val negativeTargets: Boolean
 
+    /** A rule condition can match a date between two dates. */
+    val dateRanges: Boolean
+
     /** `average N weeks on <weekday>` is a template. */
     val weeklyAverages: Boolean
 

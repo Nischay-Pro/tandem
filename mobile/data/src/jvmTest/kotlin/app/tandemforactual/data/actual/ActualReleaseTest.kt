@@ -15,6 +15,7 @@ class ActualReleaseTest {
         assertEquals(newest, ActualRelease.of("${newest.major + 1}.1.0"))
         assertNull(newest.legacy)
         ActualRelease.entries.forEach { assertEquals(it.legacy?.apiKeys != false, it.apiKeys, it.name) }
+        ActualRelease.entries.forEach { assertEquals(it.legacy?.dateRanges != false, it.dateRanges, it.name) }
     }
 
     @Test

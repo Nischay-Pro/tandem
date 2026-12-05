@@ -17,6 +17,9 @@ enum class ActualRelease(
     /** Budgets open with an API key made in Actual's security settings. */
     val apiKeys get() = legacy?.apiKeys != false
 
+    /** Rule conditions can match a date between two dates. */
+    val dateRanges get() = legacy?.dateRanges != false
+
     /** The first server version these rules cover, such as `26.11.0`. */
     val firstVersion get() = "$major.$minor.0"
 
