@@ -25,6 +25,7 @@ During first-run personalization — or later from **Home → Personalize Home**
 
 - **Review inbox** — transactions waiting for a category or approval.
 - **Spending at a glance** — how this month’s categories are pacing.
+- **Safe to spend today** — what’s left this month split over the days to go, the same figure your watch shows.
 - **Upcoming bills** — scheduled payments from Actual.
 - **Shared bills** — who has paid their share this month.
 - **Debt overview** — balances owed across your debt accounts.
