@@ -116,6 +116,7 @@ class HideAmountsSweepTest {
                 AppRoute.SUBSCRIPTIONS,
                 AppRoute.WHAT_IF,
                 AppRoute.EXTRA_MONEY,
+                AppRoute.PAYCHECK_PLANNER,
                 AppRoute.DEBT_PAYOFF,
                 AppRoute.GOAL_TIMELINE,
                 AppRoute.RETIREMENT,

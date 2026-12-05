@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.state.scheduleCategoryId
 import app.tandemforactual.ui.core.ui.ScheduleDeleteConfirmationDialog
 import app.tandemforactual.ui.core.ui.scheduleRowBadge
 import app.tandemforactual.ui.core.ui.scheduleRowSubtitle

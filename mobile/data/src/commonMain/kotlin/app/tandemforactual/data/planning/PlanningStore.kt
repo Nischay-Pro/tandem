@@ -241,6 +241,17 @@ class PlanningStore(
 
     suspend fun deletePaymentFormat(id: String) = delete(id, CustomPaymentFormat.TYPE)
 
+    fun paySchedule(): Flow<PaySchedule?> =
+        observe(PaySchedule.TYPE).map { list ->
+            list.firstNotNullOfOrNull {
+                PaySchedule.fromJson(it.second)
+            }
+        }
+
+    suspend fun save(pay: PaySchedule) = put(PaySchedule.ID, PaySchedule.TYPE, pay.toJson())
+
+    suspend fun deletePaySchedule() = delete(PaySchedule.ID, PaySchedule.TYPE)
+
     companion object {
         const val SCHEMA_VERSION = 1
 
