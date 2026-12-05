@@ -177,50 +177,27 @@ class BankIconFetcherTest {
     }
 
     @Test
-    fun recognisesImageFormatsAndRejectsActiveSvg() {
+    fun recognisesRasterFormatsOnly() {
         assertEquals(BankIconFormat.ICO, bankIconFormat(ico))
         assertEquals(BankIconFormat.PNG, bankIconFormat(png))
         assertEquals(BankIconFormat.JPEG, bankIconFormat(byteArrayOf(0xFF.toByte(), 0xD8.toByte(), 0xFF.toByte(), 0)))
         assertEquals(BankIconFormat.WEBP, bankIconFormat("RIFF\u0000\u0000\u0000\u0000WEBPVP8 ".encodeToByteArray()))
-        assertEquals(BankIconFormat.SVG, bankIconFormat(" <svg xmlns='x'/>".encodeToByteArray()))
-        assertEquals(BankIconFormat.SVG, bankIconFormat("<?xml version='1.0'?><svg/>".encodeToByteArray()))
-        assertEquals(BankIconFormat.SVG, bankIconFormat("<!-- logo --><svg/>".encodeToByteArray()))
-        assertEquals(BankIconFormat.SVG, bankIconFormat("<svg><use href='#a'/><path fill='url(#g)'/></svg>".encodeToByteArray()))
-        listOf(
-            "<svg><script>alert(1)</script></svg>",
-            "<svg><foreignObject/></svg>",
-            "<svg><a href='javascript:x'/></svg>",
-            "<svg:svg><svg:script/></svg:svg>",
-            "<?xml version='1.0'?><!DOCTYPE svg [<!ENTITY a 'b'>]><svg/>",
-            "<svg onload='x()'/>",
-            "<svg><image href='https://tracker.example/i.png'/></svg>",
-            "<svg><use xlink:href='https://tracker.example/i.svg#a'/></svg>",
-            "<svg><style>@import 'https://tracker.example/s.css';</style></svg>",
-            "<svg><path fill='url(https://tracker.example/p)'/></svg>",
-            "<?xml version='1.0'?><html/>",
-            "<html><svg/></html>",
-            "RIFF0000WAVE",
-        ).forEach { assertNull(bankIconFormat(it.encodeToByteArray()), it) }
-        assertNull(bankIconFormat(byteArrayOf(0xC3.toByte(), 0x28)))
+        listOf("<svg xmlns='x'/>", "<?xml version='1.0'?><svg/>", "<html/>", "RIFF0000WAVE")
+            .forEach { assertNull(bankIconFormat(it.encodeToByteArray()), it) }
         assertNull(bankIconFormat(byteArrayOf(0, 0, 1)))
     }
 
     @Test
-    fun skipsFormatsTheCallerCannotShow(): Unit =
+    fun skipsSvgIcons(): Unit =
         runBlocking {
-            val svg = "<svg/>".encodeToByteArray()
-            val routes: Map<String, MockRequestHandleScope.(HttpRequestData) -> HttpResponseData> =
-                mapOf(
-                    "https://bank.com/favicon.ico" to bytes(svg),
-                    "https://bank.com/" to bytes("<link rel=icon href=/i.png>".encodeToByteArray()),
-                    "https://bank.com/i.png" to bytes(png),
+            val site =
+                Site(
+                    mapOf(
+                        "https://bank.com/favicon.ico" to bytes("<svg/>".encodeToByteArray()),
+                        "https://bank.com/" to bytes("<link rel=icon href=/i.png>".encodeToByteArray()),
+                        "https://bank.com/i.png" to bytes(png),
+                    ),
                 )
-            val rasterOnly =
-                BankIconFetcher(
-                    HttpClient(MockEngine { request -> routes.getValue(request.url.toString())(this, request) }),
-                    BankIconFormat.entries.toSet() - BankIconFormat.SVG,
-                )
-            assertEquals(BankIconFormat.PNG, rasterOnly.fetch("bank.com")!!.format)
-            assertEquals(BankIconFormat.SVG, Site(routes).fetcher.fetch("bank.com")!!.format)
+            assertEquals(BankIconFormat.PNG, site.fetcher.fetch("bank.com")!!.format)
         }
 }
