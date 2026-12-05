@@ -32,8 +32,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -95,6 +98,10 @@ internal enum class TandemActionButtonTone {
 
 /** Android and Apple both ask for touch targets of at least 48dp / 44pt; the larger one covers both. */
 internal val MIN_TOUCH_TARGET = 48.dp
+
+/** Tells screen readers a button is busy while [loading]. */
+internal fun Modifier.busySemantics(loading: Boolean): Modifier =
+    if (loading) semantics { progressBarRangeInfo = ProgressBarRangeInfo.Indeterminate } else this
 
 @Composable
 internal fun TandemNavigationChevronButton(
@@ -172,7 +179,7 @@ internal fun TandemModalHeader(
         }
         Text(
             title,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.weight(1f).semantics { heading() },
             color = palette.text,
             fontSize = titleSize,
             fontWeight = FontWeight.Bold,
@@ -301,6 +308,7 @@ private fun TandemButton(
                         Modifier.background(palette.surface).border(1.dp, borderColor, shape)
                     },
                 ).pointerHighlight(palette.text, shape, tandemReduceMotion, enabled && !loading)
+                .busySemantics(loading)
                 .clickable(
                     interactionSource = interactions,
                     indication = LocalIndication.current,

@@ -44,6 +44,7 @@ import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.writeStatusLabel
 import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -225,7 +226,7 @@ private fun SyncChangeRow(
             Box(
                 Modifier
                     .fillMaxWidth()
-                    .padding(start = 64.dp, end = TandemSpacing.medium)
+                    .padding(start = TandemLayout.insetDividerStart, end = TandemSpacing.medium)
                     .height(1.dp)
                     .background(palette.border),
             )

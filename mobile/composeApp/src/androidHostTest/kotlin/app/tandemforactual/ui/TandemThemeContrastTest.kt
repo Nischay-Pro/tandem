@@ -62,6 +62,8 @@ class TandemThemeContrastTest {
                         "syncing status" to (palette.syncing to listOf(palette.background, palette.surface, palette.raised)),
                         "warning status" to (palette.warning to listOf(palette.background, palette.surface, palette.raised)),
                         "negative status" to (palette.negative to listOf(palette.background, palette.surface, palette.raised)),
+                        "approve" to (palette.approve to listOf(palette.background, palette.surface, palette.raised)),
+                        "decline" to (palette.decline to listOf(palette.background, palette.surface, palette.raised)),
                     )
 
                 checks.forEach { (label, pair) ->

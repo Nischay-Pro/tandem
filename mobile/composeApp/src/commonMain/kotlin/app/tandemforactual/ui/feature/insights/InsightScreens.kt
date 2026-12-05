@@ -340,7 +340,7 @@ private fun WhereItWentSection(
                     .fillMaxWidth()
                     .clickable(role = Role.Button, onClickLabel = viewLabel) { onOpenCategoryActivity(category.id, category.name) }
                     .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall + TandemSpacing.xxSmall),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(category.name, Modifier.weight(1f), color = palette.text, fontSize = TandemTypography.body)

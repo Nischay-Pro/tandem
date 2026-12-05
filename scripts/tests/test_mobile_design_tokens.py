@@ -51,6 +51,12 @@ class RawIconSizeTests(unittest.TestCase):
         self.assertTrue(rule.search("lineHeight = 20.sp,"))
         self.assertFalse(rule.search("letterSpacing = TandemTypography.eyebrowLetterSpacing,"))
 
+    def test_raw_padding_and_spacing_are_flagged(self) -> None:
+        self.assertTrue(TOKENS.RAW_SPACING.search("Modifier.padding(horizontal = 16.dp)"))
+        self.assertTrue(TOKENS.RAW_SPACING.search("Arrangement.spacedBy(\n    6.dp,\n)"))
+        self.assertFalse(TOKENS.RAW_SPACING.search("Modifier.padding(TandemSpacing.small + TandemSpacing.xxSmall)"))
+        self.assertFalse(TOKENS.RAW_SPACING.search("Modifier.size(48.dp).padding(TandemSpacing.large)"))
+
 
 if __name__ == "__main__":
     unittest.main()

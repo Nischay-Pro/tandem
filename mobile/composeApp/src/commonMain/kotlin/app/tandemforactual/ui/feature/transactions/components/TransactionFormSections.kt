@@ -298,7 +298,11 @@ internal fun TransactionFormActionBar(
 ) {
     Box(Modifier.fillMaxWidth().reservesNoticeSpace().padding(bottom = if (keypadVisible) 0.dp else 12.dp)) {
         Row(
-            Modifier.fillMaxWidth().background(tandemPalette.surface).padding(horizontal = 18.dp, vertical = 8.dp),
+            Modifier
+                .fillMaxWidth()
+                .background(
+                    tandemPalette.surface,
+                ).padding(horizontal = TandemSpacing.large + TandemSpacing.xxSmall, vertical = TandemSpacing.small),
             verticalAlignment = Alignment.CenterVertically,
             content = content,
         )

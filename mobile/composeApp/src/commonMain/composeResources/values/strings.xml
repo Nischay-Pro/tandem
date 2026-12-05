@@ -1242,8 +1242,8 @@
     <string name="budget_sign_in">Sign in</string>
     <string name="budget_sign_in_to_sync">Sign in to sync</string>
     <string name="budget_sign_in_to_sync_detail">This budget is saved on this device. Sign in again to reconnect and sync it.</string>
-    <string name="budget_spent_of">spent of</string>
     <string name="budget_spent_of_budgeted">%1$s spent of %2$s budgeted</string>
+    <string name="budget_spent_of_funds">%1$s spent of %2$s</string>
     <string name="budget_status_over">over</string>
     <string name="budget_status_remaining">remaining</string>
     <string name="budget_status_unknown_detail">Tandem hasn’t confirmed these edits. Check their status.</string>

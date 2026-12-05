@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.AnimatedStatusText
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -314,7 +315,7 @@ private fun SectionCollapseChevron(
                 .size(MIN_TOUCH_TARGET)
                 .clip(CircleShape)
                 .clickable(role = Role.Button, onClick = collapse.onToggle)
-                .padding(14.dp)
+                .padding((MIN_TOUCH_TARGET - TandemIconSize.medium) / 2)
                 .graphicsLayer { rotationZ = arrowRotation },
         tint = palette.muted,
     )

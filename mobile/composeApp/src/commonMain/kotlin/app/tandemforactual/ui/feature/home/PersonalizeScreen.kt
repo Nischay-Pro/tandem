@@ -180,7 +180,7 @@ internal fun StepScaffold(
                 TandemBackButton(onClick = onBack)
                 Row(
                     Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = progressLabel },
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall + TandemSpacing.xxSmall),
                 ) {
                     repeat(total) { index ->
                         val color by animateColorAsState(
@@ -359,9 +359,9 @@ private fun ToolsStep(
                                 )
                             }
                         }
-                    }.padding(horizontal = TandemSpacing.medium, vertical = 14.dp),
+                    }.padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.medium + TandemSpacing.xxSmall),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium + TandemSpacing.xxSmall),
             ) {
                 Box(
                     Modifier.size(40.dp).clip(RoundedCornerShape(TandemShapes.control)).background(palette.raised),
@@ -369,7 +369,7 @@ private fun ToolsStep(
                 ) {
                     Icon(module.icon(), contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.accent)
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
                     Text(
                         stringResource(module.title()),
                         color = palette.text,

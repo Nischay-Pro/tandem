@@ -207,7 +207,7 @@ private fun DayCell(
             fontSize = TandemTypography.compactBody,
             fontWeight = if (isToday || isSelected) FontWeight.SemiBold else FontWeight.Normal,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             events.take(3).forEach { event ->
                 val dot = Modifier.size(6.dp).clip(CircleShape)
                 if (event.amountMinor < 0) {

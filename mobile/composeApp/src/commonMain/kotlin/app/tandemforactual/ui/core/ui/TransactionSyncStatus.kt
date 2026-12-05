@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.navigation.openNeedsReview
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -99,7 +98,7 @@ internal fun TransactionSyncChip(status: String) {
         Modifier
             .clip(RoundedCornerShape(TandemShapes.capsule))
             .background(color.copy(alpha = TANDEM_STATUS_CHIP_TINT_ALPHA))
-            .padding(horizontal = TandemSpacing.small, vertical = 2.dp),
+            .padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.xxSmall),
         color = color,
         fontSize = TandemTypography.micro,
         fontWeight = FontWeight.SemiBold,

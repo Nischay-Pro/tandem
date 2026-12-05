@@ -2,14 +2,11 @@
 
 package app.tandemforactual.ui.feature.retirement
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
@@ -25,7 +22,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.AccountMovement
 import app.tandemforactual.data.planning.JurisdictionTimeline
 import app.tandemforactual.data.planning.PeriodKind
@@ -53,6 +49,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -286,7 +283,7 @@ private fun PlanCard(
             verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
             PlanRoomHeader(label, money(result.roomMinor), money(result.allowanceMinor))
-            PlanProgressBar(yours.toFloat() / result.allowanceMinor.coerceAtLeast(1))
+            ProgressBar(yours.toFloat() / result.allowanceMinor.coerceAtLeast(1), palette.accent)
             Text(
                 when {
                     accountName == null -> stringResource(Res.string.retirement_link_account)
@@ -347,27 +344,6 @@ private fun PlanRoomHeader(
                 fontWeight = FontWeight.Medium,
             )
         }
-    }
-}
-
-/** How much of the yearly allowance has been used. */
-@Composable
-private fun PlanProgressBar(fraction: Float) {
-    val palette = tandemPalette
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(6.dp)
-            .clip(RoundedCornerShape(TandemShapes.pill))
-            .background(palette.raised),
-    ) {
-        Box(
-            Modifier
-                .fillMaxWidth(fraction.coerceIn(0f, 1f))
-                .height(6.dp)
-                .clip(RoundedCornerShape(TandemShapes.pill))
-                .background(palette.accent),
-        )
     }
 }
 
