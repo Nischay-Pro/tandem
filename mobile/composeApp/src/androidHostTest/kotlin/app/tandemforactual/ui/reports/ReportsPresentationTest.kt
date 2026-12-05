@@ -248,11 +248,11 @@ class ReportsPresentationTest {
     }
 
     @Test
-    fun historicalWindowFallsBackToCurrentMonthWhenNoPriorMonthIsAvailable() {
+    fun historicalWindowCoversEveryDateEvenWithoutAPriorMonth() {
         val window = createReportHistoryWindow(emptyList(), "2025-03-15")
 
         assertEquals(listOf("2025-03"), window?.monthIds)
-        assertEquals("2025-03-01", window?.startDate)
+        assertEquals("0000-01-01", window?.startDate)
         assertEquals("2025-03-15", window?.throughDate)
     }
 
