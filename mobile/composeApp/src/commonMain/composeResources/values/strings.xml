@@ -1760,6 +1760,8 @@
     <string name="headers_invalid_line">Write each header as Name: value. “%1$s” isn’t.</string>
     <string name="headers_missing_value">Header “%1$s” needs a value.</string>
     <string name="headers_reserved">“%1$s” is managed by Tandem and can’t be set here.</string>
+    <string name="help_disclosure_collapsed">Collapsed</string>
+    <string name="help_disclosure_expanded">Expanded</string>
     <string name="home_auto_assign_detail">Share out what’s left to budget</string>
     <string name="home_card_accounts">Accounts</string>
     <string name="home_card_budget">Budget</string>
@@ -3500,6 +3502,7 @@
     <string name="session_api_file_has_new_key">The budget encryption password for this budget changed in Actual. Download it again and unlock it with the new password.</string>
     <string name="session_api_host_unreachable">Can’t reach %1$s. Check the server address and that Actual is running, then try again.</string>
     <string name="session_api_idempotency_key_reused">This change is linked to a different request. Refresh the budget before trying again.</string>
+    <string name="session_api_invalid_api_key">Actual didn’t accept that API key. Check that you copied all of it, or make a new one in Actual under Settings → Security.</string>
     <string name="session_api_invalid_budget_password">That budget encryption password didn’t unlock this budget. Check it and try again.</string>
     <string name="session_api_invalid_credentials">That Actual password doesn’t match this Actual server. Check it and try again.</string>
     <string name="session_api_invalid_device_credential">Your sign-in is no longer active. Sign in again.</string>
@@ -3865,9 +3868,11 @@
     <string name="session_schedule_status_sign_in">Sign in again to send this scheduled action to Actual.</string>
     <string name="session_schedule_status_uncertain">Tandem couldn’t confirm this %1$s. Check Actual, then check the status here.</string>
     <string name="session_schedule_storage_unavailable">Tandem can’t save this action on this device.</string>
+    <string name="session_sign_in_access_gate">A login page in front of your Actual server, such as Cloudflare Access or Authelia, stopped Tandem. Tap Edit address, add the headers it needs under Custom headers, then try again.</string>
     <string name="session_sign_in_expired">This sign-in is no longer active. Start sign-in again.</string>
     <string name="session_sign_in_failed">Couldn’t sign in. Check the address and try again.</string>
     <string name="session_sign_in_finish_failed">Tandem couldn’t finish sign-in. Check the server address.</string>
+    <string name="session_sign_in_not_actual">Tandem reached a page that isn’t Actual. If a login page such as Cloudflare Access or Authelia sits in front of your server, tap Edit address and add its headers under Custom headers. Otherwise, check the address.</string>
     <string name="session_sign_in_options_failed">Couldn’t check sign-in options. Check the address and try again.</string>
     <string name="session_sign_in_page_open_failed">Couldn’t open the sign-in page. Try again.</string>
     <string name="session_sign_in_pending_check_failed">Couldn’t check pending changes. Try again before switching accounts.</string>
@@ -4043,6 +4048,8 @@
     <string name="setup_budget_encryption_password">Budget encryption password</string>
     <string name="setup_budget_is_encrypted">%1$s is encrypted. Enter the separate password you use to open it in Actual.</string>
     <string name="setup_budget_is_ready">%1$s is ready. Your first offline copy is saved on this device.</string>
+    <string name="setup_budget_password_help">Whoever turned on encryption for this budget in Actual chose it, and neither Tandem nor your server can reset it. If Actual on another device still has the budget open, create a new key in its encryption settings, then enter the new password here.</string>
+    <string name="setup_budget_password_question">Don’t have this password?</string>
     <string name="setup_budgets">Budgets</string>
     <string name="setup_cancel">Cancel</string>
     <string name="setup_certificate_check">%1$s uses a certificate this device doesn’t trust, such as a self-signed one. If it’s your own server, check that this fingerprint matches the one your server shows.</string>
@@ -4065,6 +4072,8 @@
     <string name="setup_create_a_budget_in_actual">Create a budget in Actual, then return here to sign in.</string>
     <string name="setup_create_budget">Create</string>
     <string name="setup_custom_headers_detail">For servers behind an access proxy that needs its own headers</string>
+    <string name="setup_custom_headers_help">Only if a login page sits in front of your Actual server, such as Cloudflare Access or Authelia. Tandem can’t fill in that page, so ask whoever set it up for a service token and enter each header on its own line, for example CF-Access-Client-Id and CF-Access-Client-Secret. These aren’t your Actual password.</string>
+    <string name="setup_custom_headers_question">Do I need these?</string>
     <string name="setup_done">Done</string>
     <string name="setup_downloading_a_local_copy_so">Downloading a local copy so your budget is ready when you’re offline.</string>
     <string name="setup_downloading_budget">Downloading your budget…</string>
@@ -4133,7 +4142,13 @@
     <string name="setup_server_url">Server URL</string>
     <string name="setup_set_server_address">Set server address</string>
     <string name="setup_sign_in">Sign in</string>
+    <string name="setup_sign_in_api_key_help">A key made in Actual that signs Tandem in instead of your Actual password. It can’t unlock an encrypted budget; Tandem asks for that budget’s encryption password later.</string>
+    <string name="setup_sign_in_api_key_question">What’s an API key?</string>
     <string name="setup_sign_in_first">Sign in first</string>
+    <string name="setup_sign_in_openid_help">Your Actual server signs people in with OpenID, so Tandem opens your browser at the same sign-in page you use for Actual on the web. If a budget is encrypted, Tandem asks for its encryption password after you sign in.</string>
+    <string name="setup_sign_in_openid_question">Which account is this?</string>
+    <string name="setup_sign_in_password_help">It’s the password you type when Actual asks you to sign in on the web. It isn’t the login for a page in front of your server, such as Cloudflare Access or Authelia; that goes under Custom headers on the server screen. It isn’t a budget’s encryption password either; Tandem asks for that later if a budget needs one. Forgot it? Whoever runs your Actual server can reset it.</string>
+    <string name="setup_sign_in_password_question">Which password is this?</string>
     <string name="setup_sign_in_to_actual">Sign in to Actual.</string>
     <string name="setup_sign_in_to_this_server">Sign in to this server to choose a budget.</string>
     <string name="setup_sign_in_with_your_existing">Sign in with your existing Actual Budget account.</string>

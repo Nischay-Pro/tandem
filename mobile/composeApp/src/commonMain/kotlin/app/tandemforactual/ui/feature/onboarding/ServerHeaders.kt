@@ -15,6 +15,7 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.serverAddressHost
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
+import app.tandemforactual.ui.design.feedback.HelpDisclosure
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -24,6 +25,8 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.server_custom_headers
 import app.tandemforactual.ui.generated.resources.server_headers_one_per_line
 import app.tandemforactual.ui.generated.resources.setup_custom_headers_detail
+import app.tandemforactual.ui.generated.resources.setup_custom_headers_help
+import app.tandemforactual.ui.generated.resources.setup_custom_headers_question
 import org.jetbrains.compose.resources.stringResource
 
 /** Extra headers some access proxies need on every request, entered before signing in and kept with the sign-in. */
@@ -34,6 +37,7 @@ internal fun ServerHeadersField(state: AppState) {
         open = it
         if (!it) state.serverHeaders = ""
     }
+    HelpDisclosure(stringResource(Res.string.setup_custom_headers_question), stringResource(Res.string.setup_custom_headers_help))
     AnimatedReveal(visible = open) {
         TextFieldCard(
             stringResource(Res.string.server_headers_one_per_line),

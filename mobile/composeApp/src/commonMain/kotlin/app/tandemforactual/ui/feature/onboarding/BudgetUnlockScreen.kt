@@ -13,6 +13,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.restorePendingBudgetSelectionOrigin
 import app.tandemforactual.ui.core.ui.BiometricPasswordCheckbox
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
+import app.tandemforactual.ui.design.feedback.HelpDisclosure
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.SetupHeadline
@@ -21,6 +22,8 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.setup_budget_encryption_password
 import app.tandemforactual.ui.generated.resources.setup_budget_is_encrypted
+import app.tandemforactual.ui.generated.resources.setup_budget_password_help
+import app.tandemforactual.ui.generated.resources.setup_budget_password_question
 import app.tandemforactual.ui.generated.resources.setup_password
 import app.tandemforactual.ui.generated.resources.setup_password_saved_with_biometrics
 import app.tandemforactual.ui.generated.resources.setup_this_is_not_your_actual
@@ -65,6 +68,7 @@ internal fun BudgetUnlockScreen(
                 { state.encryptedPassword = it },
                 TextFieldOptions(placeholder = stringResource(Res.string.setup_password), isSecret = true, onSubmit = unlock),
             )
+            HelpDisclosure(stringResource(Res.string.setup_budget_password_question), stringResource(Res.string.setup_budget_password_help))
             val canRemember = LocalDeviceAuthenticator.current?.canStoreSecrets() == true
             InfoBubble(
                 stringResource(
