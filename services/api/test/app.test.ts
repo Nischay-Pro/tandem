@@ -128,13 +128,27 @@ describe("extension sync", () => {
     expect((await get("c", "203.0.113.1")).statusCode).toBe(429);
     expect((await get("d", "203.0.113.2")).statusCode).toBe(403);
     expect(access.calls).toHaveLength(3);
+    for (let i = 0; i < 3; i++) {
+      for (const probe of ["live", "ready"]) {
+        const health = await server.inject({
+          url: `/extension/v1/health/${probe}`,
+          headers: { "x-forwarded-for": "203.0.113.1" },
+        });
+        expect(health.statusCode).toBe(200);
+      }
+    }
   });
 
   it("reports health and capabilities", async () => {
     const server = await app();
     const live = await server.inject({ url: "/extension/v1/health/live" });
     expect(live.json()).toEqual({ status: "ok" });
-    expect(live.headers["cache-control"]).toBe("no-store");
+    expect(live.headers).toMatchObject({
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "x-frame-options": "DENY",
+      "referrer-policy": "no-referrer",
+    });
     expect(
       (await server.inject({ url: "/extension/v1/health/ready" })).json(),
     ).toEqual({ status: "ok" });
@@ -373,6 +387,31 @@ describe("extension sync", () => {
         })
       ).json(),
     ).toEqual({ status: "stored" });
+    for (const invalid of [
+      { ...key, expectedKeyId: "x".repeat(65) },
+      { ...key, expectedKeyId: "" },
+      { ...key, wrapSalt: "", expectedKeyId: "key-2" },
+      { ...key, keyCheck: "A".repeat(68), expectedKeyId: "key-2" },
+      { ...key, wrappedKey: "A".repeat(1028), expectedKeyId: "key-2" },
+    ]) {
+      const refused = await server.inject({
+        method: "PUT",
+        url,
+        headers: auth,
+        payload: invalid,
+      });
+      expect(refused.statusCode).toBe(400);
+      expect(refused.json().error.code).toBeTypeOf("string");
+    }
+    for (const iv of ["", "A".repeat(68)]) {
+      const refused = await server.inject({
+        method: "PUT",
+        url: `/extension/v1/budgets/${budget}/records/r-iv`,
+        headers: auth,
+        payload: { ...record, iv },
+      });
+      expect(refused.statusCode).toBe(400);
+    }
   });
 
   it("hides unexpected storage failures from clients and logs them", async () => {

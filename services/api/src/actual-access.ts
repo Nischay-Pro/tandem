@@ -5,6 +5,7 @@ const DENIED_MS = 5_000;
 const MISS_RECHECK_MS = 2_000;
 const MAX_CACHED = 10_000;
 const MAX_REJECTED = 1_000;
+const HEADER_SAFE = /^[\x21-\x7e]+$/;
 
 export type Access = "allowed" | "denied" | "unauthenticated" | "unavailable";
 
@@ -45,6 +46,7 @@ export class ActualBudgetAccess implements BudgetAccess {
   async check(token: string, budgetId: string): Promise<Access> {
     const cacheKey = hash(token);
     const now = this.now();
+    if (!HEADER_SAFE.test(token)) return "unauthenticated";
     if ((this.rejected.get(cacheKey) ?? 0) > now) return "unauthenticated";
     const cached = this.cache.get(cacheKey);
     if (cached && cached.until > now) {

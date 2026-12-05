@@ -68,6 +68,9 @@ describe("Actual budget access", () => {
     expect(await access.check("4", "a")).toBe("unavailable");
     expect(await access.check("5", "a")).toBe("unavailable");
     expect(await access.check("6", "a")).toBe("unavailable");
+    for (const unsafe of ["", "a b", "tok\u00e9n", "line\nbreak"]) {
+      expect(await access.check(unsafe, "a")).toBe("unauthenticated");
+    }
     expect(new ActualBudgetAccess("https://actual.example")).toBeInstanceOf(
       ActualBudgetAccess,
     );

@@ -75,4 +75,38 @@ describe("startup", () => {
     );
     expect(end).toHaveBeenCalled();
   });
+
+  it("closes the database and reports a failed shutdown", async () => {
+    const query = vi.fn((sql: string, values?: string[]) =>
+      Promise.resolve({
+        rows: sql.includes("INSERT INTO extension_server")
+          ? [{ actual_server_url: values![0] }]
+          : [],
+      }),
+    );
+    const end = vi.fn().mockRejectedValue(new Error("pool gone"));
+    const handlers = new Map<string, () => void>();
+    const app = await run(
+      {
+        DATABASE_URL: "postgresql://db",
+        ACTUAL_SERVER_URL: "https://actual.example",
+        HOST: "127.0.0.1",
+        PORT: "39848",
+      },
+      (signal, handler) => handlers.set(signal, handler),
+      () => ({ query, end }) as never,
+    );
+    vi.spyOn(app, "close").mockRejectedValue(new Error("still busy"));
+    const stderr = vi
+      .spyOn(process.stderr, "write")
+      .mockImplementation(() => true);
+    handlers.get("SIGINT")!();
+    await vi.waitFor(() =>
+      expect(stderr).toHaveBeenCalledWith("Shutdown failed: pool gone\n"),
+    );
+    expect(end).toHaveBeenCalled();
+    stderr.mockRestore();
+    vi.mocked(app.close).mockRestore();
+    await app.close();
+  });
 });

@@ -96,6 +96,27 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string" },
+                        "message": { "type": "string" }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
           }
         }
       }
@@ -127,21 +148,45 @@
                     },
                     "wrappedKey": {
                       "type": "string",
-                      "maxLength": 65536,
-                      "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+                      "maxLength": 1024,
+                      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+                      "minLength": 1
                     },
                     "wrapSalt": {
                       "type": "string",
-                      "maxLength": 65536,
-                      "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+                      "maxLength": 64,
+                      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+                      "minLength": 1
                     },
                     "keyCheck": {
                       "type": "string",
-                      "maxLength": 65536,
-                      "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+                      "maxLength": 64,
+                      "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+                      "minLength": 1
                     }
                   },
                   "required": ["keyId", "wrappedKey", "wrapSalt", "keyCheck"]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string" },
+                        "message": { "type": "string" }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
                 }
               }
             }
@@ -209,6 +254,27 @@
               }
             }
           },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string" },
+                        "message": { "type": "string" }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          },
           "503": {
             "description": "Default Response",
             "content": {
@@ -248,20 +314,28 @@
                   },
                   "wrappedKey": {
                     "type": "string",
-                    "maxLength": 65536,
-                    "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+                    "maxLength": 1024,
+                    "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+                    "minLength": 1
                   },
                   "wrapSalt": {
                     "type": "string",
-                    "maxLength": 65536,
-                    "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+                    "maxLength": 64,
+                    "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+                    "minLength": 1
                   },
                   "keyCheck": {
                     "type": "string",
-                    "maxLength": 65536,
-                    "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+                    "maxLength": 64,
+                    "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+                    "minLength": 1
                   },
-                  "expectedKeyId": { "type": "string", "nullable": true }
+                  "expectedKeyId": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "nullable": true
+                  }
                 },
                 "required": [
                   "keyId",
@@ -291,6 +365,27 @@
                 "schema": {
                   "type": "object",
                   "properties": { "status": { "type": "string" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string" },
+                        "message": { "type": "string" }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
                 }
               }
             }
@@ -338,6 +433,27 @@
             }
           },
           "409": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string" },
+                        "message": { "type": "string" }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          },
+          "429": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -461,6 +577,27 @@
               }
             }
           },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string" },
+                        "message": { "type": "string" }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          },
           "401": {
             "description": "Default Response",
             "content": {
@@ -483,6 +620,27 @@
             }
           },
           "403": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string" },
+                        "message": { "type": "string" }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
+                }
+              }
+            }
+          },
+          "429": {
             "description": "Default Response",
             "content": {
               "application/json": {
@@ -560,8 +718,9 @@
                   "deleted": { "type": "boolean" },
                   "iv": {
                     "type": "string",
-                    "maxLength": 65536,
-                    "pattern": "^[A-Za-z0-9+/]*={0,2}$"
+                    "maxLength": 64,
+                    "pattern": "^[A-Za-z0-9+/]*={0,2}$",
+                    "minLength": 1
                   },
                   "ciphertext": {
                     "type": "string",
@@ -608,6 +767,27 @@
                 "schema": {
                   "type": "object",
                   "properties": { "seq": { "type": "integer" } }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string" },
+                        "message": { "type": "string" }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
                 }
               }
             }
@@ -694,6 +874,27 @@
                       "nullable": true
                     }
                   }
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Default Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "error": {
+                      "type": "object",
+                      "properties": {
+                        "code": { "type": "string" },
+                        "message": { "type": "string" }
+                      },
+                      "required": ["code", "message"]
+                    }
+                  },
+                  "required": ["error"]
                 }
               }
             }

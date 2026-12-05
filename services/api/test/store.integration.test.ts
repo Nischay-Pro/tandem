@@ -1,4 +1,7 @@
-import { PostgresExtensionStore } from "../src/store.js";
+import {
+  PostgresExtensionStore,
+  WRITES_KEPT_PER_RECORD,
+} from "../src/store.js";
 import pg from "pg";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
@@ -123,6 +126,25 @@ describe.skipIf(!url)("Postgres extension store", () => {
   it("remembers the first Actual server it was bound to", async () => {
     const bound = await store.bindServer(`https://${scope}.example`);
     expect(await store.bindServer("https://other.example")).toBe(bound);
+  });
+
+  it("keeps only a record's recent writes as anchors", async () => {
+    const seqs: number[] = [];
+    for (let revision = 1; revision <= WRITES_KEPT_PER_RECORD + 1; revision++) {
+      const written = await store.write(scope, "busy", {
+        ...record,
+        revision,
+        baseRevision: revision === 1 ? null : revision - 1,
+      });
+      if (written.status === "stored") seqs.push(written.seq);
+    }
+    expect(seqs).toHaveLength(WRITES_KEPT_PER_RECORD + 1);
+    expect((await store.changes(scope, seqs[0]!, 1, "busy")).restored).toBe(
+      true,
+    );
+    expect((await store.changes(scope, seqs[1]!, 1, "busy")).restored).toBe(
+      false,
+    );
   });
 
   it("rolls back a failed write", async () => {
