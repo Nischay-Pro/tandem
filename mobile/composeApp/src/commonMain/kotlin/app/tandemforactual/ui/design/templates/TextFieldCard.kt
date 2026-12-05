@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -32,6 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -53,6 +55,57 @@ internal fun TextFieldCard(
     value: String,
     onValueChange: (String) -> Unit,
     options: TextFieldOptions = TextFieldOptions(),
+) = TextFieldCardFrame(label, value, options) { field ->
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = options.singleLine,
+        keyboardOptions = textFieldKeyboardOptions(options),
+        keyboardActions = textFieldKeyboardActions(options),
+        visualTransformation = field.visualTransformation,
+        textStyle = field.textStyle,
+        cursorBrush = field.cursorBrush,
+        modifier = field.modifier,
+        decorationBox = field.decorationBox,
+    )
+}
+
+/** The same field holding a [TextFieldValue], for callers that move the cursor themselves. */
+@Composable
+internal fun TextFieldCard(
+    label: String,
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
+    options: TextFieldOptions = TextFieldOptions(),
+) = TextFieldCardFrame(label, value.text, options) { field ->
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        singleLine = options.singleLine,
+        keyboardOptions = textFieldKeyboardOptions(options),
+        keyboardActions = textFieldKeyboardActions(options),
+        visualTransformation = field.visualTransformation,
+        textStyle = field.textStyle,
+        cursorBrush = field.cursorBrush,
+        modifier = field.modifier,
+        decorationBox = field.decorationBox,
+    )
+}
+
+private class TextFieldParts(
+    val modifier: Modifier,
+    val textStyle: TextStyle,
+    val cursorBrush: Brush,
+    val visualTransformation: VisualTransformation,
+    val decorationBox: @Composable (@Composable () -> Unit) -> Unit,
+)
+
+@Composable
+private fun TextFieldCardFrame(
+    label: String,
+    text: String,
+    options: TextFieldOptions,
+    field: @Composable (TextFieldParts) -> Unit,
 ) {
     val palette = tandemPalette
     var secretRevealed by remember { mutableStateOf(false) }
@@ -65,32 +118,29 @@ internal fun TextFieldCard(
         minHeight = 96.dp.takeIf { multiline && !options.large },
         verticalAlignment = if (multiline) Alignment.Top else Alignment.CenterVertically,
     ) {
-        BasicTextField(
-            value = value,
-            onValueChange = onValueChange,
-            singleLine = options.singleLine,
-            keyboardOptions = textFieldKeyboardOptions(options),
-            keyboardActions = textFieldKeyboardActions(options),
-            visualTransformation = textFieldVisualTransformation(options, secretRevealed),
-            textStyle =
-                TextStyle(
-                    color = palette.text,
-                    fontSize = if (options.large) TandemTypography.amount else TandemTypography.action,
-                    lineHeight = if (options.large) TandemTypography.largeInputLineHeight else TandemTypography.bodyLineHeight,
-                    fontWeight = if (options.large) FontWeight.SemiBold else FontWeight.Normal,
-                    textAlign = options.textAlign,
-                ),
-            cursorBrush = SolidColor(palette.accent),
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .then(if (multiline && !options.large) Modifier.defaultMinSize(minHeight = 72.dp) else Modifier)
-                    .then(if (options.autoFocus) Modifier.focusRequester(focusRequester) else Modifier)
-                    .onFocusChanged { focusState -> options.onFocusedChange?.invoke(focusState.isFocused) }
-                    .semantics { contentDescription = label },
-            decorationBox = { innerTextField ->
-                TextFieldDecoration(value, label, options, secretRevealed, { secretRevealed = !secretRevealed }, innerTextField)
-            },
+        field(
+            TextFieldParts(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .then(if (multiline && !options.large) Modifier.defaultMinSize(minHeight = 72.dp) else Modifier)
+                        .then(if (options.autoFocus) Modifier.focusRequester(focusRequester) else Modifier)
+                        .onFocusChanged { focusState -> options.onFocusedChange?.invoke(focusState.isFocused) }
+                        .semantics { contentDescription = label },
+                textStyle =
+                    TextStyle(
+                        color = palette.text,
+                        fontSize = if (options.large) TandemTypography.amount else TandemTypography.action,
+                        lineHeight = if (options.large) TandemTypography.largeInputLineHeight else TandemTypography.bodyLineHeight,
+                        fontWeight = if (options.large) FontWeight.SemiBold else FontWeight.Normal,
+                        textAlign = options.textAlign,
+                    ),
+                cursorBrush = SolidColor(palette.accent),
+                visualTransformation = textFieldVisualTransformation(options, secretRevealed),
+                decorationBox = { innerTextField ->
+                    TextFieldDecoration(text, label, options, secretRevealed, { secretRevealed = !secretRevealed }, innerTextField)
+                },
+            ),
         )
     }
 }

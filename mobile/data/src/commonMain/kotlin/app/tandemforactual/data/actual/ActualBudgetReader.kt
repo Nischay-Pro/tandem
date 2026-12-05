@@ -45,6 +45,7 @@ class ActualBudgetReader(
         groups.forEach { records += record("category-group", withNote(it.external(), notes[it.id])) }
         categories.forEach { records += record("category", withNote(it.external(), notes[it.id])) }
         readPayees(records)
+        readTags(records)
         readDashboards(records)
         val rules = rules()
         refreshScheduleJsonPaths(rules)
@@ -157,6 +158,24 @@ class ActualBudgetReader(
                         "width" to jsonNumber(it["width"]),
                         "height" to jsonNumber(it["height"]),
                         "meta" to jsonString(it["meta"]),
+                    ),
+                )
+        }
+    }
+
+    /** Tags saved on Actual's Tags page; budgets last opened before it have none. */
+    private fun readTags(records: MutableList<ActualRecord>) {
+        if (!hasTagsTable(db)) return
+        db.query("SELECT id, tag, color, description, hidden FROM tags WHERE tombstone = 0 ORDER BY tag, id").forEach {
+            records +=
+                record(
+                    "tag",
+                    obj(
+                        "id" to jsonString(it["id"]),
+                        "tag" to jsonString(it["tag"]),
+                        "color" to jsonString(it["color"]),
+                        "description" to jsonString(it["description"]),
+                        "hidden" to jsonBool(it["hidden"]),
                     ),
                 )
         }

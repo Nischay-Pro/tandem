@@ -1,0 +1,111 @@
+@file:Suppress("ktlint:standard:function-naming")
+
+package app.tandemforactual.ui.design.inputs
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.theme.TandemMotion
+import app.tandemforactual.ui.design.theme.TandemShapes
+import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemMotionSpec
+import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.design.theme.tandemReduceMotion
+
+/** A `#tag` on a wash of its [color], with a dot of the colour itself; without one it takes the accent. Hidden tags fade. */
+@Composable
+internal fun TagPill(
+    name: String,
+    color: Color?,
+    modifier: Modifier = Modifier,
+    hidden: Boolean = false,
+    onClick: (() -> Unit)? = null,
+) {
+    val palette = tandemPalette
+    val swatch = color ?: palette.accent
+    val wash by animateColorAsState(
+        swatch.copy(alpha = TAG_WASH).compositeOver(palette.raised),
+        tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
+        label = "tag-pill",
+    )
+    Row(
+        modifier
+            .alpha(if (hidden) HIDDEN_ALPHA else 1f)
+            .clip(RoundedCornerShape(TandemShapes.pill))
+            .background(wash)
+            .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
+            .heightIn(min = 28.dp)
+            .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.extraSmall),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(TandemSpacing.small).clip(CircleShape).background(swatch))
+        Text(
+            "#$name",
+            color = palette.text,
+            fontSize = TandemTypography.compactBody,
+            fontWeight = FontWeight.Medium,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+}
+
+/** A round swatch to pick [color] with; the chosen one carries a ring. */
+@Composable
+internal fun ColorSwatch(
+    color: Color,
+    selected: Boolean,
+    description: String,
+    onClick: () -> Unit,
+) {
+    val palette = tandemPalette
+    val ring by animateColorAsState(
+        if (selected) palette.text else Color.Transparent,
+        tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
+        label = "swatch-ring",
+    )
+    Box(
+        Modifier
+            .size(SWATCH_TARGET)
+            .clip(CircleShape)
+            .background(ring)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = description }
+            .padding(TandemSpacing.xxSmall)
+            .clip(CircleShape)
+            .background(palette.surface)
+            .padding(TandemSpacing.xxSmall)
+            .clip(CircleShape)
+            .background(color),
+    )
+}
+
+private const val TAG_WASH = 0.18f
+private const val HIDDEN_ALPHA = 0.5f
+private val SWATCH_TARGET = 44.dp

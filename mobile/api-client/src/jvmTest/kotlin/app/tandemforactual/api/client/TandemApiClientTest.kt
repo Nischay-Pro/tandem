@@ -322,6 +322,11 @@ class TandemApiClientTest {
             client.manageBudgetPayee("group", gone, "delete", null, null, null)
             assertFailsWith<TandemApiException> { client.manageBudgetPayee("group", payee, "merge", null, null, null) }
             assertFailsWith<TandemApiException> { client.manageBudgetPayee("group", payee, "explode", null, null, null) }
+            val tag = client.createBudgetTag("group", "food", "#690CB0", "Meals", null)
+            client.saveBudgetTag("group", tag, "meals", null, null, true, null)
+            assertEquals(0, client.discoverBudgetTags("group", null))
+            client.deleteBudgetTag("group", tag, null)
+            assertFailsWith<TandemApiException> { client.deleteBudgetTag("group", tag, null) }
             val group = client.createBudgetCategoryGroup("group", "Travel", false, null)
             val flights = client.createBudgetCategory("group", group, "Flights", null)
             client.renameBudgetCategory("group", flights, "Air", null)
