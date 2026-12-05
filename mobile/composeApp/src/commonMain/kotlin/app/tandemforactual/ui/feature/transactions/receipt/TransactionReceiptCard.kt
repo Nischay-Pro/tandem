@@ -203,7 +203,7 @@ private fun rememberReceiptPhotoActions(
                 inScope = { block -> scope.launch { block() } },
             )
         }
-    val scanner = rememberReceiptScanner({ actions.started() }, actions::picked, readText = false)
+    val scanner = rememberReceiptScanner(readText = false, onStarted = { actions.started() }, onResult = actions::picked)
     actions.source = remember(scanner) { ReceiptPhotoSource(scanner) }
     LaunchedEffect(keys) { actions.failed = false }
     return actions

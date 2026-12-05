@@ -30,9 +30,9 @@ import kotlinx.coroutines.withContext
 
 @Composable
 internal actual fun rememberReceiptScanner(
+    readText: Boolean,
     onStarted: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit,
     onResult: (ReceiptScanResult) -> Unit,
-    readText: Boolean,
 ): ReceiptScanner {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

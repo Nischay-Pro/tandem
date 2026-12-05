@@ -43,9 +43,9 @@ import platform.posix.memcpy
 
 @Composable
 internal actual fun rememberReceiptScanner(
+    readText: Boolean,
     onStarted: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit,
     onResult: (ReceiptScanResult) -> Unit,
-    readText: Boolean,
 ): ReceiptScanner {
     val scope = rememberCoroutineScope()
     val started = rememberUpdatedState(onStarted)

@@ -45,9 +45,9 @@ internal class ReceiptScanner(
  */
 @Composable
 internal expect fun rememberReceiptScanner(
+    readText: Boolean = true,
     onStarted: (androidx.compose.ui.graphics.ImageBitmap?) -> Unit,
     onResult: (ReceiptScanResult) -> Unit,
-    readText: Boolean = true,
 ): ReceiptScanner
 
 /** The largest receipt photo kept with a transaction. */
