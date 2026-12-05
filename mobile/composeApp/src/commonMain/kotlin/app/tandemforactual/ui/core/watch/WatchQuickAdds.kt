@@ -53,9 +53,10 @@ suspend fun addFromWatch(
     watchQuickAddRefusalText(preferences)?.let { return refused(it) }
     val budgetId = sharedBudgetId(preferences) ?: return refused(getString(Res.string.automation_error_no_budget))
     val target = AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true")
+    val unlocked = if (target.encrypted) WatchPairing.unlockedBudget(budgetId) else null
     val database =
         try {
-            openBudget(target)
+            unlocked ?: openBudget(target)
         } catch (_: AutomationException) {
             return whenLocked(target, entry)
                 ?: WatchQuickAddOutcome(
@@ -68,11 +69,12 @@ suspend fun addFromWatch(
         val added = addAutomatedTransaction(database, budgetId, entry.input(account, entryDateIso), WATCH_SOURCE, entryDateIso, nowEpochMs)
         val status = if (added.repeated) WatchQuickAddStatus.REPEATED else WatchQuickAddStatus.ADDED
         val message = if (added.repeated) null else added.notificationSummary()
+        if (unlocked != null && !added.repeated) WatchPairing.unlockedBudgetChanged()
         WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, status, message), target, added)
     } catch (error: AutomationException) {
         refused(error.loadMessage().ifEmpty { getString(Res.string.watch_quick_add_failed) })
     } finally {
-        if (database !== mainDatabase) database.close()
+        if (database !== mainDatabase && database !== unlocked) database.close()
     }
 }
 

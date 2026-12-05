@@ -59,6 +59,9 @@ data class QuickAddQueue(
     /** True once [MAX_ITEMS] entries wait for the phone; new ones are turned away rather than pushing out unsent ones. */
     val isFull: Boolean get() = items.size >= MAX_ITEMS
 
+    /** How many entries the phone held back because the budget was locked there. */
+    val waitingForUnlock: Int get() = items.count { it.waitingForUnlock }
+
     fun enqueue(entry: WatchQuickAdd): QuickAddQueue {
         if (isFull || items.any { it.entry.entryId == entry.entryId }) return this
         return copy(items = items + PendingQuickAdd(entry))
@@ -84,6 +87,7 @@ data class QuickAddQueue(
             else -> copy(items = items.filterNot { it.entry.entryId == result.entryId })
         }
 
+    /** Makes every entry due now, including those held for an unlock, such as when the budget opened or the user asks to send. */
     fun unlocked(): QuickAddQueue = copy(items = items.map { it.copy(waitingForUnlock = false, nextAttemptAtEpochMs = 0) })
 
     private fun update(

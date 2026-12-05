@@ -55,6 +55,8 @@
   <string name="watch_per_day_today">%1$s for today</string>
   <string name="watch_recent">Recent</string>
   <string name="watch_say_amount">Say the amount</string>
+  <string name="watch_send_now">Tap to send now</string>
+  <string name="watch_sending">Sending…</string>
   <string name="watch_skip">Skip</string>
   <string name="watch_spent">Spent</string>
   <string name="watch_synced">Synced %1$s</string>
@@ -63,6 +65,10 @@
   <plurals name="watch_waiting">
     <item quantity="one">%1$d transaction waiting for your phone</item>
     <item quantity="other">%1$d transactions waiting for your phone</item>
+  </plurals>
+  <plurals name="watch_waiting_unlock">
+    <item quantity="one">%1$d transaction waiting for you to unlock Tandem on your phone</item>
+    <item quantity="other">%1$d transactions waiting for you to unlock Tandem on your phone</item>
   </plurals>
   <string name="watch_whole_budget">Whole budget</string>
 </resources>

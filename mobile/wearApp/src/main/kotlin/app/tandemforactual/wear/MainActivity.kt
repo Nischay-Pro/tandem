@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
                 quickAddRequest = quickAddRequests.intValue,
                 onAdd = { amount, categoryId, payee -> QuickAdds.add(this, amount, categoryId, payee) },
                 onRefresh = { refresh() },
+                onSendNow = { QuickAdds.sendNow(this) },
                 onInstallOnPhone = { PhoneLink(this).openStoreOnPhone() },
             )
         }

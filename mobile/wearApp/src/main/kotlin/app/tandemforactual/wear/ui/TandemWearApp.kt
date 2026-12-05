@@ -57,6 +57,7 @@ fun TandemWearApp(
     quickAddRequest: Int,
     onAdd: suspend (amountMinor: Long, categoryId: String?, payee: String?) -> QuickAddDelivery,
     onRefresh: () -> Unit,
+    onSendNow: suspend () -> Unit,
     onInstallOnPhone: () -> Unit,
 ) {
     val summary by summaryFlow.collectAsState()
@@ -82,10 +83,12 @@ fun TandemWearApp(
                     GlancePager(
                         summary = summary,
                         waiting = queue.items.size,
+                        waitingForUnlock = queue.waitingForUnlock,
                         phoneHasTandem = phoneHasTandem,
                         onCategory = { navController.navigate(Routes.category(it)) },
                         onAdd = { startQuickAdd() },
                         onRefresh = onRefresh,
+                        onSendNow = onSendNow,
                         onInstallOnPhone = onInstallOnPhone,
                     )
                 }

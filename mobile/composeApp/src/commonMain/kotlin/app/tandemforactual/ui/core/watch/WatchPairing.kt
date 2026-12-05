@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.watch
 
+import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.ui.core.platform.WatchLink
 import app.tandemforactual.watch.WatchSummary
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -23,6 +24,12 @@ object WatchPairing : WatchLink {
 
     /** Sends a summary built from Tandem's unlocked foreground budget session. */
     var publishOpenSummary: (WatchSummary?) -> Unit = {}
+
+    /** The encrypted budget's database while Tandem has it unlocked, so a watch entry goes straight into it. */
+    var unlockedBudget: (budgetId: String) -> TandemDatabase? = { null }
+
+    /** Tells Tandem a watch entry went into the unlocked budget, so it syncs. */
+    var unlockedBudgetChanged: () -> Unit = {}
 
     fun updateOpenSummary(summary: WatchSummary?) {
         openSummary.value = summary

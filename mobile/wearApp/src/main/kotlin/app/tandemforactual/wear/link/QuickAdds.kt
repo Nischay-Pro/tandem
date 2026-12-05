@@ -54,6 +54,19 @@ object QuickAdds {
         return delivered
     }
 
+    /** Sends every waiting entry now, including ones held for an unlock, and asks the phone for a fresh summary. */
+    suspend fun sendNow(context: Context) {
+        WatchStore.load(context).updateQueue { it.unlocked() }
+        send(context)
+        try {
+            PhoneLink(context).requestSummary()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            return
+        }
+    }
+
     fun answered(
         context: Context,
         result: WatchQuickAddResult,

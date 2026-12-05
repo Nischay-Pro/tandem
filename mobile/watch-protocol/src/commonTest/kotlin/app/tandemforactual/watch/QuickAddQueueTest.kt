@@ -70,4 +70,21 @@ class QuickAddQueueTest {
         )
         assertFalse(full.resolved(WatchQuickAddResult("e1", WatchQuickAddStatus.ADDED)).isFull)
     }
+
+    @Test
+    fun entriesHeldForAnUnlockAreCountedAndSentAgainOnRequest() {
+        val queue =
+            QuickAddQueue()
+                .enqueue(entry("a"))
+                .enqueue(entry("b"))
+                .sent("b", nowEpochMs = 1_000)
+                .resolved(WatchQuickAddResult("a", WatchQuickAddStatus.LOCKED))
+
+        assertEquals(1, queue.waitingForUnlock)
+        assertTrue(queue.due(1_000).isEmpty())
+
+        val now = queue.unlocked()
+        assertEquals(0, now.waitingForUnlock)
+        assertEquals(listOf("a", "b"), now.due(1_000).map { it.entryId })
+    }
 }

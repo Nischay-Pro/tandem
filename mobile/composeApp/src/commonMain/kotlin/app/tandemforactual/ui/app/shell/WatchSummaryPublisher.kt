@@ -3,6 +3,7 @@
 package app.tandemforactual.ui.app.shell
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
@@ -20,6 +21,7 @@ import app.tandemforactual.ui.core.watch.watchSummaryText
 import kotlin.time.Clock
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 private const val WATCH_SUMMARY_SETTLE_MS = 600L
@@ -54,6 +56,18 @@ internal fun PublishWatchSummary(
             session.pendingWrites.size,
             session.databaseGeneration,
         )
+    DisposableEffect(link, session) {
+        if (link === WatchPairing) {
+            WatchPairing.unlockedBudget = { id -> session.boundEncryptedDatabase?.takeIf { session.boundEncryptedBudgetId == id } }
+            WatchPairing.unlockedBudgetChanged = { ctx.coroutineScope.launch { ctx.budgetActions.syncNow() } }
+        }
+        onDispose {
+            if (link === WatchPairing) {
+                WatchPairing.unlockedBudget = { null }
+                WatchPairing.unlockedBudgetChanged = {}
+            }
+        }
+    }
     var previousSummaryKey by remember(link) { mutableStateOf<List<Any?>?>(null) }
     SideEffect {
         if (link === WatchPairing) {
