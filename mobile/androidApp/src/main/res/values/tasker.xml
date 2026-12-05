@@ -48,6 +48,7 @@
   <string name="tasker_setup_schedule_due_intro" formatted="false">Fires once for each schedule whose next payment is today. Results: %tandem_schedule_name, %tandem_amount (negative for money out) and %tandem_due_date. Tandem checks after each background sync, so turn on Schedule background sync in Tandem.</string>
   <string name="tasker_setup_sync_failed_intro" formatted="false">Fires when a background sync fails, once until a sync works again. Result: %tandem_error, which says what to do next. It names no amounts, so it fires even while app lock or Hide budget amounts is on.</string>
   <string name="tasker_setup_over_budget_intro" formatted="false">True while the category, or any category when blank, is over budget this month on this device. Results: %tandem_category (names, comma-separated) and %tandem_overspent_by (in total).</string>
+  <string name="tasker_setup_caller">Save hands this to %1$s, which can then run it. Only save if you opened this from %1$s.</string>
   <string name="tasker_field_amount_hint">-12.40 for money out, +12.40 for money in</string>
   <string name="tasker_field_payee">Payee (optional)</string>
   <string name="tasker_field_payee_hint">A new name adds a payee</string>
@@ -69,6 +70,7 @@
   <string name="tasker_field_month_hint">This month, or year-month such as 2026-11</string>
   <string name="tasker_notice_sample">Automation works with your own budgets, not the sample. Connect to Actual in Tandem to use it.</string>
   <string name="tasker_notice_no_choices">Open a budget in Tandem to pick from its names. You can still type names or Tasker variables.</string>
+  <string name="tasker_notice_names_hidden">App lock or Hide budget amounts is on in Tandem, so its names aren’t listed here. You can still type names or Tasker variables.</string>
   <string name="tasker_notice_writes_off">Adding transactions is off. Turn it on in Tandem under Settings → Automation, or this action fails.</string>
   <string name="tasker_notice_reads_off_action">Reading budget numbers is off. Turn it on in Tandem under Settings → Automation, or this action fails.</string>
   <string name="tasker_notice_reads_off_event">Reading budget numbers is off. Turn it on in Tandem under Settings → Automation, or this event never fires.</string>

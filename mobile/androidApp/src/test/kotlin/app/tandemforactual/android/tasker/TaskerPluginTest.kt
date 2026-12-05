@@ -63,4 +63,11 @@ class TaskerPluginTest {
         assertTrue(content.forOpenBudget(context, mapOf("selectedBudgetId" to "demo-envelope")).notice?.contains("not the sample") == true)
         assertEquals(content, content.forOpenBudget(context, mapOf("selectedBudgetId" to "budget-1")))
     }
+
+    @Test
+    fun namesTheAppThatSaveHandsTheSettingsTo() {
+        val content = AutomationSetupContent("Add transaction", "Adds a transaction.", emptyList(), emptyMap())
+        assertTrue(content.forCaller(context, "Tasker").intro.endsWith("Only save if you opened this from Tasker."))
+        assertEquals(content, content.forCaller(context, null))
+    }
 }

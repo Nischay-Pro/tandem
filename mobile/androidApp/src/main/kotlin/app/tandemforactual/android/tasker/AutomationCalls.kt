@@ -11,7 +11,6 @@ import app.tandemforactual.android.BackgroundBudgetSyncScheduler
 import app.tandemforactual.android.TandemProcess
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
-import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.ui.core.automation.AutomatedTransaction
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationBudgetNumbers
@@ -29,6 +28,7 @@ import app.tandemforactual.ui.core.automation.AutomationUndo
 import app.tandemforactual.ui.core.automation.addAutomatedTransaction
 import app.tandemforactual.ui.core.automation.automationChoices
 import app.tandemforactual.ui.core.automation.automationDatabase
+import app.tandemforactual.ui.core.automation.automationNamesTarget
 import app.tandemforactual.ui.core.automation.automationTarget
 import app.tandemforactual.ui.core.automation.categoriesOverBudget
 import app.tandemforactual.ui.core.automation.overBudgetValues
@@ -121,13 +121,16 @@ internal object AutomationCalls {
             }
         }.getOrNull()
 
-    /** Names for an action's settings page; null while no budget is open or it's locked. */
+    /**
+     * Names for an action's settings page; null while both automation opt-ins are off, app lock or Hide budget amounts
+     * is on, no budget is open or it's locked.
+     */
     suspend fun choices(context: Context): AutomationChoices? =
         runCatching {
             val preferences = preferences(context)
-            val budgetId = sharedBudgetId(preferences) ?: return null
-            val target = AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true")
-            withBudget(context, target) { automationChoices(it, budgetId) }
+            if (preferences["biometricLockEnabled"] == "true" || preferences["privacyModeEnabled"] == "true") return null
+            val target = automationNamesTarget(preferences, encryptedReadable = true) ?: return null
+            withBudget(context, target) { automationChoices(it, target.budgetId) }
         }.getOrNull()
 
     suspend fun undo(

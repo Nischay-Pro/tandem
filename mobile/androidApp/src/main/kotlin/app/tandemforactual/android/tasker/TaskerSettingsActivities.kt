@@ -9,6 +9,8 @@ import androidx.annotation.StringRes
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import app.tandemforactual.android.R
+import app.tandemforactual.android.applyAppSwitcherPrivacy
+import app.tandemforactual.android.hidesInAppSwitcher
 import app.tandemforactual.data.store.isDemoBudgetId
 import app.tandemforactual.ui.core.automation.AutomationAccess
 import app.tandemforactual.ui.core.automation.AutomationChoices
@@ -47,17 +49,27 @@ abstract class TaskerSettingsActivity<I : Any, O : Any, R : TaskerPluginRunner<I
 
     override val inputForTasker: TaskerInput<I> get() = TaskerInput(input)
 
+    /** Tandem's key, only for an app that opened this screen to get the settings back; the screen names that app. */
+    protected fun callerKey(): String? = callingPackage?.let { TaskerKey.get(this) }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        applyAppSwitcherPrivacy(true)
         helper.onCreate()
         val variables = inputVariables(helper.relevantVariables)
+        val caller = callingPackage?.let(::appLabel)
         setContent {
             val state by produceState<SetupState?>(null) {
-                value = SetupState(AutomationCalls.preferences(applicationContext), AutomationCalls.choices(applicationContext))
+                val preferences = AutomationCalls.preferences(applicationContext)
+                applyAppSwitcherPrivacy(hidesInAppSwitcher(preferences))
+                value = SetupState(preferences, AutomationCalls.choices(applicationContext))
             }
             state?.let { loaded ->
-                val shown = content(loaded.preferences, loaded.choices, variables).forOpenBudget(this, loaded.preferences)
+                val shown =
+                    content(loaded.preferences, loaded.choices, variables)
+                        .forOpenBudget(this, loaded.preferences)
+                        .forCaller(this, caller)
                 AutomationSetupScreen(loaded.preferences, shown, ::finish) { values ->
                     input = inputFrom(values)
                     helper.finishForTasker()
@@ -76,6 +88,16 @@ internal fun inputVariables(variables: Array<String>): List<String> =
         .filter { it.startsWith('%') && !TASKER_SYSTEM_VARIABLE.matches(it) }
         .distinct()
 
+private fun Context.appLabel(packageName: String): String =
+    runCatching { packageManager.getApplicationLabel(packageManager.getApplicationInfo(packageName, 0)).toString() }
+        .getOrDefault(packageName)
+
+/** Says which app Save hands the settings, and Tandem's key, to. */
+internal fun AutomationSetupContent.forCaller(
+    context: Context,
+    caller: String?,
+): AutomationSetupContent = caller?.let { copy(intro = intro + "\n\n" + context.getString(R.string.tasker_setup_caller, it)) } ?: this
+
 internal fun AutomationSetupContent.forOpenBudget(
     context: Context,
     preferences: Map<String, String>,
@@ -86,15 +108,25 @@ internal fun AutomationSetupContent.forOpenBudget(
         this
     }
 
-private fun Context.lockedNotice(choices: AutomationChoices?): String? =
-    if (choices == null) getString(R.string.tasker_notice_no_choices) else null
+private fun Context.lockedNotice(
+    preferences: Map<String, String>,
+    choices: AutomationChoices?,
+): String? =
+    when {
+        choices != null -> null
+        namesHidden(preferences) -> getString(R.string.tasker_notice_names_hidden)
+        else -> getString(R.string.tasker_notice_no_choices)
+    }
+
+private fun namesHidden(preferences: Map<String, String>): Boolean =
+    preferences["biometricLockEnabled"] == "true" || preferences["privacyModeEnabled"] == "true"
 
 class TaskerAddTransactionActivity :
     TaskerSettingsActivity<TaskerAddTransactionInput, TaskerAddTransactionOutput, TaskerAddTransactionRunner>() {
     override val helper by lazy { TaskerAddTransactionHelper(this) }
     override var input = TaskerAddTransactionInput()
 
-    override fun inputFrom(values: Map<String, String>) = TaskerAddTransactionInput.from(values, TaskerKey.get(this))
+    override fun inputFrom(values: Map<String, String>) = TaskerAddTransactionInput.from(values, callerKey())
 
     override fun content(
         preferences: Map<String, String>,
@@ -124,7 +156,7 @@ class TaskerAddTransactionActivity :
             if (!AutomationAccess.writesAllowed(preferences)) {
                 getString(R.string.tasker_notice_writes_off)
             } else {
-                lockedNotice(choices)
+                lockedNotice(preferences, choices)
             },
     )
 }
@@ -133,7 +165,7 @@ class TaskerReadBudgetActivity : TaskerSettingsActivity<TaskerReadBudgetInput, T
     override val helper by lazy { TaskerReadBudgetHelper(this) }
     override var input = TaskerReadBudgetInput()
 
-    override fun inputFrom(values: Map<String, String>) = TaskerReadBudgetInput.from(values, TaskerKey.get(this))
+    override fun inputFrom(values: Map<String, String>) = TaskerReadBudgetInput.from(values, callerKey())
 
     override fun content(
         preferences: Map<String, String>,
@@ -161,7 +193,7 @@ class TaskerReadBudgetActivity : TaskerSettingsActivity<TaskerReadBudgetInput, T
         initial = input.values().mapValues { it.value.orEmpty() },
         notice =
             readNotice(preferences, R.string.tasker_notice_reads_off_action, R.string.tasker_notice_hidden_action)
-                ?: lockedNotice(choices),
+                ?: lockedNotice(preferences, choices),
     )
 }
 
@@ -169,14 +201,12 @@ private fun Context.readNotice(
     preferences: Map<String, String>,
     @StringRes whenOff: Int,
     @StringRes whenHidden: Int?,
-): String? {
-    val hidden = preferences["biometricLockEnabled"] == "true" || preferences["privacyModeEnabled"] == "true"
-    return when {
+): String? =
+    when {
         !AutomationAccess.readsAllowed(preferences) -> getString(whenOff)
-        whenHidden != null && hidden -> getString(whenHidden)
+        whenHidden != null && namesHidden(preferences) -> getString(whenHidden)
         else -> null
     }
-}
 
 private fun Context.setupField(
     id: String,
@@ -199,7 +229,7 @@ class TaskerOverspentActivity : TaskerSettingsActivity<TaskerCategoryInput, Task
     override val helper by lazy { TaskerOverspentHelper(this) }
     override var input = TaskerCategoryInput()
 
-    override fun inputFrom(values: Map<String, String>) = TaskerCategoryInput(values["category"]?.takeIf(String::isNotBlank))
+    override fun inputFrom(values: Map<String, String>) = TaskerCategoryInput(values["category"]?.takeIf(String::isNotBlank), callerKey())
 
     override fun content(
         preferences: Map<String, String>,
@@ -212,15 +242,15 @@ class TaskerOverspentActivity : TaskerSettingsActivity<TaskerCategoryInput, Task
         initial = mapOf("category" to input.category.orEmpty()),
         notice =
             readNotice(preferences, R.string.tasker_notice_reads_off_event, R.string.tasker_notice_hidden_event)
-                ?: lockedNotice(choices),
+                ?: lockedNotice(preferences, choices),
     )
 }
 
-class TaskerScheduleDueActivity : TaskerSettingsActivity<Unit, TaskerScheduleDueOutput, TaskerScheduleDueRunner>() {
+class TaskerScheduleDueActivity : TaskerSettingsActivity<TaskerKeyInput, TaskerScheduleDueOutput, TaskerScheduleDueRunner>() {
     override val helper by lazy { TaskerScheduleDueHelper(this) }
-    override var input = Unit
+    override var input = TaskerKeyInput()
 
-    override fun inputFrom(values: Map<String, String>) = Unit
+    override fun inputFrom(values: Map<String, String>) = TaskerKeyInput(callerKey())
 
     override fun content(
         preferences: Map<String, String>,
@@ -235,11 +265,11 @@ class TaskerScheduleDueActivity : TaskerSettingsActivity<Unit, TaskerScheduleDue
     )
 }
 
-class TaskerSyncFailedActivity : TaskerSettingsActivity<Unit, TaskerSyncFailedOutput, TaskerSyncFailedRunner>() {
+class TaskerSyncFailedActivity : TaskerSettingsActivity<TaskerKeyInput, TaskerSyncFailedOutput, TaskerSyncFailedRunner>() {
     override val helper by lazy { TaskerSyncFailedHelper(this) }
-    override var input = Unit
+    override var input = TaskerKeyInput()
 
-    override fun inputFrom(values: Map<String, String>) = Unit
+    override fun inputFrom(values: Map<String, String>) = TaskerKeyInput(callerKey())
 
     override fun content(
         preferences: Map<String, String>,
@@ -258,7 +288,7 @@ class TaskerOverBudgetActivity : TaskerSettingsActivity<TaskerCategoryInput, Tas
     override val helper by lazy { TaskerOverBudgetHelper(this) }
     override var input = TaskerCategoryInput()
 
-    override fun inputFrom(values: Map<String, String>) = TaskerCategoryInput(values["category"]?.takeIf(String::isNotBlank))
+    override fun inputFrom(values: Map<String, String>) = TaskerCategoryInput(values["category"]?.takeIf(String::isNotBlank), callerKey())
 
     override fun content(
         preferences: Map<String, String>,
@@ -271,6 +301,6 @@ class TaskerOverBudgetActivity : TaskerSettingsActivity<TaskerCategoryInput, Tas
         initial = mapOf("category" to input.category.orEmpty()),
         notice =
             readNotice(preferences, R.string.tasker_notice_reads_off_state, R.string.tasker_notice_hidden_state)
-                ?: lockedNotice(choices),
+                ?: lockedNotice(preferences, choices),
     )
 }

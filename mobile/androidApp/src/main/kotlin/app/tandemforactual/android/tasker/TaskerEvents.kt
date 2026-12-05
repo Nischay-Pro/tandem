@@ -25,6 +25,14 @@ class TaskerCategoryInput
     @JvmOverloads
     constructor(
         @field:TaskerInputField("category", labelResIdName = "tasker_category", order = 0) var category: String? = null,
+        @field:TaskerInputField(TASKER_KEY_FIELD, ignoreInStringBlurb = true, order = 1) var key: String? = null,
+    )
+
+@TaskerInputRoot
+class TaskerKeyInput
+    @JvmOverloads
+    constructor(
+        @field:TaskerInputField(TASKER_KEY_FIELD, ignoreInStringBlurb = true) var key: String? = null,
     )
 
 /** All the wake-up broadcast carries: the event's id. Its details are read back from Tandem's database. */
@@ -77,6 +85,12 @@ private fun <O> satisfied(
 ): TaskerPluginResultCondition<O> =
     if (output == null) TaskerPluginResultConditionUnsatisfied() else TaskerPluginResultConditionSatisfied(context, output)
 
+private inline fun <O> keyed(
+    context: Context,
+    key: String?,
+    output: () -> O?,
+): TaskerPluginResultCondition<O> = satisfied(context, if (TaskerKey.matches(context, key)) output() else null)
+
 private fun overspentOutput(values: Map<String, String>) =
     TaskerOverspentOutput(values[AutomationEventValue.CATEGORY].orEmpty(), values[AutomationEventValue.OVERSPENT_BY].orEmpty())
 
@@ -91,46 +105,43 @@ class TaskerOverspentRunner : TaskerPluginRunnerConditionEvent<TaskerCategoryInp
         context: Context,
         input: TaskerInput<TaskerCategoryInput>,
         update: TaskerEventUpdate?,
-    ): TaskerPluginResultCondition<TaskerOverspentOutput> {
-        val event =
+    ): TaskerPluginResultCondition<TaskerOverspentOutput> =
+        keyed(context, input.regular.key) {
             storedEvent(context, update, AutomationEventKind.CATEGORY_OVERSPENT)
                 ?.takeIf { it.matchesCategory(input.regular.category) }
-        return satisfied(context, event?.values?.let(::overspentOutput))
-    }
+                ?.values
+                ?.let(::overspentOutput)
+        }
 }
 
-class TaskerScheduleDueRunner : TaskerPluginRunnerConditionEvent<Unit, TaskerScheduleDueOutput, TaskerEventUpdate>() {
+class TaskerScheduleDueRunner : TaskerPluginRunnerConditionEvent<TaskerKeyInput, TaskerScheduleDueOutput, TaskerEventUpdate>() {
     override fun getSatisfiedCondition(
         context: Context,
-        input: TaskerInput<Unit>,
+        input: TaskerInput<TaskerKeyInput>,
         update: TaskerEventUpdate?,
-    ): TaskerPluginResultCondition<TaskerScheduleDueOutput> {
-        val event = storedEvent(context, update, AutomationEventKind.SCHEDULE_DUE)
-        return satisfied(
-            context,
-            event?.let {
+    ): TaskerPluginResultCondition<TaskerScheduleDueOutput> =
+        keyed(context, input.regular.key) {
+            storedEvent(context, update, AutomationEventKind.SCHEDULE_DUE)?.let {
                 TaskerScheduleDueOutput(
                     it.value(AutomationEventValue.SCHEDULE),
                     it.value(AutomationEventValue.AMOUNT),
                     it.value(AutomationEventValue.DUE_DATE),
                 )
-            },
-        )
-    }
+            }
+        }
 }
 
-class TaskerSyncFailedRunner : TaskerPluginRunnerConditionEvent<Unit, TaskerSyncFailedOutput, TaskerEventUpdate>() {
+class TaskerSyncFailedRunner : TaskerPluginRunnerConditionEvent<TaskerKeyInput, TaskerSyncFailedOutput, TaskerEventUpdate>() {
     override fun getSatisfiedCondition(
         context: Context,
-        input: TaskerInput<Unit>,
+        input: TaskerInput<TaskerKeyInput>,
         update: TaskerEventUpdate?,
     ): TaskerPluginResultCondition<TaskerSyncFailedOutput> =
-        satisfied(
-            context,
+        keyed(context, input.regular.key) {
             storedEvent(context, update, AutomationEventKind.SYNC_FAILED)?.let {
                 TaskerSyncFailedOutput(it.value(AutomationEventValue.ERROR))
-            },
-        )
+            }
+        }
 }
 
 /** True while a category, or any category, is over budget this month on this device; never true while reads are closed. */
@@ -139,10 +150,10 @@ class TaskerOverBudgetRunner : TaskerPluginRunnerConditionState<TaskerCategoryIn
         context: Context,
         input: TaskerInput<TaskerCategoryInput>,
         update: Unit?,
-    ): TaskerPluginResultCondition<TaskerOverspentOutput> {
-        val values = runBlocking { AutomationCalls.overBudget(context, input.regular.category) }
-        return satisfied(context, values?.let(::overspentOutput))
-    }
+    ): TaskerPluginResultCondition<TaskerOverspentOutput> =
+        keyed(context, input.regular.key) {
+            runBlocking { AutomationCalls.overBudget(context, input.regular.category) }?.let(::overspentOutput)
+        }
 }
 
 private fun AutomationEvent.value(key: String): String = values[key].orEmpty()
@@ -156,18 +167,18 @@ class TaskerOverspentHelper(
 }
 
 class TaskerScheduleDueHelper(
-    config: TaskerPluginConfig<Unit>,
-) : TaskerPluginConfigHelper<Unit, TaskerScheduleDueOutput, TaskerScheduleDueRunner>(config) {
+    config: TaskerPluginConfig<TaskerKeyInput>,
+) : TaskerPluginConfigHelper<TaskerKeyInput, TaskerScheduleDueOutput, TaskerScheduleDueRunner>(config) {
     override val runnerClass = TaskerScheduleDueRunner::class.java
-    override val inputClass = Unit::class.java
+    override val inputClass = TaskerKeyInput::class.java
     override val outputClass = TaskerScheduleDueOutput::class.java
 }
 
 class TaskerSyncFailedHelper(
-    config: TaskerPluginConfig<Unit>,
-) : TaskerPluginConfigHelper<Unit, TaskerSyncFailedOutput, TaskerSyncFailedRunner>(config) {
+    config: TaskerPluginConfig<TaskerKeyInput>,
+) : TaskerPluginConfigHelper<TaskerKeyInput, TaskerSyncFailedOutput, TaskerSyncFailedRunner>(config) {
     override val runnerClass = TaskerSyncFailedRunner::class.java
-    override val inputClass = Unit::class.java
+    override val inputClass = TaskerKeyInput::class.java
     override val outputClass = TaskerSyncFailedOutput::class.java
 }
 
