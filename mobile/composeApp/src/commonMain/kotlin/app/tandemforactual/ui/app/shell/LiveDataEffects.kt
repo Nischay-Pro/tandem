@@ -78,12 +78,13 @@ private fun AccountAndScheduleEffects(
     val accountKinds = mobileSession.planning.accountKinds
     val cardNetworks = mobileSession.planning.accountCardNetworks
     val unnamedSchedule = stringResource(Res.string.schedules_unnamed)
-    LaunchedEffect(accountRecords, accountNameOverrides, accountClosedOverrides, accountKinds, cardNetworks) {
+    val accountGroups = mobileSession.accountGroupRecords
+    LaunchedEffect(accountRecords, accountGroups, accountNameOverrides, accountClosedOverrides, accountKinds, cardNetworks) {
         shell.liveAccounts =
             withContext(Dispatchers.Default) {
                 liveAccountSummaries(
                     accountRecords,
-                    mobileSession.accountGroupRecords,
+                    accountGroups,
                     accountNameOverrides,
                     accountClosedOverrides,
                     accountKinds,

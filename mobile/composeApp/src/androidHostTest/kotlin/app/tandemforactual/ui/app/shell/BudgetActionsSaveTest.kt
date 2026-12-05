@@ -35,15 +35,19 @@ class BudgetActionsSaveTest {
         override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
     }
 
-    @Test
-    fun aSecondSaveTapBeforeTheFirstStartsIsIgnored() {
-        val session = TandemMobileSession(TandemApiClient(), null, { 0L })
-        val job = Job()
-        val dispatcher = HeldDispatcher()
+    private val session = TandemMobileSession(TandemApiClient(), null, { 0L })
+    private val job = Job()
+    private val dispatcher = HeldDispatcher()
+
+    private fun actions(state: AppState = AppState()): BudgetActions {
         val navigation =
             AppNavigation(open = {}, reset = {}, replaceTop = {}, newTransaction = {}, selectTab = {}, back = {}, backToList = {})
-        val haptics = TandemHaptics(NoHaptics, enabled = true)
-        val actions = BudgetActions(AppState(), session, navigation, CoroutineScope(job + dispatcher), haptics)
+        return BudgetActions(state, session, navigation, CoroutineScope(job + dispatcher), TandemHaptics(NoHaptics, enabled = true))
+    }
+
+    @Test
+    fun aSecondSaveTapBeforeTheFirstStartsIsIgnored() {
+        val actions = actions()
 
         actions.createTransaction(confirmedFutureDate = null, addAnother = false)
         assertTrue(session.isSavingTransaction)
@@ -53,5 +57,36 @@ class BudgetActionsSaveTest {
         job.cancel()
         dispatcher.held.forEach(Runnable::run)
         assertFalse(session.isSavingTransaction)
+    }
+
+    @Test
+    fun aSecondDeleteTapBeforeTheFirstStartsIsIgnored() {
+        val actions = actions(AppState().apply { selectedTransactionRecordId = "t1" })
+        val results = mutableListOf<Boolean>()
+
+        actions.deleteTransaction { results += it }
+        assertTrue(session.isSavingTransaction)
+        actions.deleteTransaction { results += it }
+        assertEquals(listOf(false), results)
+        assertEquals(1, job.children.count())
+
+        job.cancel()
+        dispatcher.held.forEach(Runnable::run)
+        assertFalse(session.isSavingTransaction)
+    }
+
+    @Test
+    fun aPendingWriteActionIgnoresMoreTapsUntilItFinishes() {
+        val first = actions()
+
+        first.retryUncertainWrite("op1")
+        actions().discardWrite("op1")
+        actions().retryUncertainWrite("op1")
+        assertTrue(session.conflicts.writeInFlight)
+        assertEquals(1, job.children.count())
+
+        job.cancel()
+        dispatcher.held.forEach(Runnable::run)
+        assertFalse(session.conflicts.writeInFlight)
     }
 }

@@ -3,6 +3,7 @@ package app.tandemforactual.ui.app.shell
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.requestBudgetOrderFlush
+import app.tandemforactual.ui.core.session.conflicts.ConflictController
 import app.tandemforactual.ui.core.session.transactions.SplitEdit
 import app.tandemforactual.ui.core.session.transactions.createTransaction
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
@@ -180,7 +181,7 @@ internal class BudgetActions(
     fun deleteTransaction(onComplete: (Boolean) -> Unit) {
         val transactionId = state.selectedTransactionRecordId
         if (!state.readOnlyMode && transactionId.isNotBlank() && !mobileSession.isSavingTransaction) {
-            coroutineScope.launch {
+            launchSave {
                 onComplete(mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId)))
             }
         } else {
@@ -248,8 +249,8 @@ internal class BudgetActions(
         reviewedRevision: String,
     ) {
         if (!mobileSession.isSavingTransaction) {
-            coroutineScope.launch {
-                mobileSession.conflicts.resolveConflict(
+            launchPendingWriteAction {
+                resolveConflict(
                     budgetId = state.selectedBudgetId,
                     operationId = operationId,
                     keepDeviceVersion = keepDeviceVersion,
@@ -261,15 +262,21 @@ internal class BudgetActions(
     }
 
     fun discardWrite(operationId: String) {
-        coroutineScope.launch {
-            mobileSession.conflicts.discardWrite(state.selectedBudgetId, operationId, encryptionPassword)
-        }
+        launchPendingWriteAction { discardWrite(state.selectedBudgetId, operationId, encryptionPassword) }
     }
 
     fun retryUncertainWrite(operationId: String) {
-        coroutineScope.launch {
-            mobileSession.conflicts.retryUncertainWrite(state.selectedBudgetId, operationId, encryptionPassword)
-        }
+        launchPendingWriteAction { retryUncertainWrite(state.selectedBudgetId, operationId, encryptionPassword) }
+    }
+
+    /** Ignores another retry, discard or conflict decision while one is still running. */
+    private fun launchPendingWriteAction(action: suspend ConflictController.() -> Unit) {
+        val conflicts = mobileSession.conflicts
+        if (conflicts.writeInFlight) return
+        conflicts.writeInFlight = true
+        coroutineScope
+            .launch { conflicts.action() }
+            .invokeOnCompletion { conflicts.writeInFlight = false }
     }
 
     fun checkUncertainWriteStatus(operationId: String) {
