@@ -5,7 +5,10 @@ import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.respond
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
 
 class CustomHeadersTest {
@@ -30,6 +33,31 @@ class CustomHeadersTest {
             client.readActualLoginMethods("https://budget.example")
             val perCheck = 3
             assertEquals(List(perCheck) { null } + List(perCheck) { "proxy-id" } + List(perCheck) { null }, seen)
+        }
+
+    @Test
+    fun changedHeadersReachTheSignedInServerAndRetireTheOldClient(): Unit =
+        runBlocking {
+            val seen = mutableListOf<String?>()
+            val engine =
+                MockEngine { request ->
+                    seen += request.headers["X-Proxy"]
+                    when (request.url.encodedPath) {
+                        "/sync/list-user-files" -> respond("""{"status":"ok","data":[]}""")
+                        else -> respond("""{"status":"ok","data":{"permission":"ADMIN"}}""")
+                    }
+                }
+            val client = TandemApiClient(http = HttpClient(engine))
+            client.customHeaders = mapOf("X-Proxy" to "old")
+            client.signInWithToken("https://budget.example", "token")
+            val old = client.serverHttp
+            client.customHeaders = mapOf("X-Proxy" to "new")
+            assertFalse(old.isActive)
+            assertTrue(client.canManageServerBankCredentials())
+            assertEquals("new", seen.last())
+            val current = client.serverHttp
+            client.close()
+            assertFalse(current.isActive)
         }
 
     @Test
