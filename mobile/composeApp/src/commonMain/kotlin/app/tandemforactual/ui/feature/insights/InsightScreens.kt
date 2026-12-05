@@ -28,6 +28,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.planning.CashFlow
+import app.tandemforactual.data.planning.CashFlowProjection
+import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -40,6 +42,7 @@ import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthMoneyIn
 import app.tandemforactual.ui.core.state.rememberMonthTransactions
+import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.ScheduleActionsSheet
 import app.tandemforactual.ui.core.ui.overdueBadge
 import app.tandemforactual.ui.core.ui.overdueSubtitle
@@ -108,39 +111,22 @@ internal fun CashFlowScreen(
     var horizon by rememberSaveable { mutableStateOf(60) }
     var scrub by remember(horizon) { mutableStateOf<Int?>(null) }
     val today = platformTodayIsoDate()
-    val accounts = liveAccounts.filter { !it.offBudget && !it.closed }
+    val converter = mobileSession.budgetCurrencyConverter(state)
+    val onBudget = liveAccounts.filter { !it.offBudget && !it.closed }
+    val accounts = remember(onBudget, converter) { converter.inBudgetCurrency(onBudget) }
     val start = accounts.sumOf { it.balanceMinor ?: 0 }
     val end = ActualDates.addDays(today, horizon)
-    val events = remember(schedules, accounts, today, end) { cashFlowEvents(schedules, accounts, today, end) }
+    val events =
+        remember(schedules, accounts, today, end, converter) {
+            cashFlowEvents(schedules, accounts, today, end) { accountId, amount ->
+                if (accountId == null) amount else converter.convert(accountId, amount)
+            }
+        }
     val projection = remember(start, events, horizon) { CashFlow.project(start, today, horizon, events.map { it.date to it.amountMinor }) }
     val sheet = rememberScheduleActionsSheetState(state.selectedBudgetId)
-    val palette = tandemPalette
     PageColumns(
         primary = {
-            Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-                val point = scrub
-                Text(
-                    if (point != null) {
-                        formatLiveDate(ActualDates.addDays(today, point))
-                    } else {
-                        pluralStringResource(Res.plurals.insights_in_days, horizon, horizon)
-                    },
-                    color = palette.muted,
-                    fontSize = TandemTypography.body,
-                )
-                Text(
-                    state.maskedCurrency(projection.daily[point ?: projection.daily.lastIndex]),
-                    color = palette.text,
-                    fontSize = TandemTypography.heroTitle,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = tandemAlloFamily(),
-                )
-                Text(
-                    pluralStringResource(Res.plurals.insights_cash_flow_today, accounts.size, state.maskedCurrency(start), accounts.size),
-                    color = palette.muted,
-                    fontSize = TandemTypography.compactBody,
-                )
-            }
+            CashFlowHeadline(state, today, horizon, scrub, projection, start, accounts.size)
             AreaChart(
                 projection.daily,
                 pluralStringResource(Res.plurals.insights_projected_balance, horizon, horizon),
@@ -167,10 +153,48 @@ internal fun CashFlowScreen(
                     InlineMessageKind.WARNING,
                 )
             }
+            MissingRatesMessage(converter.missingRates(onBudget))
         },
         secondary = { CashFlowEvents(state, events, horizon, sheet::open) },
     )
     ScheduleActionsSheet(state, mobileSession, navigation, schedules, sheet)
+}
+
+/** The projected balance at the end of the horizon, or on the scrubbed day, and today's starting balance. */
+@Composable
+private fun CashFlowHeadline(
+    state: AppState,
+    today: String,
+    horizon: Int,
+    scrub: Int?,
+    projection: CashFlowProjection,
+    start: Long,
+    accountCount: Int,
+) {
+    val palette = tandemPalette
+    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+        Text(
+            if (scrub != null) {
+                formatLiveDate(ActualDates.addDays(today, scrub))
+            } else {
+                pluralStringResource(Res.plurals.insights_in_days, horizon, horizon)
+            },
+            color = palette.muted,
+            fontSize = TandemTypography.body,
+        )
+        Text(
+            state.maskedCurrency(projection.daily[scrub ?: projection.daily.lastIndex]),
+            color = palette.text,
+            fontSize = TandemTypography.heroTitle,
+            fontWeight = FontWeight.SemiBold,
+            fontFamily = tandemAlloFamily(),
+        )
+        Text(
+            pluralStringResource(Res.plurals.insights_cash_flow_today, accountCount, state.maskedCurrency(start), accountCount),
+            color = palette.muted,
+            fontSize = TandemTypography.compactBody,
+        )
+    }
 }
 
 /** The scheduled transactions inside the horizon, and how the projection treats them. */

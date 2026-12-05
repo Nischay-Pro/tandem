@@ -61,7 +61,7 @@ internal val insightsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
                     }
                 }
             },
-        AppRoute.BILL_CALENDAR to @Composable { ctx -> with(ctx) { BillCalendarScreen(state, liveSchedules) } },
+        AppRoute.BILL_CALENDAR to @Composable { ctx -> with(ctx) { BillCalendarScreen(state, liveAccounts, liveSchedules) } },
         AppRoute.SUBSCRIPTIONS to @Composable { ctx -> with(ctx) { SubscriptionsScreen(state, mobileSession, liveSchedules) } },
         AppRoute.SPENDING_FORECAST to
             @Composable { ctx ->

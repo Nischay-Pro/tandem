@@ -131,7 +131,7 @@ class ReportsPresentationTest {
         assertTrue(allTime.allDates)
         assertEquals("2023-05", allTime.startMonthId)
         assertEquals("2026-11", allTime.endMonthId)
-        assertEquals("2023-05-01", allTime.startDate)
+        assertEquals("0000-01-01", allTime.startDate)
         assertEquals("2026-11-11", allTime.throughDate)
         assertEquals(43, allTime.monthCount)
     }

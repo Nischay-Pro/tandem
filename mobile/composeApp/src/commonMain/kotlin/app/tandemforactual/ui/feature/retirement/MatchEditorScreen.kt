@@ -137,9 +137,14 @@ internal fun MatchEditorScreen(
         )
         MatchPresetPills(tiers, match)
         MatchTiersCard(tiers)
-        TextFieldCard(stringResource(Res.string.retirement_match_cap), cap, { cap = it.filter(Char::isDigit) }, numbers)
-        TextFieldCard(stringResource(Res.string.retirement_match_salary), salary, { salary = it.filter(Char::isDigit) }, numbers)
-        TextFieldCard(stringResource(Res.string.retirement_match_plan_percent), percent, { percent = it.filter(Char::isDigit) }, numbers)
+        TextFieldCard(stringResource(Res.string.retirement_match_cap), cap, { cap = it.filter(Char::isDigit).take(9) }, numbers)
+        TextFieldCard(stringResource(Res.string.retirement_match_salary), salary, { salary = it.filter(Char::isDigit).take(9) }, numbers)
+        TextFieldCard(
+            stringResource(Res.string.retirement_match_plan_percent),
+            percent,
+            { percent = it.filter(Char::isDigit).take(3) },
+            numbers,
+        )
         AdvancedMatchCard(steps, JoinedDate(joined, { joined = it }, joinedMonth, { joinedMonth = it }))
         if (salaryMinor != null && match.tiers.isNotEmpty()) MatchPreviewCard(year, profile, salaryMinor, percent, match)
         MatchSaveButton(submit.running) {
@@ -225,7 +230,7 @@ private fun MatchTiersCard(tiers: MutableList<TierDraft>) {
                         TextFieldCard(
                             stringResource(Res.string.retirement_match_employer_adds_percent),
                             tier.rate,
-                            { tier.rate = it.filter(Char::isDigit) },
+                            { tier.rate = it.filter(Char::isDigit).take(3) },
                             numbers,
                         )
                         TextFieldCard(
@@ -237,7 +242,7 @@ private fun MatchTiersCard(tiers: MutableList<TierDraft>) {
                                 },
                             ),
                             tier.size,
-                            { tier.size = it.filter(Char::isDigit) },
+                            { tier.size = it.filter(Char::isDigit).take(9) },
                             numbers,
                         )
                         FilterPills(

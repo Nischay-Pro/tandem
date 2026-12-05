@@ -39,6 +39,7 @@ import app.tandemforactual.ui.core.format.leadingBlankDays
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.weekdayHeaders
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
@@ -73,28 +74,32 @@ private data class BillEvent(
     val name: String,
     val payeeId: String?,
     val amountMinor: Long,
+    val countedMinor: Long,
 )
 
 /** A month's scheduled bills and income on a calendar, with the chosen day's list below. */
 @Composable
 internal fun BillCalendarScreen(
     state: AppState,
+    liveAccounts: List<LiveAccountSummary>,
     schedules: List<LiveScheduleSummary>,
 ) {
     val today = platformTodayIsoDate()
     var monthId by rememberSaveable { mutableStateOf(today.take(7)) }
     var selected by rememberSaveable(monthId) { mutableStateOf(if (today.startsWith(monthId)) today else null) }
+    val onBudgetIds = liveAccounts.filter { !it.offBudget && !it.closed }.mapTo(mutableSetOf(), LiveAccountSummary::id)
     val events =
-        remember(schedules, monthId) {
+        remember(schedules, monthId, onBudgetIds) {
             val first = "$monthId-01"
             val last = "$monthId-${SpendingInsights.daysInMonth(monthId).toString().padStart(2, '0')}"
             schedules
                 .flatMap { schedule ->
                     val amount = schedule.amountMinor ?: schedule.amountRangeMinor?.let { (low, high) -> (low + high) / 2 } ?: 0
+                    val counted = amount * (flowSign(schedule, onBudgetIds) ?: 0)
                     CashFlow
                         .scheduleDates(schedule.dateValueJson, first, last)
                         .filter { it.startsWith(monthId) }
-                        .map { BillEvent(it, schedule.name, schedule.payeeId, amount) }
+                        .map { BillEvent(it, schedule.name, schedule.payeeId, amount, counted) }
                 }.sortedBy { it.date }
         }
     PageColumns(
@@ -128,8 +133,8 @@ private fun MonthTotals(
     state: AppState,
     events: List<BillEvent>,
 ) {
-    val out = -events.filter { it.amountMinor < 0 }.sumOf { it.amountMinor }
-    val incoming = events.filter { it.amountMinor > 0 }.sumOf { it.amountMinor }
+    val out = -events.filter { it.countedMinor < 0 }.sumOf { it.countedMinor }
+    val incoming = events.filter { it.countedMinor > 0 }.sumOf { it.countedMinor }
     Text(
         stringResource(Res.string.insights_bill_month_totals, state.maskedCurrency(out), state.maskedCurrency(incoming)),
         color = tandemPalette.muted,

@@ -20,6 +20,8 @@ import app.tandemforactual.data.planning.RetirementProfile
 import app.tandemforactual.data.planning.RetirementRoom
 import app.tandemforactual.data.planning.YearMovements
 import app.tandemforactual.data.regions.us.retirement.k401.K401
+import app.tandemforactual.ui.core.format.STORED_AMOUNT_DIGITS
+import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
@@ -29,6 +31,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.feedback.EmptyState
@@ -66,23 +69,25 @@ internal fun ExtraMoneyScreen(
     val settings = state.budgetDisplaySettings
     val spending = rememberTypicalMonth(state, mobileSession, month).money.spendingMinor
     var draft by rememberSaveable(state.selectedBudgetId) {
-        mutableStateOf(formatAmount(WhatIfStart.of(spending, settings?.currencyFractionDigits ?: 2), settings))
+        mutableStateOf(formatAmount(WhatIfStart.of(spending), settings))
     }
+    val converter = mobileSession.budgetCurrencyConverter(state)
+    val accounts = remember(liveAccounts, converter) { converter.inBudgetCurrency(liveAccounts) }
     val extra = parseAmountMinorUnits(draft, settings)?.coerceAtLeast(0) ?: 0
     val matchGain = rememberMatchGain(state, mobileSession, extra)
     val comparison =
         ExtraMoneyGuide.compare(
             extraMinor = extra,
             matchGainMinor = matchGain,
-            debts = whatIfDebts(liveAccounts, mobileSession.planning.debtTerms),
-            cashMinor = liveAccounts.filter { !it.offBudget && !it.closed }.sumOf { (it.balanceMinor ?: 0).coerceAtLeast(0) },
+            debts = whatIfDebts(accounts, mobileSession.planning.debtTerms),
+            cashMinor = accounts.filter { !it.offBudget && !it.closed }.sumOf { (it.balanceMinor ?: 0).coerceAtLeast(0) },
             monthlySpendingMinor = spending,
             goals =
                 mobileSession.planning.savingsGoals.map {
                     GoalGap(
                         it.id,
                         it.name,
-                        it.targetMinor - (it.saved(month, liveAccounts) ?: 0),
+                        it.targetMinor - (it.saved(month, accounts) ?: 0),
                     )
                 },
         )
@@ -104,18 +109,16 @@ internal fun ExtraMoneyScreen(
                     InlineMessageKind.INFO,
                 )
             }
+            MissingRatesMessage(converter.missingRates(liveAccounts.filterNot(LiveAccountSummary::closed)))
         },
         secondary = { ExtraMoneyOptions(comparison, { state.maskedCurrency(it) }, navigation.open) },
     )
 }
 
 /** A starting amount: about 5% of the month's spending, rounded to an amount people would type. */
-private object WhatIfStart {
-    fun of(
-        spendingMinor: Long,
-        fractionDigits: Int,
-    ): Long {
-        val unit = (1..fractionDigits).fold(1L) { acc, _ -> acc * 10 }
+internal object WhatIfStart {
+    fun of(spendingMinor: Long): Long {
+        val unit = (1..STORED_AMOUNT_DIGITS).fold(1L) { acc, _ -> acc * 10 }
         val major = (spendingMinor / unit / 20).coerceAtLeast(1)
         var magnitude = 1L
         while (magnitude * 10 <= major) magnitude *= 10
@@ -123,7 +126,7 @@ private object WhatIfStart {
     }
 }
 
-/** Employer match gained this year by adding [extraMinor] a month to each 401(k) with a match set up; null without one. */
+/** Employer match gained this year by adding [extraMinor] a month across the 401(k)s with a match set up; null without one. */
 @Composable
 private fun rememberMatchGain(
     state: AppState,
@@ -145,15 +148,57 @@ private fun rememberMatchGain(
     val today = platformTodayIsoDate()
     val year = today.take(4).toInt()
     val monthsLeft = 13 - today.substring(5, 7).toInt()
-    return profiles.sumOf { profile ->
-        val years =
-            RetirementContributions.byPlanYear(
-                K401,
-                movements[profile.accountId].orEmpty(),
-                planAccounts - profile.accountId.orEmpty(),
-            )
-        matchGain(profile, year, years[year] ?: YearMovements(), extraMinor * monthsLeft)
+    val gains =
+        profiles.map { profile ->
+            val years =
+                RetirementContributions.byPlanYear(
+                    K401,
+                    movements[profile.accountId].orEmpty(),
+                    planAccounts - profile.accountId.orEmpty(),
+                )
+            val totals = years[year] ?: YearMovements()
+            val gain: (Long) -> Long = { added -> matchGain(profile, year, totals, added) }
+            gain
+        }
+    return bestMatchGain(extraMinor * monthsLeft, gains)
+}
+
+/**
+ * The match [poolMinor] earns when split across plans, where each of [gains] is a plan's match for an added amount. Each plan
+ * only takes what still adds match, and the plans matching the most per unit are filled first.
+ */
+internal fun bestMatchGain(
+    poolMinor: Long,
+    gains: List<(Long) -> Long>,
+): Long {
+    if (poolMinor <= 0) return 0
+    val plans =
+        gains
+            .map { gain -> gain to usefulRoom(poolMinor, gain) }
+            .sortedByDescending { (gain, room) -> if (room == 0L) 0.0 else gain(room).toDouble() / room }
+    var left = poolMinor
+    var total = 0L
+    for ((gain, room) in plans) {
+        val added = minOf(left, room)
+        total += gain(added)
+        left -= added
     }
+    return total
+}
+
+/** The least of [poolMinor] that already earns all the match [gain] can give from it. */
+private fun usefulRoom(
+    poolMinor: Long,
+    gain: (Long) -> Long,
+): Long {
+    val most = gain(poolMinor)
+    var low = 0L
+    var high = poolMinor
+    while (low < high) {
+        val mid = low + (high - low) / 2
+        if (gain(mid) >= most) high = mid else low = mid + 1
+    }
+    return low
 }
 
 private fun matchGain(

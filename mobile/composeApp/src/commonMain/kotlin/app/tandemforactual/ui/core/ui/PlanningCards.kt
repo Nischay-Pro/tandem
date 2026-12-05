@@ -20,12 +20,15 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.PlanningSyncStatus
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.currency_missing_rates
 import app.tandemforactual.ui.generated.resources.debt_overview_add_terms
 import app.tandemforactual.ui.generated.resources.debt_overview_credit_use
 import app.tandemforactual.ui.generated.resources.debt_overview_estimate
@@ -200,3 +203,11 @@ internal fun planningSyncDetail(status: PlanningSyncStatus): StringResource? =
         PlanningSyncStatus.BUSY -> Res.string.planning_sync_busy_detail
         PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.planning_sync_recovery_key_detail
     }
+
+/** Notes the accounts left out of a total because their currency has no exchange rate. */
+@Composable
+internal fun MissingRatesMessage(currencies: List<String>) {
+    if (currencies.isNotEmpty()) {
+        InlineMessage(stringResource(Res.string.currency_missing_rates, currencies.joinToString()), InlineMessageKind.WARNING)
+    }
+}

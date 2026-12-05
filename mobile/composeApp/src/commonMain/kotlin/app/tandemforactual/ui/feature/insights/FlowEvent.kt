@@ -16,19 +16,22 @@ internal data class FlowEvent(
 /**
  * The scheduled transactions that move money in or out of [accounts] from [today] to [end]. Transfers between two of
  * [accounts] leave the total unchanged, so they are left out; a transfer into one of them from another account counts as
- * money in.
+ * money in. Amounts are turned into the budget's currency with [inBudgetCurrency]; schedules it has no rate for are left out.
  */
 internal fun cashFlowEvents(
     schedules: List<LiveScheduleSummary>,
     accounts: List<LiveAccountSummary>,
     today: String,
     end: String,
+    inBudgetCurrency: (accountId: String?, amountMinor: Long) -> Long? = { _, amount -> amount },
 ): List<FlowEvent> {
     val accountIds = accounts.mapTo(mutableSetOf(), LiveAccountSummary::id)
     return schedules
         .mapNotNull { schedule -> flowSign(schedule, accountIds)?.let { schedule to it } }
-        .flatMap { (schedule, sign) ->
+        .mapNotNull { (schedule, sign) ->
             val amount = schedule.amountMinor ?: schedule.amountRangeMinor?.let { (low, high) -> (low + high) / 2 } ?: 0
+            inBudgetCurrency(schedule.accountId, amount)?.let { Triple(schedule, sign, it) }
+        }.flatMap { (schedule, sign, amount) ->
             val overdueSince = schedule.nextDate.takeIf { CashFlow.isOverdue(it, today) }
             CashFlow
                 .upcomingDates(schedule.dateValueJson, schedule.nextDate, today, end)
@@ -46,7 +49,8 @@ internal fun FlowEvent.onTap(openSchedule: (String) -> Unit): (() -> Unit)? =
         null
     }
 
-private fun flowSign(
+/** The sign that turns [schedule]'s amount into money in or out of [accountIds]; null when it only moves money among them or outside them. */
+internal fun flowSign(
     schedule: LiveScheduleSummary,
     accountIds: Set<String>,
 ): Long? {
