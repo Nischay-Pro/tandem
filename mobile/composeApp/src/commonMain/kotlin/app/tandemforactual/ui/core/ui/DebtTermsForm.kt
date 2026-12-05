@@ -22,6 +22,7 @@ internal data class DebtTermsForm(
     val kind: DebtKind,
     val paysInFull: Boolean,
     val keepPrivate: Boolean,
+    val debtCategoryId: String? = null,
 )
 
 /** The first thing to fix in the debt terms form. */
@@ -63,6 +64,7 @@ internal fun DebtTermsForm.toTerms(
             shared = !keepPrivate,
             statementCloseDay = close,
             creditLimitMinor = creditLimit,
+            debtCategoryId = debtCategoryId.takeIf { card },
         ),
     )
 }

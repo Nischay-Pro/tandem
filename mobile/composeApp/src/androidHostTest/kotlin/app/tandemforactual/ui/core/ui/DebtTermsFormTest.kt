@@ -18,7 +18,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class DebtTermsFormTest {
-    private val card = DebtTermsForm("19.99", "25", "12", "24", "5000", DebtKind.CARD, paysInFull = true, keepPrivate = false)
+    private val card = DebtTermsForm("19.99", "25", "12", "24", "5000", DebtKind.CARD, paysInFull = true, keepPrivate = false, "debt")
 
     @Test
     fun aCardKeepsItsClosingDayAndLimit() {
@@ -27,6 +27,7 @@ class DebtTermsFormTest {
         assertEquals(500_000L, terms.creditLimitMinor)
         assertEquals(12, terms.dueDay)
         assertEquals(true, terms.paysInFull)
+        assertEquals("debt", terms.debtCategoryId)
     }
 
     @Test
@@ -34,6 +35,7 @@ class DebtTermsFormTest {
         val terms = card.copy(kind = DebtKind.LOAN).toTerms("t", "car", null).getOrThrow()
         assertNull(terms.statementCloseDay)
         assertNull(terms.creditLimitMinor)
+        assertNull(terms.debtCategoryId)
         assertEquals(false, terms.paysInFull)
     }
 
