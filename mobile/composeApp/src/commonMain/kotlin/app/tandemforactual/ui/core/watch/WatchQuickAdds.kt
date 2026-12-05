@@ -8,6 +8,7 @@ import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.watchQuickAddRefusal
 import app.tandemforactual.ui.core.automation.AutomatedTransaction
 import app.tandemforactual.ui.core.automation.AutomationAmountFormat
+import app.tandemforactual.ui.core.automation.AutomationErrorCode
 import app.tandemforactual.ui.core.automation.AutomationException
 import app.tandemforactual.ui.core.automation.AutomationTarget
 import app.tandemforactual.ui.core.automation.AutomationTransactionInput
@@ -20,7 +21,9 @@ import app.tandemforactual.ui.generated.resources.watch_quick_add_failed
 import app.tandemforactual.ui.generated.resources.watch_quick_add_locked
 import app.tandemforactual.ui.generated.resources.watch_quick_add_off
 import app.tandemforactual.ui.generated.resources.watch_quick_add_read_only
+import app.tandemforactual.ui.generated.resources.watch_quick_add_save_failed
 import app.tandemforactual.ui.generated.resources.watch_quick_add_sealed
+import app.tandemforactual.ui.generated.resources.watch_quick_add_unlock_once
 import app.tandemforactual.watch.WatchQuickAdd
 import app.tandemforactual.watch.WatchQuickAddResult
 import app.tandemforactual.watch.WatchQuickAddStatus
@@ -53,9 +56,10 @@ suspend fun addFromWatch(
     watchQuickAddRefusalText(preferences)?.let { return refused(it) }
     val budgetId = sharedBudgetId(preferences) ?: return refused(getString(Res.string.automation_error_no_budget))
     val target = AutomationTarget(budgetId, preferences["selectedBudgetEncrypted"] == "true")
+    val unlocked = if (target.encrypted) WatchPairing.unlockedBudget(budgetId) else null
     val database =
         try {
-            openBudget(target)
+            unlocked ?: openBudget(target)
         } catch (_: AutomationException) {
             return whenLocked(target, entry)
                 ?: WatchQuickAddOutcome(
@@ -68,17 +72,19 @@ suspend fun addFromWatch(
         val added = addAutomatedTransaction(database, budgetId, entry.input(account, entryDateIso), WATCH_SOURCE, entryDateIso, nowEpochMs)
         val status = if (added.repeated) WatchQuickAddStatus.REPEATED else WatchQuickAddStatus.ADDED
         val message = if (added.repeated) null else added.notificationSummary()
+        if (unlocked != null && !added.repeated) WatchPairing.unlockedBudgetChanged()
         WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, status, message), target, added)
     } catch (error: AutomationException) {
         refused(error.loadMessage().ifEmpty { getString(Res.string.watch_quick_add_failed) })
     } finally {
-        if (database !== mainDatabase) database.close()
+        if (database !== mainDatabase && database !== unlocked) database.close()
     }
 }
 
 /**
  * Seals a watch entry for a locked encrypted budget so it's added when the budget is next unlocked, to the account
- * used last. Null when it can't be sealed yet, such as before the budget's first unlock, so the watch holds it.
+ * used last or else the first open one. When it can't be sealed, such as before the budget's first unlock, the watch
+ * holds it and shows why.
  */
 suspend fun sealFromWatch(
     mainDatabase: TandemDatabase,
@@ -88,13 +94,30 @@ suspend fun sealFromWatch(
     entry: WatchQuickAdd,
     entryDateIso: String,
     nowEpochMs: Long,
-): WatchQuickAddOutcome? {
+): WatchQuickAddOutcome {
     val input = entry.input(preferences["lastTransactionAccountId"], entryDateIso)
     val sealed =
         try {
-            sealAutomatedTransaction(mainDatabase, inbox, target.budgetId, input, WATCH_SOURCE, entryDateIso, nowEpochMs)
-        } catch (_: AutomationException) {
-            return null
+            sealAutomatedTransaction(
+                mainDatabase,
+                inbox,
+                target.budgetId,
+                input,
+                WATCH_SOURCE,
+                entryDateIso,
+                nowEpochMs,
+                accountRequired = false,
+            )
+        } catch (error: AutomationException) {
+            val reason =
+                if (error.code ==
+                    AutomationErrorCode.BUDGET_LOCKED
+                ) {
+                    Res.string.watch_quick_add_unlock_once
+                } else {
+                    Res.string.watch_quick_add_save_failed
+                }
+            return WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.LOCKED, getString(reason)), target)
         }
     val message = getString(Res.string.watch_quick_add_sealed)
     return WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, WatchQuickAddStatus.ADDED, message), target, sealed)

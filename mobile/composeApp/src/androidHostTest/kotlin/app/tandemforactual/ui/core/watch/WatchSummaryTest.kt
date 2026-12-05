@@ -167,6 +167,35 @@ class WatchSummaryTest {
             assertTrue(LocalBudgetRepository(database) { NOW }.readPendingWrites(BUDGET).isEmpty())
         }
 
+    @Test
+    fun anEncryptedBudgetUnlockedInTandemTakesTheEntryDirectly() =
+        withBudget { vault ->
+            val main = memoryDatabase()
+            var changed = 0
+            WatchPairing.unlockedBudget = { id -> vault.takeIf { id == BUDGET } }
+            WatchPairing.unlockedBudgetChanged = { changed++ }
+            try {
+                val encrypted = open + ("selectedBudgetEncrypted" to "true")
+                val locked: suspend (AutomationTarget) -> TandemDatabase = {
+                    throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, "locked")
+                }
+                val entry = WatchQuickAdd("entry-3", -700, "groceries", null, NOW)
+
+                val added = addFromWatch(main, encrypted, entry, "2026-11-25", NOW, locked)
+                val again = addFromWatch(main, encrypted, entry, "2026-11-25", NOW, locked)
+
+                assertEquals(WatchQuickAddStatus.ADDED, added.result.status)
+                assertEquals(WatchQuickAddStatus.REPEATED, again.result.status)
+                assertEquals(1, LocalBudgetRepository(vault) { NOW }.readPendingWrites(BUDGET).size)
+                assertTrue(LocalBudgetRepository(main) { NOW }.readPendingWrites(BUDGET).isEmpty())
+                assertEquals(1, changed)
+            } finally {
+                WatchPairing.unlockedBudget = { null }
+                WatchPairing.unlockedBudgetChanged = {}
+                main.close()
+            }
+        }
+
     private suspend fun summary(
         database: TandemDatabase,
         preferences: Map<String, String>,
@@ -178,14 +207,16 @@ class WatchSummaryTest {
         entry: WatchQuickAdd,
     ) = addFromWatch(database, preferences, entry, "2026-11-25", NOW, openBudget = { database })
 
+    private fun memoryDatabase() =
+        Room
+            .inMemoryDatabaseBuilder<TandemDatabase>()
+            .setDriver(AndroidSQLiteDriver())
+            .setQueryCoroutineContext(Dispatchers.IO)
+            .build()
+
     private fun withBudget(block: suspend (TandemDatabase) -> Unit) =
         runBlocking {
-            val database =
-                Room
-                    .inMemoryDatabaseBuilder<TandemDatabase>()
-                    .setDriver(AndroidSQLiteDriver())
-                    .setQueryCoroutineContext(Dispatchers.IO)
-                    .build()
+            val database = memoryDatabase()
             try {
                 LocalBudgetRepository(database) { NOW }.applyFullSnapshot(BUDGET, "generation-1", "cursor-1", null, records())
                 block(database)

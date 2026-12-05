@@ -16,6 +16,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -53,16 +57,21 @@ import app.tandemforactual.watch.WatchSummary
 import app.tandemforactual.watch.money
 import app.tandemforactual.wear.R
 import app.tandemforactual.wear.data.WatchText
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /** The glance, with upcoming bills one swipe to the side. */
 @Composable
 fun GlancePager(
     summary: WatchSummary?,
     waiting: Int,
+    waitingForUnlock: Int,
+    unlockReason: String?,
     phoneHasTandem: Boolean?,
     onCategory: (String) -> Unit,
     onAdd: () -> Unit,
     onRefresh: () -> Unit,
+    onSendNow: suspend () -> Unit,
     onInstallOnPhone: () -> Unit,
 ) {
     val pagerState = rememberPagerState { 2 }
@@ -70,7 +79,15 @@ fun GlancePager(
         HorizontalPager(state = pagerState) { page ->
             AnimatedPage(page, pagerState) {
                 if (page == 0) {
-                    GlanceScreen(summary, waiting, phoneHasTandem, onCategory, onAdd, onRefresh, onInstallOnPhone)
+                    GlanceScreen(
+                        summary,
+                        Waiting(waiting, waitingForUnlock, unlockReason, onSendNow),
+                        phoneHasTandem,
+                        onCategory,
+                        onAdd,
+                        onRefresh,
+                        onInstallOnPhone,
+                    )
                 } else {
                     BillsScreen(summary)
                 }
@@ -82,7 +99,7 @@ fun GlancePager(
 @Composable
 private fun GlanceScreen(
     summary: WatchSummary?,
-    waiting: Int,
+    waiting: Waiting,
     phoneHasTandem: Boolean?,
     onCategory: (String) -> Unit,
     onAdd: () -> Unit,
@@ -141,16 +158,8 @@ private fun GlanceScreen(
                     ) { onCategory(category.id) }
                 }
             }
-            if (waiting > 0) {
-                item {
-                    Text(
-                        pluralStringResource(R.plurals.watch_waiting, waiting, waiting),
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+            if (waiting.count > 0) {
+                item { WaitingButton(waiting, Modifier.fillMaxWidth().transformedHeight(this, spec), SurfaceTransformation(spec)) }
             }
         }
     }
@@ -320,3 +329,51 @@ fun SpendBar(
         )
     }
 }
+
+/** Entries still on the watch; [forUnlock] of them the phone held back, saying [reason]. */
+private class Waiting(
+    val count: Int,
+    val forUnlock: Int,
+    val reason: String?,
+    val sendNow: suspend () -> Unit,
+)
+
+/** Says why entries are still on the watch, and sends them again when tapped. */
+@Composable
+private fun WaitingButton(
+    waiting: Waiting,
+    modifier: Modifier,
+    transformation: SurfaceTransformation,
+) {
+    val scope = rememberCoroutineScope()
+    var sending by remember { mutableStateOf(false) }
+    val label =
+        if (waiting.forUnlock == waiting.count) {
+            waiting.reason ?: pluralStringResource(R.plurals.watch_waiting_unlock, waiting.count, waiting.count)
+        } else {
+            pluralStringResource(R.plurals.watch_waiting, waiting.count, waiting.count)
+        }
+    FilledTonalButton(
+        onClick = {
+            if (!sending) {
+                sending = true
+                scope.launch {
+                    try {
+                        val started = System.currentTimeMillis()
+                        waiting.sendNow()
+                        delay((MIN_SENDING_MS - (System.currentTimeMillis() - started)).coerceAtLeast(0))
+                    } finally {
+                        sending = false
+                    }
+                }
+            }
+        },
+        modifier = modifier,
+        enabled = !sending,
+        transformation = transformation,
+        label = { Text(label, maxLines = 3) },
+        secondaryLabel = { Text(stringResource(if (sending) R.string.watch_sending else R.string.watch_send_now)) },
+    )
+}
+
+private const val MIN_SENDING_MS = 800L

@@ -33,6 +33,7 @@ class ScreenshotActivity : ComponentActivity() {
                 quickAddRequest = if (startOnQuickAdd) 1 else 0,
                 onAdd = { _, _, _ -> QuickAddDelivery.SAVED },
                 onRefresh = {},
+                onSendNow = {},
                 onInstallOnPhone = {},
             )
         }

@@ -16,7 +16,6 @@ import app.tandemforactual.watch.WatchQuickAddStatus
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
-import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -36,25 +35,30 @@ class WatchSealTest {
     private val lastAccount = mapOf("lastTransactionAccountId" to "checking")
 
     @Test
-    fun aBudgetNeverUnlockedOnThisPhoneLeavesTheEntryOnTheWatch() =
+    fun aBudgetNeverUnlockedOnThisPhoneLeavesTheEntryOnTheWatchWithTheReason() =
         withBudgets { _, main ->
-            assertNull(sealFromWatch(main, inbox, lastAccount, target, entry, TODAY, NOW))
+            val outcome = sealFromWatch(main, inbox, lastAccount, target, entry, TODAY, NOW)
+            assertEquals(WatchQuickAddStatus.LOCKED, outcome.result.status)
+            assertEquals("Unlock the budget in Tandem once", outcome.result.message)
             assertTrue(inbox.lines.isEmpty())
         }
 
     @Test
-    fun withoutAnAccountUsedBeforeTheEntryStaysOnTheWatch() =
+    fun withoutAnAccountUsedBeforeTheEntryGoesToTheFirstOpenAccountAtTheUnlock() =
         withBudgets { vault, main ->
             openSealedInbox(vault, main, inbox, BUDGET, PASSWORD, TODAY)
-            assertNull(sealFromWatch(main, inbox, emptyMap(), target, entry, TODAY, NOW))
-            assertTrue(inbox.lines.isEmpty())
+            assertEquals(WatchQuickAddStatus.ADDED, sealFromWatch(main, inbox, emptyMap(), target, entry, TODAY, NOW).result.status)
+
+            assertEquals(1, openSealedInbox(vault, main, inbox, BUDGET, PASSWORD, TODAY).added)
+            val write = LocalBudgetRepository(vault) { NOW }.readPendingWrites(BUDGET).single()
+            assertEquals(JsonPrimitive("checking"), Json.parseToJsonElement(write.patchJson).jsonObject["account"])
         }
 
     @Test
     fun aSealedEntryIsAddedOnceAtTheNextUnlockEvenWhenTheWatchSentItTwice() =
         withBudgets { vault, main ->
             openSealedInbox(vault, main, inbox, BUDGET, PASSWORD, TODAY)
-            val outcome = assertNotNull(sealFromWatch(main, inbox, lastAccount, target, entry, TODAY, NOW))
+            val outcome = sealFromWatch(main, inbox, lastAccount, target, entry, TODAY, NOW)
             assertEquals(WatchQuickAddStatus.ADDED, outcome.result.status)
             assertEquals("Saved · added when you unlock", outcome.result.message)
             assertTrue(assertNotNull(outcome.added).sealed)

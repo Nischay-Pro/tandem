@@ -56,7 +56,7 @@ class RoundScreenTest {
             Box(Modifier.requiredSize(SCREEN_DP.dp).testTag("screen")) {
                 TandemWearTheme {
                     AppScaffold {
-                        GlancePager(summary, 0, true, {}, {}, {}, {})
+                        GlancePager(summary, 0, 0, null, true, {}, {}, {}, {}, {})
                     }
                 }
             }

@@ -134,6 +134,7 @@ internal class TandemMobileSession(
         internal set
 
     internal val boundEncryptedBudgetId: String? get() = budgetStorage?.budgetId
+    internal val boundEncryptedDatabase: TandemDatabase? get() = budgetStorage?.database
 
     /** Keeps the bound vault's unsent-edits marker current in main storage, so it's known while the vault is locked. */
     internal var vaultUnsentEditsWatch: Job? = null
