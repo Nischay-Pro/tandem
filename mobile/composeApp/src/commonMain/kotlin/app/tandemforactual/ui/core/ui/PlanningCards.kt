@@ -172,6 +172,7 @@ internal fun rememberPlanningEditors(
         editors.debtAccount,
         mobileSession.planning.debtTerms.firstOrNull { it.accountId == editors.debtAccount?.id },
         settings,
+        month?.groups.orEmpty().flatMap { it.categories },
         onSave = { terms ->
             scope.launch { mobileSession.planning.saveDebtTerms(state.selectedBudgetId, terms) }
             editors.debtAccount = null

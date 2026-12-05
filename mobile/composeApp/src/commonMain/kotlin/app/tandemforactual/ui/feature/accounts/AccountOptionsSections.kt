@@ -21,6 +21,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.ui.DebtTermsSheet
 import app.tandemforactual.ui.core.ui.debtTermsSummary
@@ -169,6 +170,7 @@ internal fun AccountDebtTermsRow(
     account: LiveAccountSummary,
     state: AppState,
     mobileSession: TandemMobileSession,
+    month: LiveBudgetMonthSummary?,
 ) {
     val scope = rememberCoroutineScope()
     var editing by rememberSaveable(account.id) { mutableStateOf(false) }
@@ -185,6 +187,7 @@ internal fun AccountDebtTermsRow(
         account.takeIf { editing },
         terms,
         mobileSession.budgetDisplaySettings,
+        month?.groups.orEmpty().flatMap { it.categories },
         onSave = { saved ->
             scope.launch { mobileSession.planning.saveDebtTerms(state.selectedBudgetId, saved) }
             editing = false

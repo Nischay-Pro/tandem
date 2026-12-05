@@ -151,6 +151,20 @@ internal fun nextCardDue(
     return owing ?: dueDay?.let { day -> cycle?.closesOn?.let { statementDueDate(it, day) } }
 }
 
+/** The account's dated amounts, charges negative, for working out its statements. */
+@Composable
+internal fun rememberCardAmounts(
+    mobileSession: TandemMobileSession,
+    accountId: String,
+): List<Pair<String, Long>> {
+    val records = mobileSession.transactionRecords
+    return remember(records, accountId) {
+        records
+            .filter { it.accountId == accountId && !it.isParent && !it.localDeleted && !it.remoteDeleted }
+            .mapNotNull { record -> record.recordDate?.let { date -> record.amountMinor?.let { date to it } } }
+    }
+}
+
 private fun dateRange(
     from: String,
     to: String,
@@ -167,14 +181,8 @@ internal fun CardStatementsCard(
     val terms = mobileSession.planning.debtTerms.firstOrNull { it.accountId == account.id }
     val closeDay = terms?.statementCloseDay ?: return
     val balance = account.balanceMinor ?: return
-    val records = mobileSession.transactionRecords
     val today = platformTodayIsoDate()
-    val dated =
-        remember(records, account.id) {
-            records
-                .filter { it.accountId == account.id && !it.isParent && !it.localDeleted && !it.remoteDeleted }
-                .mapNotNull { record -> record.recordDate?.let { date -> record.amountMinor?.let { date to it } } }
-        }
+    val dated = rememberCardAmounts(mobileSession, account.id)
     val statements =
         remember(dated, closeDay, terms.dueDay, balance, today) {
             cardStatements(dated, balance, closeDay, terms.dueDay, today, STATEMENTS_SHOWN)

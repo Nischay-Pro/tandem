@@ -62,6 +62,7 @@ internal enum class HomeModule(
     CATEGORY_PROGRESS(setOf(FinancialGoal.SPENDING)),
     UPCOMING_BILLS(setOf(FinancialGoal.ORGANIZE, FinancialGoal.DEBT)),
     DEBT_OVERVIEW(setOf(FinancialGoal.DEBT), needsSetup = true),
+    CARD_READINESS(setOf(FinancialGoal.DEBT)),
     SAVINGS_GOALS(setOf(FinancialGoal.SAVINGS), needsSetup = true),
     MONTH_SUMMARY(setOf(FinancialGoal.ANALYSIS, FinancialGoal.SPENDING)),
     ACCOUNTS(setOf(FinancialGoal.ORGANIZE, FinancialGoal.ANALYSIS)),
@@ -79,6 +80,7 @@ internal data class HomeData(
     val hasAccounts: Boolean = false,
     val hasActivity: Boolean = false,
     val hasDebtAccounts: Boolean = false,
+    val hasCreditCards: Boolean = false,
     val savingsGoalCount: Int = 0,
     val sharedBillCount: Int = 0,
 )
@@ -110,6 +112,7 @@ private fun HomeModule.ready(data: HomeData): Boolean =
         HomeModule.CATEGORY_PROGRESS, HomeModule.BUDGET_SUMMARY, HomeModule.MONTH_SUMMARY -> data.hasBudget
         HomeModule.UPCOMING_BILLS -> data.hasSchedules
         HomeModule.DEBT_OVERVIEW -> data.hasDebtAccounts
+        HomeModule.CARD_READINESS -> data.hasCreditCards
         HomeModule.SAVINGS_GOALS -> data.savingsGoalCount > 0
         HomeModule.ACCOUNTS, HomeModule.NET_WORTH -> data.hasAccounts
         HomeModule.RECENT_ACTIVITY -> data.hasActivity

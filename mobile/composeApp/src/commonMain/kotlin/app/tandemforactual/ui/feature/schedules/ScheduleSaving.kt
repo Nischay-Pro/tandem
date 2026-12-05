@@ -30,18 +30,6 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import org.jetbrains.compose.resources.stringResource
 
-/** The category a schedule's rule sets, read from its plain "set category" action. */
-internal fun scheduleCategoryId(
-    ruleRecords: List<BudgetRecordEntity>,
-    ruleId: String?,
-): String? {
-    val rule = ruleRecords.firstOrNull { it.recordId == ruleId }?.recordBody() ?: return null
-    return (rule["actions"] as? JsonArray)
-        ?.mapNotNull { it as? JsonObject }
-        ?.firstOrNull { it.stringValue("op") == "set" && it.stringValue("field") == "category" && it["options"] !is JsonObject }
-        ?.stringValue("value")
-}
-
 /** Open accounts, payees with transfers labelled and listed last, and visible categories, for the schedule form. */
 @Composable
 internal fun rememberScheduleFormOptions(

@@ -37,12 +37,12 @@ import app.tandemforactual.ui.core.state.planHome
 import app.tandemforactual.ui.core.state.trackingMonthFigures
 import app.tandemforactual.ui.core.state.uncategorized
 import app.tandemforactual.ui.core.ui.AutoAssignSheet
-import app.tandemforactual.ui.core.ui.DebtOverviewCard
 import app.tandemforactual.ui.core.ui.LiveUpcomingBillsCard
 import app.tandemforactual.ui.core.ui.PlanningEditors
 import app.tandemforactual.ui.core.ui.SavingsGoalsCard
 import app.tandemforactual.ui.core.ui.SyncNoticeCard
 import app.tandemforactual.ui.core.ui.activityTransactionLeading
+import app.tandemforactual.ui.core.ui.isCreditCard
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -207,6 +207,7 @@ private fun rememberHomeData(
     return data.copy(
         savingsGoalCount = mobileSession.planning.savingsGoals.size,
         sharedBillCount = mobileSession.planning.sharedBills.size,
+        hasCreditCards = accounts.any { !it.closed && it.isCreditCard(mobileSession.planning.debtTerms) },
     )
 }
 
@@ -272,14 +273,8 @@ private fun HomeEntryCard(
             BudgetSummaryCard(module, state, navigation, month, money)
         }
 
-        HomeModule.DEBT_OVERVIEW -> {
-            DebtOverviewCard(
-                open.filter { (it.balanceMinor ?: 0) < 0 },
-                mobileSession.planning.debtTerms,
-                settings,
-                state.privacyModeEnabled,
-                money,
-            ) { editors.debtAccount = it }
+        HomeModule.DEBT_OVERVIEW, HomeModule.CARD_READINESS -> {
+            HomeDebtEntry(module, state, mobileSession, editors, navigation, open, month, money)
         }
 
         HomeModule.NET_WORTH -> {

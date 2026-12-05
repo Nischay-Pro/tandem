@@ -49,6 +49,7 @@ import app.tandemforactual.ui.generated.resources.route_merchant_icon_licenses
 import app.tandemforactual.ui.generated.resources.route_monthly_review
 import app.tandemforactual.ui.generated.resources.route_new_transaction
 import app.tandemforactual.ui.generated.resources.route_notifications
+import app.tandemforactual.ui.generated.resources.route_paycheck_planner
 import app.tandemforactual.ui.generated.resources.route_pending_changes
 import app.tandemforactual.ui.generated.resources.route_personalize
 import app.tandemforactual.ui.generated.resources.route_public_pensions
@@ -177,6 +178,7 @@ internal enum class AppRoute(
     EXPORT(Res.string.route_export),
     EXCHANGE_RATES(Res.string.route_exchange_rates),
     HOUSEHOLD(Res.string.route_household),
+    PAYCHECK_PLANNER(Res.string.route_paycheck_planner),
     TAGS(Res.string.route_tags),
 }
 

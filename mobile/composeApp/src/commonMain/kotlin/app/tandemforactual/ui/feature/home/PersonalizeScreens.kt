@@ -22,6 +22,8 @@ import app.tandemforactual.ui.generated.resources.module_accounts
 import app.tandemforactual.ui.generated.resources.module_accounts_detail
 import app.tandemforactual.ui.generated.resources.module_budget_summary
 import app.tandemforactual.ui.generated.resources.module_budget_summary_detail
+import app.tandemforactual.ui.generated.resources.module_card_readiness
+import app.tandemforactual.ui.generated.resources.module_card_readiness_detail
 import app.tandemforactual.ui.generated.resources.module_category_progress
 import app.tandemforactual.ui.generated.resources.module_category_progress_detail
 import app.tandemforactual.ui.generated.resources.module_debt_overview
@@ -52,6 +54,7 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
 import com.composables.icons.lucide.TrendingUp
 import com.composables.icons.lucide.Users
+import com.composables.icons.lucide.WalletCards
 import org.jetbrains.compose.resources.StringResource
 
 internal fun FinancialGoal.title(): StringResource =
@@ -78,6 +81,7 @@ internal fun HomeModule.title(): StringResource =
         HomeModule.CATEGORY_PROGRESS -> Res.string.module_category_progress
         HomeModule.UPCOMING_BILLS -> Res.string.module_upcoming_bills
         HomeModule.DEBT_OVERVIEW -> Res.string.module_debt_overview
+        HomeModule.CARD_READINESS -> Res.string.module_card_readiness
         HomeModule.SAVINGS_GOALS -> Res.string.module_savings_goals
         HomeModule.MONTH_SUMMARY -> Res.string.module_month_summary
         HomeModule.ACCOUNTS -> Res.string.module_accounts
@@ -93,6 +97,7 @@ internal fun HomeModule.detail(): StringResource =
         HomeModule.CATEGORY_PROGRESS -> Res.string.module_category_progress_detail
         HomeModule.UPCOMING_BILLS -> Res.string.module_upcoming_bills_detail
         HomeModule.DEBT_OVERVIEW -> Res.string.module_debt_overview_detail
+        HomeModule.CARD_READINESS -> Res.string.module_card_readiness_detail
         HomeModule.SAVINGS_GOALS -> Res.string.module_savings_goals_detail
         HomeModule.MONTH_SUMMARY -> Res.string.module_month_summary_detail
         HomeModule.ACCOUNTS -> Res.string.module_accounts_detail
@@ -117,6 +122,7 @@ internal fun HomeModule.icon(): ImageVector =
         HomeModule.CATEGORY_PROGRESS -> Lucide.ChartPie
         HomeModule.UPCOMING_BILLS -> Lucide.CalendarClock
         HomeModule.DEBT_OVERVIEW -> Lucide.CreditCard
+        HomeModule.CARD_READINESS -> Lucide.WalletCards
         HomeModule.SAVINGS_GOALS -> Lucide.PiggyBank
         HomeModule.MONTH_SUMMARY -> Lucide.ChartColumnIncreasing
         HomeModule.ACCOUNTS -> Lucide.Landmark
