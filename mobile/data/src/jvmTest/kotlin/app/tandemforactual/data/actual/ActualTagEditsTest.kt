@@ -155,6 +155,15 @@ class ActualTagEditsTest {
     }
 
     @Test
+    fun everyPickerSwatchIsAStoredColor() {
+        val b = budget()
+        assertEquals(20, ACTUAL_TAG_COLORS.distinct().size)
+        ACTUAL_TAG_COLORS.forEachIndexed { i, color ->
+            assertEquals(color, b.tag(b.edits.createTag("t$i", color, null))["color"])
+        }
+    }
+
+    @Test
     fun notesHelpersMatchActual() {
         assertEquals("#b x ##a #b#c", renameTagInNotes("#a x ##a #a#c", "a", "b"))
         assertEquals("#\$1 #\$1 #axb", renameTagInNotes("#a.b #a.b #axb", "a.b", "\$1"))
