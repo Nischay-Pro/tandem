@@ -52,6 +52,7 @@ import app.tandemforactual.ui.generated.resources.security_biometric_turn_on
 import app.tandemforactual.ui.generated.resources.security_biometric_unavailable
 import app.tandemforactual.ui.generated.resources.security_biometric_unlock
 import app.tandemforactual.ui.generated.resources.security_biometric_unlock_budget_first
+import app.tandemforactual.ui.generated.resources.security_cancel
 import app.tandemforactual.ui.generated.resources.security_encrypted_budget
 import app.tandemforactual.ui.generated.resources.security_encrypted_budget_locked
 import app.tandemforactual.ui.generated.resources.security_encrypted_budget_locked_detail
