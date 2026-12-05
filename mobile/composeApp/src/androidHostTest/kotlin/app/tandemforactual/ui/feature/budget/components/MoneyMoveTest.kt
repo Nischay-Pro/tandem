@@ -25,6 +25,11 @@ class MoneyMoveTest {
     }
 
     @Test
+    fun movingCarriedOverMoneyToBudgetLeavesANegativeAssignedAmountLikeActual() {
+        assertEquals(MoneyMove.SetAssigned("food", -200_00, 300_00), moneyMove("food", TO_BUDGET_ID, 500_00, assigned::get))
+    }
+
+    @Test
     fun nothingMovesUntilBothSidesAndAnAmountAreChosen() {
         assertNull(moneyMove("food", "food", 1_00, assigned::get))
         assertNull(moneyMove("", "food", 1_00, assigned::get))

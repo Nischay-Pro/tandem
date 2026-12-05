@@ -14,8 +14,10 @@ import app.tandemforactual.ui.core.session.queuedTransactionCreateToEdit
 import app.tandemforactual.ui.core.session.toProjection
 import app.tandemforactual.ui.core.state.SplitEditLine
 import app.tandemforactual.ui.core.state.unsentWrites
+import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.session_edit_transaction_wrong_account
+import app.tandemforactual.ui.generated.resources.session_split_invalid
 import app.tandemforactual.ui.generated.resources.session_split_save_failed
 import app.tandemforactual.ui.generated.resources.session_split_stale
 import kotlin.uuid.Uuid
@@ -50,6 +52,10 @@ internal suspend fun TransactionController.updateSplit(
 ): Boolean {
     host.reportTransactionWriteMessage(null)
     if (host.refuseWriteInReadOnlyMode()) return false
+    if (!edit.isValid()) {
+        host.reportTransactionWriteMessage(uiText(Res.string.session_split_invalid))
+        return false
+    }
     if (!host.isCurrentIdentityCacheOwner()) {
         host.reportTransactionWriteMessage(uiText(Res.string.session_edit_transaction_wrong_account))
         return false
@@ -118,7 +124,18 @@ internal suspend fun TransactionController.updateSplit(
     }
 }
 
-/** The lines, plus the parent's amount, payee and notes where they differ from [base]. */
+/** A non-zero amount within the largest allowed, and lines, if any, that are each non-zero and add up to it. */
+internal fun SplitEdit.isValid(): Boolean {
+    val allowed = -MAX_TRANSACTION_AMOUNT_MINOR_UNITS..MAX_TRANSACTION_AMOUNT_MINOR_UNITS
+    return amountMinor != 0L &&
+        amountMinor in allowed &&
+        (
+            lines.isEmpty() ||
+                (lines.all { it.amountMinor != 0L && it.amountMinor in allowed } && lines.sumOf { it.amountMinor } == amountMinor)
+        )
+}
+
+/** The lines, plus the parent's amount, payee and notes where they differ from [base], clearing the category of a new split. */
 internal fun splitEditPatch(
     base: JsonObject,
     edit: SplitEdit,
@@ -152,5 +169,8 @@ internal fun splitEditPatch(
         val notes = edit.notes.trim().ifEmpty { null }
         if ((base["notes"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content != notes) put("notes", notes)
         if ((base["payee"] as? JsonPrimitive)?.takeUnless { it is JsonNull }?.content != edit.payeeId) put("payee", edit.payeeId)
-        if (edit.lines.isEmpty()) put("category", edit.unsplitCategoryId)
+        when {
+            edit.lines.isEmpty() -> put("category", edit.unsplitCategoryId)
+            base["category"].let { it != null && it != JsonNull } -> put("category", JsonNull)
+        }
     }

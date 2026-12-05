@@ -136,7 +136,7 @@ internal fun HomeScreen(
         homeCards(
             pinned =
                 listOfNotNull(
-                    month?.toBudgetMinor?.let { toBudget ->
+                    month?.toBudgetMinor?.takeUnless { state.isTrackingBudget }?.let { toBudget ->
                         DashboardCard("home-to-budget", fullWidth = true) {
                             HomeToBudgetCard(
                                 toBudget,
@@ -397,7 +397,7 @@ private fun ReviewInboxCard(
     }
 }
 
-/** The latest few transactions. */
+/** The latest few transactions, showing a split's lines rather than its parent, as Activity does. */
 @Composable
 private fun RecentActivityCard(
     module: HomeModule,
@@ -412,7 +412,7 @@ private fun RecentActivityCard(
         stringResource(Res.string.section_see_all),
         onClick = { navigation.selectTab(AppRoute.ACTIVITY) },
     ) {
-        transactions.take(4).forEachIndexed { index, item ->
+        transactions.asSequence().filterNot(TransactionItem::isSplitParent).take(4).forEachIndexed { index, item ->
             if (index > 0) DividerLine()
             ListRow(item.payee, item.dateLabel, trailingContent = {
                 money(item.amountMinorUnits)
