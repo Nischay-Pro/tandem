@@ -176,7 +176,7 @@ private fun EditTransactionFormContent(
                 amountMinorUnits,
                 dismissKeypad,
             )
-            TransactionNotesField(state) { focused ->
+            TransactionNotesField(state, mobileSession) { focused ->
                 notesFocused = focused
                 if (focused) amountEntry.keypadVisible = false
             }
