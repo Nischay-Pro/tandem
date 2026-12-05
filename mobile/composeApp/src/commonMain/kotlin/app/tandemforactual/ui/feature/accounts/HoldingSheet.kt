@@ -138,7 +138,6 @@ internal fun HoldingSheet(
     onSave: suspend (Holding?) -> Boolean,
 ) {
     val settings = state.budgetDisplaySettings
-    val inBudgetCurrency = accountCurrency == state.budgetCurrencyCode
     var draft by remember(holding, visible) {
         mutableStateOf(
             HoldingDraft(
@@ -155,60 +154,83 @@ internal fun HoldingSheet(
     val save: (Holding?) -> Unit = { saved ->
         scope.launch { if (!onSave(saved)) error = Res.string.holding_sheet_change_failed }
     }
-    val decimal = TextFieldOptions(placeholder = "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
             header = { TandemModalHeader(holding?.name ?: stringResource(Res.string.holding_sheet_new), onClose = onDismiss) },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    if (holding != null) {
-                        ConfirmedDestructiveButton(
-                            stringResource(Res.string.holding_sheet_remove),
-                            DestructiveConfirmation(
-                                stringResource(Res.string.holding_sheet_remove_title),
-                                stringResource(Res.string.holding_sheet_remove_message),
-                                stringResource(Res.string.holding_sheet_remove_confirm),
-                                stringResource(Res.string.holding_sheet_remove_dismiss),
-                            ),
-                            Modifier.weight(1f),
-                        ) { save(null) }
-                    }
-                    TandemActionButton(stringResource(Res.string.holding_sheet_save), TandemActionButtonTone.PRIMARY, Modifier.weight(1f)) {
-                        val result = holdingFrom(holding, accountId, accountCurrency, draft, settings, today)
-                        error = (result.exceptionOrNull() as? HoldingProblem)?.text
-                        result.getOrNull()?.let(save)
-                    }
+                HoldingSheetActions(removable = holding != null, onRemove = { save(null) }) {
+                    val result = holdingFrom(holding, accountId, accountCurrency, draft, state.budgetDisplaySettings, today)
+                    error = (result.exceptionOrNull() as? HoldingProblem)?.text
+                    result.getOrNull()?.let(save)
                 }
             },
         ) {
-            TextFieldCard(
-                stringResource(Res.string.holding_sheet_name),
-                draft.name,
-                { draft = draft.copy(name = it.take(NAME_LIMIT)) },
-                TextFieldOptions(
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters),
-                ),
-            )
-            TextFieldCard(stringResource(Res.string.holding_sheet_units), draft.units, { draft = draft.copy(units = it) }, decimal)
-            TextFieldCard(
-                stringResource(Res.string.holding_sheet_cost),
-                draft.cost,
-                { draft = draft.copy(cost = it) },
-                if (inBudgetCurrency) settings.amountOptions() else decimal,
-            )
-            TextFieldCard(stringResource(Res.string.holding_sheet_price), draft.price, { draft = draft.copy(price = it) }, decimal)
-            TextFieldCard(
-                stringResource(Res.string.holding_sheet_currency),
-                draft.currency,
-                { draft = draft.copy(currency = it.take(3).uppercase()) },
-                TextFieldOptions(
-                    placeholder = accountCurrency,
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
-                ),
-            )
+            HoldingFields(draft, accountCurrency, state) { draft = it }
             error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
         }
     }
+}
+
+@Composable
+private fun HoldingSheetActions(
+    removable: Boolean,
+    onRemove: () -> Unit,
+    onSave: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        if (removable) {
+            ConfirmedDestructiveButton(
+                stringResource(Res.string.holding_sheet_remove),
+                DestructiveConfirmation(
+                    stringResource(Res.string.holding_sheet_remove_title),
+                    stringResource(Res.string.holding_sheet_remove_message),
+                    stringResource(Res.string.holding_sheet_remove_confirm),
+                    stringResource(Res.string.holding_sheet_remove_dismiss),
+                ),
+                Modifier.weight(1f),
+                onConfirm = onRemove,
+            )
+        }
+        TandemActionButton(
+            stringResource(Res.string.holding_sheet_save),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.weight(1f),
+            onClick = onSave,
+        )
+    }
+}
+
+@Composable
+private fun HoldingFields(
+    draft: HoldingDraft,
+    accountCurrency: String,
+    state: AppState,
+    onChange: (HoldingDraft) -> Unit,
+) {
+    val decimal = TextFieldOptions(placeholder = "0", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
+    TextFieldCard(
+        stringResource(Res.string.holding_sheet_name),
+        draft.name,
+        { onChange(draft.copy(name = it.take(NAME_LIMIT))) },
+        TextFieldOptions(keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters)),
+    )
+    TextFieldCard(stringResource(Res.string.holding_sheet_units), draft.units, { onChange(draft.copy(units = it)) }, decimal)
+    TextFieldCard(
+        stringResource(Res.string.holding_sheet_cost),
+        draft.cost,
+        { onChange(draft.copy(cost = it)) },
+        if (accountCurrency == state.budgetCurrencyCode) state.budgetDisplaySettings.amountOptions() else decimal,
+    )
+    TextFieldCard(stringResource(Res.string.holding_sheet_price), draft.price, { onChange(draft.copy(price = it)) }, decimal)
+    TextFieldCard(
+        stringResource(Res.string.holding_sheet_currency),
+        draft.currency,
+        { onChange(draft.copy(currency = it.take(3).uppercase())) },
+        TextFieldOptions(
+            placeholder = accountCurrency,
+            keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Characters, autoCorrectEnabled = false),
+        ),
+    )
 }
 
 private const val NAME_LIMIT = 40
