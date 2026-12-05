@@ -98,7 +98,7 @@ suspend fun LocalBudgetRepository.applyFullSnapshot(
         }
         recordDao
             .findRemoteRecordKeys(budgetId)
-            .filterNot { (it.recordType to it.recordId) in recordKeys }
+            .filterNot { it.recordType == "budget-settings" || (it.recordType to it.recordId) in recordKeys }
             .groupBy(RemoteBudgetRecordKey::recordType)
             .forEach { (recordType, staleKeys) ->
                 staleKeys.map(RemoteBudgetRecordKey::recordId).chunked(500).forEach { recordIds ->

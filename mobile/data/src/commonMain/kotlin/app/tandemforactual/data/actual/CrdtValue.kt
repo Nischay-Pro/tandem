@@ -50,11 +50,17 @@ sealed class CrdtValue {
 
 /** Formats a number the way JavaScript's `String(number)` does for the values Actual stores. */
 internal fun formatNumber(value: Double): String =
-    if (value == kotlin.math.floor(value) && kotlin.math.abs(value) < 1e21) {
-        value.toLong().toString()
-    } else {
-        value.toString()
+    when {
+        value != kotlin.math.floor(value) || kotlin.math.abs(value) >= 1e21 -> value.toString()
+        kotlin.math.abs(value) < 9e18 -> value.toLong().toString()
+        else -> expandExponent(value.toString())
     }
+
+private fun expandExponent(text: String): String {
+    val (mantissa, exponent) = text.split('E').takeIf { it.size == 2 } ?: return text
+    val sign = if (mantissa.startsWith('-')) "-" else ""
+    return sign + mantissa.trimStart('-').replace(".", "").padEnd(exponent.toInt() + 1, '0')
+}
 
 /** JavaScript's `parseFloat`: the longest leading decimal number, or null. */
 private fun parseJsNumber(text: String): Double? {

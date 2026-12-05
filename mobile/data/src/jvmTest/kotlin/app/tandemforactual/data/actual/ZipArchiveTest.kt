@@ -92,6 +92,15 @@ class ZipArchiveTest {
     }
 
     @Test
+    fun namesAndEntriesPastTheEndOfTheFileAreRejected() {
+        val archive = zip(mapOf("db.sqlite" to "hello".encodeToByteArray()), method = ZipEntry.STORED)
+        val longName = archive.copyOf().also { it.putU32(centralDirectory(it) + 28, 0xffffL) }
+        assertFailsWith<ZipFormatException> { ZipArchive.read(longName) }
+        val longEntry = archive.copyOf().also { it.putU32(centralDirectory(it) + 20, 0xffffffffL) }
+        assertFailsWith<ZipFormatException> { ZipArchive.read(longEntry) }
+    }
+
+    @Test
     fun entriesWithTheWrongCrcAreRejected() {
         val data = Random(3).nextBytes(5000)
         val deflated = zip(mapOf("db.sqlite" to data))

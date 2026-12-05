@@ -82,8 +82,12 @@ class ActualSyncEngine(
                 guard.locked {
                     localTimeChanged = clock.clock.timestamp.toString() != currentTime
                     if (incoming.isNotEmpty()) {
+                        val before = clock.clock.timestamp
                         receive(clock, incoming)
-                        received += store.apply(incoming, clock, deferUnknownSchema = true)
+                        received +=
+                            runCatching { store.apply(incoming, clock, deferUnknownSchema = true) }
+                                .onFailure { clock.clock.timestamp = before }
+                                .getOrThrow()
                     }
                     syncedTimestamp = clock.clock.timestamp.toString()
                     MerkleTrie.diff(serverMerkle, clock.merkle)

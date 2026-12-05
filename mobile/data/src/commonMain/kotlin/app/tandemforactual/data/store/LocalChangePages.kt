@@ -167,7 +167,7 @@ internal fun RemoteBudgetRecord.toEntity(
         approved = searchMetadata?.approved,
         matched = searchMetadata?.matched,
         transfer = searchMetadata?.transfer,
-        isParent = parseTransactionSearchMetadata(bodyJson)?.isParent ?: false,
+        isParent = searchMetadata?.isParent ?: false,
     )
 }
 

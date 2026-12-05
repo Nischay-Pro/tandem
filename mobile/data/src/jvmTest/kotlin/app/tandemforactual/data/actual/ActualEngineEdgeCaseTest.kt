@@ -174,6 +174,8 @@ class ActualEngineEdgeCaseTest {
         assertEquals(CrdtValue.Unknown("?"), CrdtValue.deserialize("?"))
         assertEquals("X:1", CrdtValue.Unknown("X:1").serialize())
         assertEquals("1e+21", formatNumber(1e21).replace("E", "e+").replace("1.0", "1"))
+        assertEquals("100000000000000000000", formatNumber(1e20))
+        assertEquals("N:-9300000000000000000", CrdtValue.deserialize("N:-9300000000000000000").serialize())
     }
 
     @Test
@@ -519,6 +521,30 @@ class ActualEngineEdgeCaseTest {
             assertEquals(merkleHash, clock.merkle.hash)
             assertTrue(store.messagesSince(timestamp.toString()).isEmpty())
             assertNull(store.db.first("SELECT id FROM payees WHERE id = 'p1'"))
+        } finally {
+            store.db.close()
+        }
+    }
+
+    @Test
+    fun aFailedApplyRestoresTheClock() {
+        val now = 1_000_000_000L
+        val store = crdtDb()
+        try {
+            val clock = store.loadClock()
+            val timestamp = clock.clock.timestamp
+            val remote = ActualTimestamp(now + 1000, 0, "0000000000000002").toString()
+            val duplicates =
+                listOf("p1", "p2").map {
+                    MessageEnvelope(remote, false, SyncProtocol.encode(ActualMessage("payees", it, "name", "S:x")))
+                }
+            assertFailsWith<Exception> {
+                runBlocking {
+                    ActualSyncEngine(store, { _: SyncRequest -> SyncResponse(duplicates, "{}") }, "g", "f") { now }
+                        .fullSync(clock, "x")
+                }
+            }
+            assertEquals(timestamp, clock.clock.timestamp)
         } finally {
             store.db.close()
         }

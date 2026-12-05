@@ -1279,7 +1279,7 @@ class LocalBudgetRepositoryTest {
                     updateRequest(
                         recordId = "remote",
                         optimistic =
-                            """{"id":"remote","cleared":false,"reconciled":false,"approved":false,"matched":true,"isTransfer":false,"notes":"local note"}""",
+                            """{"id":"remote","cleared":false,"reconciled":false,"approved":false,"matched":true,"isTransfer":false,"notes":"local note","isParent":false}""",
                     ),
                 )
                 val local = repository.observeSearchableTransactions(BUDGET).first().single()
@@ -1289,7 +1289,32 @@ class LocalBudgetRepositoryTest {
                 assertEquals(false, local.approved)
                 assertEquals(true, local.matched)
                 assertEquals(false, local.transfer)
-                assertEquals(true, local.isParent)
+                assertEquals(false, local.isParent)
+
+                repository.applySnapshot(
+                    BUDGET,
+                    GENERATION,
+                    "c2",
+                    listOf(transaction(recordId = "remote", bodyJson = """{"isParent":true}""")),
+                )
+                assertEquals(
+                    false,
+                    repository
+                        .observeSearchableTransactions(BUDGET)
+                        .first()
+                        .single()
+                        .isParent,
+                )
+
+                repository.enqueueWrite(createRequest(optimistic = """{"id":"txn-local","amount":1200,"isParent":true}"""))
+                assertEquals(
+                    true,
+                    repository
+                        .observeSearchableTransactions(BUDGET)
+                        .first()
+                        .single { it.recordId == "txn-local" }
+                        .isParent,
+                )
             } finally {
                 database.close()
             }
@@ -1363,6 +1388,18 @@ class LocalBudgetRepositoryTest {
                 )
 
                 assertEquals(usaSettings, LocalBudgetRepository(database) { 200L }.readBudgetDisplaySettings(BUDGET))
+
+                assertEquals(
+                    FullSnapshotResult.APPLIED,
+                    repository.applyFullSnapshot(
+                        budgetId = BUDGET,
+                        generation = GENERATION,
+                        cursor = "c3",
+                        expectedCheckpoint = BudgetSyncCheckpoint(GENERATION, "c2"),
+                        records = listOf(transaction()),
+                    ),
+                )
+                assertEquals(usaSettings, repository.readBudgetDisplaySettings(BUDGET))
             } finally {
                 database.close()
             }

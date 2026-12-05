@@ -74,6 +74,7 @@ internal suspend fun LocalBudgetRepository.applyLocalOverlay(
             approved = if (request.optimisticJson == null) current.approved else searchMetadata?.approved,
             matched = if (request.optimisticJson == null) current.matched else searchMetadata?.matched,
             transfer = if (request.optimisticJson == null) current.transfer else searchMetadata?.transfer,
+            isParent = if (request.optimisticJson == null) current.isParent else searchMetadata?.isParent ?: false,
         ) ?: BudgetRecordEntity(
             budgetId = request.budgetId,
             recordType = request.recordType,
@@ -97,6 +98,7 @@ internal suspend fun LocalBudgetRepository.applyLocalOverlay(
             approved = searchMetadata?.approved,
             matched = searchMetadata?.matched,
             transfer = searchMetadata?.transfer,
+            isParent = searchMetadata?.isParent ?: false,
         )
     dao.put(entity)
 }
