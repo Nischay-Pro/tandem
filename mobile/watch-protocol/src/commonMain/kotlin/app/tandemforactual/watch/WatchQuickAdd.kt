@@ -43,6 +43,7 @@ data class PendingQuickAdd(
     @SerialName("n") val attempts: Int = 0,
     @SerialName("t") val nextAttemptAtEpochMs: Long = 0,
     @SerialName("w") val waitingForUnlock: Boolean = false,
+    @SerialName("r") val reason: String? = null,
 ) {
     companion object {
         val listSerializer: KSerializer<List<PendingQuickAdd>> = ListSerializer(serializer())
@@ -61,6 +62,9 @@ data class QuickAddQueue(
 
     /** How many entries the phone held back because the budget was locked there. */
     val waitingForUnlock: Int get() = items.count { it.waitingForUnlock }
+
+    /** What the phone said about the entries it held back, such as what to do on the phone. */
+    val unlockReason: String? get() = items.firstOrNull { it.waitingForUnlock }?.reason
 
     fun enqueue(entry: WatchQuickAdd): QuickAddQueue {
         if (isFull || items.any { it.entry.entryId == entry.entryId }) return this
@@ -83,7 +87,7 @@ data class QuickAddQueue(
 
     fun resolved(result: WatchQuickAddResult): QuickAddQueue =
         when (result.status) {
-            WatchQuickAddStatus.LOCKED -> update(result.entryId) { it.copy(waitingForUnlock = true) }
+            WatchQuickAddStatus.LOCKED -> update(result.entryId) { it.copy(waitingForUnlock = true, reason = result.message) }
             else -> copy(items = items.filterNot { it.entry.entryId == result.entryId })
         }
 

@@ -13,6 +13,7 @@ import app.tandemforactual.data.store.readPendingWrites
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.watch.watchAccount
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.automation_account_missing
 import app.tandemforactual.ui.generated.resources.automation_amount_missing
@@ -68,11 +69,12 @@ suspend fun sealAutomatedTransaction(
     source: String,
     todayIso: String,
     nowEpochMs: Long,
+    accountRequired: Boolean = true,
 ): AutomatedTransaction {
     val publicKey =
         InboxPublicKeys.read(mainDatabase, budgetId)
             ?: throw AutomationException(AutomationErrorCode.BUDGET_LOCKED, uiText(Res.string.automation_sealed_locked))
-    val payload = sealedPayload(checkedForSealing(input.signedForTransfer(), todayIso), source, nowEpochMs)
+    val payload = sealedPayload(checkedForSealing(input.signedForTransfer(), todayIso, accountRequired), source, nowEpochMs)
     val entryId =
         try {
             SealedInbox(inbox, budgetId).seal(publicKey, payload.toString().encodeToByteArray())
@@ -108,13 +110,14 @@ suspend fun openSealedInbox(
     todayIso: String,
 ): SealedInboxResult {
     val keyring = InboxKeyring(vaultDatabase, budgetId)
-    val reviewFirst = AutomationAccess.reviewFirst(AppPreferencesStore(mainDatabase).read())
+    val preferences = AppPreferencesStore(mainDatabase).read()
+    val reviewFirst = AutomationAccess.reviewFirst(preferences)
     val failures = mutableListOf<AutomationException>()
     var added = 0
     val drain =
         SealedInbox(inbox, budgetId).drain(keyring) { entry ->
             try {
-                if (applySealedEntry(vaultDatabase, budgetId, entry, todayIso, reviewFirst)) added++
+                if (applySealedEntry(vaultDatabase, budgetId, entry, todayIso, reviewFirst, preferences)) added++
             } catch (error: AutomationException) {
                 failures += error
             }
@@ -129,6 +132,7 @@ private suspend fun applySealedEntry(
     entry: OpenedEntry,
     todayIso: String,
     reviewFirst: Boolean,
+    preferences: Map<String, String>,
 ): Boolean {
     val transactionId = sealedTransactionId(entry.entryId)
     val repository = LocalBudgetRepository(database) { 0L }
@@ -144,7 +148,7 @@ private suspend fun applySealedEntry(
             amount = text("amount"),
             payee = text("payee"),
             category = text("category"),
-            account = text("account"),
+            account = text("account") ?: watchAccount(repository, budgetId, preferences)?.first,
             date = text("date"),
             notes = text("notes"),
             cleared = text("cleared"),
@@ -161,6 +165,7 @@ private suspend fun applySealedEntry(
 internal fun checkedForSealing(
     input: AutomationTransactionInput,
     todayIso: String,
+    accountRequired: Boolean = true,
 ): AutomationTransactionInput {
     val amount =
         automationInput(input.amount) ?: throw AutomationException(AutomationErrorCode.AMOUNT, uiText(Res.string.automation_amount_missing))
@@ -175,7 +180,9 @@ internal fun checkedForSealing(
             }
         }
     }
-    automationInput(input.account) ?: throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_missing))
+    if (accountRequired && automationInput(input.account) == null) {
+        throw AutomationException(AutomationErrorCode.ACCOUNT, uiText(Res.string.automation_account_missing))
+    }
     automationCleared(input.cleared)
     return input.copy(date = automationDate(input.date, todayIso))
 }

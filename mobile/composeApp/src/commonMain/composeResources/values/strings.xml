@@ -5072,6 +5072,7 @@
     <string name="watch_quick_add_save_failed">Tandem couldn’t save it. Open Tandem and try again.</string>
     <string name="watch_quick_add_sealed">Saved · added when you unlock</string>
     <string name="watch_quick_add_short">Quick add</string>
+    <string name="watch_quick_add_unlock_once">Unlock the budget in Tandem once</string>
     <string name="watch_status_pinned">%1$d pinned</string>
     <string name="watch_title">Watch</string>
     <string name="widget_category_over">%1$s over</string>

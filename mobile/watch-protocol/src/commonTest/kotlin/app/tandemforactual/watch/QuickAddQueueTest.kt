@@ -78,9 +78,10 @@ class QuickAddQueueTest {
                 .enqueue(entry("a"))
                 .enqueue(entry("b"))
                 .sent("b", nowEpochMs = 1_000)
-                .resolved(WatchQuickAddResult("a", WatchQuickAddStatus.LOCKED))
+                .resolved(WatchQuickAddResult("a", WatchQuickAddStatus.LOCKED, "Unlock the budget in Tandem once"))
 
         assertEquals(1, queue.waitingForUnlock)
+        assertEquals("Unlock the budget in Tandem once", queue.unlockReason)
         assertTrue(queue.due(1_000).isEmpty())
 
         val now = queue.unlocked()

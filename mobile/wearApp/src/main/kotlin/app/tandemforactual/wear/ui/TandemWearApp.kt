@@ -84,6 +84,7 @@ fun TandemWearApp(
                         summary = summary,
                         waiting = queue.items.size,
                         waitingForUnlock = queue.waitingForUnlock,
+                        unlockReason = queue.unlockReason,
                         phoneHasTandem = phoneHasTandem,
                         onCategory = { navController.navigate(Routes.category(it)) },
                         onAdd = { startQuickAdd() },

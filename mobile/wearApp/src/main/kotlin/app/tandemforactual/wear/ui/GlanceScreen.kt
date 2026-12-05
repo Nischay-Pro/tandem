@@ -66,6 +66,7 @@ fun GlancePager(
     summary: WatchSummary?,
     waiting: Int,
     waitingForUnlock: Int,
+    unlockReason: String?,
     phoneHasTandem: Boolean?,
     onCategory: (String) -> Unit,
     onAdd: () -> Unit,
@@ -80,7 +81,7 @@ fun GlancePager(
                 if (page == 0) {
                     GlanceScreen(
                         summary,
-                        Waiting(waiting, waitingForUnlock, onSendNow),
+                        Waiting(waiting, waitingForUnlock, unlockReason, onSendNow),
                         phoneHasTandem,
                         onCategory,
                         onAdd,
@@ -329,10 +330,11 @@ fun SpendBar(
     }
 }
 
-/** Entries still on the watch; [forUnlock] of them the phone held back because the budget was locked there. */
+/** Entries still on the watch; [forUnlock] of them the phone held back, saying [reason]. */
 private class Waiting(
     val count: Int,
     val forUnlock: Int,
+    val reason: String?,
     val sendNow: suspend () -> Unit,
 )
 
@@ -347,7 +349,7 @@ private fun WaitingButton(
     var sending by remember { mutableStateOf(false) }
     val label =
         if (waiting.forUnlock == waiting.count) {
-            pluralStringResource(R.plurals.watch_waiting_unlock, waiting.count, waiting.count)
+            waiting.reason ?: pluralStringResource(R.plurals.watch_waiting_unlock, waiting.count, waiting.count)
         } else {
             pluralStringResource(R.plurals.watch_waiting, waiting.count, waiting.count)
         }
