@@ -195,6 +195,32 @@ class ActualRuleEngineTest {
     }
 
     @Test
+    fun splitActionsWithGapsOrNegativeIndexesDoNotCrash() {
+        val db = fixtureDb()
+        val engine = ActualRuleEngine(db) { error("unused") }
+        db.execute(
+            "INSERT INTO rules (id, stage, conditions_op, conditions, actions, tombstone) VALUES ('gap', 'post', 'and', ?, ?, 0)",
+            """[{"op":"is","field":"amount","value":-300}]""",
+            """[{"op":"set-split-amount","field":"amount","value":-100,"options":{"splitIndex":3,"method":"fixed-amount"}}]""",
+        )
+        db.execute(
+            "INSERT INTO rules (id, stage, conditions_op, conditions, actions, tombstone) VALUES ('negative', 'post', 'and', ?, ?, 0)",
+            """[{"op":"is","field":"amount","value":-400}]""",
+            """[{"op":"set","field":"notes","value":"Ignored","options":{"splitIndex":-1}}]""",
+        )
+
+        @Suppress("UNCHECKED_CAST")
+        val children =
+            engine.run(mapOf("id" to "t", "date" to "2026-11-02", "amount" to -300L)) {
+                "child"
+            }["subtransactions"] as List<Map<String, Any?>>
+        assertEquals(listOf(0L, 0L, -100L), children.map { it["amount"] })
+        val unsplit = engine.run(mapOf("id" to "t", "date" to "2026-11-02", "amount" to -400L)) { "child" }
+        assertEquals(null, unsplit["subtransactions"])
+        assertEquals(null, unsplit["notes"])
+    }
+
+    @Test
     fun previewsDateBetweenRulesAndDropsInvalidRanges() {
         val db = fixtureDb()
         val engine = ActualRuleEngine(db) { error("unused") }
