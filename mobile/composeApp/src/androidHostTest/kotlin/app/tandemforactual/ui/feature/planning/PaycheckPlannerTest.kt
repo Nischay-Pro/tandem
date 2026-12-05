@@ -19,6 +19,7 @@ import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.paycheck_error_amount
 import app.tandemforactual.ui.generated.resources.paycheck_error_date
+import app.tandemforactual.ui.generated.resources.paycheck_error_pay_days
 import app.tandemforactual.ui.generated.resources.paycheck_error_schedule
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -90,6 +91,11 @@ class PaycheckPlannerTest {
         assertEquals(Res.string.paycheck_error_amount, payScheduleProblem(PaySchedule(PayFrequency.SEMIMONTHLY), amountTyped = true))
         assertNull(payScheduleProblem(PaySchedule(PayFrequency.IRREGULAR, takeHomeMinor = 150_000), amountTyped = true))
         assertNull(payScheduleProblem(PaySchedule(PayFrequency.MONTHLY, "2026-12-31"), amountTyped = false))
+        assertEquals(
+            Res.string.paycheck_error_pay_days,
+            payScheduleProblem(PaySchedule(PayFrequency.SEMIMONTHLY, payDays = listOf(10, 10)), amountTyped = false),
+        )
+        assertNull(payScheduleProblem(PaySchedule(PayFrequency.SEMIMONTHLY, payDays = listOf(1, 15)), amountTyped = false))
     }
 
     @Test
@@ -155,12 +161,16 @@ class PaycheckPlannerTest {
                 Column {
                     PaydaysCard(PaySchedule(PayFrequency.BIWEEKLY, "2026-12-11"), emptyList(), "2026-12-05") { edited = true }
                     PaydaysCard(PaySchedule(PayFrequency.SCHEDULE, scheduleId = "gone"), emptyList(), "2026-12-05", null)
+                    PaydaysCard(PaySchedule(PayFrequency.SEMIMONTHLY, payDays = listOf(5, 20)), emptyList(), "2026-12-05", null)
+                    PaydaysCard(PaySchedule(PayFrequency.SEMIMONTHLY), emptyList(), "2026-12-05", null)
                 }
             }
         }
 
         composeTestRule.onNodeWithText(shortDate("2026-12-11")).assertExists()
         composeTestRule.onNodeWithText("Every 2 weeks").assertExists()
+        composeTestRule.onNodeWithText("Twice a month, on day 5 and day 20").assertExists()
+        composeTestRule.onNodeWithText("Twice a month, on day 15 and the last day").assertExists()
         composeTestRule.onNodeWithText("The schedule your pay followed is gone. Choose your paydays again.").assertExists()
         composeTestRule.onNodeWithText("Planning the next 30 days from what you have now").assertExists()
         composeTestRule.onNodeWithText("Edit").performClick()
