@@ -70,7 +70,7 @@ internal class ShellNavigator(
                     state.defaultTransactionAccountId.ifBlank { null },
                 )
             state.transactionAmount = state.formatAmount(0)
-            state.transactionAccount = defaultAccount?.name ?: "Checking"
+            state.transactionAccount = defaultAccount?.name.orEmpty()
             state.newTransactionAccountId = defaultAccount?.id.orEmpty()
             state.newTransactionInitialAccountId = state.newTransactionAccountId
             state.newTransactionInitialAccountName = state.transactionAccount

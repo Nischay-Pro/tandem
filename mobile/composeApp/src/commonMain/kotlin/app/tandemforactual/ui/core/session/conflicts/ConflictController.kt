@@ -265,24 +265,33 @@ internal class ConflictController(
         clearUncertainWriteCheck()
         if (host.refuseWriteInReadOnlyMode()) return
         val localRepository = host.repository ?: return
-        when (localRepository.findWrite(operationId)?.status) {
-            "uncertain" -> {
-                localRepository.retryUncertainWrite(operationId)
+        val waiting =
+            when (localRepository.findWrite(operationId)?.status) {
+                "uncertain" -> requeueUncertainWrite(localRepository, operationId)
+                "queued" -> true
+                else -> false
             }
-
-            "queued" -> {
-                Unit
-            }
-
-            else -> {
-                host.reportTransactionWriteMessage(uiText(Res.string.session_discard_no_longer_waiting))
-                host.loadLocalRecords(budgetId)
-                return
-            }
+        if (!waiting) {
+            host.reportTransactionWriteMessage(uiText(Res.string.session_discard_no_longer_waiting))
+            host.loadLocalRecords(budgetId)
+            return
         }
         host.synchronize(budgetId, encryptionPassword)
         host.loadLocalRecords(budgetId)
     }
+
+    private suspend fun requeueUncertainWrite(
+        localRepository: LocalBudgetRepository,
+        operationId: String,
+    ): Boolean =
+        try {
+            localRepository.retryUncertainWrite(operationId)
+            true
+        } catch (_: NoSuchElementException) {
+            false
+        } catch (_: InvalidLocalWriteException) {
+            false
+        }
 
     suspend fun checkUncertainWriteStatus(
         budgetId: String,
@@ -356,6 +365,9 @@ internal class ConflictController(
     var serverConfirmedConflictOperationId by mutableStateOf<String?>(null)
         private set
 
+    /** Set the moment a retry, discard or conflict decision is asked for, so a second tap waits for the first. */
+    var writeInFlight = false
+
     var checkedWriteOperation by mutableStateOf<OutboxOperationEntity?>(null)
         private set
 
@@ -381,6 +393,7 @@ internal class ConflictController(
         uncertainWriteCheckError = null
         uncertainWriteCheckErrorOperationId = null
         conflictResolutionFeedback = null
+        serverConfirmedConflictOperationId = null
     }
 }
 
