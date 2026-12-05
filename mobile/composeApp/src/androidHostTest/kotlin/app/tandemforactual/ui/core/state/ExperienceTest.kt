@@ -124,4 +124,12 @@ class ExperienceTest {
         assertEquals(saved, decodeExperienceSettings(encodeExperienceSettings(saved)))
         assertEquals(homeLayout(start), homeLayout(arranged.withSuggestedHome()))
     }
+
+    @Test
+    fun safeToSpendJoinsSpendingOnceThereIsAFigure() {
+        val settings = ExperienceSettings().withGoals(setOf(FinancialGoal.SPENDING))
+        assertTrue(HomeModule.SAFE_TO_SPEND !in planHome(settings, InterfaceMode.ADVANCED, everything).modules())
+        val ready = planHome(settings, InterfaceMode.ADVANCED, everything.copy(hasSafeToSpend = true))
+        assertTrue(HomeModule.SAFE_TO_SPEND in ready.modules())
+    }
 }

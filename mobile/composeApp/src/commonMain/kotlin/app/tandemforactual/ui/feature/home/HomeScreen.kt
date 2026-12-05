@@ -106,7 +106,9 @@ internal fun HomeScreen(
     uncategorized: List<TransactionItem> = emptyList(),
     onSyncNow: () -> Unit = {},
 ) {
-    val data = rememberHomeData(mobileSession, accounts, month, schedules, transactions, uncategorized)
+    val safeToSpend = safeToSpend(month, state.selectedMonthId, platformTodayIsoDate(), state.isTrackingBudget)
+    val known = rememberHomeData(mobileSession, accounts, month, schedules, transactions, uncategorized)
+    val data = known.copy(hasSafeToSpend = safeToSpend != null)
     val editors = rememberPlanningEditors(state, mobileSession, month)
     val experience = state.experience ?: ExperienceSettings()
     val plan = pinReviewInbox(planHome(experience, state.interfaceMode, data))
@@ -130,6 +132,7 @@ internal fun HomeScreen(
             uncategorized,
             settings,
             money,
+            safeToSpend,
         )
     }
     val cards =
@@ -244,6 +247,7 @@ private fun HomeEntryCard(
     uncategorized: List<TransactionItem>,
     settings: BudgetDisplaySettings?,
     money: @Composable (Long) -> Unit,
+    safeToSpend: SafeToSpend?,
 ) {
     val module = entry.module
     if (entry is HomeEntry.Setup) {
@@ -287,14 +291,7 @@ private fun HomeEntryCard(
         }
 
         HomeModule.ACCOUNTS -> {
-            AccountsSummaryCard(
-                module,
-                state,
-                navigation,
-                open,
-                mobileSession.budgetCurrencyConverter(state),
-                money,
-            )
+            AccountsSummaryCard(module, state, navigation, open, mobileSession.budgetCurrencyConverter(state), money)
         }
 
         HomeModule.RECENT_ACTIVITY -> {
@@ -303,6 +300,10 @@ private fun HomeEntryCard(
 
         HomeModule.SHARED_BILLS -> {
             SharedBillsHomeCard(module, state, mobileSession, navigation)
+        }
+
+        HomeModule.SAFE_TO_SPEND -> {
+            safeToSpend?.let { HomeSafeToSpendCard(it, settings, state.privacyModeEnabled) { navigation.selectTab(AppRoute.BUDGET) } }
         }
 
         HomeModule.SAVINGS_GOALS -> {

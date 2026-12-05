@@ -69,6 +69,7 @@ internal enum class HomeModule(
     RECENT_ACTIVITY(setOf(FinancialGoal.ORGANIZE)),
     NET_WORTH(setOf(FinancialGoal.ANALYSIS), advancedOnly = true),
     SHARED_BILLS(setOf(FinancialGoal.ORGANIZE)),
+    SAFE_TO_SPEND(setOf(FinancialGoal.SPENDING)),
 }
 
 /** What the device knows right now, so Home only offers modules that can show something real. */
@@ -81,6 +82,7 @@ internal data class HomeData(
     val hasDebtAccounts: Boolean = false,
     val savingsGoalCount: Int = 0,
     val sharedBillCount: Int = 0,
+    val hasSafeToSpend: Boolean = false,
 )
 
 internal sealed interface HomeEntry {
@@ -114,6 +116,7 @@ private fun HomeModule.ready(data: HomeData): Boolean =
         HomeModule.ACCOUNTS, HomeModule.NET_WORTH -> data.hasAccounts
         HomeModule.RECENT_ACTIVITY -> data.hasActivity
         HomeModule.SHARED_BILLS -> data.sharedBillCount > 0
+        HomeModule.SAFE_TO_SPEND -> data.hasSafeToSpend
     }
 
 /**

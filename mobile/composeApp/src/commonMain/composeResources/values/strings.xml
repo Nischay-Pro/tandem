@@ -1788,6 +1788,14 @@
     <string name="home_net_worth_open">Open the net worth report</string>
     <string name="home_open_budget">Open budget</string>
     <string name="home_overspent">Overspent</string>
+    <plurals name="home_safe_to_spend_left">
+        <item quantity="one">%1$s left this month · %2$d day to go</item>
+        <item quantity="other">%1$s left this month · %2$d days to go</item>
+    </plurals>
+    <plurals name="home_safe_to_spend_over">
+        <item quantity="one">Over budget this month · %1$d day to go</item>
+        <item quantity="other">Over budget this month · %1$d days to go</item>
+    </plurals>
     <string name="home_saved">Saved</string>
     <string name="home_set_up">Set up</string>
     <string name="home_shared_bills_all_paid">Everyone has paid</string>
@@ -2162,6 +2170,8 @@
     <string name="module_recent_activity_detail">Your latest transactions</string>
     <string name="module_review_inbox">Review inbox</string>
     <string name="module_review_inbox_detail">Transactions that still need a category</string>
+    <string name="module_safe_to_spend">Safe to spend today</string>
+    <string name="module_safe_to_spend_detail">What’s left this month, split over the days to go</string>
     <string name="module_savings_goals">Savings goals</string>
     <string name="module_savings_goals_detail">Progress toward what you’re saving for</string>
     <string name="module_shared_bills">Shared bills</string>
