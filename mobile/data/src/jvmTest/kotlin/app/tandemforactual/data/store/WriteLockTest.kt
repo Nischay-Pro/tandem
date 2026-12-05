@@ -27,7 +27,7 @@ class WriteLockTest {
     }
 
     @Test
-    fun thePreferenceLockFollowsTheSavedSetting() =
+    fun thePreferenceLockFollowsTheSavedSetting(): Unit =
         runBlocking {
             val database = newDatabase()
             try {
@@ -43,7 +43,7 @@ class WriteLockTest {
         }
 
     @Test
-    fun theSampleBudgetIsAlwaysReadOnly() =
+    fun theSampleBudgetIsAlwaysReadOnly(): Unit =
         runBlocking {
             assertNull(UnlockedWriteLock.reasonFor(BUDGET))
             assertEquals(ReadOnlyReason.SAMPLE_BUDGET, UnlockedWriteLock.reasonFor("demo-budget"))
@@ -53,7 +53,7 @@ class WriteLockTest {
         }
 
     @Test
-    fun theOutboxRefusesNewWritesAndHoldsQueuedOnesUntilUnlocked() =
+    fun theOutboxRefusesNewWritesAndHoldsQueuedOnesUntilUnlocked(): Unit =
         runBlocking {
             val database = newDatabase()
             try {
@@ -77,7 +77,7 @@ class WriteLockTest {
         }
 
     @Test
-    fun aDiscardedNewRecordComesBackOnlyOnceUnlocked() =
+    fun aDiscardedNewRecordComesBackOnlyOnceUnlocked(): Unit =
         runBlocking {
             val database = newDatabase()
             try {
@@ -95,7 +95,7 @@ class WriteLockTest {
         }
 
     @Test
-    fun budgetMutationsWaitWhileLocked() =
+    fun budgetMutationsWaitWhileLocked(): Unit =
         runBlocking {
             val database = newDatabase()
             try {
@@ -121,7 +121,7 @@ class WriteLockTest {
         }
 
     @Test
-    fun scheduleActionsWaitWhileLocked() =
+    fun scheduleActionsWaitWhileLocked(): Unit =
         runBlocking {
             val database = newDatabase()
             try {
@@ -152,7 +152,7 @@ class WriteLockTest {
         }
 
     @Test
-    fun theReadOnlyNoticeIsCoalescedIntoOneCount() =
+    fun theReadOnlyNoticeIsCoalescedIntoOneCount(): Unit =
         runBlocking {
             val database = newDatabase()
             try {

@@ -72,7 +72,7 @@ class SealedAutomationTest {
         }
 
     @Test
-    fun sealedEntriesWaitWhileTheBudgetIsReadOnly() =
+    fun sealedEntriesWaitWhileTheBudgetIsReadOnly(): Unit =
         withBudgets { vault, main ->
             unlock(vault, main)
             seal(main, coffee())

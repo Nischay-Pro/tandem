@@ -87,7 +87,7 @@ class BudgetSyncCoordinatorTest {
         }
 
     @Test
-    fun aReadOnlySyncDownloadsButSendsNothingUntilUnlocked() =
+    fun aReadOnlySyncDownloadsButSendsNothingUntilUnlocked(): Unit =
         runBlocking {
             val database = newDatabase()
             try {

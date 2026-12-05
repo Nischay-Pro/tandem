@@ -60,7 +60,7 @@ class ReadOnlyNoticesTest {
     }
 
     @Test
-    fun aRefusedChangeShowsTheNoticeAndPlanningRecordsAreNotSaved() =
+    fun aRefusedChangeShowsTheNoticeAndPlanningRecordsAreNotSaved(): Unit =
         runBlocking {
             val session = TandemMobileSession(TandemApiClient(), null, { 0L })
             assertNull(session.writeLock.reason())
@@ -108,7 +108,7 @@ class ReadOnlyNoticesTest {
     }
 
     @Test
-    fun automationsGetTheirUsualRefusal() =
+    fun automationsGetTheirUsualRefusal(): Unit =
         runBlocking {
             assertEquals(AutomationErrorCode.READ_ONLY, readOnlyAutomationError(ReadOnlyReason.LOCKED).code)
             assertEquals(AutomationErrorCode.READ_ONLY, readOnlyAutomationError(ReadOnlyReason.ACTUAL_UNSUPPORTED).code)
