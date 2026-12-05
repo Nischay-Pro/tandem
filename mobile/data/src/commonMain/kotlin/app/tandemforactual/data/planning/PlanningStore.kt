@@ -272,6 +272,12 @@ class PlanningStore(
 
     suspend fun save(outlook: RetirementOutlook) = put(RetirementOutlook.ID, RetirementOutlook.TYPE, outlook.toJson())
 
+    fun household(): Flow<Household?> = observe(Household.TYPE).map { list -> list.firstOrNull()?.let { Household.fromJson(it.second) } }
+
+    suspend fun save(household: Household) = put(Household.ID, Household.TYPE, household.toJson())
+
+    suspend fun deleteHousehold() = delete(Household.ID, Household.TYPE)
+
     companion object {
         const val SCHEMA_VERSION = 1
 

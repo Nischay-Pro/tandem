@@ -12,6 +12,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import app.tandemforactual.api.client.BudgetPerson
+import app.tandemforactual.api.client.budgetPeople
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.resolve
@@ -78,13 +80,15 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Sharing a budget with the people you live with. Actual decides who can open a budget; Tandem explains the steps,
- * names the devices that make changes, and keeps chosen planning details private to one device.
+ * names the devices that make changes, splits spending by whose account paid, and keeps chosen planning details private
+ * to one device.
  */
 @Composable
 internal fun HouseholdScreen(
     state: AppState,
     mobileSession: TandemMobileSession,
     deviceName: String,
+    onSetUp: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val share = LocalShareText.current
@@ -96,6 +100,9 @@ internal fun HouseholdScreen(
     val thisNode by produceState<String?>(null, state.selectedBudgetId) {
         value = mobileSession.insights.loadChangeHistory(state.selectedBudgetId, password)?.deviceNode
     }
+    val people by produceState(emptyList<BudgetPerson>(), state.selectedBudgetId) {
+        value = runCatching { mobileSession.apiClient.budgetPeople(state.selectedBudgetId) }.getOrDefault(emptyList())
+    }
     var renaming by remember { mutableStateOf(false) }
     val openId =
         mobileSession.actualLoginMethods
@@ -105,6 +112,8 @@ internal fun HouseholdScreen(
         IntroCard(
             stringResource(Res.string.household_intro),
         )
+        PeopleWithAccessSection(people)
+        HouseholdSpendingSection(state, mobileSession, onSetUp)
         ShareBudgetSection(state, householdShareSteps(state, mobileSession, openId), openId, share)
         DevicesSection(mobileSession.planning.deviceNames, thisNode, deviceName) { renaming = true }
         SharedAndPrivateSection(mobileSession)

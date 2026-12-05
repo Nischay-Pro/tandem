@@ -215,7 +215,8 @@ Beyond day-to-day budgeting, Tandem includes an integrated planning suite. Plann
 - **Residence & Relocation planner**: Compare living costs, housing, and moving budgets when planning a move.
 - **Reimbursements**: Track work or personal expenses you expect to be paid back for, linked directly to your budget transactions.
 - **Shared bills**: Split household bills with partners or roommates, tag qualifying transactions automatically, and see who has paid their share each month.
-- **Household settings**: Configure shared members, currency preferences, and planning defaults.
+- **Household**: Share a budget with the people you live with. Tandem lists who can open it (from Actual's user directory, on servers that use OpenID sign-in), names each device in change history, and keeps chosen goals and debts private.
+- **Who paid what**: Under **Household → Set up people and accounts**, name each person, say whose accounts are whose (or joint), and pick the categories that are shared costs. **Household** then shows this month's spending per person and from joint accounts, and who owes whom to even out shared costs paid from personal accounts. Shares are even by default, or set them as percentages (for example 60/40). This setup is a Tandem-only planning record: it's encrypted, syncs through the Tandem Extension when you use it, and nothing is written to Actual.
 
 ---
 
