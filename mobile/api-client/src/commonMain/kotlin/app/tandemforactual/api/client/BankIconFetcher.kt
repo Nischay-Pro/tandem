@@ -19,7 +19,6 @@ enum class BankIconFormat {
     PNG,
     JPEG,
     WEBP,
-    SVG,
 }
 
 class BankIcon(
@@ -33,13 +32,9 @@ class BankIcon(
  */
 class BankIconFetcher private constructor(
     private val http: HttpClient,
-    private val formats: Set<BankIconFormat>,
     @Suppress("UNUSED_PARAMETER") configured: Unit,
 ) : AutoCloseable {
-    constructor(
-        http: HttpClient,
-        formats: Set<BankIconFormat> = BankIconFormat.entries.toSet(),
-    ) : this(http.config { limits() }, formats, Unit)
+    constructor(http: HttpClient) : this(http.config { limits() }, Unit)
 
     override fun close() = http.close()
 
@@ -63,7 +58,7 @@ class BankIconFetcher private constructor(
             } catch (_: Exception) {
                 null
             } ?: return null
-        return bankIconFormat(bytes)?.takeIf { it in formats }?.let { BankIcon(bytes, it) }
+        return bankIconFormat(bytes)?.let { BankIcon(bytes, it) }
     }
 
     /** The final address and body, following up to a few HTTPS redirects within public hosts. */
@@ -130,8 +125,8 @@ class BankIconFetcher private constructor(
         private const val MAX_CANDIDATES = 4
         private const val TIMEOUT_MILLIS = 10_000L
 
-        /** A fetcher with the platform's default HTTP engine, keeping only icons in [formats]. */
-        fun connect(formats: Set<BankIconFormat> = BankIconFormat.entries.toSet()) = BankIconFetcher(HttpClient { limits() }, formats, Unit)
+        /** A fetcher with the platform's default HTTP engine. */
+        fun connect() = BankIconFetcher(HttpClient { limits() }, Unit)
 
         private fun HttpClientConfig<*>.limits() {
             followRedirects = false
@@ -231,20 +226,6 @@ internal fun bankIconFormat(bytes: ByteArray): BankIconFormat? {
         startsWith(0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A) -> BankIconFormat.PNG
         startsWith(0xFF, 0xD8, 0xFF) -> BankIconFormat.JPEG
         bytes.size >= 12 && bytes.decodeToString(0, 4) == "RIFF" && bytes.decodeToString(8, 12) == "WEBP" -> BankIconFormat.WEBP
-        isSafeSvg(bytes) -> BankIconFormat.SVG
         else -> null
     }
 }
-
-private fun isSafeSvg(bytes: ByteArray): Boolean {
-    val text = runCatching { bytes.decodeToString(throwOnInvalidSequence = true) }.getOrNull()?.lowercase() ?: return false
-    val head = text.take(1024).trimStart('\uFEFF', ' ', '\n', '\r', '\t')
-    val opens = head.startsWith("<svg") || ((head.startsWith("<?xml") || head.startsWith("<!--")) && "<svg" in head)
-    return opens && !UNSAFE_SVG.containsMatchIn(text)
-}
-
-private val UNSAFE_SVG =
-    Regex(
-        "<!doctype|<!entity|<([a-z0-9_.-]+:)?(script|foreignobject|image|iframe|embed|object)\\b|\\son[a-z]+\\s*=|" +
-            "javascript:|@import|href\\s*=\\s*[\"']?\\s*[^\"'#\\s]|url\\(\\s*[\"']?\\s*[^\"'#\\s)]",
-    )

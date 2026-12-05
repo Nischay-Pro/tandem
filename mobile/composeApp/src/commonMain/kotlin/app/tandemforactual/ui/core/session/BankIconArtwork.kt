@@ -9,7 +9,6 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import app.tandemforactual.api.client.BankIcon
 import app.tandemforactual.api.client.BankIconFetcher
-import app.tandemforactual.api.client.BankIconFormat
 import app.tandemforactual.api.client.BankIcons
 import app.tandemforactual.api.client.FileBankIconStore
 import app.tandemforactual.ui.design.icons.LogoPainter
@@ -22,11 +21,11 @@ import org.jetbrains.compose.resources.decodeToImageBitmap
 /** Bank icons from each bank's own website, set by the platform when it has somewhere to keep them. */
 val LocalBankIcons = staticCompositionLocalOf<BankIcons?> { null }
 
-/** Bank icons kept in [directory], downloaded with the platform's HTTP engine; SVG is skipped since it can't be drawn here. */
+/** Bank icons kept in [directory], downloaded with the platform's HTTP engine. */
 fun bankIcons(
     directory: String,
     now: () -> Long,
-): BankIcons = BankIcons(FileBankIconStore(directory), BankIconFetcher.connect(BankIconFormat.entries.toSet() - BankIconFormat.SVG), now)
+): BankIcons = BankIcons(FileBankIconStore(directory), BankIconFetcher.connect(), now)
 
 /**
  * The icon for a linked bank's domain while [download] is on: the saved copy straight away, then a quiet check that
@@ -70,11 +69,4 @@ internal fun ForgetBankIconsWhenOff(
 }
 
 @OptIn(ExperimentalResourceApi::class)
-private fun BankIcon.painter(): LogoPainter? =
-    if (format ==
-        BankIconFormat.SVG
-    ) {
-        null
-    } else {
-        LogoPainter(bytes.decodeToImageBitmap().logoArtwork())
-    }
+private fun BankIcon.painter(): LogoPainter = LogoPainter(bytes.decodeToImageBitmap().logoArtwork())
