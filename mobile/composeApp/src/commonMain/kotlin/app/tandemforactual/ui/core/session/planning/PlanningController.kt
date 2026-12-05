@@ -18,6 +18,7 @@ import app.tandemforactual.data.planning.DepositTerms
 import app.tandemforactual.data.planning.DeviceName
 import app.tandemforactual.data.planning.ExchangeRate
 import app.tandemforactual.data.planning.Holding
+import app.tandemforactual.data.planning.Household
 import app.tandemforactual.data.planning.JurisdictionPeriod
 import app.tandemforactual.data.planning.PaySchedule
 import app.tandemforactual.data.planning.PensionEstimate
@@ -178,6 +179,18 @@ internal class PlanningController(
     /** When pay arrives, for the paycheck planner. */
     var paySchedule by mutableStateOf<PaySchedule?>(null)
         private set
+
+    /** Who owns which accounts and which costs are shared, when the household has been set up. */
+    var household by mutableStateOf<Household?>(null)
+        private set
+
+    suspend fun saveHousehold(
+        budgetId: String,
+        household: Household?,
+    ) {
+        val store = planningStore(budgetId) ?: return
+        if (household == null) store.deleteHousehold() else store.save(household)
+    }
 
     /** The assumptions behind the retirement simulation. */
     var retirementOutlook by mutableStateOf<RetirementOutlook?>(null)
@@ -524,6 +537,7 @@ internal class PlanningController(
         launch { store.paymentFormats().collect { paymentFormats = it } }
         launch { store.paySchedule().collect { paySchedule = it } }
         launch { store.retirementOutlook().collect { retirementOutlook = it } }
+        launch { store.household().collect { household = it } }
     }
 }
 
