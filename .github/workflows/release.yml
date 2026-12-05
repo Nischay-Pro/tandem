@@ -274,8 +274,8 @@ jobs:
 
   play_wear:
     name: Upload the watch app to Google Play
-    needs: prerelease_android
-    if: needs.prerelease_android.outputs.published == 'true' && needs.prerelease_android.outputs.play_upload == 'true'
+    needs: [prerelease_android, play_phone]
+    if: ${{ !cancelled() && needs.prerelease_android.outputs.published == 'true' && needs.prerelease_android.outputs.play_upload == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     environment: release
@@ -320,8 +320,8 @@ jobs:
 
   play_listing:
     name: Upload the store listing to Google Play
-    needs: prerelease_android
-    if: needs.prerelease_android.outputs.published == 'true' && needs.prerelease_android.outputs.play_upload == 'true'
+    needs: [prerelease_android, play_wear]
+    if: ${{ !cancelled() && needs.prerelease_android.outputs.published == 'true' && needs.prerelease_android.outputs.play_upload == 'true' }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     environment: release
