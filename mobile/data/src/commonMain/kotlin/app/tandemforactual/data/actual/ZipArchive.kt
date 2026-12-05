@@ -25,7 +25,7 @@ object ZipArchive {
             val extraLength = u16(bytes, offset + 30)
             val commentLength = u16(bytes, offset + 32)
             val localOffset = u32(bytes, offset + 42).toInt()
-            val name = bytes.copyOfRange(offset + 46, offset + 46 + nameLength).decodeToString()
+            val name = slice(bytes, offset + 46L, nameLength.toLong()).decodeToString()
             offset += 46 + nameLength + extraLength + commentLength
             if (size > remaining) throw ZipFormatException("archive too large")
             remaining -= size
@@ -45,9 +45,8 @@ object ZipArchive {
         size: Int,
     ): ByteArray {
         if (u32(bytes, localOffset) != 0x04034b50L) throw ZipFormatException("bad local header")
-        val dataStart = localOffset + 30 + u16(bytes, localOffset + 26) + u16(bytes, localOffset + 28)
-        if (compressedSize > bytes.size - dataStart) throw ZipFormatException("truncated entry")
-        val data = bytes.copyOfRange(dataStart, dataStart + compressedSize.toInt())
+        val dataStart = localOffset + 30L + u16(bytes, localOffset + 26) + u16(bytes, localOffset + 28)
+        val data = slice(bytes, dataStart, compressedSize)
         return when (method) {
             0 -> data
             8 -> Inflater.inflate(data, size)
@@ -149,6 +148,15 @@ object ZipArchive {
             i--
         }
         throw ZipFormatException("not a zip file")
+    }
+
+    private fun slice(
+        b: ByteArray,
+        start: Long,
+        length: Long,
+    ): ByteArray {
+        if (start + length > b.size) throw ZipFormatException("truncated entry")
+        return b.copyOfRange(start.toInt(), (start + length).toInt())
     }
 
     private fun u16(

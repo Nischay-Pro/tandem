@@ -62,6 +62,7 @@ object BackupArchive {
     private val SQLITE_HEADER = "SQLite format 3\u0000".encodeToByteArray()
     private val ZIP_SIGNATURE = "PK".encodeToByteArray()
     private val RECORD_PREFIXES = listOf("planning.", "profile.")
+    private const val MAX_UNPACKED_BYTES = 256L shl 20
 
     fun open(
         bytes: ByteArray,
@@ -92,7 +93,7 @@ object BackupArchive {
     }
 
     private fun openZip(zip: ByteArray): OpenedBackup {
-        val entries = runCatching { ZipArchive.read(zip) }.getOrNull() ?: return rejected(BackupFileProblem.DAMAGED)
+        val entries = runCatching { ZipArchive.read(zip, MAX_UNPACKED_BYTES) }.getOrNull() ?: return rejected(BackupFileProblem.DAMAGED)
         val database = entries[BudgetBackupFile.DATABASE] ?: return rejected(BackupFileProblem.NOT_A_BACKUP)
         if (!startsWith(database, SQLITE_HEADER)) return rejected(BackupFileProblem.NOT_A_BUDGET_DATABASE)
         val metadataJson = entries[BudgetBackupFile.METADATA]?.decodeToString()
