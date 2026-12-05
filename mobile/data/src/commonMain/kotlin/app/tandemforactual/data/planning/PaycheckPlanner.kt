@@ -2,21 +2,27 @@ package app.tandemforactual.data.planning
 
 import app.tandemforactual.data.actual.Day
 import app.tandemforactual.data.actual.daysInMonth
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 
 /** How often pay arrives; [SCHEDULE] follows the dates of an Actual schedule. */
 enum class PayFrequency { WEEKLY, BIWEEKLY, SEMIMONTHLY, MONTHLY, IRREGULAR, SCHEDULE }
 
 /**
- * When pay arrives. [nextPayday] anchors weekly, every-two-weeks and monthly pay; twice-a-month pay falls on the 15th
- * and the last day of the month.
+ * When pay arrives. Weekly pay falls on [weekday] (1 is Monday, 7 Sunday), or on [nextPayday]'s weekday when none is
+ * set; [nextPayday] anchors every-two-weeks and monthly pay. Twice-a-month pay falls on [payDays], where a day a month
+ * doesn't have, such as the 31st, means its last day.
  */
 data class PaySchedule(
     val frequency: PayFrequency,
     val nextPayday: String? = null,
     val takeHomeMinor: Long? = null,
     val scheduleId: String? = null,
+    val payDays: List<Int> = DEFAULT_PAY_DAYS,
+    val weekday: Int? = null,
 ) {
     fun toJson(): JsonObject =
         jsonOf(
@@ -24,7 +30,12 @@ data class PaySchedule(
             "nextPayday" to nextPayday.json(),
             "takeHomeMinor" to takeHomeMinor.json(),
             "scheduleId" to scheduleId.json(),
+            "weekday" to weekday.takeIf { frequency == PayFrequency.WEEKLY }.json(),
+            "payDays" to if (frequency == PayFrequency.SEMIMONTHLY) JsonArray(payDays.map { JsonPrimitive(it) }) else JsonNull,
         )
+
+    /** The weekday weekly pay falls on: the one chosen, else the next payday's. */
+    val paydayWeekday: Int? get() = weekday ?: nextPayday?.let { Day.parse(it).weekday }
 
     /** The paydays from [from] through [through], both included, worked out from the frequency alone. */
     fun paydays(
@@ -37,7 +48,7 @@ data class PaySchedule(
         val days =
             when (frequency) {
                 PayFrequency.WEEKLY -> {
-                    anchor?.let { stepped(it, WEEK, start, end) }
+                    (weekday?.let { start.plus((it - start.weekday).mod(WEEK)) } ?: anchor)?.let { stepped(it, WEEK, start, end) }
                 }
 
                 PayFrequency.BIWEEKLY -> {
@@ -45,7 +56,7 @@ data class PaySchedule(
                 }
 
                 PayFrequency.SEMIMONTHLY -> {
-                    monthly(start, end) { year, month -> listOf(MID_MONTH, daysInMonth(year, month)) }
+                    monthly(start, end) { year, month -> payDays.map { minOf(it.toLong(), daysInMonth(year, month)) }.distinct().sorted() }
                 }
 
                 PayFrequency.MONTHLY -> {
@@ -68,7 +79,10 @@ data class PaySchedule(
         const val TYPE = "planning.pay_schedule"
         const val ID = "pay"
         private const val WEEK = 7L
-        private const val MID_MONTH = 15L
+        const val LAST_DAY = 31
+
+        /** The 15th and the last day of the month. */
+        val DEFAULT_PAY_DAYS = listOf(15, LAST_DAY)
         private val ISO_DATE = Regex("""\d{4}-\d{2}-\d{2}""")
 
         fun fromJson(body: JsonObject): PaySchedule? {
@@ -78,8 +92,19 @@ data class PaySchedule(
                 body.text("nextPayday")?.takeIf(ISO_DATE::matches),
                 body.long("takeHomeMinor"),
                 body.text("scheduleId"),
+                payDays(body),
+                body.int("weekday")?.takeIf { it in 1..WEEK.toInt() },
             )
         }
+
+        /** Two different days from 1 to 31 in order, or the default pair when the record holds anything else. */
+        private fun payDays(body: JsonObject): List<Int> {
+            val days = (body["payDays"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.intOrNull }
+            return days.sorted().takeIf { valid(it) } ?: DEFAULT_PAY_DAYS
+        }
+
+        /** Whether [days] are two different days of the month. */
+        fun valid(days: List<Int>): Boolean = days.size == 2 && days.distinct().size == 2 && days.all { it in 1..LAST_DAY }
 
         private fun stepped(
             anchor: Day,
