@@ -188,6 +188,34 @@ jq -e '.services.nginx.networks | keys == ["proxy", "tandem-edge"]' "$custom_roo
 jq -e '.networks["tandem-edge"].name == "custom-edge"' "$custom_root/nginx-compose.json" >/dev/null
 grep -Fq 'on custom-edge' "$custom_root/run.log"
 
+case_root="$test_root/mixed-case"
+make_install_tree "$case_root"
+printf 'TANDEM_API_HOST_PORT=19753\n' > "$case_root/install/.env"
+sed -i 's/server_name budget.nischay.pro;/server_name Budget.Nischay.PRO;/' "$case_root/nginx.conf"
+printf 'y\n' | TANDEM_NGINX_TEST_CONFIG="$case_root/nginx.conf" \
+  TANDEM_NGINX_TEST_COMPOSE_DIRECTORY="$case_root/actual-budget" \
+  TANDEM_NGINX_TEST_NETWORK_STATE="$case_root/network-attached" \
+  PATH="$fake_bin:$PATH" \
+  bash "$project_root/deploy/configure-docker-nginx.sh" "$case_root/install" \
+    > "$case_root/run.log"
+grep -Fq 'location ^~ /extension/v1/' "$case_root/nginx.conf"
+grep -Fxq 'TRUST_PROXY=172.30.0.10/32' "$case_root/install/.env"
+
+bad_network_root="$test_root/bad-network"
+make_install_tree "$bad_network_root"
+printf 'TANDEM_EDGE_NETWORK=edge"\n' >> "$bad_network_root/install/.env"
+if TANDEM_NGINX_TEST_CONFIG="$bad_network_root/nginx.conf" \
+  TANDEM_NGINX_TEST_COMPOSE_DIRECTORY="$bad_network_root/actual-budget" \
+  TANDEM_NGINX_TEST_NETWORK_STATE="$bad_network_root/network-attached" \
+  PATH="$fake_bin:$PATH" \
+  bash "$project_root/deploy/configure-docker-nginx.sh" "$bad_network_root/install" \
+    > "$bad_network_root/run.log" 2>&1; then
+  echo 'The setup script accepted an invalid Docker network name.' >&2
+  exit 1
+fi
+test ! -e "$bad_network_root/actual-budget/compose.override.yaml"
+! grep -Fq 'TANDEM-SETUP-MANAGED-ROUTES' "$bad_network_root/nginx.conf"
+
 http_root="$test_root/http-only"
 make_install_tree "$http_root"
 sed -i 's/listen \[::\]:443 ssl;/listen 80;/' "$http_root/nginx.conf"

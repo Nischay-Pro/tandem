@@ -6,6 +6,10 @@ readonly environment_file="$install_directory/.env"
 network_name="$(awk -F= '$1 == "TANDEM_EDGE_NETWORK" { print $2; exit }' "$environment_file" 2>/dev/null || true)"
 network_name="${network_name:-tandem-edge}"
 readonly network_name
+if [[ ! "$network_name" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+  printf 'TANDEM_EDGE_NETWORK must be a Docker network name: letters, digits, dots, dashes and underscores.\n' >&2
+  exit 1
+fi
 requested_trust_proxy="$(awk -F= '$1 == "TRUST_PROXY" { print $2; exit }' "$environment_file" 2>/dev/null || true)"
 
 if ! command -v python3 >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
@@ -462,7 +466,8 @@ for match in re.finditer(r"\bserver\s*\{", text):
         continue
     body = text[opening + 1 : closing]
     names = re.findall(r"(?m)^\s*server_name\s+([^;]+);", body)
-    if not any(domain in name.split() for name in names):
+    server_names = [candidate.lower() for name in names for candidate in name.split() if candidate != "_"]
+    if domain and domain not in server_names:
         continue
     listens = re.findall(r"(?m)^\s*listen\s+([^;]+);", body)
     listens_on_443 = any(
@@ -543,20 +548,7 @@ if [[ "$proxy_mode" == host ]]; then
     [.[0].IPAM.Config[]? | select((.Gateway // "") | test("^[0-9.]+$")) | .Gateway][0] // empty
   ')"
   if [[ -n "$network_gateway" && -z "$requested_trust_proxy" && -f "$environment_file" ]]; then
-    trust_proxy_value="127.0.0.1/32,$network_gateway/32"
-    temporary_environment="$temporary_directory/.env"
-    TRUST_PROXY_DETECTED="$trust_proxy_value" awk '
-      BEGIN { updated = 0 }
-      /^TRUST_PROXY=/ {
-        print "TRUST_PROXY=" ENVIRON["TRUST_PROXY_DETECTED"]
-        updated = 1
-        next
-      }
-      { print }
-      END { if (!updated) exit 1 }
-    ' "$environment_file" > "$temporary_environment"
-    chmod 600 "$temporary_environment"
-    mv -- "$temporary_environment" "$environment_file"
+    set_environment_value TRUST_PROXY "127.0.0.1/32,$network_gateway/32"
     printf 'Set Tandem proxy trust to the host Nginx loopback and Docker gateway addresses.\n'
   elif [[ -z "$requested_trust_proxy" ]]; then
     printf 'Could not detect the Docker gateway for host Nginx. TRUST_PROXY remains unchanged.\n' >&2
@@ -596,19 +588,7 @@ then
   trust_proxy_managed=1
 fi
 if [[ -n "$trusted_proxy" && "$trust_proxy_managed" == 1 && -f "$environment_file" ]]; then
-  temporary_environment="$temporary_directory/.env"
-  TRUST_PROXY_DETECTED="$trusted_proxy" awk '
-    BEGIN { updated = 0 }
-    /^TRUST_PROXY=/ {
-      print "TRUST_PROXY=" ENVIRON["TRUST_PROXY_DETECTED"]
-      updated = 1
-      next
-    }
-    { print }
-    END { if (!updated) exit 1 }
-  ' "$environment_file" > "$temporary_environment"
-  chmod 600 "$temporary_environment"
-  mv -- "$temporary_environment" "$environment_file"
+  set_environment_value TRUST_PROXY "$trusted_proxy"
   printf 'Set Tandem proxy trust to the Nginx address %s on %s.\n' "$trusted_proxy" "$network_name"
 fi
 

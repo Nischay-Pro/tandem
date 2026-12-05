@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly deploy_base_url="${TANDEM_DEPLOY_BASE_URL:-https://raw.githubusercontent.com/Nischay-Pro/tandem/main/deploy}"
+readonly repository="Nischay-Pro/tandem"
 default_directory="$PWD/tandem"
 
 if [[ -n "${TANDEM_INSTALL_DIRECTORY:-}" ]]; then
@@ -31,8 +31,30 @@ for command in curl docker openssl; do
 done
 docker compose version >/dev/null
 
+if [[ -n "${TANDEM_DEPLOY_BASE_URL:-}" ]]; then
+  deploy_base_url="$TANDEM_DEPLOY_BASE_URL"
+else
+  deploy_ref="${TANDEM_DEPLOY_REF:-}"
+  if [[ -z "$deploy_ref" ]]; then
+    deploy_ref="$(curl --fail --silent --show-error --location --proto '=https' \
+      "https://api.github.com/repos/$repository/releases?per_page=30" |
+      grep -oE '"tag_name": *"[0-9]{4}\.[0-9]{1,2}\.[0-9]+"' | head -n 1 | cut -d '"' -f 4 || true)"
+  fi
+  if [[ ! "$deploy_ref" =~ ^[A-Za-z0-9][A-Za-z0-9._/-]*$ ]]; then
+    printf 'Could not find the latest Tandem release. Set TANDEM_DEPLOY_REF to a release tag, such as 2026.12.1.\n' >&2
+    exit 1
+  fi
+  deploy_base_url="https://raw.githubusercontent.com/$repository/$deploy_ref/deploy"
+  printf 'Using the deployment files from Tandem %s.\n' "$deploy_ref"
+fi
+if [[ ! "$deploy_base_url" =~ ^https://[^[:space:]]+$ ]]; then
+  printf 'TANDEM_DEPLOY_BASE_URL must start with https://.\n' >&2
+  exit 1
+fi
+readonly deploy_base_url
+
 for file in docker-compose.yml example.env configure-docker-nginx.sh; do
-  curl --fail --silent --show-error --location \
+  curl --fail --silent --show-error --location --proto '=https' \
     "$deploy_base_url/$file" --output "$temporary_directory/$file"
   test -s "$temporary_directory/$file"
 done
@@ -49,8 +71,8 @@ fi
 
 read_actual_server_url() {
   read -r -p 'Actual server URL reachable from the Tandem container, such as http://actual:5006: ' actual_server_url || actual_server_url=""
-  if [[ ! "$actual_server_url" =~ ^https?://[^[:space:]/?#]+(/[^[:space:]]*)?$ ]]; then
-    printf 'Enter the Actual server URL, starting with http:// or https://.\n' >&2
+  if [[ ! "$actual_server_url" =~ ^https?://[^[:space:]/?#]+(/[^[:space:]?#]*)?$ ]]; then
+    printf 'Enter the Actual server URL, starting with http:// or https://, without a query or fragment.\n' >&2
     exit 1
   fi
 }
@@ -100,6 +122,10 @@ install -m 0644 "$temporary_directory/docker-compose.yml" "$compose_file"
 
 network_name="$(awk -F= '$1 == "TANDEM_EDGE_NETWORK" { print $2; exit }' "$environment_file")"
 network_name="${network_name:-tandem-edge}"
+if [[ ! "$network_name" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
+  printf 'TANDEM_EDGE_NETWORK must be a Docker network name: letters, digits, dots, dashes and underscores.\n' >&2
+  exit 1
+fi
 if ! docker network inspect "$network_name" >/dev/null 2>&1; then
   docker network create "$network_name" >/dev/null
 fi
