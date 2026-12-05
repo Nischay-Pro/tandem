@@ -70,13 +70,21 @@ internal val accountsScreens: Map<AppRoute, @Composable (ScreenContext) -> Unit>
         AppRoute.ACCOUNT_DETAIL to
             @Composable { ctx ->
                 with(ctx) {
-                    AccountDetailScreen(state, navigation, liveAccounts, mobileSession, merchantIconMatcher, isForegroundRoute)
+                    AccountDetailScreen(
+                        state,
+                        navigation,
+                        liveAccounts,
+                        mobileSession,
+                        merchantIconMatcher,
+                        isForegroundRoute,
+                        liveBudgetMonth,
+                    )
                 }
             },
         AppRoute.ACCOUNT_OPTIONS to
             @Composable { ctx ->
                 with(ctx) {
-                    AccountOptionsScreen(state, liveAccounts, mobileSession, navigation)
+                    AccountOptionsScreen(state, liveAccounts, mobileSession, navigation, liveBudgetMonth)
                 }
             },
         AppRoute.CLOSED_ACCOUNTS to
@@ -157,6 +165,7 @@ private fun AccountDetailPane(ctx: ScreenContext) {
                         mobileSession,
                         merchantIconMatcher,
                         isForegroundRoute,
+                        liveBudgetMonth,
                     )
                 }
             }

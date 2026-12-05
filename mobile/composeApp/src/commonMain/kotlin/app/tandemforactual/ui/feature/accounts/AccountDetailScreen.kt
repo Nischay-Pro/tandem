@@ -20,6 +20,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LocalRouteScrollState
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
@@ -55,6 +56,7 @@ internal fun AccountDetailScreen(
     mobileSession: TandemMobileSession,
     merchantIconMatcher: MerchantIconMatcherPack?,
     isForegroundRoute: Boolean,
+    month: LiveBudgetMonthSummary?,
 ) {
     val scope = rememberCoroutineScope()
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
@@ -113,7 +115,7 @@ internal fun AccountDetailScreen(
             AccountRecentActivity(activityLoadState, state, navigation, liveAccount, entry) {
                 scrollRestore.pending = routeScrollState?.value ?: -1
             }
-            AccountDetailFooter(state, mobileSession, navigation, liveAccount)
+            AccountDetailFooter(state, mobileSession, navigation, liveAccount, month)
         }
     }
     if (reconcile.showDialog && liveAccount != null) {
@@ -125,14 +127,16 @@ internal fun AccountDetailScreen(
     }
 }
 
-/** Card statements, a loan's payoff, the account's note and the way to its options. */
+/** A card's payment readiness and statements, a loan's payoff, the account's note and the way to its options. */
 @Composable
 private fun AccountDetailFooter(
     state: AppState,
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
     liveAccount: LiveAccountSummary,
+    month: LiveBudgetMonthSummary?,
 ) {
+    CardReadinessCard(state, mobileSession, liveAccount, month)
     CardStatementsCard(state, mobileSession, navigation, liveAccount)
     LoanCard(state, mobileSession, liveAccount)
     AccountNoteSection(state, mobileSession, liveAccount)

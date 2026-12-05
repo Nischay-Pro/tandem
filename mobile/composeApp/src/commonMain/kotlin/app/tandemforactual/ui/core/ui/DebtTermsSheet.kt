@@ -21,12 +21,15 @@ import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
+import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -40,6 +43,8 @@ import app.tandemforactual.ui.generated.resources.account_kind_loan
 import app.tandemforactual.ui.generated.resources.debt_terms_apr
 import app.tandemforactual.ui.generated.resources.debt_terms_carry_balance
 import app.tandemforactual.ui.generated.resources.debt_terms_credit_limit
+import app.tandemforactual.ui.generated.resources.debt_terms_debt_category
+import app.tandemforactual.ui.generated.resources.debt_terms_debt_category_none
 import app.tandemforactual.ui.generated.resources.debt_terms_due_day
 import app.tandemforactual.ui.generated.resources.debt_terms_intro
 import app.tandemforactual.ui.generated.resources.debt_terms_minimum_payment
@@ -54,6 +59,8 @@ import app.tandemforactual.ui.generated.resources.debt_terms_summary_minimum
 import app.tandemforactual.ui.generated.resources.debt_terms_summary_paid_in_full
 import app.tandemforactual.ui.generated.resources.planning_keep_private
 import app.tandemforactual.ui.generated.resources.planning_keep_private_detail
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.PiggyBank
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.StringResource
@@ -65,6 +72,7 @@ internal fun DebtTermsSheet(
     account: LiveAccountSummary?,
     terms: DebtTerms?,
     settings: BudgetDisplaySettings?,
+    categories: List<LiveCategorySummary>,
     onSave: (DebtTerms) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -77,6 +85,8 @@ internal fun DebtTermsSheet(
     var kind by remember(account) { mutableStateOf(terms?.kind?.takeUnless { it == DebtKind.UNSPECIFIED } ?: account?.kind.debtKind()) }
     var paysInFull by remember(account) { mutableStateOf(terms?.paysInFull == true) }
     var keepPrivate by remember(account) { mutableStateOf(terms?.shared != true) }
+    var debtCategoryId by remember(account) { mutableStateOf(terms?.debtCategoryId) }
+    var choosingCategory by remember { mutableStateOf(false) }
     var error by remember(account) { mutableStateOf<StringResource?>(null) }
     TandemTaskSheet(visible = account != null, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
@@ -86,7 +96,7 @@ internal fun DebtTermsSheet(
             actions = {
                 TandemActionButton(stringResource(Res.string.debt_terms_save), TandemActionButtonTone.PRIMARY, Modifier.fillMaxWidth()) {
                     if (account == null) return@TandemActionButton
-                    val form = DebtTermsForm(apr, minimum, dueDay, closeDay, limit, kind, paysInFull, keepPrivate)
+                    val form = DebtTermsForm(apr, minimum, dueDay, closeDay, limit, kind, paysInFull, keepPrivate, debtCategoryId)
                     val result = form.toTerms(terms?.id ?: Uuid.random().toString(), account.id, settings)
                     error = (result.exceptionOrNull() as? DebtTermsProblem)?.text
                     result.getOrNull()?.let(onSave)
@@ -120,6 +130,12 @@ internal fun DebtTermsSheet(
                     TextFieldOptions(placeholder = "24", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
                 )
                 TextFieldCard(stringResource(Res.string.debt_terms_credit_limit), limit, { limit = it }, settings.amountOptions())
+                ListRow(
+                    stringResource(Res.string.debt_terms_debt_category),
+                    categories.firstOrNull { it.id == debtCategoryId }?.name ?: stringResource(Res.string.debt_terms_debt_category_none),
+                    leading = RowLeading.Icon(Lucide.PiggyBank),
+                    onClick = { choosingCategory = true },
+                )
             }
             ToggleRow(
                 stringResource(Res.string.planning_keep_private),
@@ -128,6 +144,10 @@ internal fun DebtTermsSheet(
             ) { keepPrivate = it }
             error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
         }
+    }
+    CategoryChoiceDialog(choosingCategory, categories, onDismiss = { choosingCategory = false }) {
+        debtCategoryId = it
+        choosingCategory = false
     }
 }
 

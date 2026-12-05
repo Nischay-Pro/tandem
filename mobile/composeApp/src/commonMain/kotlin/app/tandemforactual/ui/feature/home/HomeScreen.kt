@@ -43,6 +43,7 @@ import app.tandemforactual.ui.core.ui.PlanningEditors
 import app.tandemforactual.ui.core.ui.SavingsGoalsCard
 import app.tandemforactual.ui.core.ui.SyncNoticeCard
 import app.tandemforactual.ui.core.ui.activityTransactionLeading
+import app.tandemforactual.ui.core.ui.isCreditCard
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -207,6 +208,7 @@ private fun rememberHomeData(
     return data.copy(
         savingsGoalCount = mobileSession.planning.savingsGoals.size,
         sharedBillCount = mobileSession.planning.sharedBills.size,
+        hasCreditCards = accounts.any { !it.closed && it.isCreditCard(mobileSession.planning.debtTerms) },
     )
 }
 
@@ -280,6 +282,10 @@ private fun HomeEntryCard(
                 state.privacyModeEnabled,
                 money,
             ) { editors.debtAccount = it }
+        }
+
+        HomeModule.CARD_READINESS -> {
+            CardReadinessHomeCard(module, state, mobileSession, navigation, open, month)
         }
 
         HomeModule.NET_WORTH -> {

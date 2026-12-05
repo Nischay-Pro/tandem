@@ -181,9 +181,9 @@ private fun SavingsGoalDeleteButton(
     )
 }
 
-/** Picks the budget category a goal tracks, or none. */
+/** Picks a budget category, or none. */
 @Composable
-private fun CategoryChoiceDialog(
+internal fun CategoryChoiceDialog(
     visible: Boolean,
     categories: List<LiveCategorySummary>,
     onDismiss: () -> Unit,

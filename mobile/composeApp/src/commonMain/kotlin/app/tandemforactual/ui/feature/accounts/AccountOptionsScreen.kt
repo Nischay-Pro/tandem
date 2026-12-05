@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.usage.UsageLinks
 import app.tandemforactual.ui.core.usage.UsageSubject
 import app.tandemforactual.ui.core.usage.UsageTarget
@@ -40,6 +41,7 @@ internal fun AccountOptionsScreen(
     liveAccounts: List<LiveAccountSummary>,
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
+    month: LiveBudgetMonthSummary?,
 ) {
     val scope = rememberCoroutineScope()
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
@@ -77,7 +79,7 @@ internal fun AccountOptionsScreen(
                 onKindChange = { scope.launch { mobileSession.planning.saveAccountKind(state.selectedBudgetId, liveAccount.id, it) } },
                 onNetworkChange = { scope.launch { mobileSession.planning.saveCardNetwork(state.selectedBudgetId, liveAccount.id, it) } },
             ) { navigation.open(AppRoute.EXCHANGE_RATES) }
-            if (liveAccount.kind.owesMoney) AccountDebtTermsRow(liveAccount, state, mobileSession)
+            if (liveAccount.kind.owesMoney) AccountDebtTermsRow(liveAccount, state, mobileSession, month)
             ImportReviewToggle(state, mobileSession, liveAccount.id)
             SurfaceCard { WhereUsedRow { showUsage = true } }
             AccountOpenCloseActions(liveAccount, state, mobileSession, navigation, scope) {

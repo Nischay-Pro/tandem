@@ -139,7 +139,7 @@ class PlanningCardsRenderTest {
         var debt: DebtTerms? = null
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                DebtTermsSheet(card, null, null, onSave = { debt = it }, onDismiss = {})
+                DebtTermsSheet(card, null, null, emptyList(), onSave = { debt = it }, onDismiss = {})
             }
         }
         composeTestRule.onNodeWithText("Save").performClick()

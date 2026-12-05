@@ -84,6 +84,8 @@ data class DebtTerms(
     /** The day of the month a card's statement closes. */
     val statementCloseDay: Int? = null,
     val creditLimitMinor: Long? = null,
+    /** The card's own budget category for carried debt, as Actual's credit card guide sets up. */
+    val debtCategoryId: String? = null,
 ) {
     val aprProvenance: Provenance get() = if (aprBasisPoints == null) Provenance.UNKNOWN else Provenance.USER_SUPPLIED
 
@@ -99,6 +101,7 @@ data class DebtTerms(
             "paysInFull" to (if (paysInFull) JsonPrimitive(true) else JsonNull),
             "statementCloseDay" to statementCloseDay.json(),
             "creditLimitMinor" to creditLimitMinor.json(),
+            "debtCategoryId" to debtCategoryId.json(),
             PRIVATE to privateFlag(shared),
         )
 
@@ -121,6 +124,7 @@ data class DebtTerms(
             shared = !isPrivate(body),
             statementCloseDay = body.int("statementCloseDay"),
             creditLimitMinor = body.long("creditLimitMinor"),
+            debtCategoryId = body.text("debtCategoryId"),
         )
     }
 }
