@@ -8,6 +8,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.isDemoBudgetId
+import app.tandemforactual.ui.core.automation.LocalAutomationApps
 import app.tandemforactual.ui.core.automation.automationIntro
 import app.tandemforactual.ui.core.automation.automationViaAssistants
 import app.tandemforactual.ui.core.automation.automationViaShortcuts
@@ -110,6 +111,7 @@ internal fun AutomationScreen(
             DividerLine()
             ListRow(setupTitle, leading = RowLeading.Icon(Lucide.Workflow), onClick = { setupOpen = true })
         }
+        LocalAutomationApps.current?.let { AutomationAppsSection(it) }
         if (automationViaShortcuts) TapToPaySection(state, mobileSession)
         PaymentFormatsSection(state, mobileSession)
     }

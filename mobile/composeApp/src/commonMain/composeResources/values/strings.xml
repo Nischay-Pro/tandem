@@ -593,6 +593,13 @@
     <string name="automation_answer_which_account">Which account? Ask about one by name, such as your checking account.</string>
     <string name="automation_approve_open">Open Tandem to review this transaction.</string>
     <string name="automation_approved">Approved. It’s in the register now.</string>
+    <string name="automation_apps_cancel">Cancel</string>
+    <string name="automation_apps_none">No automation app has saved a Tandem action, event or state yet.</string>
+    <string name="automation_apps_revoke">Remove access</string>
+    <string name="automation_apps_revoke_detail">Tap to remove its access</string>
+    <string name="automation_apps_revoke_message">Everything %1$s saved from Tandem stops working. Save it again in %1$s to give it access again.</string>
+    <string name="automation_apps_revoke_title">Remove %1$s’s access?</string>
+    <string name="automation_apps_title">Apps with access</string>
     <string name="automation_balance_has">%1$s has %2$s.</string>
     <string name="automation_balance_owes">%1$s owes %2$s.</string>
     <string name="automation_category_unknown">No category named “%1$s” in this budget.</string>

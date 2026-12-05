@@ -17,7 +17,6 @@ import android.os.SystemClock
 import android.provider.Settings
 import android.view.KeyboardShortcutGroup
 import android.view.Menu
-import android.view.WindowManager
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -36,6 +35,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.window.layout.WindowInfoTracker
 import androidx.window.layout.WindowMetricsCalculator
+import app.tandemforactual.android.tasker.TaskerApps
 import app.tandemforactual.android.watch.PhoneWatch
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.ui.app.AuthReturnEvents
@@ -46,6 +46,7 @@ import app.tandemforactual.ui.app.TandemApp
 import app.tandemforactual.ui.app.WindowHinge
 import app.tandemforactual.ui.app.receiveSharedFile
 import app.tandemforactual.ui.app.separatingVerticalHinge
+import app.tandemforactual.ui.core.automation.LocalAutomationApps
 import app.tandemforactual.ui.core.platform.LocalWatchLink
 import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
@@ -167,6 +168,7 @@ class MainActivity : FragmentActivity() {
                 LocalBankIcons provides bankIcons,
                 LocalLanAccess provides lanAccess,
                 LocalWatchLink provides WatchPairing,
+                LocalAutomationApps provides remember { TaskerApps(applicationContext) },
             ) {
                 TandemApp(
                     onAutomaticBackupNetworkChanged = { AutomaticBackupScheduler.update(applicationContext, it) },
@@ -209,18 +211,10 @@ class MainActivity : FragmentActivity() {
         }
     }
 
-    /** Keep balances out of Recents without blocking ordinary screenshots on Android 13 and later. */
     private fun updateAppSwitcherPrivacy(hidden: Boolean) {
         if (appSwitcherHidden == hidden) return
         appSwitcherHidden = hidden
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            setRecentsScreenshotEnabled(!shouldDisableRecentsScreenshotApi(Build.VERSION.SDK_INT, hidden))
-        }
-        if (usesSecureWindowFlag(Build.VERSION.SDK_INT, hidden)) {
-            window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        } else {
-            window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE)
-        }
+        applyAppSwitcherPrivacy(hidden)
     }
 
     /** The system draws the splash and window background before Compose, so it must know the in-app theme too. */
@@ -384,11 +378,6 @@ private const val STALE_SHARED_FILE_MILLIS = 60L * 60 * 1000
 internal const val ACTION_ADD_TRANSACTION = "app.tandemforactual.action.ADD_TRANSACTION"
 internal const val EXTRA_WIDGET_ACCOUNT = "app.tandemforactual.extra.ACCOUNT"
 
-internal fun usesSecureWindowFlag(
-    sdkInt: Int,
-    hidden: Boolean,
-): Boolean = hidden && sdkInt < Build.VERSION_CODES.TIRAMISU
-
 internal fun appNightMode(
     isDark: Boolean,
     followsSystem: Boolean,
@@ -398,11 +387,6 @@ internal fun appNightMode(
         isDark -> UiModeManager.MODE_NIGHT_YES
         else -> UiModeManager.MODE_NIGHT_NO
     }
-
-internal fun shouldDisableRecentsScreenshotApi(
-    sdkInt: Int,
-    hidden: Boolean,
-): Boolean = hidden && sdkInt >= Build.VERSION_CODES.TIRAMISU
 
 /** Schemes of a statement opened with Tandem from a file manager or mail app, rather than a link into the app. */
 private val FILE_SCHEMES = setOf("content", "file")

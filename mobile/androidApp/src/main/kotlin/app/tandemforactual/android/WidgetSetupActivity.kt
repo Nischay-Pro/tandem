@@ -34,6 +34,7 @@ class WidgetSetupActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        applyAppSwitcherPrivacy(true)
         widgetId = intent.getIntExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID)
         setResult(RESULT_CANCELED, resultIntent())
         val provider = AppWidgetManager.getInstance(this).getAppWidgetInfo(widgetId)?.provider
@@ -48,6 +49,7 @@ class WidgetSetupActivity : ComponentActivity() {
             val loaded = withContext(Dispatchers.IO) { load(kind) }
             preferences = loaded.first
             content = loaded.second
+            applyAppSwitcherPrivacy(hidesInAppSwitcher(loaded.first))
         }
         setContent {
             content?.let { setup ->

@@ -21,6 +21,14 @@ class PrivacyProtectionTest {
     }
 
     @Test
+    fun setupScreensHideFromRecentsWhenTandemDoes() {
+        assertTrue(hidesInAppSwitcher(mapOf("biometricLockEnabled" to "true")))
+        assertTrue(hidesInAppSwitcher(mapOf("privacyModeEnabled" to "true")))
+        assertTrue(hidesInAppSwitcher(mapOf("selectedBudgetEncrypted" to "true")))
+        assertFalse(hidesInAppSwitcher(mapOf("biometricLockEnabled" to "false")))
+    }
+
+    @Test
     fun secretsStayInStrongBoxWhereThePhoneHasOne() {
         assertTrue(prefersStrongBox(Build.VERSION_CODES.P, hasStrongBox = true))
         assertFalse(prefersStrongBox(Build.VERSION_CODES.P, hasStrongBox = false))
