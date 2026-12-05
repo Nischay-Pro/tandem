@@ -23,8 +23,6 @@ import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.api.client.claimDueBankSync
 import app.tandemforactual.api.client.runBudgetBankSync
 import app.tandemforactual.data.database.TandemDatabase
-import app.tandemforactual.data.database.openTandemDatabase
-import app.tandemforactual.data.database.tandemDatabaseBuilder
 import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetSyncCoordinator
@@ -113,7 +111,7 @@ class BackgroundBudgetSyncWorker(
     override suspend fun doWork(): Result {
         val database =
             try {
-                openTandemDatabase(tandemDatabaseBuilder(applicationContext))
+                TandemProcess.database(applicationContext)
             } catch (_: Exception) {
                 return Result.retry()
             }
@@ -185,7 +183,6 @@ class BackgroundBudgetSyncWorker(
         } finally {
             apiClient?.close()
             progress.clear()
-            database.close()
         }
     }
 

@@ -3,9 +3,8 @@ package app.tandemforactual.android
 import android.content.Context
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
+import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.api.client.WebDavClient
-import app.tandemforactual.data.database.openTandemDatabase
-import app.tandemforactual.data.database.tandemDatabaseBuilder
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.ui.core.session.AutomaticBackupResult
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
@@ -66,10 +65,10 @@ class AutomaticBackupUploadWorker(
     override suspend fun doWork(): Result {
         val pending = PendingWebDavUpload(applicationContext)
         val upload = pending.read() ?: return Result.success()
-        val database = runCatching { openTandemDatabase(tandemDatabaseBuilder(applicationContext)) }.getOrElse { return Result.retry() }
+        val database = runCatching { TandemProcess.database(applicationContext) }.getOrElse { return Result.retry() }
         val store = AppPreferencesStore(database)
         return try {
-            val preferences = store.read()
+            val preferences = store.read().also(TrustedCertificates::restoreFrom)
             val settings = AutomaticBackupSettings.from(preferences)
             val url = settings.webDavUrl?.takeIf { settings.enabled }
             if (url == null) {
@@ -92,8 +91,6 @@ class AutomaticBackupUploadWorker(
             throw error
         } catch (_: Exception) {
             Result.retry()
-        } finally {
-            database.close()
         }
     }
 

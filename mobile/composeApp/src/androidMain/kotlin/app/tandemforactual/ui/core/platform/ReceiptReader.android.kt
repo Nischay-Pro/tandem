@@ -36,6 +36,10 @@ internal class ReceiptReader(
             .dropLast(1)
     private val classes = reader.getOutputTensor(0).shape()[2]
     private val steps = reader.getOutputTensor(0).shape()[1]
+    private val detectInput by lazy { floatBuffer(DETECT_SIZE * DETECT_SIZE * 3) }
+    private val detectOutput by lazy { floatBuffer(DETECT_SIZE * DETECT_SIZE) }
+    private val readInput by lazy { floatBuffer(READ_HEIGHT * READ_WIDTH * 3) }
+    private val readOutput by lazy { floatBuffer(steps * classes) }
 
     private class Box(
         val left: Float,
@@ -69,18 +73,9 @@ internal class ReceiptReader(
         val scaled = Bitmap.createScaledBitmap(photo, w, h, true)
         val pixels = IntArray(w * h).also { scaled.getPixels(it, 0, w, 0, 0, w, h) }
         if (scaled !== photo) scaled.recycle()
-        val input = floatBuffer(DETECT_SIZE * DETECT_SIZE * 3)
-        for (y in 0 until h) {
-            input.position(y * DETECT_SIZE * 3)
-            for (x in 0 until w) {
-                val c = pixels[y * w + x]
-                input.put((Color.blue(c) / 255f - 0.485f) / 0.229f)
-                input.put((Color.green(c) / 255f - 0.456f) / 0.224f)
-                input.put((Color.red(c) / 255f - 0.406f) / 0.225f)
-            }
-        }
-        input.rewind()
-        val output = floatBuffer(DETECT_SIZE * DETECT_SIZE)
+        val input = detectInput
+        fill(input, pixels, w, h, DETECT_SIZE, DETECT_SIZE) { value, channel -> (value / 255f - MEAN[channel]) / DEVIATION[channel] }
+        val output = detectOutput.apply { clear() }
         detector.run(input, output)
         output.rewind()
         val probability = FloatArray(w * h)
@@ -185,22 +180,38 @@ internal class ReceiptReader(
             if (crop !== photo && crop !== scaled) crop.recycle()
             val pixels = IntArray(targetWidth * READ_HEIGHT).also { scaled.getPixels(it, 0, targetWidth, 0, 0, targetWidth, READ_HEIGHT) }
             scaled.recycle()
-            val input = floatBuffer(READ_HEIGHT * READ_WIDTH * 3)
-            for (y in 0 until READ_HEIGHT) {
-                input.position(y * READ_WIDTH * 3)
-                for (x in 0 until targetWidth) {
-                    val c = pixels[y * targetWidth + x]
-                    input.put(Color.blue(c) / 127.5f - 1f)
-                    input.put(Color.green(c) / 127.5f - 1f)
-                    input.put(Color.red(c) / 127.5f - 1f)
-                }
-            }
-            input.rewind()
-            val output = floatBuffer(steps * classes)
+            val input = readInput
+            fill(input, pixels, targetWidth, READ_HEIGHT, READ_WIDTH, READ_HEIGHT) { value, _ -> value / 127.5f - 1f }
+            val output = readOutput.apply { clear() }
             reader.run(input, output)
             val text = decode(output)
             text.takeIf { it.isNotBlank() }?.let { Line(it.trim(), (box.top + box.bottom) / 2, box.bottom - box.top, box.left) }
         }
+
+    /** Writes [pixels] as blue, green and red into the top left of [buffer], zeroing the padding left over from before. */
+    private inline fun fill(
+        buffer: FloatBuffer,
+        pixels: IntArray,
+        width: Int,
+        height: Int,
+        rowWidth: Int,
+        rows: Int,
+        normalize: (value: Int, channel: Int) -> Float,
+    ) {
+        buffer.clear()
+        for (y in 0 until rows) {
+            if (y < height) {
+                for (x in 0 until width) {
+                    val c = pixels[y * width + x]
+                    buffer.put(normalize(Color.blue(c), 0))
+                    buffer.put(normalize(Color.green(c), 1))
+                    buffer.put(normalize(Color.red(c), 2))
+                }
+            }
+            buffer.put(BLANK_ROW, 0, (rowWidth - if (y < height) width else 0) * 3)
+        }
+        buffer.rewind()
+    }
 
     private fun decode(output: FloatBuffer): String =
         buildString {
@@ -261,6 +272,9 @@ internal class ReceiptReader(
         const val BOX_THRESHOLD = 0.4
         const val UNCLIP_RATIO = 1.4f
         const val MIN_SKEW_DEGREES = 0.5f
+        val MEAN = floatArrayOf(0.485f, 0.456f, 0.406f)
+        val DEVIATION = floatArrayOf(0.229f, 0.224f, 0.225f)
+        val BLANK_ROW = FloatArray(maxOf(DETECT_SIZE, READ_WIDTH) * 3)
 
         fun floatBuffer(count: Int): FloatBuffer = ByteBuffer.allocateDirect(count * 4).order(ByteOrder.nativeOrder()).asFloatBuffer()
 

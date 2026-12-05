@@ -25,6 +25,7 @@ import androidx.compose.ui.draganddrop.mimeTypes
 import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
+import app.tandemforactual.ui.app.isSharedFromAnotherApp
 import app.tandemforactual.ui.design.theme.tandemPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -67,7 +68,8 @@ internal actual fun rememberFileDropTarget(
                         drag.clipData
                             ?.takeIf { it.itemCount > 0 }
                             ?.getItemAt(0)
-                            ?.uri ?: return false
+                            ?.uri
+                            ?.takeIf { isSharedFromAnotherApp(it.scheme, it.authority, context.packageName) } ?: return false
                     permissions.hold(context.findActivity()?.requestDragAndDropPermissions(drag))
                     val resolver = context.contentResolver
                     scope.launch {

@@ -25,13 +25,13 @@ internal enum class BackgroundWork(
         "tandem-backups",
         R.string.notification_channel_backups,
         R.string.notification_channel_backups_description,
-        4_201,
+        4_301,
     ),
     SYNC(
         "tandem-background-sync",
         R.string.notification_channel_background_sync,
         R.string.notification_channel_background_sync_description,
-        4_202,
+        4_302,
     ),
 }
 
