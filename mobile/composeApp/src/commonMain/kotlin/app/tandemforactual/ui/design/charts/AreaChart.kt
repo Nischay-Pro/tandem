@@ -126,7 +126,7 @@ internal fun AreaChart(
 }
 
 /** The chart's description, the selected point's value, adjusting between points, and a jump to the lowest one. */
-private fun Modifier.areaChartAccessibility(
+internal fun Modifier.areaChartAccessibility(
     values: List<Long>,
     description: String,
     selection: Int,

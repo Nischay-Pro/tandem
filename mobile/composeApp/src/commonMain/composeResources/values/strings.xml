@@ -1964,6 +1964,31 @@
         <item quantity="one">Projected balance for the next %1$d day</item>
         <item quantity="other">Projected balance for the next %1$d days</item>
     </plurals>
+    <string name="insights_projection_between">Likely between %1$s and %2$s</string>
+    <plurals name="insights_projection_chart">
+        <item quantity="one">Projected balance for the next %1$d month, with a likely range</item>
+        <item quantity="other">Projected balance for the next %1$d months, with a likely range</item>
+    </plurals>
+    <string name="insights_projection_detail">Schedules plus your usual spending outside them</string>
+    <string name="insights_projection_dips_expected">Your balance is expected to fall to %1$s around %2$s.</string>
+    <string name="insights_projection_dips_possible">In a lean stretch your balance could fall to %1$s around %2$s.</string>
+    <string name="insights_projection_expected">Expected</string>
+    <plurals name="insights_projection_in_months">
+        <item quantity="one">Expected in %1$d month</item>
+        <item quantity="other">Expected in %1$d months</item>
+    </plurals>
+    <plurals name="insights_projection_months">
+        <item quantity="one">%1$d month</item>
+        <item quantity="other">%1$d months</item>
+    </plurals>
+    <string name="insights_projection_no_history">There isn’t a full month of history yet, so only schedules are projected.</string>
+    <string name="insights_projection_no_range">A likely range appears once there are two full months of history.</string>
+    <plurals name="insights_projection_note">
+        <item quantity="one">Spending outside schedules uses your average from the last %1$d full month. The range holds about 8 in 10 outcomes if months vary like recent ones.</item>
+        <item quantity="other">Spending outside schedules uses your average from the last %1$d full months. The range holds about 8 in 10 outcomes if months vary like recent ones.</item>
+    </plurals>
+    <string name="insights_projection_range">Likely range</string>
+    <string name="insights_projection_title">Months ahead</string>
     <plurals name="insights_purchases">
         <item quantity="one">%1$d purchase</item>
         <item quantity="other">%1$d purchases</item>
@@ -2280,11 +2305,15 @@
     <string name="paycheck_cover_detail">Bills due before %1$s</string>
     <string name="paycheck_cover_title">Before your next payday</string>
     <string name="paycheck_covered">Everything due before then is already covered.</string>
+    <string name="paycheck_day">day %1$d</string>
+    <string name="paycheck_day_option">Day %1$d</string>
     <string name="paycheck_edit">Edit</string>
     <string name="paycheck_error_amount">Enter take-home pay above zero, or leave it empty.</string>
     <string name="paycheck_error_date">Choose your next payday.</string>
+    <string name="paycheck_error_pay_days">Choose two different paydays.</string>
     <string name="paycheck_error_schedule">Choose the schedule your pay follows.</string>
     <string name="paycheck_extra_months">Extra paycheck in %1$s</string>
+    <string name="paycheck_first_payday">First payday</string>
     <string name="paycheck_from_schedule">From a schedule</string>
     <string name="paycheck_how_often">How often you’re paid</string>
     <string name="paycheck_intro">Tell Tandem when you’re paid and it splits your scheduled bills across paychecks, so each one is covered before it’s due.</string>
@@ -2292,6 +2321,8 @@
     <string name="paycheck_irregular">Irregular</string>
     <string name="paycheck_irregular_detail">Planning the next 30 days from what you have now</string>
     <string name="paycheck_irregular_sheet_detail">For income that varies: plans the next 30 days from what you have to budget</string>
+    <string name="paycheck_last_day">the last day</string>
+    <string name="paycheck_last_day_option">Last day of the month</string>
     <string name="paycheck_left_over">%1$s left over</string>
     <string name="paycheck_monthly">Monthly</string>
     <string name="paycheck_monthly_detail">The same day each month, or the month’s last day when it’s shorter</string>
@@ -2300,6 +2331,7 @@
     <string name="paycheck_nothing_due">Nothing due</string>
     <string name="paycheck_on">Paycheck on %1$s</string>
     <string name="paycheck_open_this_month">Open this month to plan your paychecks</string>
+    <string name="paycheck_payday_weekday">Payday</string>
     <string name="paycheck_paydays">Paydays</string>
     <string name="paycheck_remove">Remove</string>
     <string name="paycheck_remove_keep">Keep</string>
@@ -2309,12 +2341,14 @@
     <string name="paycheck_schedule_detail">Follows the dates of your pay’s schedule in Actual</string>
     <string name="paycheck_schedule_field">Pay schedule</string>
     <string name="paycheck_schedule_missing">The schedule your pay followed is gone. Choose your paydays again.</string>
+    <string name="paycheck_second_payday">Second payday</string>
     <string name="paycheck_semimonthly">Twice a month</string>
-    <string name="paycheck_semimonthly_detail">On the 15th and the last day of each month</string>
+    <string name="paycheck_semimonthly_detail">Two set days each month. A day a shorter month doesn’t have moves to its last day.</string>
     <string name="paycheck_set_up">Set up paydays</string>
     <string name="paycheck_sheet_title">Your paydays</string>
     <string name="paycheck_short">That’s %1$s more than you have to budget. Assigning covers the earliest bills first.</string>
     <string name="paycheck_take_home">Take-home pay (optional)</string>
+    <string name="paycheck_twice_on">Twice a month, on %1$s and %2$s</string>
     <plurals name="paycheck_uncategorized">
         <item quantity="one">%1$d bill has no category, so it isn’t planned here.</item>
         <item quantity="other">%1$d bills have no category, so they aren’t planned here.</item>
@@ -2322,7 +2356,8 @@
     <string name="paycheck_upcoming_detail">Set this aside when each one lands</string>
     <string name="paycheck_upcoming_title">From each paycheck</string>
     <string name="paycheck_weekly">Weekly</string>
-    <string name="paycheck_weekly_detail">The same weekday every week, from your next payday</string>
+    <string name="paycheck_weekly_detail">The same day every week</string>
+    <string name="paycheck_weekly_on">Every week on %1$s</string>
     <string name="payee_cleanup_merge_confirm">Merge</string>
     <string name="payee_cleanup_merge_dismiss">Not now</string>
     <string name="payee_cleanup_merge_many_title">Merge %1$d groups of payees?</string>
