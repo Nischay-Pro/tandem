@@ -14,6 +14,8 @@ import kotlinx.serialization.json.doubleOrNull
 
 internal const val FORMULA_CARD = "formula-card"
 
+private val FORMULA_RECORD_TYPES = listOf("transaction", "category", "category-group", "payee", "account", "budget-month")
+
 /** A formula card's settings as Actual saves them in the card, with Actual's defaults filled in. */
 data class FormulaCardMeta(
     val formula: String,
@@ -47,14 +49,14 @@ suspend fun LocalBudgetRepository.readFormulaBudget(
     budgetId: String,
     todayIso: String,
 ): FormulaBudget {
-    suspend fun bodies(type: String) = findRecords(budgetId, type).mapNotNull { it.body() }
+    val bodies = FORMULA_RECORD_TYPES.associateWith { type -> findRecords(budgetId, type).mapNotNull { it.body() } }
     return FormulaBudget(
-        transactions = bodies("transaction"),
-        categories = bodies("category"),
-        categoryGroups = bodies("category-group"),
-        payees = bodies("payee"),
-        accounts = bodies("account"),
-        budgetMonths = bodies("budget-month"),
+        transactions = bodies.getValue("transaction"),
+        categories = bodies.getValue("category"),
+        categoryGroups = bodies.getValue("category-group"),
+        payees = bodies.getValue("payee"),
+        accounts = bodies.getValue("account"),
+        budgetMonths = bodies.getValue("budget-month"),
         today = todayIso,
     )
 }

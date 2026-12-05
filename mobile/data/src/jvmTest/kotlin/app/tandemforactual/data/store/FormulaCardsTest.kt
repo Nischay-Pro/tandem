@@ -84,6 +84,10 @@ class FormulaCardsTest {
             FormulaOutcome.Failed(FormulaErrorType.DIV_BY_ZERO),
             evaluateFormulaCard(FormulaCardMeta("=1/0", "", true, null, null), budget, format).outcome,
         )
+        assertEquals(
+            FormulaOutcome.Failed(FormulaErrorType.NAME),
+            evaluateFormulaCard(FormulaCardMeta("=RESULT", "", true, null, null), budget, format).outcome,
+        )
     }
 
     @Test
