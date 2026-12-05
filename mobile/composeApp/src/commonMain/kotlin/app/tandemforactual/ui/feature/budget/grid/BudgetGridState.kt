@@ -94,7 +94,7 @@ internal class BudgetGridState {
     ): Boolean {
         val key = focus
         if (!editing || key == null) return true
-        val amount = evaluateAmount(draft.text, io::parse)?.takeIf { it >= 0 }
+        val amount = evaluateAmount(draft.text, io::parse)
         if (amount == null) {
             draftInvalid = true
             return false

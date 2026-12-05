@@ -51,14 +51,14 @@ internal fun GridCell.stepped(
     return GridCell(index / size.columns, index % size.columns)
 }
 
-/** Only real changes to amounts that can be budgeted: unknown cells, equal amounts and negatives are left alone. */
+/** Only real changes: unknown cells and equal amounts are left alone; negative amounts are kept, as Actual allows them. */
 internal fun gridChanges(
     targets: List<Pair<GridCell, Long?>>,
     budgeted: (GridCell) -> Long?,
 ): List<GridChange> =
     targets.mapNotNull { (cell, after) ->
         val before = budgeted(cell)
-        if (after == null || before == null || after < 0 || after == before) null else GridChange(cell, before, after)
+        if (after == null || before == null || after == before) null else GridChange(cell, before, after)
     }
 
 /** Spreadsheet fill down: the top row copied into the rows below, or the row above copied in for a single row. */

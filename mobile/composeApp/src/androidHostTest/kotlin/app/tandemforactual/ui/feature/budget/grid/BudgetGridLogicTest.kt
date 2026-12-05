@@ -63,6 +63,13 @@ class BudgetGridLogicTest {
     }
 
     @Test
+    fun negativeAmountsAreBudgetedLikeActual() {
+        assertEquals(-5_000L, evaluateAmount("-50", parse))
+        assertEquals(-2_000L, evaluateAmount("10-30", parse))
+        assertEquals(listOf(GridChange(GridCell(0, 0), 100, -5_000)), gridChanges(listOf(GridCell(0, 0) to -5_000L), budgeted))
+    }
+
+    @Test
     fun copiedCellsRoundTripAsTabSeparatedText() {
         val block = GridRange(GridCell(0, 0), GridCell(1, 1))
         val text = block.toTsv { cell -> BigDecimal.valueOf(budgeted(cell) ?: 0, 2).toPlainString() }
