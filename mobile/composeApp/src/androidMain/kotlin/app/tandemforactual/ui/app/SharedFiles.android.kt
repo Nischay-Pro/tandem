@@ -5,6 +5,7 @@ import android.net.Uri
 import app.tandemforactual.ui.core.platform.DroppedFileKind
 import app.tandemforactual.ui.core.platform.displayName
 import app.tandemforactual.ui.core.platform.droppedFileKind
+import app.tandemforactual.ui.core.platform.isSharedFromAnotherApp
 import app.tandemforactual.ui.core.platform.readStatementFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -39,17 +40,3 @@ fun receiveSharedFile(
         }
     }
 }
-
-/**
- * Only another app's content link is read: a file path or a link to one of Tandem's own providers would be opened
- * with Tandem's access to its private storage.
- */
-internal fun isSharedFromAnotherApp(
-    scheme: String?,
-    authority: String?,
-    packageName: String,
-): Boolean =
-    scheme == "content" &&
-        authority != null &&
-        authority != packageName &&
-        !authority.startsWith("$packageName.")

@@ -25,7 +25,6 @@ import androidx.compose.ui.draganddrop.mimeTypes
 import androidx.compose.ui.draganddrop.toAndroidDragEvent
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.platform.LocalContext
-import app.tandemforactual.ui.app.isSharedFromAnotherApp
 import app.tandemforactual.ui.design.theme.tandemPalette
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -130,3 +129,17 @@ private tailrec fun Context.findActivity(): Activity? =
         is ContextWrapper -> baseContext.findActivity()
         else -> null
     }
+
+/**
+ * Only another app's content link is read: a file path or a link to one of Tandem's own providers would be opened
+ * with Tandem's access to its private storage.
+ */
+internal fun isSharedFromAnotherApp(
+    scheme: String?,
+    authority: String?,
+    packageName: String,
+): Boolean =
+    scheme == "content" &&
+        authority != null &&
+        authority != packageName &&
+        !authority.startsWith("$packageName.")
