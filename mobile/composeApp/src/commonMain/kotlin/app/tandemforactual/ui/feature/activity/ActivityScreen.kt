@@ -112,7 +112,7 @@ internal fun ActivityScreen(
         selection.askingToDelete = false
         selection.confirmBulkDelete = false
     }
-    val transactions = liveTransactions.filterNot(TransactionItem::isSplitParent)
+    val transactions = remember(liveTransactions) { liveTransactions.filterNot(TransactionItem::isSplitParent) }
     val showAccountName =
         remember(transactions) {
             transactions
@@ -203,12 +203,14 @@ internal fun ActivityBulkDeleteEffect(
     LaunchedEffect(selection.confirmBulkDelete) {
         if (selection.confirmBulkDelete) {
             selection.isDeletingSelection = true
-            val deleted = deleteTransactionSelection(mobileSession, budgetId, selection.selectedTransactionIds)
-            selection.isDeletingSelection = false
-            selection.confirmBulkDelete = false
-            if (deleted) {
-                selection.selectedTransactionIds = emptySet()
-                selection.selectionMode = false
+            try {
+                if (deleteTransactionSelection(mobileSession, budgetId, selection.selectedTransactionIds)) {
+                    selection.selectedTransactionIds = emptySet()
+                    selection.selectionMode = false
+                }
+            } finally {
+                selection.isDeletingSelection = false
+                selection.confirmBulkDelete = false
             }
         }
     }
@@ -403,7 +405,7 @@ private fun BoxScope.ActivitySelectionBar(
         enter = tandemFloatingEnter(tandemReduceMotion),
         exit = tandemFloatingExit(tandemReduceMotion),
     ) {
-        val selectableIds = sortedTransactions.mapNotNull(TransactionItem::recordId).toSet()
+        val selectableIds = remember(sortedTransactions) { sortedTransactions.mapNotNull(TransactionItem::recordId).toSet() }
         val allSelected =
             selectableIds.isNotEmpty() &&
                 !mobileSession.activity.hasMoreActivityTransactions &&

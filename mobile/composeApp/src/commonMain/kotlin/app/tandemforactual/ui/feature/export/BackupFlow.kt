@@ -55,7 +55,9 @@ import app.tandemforactual.ui.generated.resources.backup_signed_out
 import app.tandemforactual.ui.generated.resources.backup_wrong_passphrase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /** Where a backup is restored to. */
 internal enum class RestoreTarget {
@@ -79,6 +81,9 @@ internal class BackupFlow(
             session.loadBudgets()
         }
     },
+    private val openArchive: suspend (ByteArray, String?) -> OpenedBackup = { bytes, passphrase ->
+        withContext(Dispatchers.Default) { BackupArchive.open(bytes, passphrase) }
+    },
     private val build: suspend (passphrase: String?) -> ByteArray = { buildBackup(session, state, platformTodayIsoDate(), it) },
 ) {
     internal var openBudget: (BudgetCatalogItem) -> Unit = {}
@@ -98,6 +103,8 @@ internal class BackupFlow(
     var needsBudgetPassword by mutableStateOf(false)
         private set
     var openedWithPassphrase by mutableStateOf(false)
+        private set
+    var opening by mutableStateOf(false)
         private set
     private var picked: ByteArray? = null
     internal var pick: () -> Unit = {}
@@ -146,34 +153,63 @@ internal class BackupFlow(
     fun startRestore() = pick()
 
     fun onPicked(bytes: ByteArray?) {
+        if (opening) return
         picked = bytes
         openedWithPassphrase = false
         if (bytes == null) {
             report(uiText(Res.string.backup_file_unreadable) to InlineMessageKind.ERROR)
             return
         }
-        when (val opened = BackupArchive.open(bytes, null)) {
-            OpenedBackup.NeedsPassphrase -> {
+        open(bytes, null) { opened ->
+            if (opened == OpenedBackup.NeedsPassphrase) {
                 error = null
                 askingPassphrase = true
-            }
-
-            else -> {
+            } else {
                 opened(opened)
             }
         }
     }
 
     fun submit(passphrase: String) {
-        when (val opened = BackupArchive.open(picked ?: return, passphrase)) {
-            OpenedBackup.WrongPassphrase -> {
-                error = uiText(Res.string.backup_wrong_passphrase)
-            }
+        val bytes = picked ?: return
+        if (opening) return
+        open(bytes, passphrase) { opened ->
+            when {
+                !askingPassphrase -> {
+                    Unit
+                }
 
-            else -> {
-                dismiss()
-                openedWithPassphrase = true
-                opened(opened)
+                opened == OpenedBackup.WrongPassphrase -> {
+                    error = uiText(Res.string.backup_wrong_passphrase)
+                }
+
+                else -> {
+                    dismiss()
+                    openedWithPassphrase = true
+                    opened(opened)
+                }
+            }
+        }
+    }
+
+    /** Opens the file away from the main thread, since unsealing and unzipping a large backup takes a while. */
+    private fun open(
+        bytes: ByteArray,
+        passphrase: String?,
+        then: (OpenedBackup) -> Unit,
+    ) {
+        opening = true
+        scope.launch {
+            try {
+                then(openArchive(bytes, passphrase))
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                picked = null
+                askingPassphrase = false
+                report(uiText(Res.string.backup_damaged) to InlineMessageKind.ERROR)
+            } finally {
+                opening = false
             }
         }
     }
@@ -181,6 +217,7 @@ internal class BackupFlow(
     fun dismiss() {
         askingPassphrase = false
         error = null
+        picked = null
     }
 
     private fun opened(opened: OpenedBackup) {

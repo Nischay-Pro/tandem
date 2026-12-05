@@ -19,6 +19,7 @@ import app.tandemforactual.api.client.WebDavProblem
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
+import app.tandemforactual.ui.core.session.LanAccess
 import app.tandemforactual.ui.core.session.LocalLanAccess
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -48,6 +49,7 @@ import app.tandemforactual.ui.generated.resources.backup_webdav_username
 import app.tandemforactual.ui.generated.resources.setup_password
 import com.composables.icons.lucide.Cloud
 import com.composables.icons.lucide.Lucide
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -69,21 +71,21 @@ internal fun WebDavBackupDialog(
     val scope = rememberCoroutineScope()
     val lanAccess = LocalLanAccess.current
     val canSave = address.isNotBlank() && name.isNotBlank() && password.isNotEmpty()
-    val checkAndSave = {
+    val checkAndSave = checkAndSave@{
+        if (checking) return@checkAndSave
+        val checkedAddress = address.trim()
+        val checkedName = name.trim()
+        val checkedPassword = password
         checking = true
         problem = null
         scope.launch {
-            problem =
-                try {
-                    lanAccess?.request(address.trim())
-                    WebDavClient.connect(address.trim(), name.trim(), password).use { it.check() }
-                    null
-                } catch (error: WebDavException) {
-                    webDavProblemText(error.problem)
+            try {
+                problem = checkWebDavFolder(lanAccess, checkedAddress, checkedName, checkedPassword)
+                if (problem == null && !onSave(checkedAddress, checkedName, checkedPassword)) {
+                    problem = uiText(Res.string.backup_webdav_password_not_saved)
                 }
-            checking = false
-            if (problem == null && !onSave(address.trim(), name.trim(), password)) {
-                problem = uiText(Res.string.backup_webdav_password_not_saved)
+            } finally {
+                checking = false
             }
         }
         Unit
@@ -172,6 +174,25 @@ private fun WebDavBackupFields(
     )
     FieldErrorMessage(problem?.resolve())
 }
+
+/** Signs in to the WebDAV folder, returning what went wrong or null when it can be used. */
+private suspend fun checkWebDavFolder(
+    lanAccess: LanAccess?,
+    address: String,
+    name: String,
+    password: String,
+): UiText? =
+    try {
+        lanAccess?.request(address)
+        WebDavClient.connect(address, name, password).use { it.check() }
+        null
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: WebDavException) {
+        webDavProblemText(error.problem)
+    } catch (_: Exception) {
+        webDavProblemText(WebDavProblem.UNREACHABLE)
+    }
 
 /** What went wrong with the WebDAV server, in the person's language. */
 internal fun webDavProblemText(problem: WebDavProblem): UiText =

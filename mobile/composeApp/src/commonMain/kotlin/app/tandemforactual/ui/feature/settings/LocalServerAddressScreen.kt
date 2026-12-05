@@ -95,11 +95,14 @@ internal fun LocalServerAddressScreen(
         ) {
             checking = true
             scope.launch {
-                val saved = address.trim()
-                lanAccess?.request(saved)
-                checked = mobileSession.configureLocalServer(saved)
-                if (mobileSession.localServerError == null) state.localServerUrl = saved
-                checking = false
+                try {
+                    val saved = address.trim()
+                    lanAccess?.request(saved)
+                    checked = mobileSession.configureLocalServer(saved)
+                    if (mobileSession.localServerError == null) state.localServerUrl = saved
+                } finally {
+                    checking = false
+                }
             }
         }
         if (state.localServerUrl.isNotBlank()) {

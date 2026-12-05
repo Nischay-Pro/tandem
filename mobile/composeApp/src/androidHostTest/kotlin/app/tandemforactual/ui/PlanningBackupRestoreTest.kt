@@ -89,7 +89,7 @@ class PlanningBackupRestoreTest {
     )
 
     private suspend fun BackupFlow.settle() {
-        while (restoring) delay(5)
+        while (restoring || opening) delay(5)
     }
 
     private val extras =
@@ -103,10 +103,13 @@ class PlanningBackupRestoreTest {
             coroutineScope {
                 val flow = flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports)
                 flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", extras, "correct horse"))
+                flow.settle()
                 assertTrue(flow.askingPassphrase)
                 flow.submit("wrong horse")
+                flow.settle()
                 assertEquals(uiText(Res.string.backup_wrong_passphrase), flow.error)
                 flow.submit("correct horse")
+                flow.settle()
                 assertFalse(flow.askingPassphrase)
                 val pending = assertNotNull(flow.pendingRestore)
                 assertTrue(flow.openedWithPassphrase)
@@ -124,12 +127,32 @@ class PlanningBackupRestoreTest {
         }
 
     @Test
+    fun closingThePassphraseDialogWhileItOpensLetsGoOfTheFile(): Unit =
+        runBlocking {
+            val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
+            coroutineScope {
+                val flow = flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports)
+                flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", extras, "correct horse"))
+                flow.settle()
+                flow.submit("correct horse")
+                assertTrue(flow.opening)
+                flow.dismiss()
+                flow.settle()
+                assertNull(flow.pendingRestore)
+                flow.submit("correct horse")
+                assertFalse(flow.opening)
+            }
+            assertTrue(reports.isEmpty())
+        }
+
+    @Test
     fun aBudgetOnlyBackupOffersANewBudgetAndAFileWithNothingToRestoreSaysSo(): Unit =
         runBlocking {
             val reports = mutableListOf<Pair<UiText, InlineMessageKind>>()
             coroutineScope {
                 val flow = flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports)
                 flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", null, null))
+                flow.settle()
                 assertEquals(RestoreTarget.NEW_BUDGET, flow.restoreTarget)
                 assertFalse(flow.openedWithPassphrase)
                 assertEquals(
@@ -138,9 +161,12 @@ class PlanningBackupRestoreTest {
                 )
                 flow.cancelRestore()
                 flow.onPicked("""{"format":"tandem-planning-backup","version":1,"records":[]}""".encodeToByteArray())
+                flow.settle()
                 assertNull(flow.pendingRestore)
                 flow.onPicked("not a backup".encodeToByteArray())
+                flow.settle()
                 flow.onPicked(null)
+                flow.settle()
             }
             assertEquals(listOf(InlineMessageKind.INFO, InlineMessageKind.ERROR, InlineMessageKind.ERROR), reports.map { it.second })
             assertEquals(uiText(Res.string.backup_check_nothing), (reports.first().first as UiText.Resource).args.first())
@@ -163,6 +189,7 @@ class PlanningBackupRestoreTest {
                     }
                 flow.openBudget = { opened += it }
                 flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", extras, null))
+                flow.settle()
                 assertTrue(uploads.isEmpty())
                 flow.confirmRestore()
                 flow.settle()
@@ -196,6 +223,7 @@ class PlanningBackupRestoreTest {
                 }
             flow.openBudget = { opened += it }
             flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1","budgetName":"Locked"}""", null, null))
+            flow.settle()
             flow.confirmRestore()
             flow.settle()
             assertTrue(flow.needsBudgetPassword)
@@ -237,6 +265,7 @@ class PlanningBackupRestoreTest {
                 }
             flow.openBudget = { opened += it }
             flow.onPicked(BudgetBackupFile.build(TEST_DATABASE, """{"id":"b1"}""", extras, null))
+            flow.settle()
             flow.confirmRestore()
             flow.settle()
             assertNull(flow.restoreError)
@@ -254,6 +283,7 @@ class PlanningBackupRestoreTest {
             coroutineScope {
                 val flow = flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, reports)
                 flow.onPicked(extras.encodeToByteArray())
+                flow.settle()
                 assertNotNull(flow.pendingRestore)
                 assertTrue(reports.isEmpty())
                 flow.confirmRestore()
@@ -270,6 +300,7 @@ class PlanningBackupRestoreTest {
             coroutineScope {
                 val flow = flow(TandemMobileSession(TandemApiClient(), database, { 100L }), this, reports)
                 flow.onPicked(extras.encodeToByteArray())
+                flow.settle()
                 flow.confirmRestore()
             }
             assertEquals(listOf(uiText(Res.string.backup_nothing_restored) to InlineMessageKind.ERROR), reports)
@@ -294,6 +325,7 @@ class PlanningBackupRestoreTest {
                 coroutineScope {
                     val flow = flow(second, this, reports)
                     flow.onPicked(file)
+                    flow.settle()
                     flow.restoreTarget = RestoreTarget.EXTRAS_ONLY
                     flow.confirmRestore()
                     home.selectedBudgetId = "b2"
@@ -325,6 +357,7 @@ class PlanningBackupRestoreTest {
             coroutineScope {
                 val flow = flow(TandemMobileSession(TandemApiClient(), null, { 100L }), this, mutableListOf())
                 flow.onPicked(extras.replace("\"b1\"", "\"b2\"").replace("\"Home\"", "\"Cabin\"").encodeToByteArray())
+                flow.settle()
                 val pending = assertNotNull(flow.pendingRestore)
                 assertEquals(RestoreTarget.EXTRAS_ONLY, flow.restoreTarget)
                 assertEquals(uiText(Res.string.backup_restored_name, "Cabin"), flow.restoredName(pending))
@@ -349,5 +382,6 @@ class PlanningBackupRestoreTest {
         assertEquals("2025-01-01" to "2025-12-31", exportRangeDates(ExportRange.LAST_YEAR, "2026-11-26"))
         assertEquals("home-2026-11.csv", exportFileName("Home", ExportRange.MONTH, "2026-11-26"))
         assertEquals("budget-all.csv", exportFileName("", ExportRange.ALL, "2026-11-26"))
+        assertEquals("budget-2026.csv", exportFileName("家計簿", ExportRange.YEAR, "2026-11-26"))
     }
 }

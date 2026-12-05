@@ -34,6 +34,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun BackupPassphraseDialog(
     visible: Boolean,
     error: UiText?,
+    opening: Boolean,
     onDismiss: () -> Unit,
     onSubmit: (String) -> Unit,
 ) {
@@ -49,6 +50,7 @@ internal fun BackupPassphraseDialog(
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
                     enabled = passphrase.isNotEmpty(),
+                    loading = opening,
                 ) { onSubmit(passphrase) }
             },
         ) {
