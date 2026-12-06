@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.core.format.formatAmount
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryCarryover
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -30,7 +29,7 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatAmount
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.iconChoiceText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
@@ -100,7 +99,7 @@ internal fun CategoryThisMonthSection(
         }
         ListRow(
             stringResource(Res.string.budget_activity),
-            "${state.selectedMonth} · ${state.formatCurrency(category.activityMinor)}",
+            "${state.selectedMonth} · ${state.maskedCurrency(category.activityMinor)}",
             leading = RowLeading.Icon(Lucide.Receipt),
             onClick = { openCategoryActivity(state, navigation, category.id, category.name) },
         )
@@ -135,13 +134,13 @@ internal fun CategoryThisMonthSection(
                 ListRow(
                     stringResource(Res.string.budget_word_remaining),
                     stringResource(Res.string.budget_remaining_detail),
-                    state.formatCurrency(category.balanceMinor),
+                    state.maskedCurrency(category.balanceMinor),
                 )
             } else {
                 ListRow(
                     stringResource(Res.string.budget_equation_available),
                     stringResource(Res.string.budget_available_detail),
-                    state.formatCurrency(category.balanceMinor),
+                    state.maskedCurrency(category.balanceMinor),
                 )
             }
         }
@@ -238,7 +237,7 @@ private fun AssignedAmountRow(
             value = {
                 Text(
                     amountAnnotatedString(
-                        state.formatCurrency(category.assignedMinor),
+                        state.maskedCurrency(category.assignedMinor),
                         state.currencyFractionDigitsForDisplay,
                     ),
                     color = tandemPalette.text,

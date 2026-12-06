@@ -10,7 +10,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.format.approximateInBudgetCurrency
-import app.tandemforactual.ui.core.format.formatAccountMoney
+import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.navigation.openAccountActivity
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.platform.rememberStatementFilePicker
@@ -83,7 +83,7 @@ internal fun AccountDetailScreen(
         liveAccount?.let { stringResource(if (it.offBudget) Res.string.bank_off_budget else Res.string.bank_on_budget) }.orEmpty()
     val accountCurrency = liveAccount?.let { mobileSession.planning.accountCurrencies[it.id] }
     val balance =
-        liveAccount?.balanceMinor?.let { state.formatAccountMoney(it, accountCurrency) }
+        liveAccount?.balanceMinor?.let { state.maskedAccountMoney(it, accountCurrency) }
             ?: stringResource(Res.string.sync_value_unavailable)
     val converted = liveAccount?.let { mobileSession.approximateInBudgetCurrency(state, it.id, it.balanceMinor) }
     PageColumn {

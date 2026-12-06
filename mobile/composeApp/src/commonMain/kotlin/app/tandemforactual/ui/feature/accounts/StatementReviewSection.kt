@@ -17,9 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.displayTransactionDate
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.importing.StatementCandidate
 import app.tandemforactual.ui.core.importing.StatementReview
@@ -105,7 +103,7 @@ internal fun StatementReviewSection(
     review: StatementReview,
     actions: Map<Int, StatementRowAction>,
     flipSigns: Boolean,
-    settings: BudgetDisplaySettings?,
+    money: (Long) -> String,
     enabled: Boolean,
     callbacks: StatementImportCallbacks,
 ) {
@@ -143,7 +141,7 @@ internal fun StatementReviewSection(
             row = row,
             actions = actions,
             expanded = expanded == row.index,
-            settings = settings,
+            money = money,
             enabled = enabled,
             onToggle = { expanded = if (expanded == row.index) null else row.index },
             onAction = { action -> callbacks.onAction(row.index, action) },
@@ -210,7 +208,7 @@ private fun StatementReviewRow(
     row: StatementRowReview,
     actions: Map<Int, StatementRowAction>,
     expanded: Boolean,
-    settings: BudgetDisplaySettings?,
+    money: (Long) -> String,
     enabled: Boolean,
     onToggle: () -> Unit,
     onAction: (StatementRowAction) -> Unit,
@@ -219,7 +217,7 @@ private fun StatementReviewRow(
     Column {
         ListRow(
             title = row.row.payeeName,
-            trailing = formatCurrency(row.row.amountMinor, settings),
+            trailing = money(row.row.amountMinor),
             leading = RowLeading.Payee(row.row.payeeName),
             options = ListRowOptions(showChevron = false, selected = expanded, animateChanges = true),
             onClick = onToggle,
@@ -238,7 +236,7 @@ private fun StatementReviewRow(
             },
         )
         AnimatedReveal(expanded) {
-            StatementRowChoices(review, row, actions, settings, enabled, onAction)
+            StatementRowChoices(review, row, actions, money, enabled, onAction)
         }
     }
 }
@@ -248,7 +246,7 @@ private fun StatementRowChoices(
     review: StatementReview,
     row: StatementRowReview,
     actions: Map<Int, StatementRowAction>,
-    settings: BudgetDisplaySettings?,
+    money: (Long) -> String,
     enabled: Boolean,
     onAction: (StatementRowAction) -> Unit,
 ) {
@@ -257,7 +255,7 @@ private fun StatementRowChoices(
         Modifier.fillMaxWidth().padding(bottom = TandemSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        Text(review.explanation(row, settings).resolve(), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
+        Text(review.explanation(row, money).resolve(), color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
         row.existing?.let { existing ->
             Text(
                 stringResource(
@@ -278,7 +276,7 @@ private fun StatementRowChoices(
             )
             row.candidates.forEach { candidate ->
                 ChoiceRow(
-                    title = "${candidateName(candidate)} · ${formatCurrency(candidate.transaction.amountMinor, settings)}",
+                    title = "${candidateName(candidate)} · ${money(candidate.transaction.amountMinor)}",
                     subtitle = candidateDetail(review, candidate, actions.pairedRow(candidate.transaction.id, row.index)),
                     selected = action == StatementRowAction.Match(candidate.transaction.id),
                     onClick = { if (enabled) onAction(StatementRowAction.Match(candidate.transaction.id)) },

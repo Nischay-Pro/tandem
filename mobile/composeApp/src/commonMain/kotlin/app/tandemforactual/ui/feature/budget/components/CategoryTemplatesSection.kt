@@ -33,7 +33,7 @@ import app.tandemforactual.ui.core.session.budget.previewGoalTemplates
 import app.tandemforactual.ui.core.session.budget.setBudgetCategoryNote
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.noteWithPendingEdit
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -125,7 +125,7 @@ private fun TemplatesBody(
     scope: CoroutineScope,
 ) {
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
-    val money: (Double) -> String = { state.formatCurrency((it * MINOR_PER_MAJOR).roundToLong()) }
+    val money: (Double) -> String = { state.maskedCurrency((it * MINOR_PER_MAJOR).roundToLong()) }
     val templates = remember(note) { goalTemplatesFromNote(note) }
     if (templates.isEmpty()) {
         Text(
@@ -135,7 +135,7 @@ private fun TemplatesBody(
         )
     } else {
         status
-            ?.let { goalTemplateStatusText(it, category.assignedMinor, category.balanceMinor, state::formatCurrency) }
+            ?.let { goalTemplateStatusText(it, category.assignedMinor, category.balanceMinor, state::maskedCurrency) }
             ?.let { (good, text) -> StatusRow(good, text.resolve()) }
         templates.forEachIndexed { index, template ->
             TemplateRow(describeGoalTemplate(template, money).resolve(), canEdit) {

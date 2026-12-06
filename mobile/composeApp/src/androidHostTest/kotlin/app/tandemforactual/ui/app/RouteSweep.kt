@@ -77,7 +77,7 @@ private const val LONG_CATEGORY = "Groceries and household supplies for the fami
 private const val LONG_PAYEE = "The Neighbourhood Grocery and Pharmacy Co-operative"
 private const val BIG = 9_876_543_210_99L
 
-private fun sampleState(): AppState =
+internal fun sampleState(): AppState =
     AppState().apply {
         selectedBudget = "Family budget shared with everyone in the household"
         selectedBudgetId = "budget"

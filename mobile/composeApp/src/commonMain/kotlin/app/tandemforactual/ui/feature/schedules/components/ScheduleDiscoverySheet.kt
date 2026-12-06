@@ -20,8 +20,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetActionFeedbackMessage
 import app.tandemforactual.ui.core.session.schedules.manageBudgetSchedule
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -163,7 +163,7 @@ private fun DiscoveredScheduleList(
         val selected = index in discovery.selected
         val (payee, account) = names(found)
         val next = upcomingScheduleDates(found.dateJson, today, 1).firstOrNull()
-        val amount = state.formatCurrency(found.amountMinor)
+        val amount = state.maskedCurrency(found.amountMinor)
         val amountLabel = if (found.exactAmount) amount else stringResource(Res.string.schedule_discovery_approx_amount, amount)
         ListRow(
             payee,

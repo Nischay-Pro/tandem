@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.formatAmount
+import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
@@ -107,7 +108,7 @@ internal fun TransactionTemplatesRow(
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
             templates.forEach { template ->
                 TemplateChip(
-                    "${template.payeeName} · ${state.formatAmount(template.amountMinor)}",
+                    "${template.payeeName} · ${state.maskAmount(state.formatAmount(template.amountMinor))}",
                     onLongClick = { pendingDelete = template },
                 ) { state.applyTemplate(template, mobileSession.accountRecords) }
             }
@@ -126,7 +127,7 @@ internal fun TransactionTemplatesRow(
                 stringResource(
                     Res.string.transactions_remove_template_message,
                     template.payeeName,
-                    state.formatAmount(template.amountMinor),
+                    state.maskAmount(state.formatAmount(template.amountMinor)),
                 ),
             confirmLabel = stringResource(Res.string.transactions_remove),
             dismissLabel = stringResource(Res.string.transactions_keep_template),

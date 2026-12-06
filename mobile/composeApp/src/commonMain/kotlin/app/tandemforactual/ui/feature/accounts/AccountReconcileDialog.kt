@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -288,14 +289,14 @@ private fun ReconcileBalanceSummary(
     Column(Modifier.padding(vertical = TandemSpacing.extraSmall)) {
         ListRow(
             stringResource(Res.string.accounts_reconcile_cleared_balance),
-            trailing = projectedClearedBalance?.let(state::formatCurrency) ?: stringResource(Res.string.sync_value_unavailable),
+            trailing = projectedClearedBalance?.let(state::maskedCurrency) ?: stringResource(Res.string.sync_value_unavailable),
             leading = RowLeading.Icon(Lucide.Scale),
             options = ListRowOptions(dense = true, animateChanges = true),
         )
         ListRow(
             stringResource(Res.string.accounts_reconcile_difference),
             subtitle = differenceMinor?.let { stringResource(differenceStatus(balanceMatches)) },
-            trailing = differenceMinor?.let(state::formatCurrency) ?: "—",
+            trailing = differenceMinor?.let(state::maskedCurrency) ?: "—",
             leading =
                 if (balanceMatches) {
                     RowLeading.Icon(Lucide.CircleCheck, palette.positive)
@@ -330,7 +331,7 @@ private fun LazyListScope.reconcileTransactionItems(
             if (index > 0) DividerLine()
             CheckBoxRow(
                 transaction.payee,
-                "${transaction.dateLabel} · ${state.formatCurrency(transaction.amountMinorUnits)}",
+                "${transaction.dateLabel} · ${state.maskedCurrency(transaction.amountMinorUnits)}",
                 checked = id in selectedIds,
                 enabled = !busy,
                 onChange = { onSelectedChange(id, it) },

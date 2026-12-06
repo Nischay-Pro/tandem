@@ -18,8 +18,8 @@ import app.tandemforactual.ui.core.session.transactions.duplicateTransactions
 import app.tandemforactual.ui.core.session.transactions.mergeTransactions
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.liveScheduleSummaries
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -54,7 +54,7 @@ internal fun ActivityBulkActions(
     ActivityBulkMenu(
         visible = selection.bulkMenuOpen && items.isNotEmpty(),
         items = items,
-        totalText = state.formatCurrency(items.sumOf(ActivityBulkItem::amountMinor)),
+        totalText = state.maskedCurrency(items.sumOf(ActivityBulkItem::amountMinor)),
         onDismiss = { selection.bulkMenuOpen = false },
     ) { choice ->
         selection.bulkMenuOpen = false

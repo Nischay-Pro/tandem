@@ -9,11 +9,10 @@ import androidx.compose.runtime.setValue
 import app.tandemforactual.data.actual.ChangeSet
 import app.tandemforactual.data.actual.CrdtValue
 import app.tandemforactual.data.actual.RowChange
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_conflict_fields_pair
 import app.tandemforactual.ui.generated.resources.sync_field_account
@@ -127,7 +126,7 @@ internal class ChangeDescriber(
                 row.current["amount"]
                     ?.toDoubleOrNull()
                     ?.toLong()
-                    ?.let(state::formatCurrency)
+                    ?.let(state::maskedCurrency)
             return listOfNotNull(payee, amount).joinToString(" · ").ifBlank { null }
         }
         return row.fields
@@ -194,7 +193,7 @@ internal class ChangeDescriber(
             }
 
             column in MONEY_COLUMNS -> {
-                (value as? CrdtValue.Number)?.let { state.formatCurrency(it.value.toLong()) } ?: value.display()
+                (value as? CrdtValue.Number)?.let { state.maskedCurrency(it.value.toLong()) } ?: value.display()
             }
 
             column == "date" -> {

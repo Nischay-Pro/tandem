@@ -6,7 +6,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
@@ -15,8 +14,8 @@ import app.tandemforactual.ui.core.session.orderBatchScopes
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.booleanValue
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.longValue
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
@@ -154,7 +153,7 @@ internal fun budgetMutationChangeTitle(
     val categoryName: (String?) -> String = { id ->
         id?.let { key -> mobileSession.categoryRecords.firstOrNull { it.recordId == key }?.recordName() } ?: categoryFallback
     }
-    val target = payload?.longValue("amountMinor")?.let(state::formatCurrency)
+    val target = payload?.longValue("amountMinor")?.let(state::maskedCurrency)
     val money = target ?: stringResource(Res.string.sync_mutation_money_fallback)
     val newName = payload?.stringValue("name") ?: mutation.name ?: stringResource(Res.string.sync_mutation_new_name_fallback)
     return when (mutation.kind) {
@@ -366,7 +365,7 @@ internal fun budgetMutationPendingSummary(
     return when (mutation.kind) {
         BudgetReorderKind.MOVE_BUDGET_MONEY -> {
             val amount =
-                payload?.longValue("amountMinor")?.let(state::formatCurrency) ?: stringResource(Res.string.sync_mutation_money_label)
+                payload?.longValue("amountMinor")?.let(state::maskedCurrency) ?: stringResource(Res.string.sync_mutation_money_label)
             val from = categoryName(payload?.stringValue("fromCategoryId"))
             val to = categoryName(payload?.stringValue("toCategoryId"))
             "$amount · $from → $to"
@@ -380,9 +379,9 @@ internal fun budgetMutationPendingSummary(
                 }
             val change =
                 if (before != null && target != null) {
-                    "${state.formatCurrency(before)} → ${state.formatCurrency(target)}"
+                    "${state.maskedCurrency(before)} → ${state.maskedCurrency(target)}"
                 } else {
-                    "→ ${target?.let(state::formatCurrency) ?: stringResource(Res.string.sync_mutation_money_fallback)}"
+                    "→ ${target?.let(state::maskedCurrency) ?: stringResource(Res.string.sync_mutation_money_fallback)}"
                 }
             change
         }
@@ -482,7 +481,7 @@ private fun budgetMutationOtherSummary(
         BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> {
             stringResource(
                 Res.string.sync_mutation_summary_hold,
-                payload?.longValue("amountMinor")?.let(state::formatCurrency) ?: stringResource(Res.string.sync_mutation_money_fallback),
+                payload?.longValue("amountMinor")?.let(state::maskedCurrency) ?: stringResource(Res.string.sync_mutation_money_fallback),
             )
         }
 

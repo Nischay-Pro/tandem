@@ -87,7 +87,7 @@ suspend fun addFromWatch(
                 writeLock = PreferenceWriteLock(mainDatabase),
             )
         val status = if (added.repeated) WatchQuickAddStatus.REPEATED else WatchQuickAddStatus.ADDED
-        val message = if (added.repeated) null else added.notificationSummary()
+        val message = if (added.repeated) null else added.notificationSummary(hideAmounts = preferences["privacyModeEnabled"] == "true")
         if (unlocked != null && !added.repeated) WatchPairing.unlockedBudgetChanged()
         WatchQuickAddOutcome(WatchQuickAddResult(entry.entryId, status, message), target, added)
     } catch (error: AutomationException) {

@@ -20,6 +20,8 @@ internal fun AppState.maskAmount(formatted: String): String = if (privacyModeEna
 
 internal fun AppState.maskedCurrency(minorUnits: Long): String = maskAmount(formatCurrency(minorUnits))
 
+internal fun AppState.maskedSignedCurrency(minorUnits: Long): String = maskAmount(formatSignedCurrency(minorUnits))
+
 internal val AppState.currencyFractionDigitsForDisplay: Int
     get() =
         budgetDisplaySettings?.let { settings ->
