@@ -24,7 +24,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-test_secret="release-check-$(date +%s)-synthetic"
+test_secret="release-check-$(date +%s)-synthetic@p:w/d?%"
 passphrase_file="$secret_dir/backup_passphrase"
 printf '%s' "release-check-gpg-passphrase-$(date +%s)" > "$passphrase_file"
 chmod 600 "$passphrase_file"
@@ -50,7 +50,8 @@ else
   "${compose[@]}" up --build --detach
 fi
 api_environment="$(docker inspect --format '{{range .Config.Env}}{{println .}}{{end}}' "$("${compose[@]}" ps -q tandem-api)")"
-if [[ "$api_environment" != *"DATABASE_URL=postgresql://tandem:$test_secret@tandem-postgres:5432/tandem"* || \
+if [[ "$api_environment" != *"DATABASE_URL=postgresql://tandem@tandem-postgres:5432/tandem"* || \
+  "$api_environment" != *"PGPASSWORD=$test_secret"* || \
   "$api_environment" != *"ACTUAL_SERVER_URL=http://actual.invalid:5006"* ]]; then
   echo "The extension service did not receive its database and Actual server settings." >&2
   exit 1

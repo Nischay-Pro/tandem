@@ -30,8 +30,9 @@ flowchart LR
    ```
 
    The script downloads the Compose file and the Nginx helper from the latest
-   Tandem release over HTTPS. Set `TANDEM_DEPLOY_REF` to a release tag, such as
-   `2026.12.1`, to use another release.
+   Tandem release over HTTPS and checks them against the SHA-256 checksums
+   published with that release before using them. Set `TANDEM_DEPLOY_REF` to a
+   release tag, such as `2026.12.1`, to use another release.
 
 2. When asked, enter the Actual address reachable from the container, for
    example `http://actual:5006`. The script saves it as `ACTUAL_SERVER_URL` in

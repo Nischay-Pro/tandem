@@ -3,14 +3,17 @@ set -euo pipefail
 
 readonly install_directory="${1:?Tandem install directory is required}"
 readonly environment_file="$install_directory/.env"
-network_name="$(awk -F= '$1 == "TANDEM_EDGE_NETWORK" { print $2; exit }' "$environment_file" 2>/dev/null || true)"
+environment_value() {
+  awk -v key="$1=" 'index($0, key) == 1 { print substr($0, length(key) + 1); exit }' "$environment_file" 2>/dev/null || true
+}
+network_name="$(environment_value TANDEM_EDGE_NETWORK)"
 network_name="${network_name:-tandem-edge}"
 readonly network_name
 if [[ ! "$network_name" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
   printf 'TANDEM_EDGE_NETWORK must be a Docker network name: letters, digits, dots, dashes and underscores.\n' >&2
   exit 1
 fi
-requested_trust_proxy="$(awk -F= '$1 == "TRUST_PROXY" { print $2; exit }' "$environment_file" 2>/dev/null || true)"
+requested_trust_proxy="$(environment_value TRUST_PROXY)"
 
 if ! command -v python3 >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
   printf 'Skipping Nginx auto-configuration: python3 or jq is unavailable.\n'
@@ -18,7 +21,7 @@ if ! command -v python3 >/dev/null 2>&1 || ! command -v jq >/dev/null 2>&1; then
 fi
 
 domain=""
-host_api_port="$(awk -F= '$1 == "TANDEM_API_HOST_PORT" { print $2; exit }' "$environment_file" 2>/dev/null || true)"
+host_api_port="$(environment_value TANDEM_API_HOST_PORT)"
 host_api_port="${host_api_port:-19753}"
 
 temporary_directory="$(mktemp -d)"
@@ -330,6 +333,13 @@ if [[ "$proxy_mode" == docker ]]; then
   else
     host_config_file="$mount_source/${container_config_path#"$mount_destination"/}"
   fi
+  if ! mount_root="$(sudo readlink -e -- "$mount_source")" ||
+    ! host_config_file="$(sudo readlink -e -- "$host_config_file")" ||
+    [[ "$host_config_file" != "$mount_root" && "$host_config_file" != "$mount_root/"* ]]; then
+    printf 'The matching Nginx configuration %s resolves outside its Docker mount; refusing to edit it.\n' \
+      "$container_config_path" >&2
+    exit 0
+  fi
 else
   host_config_file="$(sudo readlink -f -- "$container_config_path")" || {
     printf 'Could not resolve the host Nginx configuration path %s.\n' "$container_config_path" >&2
@@ -390,6 +400,11 @@ else
         resolver 127.0.0.11 valid=30s ipv6=off;
         set $tandem_api tandem-api:19753;
         proxy_pass http://$tandem_api;
+        proxy_http_version 1.1;
+        proxy_connect_timeout 5s;
+        proxy_send_timeout 60s;
+        proxy_read_timeout 60s;
+        proxy_set_header Connection "";
         proxy_set_header Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -497,7 +512,6 @@ updated = text[:closing] + "\n" + route + "\n" + text[closing:]
 if "TANDEM-SETUP-MANAGED-LIMITS" not in text:
     limits = (
         "# TANDEM-SETUP-MANAGED-LIMITS\n"
-        "limit_req_zone $binary_remote_addr zone=tandem_setup_auth:10m rate=10r/m;\n"
         "limit_req_zone $binary_remote_addr zone=tandem_setup_api:10m rate=600r/m;\n\n"
     )
     updated = updated[:server_start] + limits + updated[server_start:]
@@ -563,11 +577,10 @@ if ! jq -e --arg network "$network_name" 'has($network)' <<< "$network_json" >/d
   printf 'Connected Nginx container %s to %s.\n' "$nginx_container" "$network_name"
 fi
 
-proxy_ip="$(docker inspect "$nginx_container" | jq -r --arg network "$network_name" '.[0].NetworkSettings.Networks[$network].IPAddress // empty')"
-trusted_proxy="${proxy_ip:+$proxy_ip/32}"
 network_subnet="$(docker network inspect "$network_name" | jq -r '
   [.[0].IPAM.Config[]? | select((.Subnet // "") | test("^[0-9.]+/[0-9]+$")) | .Subnet][0] // empty
 ')"
+trusted_proxy="$network_subnet"
 trust_proxy_managed=0
 if [[ -z "$requested_trust_proxy" ]]; then
   trust_proxy_managed=1
@@ -579,7 +592,7 @@ import sys
 try:
     value = ipaddress.ip_network(sys.argv[1])
     subnet = ipaddress.ip_network(sys.argv[2])
-    on_edge = value == subnet or (value.prefixlen == value.max_prefixlen and value.subnet_of(subnet))
+    on_edge = value.prefixlen == value.max_prefixlen and value.subnet_of(subnet)
 except (TypeError, ValueError):
     on_edge = False
 sys.exit(0 if on_edge else 1)
@@ -589,7 +602,10 @@ then
 fi
 if [[ -n "$trusted_proxy" && "$trust_proxy_managed" == 1 && -f "$environment_file" ]]; then
   set_environment_value TRUST_PROXY "$trusted_proxy"
-  printf 'Set Tandem proxy trust to the Nginx address %s on %s.\n' "$trusted_proxy" "$network_name"
+  printf 'Set Tandem proxy trust to the %s network %s, which keeps working when Nginx gets a new address.\n' \
+    "$network_name" "$trusted_proxy"
+elif [[ -z "$trusted_proxy" && "$trust_proxy_managed" == 1 ]]; then
+  printf 'Could not detect the IPv4 subnet of %s. TRUST_PROXY remains unchanged.\n' "$network_name" >&2
 fi
 
 compose_directory="$(docker inspect "$nginx_container" | jq -r '.[0].Config.Labels["com.docker.compose.project.working_dir"] // empty')"

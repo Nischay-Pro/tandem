@@ -36,7 +36,8 @@ services:
     ports:
       - "127.0.0.1:${TANDEM_API_HOST_PORT:-19753}:19753"
     environment:
-      DATABASE_URL: postgresql://tandem:${POSTGRES_PASSWORD}@tandem-postgres:5432/tandem
+      DATABASE_URL: postgresql://tandem@tandem-postgres:5432/tandem
+      PGPASSWORD: ${POSTGRES_PASSWORD}
       HOST: 0.0.0.0
       PORT: 19753
       ACTUAL_SERVER_URL: ${ACTUAL_SERVER_URL}

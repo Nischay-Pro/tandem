@@ -28,6 +28,10 @@ status` fails when the last backup is older than `TANDEM_BACKUP_MAX_AGE_HOURS`
 for running this on a schedule are in `deploy/systemd/tandem-backup.service` and
 `deploy/systemd/tandem-backup.timer`.
 
+Scheduled backups keep the newest 30 dumps in `TANDEM_BACKUP_DIRECTORY` and
+delete older ones. Set `TANDEM_BACKUP_KEEP` to keep a different number, or to
+`0` to keep every dump. Backups you write with `backup` are never deleted.
+
 A failed backup removes its partial file and leaves the last-success record
 unchanged.
 
@@ -38,6 +42,7 @@ deploy/tandem-data.py restore /secure/tandem-backups/tandem-20261121
 ```
 
 Restore checks the dump first, takes a safety backup of the current data, then
-restores in a single transaction and restarts the service. If anything fails,
+restores in a single transaction and restarts the service. The safety backup
+does not count as the last successful backup for `status`. If anything fails,
 the database is left as it was and the command prints how to return to the
 safety backup.

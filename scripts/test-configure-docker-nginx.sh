@@ -45,11 +45,12 @@ case "${1-}" in
       network_json="$(jq -cn --arg name "${TANDEM_NGINX_TEST_NETWORK_NAME:-tandem-edge}" '{($name):{IPAddress:"172.30.0.10"}}')"
     fi
     jq -cn \
-      --arg source "$TANDEM_NGINX_TEST_CONFIG" \
+      --arg source "${TANDEM_NGINX_TEST_MOUNT_SOURCE:-$TANDEM_NGINX_TEST_CONFIG}" \
+      --arg destination "${TANDEM_NGINX_TEST_MOUNT_DESTINATION:-/etc/nginx/conf.d/default.conf}" \
       --arg working_dir "$TANDEM_NGINX_TEST_COMPOSE_DIRECTORY" \
       --argjson networks "$network_json" \
       '[{
-        Mounts:[{Source:$source,Destination:"/etc/nginx/conf.d/default.conf",RW:true}],
+        Mounts:[{Source:$source,Destination:$destination,RW:true}],
         NetworkSettings:{Networks:$networks},
         Config:{Labels:{"com.docker.compose.project.working_dir":$working_dir,"com.docker.compose.service":"nginx"}}
       }]'
@@ -125,7 +126,11 @@ printf 'y\n' | TANDEM_NGINX_TEST_CONFIG="$tls_root/nginx.conf" \
 grep -Fq '# TANDEM-SETUP-MANAGED-ROUTES' "$tls_root/nginx.conf"
 grep -Fq 'location ^~ /extension/v1/' "$tls_root/nginx.conf"
 grep -Fq 'limit_req_zone $binary_remote_addr zone=tandem_setup_api:10m rate=600r/m;' "$tls_root/nginx.conf"
-grep -Fxq 'TRUST_PROXY=172.30.0.10/32' "$tls_root/install/.env"
+grep -Fxq 'TRUST_PROXY=172.30.0.0/16' "$tls_root/install/.env"
+! grep -Fq 'tandem_setup_auth' "$tls_root/nginx.conf"
+grep -Fq 'proxy_http_version 1.1;' "$tls_root/nginx.conf"
+grep -Fq 'proxy_read_timeout 60s;' "$tls_root/nginx.conf"
+grep -Fq 'proxy_set_header Connection "";' "$tls_root/nginx.conf"
 if grep -Fq 'add_header' "$tls_root/nginx.conf"; then
   echo "The managed route overrides the server's security headers." >&2
   exit 1
@@ -153,12 +158,12 @@ rerun_tls() {
     PATH="$fake_bin:$PATH" \
     bash "$project_root/deploy/configure-docker-nginx.sh" "$tls_root/install" > /dev/null
 }
-for stale in 172.30.0.0/16 172.30.0.99/32; do
+for stale in 172.30.0.10/32 172.30.0.99/32; do
   sed -i "s|^TRUST_PROXY=.*|TRUST_PROXY=$stale|" "$tls_root/install/.env"
   rerun_tls
-  grep -Fxq 'TRUST_PROXY=172.30.0.10/32' "$tls_root/install/.env"
+  grep -Fxq 'TRUST_PROXY=172.30.0.0/16' "$tls_root/install/.env"
 done
-for own in 10.0.0.0/8 loopback; do
+for own in 10.0.0.0/8 loopback 172.30.0.0/24; do
   sed -i "s|^TRUST_PROXY=.*|TRUST_PROXY=$own|" "$tls_root/install/.env"
   rerun_tls
   grep -Fxq "TRUST_PROXY=$own" "$tls_root/install/.env"
@@ -186,7 +191,7 @@ printf 'y\n' | TANDEM_NGINX_TEST_CONFIG="$custom_root/nginx.conf" \
 "$real_docker" compose --project-directory "$custom_root/actual-budget" config --format json > "$custom_root/nginx-compose.json"
 jq -e '.services.nginx.networks | keys == ["proxy", "tandem-edge"]' "$custom_root/nginx-compose.json" >/dev/null
 jq -e '.networks["tandem-edge"].name == "custom-edge"' "$custom_root/nginx-compose.json" >/dev/null
-grep -Fq 'on custom-edge' "$custom_root/run.log"
+grep -Fq 'the custom-edge network 172.30.0.0/16' "$custom_root/run.log"
 
 case_root="$test_root/mixed-case"
 make_install_tree "$case_root"
@@ -199,7 +204,7 @@ printf 'y\n' | TANDEM_NGINX_TEST_CONFIG="$case_root/nginx.conf" \
   bash "$project_root/deploy/configure-docker-nginx.sh" "$case_root/install" \
     > "$case_root/run.log"
 grep -Fq 'location ^~ /extension/v1/' "$case_root/nginx.conf"
-grep -Fxq 'TRUST_PROXY=172.30.0.10/32' "$case_root/install/.env"
+grep -Fxq 'TRUST_PROXY=172.30.0.0/16' "$case_root/install/.env"
 
 bad_network_root="$test_root/bad-network"
 make_install_tree "$bad_network_root"
@@ -215,6 +220,37 @@ if TANDEM_NGINX_TEST_CONFIG="$bad_network_root/nginx.conf" \
 fi
 test ! -e "$bad_network_root/actual-budget/compose.override.yaml"
 ! grep -Fq 'TANDEM-SETUP-MANAGED-ROUTES' "$bad_network_root/nginx.conf"
+
+directory_root="$test_root/directory-mount"
+make_install_tree "$directory_root"
+mkdir -p "$directory_root/conf.d"
+mv "$directory_root/nginx.conf" "$directory_root/conf.d/default.conf"
+printf 'y\n' | TANDEM_NGINX_TEST_CONFIG="$directory_root/conf.d/default.conf" \
+  TANDEM_NGINX_TEST_MOUNT_SOURCE="$directory_root/conf.d" \
+  TANDEM_NGINX_TEST_MOUNT_DESTINATION=/etc/nginx/conf.d \
+  TANDEM_NGINX_TEST_COMPOSE_DIRECTORY="$directory_root/actual-budget" \
+  TANDEM_NGINX_TEST_NETWORK_STATE="$directory_root/network-attached" \
+  PATH="$fake_bin:$PATH" \
+  bash "$project_root/deploy/configure-docker-nginx.sh" "$directory_root/install" \
+    > "$directory_root/run.log"
+grep -Fq 'location ^~ /extension/v1/' "$directory_root/conf.d/default.conf"
+
+escape_root="$test_root/mount-escape"
+make_install_tree "$escape_root"
+mkdir -p "$escape_root/conf.d"
+cp "$escape_root/nginx.conf" "$escape_root/original.conf"
+ln -s ../nginx.conf "$escape_root/conf.d/default.conf"
+printf 'y\n' | TANDEM_NGINX_TEST_CONFIG="$escape_root/conf.d/default.conf" \
+  TANDEM_NGINX_TEST_MOUNT_SOURCE="$escape_root/conf.d" \
+  TANDEM_NGINX_TEST_MOUNT_DESTINATION=/etc/nginx/conf.d \
+  TANDEM_NGINX_TEST_COMPOSE_DIRECTORY="$escape_root/actual-budget" \
+  TANDEM_NGINX_TEST_NETWORK_STATE="$escape_root/network-attached" \
+  PATH="$fake_bin:$PATH" \
+  bash "$project_root/deploy/configure-docker-nginx.sh" "$escape_root/install" \
+    > "$escape_root/run.log" 2>&1
+grep -Fq 'resolves outside its Docker mount' "$escape_root/run.log"
+cmp -s "$escape_root/original.conf" "$escape_root/nginx.conf"
+test ! -e "$escape_root/network-attached"
 
 http_root="$test_root/http-only"
 make_install_tree "$http_root"

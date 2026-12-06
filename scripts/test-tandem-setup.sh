@@ -39,10 +39,18 @@ if [[ "$url" == https://api.github.com/* ]]; then
   exit 0
 fi
 file="${url##*/}"
-if [[ "$file" == configure-docker-nginx.sh ]]; then
+if [[ "$file" == SHA256SUMS || "$file" == *-deploy.sha256 ]]; then
+  [[ "${TANDEM_SETUP_TEST_NO_CHECKSUMS:-0}" != 1 ]] || exit 22
+  (cd "$TANDEM_SETUP_TEST_SOURCE" && sha256sum docker-compose.yml example.env) > "$destination"
+  printf '%s  configure-docker-nginx.sh\n' \
+    "$(sha256sum "$TANDEM_SETUP_TEST_NGINX_HELPER" | cut -d ' ' -f 1)" >> "$destination"
+elif [[ "$file" == configure-docker-nginx.sh ]]; then
   cp "$TANDEM_SETUP_TEST_NGINX_HELPER" "$destination"
 else
   cp "$TANDEM_SETUP_TEST_SOURCE/$file" "$destination"
+  if [[ "${TANDEM_SETUP_TEST_TAMPER:-}" == "$file" ]]; then
+    printf '# tampered\n' >> "$destination"
+  fi
 fi
 SH
 
@@ -167,7 +175,51 @@ printf 'beta\nhttp://actual:5006\n' |
 grep -Fq 'Using the deployment files from Tandem 2026.12.7.' "$test_root/released.log"
 grep -Fxq 'https://raw.githubusercontent.com/Nischay-Pro/tandem/2026.12.7/deploy/configure-docker-nginx.sh' \
   "$TANDEM_SETUP_TEST_URLS"
+grep -Fxq 'https://github.com/Nischay-Pro/tandem/releases/download/2026.12.7/Tandem-2026.12.7-deploy.sha256' \
+  "$TANDEM_SETUP_TEST_URLS"
 ! grep -Fq '/main/deploy' "$TANDEM_SETUP_TEST_URLS"
+
+for failure in TANDEM_SETUP_TEST_TAMPER=docker-compose.yml TANDEM_SETUP_TEST_TAMPER=example.env \
+  TANDEM_SETUP_TEST_NO_CHECKSUMS=1; do
+  if printf 'beta\nhttp://actual:5006\n' | env "$failure" PATH="$fake_bin:$PATH" \
+    TANDEM_INSTALL_DIRECTORY="$test_root/unverified" \
+    TANDEM_SETUP_TEST_SOURCE="$project_root/deploy" \
+    TANDEM_SETUP_TEST_NGINX_HELPER="$test_root/nginx-helper" \
+    TANDEM_SETUP_TEST_NETWORK="$test_root/network" \
+    bash "$project_root/deploy/tandem-setup.sh" > "$test_root/unverified.log" 2>&1; then
+    printf 'Setup installed deployment files without a matching checksum (%s).\n' "$failure" >&2
+    exit 1
+  fi
+  test ! -e "$test_root/unverified/.env"
+  test ! -e "$test_root/unverified/docker-compose.yml"
+  [[ "$failure" != *TAMPER* ]] || grep -Fq 'does not match its published checksum' "$test_root/unverified.log"
+done
+grep -Fq 'Could not download the checksums' "$test_root/unverified.log"
+
+if PATH="$fake_bin:$PATH" \
+  TANDEM_INSTALL_DIRECTORY="$test_root/released" \
+  TANDEM_SETUP_TEST_SOURCE="$project_root/deploy" \
+  TANDEM_SETUP_TEST_NGINX_HELPER="$test_root/nginx-helper" \
+  TANDEM_SETUP_TEST_NETWORK="$test_root/network" \
+  TANDEM_DEPLOY_BASE_URL=https://downloads.invalid/deploy \
+  TANDEM_DEPLOY_CHECKSUMS_URL=http://downloads.invalid/SHA256SUMS \
+  bash "$project_root/deploy/tandem-setup.sh" > "$test_root/insecure-checksums.log" 2>&1; then
+  echo 'Setup downloaded checksums over plain HTTP.' >&2
+  exit 1
+fi
+
+sed -i 's/^TANDEM_EDGE_NETWORK=.*/TANDEM_EDGE_NETWORK=edge=other/' "$test_root/released/.env"
+if PATH="$fake_bin:$PATH" \
+  TANDEM_INSTALL_DIRECTORY="$test_root/released" \
+  TANDEM_SETUP_TEST_SOURCE="$project_root/deploy" \
+  TANDEM_SETUP_TEST_NGINX_HELPER="$test_root/nginx-helper" \
+  TANDEM_SETUP_TEST_NETWORK="$test_root/network" \
+  TANDEM_DEPLOY_BASE_URL=https://downloads.invalid/deploy \
+  bash "$project_root/deploy/tandem-setup.sh" > "$test_root/equals-network.log" 2>&1; then
+  echo 'Setup cut TANDEM_EDGE_NETWORK at its first equals sign.' >&2
+  exit 1
+fi
+grep -Fq 'TANDEM_EDGE_NETWORK must be a Docker network name' "$test_root/equals-network.log"
 
 if printf 'beta\nhttp://actual:5006\n' | PATH="$fake_bin:$PATH" \
   TANDEM_INSTALL_DIRECTORY="$test_root/insecure" \
@@ -195,4 +247,4 @@ for query_url in 'http://actual:5006/?a=b' 'http://actual:5006/#top'; do
   test ! -e "$test_root/query/.env"
 done
 
-echo 'Tandem setup writes one root docker-compose.yml and .env, asks for the Actual server URL, refreshes Compose, preserves settings, and uses a mutable API tag.'
+echo 'Tandem setup writes one root docker-compose.yml and .env, asks for the Actual server URL, refreshes Compose, preserves settings, verifies download checksums, and uses a mutable API tag.'

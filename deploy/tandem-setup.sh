@@ -23,7 +23,7 @@ temporary_directory="$(mktemp -d)"
 cleanup() { rm -rf -- "$temporary_directory"; }
 trap cleanup EXIT
 
-for command in curl docker openssl; do
+for command in curl docker openssl sha256sum; do
   if ! command -v "$command" >/dev/null 2>&1; then
     printf 'Required command not found: %s\n' "$command" >&2
     exit 1
@@ -33,6 +33,7 @@ docker compose version >/dev/null
 
 if [[ -n "${TANDEM_DEPLOY_BASE_URL:-}" ]]; then
   deploy_base_url="$TANDEM_DEPLOY_BASE_URL"
+  checksums_url="${TANDEM_DEPLOY_CHECKSUMS_URL:-$deploy_base_url/SHA256SUMS}"
 else
   deploy_ref="${TANDEM_DEPLOY_REF:-}"
   if [[ -z "$deploy_ref" ]]; then
@@ -45,18 +46,32 @@ else
     exit 1
   fi
   deploy_base_url="https://raw.githubusercontent.com/$repository/$deploy_ref/deploy"
+  checksums_url="https://github.com/$repository/releases/download/$deploy_ref/Tandem-$deploy_ref-deploy.sha256"
   printf 'Using the deployment files from Tandem %s.\n' "$deploy_ref"
 fi
-if [[ ! "$deploy_base_url" =~ ^https://[^[:space:]]+$ ]]; then
-  printf 'TANDEM_DEPLOY_BASE_URL must start with https://.\n' >&2
+if [[ ! "$deploy_base_url" =~ ^https://[^[:space:]]+$ || ! "$checksums_url" =~ ^https://[^[:space:]]+$ ]]; then
+  printf 'TANDEM_DEPLOY_BASE_URL and TANDEM_DEPLOY_CHECKSUMS_URL must start with https://.\n' >&2
   exit 1
 fi
-readonly deploy_base_url
+readonly deploy_base_url checksums_url
 
 for file in docker-compose.yml example.env configure-docker-nginx.sh; do
   curl --fail --silent --show-error --location --proto '=https' \
     "$deploy_base_url/$file" --output "$temporary_directory/$file"
   test -s "$temporary_directory/$file"
+done
+if ! curl --fail --silent --show-error --location --proto '=https' \
+  "$checksums_url" --output "$temporary_directory/checksums"; then
+  printf 'Could not download the checksums of the deployment files from %s.\n' "$checksums_url" >&2
+  exit 1
+fi
+for file in docker-compose.yml example.env configure-docker-nginx.sh; do
+  expected="$(awk -v name="$file" '$2 == name || $2 == "*" name { print $1; exit }' "$temporary_directory/checksums")"
+  actual="$(sha256sum "$temporary_directory/$file" | cut -d ' ' -f 1)"
+  if [[ ! "$expected" =~ ^[0-9a-f]{64}$ || "$expected" != "$actual" ]]; then
+    printf 'The downloaded %s does not match its published checksum; nothing was installed.\n' "$file" >&2
+    exit 1
+  fi
 done
 bash -n "$temporary_directory/configure-docker-nginx.sh"
 
@@ -120,7 +135,7 @@ fi
 
 install -m 0644 "$temporary_directory/docker-compose.yml" "$compose_file"
 
-network_name="$(awk -F= '$1 == "TANDEM_EDGE_NETWORK" { print $2; exit }' "$environment_file")"
+network_name="$(awk 'index($0, "TANDEM_EDGE_NETWORK=") == 1 { print substr($0, 21); exit }' "$environment_file")"
 network_name="${network_name:-tandem-edge}"
 if [[ ! "$network_name" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]]; then
   printf 'TANDEM_EDGE_NETWORK must be a Docker network name: letters, digits, dots, dashes and underscores.\n' >&2

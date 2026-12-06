@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import os
 from pathlib import Path
+import re
 import shutil
 import shlex
 import subprocess
@@ -53,14 +54,19 @@ def run_pipe_to_file(producer: list[str], output: Path, key_file: Path | None) -
         return
     source = subprocess.Popen(producer, stdout=subprocess.PIPE)
     assert source.stdout is not None
-    encrypt = subprocess.run(
-        ["gpg", "--batch", "--yes", "--pinentry-mode", "loopback",
-         "--passphrase-file", str(key_file), "--symmetric", "--cipher-algo",
-         "AES256", "--output", str(output)],
-        stdin=source.stdout, stdout=subprocess.DEVNULL, check=False,
-    )
-    source.stdout.close()
-    source_code = source.wait()
+    try:
+        encrypt = subprocess.run(
+            ["gpg", "--batch", "--yes", "--pinentry-mode", "loopback",
+             "--passphrase-file", str(key_file), "--symmetric", "--cipher-algo",
+             "AES256", "--output", str(output)],
+            stdin=source.stdout, stdout=subprocess.DEVNULL, check=False,
+        )
+    except BaseException:
+        source.kill()
+        raise
+    finally:
+        source.stdout.close()
+        source_code = source.wait()
     if source_code:
         raise subprocess.CalledProcessError(source_code, producer)
     if encrypt.returncode:
@@ -84,7 +90,7 @@ def decrypt_backup(prefix: Path, temporary_directory: Path) -> tuple[Path, bool,
     return db_temp, True, key_file
 
 
-def backup(prefix: Path) -> None:
+def backup(prefix: Path, update_marker: bool) -> None:
     prefix.parent.mkdir(parents=True, exist_ok=True)
     prefix = prefix.parent.resolve() / prefix.name
     key_file = passphrase_file()
@@ -109,20 +115,22 @@ def backup(prefix: Path) -> None:
         if db_temp.stat().st_size == 0:
             raise RuntimeError("The backup file is empty; the backup was not saved.")
         os.replace(db_temp, db_output)
-        marker_fd, marker_tmp = tempfile.mkstemp(prefix=f".{marker.name}.", dir=marker.parent)
-        try:
-            with os.fdopen(marker_fd, "w", encoding="utf-8") as stream:
-                stream.write(f"{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}\n{prefix.name}\n")
-            os.replace(marker_tmp, marker)
-        except BaseException:
-            Path(marker_tmp).unlink(missing_ok=True)
-            raise
+        if update_marker:
+            marker_fd, marker_tmp = tempfile.mkstemp(prefix=f".{marker.name}.", dir=marker.parent)
+            try:
+                with os.fdopen(marker_fd, "w", encoding="utf-8") as stream:
+                    stream.write(f"{datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')}\n{prefix.name}\n")
+                os.replace(marker_tmp, marker)
+            except BaseException:
+                Path(marker_tmp).unlink(missing_ok=True)
+                raise
         success = True
         if encrypted:
             print("Wrote an encrypted PostgreSQL backup with mode 600. Keep the passphrase separate from the backup.")
         else:
             print("Wrote a plaintext PostgreSQL backup with mode 600. Planning records in it are already end-to-end encrypted.")
-        print(f"Last successful backup recorded in {marker}")
+        if update_marker:
+            print(f"Last successful backup recorded in {marker}")
     finally:
         db_temp.unlink(missing_ok=True)
         if not success:
@@ -133,12 +141,13 @@ def restore(prefix: Path) -> None:
     prefix = prefix.parent.resolve() / prefix.name
     compose_command = compose()
     with tempfile.TemporaryDirectory(prefix="tandem-restore-") as temporary:
-        db_input, _encrypted, key_file = decrypt_backup(prefix, Path(temporary))
+        db_input, _encrypted, _key_file = decrypt_backup(prefix, Path(temporary))
         with db_input.open("rb") as source:
             command(*compose_command, "exec", "-T", "tandem-postgres", "pg_restore", "--list", stdin=source, stdout=subprocess.DEVNULL)
 
         safety_prefix = Path(f"{prefix}.before-restore-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{os.getpid()}")
-        backup(safety_prefix)
+        backup(safety_prefix, update_marker=False)
+        safety_key_file = passphrase_file()
         print(f"Safety backup prefix: {safety_prefix}")
 
         command(*compose_command, "stop", "tandem-api")
@@ -155,8 +164,8 @@ def restore(prefix: Path) -> None:
                 f"TANDEM_COMPOSE_PROJECT={os.environ.get('TANDEM_COMPOSE_PROJECT', 'tandem')}",
                 f"TANDEM_ENV_FILE={os.environ.get('TANDEM_ENV_FILE', PROJECT_ROOT / '.env')}",
             ]
-            if key_file:
-                env.append(f"TANDEM_BACKUP_GPG_PASSPHRASE_FILE={key_file}")
+            if safety_key_file:
+                env.append(f"TANDEM_BACKUP_GPG_PASSPHRASE_FILE={safety_key_file}")
             recovery = [*env, str(Path(__file__).resolve()), "restore", str(safety_prefix)]
             print(f"To return to the pre-restore data, run: {shlex.join(recovery)}", file=sys.stderr)
             raise
@@ -193,12 +202,29 @@ def status(backup_directory: Path, max_age_hours: int) -> None:
     print(f"OK: last {kind} Tandem backup completed at {values[0]} ({values[1]}).")
 
 
+def prune_scheduled_backups(directory: Path, keep: int) -> None:
+    pattern = re.compile(r"^tandem-\d{8}T\d{6}Z-\d+\.postgres\.dump(?:\.gpg)?$")
+    backups = sorted(
+        (path for path in directory.iterdir() if path.is_file() and pattern.match(path.name)),
+        key=lambda path: path.name,
+        reverse=True,
+    )
+    for path in backups[keep:]:
+        path.unlink()
+        print(f"Removed old scheduled backup {path.name}")
+
+
 def scheduled_backup() -> None:
+    keep = int(os.environ.get("TANDEM_BACKUP_KEEP", "30"))
+    if keep < 0:
+        raise RuntimeError("TANDEM_BACKUP_KEEP must be zero or a positive whole number.")
     directory = Path(os.environ.get("TANDEM_BACKUP_DIRECTORY", "/secure/tandem-backups"))
     directory.mkdir(parents=True, exist_ok=True, mode=0o700)
     directory.chmod(0o700)
     prefix = directory / f"tandem-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}-{os.getpid()}"
-    backup(prefix)
+    backup(prefix, update_marker=True)
+    if keep:
+        prune_scheduled_backups(directory, keep)
 
 
 def main() -> int:
@@ -216,7 +242,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         if args.action == "backup":
-            backup(args.prefix)
+            backup(args.prefix, update_marker=True)
         elif args.action == "restore":
             restore(args.prefix)
         elif args.action == "status":

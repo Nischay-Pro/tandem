@@ -14,6 +14,11 @@ location ^~ /extension/v1/ {
     limit_req_status 429;
     client_max_body_size 256k;
     proxy_pass http://tandem_api;
+    proxy_http_version 1.1;
+    proxy_connect_timeout 5s;
+    proxy_send_timeout 60s;
+    proxy_read_timeout 60s;
+    proxy_set_header Connection "";
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
@@ -28,8 +33,10 @@ you approve the change.
 The service sets `Cache-Control: no-store` itself, so the location doesn't use
 `add_header` and keeps the server block's security headers.
 
-Also set `TRUST_PROXY` in `.env` to your reverse proxy's exact address (for
-example `172.18.0.5/32`; see [configuration](configuration.md)) so per-IP rate
-limiting in the service sees each client's real IP rather than the proxy's
-address. Avoid trusting a whole shared Docker network: any container on it
-could then pick its own client address.
+Also set `TRUST_PROXY` in `.env` (see [configuration](configuration.md)) so
+per-IP rate limiting in the service sees each client's real IP rather than the
+proxy's address. For a Docker Nginx, use the subnet of the `tandem-edge`
+network (for example `172.18.0.0/16`), which `configure-docker-nginx.sh` sets
+for you. A container's own address can change when it is recreated or the host
+restarts. Keep only Nginx and Tandem on `tandem-edge`: any container on it can
+pick its own client address. For a proxy on the host, use its exact address.
