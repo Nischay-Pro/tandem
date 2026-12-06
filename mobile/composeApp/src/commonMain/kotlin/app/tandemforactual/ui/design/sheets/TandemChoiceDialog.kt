@@ -5,6 +5,7 @@ package app.tandemforactual.ui.design.sheets
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -38,19 +40,25 @@ internal fun TandemChoiceDialog(
         ) {
             // A window that wraps its content is resized by the system on every frame its content animates, which
             // stalls the animation; filling the screen keeps the window still and centres the content instead.
-            TabletopAwareBox(
-                Modifier
-                    .fillMaxSize()
-                    .clickable(remember { MutableInteractionSource() }, null, onClick = onDismissRequest)
-                    .safeDrawingPadding()
-                    .padding(vertical = TandemSpacing.small),
-            ) {
-                AnimatedVisibility(
-                    visibleState = visibility,
-                    enter = tandemFadeEnter(tandemReduceMotion, TandemMotion.REVEAL_MILLIS),
-                    exit = tandemFadeExit(tandemReduceMotion, TandemMotion.REVEAL_MILLIS),
+            Box(Modifier.fillMaxSize()) {
+                Box(
+                    Modifier
+                        .fillMaxSize()
+                        .clickable(remember { MutableInteractionSource() }, null, onClick = onDismissRequest),
+                )
+                TabletopAwareBox(
+                    Modifier
+                        .fillMaxSize()
+                        .safeDrawingPadding()
+                        .padding(vertical = TandemSpacing.small),
                 ) {
-                    Box(Modifier.clickable(remember { MutableInteractionSource() }, null) {}) { content() }
+                    AnimatedVisibility(
+                        visibleState = visibility,
+                        enter = tandemFadeEnter(tandemReduceMotion, TandemMotion.REVEAL_MILLIS),
+                        exit = tandemFadeExit(tandemReduceMotion, TandemMotion.REVEAL_MILLIS),
+                    ) {
+                        Box(Modifier.pointerInput(Unit) { detectTapGestures {} }) { content() }
+                    }
                 }
             }
         }
