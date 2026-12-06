@@ -86,12 +86,15 @@ class TandemApiClient(
     private var serverUrl: String? = null
     private var device: AuthenticatedDevice? = null
     private val budgetPasswords = mutableMapOf<String, String>()
-    private var extensionAvailable: Boolean? = null
+    private var extension: ExtensionCapabilities? = null
     private var extensionRetryAt = 0L
     private var extensionBackoff = 0L
     private val openBudgets = mutableMapOf<String, ActualDirectBudget>()
 
     val isAuthenticated: Boolean get() = server?.token != null
+
+    /** How much this server's extension sync stores per budget, once known; null when unknown or it doesn't say. */
+    val extensionBudgetBytes: Long? get() = extension?.budgetBytes
 
     val currentServerUrl: String? get() = serverUrl
 
@@ -377,23 +380,23 @@ class TandemApiClient(
      */
     suspend fun planningTransport(budgetId: String): ExtensionSyncClient? {
         val url = serverUrl ?: return null
-        if (extensionAvailable == null) {
+        if (extension == null) {
             if (now() < extensionRetryAt) throw ExtensionSyncException(null)
-            val answer = ExtensionSyncClient.available(serverHttp, url)
+            val answer = ExtensionSyncClient.capabilities(serverHttp, url)
             if (url != serverUrl) return null
             if (answer == null) {
                 extensionBackoff = (extensionBackoff * 2).coerceIn(EXTENSION_RETRY_MIN_MILLIS, EXTENSION_RETRY_MAX_MILLIS)
                 extensionRetryAt = now() + extensionBackoff
                 throw ExtensionSyncException(null)
             }
-            extensionAvailable = answer
+            extension = answer
             extensionBackoff = 0
         }
-        return if (extensionAvailable == true) ExtensionSyncClient({ serverHttp }, url, budgetId) { server?.token } else null
+        return if (extension?.planningRecords == true) ExtensionSyncClient({ serverHttp }, url, budgetId) { server?.token } else null
     }
 
     private fun forgetExtension() {
-        extensionAvailable = null
+        extension = null
         extensionRetryAt = 0
         extensionBackoff = 0
     }

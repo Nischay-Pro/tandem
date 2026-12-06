@@ -34,12 +34,23 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.long
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
-/** Extension sync failed; [status] is the HTTP status, or null when the service couldn't be reached. */
+/**
+ * Extension sync failed; [status] is the HTTP status, or null when the service couldn't be reached, and [code] the
+ * error code it gave, such as "quota_exceeded".
+ */
 class ExtensionSyncException(
     val status: Int?,
+    val code: String? = null,
 ) : IllegalStateException(status?.let { "Extension sync answered HTTP $it" } ?: "Extension sync is unreachable")
+
+/** What a server's extension sync offers; [budgetBytes] is how much it stores per budget, or null when it doesn't say. */
+data class ExtensionCapabilities(
+    val planningRecords: Boolean,
+    val budgetBytes: Long?,
+)
 
 /** Talks to Tandem's optional extension sync for one budget, authorized by the Actual session token. */
 @OptIn(ExperimentalEncodingApi::class)
@@ -61,9 +72,14 @@ class ExtensionSyncClient(
     private fun HttpRequestBuilder.auth() = header("x-actual-token", token() ?: throw TandemApiException("sign_in_required"))
 
     private suspend fun json(response: HttpResponse): JsonObject {
-        if (!response.status.isSuccess()) throw ExtensionSyncException(response.status.value)
+        if (!response.status.isSuccess()) throw ExtensionSyncException(response.status.value, errorCode(response))
         return Json.parseToJsonElement(response.bodyAsText()).jsonObject
     }
+
+    private suspend fun errorCode(response: HttpResponse): String? =
+        runCatching {
+            (Json.parseToJsonElement(response.bodyAsText()).jsonObject["error"] as? JsonObject)?.get("code")?.jsonPrimitive?.content
+        }.getOrNull()
 
     override suspend fun key(): WrappedPlanningKey? {
         val response = send { get("$base/key") { auth() } }
@@ -168,22 +184,24 @@ class ExtensionSyncClient(
 
     companion object {
         /**
-         * Whether this server runs extension sync; budgets work the same either way. Null when the server couldn't say
+         * What this server's extension sync offers; budgets work the same without it. Null when the server couldn't say
          * right now (offline, timed out, overloaded), so the answer isn't remembered.
          */
-        suspend fun available(
+        suspend fun capabilities(
             http: HttpClient,
             serverUrl: String,
-        ): Boolean? =
+        ): ExtensionCapabilities? =
             try {
                 val response = http.get("${serverUrl.trimEnd('/')}/extension/v1/capabilities")
                 when {
                     response.status.isSuccess() -> {
                         runCatching {
-                            Json.parseToJsonElement(response.bodyAsText()).jsonObject["features"]?.jsonArray.orEmpty().any {
-                                it.jsonPrimitive.content == "planning-records"
-                            }
-                        }.getOrDefault(false)
+                            val body = Json.parseToJsonElement(response.bodyAsText()).jsonObject
+                            ExtensionCapabilities(
+                                body["features"]?.jsonArray.orEmpty().any { it.jsonPrimitive.content == "planning-records" },
+                                (body["budgetQuota"] as? JsonObject)?.get("bytes")?.jsonPrimitive?.longOrNull,
+                            )
+                        }.getOrDefault(ExtensionCapabilities(planningRecords = false, budgetBytes = null))
                     }
 
                     response.status.value == 408 || response.status.value == 429 || response.status.value >= 500 -> {
@@ -191,7 +209,7 @@ class ExtensionSyncClient(
                     }
 
                     else -> {
-                        false
+                        ExtensionCapabilities(planningRecords = false, budgetBytes = null)
                     }
                 }
             } catch (error: CancellationException) {

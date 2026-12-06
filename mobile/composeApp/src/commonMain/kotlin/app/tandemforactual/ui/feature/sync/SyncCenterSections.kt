@@ -40,6 +40,7 @@ import app.tandemforactual.ui.generated.resources.sync_center_extension_no_acces
 import app.tandemforactual.ui.generated.resources.sync_center_extension_off
 import app.tandemforactual.ui.generated.resources.sync_center_extension_off_detail
 import app.tandemforactual.ui.generated.resources.sync_center_extension_sign_in_expired
+import app.tandemforactual.ui.generated.resources.sync_center_extension_storage_full
 import app.tandemforactual.ui.generated.resources.sync_center_extension_synced
 import app.tandemforactual.ui.generated.resources.sync_center_extension_waiting
 import app.tandemforactual.ui.generated.resources.sync_center_fix_problems
@@ -203,6 +204,7 @@ internal fun SyncCenterServices(
                     PlanningSyncStatus.SIGN_IN_EXPIRED -> Res.string.sync_center_extension_sign_in_expired
                     PlanningSyncStatus.NO_ACCESS -> Res.string.sync_center_extension_no_access
                     PlanningSyncStatus.BUSY -> Res.string.sync_center_extension_busy
+                    PlanningSyncStatus.STORAGE_FULL -> Res.string.sync_center_extension_storage_full
                     PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.sync_center_extension_needs_recovery_key
                 },
             ),

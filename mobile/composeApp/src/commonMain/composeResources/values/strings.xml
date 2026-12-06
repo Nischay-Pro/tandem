@@ -2690,6 +2690,7 @@
     <string name="planning_sync_no_access_detail">The extension service says your Actual sign-in can’t open this budget. They’ll sync once it can.</string>
     <string name="planning_sync_recovery_key_detail">Another device already shares planning details for this budget. Enter its recovery key in Settings.</string>
     <string name="planning_sync_sign_in_expired_detail">Your Actual sign-in has expired. Sign in again and they’ll sync.</string>
+    <string name="planning_sync_storage_full_detail">This budget has used all the planning storage your Tandem server allows, so new changes stay on this device. Choose a lower receipt photo storage limit in Settings, or ask whoever runs the server to raise it.</string>
     <string name="planning_sync_synced_detail">Savings goals and debt details match your other devices.</string>
     <string name="planning_sync_waiting_detail">They’ll sync when Tandem’s extension service is reachable. Your budget syncs as usual.</string>
     <plurals name="planning_typical_average">
@@ -4363,6 +4364,7 @@
     <string name="settings_receipts_limit_gb">%1$d GB</string>
     <string name="settings_receipts_limit_mb">%1$d MB</string>
     <string name="settings_receipts_limit_none">No limit</string>
+    <string name="settings_receipts_limit_server">Your Tandem server has room for about %1$s of receipt photos for this budget. Photos beyond that won’t sync to your other devices, so choose a lower limit to keep them all in sync.</string>
     <string name="settings_receipts_quality">Photo size</string>
     <string name="settings_receipts_quality_high">High, about 250 KB</string>
     <string name="settings_receipts_quality_small">Small, about 60 KB</string>
@@ -4755,6 +4757,7 @@
     <string name="sync_center_extension_off">Not running on your server</string>
     <string name="sync_center_extension_off_detail">Savings goals and debt details stay on this device. Your budget syncs with Actual as usual.</string>
     <string name="sync_center_extension_sign_in_expired">Sign in again to sync planning details</string>
+    <string name="sync_center_extension_storage_full">Planning storage on your server is full</string>
     <string name="sync_center_extension_synced">Planning details synced</string>
     <string name="sync_center_extension_waiting">Waiting for the extension service</string>
     <string name="sync_center_fix_problems">Fix sync problems</string>
