@@ -52,8 +52,9 @@ Android versions follow the calendar: `YYYY.M.N`, where `N` counts the
 releases in that month from `0`. Every Sunday the prerelease workflow takes
 the newest `main` commit that passed CI and, if it isn't released yet, signs
 the phone and Wear OS apps with the release key and publishes the APKs, App
-Bundles and `SHA256SUMS` as a GitHub prerelease with build provenance
-attestations. It then builds, tests and pushes the extension sync image from
+Bundles, a CycloneDX SBOM of the phone app's libraries
+(`Tandem-YYYY.M.N-sbom.cdx.json`) and `SHA256SUMS` as a GitHub prerelease with
+build provenance attestations and an SBOM attestation on the phone APK. It then builds, tests and pushes the extension sync image from
 the same commit as `tandem-api:YYYY.M.N` and `tandem-api:beta`, with the same
 provenance and signature as the nightly image. Nightly pruning never removes
 release images. Run the workflow by hand for an extra release. To ship a
@@ -63,7 +64,9 @@ prerelease, publish it as a full release on GitHub.
   `main` can use, as `ANDROID_RELEASE_KEYSTORE_BASE64`,
   `ANDROID_RELEASE_KEYSTORE_PASSWORD`, `ANDROID_RELEASE_KEY_ALIAS` and
   `ANDROID_RELEASE_KEY_PASSWORD`. Nightly builds use their own key and the
-  `app.tandemforactual.android.nightly` id.
+  `app.tandemforactual.android.nightly` id, kept in the `nightly` environment,
+  which only `main` can use. The nightly APKs, SBOM and `.ipa` carry the same
+  attestations as a weekly release.
 - **Version codes:** the commit count of the released commit, shared by the
   phone and watch apps, so every release installs over the last.
 - **Google Play:** set the `PLAY_UPLOAD` variable and the
