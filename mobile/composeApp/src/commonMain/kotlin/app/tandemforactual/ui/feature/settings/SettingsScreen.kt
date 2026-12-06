@@ -47,6 +47,7 @@ import app.tandemforactual.ui.generated.resources.mode_advanced
 import app.tandemforactual.ui.generated.resources.mode_advanced_short
 import app.tandemforactual.ui.generated.resources.recovery_key_row_detail
 import app.tandemforactual.ui.generated.resources.recovery_key_title
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.settings_about
 import app.tandemforactual.ui.generated.resources.settings_about_detail
 import app.tandemforactual.ui.generated.resources.settings_appearance
@@ -182,7 +183,7 @@ private fun SettingsPageRow(
         title,
         status,
         leading = RowLeading.Icon(icon),
-        options = ListRowOptions(selected = LocalPaneDetailRoute.current == route, subtitleMaxLines = 1),
+        options = ListRowOptions(selected = LocalPaneDetailRoute.current == route),
         onClick = { navigation.open(route) },
     )
 }
@@ -196,7 +197,7 @@ private fun GeneralSection(
     SectionCard(stringResource(Res.string.settings_section_general)) {
         SettingsPageRow(
             stringResource(Res.string.settings_appearance),
-            stringResource(state.theme.labelRes) + " · " + stringResource(state.accent.labelRes),
+            stringResource(Res.string.session_dot_pair, stringResource(state.theme.labelRes), stringResource(state.accent.labelRes)),
             Lucide.Palette,
             AppRoute.APPEARANCE,
             navigation,
@@ -307,7 +308,6 @@ private fun BudgetSyncSection(
             stringResource(Res.string.settings_manage_payees),
             stringResource(Res.string.settings_manage_payees_detail),
             leading = RowLeading.Icon(Lucide.Tags),
-            options = ListRowOptions(subtitleMaxLines = 2),
             onClick = { navigation.open(AppRoute.MANAGE_PAYEES) },
         )
         DividerLine()
@@ -315,7 +315,6 @@ private fun BudgetSyncSection(
             stringResource(Res.string.settings_tags),
             stringResource(Res.string.settings_tags_detail),
             leading = RowLeading.Icon(Lucide.Hash),
-            options = ListRowOptions(subtitleMaxLines = 2),
             onClick = { navigation.open(AppRoute.TAGS) },
         )
         DividerLine()
@@ -323,7 +322,6 @@ private fun BudgetSyncSection(
             stringResource(Res.string.settings_budget_rules),
             stringResource(Res.string.settings_budget_rules_detail),
             leading = RowLeading.Icon(Lucide.ListChecks),
-            options = ListRowOptions(subtitleMaxLines = 1),
             onClick = { navigation.open(AppRoute.BUDGET_RULES) },
         )
         DividerLine()
@@ -384,7 +382,6 @@ private fun PlanningRecoveryKeyRow(
         stringResource(Res.string.recovery_key_title),
         stringResource(Res.string.recovery_key_row_detail),
         leading = RowLeading.Icon(Lucide.KeyRound),
-        options = ListRowOptions(subtitleMaxLines = 1),
         onClick = { showingRecoveryKey = true },
     )
     var keyVersion by remember { mutableStateOf(0) }
@@ -466,7 +463,6 @@ private fun SupportSection(navigation: AppNavigation) {
             stringResource(Res.string.settings_getting_started),
             stringResource(Res.string.settings_getting_started_detail),
             leading = RowLeading.Icon(Lucide.BookOpen),
-            options = ListRowOptions(subtitleMaxLines = 1),
             onClick = { showingTips = true },
         )
         DividerLine()

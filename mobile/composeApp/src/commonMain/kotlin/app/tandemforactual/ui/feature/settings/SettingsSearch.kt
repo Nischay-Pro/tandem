@@ -13,7 +13,6 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
-import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -290,7 +289,6 @@ internal fun SettingsSearchResults(
                 result.title,
                 result.section,
                 leading = RowLeading.Icon(result.entry.icon),
-                options = ListRowOptions(subtitleMaxLines = 1),
                 onClick = { result.entry.route?.let { navigation.open(it) } ?: onClear() },
             )
         }

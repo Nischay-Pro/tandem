@@ -57,7 +57,6 @@ import app.tandemforactual.ui.generated.resources.notifications_encrypted_detail
 import app.tandemforactual.ui.generated.resources.notifications_encrypted_details_off
 import app.tandemforactual.ui.generated.resources.notifications_encrypted_details_on
 import app.tandemforactual.ui.generated.resources.notifications_hide_amounts_note
-import app.tandemforactual.ui.generated.resources.notifications_in_app_banners_note
 import app.tandemforactual.ui.generated.resources.notifications_large_transactions
 import app.tandemforactual.ui.generated.resources.notifications_large_transactions_detail
 import app.tandemforactual.ui.generated.resources.notifications_money
@@ -154,7 +153,6 @@ internal fun NotificationsScreen(
         MoneyAlertsSection(state, askOnEnable)
         QuietHoursSection(state)
         if (state.privacyModeEnabled) InfoBubble(stringResource(Res.string.notifications_hide_amounts_note))
-        InfoBubble(stringResource(Res.string.notifications_in_app_banners_note))
     }
 }
 

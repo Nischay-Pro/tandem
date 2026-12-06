@@ -8,7 +8,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.sp
 import app.tandemforactual.data.actual.jsMathRound
 import app.tandemforactual.data.formula.FormulaOutcome
@@ -75,7 +74,6 @@ internal fun FormulaCardView(
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
                 maxLines = text.lines().size,
-                overflow = TextOverflow.Ellipsis,
                 fractionDigits = if (number) displaySettings?.currencyFractionDigits ?: 2 else 0,
             )
         }

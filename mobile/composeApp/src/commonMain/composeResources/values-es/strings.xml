@@ -79,7 +79,6 @@
     <string name="connections_bank_logos_shared_source">Los logos se descargan de la web de cada banco vinculado</string>
     <string name="connections_bank_logos_short">Logos de bancos</string>
     <string name="connections_bank_logos_subtitle">Desde la web de cada banco</string>
-    <string name="connections_detail">Todos empiezan desactivados hasta que los actives.</string>
     <string name="connections_exchange_rates">Obtener tipos de cambio</string>
     <string name="connections_exchange_rates_detail">Tandem descarga los tipos de referencia diarios de las divisas de tu presupuesto desde Frankfurter, un servicio gratuito y de código abierto. Solo se envían códigos de divisa y fechas.</string>
     <string name="connections_exchange_rates_shared_limit">Solo se envían códigos de divisa y fechas</string>
@@ -323,7 +322,6 @@
     <string name="setup_sync_in_the_background">Sincronizar en segundo plano</string>
     <string name="setup_sync_over">SINCRONIZAR CON</string>
     <string name="setup_tandem_can_t_use_this">Tandem no es compatible con este método de inicio de sesión. Cambia Actual a contraseña u OpenID.</string>
-    <string name="setup_tandem_checks_for_the_actual">Tandem conecta directamente con tu servidor de Actual. No hace falta instalar nada más.</string>
     <string name="setup_this_is_not_your_actual">No es tu contraseña de inicio de sesión de Actual. Tandem la recuerda solo mientras la app esté desbloqueada.</string>
     <plurals name="setup_transactions_saved">
         <item quantity="one">%1$d movimiento guardado. Tu presupuesto ya está disponible en este dispositivo.</item>
@@ -377,6 +375,9 @@
     <string name="watch_quick_add">Registro rápido desde el reloj</string>
     <string name="watch_quick_add_detail">Un importe, una categoría y, si quieres, un beneficiario reciente, en la última cuenta que has usado. Cada movimiento va al presupuesto abierto como cualquier otro y el Historial de cambios indica el reloj. Si el presupuesto está cifrado, se guardan al desbloquearlo en Tandem.</string>
     <string name="watch_quick_add_short">Registro rápido</string>
-    <string name="watch_status_pinned">%1$d fijadas</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">%1$d fijada</item>
+        <item quantity="other">%1$d fijadas</item>
+    </plurals>
     <string name="watch_title">Reloj</string>
 </resources>

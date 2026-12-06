@@ -43,7 +43,6 @@ import app.tandemforactual.ui.generated.resources.retirement_pensions_add
 import app.tandemforactual.ui.generated.resources.retirement_pensions_find_in
 import app.tandemforactual.ui.generated.resources.retirement_pensions_from_age
 import app.tandemforactual.ui.generated.resources.retirement_pensions_intro
-import app.tandemforactual.ui.generated.resources.retirement_pensions_later
 import app.tandemforactual.ui.generated.resources.retirement_pensions_monthly_at
 import app.tandemforactual.ui.generated.resources.retirement_pensions_save
 import app.tandemforactual.ui.generated.resources.retirement_pensions_start_at
@@ -159,7 +158,7 @@ internal fun PublicPensionsSummary(
         }
         return
     }
-    SectionCard(stringResource(Res.string.route_public_pensions), stringResource(Res.string.retirement_pensions_later)) {
+    SectionCard(stringResource(Res.string.route_public_pensions)) {
         estimates.forEachIndexed { index, (pension, estimate) ->
             if (index > 0) DividerLine()
             ListRow(

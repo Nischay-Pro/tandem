@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.loadMerchantIconCatalog
 import app.tandemforactual.ui.design.buttons.SelectableTile
@@ -61,6 +60,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** A symbol someone can pick, by the [key] it's saved under. */
@@ -70,6 +70,7 @@ internal data class IconChoice(
     val icon: ImageVector? = null,
     val image: DrawableResource? = null,
     val searchTerms: List<String> = emptyList(),
+    val labelRes: StringResource? = null,
 )
 
 /** The choices whose label or key holds [query], ignoring case; all of them while it's blank. */
@@ -216,7 +217,8 @@ private fun rememberShownIconChoices(
     automaticIcon: ImageVector,
 ): List<IconChoice> {
     val automaticLabel = stringResource(Res.string.icon_picker_automatic)
-    return remember(choices, query, selectedKey, thesvgChoices, automaticLabel) {
+    val translated = choices.map { choice -> choice.labelRes?.let { choice.copy(label = stringResource(it)) } ?: choice }
+    return remember(translated, query, selectedKey, thesvgChoices, automaticLabel) {
         val automatic = IconChoice("", automaticLabel, automaticIcon)
         val merchantChoices =
             if (query.isEmpty()) {
@@ -224,7 +226,7 @@ private fun rememberShownIconChoices(
             } else {
                 thesvgChoices.orEmpty()
             }
-        filterIconChoices(listOf(automatic) + choices + merchantChoices, query)
+        filterIconChoices(listOf(automatic) + translated + merchantChoices, query)
     }
 }
 
@@ -317,8 +319,6 @@ private fun IconTile(
                 color = palette.text,
                 fontSize = TandemTypography.micro,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }

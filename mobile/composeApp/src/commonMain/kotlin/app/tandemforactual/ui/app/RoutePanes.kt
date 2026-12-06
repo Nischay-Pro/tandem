@@ -43,7 +43,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -109,8 +108,6 @@ internal fun PaneHeader(
             fontSize = TandemTypography.sectionTitle,
             fontWeight = FontWeight.Bold,
             fontFamily = tandemAlloFamily(),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

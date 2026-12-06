@@ -44,7 +44,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.ui.AccountIconTile
@@ -172,8 +171,6 @@ private fun ReviewCardFace(
                 item.account,
                 color = palette.muted,
                 fontSize = TandemTypography.compactBody,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.weight(1f))
@@ -202,8 +199,6 @@ private fun ReviewCardFace(
                 color = palette.text,
                 fontSize = TandemTypography.cardTitle,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         if (item.notes.isNotBlank()) {
@@ -211,8 +206,6 @@ private fun ReviewCardFace(
                 item.notes,
                 color = palette.muted,
                 fontSize = TandemTypography.compactBody,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         Spacer(Modifier.weight(1f))
@@ -227,7 +220,7 @@ private fun Detail(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         Icon(icon, null, Modifier.size(TandemIconSize.small), tint = tandemPalette.muted)
-        Text(text, color = tandemPalette.muted, fontSize = TandemTypography.compactBody, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(text, color = tandemPalette.muted, fontSize = TandemTypography.compactBody)
     }
 }
 
@@ -327,8 +320,6 @@ private fun ReviewChip(
             color = tandemPalette.text,
             fontSize = TandemTypography.label,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

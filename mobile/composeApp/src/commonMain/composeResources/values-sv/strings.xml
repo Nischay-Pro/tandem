@@ -79,7 +79,6 @@
     <string name="connections_bank_logos_shared_source">Logotyper hämtas från respektive kopplad banks webbplats</string>
     <string name="connections_bank_logos_short">Banklogotyper</string>
     <string name="connections_bank_logos_subtitle">Från varje banks egen webbplats</string>
-    <string name="connections_detail">Alla tjänster är avstängda tills du själv slår på dem.</string>
     <string name="connections_exchange_rates">Hämta växelkurser</string>
     <string name="connections_exchange_rates_detail">Tandem hämtar dagliga referenskurser för budgetens valutor från Frankfurter, en kostnadsfri tjänst med öppen källkod. Bara valutakoder och datum skickas.</string>
     <string name="connections_exchange_rates_shared_limit">Bara valutakoder och datum skickas</string>
@@ -317,7 +316,6 @@
     <string name="setup_sync_in_the_background">Synka i bakgrunden</string>
     <string name="setup_sync_over">SYNKA ÖVER</string>
     <string name="setup_tandem_can_t_use_this">Tandem stöder inte den här inloggningsmetoden. Byt till lösenord eller OpenID i Actual.</string>
-    <string name="setup_tandem_checks_for_the_actual">Tandem ansluter direkt till din Actual-server. Inget extra behöver installeras.</string>
     <string name="setup_this_is_not_your_actual">Det här är inte ditt inloggningslösenord till Actual. Tandem behåller det bara medan appen är upplåst.</string>
     <plurals name="setup_transactions_saved">
         <item quantity="one">%1$d transaktion sparad. Din budget är nu tillgänglig på den här enheten.</item>
@@ -370,6 +368,9 @@
     <string name="watch_quick_add">Snabbtillägg från klockan</string>
     <string name="watch_quick_add_detail">Ange belopp, kategori och valfritt en nyligen använd mottagare på det konto du använde senast. Transaktionen läggs till i den öppna budgeten som vanligt, och Ändringshistorik visar att den kom från klockan. För en krypterad budget läggs den till först när du låser upp den i Tandem.</string>
     <string name="watch_quick_add_short">Snabbtillägg</string>
-    <string name="watch_status_pinned">%1$d fästa</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">%1$d fäst</item>
+        <item quantity="other">%1$d fästa</item>
+    </plurals>
     <string name="watch_title">Klocka</string>
 </resources>

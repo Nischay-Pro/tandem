@@ -3,15 +3,12 @@
 package app.tandemforactual.ui.feature.accounts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.core.session.dragReorderItemModifier
@@ -30,6 +27,7 @@ import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.money.PrivacyAmountText
+import app.tandemforactual.ui.design.rows.LabelAndValue
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -129,23 +127,23 @@ internal fun AccountGroupHeader(
     group: AccountListGroupUi,
     state: AppState,
 ) {
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
+    LabelAndValue(
+        Modifier.padding(horizontal = TandemSpacing.small),
+        value = {
+            PrivacyAmountText(
+                group.total,
+                privacyModeEnabled = state.privacyModeEnabled,
+                fractionDigits = state.currencyFractionDigitsForDisplay,
+                color = tandemPalette.muted,
+                fontSize = TandemTypography.caption,
+            )
+        },
     ) {
         Text(
             maskedName(group.name),
             color = tandemPalette.text,
             fontSize = TandemTypography.label,
             fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.weight(1f))
-        PrivacyAmountText(
-            group.total,
-            privacyModeEnabled = state.privacyModeEnabled,
-            fractionDigits = state.currencyFractionDigitsForDisplay,
-            color = tandemPalette.muted,
-            fontSize = TandemTypography.caption,
         )
     }
 }

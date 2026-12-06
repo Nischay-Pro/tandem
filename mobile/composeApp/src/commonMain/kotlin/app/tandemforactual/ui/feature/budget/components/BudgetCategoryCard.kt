@@ -6,6 +6,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -19,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
@@ -204,38 +205,40 @@ private fun BudgetCategoryListCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun CategoryAssignedAndSpent(
     state: AppState,
     category: LiveCategorySummary,
     words: BudgetCategoryWords,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
-    ) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
         words.plan?.let { plan ->
-            Text(stringResource(plan), color = tandemPalette.muted, fontSize = TandemTypography.caption)
+            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
+                Text(stringResource(plan), color = tandemPalette.muted, fontSize = TandemTypography.caption)
+                PrivacyAmountText(
+                    state.formatCurrency(category.assignedMinor),
+                    privacyModeEnabled = state.privacyModeEnabled,
+                    fractionDigits = state.currencyFractionDigitsForDisplay,
+                    color = tandemPalette.muted,
+                    fontSize = TandemTypography.caption,
+                )
+            }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
+            Text(
+                if (words.plan == null) stringResource(words.actual) else "· ${stringResource(words.actual)}",
+                color = tandemPalette.muted,
+                fontSize = TandemTypography.caption,
+            )
             PrivacyAmountText(
-                state.formatCurrency(category.assignedMinor),
+                state.formatCurrency(categoryActivityShownMinor(category.activityMinor, words.isIncome)),
                 privacyModeEnabled = state.privacyModeEnabled,
                 fractionDigits = state.currencyFractionDigitsForDisplay,
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.caption,
             )
         }
-        Text(
-            if (words.plan == null) stringResource(words.actual) else "· ${stringResource(words.actual)}",
-            color = tandemPalette.muted,
-            fontSize = TandemTypography.caption,
-        )
-        PrivacyAmountText(
-            state.formatCurrency(categoryActivityShownMinor(category.activityMinor, words.isIncome)),
-            privacyModeEnabled = state.privacyModeEnabled,
-            fractionDigits = state.currencyFractionDigitsForDisplay,
-            color = tandemPalette.muted,
-            fontSize = TandemTypography.caption,
-        )
     }
 }
 
@@ -331,8 +334,6 @@ private fun BudgetCategoryProgressCard(
                         color = statusColor,
                         fontSize = TandemTypography.compactBody,
                         fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                     Text(
                         stringResource(if (overspent) Res.string.budget_status_over else Res.string.budget_status_remaining),
@@ -358,15 +359,13 @@ private fun RowScope.CategoryProgressDetails(
         Modifier.weight(1f),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row {
             Text(
                 maskedName(category.name),
                 modifier = Modifier.weight(1f),
                 color = palette.text,
                 fontSize = TandemTypography.body,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             if (category.pendingChanges) PendingBudgetSyncIcon()
         }
@@ -378,8 +377,6 @@ private fun RowScope.CategoryProgressDetails(
             ),
             color = palette.muted,
             fontSize = TandemTypography.caption,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         ProgressBar(
             progress,

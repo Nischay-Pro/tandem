@@ -78,7 +78,6 @@
     <string name="connections_bank_logos_shared_source">Logoer hentes fra hver tilknyttet banks hjemmeside</string>
     <string name="connections_bank_logos_short">Banklogoer</string>
     <string name="connections_bank_logos_subtitle">Fra hver banks egen hjemmeside</string>
-    <string name="connections_detail">Alle er slået fra, indtil du selv slår dem til.</string>
     <string name="connections_exchange_rates">Hent valutakurser</string>
     <string name="connections_exchange_rates_detail">Tandem henter daglige referencekurser for valutaerne i dit budget fra Frankfurter, en gratis open source-tjeneste. Kun valutakoder og datoer sendes.</string>
     <string name="connections_exchange_rates_shared_limit">Kun valutakoder og datoer sendes</string>
@@ -316,7 +315,6 @@
     <string name="setup_sync_in_the_background">Synkroniser i baggrunden</string>
     <string name="setup_sync_over">SYNKRONISER VIA</string>
     <string name="setup_tandem_can_t_use_this">Tandem understøtter ikke denne loginmetode. Skift Actual til adgangskode eller OpenID.</string>
-    <string name="setup_tandem_checks_for_the_actual">Tandem forbinder direkte til din Actual-server. Der skal ikke installeres andet.</string>
     <string name="setup_this_is_not_your_actual">Det er ikke din login-adgangskode til Actual. Tandem husker den kun, mens appen er låst op.</string>
     <plurals name="setup_transactions_saved">
         <item quantity="one">%1$d transaktion gemt. Dit budget er nu klar på denne enhed.</item>
@@ -369,6 +367,9 @@
     <string name="watch_quick_add">Hurtig tilføjelse fra uret</string>
     <string name="watch_quick_add_detail">Beløb, kategori og eventuelt en nylig betalingsmodtager – til den konto, du brugte sidst. Det lander i det åbne budget ligesom enhver anden transaktion, og Ændringshistorik viser uret. Et krypteret budget modtager dem først, når du låser det op i Tandem.</string>
     <string name="watch_quick_add_short">Hurtig tilføjelse</string>
-    <string name="watch_status_pinned">%1$d fastgjort</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">%1$d fastgjort</item>
+        <item quantity="other">%1$d fastgjort</item>
+    </plurals>
     <string name="watch_title">Ur</string>
 </resources>

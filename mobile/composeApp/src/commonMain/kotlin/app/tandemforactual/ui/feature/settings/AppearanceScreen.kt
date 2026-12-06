@@ -60,7 +60,6 @@ import app.tandemforactual.ui.generated.resources.appearance_background_solid_su
 import app.tandemforactual.ui.generated.resources.appearance_budget_layout
 import app.tandemforactual.ui.generated.resources.appearance_color_theme
 import app.tandemforactual.ui.generated.resources.appearance_color_theme_description
-import app.tandemforactual.ui.generated.resources.appearance_color_theme_detail
 import app.tandemforactual.ui.generated.resources.appearance_layout_comfortable
 import app.tandemforactual.ui.generated.resources.appearance_layout_compact
 import app.tandemforactual.ui.generated.resources.appearance_layout_essentials
@@ -98,7 +97,7 @@ internal fun AppearanceScreen(state: AppState) {
                 )
             }
         }
-        SectionCard(stringResource(Res.string.appearance_color_theme), stringResource(Res.string.appearance_color_theme_detail)) {
+        SectionCard(stringResource(Res.string.appearance_color_theme)) {
             appearancePalettePresets.forEachIndexed { index, preset ->
                 if (index > 0) DividerLine()
                 AccentChoiceRow(
@@ -295,8 +294,9 @@ private fun AccentChoiceRow(
             .heightIn(min = if (description == null) TandemLayout.listRowMinHeight else 76.dp)
             .clip(rowShape)
             .background(if (selected) previewPalette.accentSurface else Color.Transparent)
-            .semantics(mergeDescendants = true) { contentDescription = accentDescription }
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = listOfNotNull(accentDescription, description).joinToString(", ")
+            }.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemLayout.listRowVerticalInset),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),

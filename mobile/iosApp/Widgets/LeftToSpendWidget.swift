@@ -103,6 +103,7 @@ private struct LeftToSpendView: View {
     var body: some View {
         if family == .accessoryInline {
             Text(inlineText)
+                .privacySensitive()
         } else if status != .ready {
             content { WidgetStatusMessage(status: status) }
         } else if categories.isEmpty {
@@ -145,6 +146,7 @@ private struct LeftToSpendView: View {
                 .foregroundStyle(category.overspent ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                 .minimumScaleFactor(0.6)
                 .lineLimit(1)
+                .privacySensitive()
             Text(category.overspent ? "\(category.name) · overspent" : category.name)
                 .font(.caption)
                 .foregroundStyle(.secondary)
@@ -161,6 +163,7 @@ private struct LeftToSpendView: View {
                 .fontWeight(.semibold)
                 .foregroundStyle(category.overspent ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                 .lineLimit(1)
+                .privacySensitive()
         }
         .font(family == .accessoryRectangular ? .caption : .subheadline)
     }

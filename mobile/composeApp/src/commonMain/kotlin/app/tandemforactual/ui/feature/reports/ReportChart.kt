@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -35,7 +36,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -190,28 +190,26 @@ private fun CategoryRingLegend(
                                 onClickLabel = stringResource(Res.string.reports_view_category_activity, point.category),
                             ) { drillDown.openActivity(point.categoryId, point.category, drillDown.window) },
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
                     ) {
-                        Box(
-                            Modifier
-                                .size(10.dp)
-                                .background(categorySliceColor(index, isOther, palette), CircleShape),
-                        )
-                        Text(
-                            point.category,
-                            Modifier.weight(1f),
-                            color = palette.text,
-                            fontSize = TandemTypography.caption,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            categoryPercentage(point.spendingMinor, total),
-                            color = palette.muted,
-                            fontSize = TandemTypography.caption,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+                            Box(
+                                Modifier
+                                    .padding(top = TandemSpacing.xxSmall)
+                                    .size(10.dp)
+                                    .background(categorySliceColor(index, isOther, palette), CircleShape),
+                            )
+                            Text(
+                                point.category,
+                                Modifier.weight(1f),
+                                color = palette.text,
+                                fontSize = TandemTypography.caption,
+                            )
+                            Text(
+                                categoryPercentage(point.spendingMinor, total),
+                                color = palette.muted,
+                                fontSize = TandemTypography.caption,
+                            )
+                        }
                     }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -286,9 +284,6 @@ private fun ReportYAxis(
                     label,
                     color = tandemPalette.muted,
                     fontSize = TandemTypography.caption,
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         },
@@ -348,7 +343,7 @@ internal fun ReportMonthAxis(
     slotWidth: Dp,
 ) {
     val currentMonthId = platformTodayIsoDate().take(7)
-    Row(Modifier.width(width), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.width(width)) {
         monthIds.forEachIndexed { index, monthId ->
             val isCurrentMonth = monthId == currentMonthId
             Text(
@@ -357,9 +352,7 @@ internal fun ReportMonthAxis(
                 color = if (isCurrentMonth) tandemPalette.accent else tandemPalette.muted,
                 fontSize = TandemTypography.caption,
                 fontWeight = if (isCurrentMonth) FontWeight.Bold else FontWeight.Normal,
-                maxLines = 2,
                 textAlign = TextAlign.Center,
-                overflow = TextOverflow.Clip,
             )
         }
     }

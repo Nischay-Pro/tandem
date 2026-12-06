@@ -30,7 +30,6 @@ import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
-import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.SetupHeadline
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -44,7 +43,6 @@ import app.tandemforactual.ui.generated.resources.setup_not_secure
 import app.tandemforactual.ui.generated.resources.setup_secure_connection
 import app.tandemforactual.ui.generated.resources.setup_server_address_invalid
 import app.tandemforactual.ui.generated.resources.setup_server_url
-import app.tandemforactual.ui.generated.resources.setup_tandem_checks_for_the_actual
 import app.tandemforactual.ui.generated.resources.setup_use_https_to_protect_budget
 import com.composables.icons.lucide.Globe
 import com.composables.icons.lucide.History
@@ -118,7 +116,6 @@ internal fun ServerAddressScreen(
             }
             ServerAddressSuggestions(suggestions) { changeServerAddress(state, it) }
             ServerHeadersField(state)
-            InfoBubble(stringResource(Res.string.setup_tandem_checks_for_the_actual))
             if (serverAddressMayBeInsecure(completedAddress)) InsecureAddressWarning()
         },
         actions = {

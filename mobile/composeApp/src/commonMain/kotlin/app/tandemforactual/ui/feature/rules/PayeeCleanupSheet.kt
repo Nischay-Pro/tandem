@@ -221,7 +221,7 @@ internal fun MergeGroupsDialog(
     DestructiveConfirmationDialog(
         title =
             groups.singleOrNull()?.let { stringResource(Res.string.payee_cleanup_merge_one_title, it.name) }
-                ?: stringResource(Res.string.payee_cleanup_merge_many_title, groups.size),
+                ?: pluralStringResource(Res.plurals.payee_cleanup_merge_many_title, groups.size, groups.size),
         message = pluralStringResource(Res.plurals.payee_cleanup_merge_message, merged, merged),
         confirmLabel = stringResource(Res.string.payee_cleanup_merge_confirm),
         dismissLabel = stringResource(Res.string.payee_cleanup_merge_dismiss),

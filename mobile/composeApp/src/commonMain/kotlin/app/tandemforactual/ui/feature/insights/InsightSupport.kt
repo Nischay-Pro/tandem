@@ -15,7 +15,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.data.planning.TrendDirection
 import app.tandemforactual.ui.core.format.wholePercent
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -85,8 +84,6 @@ internal fun TrendBadge(
             color = tint,
             fontSize = TandemTypography.caption,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

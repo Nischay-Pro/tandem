@@ -81,7 +81,6 @@
     <string name="connections_bank_logos_shared_source">Logo pobierane ze strony internetowej każdego połączonego banku</string>
     <string name="connections_bank_logos_short">Logo banków</string>
     <string name="connections_bank_logos_subtitle">Ze strony internetowej każdego banku</string>
-    <string name="connections_detail">Każda usługa pozostaje wyłączona, dopóki jej nie włączysz.</string>
     <string name="connections_exchange_rates">Pobieraj kursy walut</string>
     <string name="connections_exchange_rates_detail">Tandem pobiera dzienne kursy referencyjne dla walut w budżecie z Frankfurter — bezpłatnej usługi open source. Wysyłane są wyłącznie kody walut i daty.</string>
     <string name="connections_exchange_rates_shared_limit">Wysyłane są wyłącznie kody walut i daty</string>
@@ -332,7 +331,6 @@
     <string name="setup_sync_in_the_background">Synchronizuj w tle</string>
     <string name="setup_sync_over">SYNCHRONIZACJA PRZEZ</string>
     <string name="setup_tandem_can_t_use_this">Tandem nie obsługuje tej metody logowania. Zmień logowanie w Actual na hasło lub OpenID.</string>
-    <string name="setup_tandem_checks_for_the_actual">Tandem łączy się bezpośrednio z Twoim serwerem Actual. Nie musisz instalować nic więcej.</string>
     <string name="setup_this_is_not_your_actual">To nie jest hasło logowania do Actual. Tandem pamięta je tylko wtedy, gdy aplikacja jest odblokowana.</string>
     <plurals name="setup_transactions_saved">
         <item quantity="one">Zapisano %1$d transakcję. Budżet jest już dostępny na tym urządzeniu.</item>
@@ -388,6 +386,9 @@
     <string name="watch_quick_add">Szybkie dodawanie z zegarka</string>
     <string name="watch_quick_add_detail">Kwota, kategoria i opcjonalnie ostatni odbiorca — na ostatnio używane konto. Transakcja trafia do otwartego budżetu jak każda inna, a Historia zmian zapisuje zegarek jako źródło. Szyfrowany budżet przyjmie ją dopiero po odblokowaniu w Tandem.</string>
     <string name="watch_quick_add_short">Szybkie dodawanie</string>
-    <string name="watch_status_pinned">Przypięto: %1$d</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">Przypięto: %1$d</item>
+        <item quantity="other">Przypięto: %1$d</item>
+    </plurals>
     <string name="watch_title">Zegarek</string>
 </resources>

@@ -4,6 +4,7 @@ package app.tandemforactual.ui.design.rows
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,7 +13,6 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -28,7 +28,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
@@ -36,7 +38,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -68,7 +69,6 @@ internal data class ListRowOptions(
     val animateChanges: Boolean = false,
     val trailingAction: ListRowAction? = null,
     val showChevron: Boolean = true,
-    val subtitleMaxLines: Int = 3,
     val badge: RowBadge? = null,
     val selected: Boolean = false,
 )
@@ -106,8 +106,19 @@ internal fun BoxScope.RowBadgeMark(badge: RowBadge) {
         if (badge.icon != null) {
             Icon(badge.icon, contentDescription = null, Modifier.fillMaxSize(0.7f), tint = palette.surface)
         } else {
-            Text("!", color = palette.surface, fontSize = TandemTypography.caption, fontWeight = FontWeight.Bold)
+            ExclamationMark(palette.surface)
         }
+    }
+}
+
+/** An exclamation mark drawn to the badge's size, so larger text can't push it out of the badge. */
+@Composable
+private fun ExclamationMark(color: Color) {
+    Canvas(Modifier.fillMaxSize(0.7f)) {
+        val stroke = size.minDimension * 0.18f
+        val x = size.width / 2
+        drawLine(color, Offset(x, size.height * 0.12f), Offset(x, size.height * 0.58f), stroke, StrokeCap.Round)
+        drawCircle(color, stroke * 0.6f, Offset(x, size.height * 0.86f))
     }
 }
 
@@ -125,6 +136,7 @@ internal sealed interface RowLeading {
     data class Icon(
         val imageVector: ImageVector?,
         val tint: Color? = null,
+        val showsSelection: Boolean = false,
     ) : RowLeading
 
     data class Merchant(
@@ -224,19 +236,18 @@ private fun SectionCardLayout(
                     horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SectionTitleText(title, detail, animateDetail)
-                    if (actionContent != null) {
-                        actionContent()
-                    } else if (action != null) {
-                        Text(
-                            action,
-                            color = actionColor ?: palette.accent,
-                            fontSize = TandemTypography.label,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
+                    val trailing: (@Composable () -> Unit)? =
+                        actionContent ?: action?.let {
+                            {
+                                Text(
+                                    it,
+                                    color = actionColor ?: palette.accent,
+                                    fontSize = TandemTypography.label,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    ListRowBody(trailing) { SectionTitleText(title, detail, animateDetail) }
                     if (collapse != null) SectionCollapseChevron(title, collapse)
                 }
                 Box(Modifier.fillMaxWidth().height(1.dp).background(palette.border.copy(alpha = 0.75f)))
@@ -258,20 +269,18 @@ private fun SectionCardLayout(
 
 /** Title and optional detail of a section card header. */
 @Composable
-private fun RowScope.SectionTitleText(
+private fun SectionTitleText(
     title: String,
     detail: String?,
     animateDetail: Boolean,
 ) {
     val palette = tandemPalette
-    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+    Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Text(
             title,
             modifier = Modifier.semantics { heading() },
             color = palette.text,
             style = TandemTextStyles.title,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
         if (detail != null) {
             if (animateDetail) {
@@ -279,16 +288,12 @@ private fun RowScope.SectionTitleText(
                     detail,
                     palette.muted,
                     fontSize = TandemTypography.caption,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
                 )
             } else {
                 Text(
                     detail,
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

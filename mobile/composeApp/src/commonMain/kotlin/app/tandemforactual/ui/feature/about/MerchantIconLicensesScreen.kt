@@ -216,7 +216,7 @@ private fun LazyListScope.libraryItems(libraries: List<OpenSourceLibrary>) {
                 libraries.forEachIndexed { index, library ->
                     if (index > 0) DividerLine()
                     ListRow(
-                        library.name,
+                        library.name.breakableAtSeparators(),
                         stringResource(library.purpose),
                         library.license,
                         leading = RowLeading.Icon(Lucide.Package),
@@ -227,3 +227,6 @@ private fun LazyListScope.libraryItems(libraries: List<OpenSourceLibrary>) {
         }
     }
 }
+
+/** A package name that may wrap after its dots and hyphens instead of inside a word. */
+private fun String.breakableAtSeparators(): String = replace(".", ".\u200B").replace("-", "-\u200B")

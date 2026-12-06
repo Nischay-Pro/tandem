@@ -101,6 +101,7 @@ struct ToggleWidgetAmountsIntent: AppIntent {
 
     func perform() async throws -> some IntentResult {
         WidgetAmounts.hidden.toggle()
+        WidgetCenter.shared.reloadAllTimelines()
         return .result()
     }
 }
@@ -215,11 +216,12 @@ private struct NetWorthView: View {
         switch family {
         case .accessoryInline:
             Text(status == .ready ? "Net worth \(WidgetAmounts.shown(worth?.total ?? "—"))" : WidgetStatusMessage.text(for: status))
+                .privacySensitive()
         case .accessoryRectangular:
             VStack(alignment: .leading) {
                 Text("Net worth").font(.caption)
                 if status == .ready {
-                    Text(WidgetAmounts.shown(worth?.total ?? "—")).font(.headline)
+                    Text(WidgetAmounts.shown(worth?.total ?? "—")).font(.headline).privacySensitive()
                 } else {
                     WidgetStatusMessage(status: status)
                 }
@@ -234,6 +236,7 @@ private struct NetWorthView: View {
                         .foregroundStyle(worth.negative ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
+                        .privacySensitive()
                     if family == .systemMedium {
                         HStack(spacing: 16) {
                             NetWorthPart(label: "Assets", amount: worth.assets)
@@ -244,6 +247,7 @@ private struct NetWorthView: View {
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(2)
+                            .privacySensitive()
                     }
                 } else {
                     WidgetStatusMessage(status: status == .ready ? .outdated : status)
@@ -261,7 +265,7 @@ private struct NetWorthPart: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 2) {
             Text(label).font(.caption).foregroundStyle(.secondary)
-            Text(WidgetAmounts.shown(amount)).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7)
+            Text(WidgetAmounts.shown(amount)).font(.subheadline.weight(.semibold)).lineLimit(1).minimumScaleFactor(0.7).privacySensitive()
         }
         .accessibilityElement(children: .combine)
     }
@@ -316,7 +320,7 @@ private struct BillRow: View {
         HStack {
             Text("\(BillDate.label(bill.date)) · \(bill.name)").font(.subheadline).lineLimit(1)
             Spacer(minLength: 8)
-            Text(bill.amount.map(WidgetAmounts.shown) ?? "").font(.subheadline.weight(.semibold)).lineLimit(1)
+            Text(bill.amount.map(WidgetAmounts.shown) ?? "").font(.subheadline.weight(.semibold)).lineLimit(1).privacySensitive()
         }
         .foregroundStyle(Color.primary)
     }
@@ -369,13 +373,14 @@ private struct MonthlySpendingView: View {
         VStack(alignment: .leading, spacing: 6) {
             WidgetHeader(title: "Monthly spending", showsAdd: false)
             if status == .ready, let spending {
-                Text(WidgetAmounts.shown(spending.spent ?? "—")).font(.title2.weight(.bold)).lineLimit(1)
+                Text(WidgetAmounts.shown(spending.spent ?? "—")).font(.title2.weight(.bold)).lineLimit(1).privacySensitive()
                 Text(WidgetAmounts.hidden ? "Amounts hidden" : spending.compared).font(.caption).foregroundStyle(.secondary).lineLimit(family == .systemSmall ? 2 : 1)
+                    .privacySensitive()
                 ForEach(family == .systemSmall ? [] : spending.top, id: \.name) { category in
                     HStack {
                         Text(category.name).font(.subheadline).lineLimit(1)
                         Spacer(minLength: 8)
-                        Text(WidgetAmounts.shown(category.amount)).font(.subheadline.weight(.semibold)).lineLimit(1)
+                        Text(WidgetAmounts.shown(category.amount)).font(.subheadline.weight(.semibold)).lineLimit(1).privacySensitive()
                     }
                 }
             } else {
@@ -503,6 +508,7 @@ private struct AccountBalancesView: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(account.negative ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                             .lineLimit(1)
+                            .privacySensitive()
                     }
                 }
             }

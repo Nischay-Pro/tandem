@@ -55,7 +55,6 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.connections_exchange_rates_short
 import app.tandemforactual.ui.generated.resources.currency_account_currencies
-import app.tandemforactual.ui.generated.resources.currency_account_currencies_detail
 import app.tandemforactual.ui.generated.resources.currency_all_open_accounts
 import app.tandemforactual.ui.generated.resources.currency_budget_suffix
 import app.tandemforactual.ui.generated.resources.currency_date_invalid
@@ -71,6 +70,8 @@ import app.tandemforactual.ui.generated.resources.currency_no_rate_yet
 import app.tandemforactual.ui.generated.resources.currency_rate_as_of
 import app.tandemforactual.ui.generated.resources.currency_rate_as_of_fetched
 import app.tandemforactual.ui.generated.resources.currency_rate_invalid
+import app.tandemforactual.ui.generated.resources.currency_rate_row
+import app.tandemforactual.ui.generated.resources.currency_rate_row_missing
 import app.tandemforactual.ui.generated.resources.currency_rate_title
 import app.tandemforactual.ui.generated.resources.currency_rates_entered_detail
 import app.tandemforactual.ui.generated.resources.currency_rates_fetched_detail
@@ -79,6 +80,7 @@ import app.tandemforactual.ui.generated.resources.currency_your_server
 import app.tandemforactual.ui.generated.resources.exchange_rate_as_of
 import app.tandemforactual.ui.generated.resources.exchange_rate_choose_date
 import app.tandemforactual.ui.generated.resources.exchange_rate_earlier
+import app.tandemforactual.ui.generated.resources.exchange_rate_earlier_row
 import app.tandemforactual.ui.generated.resources.exchange_rate_explainer
 import app.tandemforactual.ui.generated.resources.exchange_rate_field
 import app.tandemforactual.ui.generated.resources.exchange_rate_remove_confirm
@@ -225,7 +227,8 @@ private fun ForeignCurrencySections(
             if (index > 0) DividerLine()
             val rate = rateBetween(code, budgetCurrency, mobileSession.planning.exchangeRates)
             ListRow(
-                "1 $code = ${rate?.let { "${formatRate(it.value!!)} $budgetCurrency" } ?: "?"}",
+                rate?.let { stringResource(Res.string.currency_rate_row, code, formatRate(it.value!!), budgetCurrency) }
+                    ?: stringResource(Res.string.currency_rate_row_missing, code),
                 when {
                     rate == null -> stringResource(Res.string.currency_no_rate_yet)
                     rate.fetched -> stringResource(Res.string.currency_rate_as_of_fetched, formatLiveDate(rate.asOf))
@@ -272,7 +275,7 @@ private fun AccountCurrenciesSection(
     onPick: (LiveAccountSummary) -> Unit,
 ) {
     val palette = tandemPalette
-    SectionCard(stringResource(Res.string.currency_account_currencies), stringResource(Res.string.currency_account_currencies_detail)) {
+    SectionCard(stringResource(Res.string.currency_account_currencies)) {
         open.forEachIndexed { index, account ->
             if (index > 0) DividerLine()
             val code = currencies[account.id]
@@ -365,11 +368,12 @@ private fun EarlierRates(
     history: List<ExchangeRate>,
     budgetCurrency: String,
 ) {
+    val rows =
+        history.dropLast(1).takeLast(5).asReversed().map {
+            stringResource(Res.string.exchange_rate_earlier_row, formatRate(it.value!!), budgetCurrency, formatLiveDate(it.asOf))
+        }
     Text(
-        stringResource(Res.string.exchange_rate_earlier) + "\n" +
-            history.dropLast(1).takeLast(5).asReversed().joinToString("\n") {
-                "${formatRate(it.value!!)} $budgetCurrency · ${formatLiveDate(it.asOf)}"
-            },
+        (listOf(stringResource(Res.string.exchange_rate_earlier)) + rows).joinToString("\n"),
         color = tandemPalette.muted,
         fontSize = TandemTypography.compactBody,
     )

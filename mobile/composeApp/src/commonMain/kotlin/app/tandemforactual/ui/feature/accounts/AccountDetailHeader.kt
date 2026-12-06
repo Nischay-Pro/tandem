@@ -23,6 +23,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -33,6 +34,7 @@ import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.templates.AmountHero
+import app.tandemforactual.ui.design.templates.EqualColumns
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -134,14 +136,13 @@ internal fun AccountQuickActions(
     onImport: () -> Unit,
     onUpdateBalance: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    EqualColumns(TandemSpacing.small, Modifier.fillMaxWidth()) {
         AccountQuickAction(
             Lucide.Plus,
             stringResource(Res.string.tools_add_short),
             stringResource(Res.string.account_activity_empty_add),
             enabled = addEnabled,
             emphasized = true,
-            modifier = Modifier.weight(1f),
             onClick = onAdd,
         )
         if (showAccountActions) {
@@ -150,7 +151,6 @@ internal fun AccountQuickActions(
                 stringResource(Res.string.accounts_reconcile),
                 stringResource(Res.string.accounts_reconcile_account),
                 enabled = reconcileEnabled,
-                modifier = Modifier.weight(1f),
                 onClick = onReconcile,
             )
             AccountQuickAction(
@@ -158,7 +158,6 @@ internal fun AccountQuickActions(
                 stringResource(Res.string.accounts_quick_import),
                 stringResource(Res.string.accounts_import_statement),
                 enabled = importEnabled,
-                modifier = Modifier.weight(1f),
                 onClick = onImport,
             )
             AccountQuickAction(
@@ -166,7 +165,6 @@ internal fun AccountQuickActions(
                 stringResource(Res.string.accounts_balance),
                 stringResource(Res.string.accounts_update_balance),
                 enabled = addEnabled,
-                modifier = Modifier.weight(1f),
                 onClick = onUpdateBalance,
             )
         }
@@ -198,11 +196,11 @@ private fun AccountQuickAction(
                 },
             ).clickable(enabled = enabled, role = Role.Button, onClickLabel = accessibilityLabel, onClick = onClick)
             .semantics { contentDescription = accessibilityLabel }
-            .padding(vertical = TandemSpacing.medium),
+            .padding(horizontal = TandemSpacing.extraSmall, vertical = TandemSpacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = content)
-        Text(label, color = content, fontSize = TandemTypography.label, fontWeight = FontWeight.SemiBold)
+        Text(label, color = content, fontSize = TandemTypography.label, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
     }
 }

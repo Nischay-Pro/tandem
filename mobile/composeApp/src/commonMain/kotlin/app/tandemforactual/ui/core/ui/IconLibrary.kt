@@ -36,11 +36,15 @@ import org.jetbrains.compose.resources.DrawableResource
 
 /** Every symbol a category or category group can show, by the name it's saved under. */
 internal val categoryIconLibrary: List<IconChoice> =
-    categoryIconChoices.filter { it != "Automatic" }.mapNotNull { name -> categoryIconVector(name)?.let { IconChoice(name, name, it) } }
+    categoryIconChoices.filter { it != "Automatic" }.mapNotNull { name ->
+        categoryIconVector(name)?.let { IconChoice(name, name, it, labelRes = iconChoiceLabel(name)) }
+    }
 
 /** An account's own symbols first, then the category ones, so accounts can be marked for what they're for. */
 internal val accountIconLibrary: List<IconChoice> =
-    accountIconChoices.map { (key, icon) -> IconChoice(key, key.replace('-', ' ').replaceFirstChar { it.uppercase() }, icon) } +
+    accountIconChoices.map { (key, icon) ->
+        IconChoice(key, key.replace('-', ' ').replaceFirstChar { it.uppercase() }, icon, labelRes = iconChoiceLabel(key))
+    } +
         categoryIconLibrary.filter { choice -> accountIconChoices.none { it.first == choice.key } }
 
 internal fun thesvgIconChoiceKey(slug: String): String = "$THESVG_ICON_PREFIX$slug"

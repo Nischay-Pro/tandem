@@ -480,12 +480,10 @@ private fun ReportCallout(
             color = tandemPalette.text,
             fontSize = TandemTypography.caption,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         if (onViewTransactions != null) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(viewLabel, color = tandemPalette.accent, fontSize = TandemTypography.caption, maxLines = 1)
+                Text(viewLabel, color = tandemPalette.accent, fontSize = TandemTypography.caption)
                 Icon(
                     Lucide.ChevronRight,
                     contentDescription = null,
