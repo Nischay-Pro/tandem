@@ -9,13 +9,13 @@ import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.CircularProgressIndicator
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -32,6 +32,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.buttons.busySemantics
+import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -90,12 +92,14 @@ internal fun FloatingAction(
                 .background(backgroundColor)
                 .then(if (outlined) Modifier.border(1.dp, palette.outline, shape) else Modifier)
                 .semantics(mergeDescendants = true) { this.contentDescription = contentDescription }
-                .clickable(enabled = enabled, role = Role.Button, onClickLabel = label, onClick = onClick)
+                .busySemantics(loading)
+                .clickable(enabled = enabled && !loading, role = Role.Button, onClickLabel = label, onClick = onClick)
                 .padding(horizontal = horizontalPadding),
+        horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (loading) {
-            CircularProgressIndicator(Modifier.size(22.dp), color = actionColor, strokeWidth = 2.dp)
+            TandemLoadingIndicator(Modifier.size(22.dp), actionColor, 2.dp)
         } else {
             Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = actionColor)
         }

@@ -114,6 +114,7 @@ internal fun BottomNavigation(
         Row(
             modifier = Modifier.fillMaxWidth().selectableGroup(),
             horizontalArrangement = Arrangement.spacedBy(gap),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             items.forEach { (route, label) ->
                 BottomNavigationTab(route, label, showLabels, route == selected, visible, tabShape, selectTab)
@@ -192,7 +193,7 @@ private fun RowScope.BottomNavigationTab(
                 }.then(if (visible) Modifier else Modifier.clearAndSetSemantics {})
                 .padding(vertical = TandemSpacing.small),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall, Alignment.CenterVertically),
     ) {
         NavigationGlyph(route, tabColor, iconScale)
         if (showLabel) {

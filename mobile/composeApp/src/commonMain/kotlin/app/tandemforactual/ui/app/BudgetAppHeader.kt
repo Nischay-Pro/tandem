@@ -1,7 +1,9 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.app
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,38 +11,44 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.LocalInterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.inputs.tandemPressable
 import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.reports.shiftReportMonthId
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.date_picker_next_month
 import app.tandemforactual.ui.generated.resources.date_picker_previous_month
 import app.tandemforactual.ui.generated.resources.header_budget_options
+import app.tandemforactual.ui.generated.resources.header_choose_budget
 import app.tandemforactual.ui.generated.resources.header_choose_month
 import app.tandemforactual.ui.generated.resources.nav_add_transaction
 import app.tandemforactual.ui.generated.resources.nav_read_only_on
@@ -82,8 +90,8 @@ internal fun BudgetAppHeader(
                 modifier = Modifier.padding(bottom = TandemSpacing.extraSmall).heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                HeaderMenuButton(route, onOpenMenu)
-                BudgetHeaderTitle(headerTitle, syncCaption, syncStatus)
+                HeaderMenuButton(route, LocalInterfaceMode.current, onOpenMenu)
+                BudgetHeaderTitle(headerTitle, syncCaption, syncStatus, onBudget)
                 if (onAddTransaction != null) {
                     TandemIconButton(
                         Lucide.Plus,
@@ -116,21 +124,51 @@ internal fun BudgetAppHeader(
     }
 }
 
-/** Budget name with the sync caption below it. */
+/** Budget name with the sync caption below it, opening the budget picker when tapped. */
 @Composable
 private fun RowScope.BudgetHeaderTitle(
     headerTitle: String,
     syncCaption: String?,
     syncStatus: MainCloudStatus,
+    onBudget: () -> Unit,
 ) {
     val palette = tandemPalette
-    Column(Modifier.weight(1f)) {
-        Text(
-            headerTitle,
-            color = palette.text,
-            fontSize = headerTitleSize(),
-            fontWeight = FontWeight.SemiBold,
-        )
+    val interactions = remember { MutableInteractionSource() }
+    Column(
+        Modifier
+            .weight(1f)
+            .padding(end = TandemSpacing.small)
+            .heightIn(min = MIN_TOUCH_TARGET)
+            .tandemPressable(interactions)
+            .clip(RoundedCornerShape(TandemShapes.control))
+            .clickable(
+                interactionSource = interactions,
+                indication = LocalIndication.current,
+                role = Role.Button,
+                onClickLabel = stringResource(Res.string.header_choose_budget),
+                onClick = onBudget,
+            ),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                headerTitle,
+                modifier = Modifier.weight(1f, fill = false),
+                color = palette.text,
+                fontSize = headerTitleSize(),
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = tandemAlloFamily(),
+            )
+            Icon(
+                Lucide.ChevronDown,
+                contentDescription = null,
+                modifier = Modifier.padding(top = TandemSpacing.xxSmall).size(TandemIconSize.medium),
+                tint = palette.muted,
+            )
+        }
         syncCaption?.let { caption ->
             Text(
                 caption,

@@ -188,7 +188,7 @@ private fun LabeledModeSwitch(
                     .clip(CircleShape)
                     .background(palette.text),
             )
-            Row(Modifier.fillMaxSize()) {
+            Row(Modifier.fillMaxSize(), verticalAlignment = Alignment.CenterVertically) {
                 listOf(Lucide.Feather to !advanced, Lucide.ChartCandlestick to advanced).forEach { (icon, on) ->
                     val tint by animateColorAsState(
                         if (on) palette.background else palette.muted,

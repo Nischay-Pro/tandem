@@ -196,7 +196,7 @@ internal fun ShellHeader(
         AppHeader(
             route = headerRoute,
             state = state,
-            showBack = !headerRoute.isTab(),
+            showBack = !headerRoute.isTab(state.interfaceMode),
             onBack = ctx.navigator::handleCurrentRouteBack,
             onSync = { navigation.open(AppRoute.SYNC_CENTER) },
             syncStatus = chrome.mainCloudStatus,

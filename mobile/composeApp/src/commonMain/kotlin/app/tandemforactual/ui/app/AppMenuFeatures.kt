@@ -81,7 +81,7 @@ internal fun MenuFeatures(
     )
     if (query.isNotBlank()) {
         val texts = items.associateWith { "${it.label.resolve()} ${it.hint?.resolve().orEmpty()}" }
-        MenuSearchResults(searchMenu(items, query) { texts.getValue(it) }, query, pins, togglePin)
+        MenuSearchResults(searchMenu(items, query) { texts.getValue(it) }, query, pins, togglePin.takeIf { editing })
         return
     }
     val sections = menuSections(items, state.menuPins)
@@ -105,7 +105,7 @@ private fun MenuSearchResults(
     results: List<AppMenuItem>,
     query: String,
     pins: List<String>,
-    togglePin: (AppMenuItem) -> Unit,
+    togglePin: ((AppMenuItem) -> Unit)?,
 ) {
     SurfaceCard {
         if (results.isEmpty()) {

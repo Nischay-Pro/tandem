@@ -55,6 +55,7 @@ import app.tandemforactual.ui.app.WorkspacePanes
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppRouteEntry
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.decodeAppTabBackStacks
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
@@ -146,7 +147,7 @@ private fun ShellWorkspace(
         AnimatedContent(
             targetState = entry,
             modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds(),
-            transitionSpec = { routeTransform(ctx.reduceMotion, ctx.shell) },
+            transitionSpec = { routeTransform(ctx.reduceMotion, ctx.shell, ctx.state.interfaceMode) },
             contentKey = { it.stateKey },
             label = "tandem-workspace-pane",
         ) { paneEntry ->
@@ -218,7 +219,7 @@ private fun ShellRouteTransitions(
     AnimatedContent(
         targetState = ctx.backgroundRouteEntry,
         modifier = Modifier.fillMaxSize().clipToBounds(),
-        transitionSpec = { routeTransform(ctx.reduceMotion, shell) },
+        transitionSpec = { routeTransform(ctx.reduceMotion, shell, ctx.state.interfaceMode) },
         label = "tandem-screen-transition",
     ) { visibleEntry ->
         ShellRoute(
@@ -240,6 +241,7 @@ private fun ShellRouteTransitions(
 private fun AnimatedContentTransitionScope<AppRouteEntry>.routeTransform(
     reduceMotion: Boolean,
     shell: AppShellState,
+    mode: InterfaceMode,
 ): ContentTransform {
     val routeSlideSpec = tween<IntOffset>(TandemMotion.ROUTE_MILLIS, easing = TandemMotion.emphasizedEasing)
     val routeFadeSpec = tween<Float>(TandemMotion.ROUTE_MILLIS, easing = TandemMotion.emphasizedEasing)
@@ -251,7 +253,7 @@ private fun AnimatedContentTransitionScope<AppRouteEntry>.routeTransform(
             EnterTransition.None togetherWith ExitTransition.None
         }
 
-        initialState.route.isTab() && targetState.route.isTab() -> {
+        initialState.route.isTab(mode) && targetState.route.isTab(mode) -> {
             (
                 fadeIn(
                     tween(

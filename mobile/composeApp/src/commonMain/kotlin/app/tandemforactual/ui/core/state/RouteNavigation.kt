@@ -180,3 +180,21 @@ internal fun AppRoute.isTab(): Boolean =
         this == AppRoute.ACTIVITY ||
         this == AppRoute.REPORTS ||
         this == AppRoute.SETTINGS
+
+internal fun AppRoute.isTab(mode: InterfaceMode): Boolean =
+    when (mode) {
+        InterfaceMode.MINIMAL -> {
+            this == AppRoute.HOME ||
+                this == AppRoute.ACTIVITY ||
+                this == AppRoute.BUDGET ||
+                this == AppRoute.SETTINGS
+        }
+
+        InterfaceMode.ADVANCED -> {
+            this == AppRoute.HOME ||
+                this == AppRoute.ACCOUNTS ||
+                this == AppRoute.ACTIVITY ||
+                this == AppRoute.BUDGET ||
+                this == AppRoute.REPORTS
+        }
+    }

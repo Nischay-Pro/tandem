@@ -28,8 +28,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.DropdownMenu
-import androidx.compose.material.DropdownMenuItem
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
@@ -49,6 +47,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.WorkspaceLayout
@@ -88,11 +87,7 @@ internal fun SideNavigationRail(
     val palette = tandemPalette
     val items = navigationTabs()
     val haptics = rememberTandemHaptics()
-    val railWidth =
-        maxOf(
-            TandemLayout.railWidth,
-            TandemLayout.railWidth * (LocalDensity.current.fontScale / RAIL_WIDTH_FONT_SCALE_BASE),
-        )
+    val railWidth = sideRailWidth(LocalDensity.current.fontScale)
     BoxWithConstraints(
         modifier
             .fillMaxHeight()
@@ -183,7 +178,7 @@ private fun RailItem(
                     if (role == Role.Tab) selected = active
                 }.padding(vertical = TandemSpacing.xxSmall),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall, Alignment.CenterVertically),
     ) {
         Box(
             Modifier
@@ -204,6 +199,12 @@ private fun RailItem(
     }
 }
 
+internal fun sideRailWidth(fontScale: Float): Dp =
+    maxOf(
+        TandemLayout.railWidth,
+        TandemLayout.railWidth * (fontScale / RAIL_WIDTH_FONT_SCALE_BASE),
+    )
+
 private const val RAIL_WIDTH_FONT_SCALE_BASE = 1.5f
 
 @Composable
@@ -212,7 +213,6 @@ private fun WorkspaceLayoutItem(
     layout: WorkspaceLayout,
     onLayout: (WorkspaceLayout) -> Unit,
 ) {
-    val palette = tandemPalette
     var expanded by remember { mutableStateOf(false) }
     Box {
         RailItem(
@@ -230,30 +230,20 @@ private fun WorkspaceLayoutItem(
                 modifier = Modifier.size(TandemIconSize.large).scale(scale),
             )
         }
-        DropdownMenu(
+        TandemHeaderMenu(
             expanded = expanded,
-            onDismissRequest = { expanded = false },
-            modifier = Modifier.background(palette.surface),
+            onDismiss = { expanded = false },
         ) {
             layouts.forEach { option ->
-                DropdownMenuItem(onClick = {
-                    expanded = false
-                    onLayout(option)
-                }) {
-                    Icon(
-                        option.icon,
-                        null,
-                        tint = if (option == layout) palette.accent else palette.muted,
-                        modifier = Modifier.size(TandemIconSize.medium),
-                    )
-                    Text(
-                        stringResource(option.label),
-                        color = if (option == layout) palette.accent else palette.text,
-                        fontSize = TandemTypography.compactBody,
-                        fontWeight = if (option == layout) FontWeight.SemiBold else FontWeight.Normal,
-                        modifier = Modifier.padding(start = TandemSpacing.small),
-                    )
-                }
+                HeaderMenuChoice(
+                    icon = option.icon,
+                    label = stringResource(option.label),
+                    selected = option == layout,
+                    onClick = {
+                        expanded = false
+                        onLayout(option)
+                    },
+                )
             }
         }
     }
