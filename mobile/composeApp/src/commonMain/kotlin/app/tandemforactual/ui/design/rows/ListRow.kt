@@ -84,7 +84,10 @@ internal fun ListRow(
     val palette = tandemPalette
     val titleColor = if (options.muted) palette.muted else options.titleColor ?: palette.text
     val rowMinHeight = if (options.dense) TandemLayout.compactListRowMinHeight else TandemLayout.listRowMinHeight
-    val stackTrailing = LocalDensity.current.fontScale >= 1.5f
+    val fontScale = LocalDensity.current.fontScale
+    val stackTrailing = fontScale >= 1.5f
+    val essentialLeading = options.badge != null || (leading as? RowLeading.Icon)?.showsSelection == true
+    val showLeading = leading != RowLeading.None && (fontScale < LEADING_HIDDEN_FONT_SCALE || essentialLeading)
     val haptics = rememberTandemHaptics()
     val selectLabel = stringResource(Res.string.row_select, title)
     Row(
@@ -126,7 +129,7 @@ internal fun ListRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),
     ) {
-        if (leading != RowLeading.None) {
+        if (showLeading) {
             ListRowLeadingTile(title, leading, options, titleColor)
         }
         val trailingText: (@Composable () -> Unit)? =
@@ -269,7 +272,7 @@ private fun leadingVector(
         is RowLeading.Account -> chosen ?: leading.fallback ?: Lucide.WalletCards
     }
 
-/** The title column with [trailing] beside it, or under it once the two no longer fit side by side. */
+/** The title column with [trailing] beside it, or under it once beside it would squeeze a word of the title apart. */
 @Composable
 internal fun RowScope.ListRowBody(
     trailing: (@Composable () -> Unit)?,
@@ -285,7 +288,8 @@ internal fun RowScope.ListRowBody(
         val width = constraints.maxWidth
         val gap = TandemLayout.listRowGap.roundToPx()
         val value = measurables.getOrNull(1)?.measure(Constraints(maxWidth = width, maxHeight = constraints.maxHeight))
-        val beside = value == null || value.width == 0 || value.width + gap <= width - LIST_ROW_MIN_TITLE_WIDTH.roundToPx()
+        val titleRoom = maxOf(LIST_ROW_MIN_TITLE_WIDTH.roundToPx(), measurables[0].minIntrinsicWidth(constraints.maxHeight))
+        val beside = value == null || value.width == 0 || value.width + gap <= width - titleRoom
         val textWidth = if (value != null && value.width > 0 && beside) width - value.width - gap else width
         val label = measurables[0].measure(Constraints(textWidth, textWidth, 0, constraints.maxHeight))
         val under = TandemSpacing.extraSmall.roundToPx()
@@ -430,3 +434,6 @@ private fun ListRowTrailing(
 }
 
 private const val TINT_WASH = 0.16f
+
+/** At the largest text sizes a row drops its decorative icon so the words keep the room. */
+private const val LEADING_HIDDEN_FONT_SCALE = 1.8f

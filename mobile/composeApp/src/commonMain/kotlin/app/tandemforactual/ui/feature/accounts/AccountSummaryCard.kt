@@ -44,6 +44,7 @@ import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.rows.AccountPhotoFill
+import app.tandemforactual.ui.design.rows.ListRowBody
 import app.tandemforactual.ui.design.rows.LocalRowLogos
 import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.rows.RowBadgeMark
@@ -122,15 +123,11 @@ internal fun AccountSummaryCard(
             ) {
                 val artwork = rememberMerchantArtwork(merchantArtwork)
                 AccountSummaryIcon(account, bankIcon ?: artwork, bankBadge)
-                AccountSummaryText(
-                    account = account,
-                    showBalance = stackBalance && !isReordering,
-                    balanceColor = balanceColor,
-                    privacyModeEnabled = privacyModeEnabled,
-                    fractionDigits = fractionDigits,
-                    modifier = Modifier.weight(1f),
-                )
+                val text: @Composable (Boolean, Modifier) -> Unit = { showBalance, textModifier ->
+                    AccountSummaryText(account, showBalance, balanceColor, privacyModeEnabled, fractionDigits, textModifier)
+                }
                 if (isReordering) {
+                    text(false, Modifier.weight(1f))
                     AccountReorderControls(
                         account = account,
                         reorderEnabled = reorderEnabled,
@@ -143,8 +140,9 @@ internal fun AccountSummaryCard(
                         onDragBy = onDragBy,
                         onDragStopped = onDragStopped,
                     )
-                } else if (!stackBalance) {
-                    AccountBalanceText(account, balanceColor, privacyModeEnabled, fractionDigits)
+                } else {
+                    val balance: @Composable () -> Unit = { AccountBalanceText(account, balanceColor, privacyModeEnabled, fractionDigits) }
+                    ListRowBody(balance.takeUnless { stackBalance }) { text(stackBalance, Modifier.fillMaxWidth()) }
                 }
             }
         }

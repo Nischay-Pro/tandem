@@ -1,7 +1,6 @@
 package app.tandemforactual.ui.core.format
 
 import android.content.pm.PackageManager
-import android.icu.text.SimpleDateFormat as IcuSimpleDateFormat
 import android.os.Build
 import android.text.format.DateFormat as AndroidDateFormat
 import androidx.compose.runtime.Composable
@@ -401,7 +400,7 @@ internal actual fun platformWeekdayName(
     year: Int,
     month: Int,
     day: Int,
-): String = IcuSimpleDateFormat("EEEEE", Locale.getDefault()).format(calendarDate(year, month, day))
+): String = SimpleDateFormat("EEEEE", Locale.getDefault()).format(calendarDate(year, month, day))
 
 internal actual fun platformFullWeekdayName(
     year: Int,

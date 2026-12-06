@@ -39,6 +39,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LabelText
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.icons.labelWords
+import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -312,11 +313,11 @@ internal fun AmountHero(
             horizontalAlignment = Alignment.Start,
         ) {
             LabelText(label)
-            Text(
-                amountAnnotatedString(amount),
+            PrivacyAmountText(
+                amount,
+                privacyModeEnabled = false,
                 color = palette.text,
                 fontSize = TandemTypography.amount,
-                lineHeight = TandemTypography.amountLineHeight,
                 fontWeight = FontWeight.Bold,
             )
             supporting?.let {

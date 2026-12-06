@@ -176,7 +176,7 @@ private fun TransactionRowContent(
             amountText.takeUnless { customTrailing },
             leading =
                 when {
-                    selectionMode -> RowLeading.Icon(if (selected) Lucide.Check else Lucide.Square)
+                    selectionMode -> RowLeading.Icon(if (selected) Lucide.Check else Lucide.Square, showsSelection = true)
                     activityStyle -> activityTransactionLeading(transaction)
                     transaction.isTransfer -> RowLeading.Account(maskedName(transaction.payee), fallback = Lucide.ArrowLeftRight)
                     else -> RowLeading.Merchant(transaction.merchantIcon, fallback = transaction.categoryIcon ?: Lucide.Receipt)
@@ -307,14 +307,13 @@ private fun ActivityTransactionAmount(
         return
     }
     val description = stringResource(activityAmountAccessibilityDescription(amountMinorUnits), value)
-    Text(
-        amountAnnotatedString(value, fractionDigits),
-        modifier =
-            Modifier.semantics {
-                contentDescription = description
-            },
+    PrivacyAmountText(
+        value,
+        privacyModeEnabled = false,
+        modifier = Modifier.semantics { contentDescription = description },
         color = color,
         fontSize = TandemTypography.compactBody,
         fontWeight = FontWeight.SemiBold,
+        fractionDigits = fractionDigits,
     )
 }
