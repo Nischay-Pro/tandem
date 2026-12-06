@@ -141,6 +141,32 @@ class WatchSummaryTest {
         }
 
     @Test
+    fun aWatchEntryReplyHidesTheAmountWhileAmountsAreHidden() =
+        withBudget { database ->
+            val hidden = add(database, open + ("privacyModeEnabled" to "true"), WatchQuickAdd("entry-4", -1250, "groceries", null, NOW))
+            val shown = add(database, open, WatchQuickAdd("entry-5", -1250, "groceries", null, NOW))
+
+            assertTrue(
+                hidden.result.message
+                    .orEmpty()
+                    .startsWith("Transaction added"),
+                hidden.result.message,
+            )
+            assertFalse(
+                hidden.result.message
+                    .orEmpty()
+                    .contains("12.50"),
+                hidden.result.message,
+            )
+            assertTrue(
+                shown.result.message
+                    .orEmpty()
+                    .contains("12.50"),
+                shown.result.message,
+            )
+        }
+
+    @Test
     fun aWatchEntryIsRefusedOrHeldWithAReason() =
         withBudget { database ->
             val entry = WatchQuickAdd("entry-2", 900, null, null, NOW)
