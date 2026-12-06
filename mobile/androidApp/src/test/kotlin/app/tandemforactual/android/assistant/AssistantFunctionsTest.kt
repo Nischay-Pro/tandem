@@ -117,6 +117,16 @@ class AssistantFunctionsTest {
         }
 
     @Test
+    fun logTransactionHidesTheAmountWhileHideBudgetAmountsIsOn() =
+        runBlocking {
+            preferences("privacyModeEnabled" to "true")
+            val transaction = AssistantTransaction(amount = "12.40", direction = "out", account = "Checking", externalId = "sms-hidden")
+            val added = success<AssistantLoggedTransaction>(log(transaction))
+            assertTrue(added.summary, added.summary.startsWith("Transaction added"))
+            assertFalse(added.summary, added.summary.contains("12.40"))
+        }
+
+    @Test
     fun logTransactionRefusesWhileWritesAreOffOrTheInputIsWrong() =
         runBlocking {
             assertTrue(failure(log(AssistantTransaction(amount = "-5", account = "Nowhere"))) is AppFunctionInvalidArgumentException)

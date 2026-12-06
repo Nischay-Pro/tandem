@@ -27,7 +27,7 @@ abstract class AssistantFunctions : AppFunctionService() {
     suspend fun logTransaction(transaction: AssistantTransaction): AssistantLoggedTransaction =
         assistantCall(this) {
             val added = AutomationCalls.add(this, transaction.toAutomation(this), ASSISTANT_SOURCE)
-            val summary = if (added.repeated) "" else added.notificationSummary()
+            val summary = if (added.repeated) "" else added.notificationSummary(AutomationCalls.hidesAmounts(this))
             AssistantLoggedTransaction(added.transactionId, summary, added.repeated)
         }
 
@@ -42,7 +42,7 @@ abstract class AssistantFunctions : AppFunctionService() {
     suspend fun transferMoney(transfer: AssistantTransfer): AssistantLoggedTransaction =
         assistantCall(this) {
             val added = AutomationCalls.add(this, transfer.toAutomation(), ASSISTANT_SOURCE)
-            val summary = if (added.repeated) "" else added.notificationSummary()
+            val summary = if (added.repeated) "" else added.notificationSummary(AutomationCalls.hidesAmounts(this))
             AssistantLoggedTransaction(added.transactionId, summary, added.repeated)
         }
 

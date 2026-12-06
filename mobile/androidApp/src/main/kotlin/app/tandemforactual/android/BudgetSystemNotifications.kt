@@ -164,7 +164,7 @@ internal object BudgetSystemNotifications {
                     Notification
                         .Builder(applicationContext, CHANNEL_ID)
                         .setSmallIcon(R.drawable.ic_tandem_notification)
-                        .setContentTitle(title)
+                        .setContentTitle(applicationContext.getString(R.string.notification_channel_budget))
                         .setContentText(applicationContext.getString(R.string.notification_hidden_details))
                         .build(),
                 ).build()

@@ -18,6 +18,7 @@ import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
+import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.ToggleRow
@@ -40,6 +41,8 @@ import app.tandemforactual.ui.generated.resources.budget_sync_locked_off
 import app.tandemforactual.ui.generated.resources.budget_sync_locked_on
 import app.tandemforactual.ui.generated.resources.budget_sync_locked_question
 import app.tandemforactual.ui.generated.resources.budget_sync_locked_title
+import app.tandemforactual.ui.generated.resources.budget_widget_amounts_detail
+import app.tandemforactual.ui.generated.resources.budget_widget_amounts_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.ShieldAlert
 import org.jetbrains.compose.resources.StringResource
@@ -47,7 +50,7 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Background sync for an encrypted budget: off means it syncs only while unlocked; on keeps its password in this device's
- * protected storage so scheduled syncs can open it.
+ * protected storage so scheduled syncs can open it. Widgets use that password only after their own opt-in.
  */
 @Composable
 internal fun EncryptedBackgroundSyncToggle(state: AppState) {
@@ -81,6 +84,7 @@ internal fun EncryptedBackgroundSyncToggle(state: AppState) {
             runCatching { store?.clear() }.isSuccess -> {
                 allowed = false
                 state.backgroundSyncEnabled = false
+                state.encryptedWidgetAmounts = false
             }
 
             else -> {
@@ -89,6 +93,14 @@ internal fun EncryptedBackgroundSyncToggle(state: AppState) {
         }
     }
     FieldErrorMessage(failure?.let { stringResource(it) })
+    if (allowed && state.backgroundSyncEnabled) {
+        DividerLine()
+        ToggleRow(
+            stringResource(Res.string.budget_widget_amounts_title),
+            stringResource(Res.string.budget_widget_amounts_detail),
+            state.encryptedWidgetAmounts,
+        ) { state.encryptedWidgetAmounts = it }
+    }
     TandemChoiceDialog(visible = confirming, onDismissRequest = { confirming = false }) {
         SheetCard(
             header = {
@@ -101,6 +113,7 @@ internal fun EncryptedBackgroundSyncToggle(state: AppState) {
                     val saved = store != null && runCatching { store.write(key) }.isSuccess
                     allowed = saved
                     state.backgroundSyncEnabled = saved
+                    state.encryptedWidgetAmounts = false
                     if (!saved) failure = Res.string.budget_locked_save_failed
                     confirming = false
                 }

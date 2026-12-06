@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.budget
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -44,6 +45,7 @@ class EncryptedBackgroundSyncTest {
     private fun show(
         store: DeviceCredentialStore,
         backgroundSyncEnabled: Boolean,
+        widgetAmounts: Boolean = false,
     ): AppState {
         val state =
             AppState().apply {
@@ -51,11 +53,12 @@ class EncryptedBackgroundSyncTest {
                 selectedBudgetEncrypted = true
                 encryptedPassword = "secret"
                 this.backgroundSyncEnabled = backgroundSyncEnabled
+                encryptedWidgetAmounts = widgetAmounts
             }
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 CompositionLocalProvider(LocalBackgroundBudgetKeyStore provides store) {
-                    EncryptedBackgroundSyncToggle(state)
+                    Column { EncryptedBackgroundSyncToggle(state) }
                 }
             }
         }
@@ -96,5 +99,35 @@ class EncryptedBackgroundSyncTest {
 
         assertTrue(state.backgroundSyncEnabled)
         assertEquals("budget-1\nsecret", store.value)
+    }
+
+    @Test
+    fun widgetAmountsAreHiddenWithoutAKeptPassword() {
+        show(FlakyStore(null, canWrite = true, canClear = true), backgroundSyncEnabled = false)
+
+        composeTestRule.onNodeWithText("Show amounts in widgets").assertDoesNotExist()
+    }
+
+    @Test
+    fun widgetAmountsStayOffUntilTurnedOnAfterAllowing() {
+        val state = show(FlakyStore(null, canWrite = true, canClear = true), backgroundSyncEnabled = false)
+
+        composeTestRule.onNodeWithText("Schedule background sync").performClick()
+        composeTestRule.onNodeWithText("Allow on this device").performClick()
+
+        assertFalse(state.encryptedWidgetAmounts)
+        composeTestRule.onNodeWithText("Show amounts in widgets").performClick()
+        assertTrue(state.encryptedWidgetAmounts)
+    }
+
+    @Test
+    fun forgettingThePasswordTurnsWidgetAmountsOff() {
+        val state =
+            show(FlakyStore("budget-1\nsecret", canWrite = true, canClear = true), backgroundSyncEnabled = true, widgetAmounts = true)
+
+        composeTestRule.onNodeWithText("Schedule background sync").performClick()
+
+        assertFalse(state.encryptedWidgetAmounts)
+        composeTestRule.onNodeWithText("Show amounts in widgets").assertDoesNotExist()
     }
 }
