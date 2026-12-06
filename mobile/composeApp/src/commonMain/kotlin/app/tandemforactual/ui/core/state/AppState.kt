@@ -20,8 +20,6 @@ import app.tandemforactual.ui.core.platform.PickedStatementFile
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
 import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.security.AppLockDelay
-import app.tandemforactual.ui.core.session.AutomaticBackupResult
-import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.planning.ExchangeRateFetching
 import app.tandemforactual.ui.design.theme.AccentChoice
@@ -42,7 +40,9 @@ internal const val MENU_PINS_UNSET = "default"
 
 private const val ACCOUNT_PHOTO_PREFIX = "accountPhoto:"
 
-internal class AppState : NotificationSettings by NotificationSettingsState() {
+internal class AppState :
+    NotificationSettings by NotificationSettingsState(),
+    SyncSettings by SyncSettingsState() {
     var theme by mutableStateOf(ThemeMode.SYSTEM)
     var accent by mutableStateOf(AccentChoice.ACTUAL_PURPLE)
     var selectedBudget by mutableStateOf("")
@@ -241,18 +241,8 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var reduceMotionOverride by mutableStateOf<Boolean?>(null)
     var systemReduceMotionEnabled by mutableStateOf(false)
     val reduceMotion: Boolean get() = reduceMotionOverride ?: systemReduceMotionEnabled
-    var syncOnOpen by mutableStateOf(true)
     var appLanguage by mutableStateOf("")
     var budgetScrollToSummaryRequested by mutableStateOf(false)
-    var backgroundSyncEnabled by mutableStateOf(false)
-    var encryptedWidgetAmounts by mutableStateOf(false)
-    var automaticBackup by mutableStateOf(AutomaticBackupSettings())
-
-    /** When an automatic backup last reached a destination, as the background task recorded it. */
-    var automaticBackupLastRun by mutableStateOf<Long?>(null)
-    var automaticBackupResult by mutableStateOf<AutomaticBackupResult?>(null)
-    var syncNetwork by mutableStateOf(SyncNetwork.ANY)
-    var hasCompletedSyncOnboarding by mutableStateOf(false)
 
     /** Set once the permissions step has been shown, so it shows only once per install. */
     var permissionsReviewed by mutableStateOf(false)
@@ -408,15 +398,10 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
             "budgetTemplatesJson" to budgetTemplatesJson,
             "statementCsvMappingsJson" to statementCsvMappingsJson,
             "reduceMotionMode" to (reduceMotionOverride?.let { if (it) "on" else "off" } ?: "system"),
-            "syncOnOpen" to syncOnOpen.toString(),
             "appLanguage" to appLanguage,
-            "backgroundSyncEnabled" to backgroundSyncEnabled.toString(),
-            "encryptedWidgetAmounts" to encryptedWidgetAmounts.toString(),
-        ) + accountPhotos.mapKeys { ACCOUNT_PHOTO_PREFIX + it.key } + automaticBackup.toPreferences() +
+        ) + accountPhotos.mapKeys { ACCOUNT_PHOTO_PREFIX + it.key } + syncPreferences() +
             exchangeRateFetching.toPreferences() + watchSettings.toPreferences() +
             mapOf(
-                "syncNetwork" to syncNetwork.name,
-                "hasCompletedSyncOnboarding" to hasCompletedSyncOnboarding.toString(),
                 "permissionsReviewed" to permissionsReviewed.toString(),
                 "interfaceMode" to interfaceMode.name,
                 "experienceSettingsJson" to experienceSettingsJson,
@@ -427,11 +412,6 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                 "recentServerUrls" to recentServerUrls,
                 "unlockRetryAtEpochMillis" to unlockRetryAtEpochMillis.toString(),
             ) + notificationPreferences()
-
-    fun restoreAutomaticBackupStatus(saved: Map<String, String>) {
-        automaticBackupLastRun = saved[AutomaticBackupSettings.LAST_RUN]?.toLongOrNull()
-        automaticBackupResult = AutomaticBackupResult.decode(saved[AutomaticBackupResult.KEY])
-    }
 
     private fun restoreConnections(saved: Map<String, String>) {
         bankIconsEnabled = saved["bankIconsEnabled"]?.toBooleanStrictOrNull() ?: bankIconsEnabled
@@ -501,14 +481,8 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                 "system" -> null
                 else -> saved["reduceMotion"]?.toBooleanStrictOrNull() ?: reduceMotionOverride
             }
-        syncOnOpen = saved["syncOnOpen"]?.toBooleanStrictOrNull() ?: syncOnOpen
         appLanguage = saved["appLanguage"] ?: appLanguage
-        backgroundSyncEnabled = saved["backgroundSyncEnabled"]?.toBooleanStrictOrNull() ?: backgroundSyncEnabled
-        encryptedWidgetAmounts = saved["encryptedWidgetAmounts"]?.toBooleanStrictOrNull() ?: encryptedWidgetAmounts
-        automaticBackup = AutomaticBackupSettings.from(saved)
-        restoreAutomaticBackupStatus(saved)
-        syncNetwork = SyncNetwork.restore(saved["syncNetwork"], saved["syncOnWifi"]?.toBooleanStrictOrNull()) ?: syncNetwork
-        hasCompletedSyncOnboarding = saved["hasCompletedSyncOnboarding"]?.toBooleanStrictOrNull() ?: hasCompletedSyncOnboarding
+        restoreSyncSettings(saved)
         permissionsReviewed = saved["permissionsReviewed"]?.toBooleanStrictOrNull() ?: permissionsReviewed
         interfaceMode = InterfaceMode.entries.firstOrNull { it.name == saved["interfaceMode"] } ?: interfaceMode
         experienceSettingsJson = saved["experienceSettingsJson"] ?: experienceSettingsJson
