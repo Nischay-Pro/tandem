@@ -1,5 +1,6 @@
 package app.tandemforactual.data.formula
 
+import app.tandemforactual.data.actual.expandExponent
 import app.tandemforactual.data.actual.formatNumber
 import app.tandemforactual.data.actual.jsMathRound
 import kotlin.math.abs
@@ -125,10 +126,15 @@ internal object FormulaActualFunctions {
     ): String? {
         val digits = places.toInt()
         if (digits !in 0..100) return null
-        val scaled = formatNumber(jsMathRound(abs(value) * 10.0.pow(digits))).padStart(digits + 1, '0')
+        if (abs(value) >= 1e21) return jsExponential(value)
+        val rounded = jsMathRound(abs(value) * 10.0.pow(digits))
+        val scaled = (if (rounded >= 1e21) expandExponent(rounded.toString()) else formatNumber(rounded)).padStart(digits + 1, '0')
         val text = if (digits == 0) scaled else scaled.dropLast(digits) + "." + scaled.takeLast(digits)
         return if (value < 0) "-$text" else text
     }
+
+    /** JavaScript's `String(value)` for a magnitude of at least 1e21, such as `1.5e+22`. */
+    private fun jsExponential(value: Double): String = value.toString().replace(".0E", "E").replace("E", "e+")
 
     private fun outOfRange() = FormulaValue.Error(FormulaErrorType.VALUE)
 }

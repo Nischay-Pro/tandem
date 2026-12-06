@@ -83,7 +83,7 @@ class ActualMessageStore(
         save: Boolean = true,
     ): List<CrdtMessage> =
         db.transaction {
-            val fresh = compare(messages).sortedBy { it.first.timestamp.toString() }
+            val fresh = compare(messages.distinctBy { it.timestamp.toString() }).sortedBy { it.first.timestamp.toString() }
             val applied = mutableListOf<CrdtMessage>()
             var merkle = clock.merkle
             for ((message, old) in fresh) {
@@ -128,6 +128,7 @@ class ActualMessageStore(
     ): Boolean {
         val (_, dataset, row, column, value) = message
         if (dataset == "prefs" || dataset == "spreadsheet_cells") return true
+        if (isLocalOnly(dataset)) return false
         if (value is CrdtValue.Unknown) {
             if (deferUnknownSchema) {
                 defer(message)
@@ -210,6 +211,7 @@ class ActualMessageStore(
     private enum class Replay { APPLIED, NEWER_VERSION, FAILED }
 
     private fun replayOne(cell: PendingCell): Replay {
+        if (isLocalOnly(cell.dataset)) return Replay.FAILED
         val value = CrdtValue.deserialize(cell.value)
         if (value is CrdtValue.Unknown) return Replay.NEWER_VERSION
         val bound: Any? = (value as? CrdtValue.Number)?.value ?: (value as? CrdtValue.Text)?.value
@@ -252,6 +254,15 @@ class ActualMessageStore(
 
         private fun quote(identifier: String): String = "\"" + identifier.replace("\"", "\"\"") + "\""
     }
+}
+
+private val LOCAL_ONLY_TABLES = setOf("kvcache", "kvcache_key", "db_version")
+private val LOCAL_ONLY_PREFIXES = listOf("messages_", "tandem_", "sqlite_", "v_", "__")
+
+/** Tables holding this device's own sync, key and cache state, which no synced change may write. */
+private fun isLocalOnly(dataset: String): Boolean {
+    val name = dataset.lowercase()
+    return name in LOCAL_ONLY_TABLES || LOCAL_ONLY_PREFIXES.any(name::startsWith)
 }
 
 class ActualSchemaException(

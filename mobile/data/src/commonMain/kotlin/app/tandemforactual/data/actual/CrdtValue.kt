@@ -56,7 +56,7 @@ internal fun formatNumber(value: Double): String =
         else -> expandExponent(value.toString())
     }
 
-private fun expandExponent(text: String): String {
+internal fun expandExponent(text: String): String {
     val (mantissa, exponent) = text.split('E').takeIf { it.size == 2 } ?: return text
     val sign = if (mantissa.startsWith('-')) "-" else ""
     return sign + mantissa.trimStart('-').replace(".", "").padEnd(exponent.toInt() + 1, '0')

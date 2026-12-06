@@ -9,12 +9,29 @@ class ActualTransactions(
 ) {
     private val db get() = writer.db
 
-    private val rules = ActualRuleEngine(writer.db, ::insertPayee)
+    private val rules = ActualRuleEngine(writer.db, ::rulePayee)
+    private var previewing = false
 
     internal fun runRules(transaction: Map<String, Any?>) = rules.run(transaction, writer::uuid)
 
-    /** Runs [block] with the budget's rules and payees loaded once for every transaction it adds. */
-    internal fun <T> batchRules(block: () -> T): T = rules.batch(block)
+    /**
+     * Runs [block] with the budget's rules and payees loaded once for every transaction it adds. With [preview], a payee
+     * a rule names is only remembered for the batch instead of being created.
+     */
+    internal fun <T> batchRules(
+        preview: Boolean = false,
+        block: () -> T,
+    ): T {
+        val outer = previewing
+        previewing = outer || preview
+        try {
+            return rules.batch(block)
+        } finally {
+            previewing = outer
+        }
+    }
+
+    private fun rulePayee(name: String): String = if (previewing) writer.uuid().also { rules.payeeAdded(name, it) } else insertPayee(name)
 
     /** `db.insertPayee`: a payee and the mapping row that points it at itself. */
     fun insertPayee(
@@ -181,8 +198,10 @@ class ActualTransactions(
                 updated.forEach { t ->
                     val id = t.getValue("id") as String
                     var fields = t - "id"
-                    if (t["account"] != null) {
-                        val offBudget = (accounts[t["account"]]?.get("offbudget") as Number?)?.toLong() == 1L
+                    val account =
+                        t["account"] ?: t["category"]?.let { db.first("SELECT acct FROM transactions WHERE id = ?", id)?.get("acct") }
+                    if (account != null) {
+                        val offBudget = (accounts[account]?.get("offbudget") as Number?)?.toLong() == 1L
                         if (truthy(t["is_parent"]) || offBudget) fields = fields + ("category" to null)
                     }
                     update(id, fields)
@@ -207,7 +226,7 @@ class ActualTransactions(
     ) {
         val from = db.first("SELECT offbudget FROM accounts WHERE id = ?", transaction["account"])?.get("offbudget")
         val to = db.first("SELECT offbudget FROM accounts WHERE id = ?", transferAccount)?.get("offbudget")
-        if (from == to) {
+        if (truthy(from) == truthy(to)) {
             update(transaction["id"] as String, mapOf("category" to null))
             (transaction["transfer_id"] as String?)?.let { update(it, mapOf("category" to null)) }
         }

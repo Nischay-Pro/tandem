@@ -654,6 +654,20 @@ class ActualBudgetEditsTest {
         f.edits.setBudgetCarryover(income, month, true)
         assertEquals(0L, f.month(month).value("forNextMonth"))
         assertEquals(1L, f.one("SELECT carryover FROM zero_budgets WHERE month = 202703 AND category = ?", income)?.get("carryover"))
+        assertEquals(
+            "N:202703",
+            f
+                .one(
+                    "SELECT value FROM messages_crdt WHERE dataset = 'zero_budgets' AND row = ? AND column = 'month'",
+                    "202703-$income",
+                )?.get("value"),
+        )
+        assertNull(
+            f.one(
+                "SELECT 1 AS x FROM messages_crdt WHERE dataset IN ('zero_budgets', 'reflect_budgets') AND column = 'month' AND row LIKE ? AND value LIKE 'S:%'",
+                "%-$income",
+            ),
+        )
         f.edits.setBudgetCarryover(income, month, false)
         assertEquals(0L, f.one("SELECT carryover FROM zero_budgets WHERE month = 202703 AND category = ?", income)?.get("carryover"))
 

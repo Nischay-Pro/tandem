@@ -166,11 +166,18 @@ class ActualBankSync(
             )
         }
         if (initial) {
+            val provider = BankProviders.forSource(account.source)
+            val counted =
+                if (provider.startingBalanceSkipsUnimportedPending && !pref("sync-import-pending-${account.id}", true)) {
+                    transactions.filter { (it["booked"] as? JsonPrimitive)?.booleanOrNull == true }
+                } else {
+                    transactions
+                }
             val balance =
-                if (BankProviders.forSource(account.source).startsFromCurrentBalance) {
+                if (provider.startsFromCurrentBalance) {
                     current ?: 0
                 } else {
-                    transactions.fold(current ?: 0) { total, t -> total - amountOf(t) }
+                    counted.fold(current ?: 0) { total, t -> total - amountOf(t) }
                 }
             val date = transactions.lastOrNull()?.let { (it["date"] as? JsonPrimitive)?.contentOrNull } ?: today()
             val payee = startingBalancePayee()
