@@ -65,7 +65,7 @@ internal fun SetupPrimaryButton(
             .clip(shape)
             .background(background)
             .clickable(enabled = enabled && !loading, role = Role.Button, onClickLabel = label, onClick = onClick)
-            .padding(horizontal = TandemSpacing.large),
+            .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (loading) TandemLoadingIndicator(Modifier.size(18.dp), foreground, 2.dp)

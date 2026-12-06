@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableFloatStateOf
@@ -69,7 +68,12 @@ internal fun SkeletonRows(
                 horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Row(Modifier.size(TandemLayout.listRowLeadingSize).clip(CircleShape).background(palette.border)) {}
+                Row(
+                    Modifier
+                        .size(TandemLayout.listRowLeadingSize)
+                        .clip(RoundedCornerShape(TandemShapes.medium))
+                        .background(palette.border),
+                ) {}
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     Row(
                         Modifier

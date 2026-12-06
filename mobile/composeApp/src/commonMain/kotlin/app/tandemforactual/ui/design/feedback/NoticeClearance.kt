@@ -6,8 +6,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
@@ -40,7 +38,11 @@ import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.tandemFadeEnter
+import app.tandemforactual.ui.design.theme.tandemFadeExit
+import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import kotlin.math.roundToInt
 import kotlinx.coroutines.flow.collectLatest
@@ -182,8 +184,8 @@ internal fun NoticeHost(
             Box(Modifier.onSizeChanged { size = it }) {
                 AnimatedVisibility(
                     visible = visible,
-                    enter = fadeIn() + slideInVertically { if (atTop) -it / 2 else it / 2 },
-                    exit = fadeOut() + slideOutVertically { if (atTop) -it / 2 else it / 2 },
+                    enter = noticeEnterTransition(reduceMotion, atTop),
+                    exit = noticeExitTransition(reduceMotion, atTop),
                 ) { content() }
             }
         },
@@ -199,4 +201,24 @@ internal fun NoticeHost(
             placeable.place((constraints.maxWidth - placeable.width) / 2, y.roundToInt())
         }
     }
+}
+
+private fun noticeEnterTransition(
+    reduceMotion: Boolean,
+    atTop: Boolean,
+) = if (reduceMotion) {
+    tandemFadeEnter(reduceMotion)
+} else {
+    tandemFadeEnter(reduceMotion) +
+        slideInVertically(tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS)) { if (atTop) -it / 2 else it / 2 }
+}
+
+private fun noticeExitTransition(
+    reduceMotion: Boolean,
+    atTop: Boolean,
+) = if (reduceMotion) {
+    tandemFadeExit(reduceMotion)
+} else {
+    tandemFadeExit(reduceMotion) +
+        slideOutVertically(tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS)) { if (atTop) -it / 2 else it / 2 }
 }

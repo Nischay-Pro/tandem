@@ -54,8 +54,8 @@ internal fun TandemActionButton(
     val containerColor =
         when (tone) {
             TandemActionButtonTone.PRIMARY -> if (enabled) palette.accent else palette.raised
-            TandemActionButtonTone.NEUTRAL -> palette.surface
-            TandemActionButtonTone.DESTRUCTIVE -> palette.negative.copy(alpha = 0.12f)
+            TandemActionButtonTone.NEUTRAL -> if (enabled) palette.surface else palette.raised
+            TandemActionButtonTone.DESTRUCTIVE -> if (enabled) palette.negative.copy(alpha = 0.12f) else palette.raised
         }
     val contentColor =
         when {
@@ -67,8 +67,8 @@ internal fun TandemActionButton(
     val outlineColor =
         when (tone) {
             TandemActionButtonTone.PRIMARY -> containerColor
-            TandemActionButtonTone.NEUTRAL -> palette.outline
-            TandemActionButtonTone.DESTRUCTIVE -> palette.negative.copy(alpha = 0.32f)
+            TandemActionButtonTone.NEUTRAL -> if (enabled) palette.outline else palette.border
+            TandemActionButtonTone.DESTRUCTIVE -> if (enabled) palette.negative.copy(alpha = 0.32f) else palette.border
         }
     val interactions = remember { MutableInteractionSource() }
     Row(
@@ -88,7 +88,7 @@ internal fun TandemActionButton(
                     role = Role.Button,
                     onClickLabel = label,
                     onClick = onClick,
-                ).padding(horizontal = TandemSpacing.small),
+                ).padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.small),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,
     ) {

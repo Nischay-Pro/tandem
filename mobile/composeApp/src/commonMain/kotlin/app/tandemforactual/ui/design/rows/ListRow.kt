@@ -372,6 +372,7 @@ private fun ListRowTrailingText(
             fontSize = TandemTypography.compactBody,
             fontWeight = FontWeight.SemiBold,
             fractionDigits = 2,
+            textAlign = TextAlign.End,
         )
     } else {
         PrivacyAmountText(

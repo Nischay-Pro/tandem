@@ -36,6 +36,8 @@ internal fun FieldFrame(
     onClickLabel: String? = null,
     onClick: (() -> Unit)? = null,
     horizontalArrangement: Arrangement.Horizontal = Arrangement.spacedBy(TandemSpacing.medium),
+    focused: Boolean = false,
+    compactEnd: Boolean = false,
     content: @Composable RowScope.() -> Unit,
 ) {
     val palette = tandemPalette
@@ -50,7 +52,7 @@ internal fun FieldFrame(
                     .defaultMinSize(minHeight = resolvedMinHeight)
                     .clip(shape)
                     .background(palette.surface)
-                    .border(1.dp, palette.outline, shape)
+                    .border(if (focused) 1.5.dp else 1.dp, if (focused) palette.accent else palette.outline, shape)
                     .then(
                         if (onClick != null) {
                             Modifier.clickable(role = Role.Button, onClickLabel = onClickLabel, onClick = onClick)
@@ -58,8 +60,25 @@ internal fun FieldFrame(
                             Modifier
                         },
                     ).padding(
-                        horizontal = if (large) TandemSpacing.screen else TandemSpacing.large,
-                        vertical = if (large) TandemSpacing.screen else TandemSpacing.medium,
+                        start = if (large) TandemSpacing.screen else TandemSpacing.large,
+                        end =
+                            when {
+                                large -> TandemSpacing.screen
+                                compactEnd -> TandemSpacing.small
+                                else -> TandemSpacing.large
+                            },
+                        top =
+                            when {
+                                large -> TandemSpacing.screen
+                                compactEnd -> TandemSpacing.xxSmall
+                                else -> TandemSpacing.medium
+                            },
+                        bottom =
+                            when {
+                                large -> TandemSpacing.screen
+                                compactEnd -> TandemSpacing.xxSmall
+                                else -> TandemSpacing.medium
+                            },
                     ),
             verticalAlignment = verticalAlignment,
             horizontalArrangement = horizontalArrangement,

@@ -5,6 +5,7 @@ package app.tandemforactual.ui.design.sheets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
@@ -37,7 +38,10 @@ internal fun AmountConfirmationDialog(
                 )
             },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     SecondaryButton(stringResource(Res.string.confirm_amount_edit), Modifier.weight(1f), onClick = onDismissRequest)
                     PrimaryButton(stringResource(Res.string.confirm_amount_save), modifier = Modifier.weight(1f), onClick = onConfirm)
                 }

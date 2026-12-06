@@ -120,7 +120,9 @@ internal fun TandemIconButton(
                 .indication(interactionSource, LocalIndication.current),
             contentAlignment = Alignment.Center,
         ) {
-            IconButtonGlyph(icon, iconSizeDp, loading, tint ?: palette.text)
+            val baseTint = tint ?: palette.text
+            val iconTint = if (enabled) baseTint else baseTint.copy(alpha = 0.38f)
+            IconButtonGlyph(icon, iconSizeDp, loading, iconTint, tint ?: palette.accent)
         }
     }
 }
@@ -132,6 +134,7 @@ private fun IconButtonGlyph(
     iconSizeDp: Int,
     loading: Boolean,
     tint: Color,
+    loadingTint: Color,
 ) {
     Crossfade(
         targetState = loading,
@@ -139,7 +142,7 @@ private fun IconButtonGlyph(
         label = "icon-button-loading",
     ) { showsProgress ->
         if (showsProgress) {
-            TandemLoadingIndicator(Modifier.size((iconSizeDp - 2).dp), tandemPalette.accent, 2.dp)
+            TandemLoadingIndicator(Modifier.size((iconSizeDp - 2).dp), loadingTint, 2.dp)
         } else {
             Icon(icon, contentDescription = null, modifier = Modifier.size(iconSizeDp.dp), tint = tint)
         }

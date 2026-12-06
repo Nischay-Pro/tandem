@@ -97,21 +97,22 @@ internal fun FloatingTransactionSave(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(if (compact) 0.dp else TandemSpacing.small),
     ) {
+        val contentColor =
+            when {
+                saved -> palette.approveContent
+                enabled -> palette.accentContent
+                else -> palette.muted
+            }
         Icon(
             Lucide.Check,
             contentDescription = null,
             modifier = Modifier.size(TandemIconSize.large),
-            tint =
-                when {
-                    saved -> palette.background
-                    enabled -> palette.accentContent
-                    else -> palette.muted
-                },
+            tint = contentColor,
         )
         AnimatedVisibility(visible = !compact, enter = tandemFadeEnter(tandemReduceMotion), exit = tandemFadeExit(tandemReduceMotion)) {
             Text(
                 stringResource(if (saved) Res.string.templates_saved else Res.string.templates_save),
-                color = if (saved || enabled) palette.accentContent else palette.muted,
+                color = contentColor,
                 fontSize = TandemTypography.action,
                 fontWeight = FontWeight.SemiBold,
             )

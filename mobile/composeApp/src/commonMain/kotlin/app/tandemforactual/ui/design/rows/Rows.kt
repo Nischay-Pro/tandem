@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -232,7 +233,18 @@ private fun SectionCardLayout(
         Column {
             if (title.isNotEmpty()) {
                 Row(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .then(
+                                if (collapse != null) {
+                                    Modifier
+                                        .heightIn(min = MIN_TOUCH_TARGET)
+                                        .clickable(role = Role.Button, onClick = collapse.onToggle)
+                                } else {
+                                    Modifier
+                                },
+                            ).padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
                     horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -241,7 +253,7 @@ private fun SectionCardLayout(
                             {
                                 Text(
                                     it,
-                                    color = actionColor ?: palette.accent,
+                                    color = actionColor ?: if (onClick != null) palette.accent else palette.muted,
                                     fontSize = TandemTypography.label,
                                     fontWeight = FontWeight.SemiBold,
                                 )
@@ -250,7 +262,7 @@ private fun SectionCardLayout(
                     ListRowBody(trailing) { SectionTitleText(title, detail, animateDetail) }
                     if (collapse != null) SectionCollapseChevron(title, collapse)
                 }
-                Box(Modifier.fillMaxWidth().height(1.dp).background(palette.border.copy(alpha = 0.75f)))
+                if (collapse == null || collapse.expanded) DividerLine()
             }
             if (collapse == null) {
                 content()
@@ -318,10 +330,7 @@ private fun SectionCollapseChevron(
         contentDescription = stringResource(if (!collapse.expanded) Res.string.section_expand else Res.string.section_collapse, title),
         modifier =
             Modifier
-                .size(MIN_TOUCH_TARGET)
-                .clip(CircleShape)
-                .clickable(role = Role.Button, onClick = collapse.onToggle)
-                .padding((MIN_TOUCH_TARGET - TandemIconSize.medium) / 2)
+                .size(TandemIconSize.medium)
                 .graphicsLayer { rotationZ = arrowRotation },
         tint = palette.muted,
     )

@@ -11,6 +11,7 @@ import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.room3.Room
 import androidx.sqlite.driver.AndroidSQLiteDriver
 import app.tandemforactual.api.client.TandemApiClient
@@ -112,7 +113,7 @@ class CloseAccountDialogTest {
                     substring = true,
                 ).assertExists()
             composeTestRule.onNodeWithText("Close account").assertIsNotEnabled()
-            composeTestRule.onNodeWithText("Choose account").performClick()
+            composeTestRule.onNodeWithText("Choose account").performScrollTo().performClick()
             composeTestRule.onNodeWithText("Checking").performClick()
             composeTestRule.onNodeWithText("Close account").assertIsEnabled().performClick()
             composeTestRule.waitUntil(5_000) { closed }
