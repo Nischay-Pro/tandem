@@ -48,6 +48,8 @@ internal object AutomationCalls {
 
     suspend fun preferences(context: Context): Map<String, String> = AppPreferencesStore(TandemProcess.database(context)).read()
 
+    suspend fun hidesAmounts(context: Context): Boolean = preferences(context)["privacyModeEnabled"] == "true"
+
     suspend fun add(
         context: Context,
         input: AutomationTransactionInput,

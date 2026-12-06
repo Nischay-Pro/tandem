@@ -1335,10 +1335,10 @@
     <string name="budget_status_unknown_detail">Tandem hasn’t confirmed these edits. Check their status.</string>
     <string name="budget_still_to_spend">You can still spend</string>
     <string name="budget_still_to_spend_per_day">About %1$s a day</string>
-    <string name="budget_sync_locked_keeps">To sync in the background, Tandem keeps this budget’s password in this device’s protected storage, where it can be used without your fingerprint or the password.</string>
+    <string name="budget_sync_locked_keeps">To sync in the background and let widgets and automation apps read this budget while it’s locked, Tandem keeps its password in this device’s protected storage, where it can be used without your fingerprint or the password.</string>
     <string name="budget_sync_locked_needs_unlock">Unlock the budget to allow syncing while locked</string>
     <string name="budget_sync_locked_off">Off: syncs only while unlocked</string>
-    <string name="budget_sync_locked_on">Keeps the password on this device so syncs run while locked</string>
+    <string name="budget_sync_locked_on">Keeps the password on this device so syncs, widgets and automation apps work while locked</string>
     <string name="budget_sync_locked_question">Sync while locked?</string>
     <string name="budget_sync_locked_title">Schedule background sync</string>
     <string name="budget_synced_transactions">%1$s synced transactions</string>

@@ -30,9 +30,11 @@ internal class AndroidLanAccess(
         if (activity.checkSelfPermission(permission) == PackageManager.PERMISSION_GRANTED) return
         if (!withContext(Dispatchers.IO) { isOnLocalNetwork(address) }) return
         val waiting =
-            pending ?: CompletableDeferred<Unit>().also {
-                pending = it
-                launcher.launch(permission)
+            withContext(Dispatchers.Main.immediate) {
+                pending ?: CompletableDeferred<Unit>().also {
+                    pending = it
+                    launcher.launch(permission)
+                }
             }
         waiting.await()
     }

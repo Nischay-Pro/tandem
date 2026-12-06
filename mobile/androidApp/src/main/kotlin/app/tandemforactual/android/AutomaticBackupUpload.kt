@@ -37,23 +37,39 @@ internal class PendingWebDavUpload(
         upload: Upload,
         content: ByteArray,
     ) {
-        clear()
-        directory.mkdirs()
-        bytes.writeBytes(content)
-        about.writeText(listOf(upload.name, upload.budgetId, upload.budgetName).joinToString("\n"))
+        synchronized(lock) {
+            clear()
+            directory.mkdirs()
+            bytes.writeBytes(content)
+            about.writeText(listOf(upload.name, upload.budgetId, upload.budgetName).joinToString("\n"))
+        }
     }
 
-    fun read(): Upload? {
-        val lines = runCatching { about.readText() }.getOrNull()?.split("\n", limit = 3) ?: return null
-        if (lines.size != 3 || !bytes.isFile) return null
-        return Upload(lines[0], lines[1], lines[2])
-    }
+    fun read(): Upload? =
+        synchronized(lock) {
+            val lines = runCatching { about.readText() }.getOrNull()?.split("\n", limit = 3) ?: return null
+            if (lines.size != 3 || !bytes.isFile) return null
+            Upload(lines[0], lines[1], lines[2])
+        }
 
-    fun content(): ByteArray = bytes.readBytes()
+    fun content(): ByteArray = synchronized(lock) { bytes.readBytes() }
 
     fun clear() {
-        about.delete()
-        bytes.delete()
+        synchronized(lock) {
+            about.delete()
+            bytes.delete()
+        }
+    }
+
+    /** Clears only [upload], so a backup queued while it was uploading still goes up. */
+    fun clearIfStill(upload: Upload) {
+        synchronized(lock) {
+            if (read() == upload) clear()
+        }
+    }
+
+    private companion object {
+        val lock = Any()
     }
 }
 
@@ -80,7 +96,7 @@ class AutomaticBackupUploadWorker(
                     ?: AutomaticBackupResult(AutomaticBackupResult.Outcome.SAVED)
             val problem = upload(settings, url, upload, pending.content())
             if (problem == null) {
-                pending.clear()
+                pending.clearIfStill(upload)
                 last.uploaded().preferences(System.currentTimeMillis()).forEach { (name, value) -> store.putValue(name, value) }
                 Result.success()
             } else {
