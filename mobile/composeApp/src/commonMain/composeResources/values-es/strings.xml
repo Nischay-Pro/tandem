@@ -377,6 +377,9 @@
     <string name="watch_quick_add">Registro rápido desde el reloj</string>
     <string name="watch_quick_add_detail">Un importe, una categoría y, si quieres, un beneficiario reciente, en la última cuenta que has usado. Cada movimiento va al presupuesto abierto como cualquier otro y el Historial de cambios indica el reloj. Si el presupuesto está cifrado, se guardan al desbloquearlo en Tandem.</string>
     <string name="watch_quick_add_short">Registro rápido</string>
-    <string name="watch_status_pinned">%1$d fijadas</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">%1$d fijada</item>
+        <item quantity="other">%1$d fijadas</item>
+    </plurals>
     <string name="watch_title">Reloj</string>
 </resources>

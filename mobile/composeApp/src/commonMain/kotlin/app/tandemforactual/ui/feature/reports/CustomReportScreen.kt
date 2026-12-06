@@ -98,6 +98,7 @@ import app.tandemforactual.ui.generated.resources.reports_noun_payee
 import app.tandemforactual.ui.generated.resources.reports_period
 import app.tandemforactual.ui.generated.resources.reports_share
 import app.tandemforactual.ui.generated.resources.reports_table
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import kotlinx.coroutines.launch
@@ -322,7 +323,11 @@ private fun ReportResult(
     val palette = tandemPalette
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Text(
-            "${stringResource(report.flow.label)} · ${formatLiveDate(result.from)} – ${formatLiveDate(result.to)}",
+            stringResource(
+                Res.string.session_dot_pair,
+                stringResource(report.flow.label),
+                "${formatLiveDate(result.from)} – ${formatLiveDate(result.to)}",
+            ),
             color = palette.muted,
             fontSize = TandemTypography.body,
         )

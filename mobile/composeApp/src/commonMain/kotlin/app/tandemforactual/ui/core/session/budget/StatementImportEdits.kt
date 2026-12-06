@@ -8,7 +8,6 @@ import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.budgetAccountLedger
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.budgetWrites
-import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.budget.BudgetEdits
@@ -70,7 +69,6 @@ internal suspend fun BudgetEdits.importStatementTransactions(
         "imports",
         payload,
         encryptionPassword,
-        "${formatInteger(transactions.size)} ${if (transactions.size == 1) "transaction" else "transactions"}",
     )
 }
 

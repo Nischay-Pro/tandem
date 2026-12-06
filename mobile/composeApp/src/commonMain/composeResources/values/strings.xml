@@ -108,6 +108,7 @@
     <string name="accounts_balance">Balance</string>
     <string name="accounts_balance_a11y">Balance, %1$s</string>
     <string name="accounts_balance_adjustment">Adds a %1$s adjustment dated today.</string>
+    <string name="accounts_balance_adjustment_note">Balance adjustment</string>
     <string name="accounts_balance_already">That’s already the balance.</string>
     <string name="accounts_balance_enter_number">Enter the balance as a number.</string>
     <string name="accounts_balance_negative_a11y">Negative balance, %1$s</string>
@@ -1117,7 +1118,10 @@
     <string name="budget_choose_plan_detail">Open an Actual budget to view its plan and activity.</string>
     <string name="budget_collapse_named">Collapse %1$s</string>
     <string name="budget_conflict_choose_version">Choose which version to keep.</string>
-    <string name="budget_conflict_review_count">Review %1$d changes.</string>
+    <plurals name="budget_conflict_review_count">
+        <item quantity="one">Review %1$d change.</item>
+        <item quantity="other">Review %1$d changes.</item>
+    </plurals>
     <string name="budget_continue">Continue</string>
     <string name="budget_copy">Copy</string>
     <string name="budget_copy_last_month">Copy last month</string>
@@ -1138,14 +1142,18 @@
     <string name="budget_edit_amount">Edit %1$s amount</string>
     <string name="budget_edit_category">Edit category</string>
     <string name="budget_edit_category_group">Edit category group</string>
+    <string name="budget_equation_add_term">+ %1$s %2$s</string>
     <string name="budget_equation_available">Available</string>
     <string name="budget_equation_budgeted">Budgeted</string>
+    <string name="budget_equation_first_term">%1$s %2$s</string>
     <string name="budget_equation_held">Held</string>
     <string name="budget_equation_income">Income</string>
     <string name="budget_equation_overspent_last_month">Overspent last month</string>
     <string name="budget_equation_refunds">Refunds</string>
+    <string name="budget_equation_result_term">= %1$s %2$s</string>
     <string name="budget_equation_saved">Saved</string>
     <string name="budget_equation_spent">Spent</string>
+    <string name="budget_equation_subtract_term">− %1$s %2$s</string>
     <string name="budget_expand_named">Expand %1$s</string>
     <string name="budget_fill_all_to_budget">All of To budget</string>
     <plurals name="budget_fill_cells">
@@ -1229,7 +1237,10 @@
     <string name="budget_month_note_placeholder">Plans or reminders for %1$s</string>
     <string name="budget_month_summary">%1$s summary</string>
     <string name="budget_months_side_by_side">Months side by side</string>
-    <string name="budget_months_side_by_side_detail">Compare %1$d months at once. Turn off to reorder groups and categories.</string>
+    <plurals name="budget_months_side_by_side_detail">
+        <item quantity="one">Compare %1$d month at once. Turn off to reorder groups and categories.</item>
+        <item quantity="other">Compare %1$d months at once. Turn off to reorder groups and categories.</item>
+    </plurals>
     <string name="budget_move_all">Move all</string>
     <string name="budget_move_choose_category">Choose category</string>
     <string name="budget_move_find_category">Find a category</string>
@@ -1713,6 +1724,8 @@
     <string name="currency_rate_as_of">As of %1$s</string>
     <string name="currency_rate_as_of_fetched">As of %1$s · Fetched</string>
     <string name="currency_rate_invalid">Enter a rate above zero, like 1.08.</string>
+    <string name="currency_rate_row">1 %1$s = %2$s %3$s</string>
+    <string name="currency_rate_row_missing">1 %1$s = ?</string>
     <string name="currency_rate_title">%1$s to %2$s</string>
     <string name="currency_rates_entered_detail">Entered by you, with the date you checked them</string>
     <string name="currency_rates_fetched_detail">Fetched daily from %1$s, or entered by you</string>
@@ -1776,6 +1789,7 @@
     <string name="exchange_rate_as_of">As of</string>
     <string name="exchange_rate_choose_date">Choose date</string>
     <string name="exchange_rate_earlier">Earlier rates</string>
+    <string name="exchange_rate_earlier_row">%1$s %2$s · %3$s</string>
     <string name="exchange_rate_explainer">How many %1$s one %2$s is worth, from your bank or a rate site, and the day you checked.</string>
     <string name="exchange_rate_field">1 %1$s in %2$s</string>
     <string name="exchange_rate_remove_confirm">Remove rate</string>
@@ -2008,6 +2022,63 @@
     <string name="household_this_device_unnamed">This device · Not named yet · Tap to name it</string>
     <string name="household_unnamed_person">Person %1$d</string>
     <string name="household_your_server_address">your server address</string>
+    <string name="icon_choice_bank">Bank</string>
+    <string name="icon_choice_bike">Bike</string>
+    <string name="icon_choice_books">Books</string>
+    <string name="icon_choice_brand_logo">Brand logo</string>
+    <string name="icon_choice_business">Business</string>
+    <string name="icon_choice_car">Car</string>
+    <string name="icon_choice_cash">Cash</string>
+    <string name="icon_choice_cat">Cat</string>
+    <string name="icon_choice_charity">Charity</string>
+    <string name="icon_choice_clothing">Clothing</string>
+    <string name="icon_choice_coffee">Coffee</string>
+    <string name="icon_choice_coins">Coins</string>
+    <string name="icon_choice_credit_card">Credit card</string>
+    <string name="icon_choice_dental">Dental</string>
+    <string name="icon_choice_dining">Dining</string>
+    <string name="icon_choice_dog">Dog</string>
+    <string name="icon_choice_education">Education</string>
+    <string name="icon_choice_electricity">Electricity</string>
+    <string name="icon_choice_entertainment">Entertainment</string>
+    <string name="icon_choice_family">Family</string>
+    <string name="icon_choice_fitness">Fitness</string>
+    <string name="icon_choice_food">Food</string>
+    <string name="icon_choice_fuel">Fuel</string>
+    <string name="icon_choice_furniture">Furniture</string>
+    <string name="icon_choice_games">Games</string>
+    <string name="icon_choice_garden">Garden</string>
+    <string name="icon_choice_gift">Gift</string>
+    <string name="icon_choice_gifts">Gifts</string>
+    <string name="icon_choice_groceries">Groceries</string>
+    <string name="icon_choice_health">Health</string>
+    <string name="icon_choice_home">Home</string>
+    <string name="icon_choice_income">Income</string>
+    <string name="icon_choice_insurance">Insurance</string>
+    <string name="icon_choice_internet">Internet</string>
+    <string name="icon_choice_maintenance">Maintenance</string>
+    <string name="icon_choice_medicine">Medicine</string>
+    <string name="icon_choice_money">Money</string>
+    <string name="icon_choice_music">Music</string>
+    <string name="icon_choice_other">Other</string>
+    <string name="icon_choice_paycheck">Paycheck</string>
+    <string name="icon_choice_pet">Pet</string>
+    <string name="icon_choice_phone">Phone</string>
+    <string name="icon_choice_piggy_bank">Piggy bank</string>
+    <string name="icon_choice_plants">Plants</string>
+    <string name="icon_choice_rent">Rent</string>
+    <string name="icon_choice_savings">Savings</string>
+    <string name="icon_choice_shopping">Shopping</string>
+    <string name="icon_choice_study">Study</string>
+    <string name="icon_choice_taxes">Taxes</string>
+    <string name="icon_choice_train">Train</string>
+    <string name="icon_choice_transit">Transit</string>
+    <string name="icon_choice_transport">Transport</string>
+    <string name="icon_choice_travel">Travel</string>
+    <string name="icon_choice_utilities">Utilities</string>
+    <string name="icon_choice_wallet">Wallet</string>
+    <string name="icon_choice_water">Water</string>
+    <string name="icon_choice_work">Work</string>
     <string name="icon_picker_automatic">Automatic</string>
     <string name="icon_picker_change_group">Change the icon for %1$s</string>
     <string name="icon_picker_no_matches">No icons match</string>
@@ -2203,6 +2274,9 @@
     <string name="loading_content_failed">Tandem couldn’t load this. Try again in a moment.</string>
     <string name="loan_payment_finish">Finish recording a payment</string>
     <string name="loan_payment_finish_detail">Some of it isn’t recorded yet</string>
+    <string name="loan_payment_note_escrow">Loan escrow</string>
+    <string name="loan_payment_note_interest">Loan interest</string>
+    <string name="loan_payment_note_transfer">Loan payment</string>
     <string name="loan_payment_partly_recorded">The transfer into %1$s is recorded. Record again to add the rest.</string>
     <string name="local_data_available_offline">Available offline</string>
     <string name="local_data_cached_records">Cached records</string>
@@ -2497,7 +2571,10 @@
     <string name="paycheck_weekly_on">Every week on %1$s</string>
     <string name="payee_cleanup_merge_confirm">Merge</string>
     <string name="payee_cleanup_merge_dismiss">Not now</string>
-    <string name="payee_cleanup_merge_many_title">Merge %1$d groups of payees?</string>
+    <plurals name="payee_cleanup_merge_many_title">
+        <item quantity="one">Merge %1$d group of payees?</item>
+        <item quantity="other">Merge %1$d groups of payees?</item>
+    </plurals>
     <plurals name="payee_cleanup_merge_message">
         <item quantity="one">1 payee is merged into the one kept, and its transactions move with it across the budget.</item>
         <item quantity="other">%1$d payees are merged into the ones kept, and their transactions move with them across the budget.</item>
@@ -2630,7 +2707,7 @@
     <string name="planning_extra_before_you_decide_detail">Tandem doesn’t move money or give tax advice. Check fees, vesting and eligibility first.</string>
     <string name="planning_extra_cash_cushion">Cash cushion</string>
     <string name="planning_extra_cushion_add">Record a month of spending to compare.</string>
-    <string name="planning_extra_cushion_covers">Covers %1$s months of spending now, %2$s after a year of %3$s a month.</string>
+    <string name="planning_extra_cushion_covers">Months of spending covered: %1$s now, %2$s after a year of %3$s a month.</string>
     <string name="planning_extra_debt">Highest-interest debt</string>
     <string name="planning_extra_debt_add">Add APRs and minimum payments to compare.</string>
     <string name="planning_extra_debt_clears">Clears your debt in %1$s. Minimum payments alone never would.</string>
@@ -4225,6 +4302,8 @@
     <string name="session_schedule_status_sign_in">Sign in again to send this scheduled action to Actual.</string>
     <string name="session_schedule_status_uncertain">Tandem couldn’t confirm this %1$s. Check Actual, then check the status here.</string>
     <string name="session_schedule_storage_unavailable">Tandem can’t save this action on this device.</string>
+    <string name="session_sentence">%1$s.</string>
+    <string name="session_sentence_pair">%1$s %2$s</string>
     <string name="session_sign_in_access_gate">A login page in front of your Actual server, such as Cloudflare Access or Authelia, stopped Tandem. Tap Edit address, add the headers it needs under Custom headers, then try again.</string>
     <string name="session_sign_in_expired">This sign-in is no longer active. Start sign-in again.</string>
     <string name="session_sign_in_failed">Couldn’t sign in. Check the address and try again.</string>
@@ -4634,6 +4713,7 @@
     <string name="shared_bills_payment">Payment</string>
     <string name="shared_bills_payment_detail">Added to the account you keep it in, tagged for %1$s</string>
     <string name="shared_bills_payment_intro">Use this when %1$s’s payment wasn’t tagged by a rule, or they paid in cash.</string>
+    <string name="shared_bills_payment_note">%1$s from %2$s</string>
     <string name="shared_bills_payment_text">Payment text</string>
     <string name="shared_bills_payment_text_placeholder">As it appears in your bank, e.g. Zelle from…</string>
     <plurals name="shared_bills_pays_every">
@@ -4921,7 +5001,10 @@
     <string name="sync_history_added">Added %1$s</string>
     <string name="sync_history_and_more">and %1$d more</string>
     <string name="sync_history_another_device">Another device</string>
-    <string name="sync_history_changed_items">Changed %1$s items</string>
+    <plurals name="sync_history_changed_items">
+        <item quantity="one">Changed %1$s item</item>
+        <item quantity="other">Changed %1$s items</item>
+    </plurals>
     <string name="sync_history_changed_on">Changed %1$s on %2$s</string>
     <string name="sync_history_changed_on_a">Changed %1$s on a %2$s</string>
     <string name="sync_history_deleted">Deleted %1$s</string>
@@ -5078,6 +5161,10 @@
     <string name="sync_mutation_encrypted">ENCRYPTED BUDGET</string>
     <string name="sync_mutation_from_category">From category</string>
     <string name="sync_mutation_group_fallback">group</string>
+    <plurals name="sync_mutation_import_transaction_count">
+        <item quantity="one">%1$s transaction</item>
+        <item quantity="other">%1$s transactions</item>
+    </plurals>
     <string name="sync_mutation_last_synced">Last synced in Actual: %1$s assigned.</string>
     <string name="sync_mutation_last_synced_month">Last synced in Actual · %1$s: %2$s assigned.</string>
     <string name="sync_mutation_money_fallback">money</string>
@@ -5588,7 +5675,10 @@
     <string name="watch_quick_add_sealed">Saved · added when you unlock</string>
     <string name="watch_quick_add_short">Quick add</string>
     <string name="watch_quick_add_unlock_once">Unlock the budget in Tandem once</string>
-    <string name="watch_status_pinned">%1$d pinned</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">%1$d pinned</item>
+        <item quantity="other">%1$d pinned</item>
+    </plurals>
     <string name="watch_title">Watch</string>
     <string name="widget_category_over">%1$s over</string>
     <string name="widget_saved_this_month">Saved this month</string>

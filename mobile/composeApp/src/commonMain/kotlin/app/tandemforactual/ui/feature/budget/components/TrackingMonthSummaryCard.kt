@@ -52,6 +52,7 @@ import app.tandemforactual.ui.generated.resources.budget_plan_on_plan
 import app.tandemforactual.ui.generated.resources.budget_received_of_expected
 import app.tandemforactual.ui.generated.resources.budget_spent_of_budgeted
 import app.tandemforactual.ui.generated.resources.budget_tracking_spending
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import com.composables.icons.lucide.Banknote
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.PiggyBank
@@ -75,7 +76,11 @@ internal fun TrackingMonthSummaryCard(
     Column {
         CollapsibleSectionCard(
             stringResource(Res.string.budget_month_summary, state.selectedMonth),
-            "${categoryCountLabel(groups.sumOf { it.categories.size }).resolve()} · ${stringResource(savedLabel(figures))}",
+            stringResource(
+                Res.string.session_dot_pair,
+                categoryCountLabel(groups.sumOf { it.categories.size }).resolve(),
+                stringResource(savedLabel(figures)),
+            ),
             actionContent = { SummaryAmount(state, figures.savedMinor, savedColor, TandemTypography.label) },
             actionColor = savedColor,
             expanded = expanded,

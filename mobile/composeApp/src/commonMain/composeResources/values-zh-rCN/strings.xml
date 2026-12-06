@@ -192,6 +192,7 @@
     <string name="personalize_progress">第 %1$d 步，共 %2$d 步</string>
     <string name="personalize_title">想定制专属的 Tandem 吗？</string>
     <string name="schedule_discovery_approx_amount">约 %1$s</string>
+    <string name="session_sentence_pair">%1$s%2$s</string>
     <string name="settings_about">关于、帮助与开源许可</string>
     <string name="settings_about_detail">版本信息与开源许可证</string>
     <string name="settings_appearance">外观</string>
@@ -377,6 +378,8 @@
     <string name="watch_quick_add">手表快速记账</string>
     <string name="watch_quick_add_detail">输入金额、分类及可选的近期交易对象，默认记入上次使用的账户。每笔记录都会直接写入当前预算，“变更记录”中会标明来自手表。加密预算需在 Tandem 中解锁后才会接收。</string>
     <string name="watch_quick_add_short">快速记账</string>
-    <string name="watch_status_pinned">已置顶 %1$d 个</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="other">已置顶 %1$d 个</item>
+    </plurals>
     <string name="watch_title">手表</string>
 </resources>

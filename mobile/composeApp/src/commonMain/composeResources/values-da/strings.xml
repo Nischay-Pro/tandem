@@ -369,6 +369,9 @@
     <string name="watch_quick_add">Hurtig tilføjelse fra uret</string>
     <string name="watch_quick_add_detail">Beløb, kategori og eventuelt en nylig betalingsmodtager – til den konto, du brugte sidst. Det lander i det åbne budget ligesom enhver anden transaktion, og Ændringshistorik viser uret. Et krypteret budget modtager dem først, når du låser det op i Tandem.</string>
     <string name="watch_quick_add_short">Hurtig tilføjelse</string>
-    <string name="watch_status_pinned">%1$d fastgjort</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">%1$d fastgjort</item>
+        <item quantity="other">%1$d fastgjort</item>
+    </plurals>
     <string name="watch_title">Ur</string>
 </resources>

@@ -370,6 +370,9 @@
     <string name="watch_quick_add">Snabbtillägg från klockan</string>
     <string name="watch_quick_add_detail">Ange belopp, kategori och valfritt en nyligen använd mottagare på det konto du använde senast. Transaktionen läggs till i den öppna budgeten som vanligt, och Ändringshistorik visar att den kom från klockan. För en krypterad budget läggs den till först när du låser upp den i Tandem.</string>
     <string name="watch_quick_add_short">Snabbtillägg</string>
-    <string name="watch_status_pinned">%1$d fästa</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">%1$d fäst</item>
+        <item quantity="other">%1$d fästa</item>
+    </plurals>
     <string name="watch_title">Klocka</string>
 </resources>

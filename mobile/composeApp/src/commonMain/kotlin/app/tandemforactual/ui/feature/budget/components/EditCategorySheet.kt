@@ -43,6 +43,7 @@ import app.tandemforactual.ui.core.state.setCategoryIconChoice
 import app.tandemforactual.ui.core.ui.IconPickerSheet
 import app.tandemforactual.ui.core.ui.categoryIconLibrary
 import app.tandemforactual.ui.core.ui.colorFor
+import app.tandemforactual.ui.core.ui.iconChoiceText
 import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -211,7 +212,7 @@ private fun CategoryIconPicker(
     val thesvgIcon = thesvgIconResourceForChoice(choice)
     ListRow(
         stringResource(Res.string.budget_icon),
-        choice ?: stringResource(Res.string.budget_icon_automatic),
+        choice?.let { iconChoiceText(it) } ?: stringResource(Res.string.budget_icon_automatic),
         leading =
             thesvgIcon?.let { RowLeading.Merchant(it, automatic) }
                 ?: RowLeading.Icon(choice?.let(::categoryIconVector) ?: automatic, tint = color),

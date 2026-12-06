@@ -381,6 +381,9 @@
     <string name="watch_quick_add">Rychlé přidání z hodinek</string>
     <string name="watch_quick_add_detail">Částka, kategorie a volitelně nedávný příjemce na naposledy použitý účet. Každý záznam se uloží do otevřeného rozpočtu jako běžná transakce a v Historii změn se uvedou hodinky. Šifrovaný rozpočet je přijme až po odemčení v aplikaci Tandem.</string>
     <string name="watch_quick_add_short">Rychlé přidání</string>
-    <string name="watch_status_pinned">Připnuto: %1$d</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">Připnuto: %1$d</item>
+        <item quantity="other">Připnuto: %1$d</item>
+    </plurals>
     <string name="watch_title">Hodinky</string>
 </resources>

@@ -67,11 +67,16 @@ import app.tandemforactual.ui.feature.budget.grid.GridValue
 import app.tandemforactual.ui.feature.budget.grid.balanceColor
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_categories
+import app.tandemforactual.ui.generated.resources.budget_equation_add_term
+import app.tandemforactual.ui.generated.resources.budget_equation_first_term
+import app.tandemforactual.ui.generated.resources.budget_equation_result_term
+import app.tandemforactual.ui.generated.resources.budget_equation_subtract_term
 import app.tandemforactual.ui.generated.resources.budget_months_side_by_side
 import app.tandemforactual.ui.generated.resources.budget_months_side_by_side_detail
 import app.tandemforactual.ui.generated.resources.budget_open_named
 import app.tandemforactual.ui.generated.resources.budget_open_named_in_month
 import app.tandemforactual.ui.generated.resources.budget_to_budget
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -105,7 +110,7 @@ internal fun BudgetMonthsToggle(
     SurfaceCard {
         ToggleRow(
             stringResource(Res.string.budget_months_side_by_side),
-            stringResource(Res.string.budget_months_side_by_side_detail, months.monthIds.size),
+            pluralStringResource(Res.plurals.budget_months_side_by_side_detail, months.monthIds.size, months.monthIds.size),
             checked = months.enabled,
             onChange = months.onEnabledChange,
         )
@@ -127,16 +132,17 @@ private fun BudgetEquationText(
     fun amount(term: EquationTerm) = if (state.privacyModeEnabled) "•••" else state.formatCurrency(term.minor)
     val sum =
         equation.terms.mapIndexed { index, term ->
-            val sign =
+            val template =
                 when {
-                    term.subtract -> "− "
-                    index > 0 -> "+ "
-                    else -> ""
+                    term.subtract -> Res.string.budget_equation_subtract_term
+                    index > 0 -> Res.string.budget_equation_add_term
+                    else -> Res.string.budget_equation_first_term
                 }
-            "$sign${stringResource(term.label)} ${amount(term)}"
+            stringResource(template, stringResource(term.label), amount(term))
         }
+    val result = stringResource(Res.string.budget_equation_result_term, stringResource(equation.result.label), amount(equation.result))
     Text(
-        (sum + "= ${stringResource(equation.result.label)} ${amount(equation.result)}").joinToString("  "),
+        (sum + result).joinToString("  "),
         Modifier.padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemSpacing.small),
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,

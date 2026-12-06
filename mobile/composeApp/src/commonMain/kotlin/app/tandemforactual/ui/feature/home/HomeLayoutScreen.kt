@@ -74,6 +74,7 @@ import app.tandemforactual.ui.generated.resources.home_layout_reset_detail
 import app.tandemforactual.ui.generated.resources.home_layout_sections
 import app.tandemforactual.ui.generated.resources.home_layout_toggle
 import app.tandemforactual.ui.generated.resources.home_layout_when_ready
+import app.tandemforactual.ui.generated.resources.session_sentence_pair
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.RotateCcw
 import com.composables.icons.lucide.Sparkles
@@ -186,7 +187,11 @@ private fun HomeLayoutIntro(interfaceMode: InterfaceMode) {
     val readyNote = stringResource(Res.string.home_layout_when_ready)
     IntroCard(
         stringResource(Res.string.home_layout_detail),
-        if (interfaceMode == InterfaceMode.MINIMAL) "${stringResource(Res.string.home_layout_minimal_note)} $readyNote" else readyNote,
+        if (interfaceMode == InterfaceMode.MINIMAL) {
+            stringResource(Res.string.session_sentence_pair, stringResource(Res.string.home_layout_minimal_note), readyNote)
+        } else {
+            readyNote
+        },
         modifier = Modifier.padding(bottom = TandemSpacing.small),
     )
 }

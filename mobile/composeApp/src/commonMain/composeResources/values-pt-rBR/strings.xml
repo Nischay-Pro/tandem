@@ -382,6 +382,9 @@
     <string name="watch_quick_add">Adição rápida pelo relógio</string>
     <string name="watch_quick_add_detail">Informe um valor, uma categoria e, se quiser, um favorecido recente, na última conta usada. Cada lançamento vai para o orçamento aberto como qualquer outra transação, e o Histórico de alterações indica que veio do relógio. Em orçamentos criptografados, eles só entram depois que você desbloqueia no Tandem.</string>
     <string name="watch_quick_add_short">Adição rápida</string>
-    <string name="watch_status_pinned">%1$d fixadas</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">%1$d fixada</item>
+        <item quantity="other">%1$d fixadas</item>
+    </plurals>
     <string name="watch_title">Relógio</string>
 </resources>

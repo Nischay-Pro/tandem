@@ -379,6 +379,9 @@
     <string name="watch_quick_add">Hurtigregistrering fra klokken</string>
     <string name="watch_quick_add_detail">Legg inn beløp, kategori og eventuelt en nylig betalingsmottaker på kontoen du brukte sist. Transaksjonen legges til i det åpne budsjettet som vanlig, og Endringslogg viser at den kom fra klokken. Krypterte budsjetter tar dem imot først etter at du låser dem opp i Tandem.</string>
     <string name="watch_quick_add_short">Hurtigregistrering</string>
-    <string name="watch_status_pinned">%1$d festet</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">%1$d festet</item>
+        <item quantity="other">%1$d festet</item>
+    </plurals>
     <string name="watch_title">Klokke</string>
 </resources>
