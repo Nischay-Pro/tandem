@@ -28,6 +28,10 @@ import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.amount_pill_available
+import app.tandemforactual.ui.generated.resources.amount_pill_overspent
+import org.jetbrains.compose.resources.stringResource
 
 /** A picker's choices in the order they're drawn: pinned groups such as Recent, loose choices, then the other groups. */
 internal data class SelectorSections(
@@ -173,6 +177,13 @@ private fun SelectorChoice(
     onSelect: (SelectorItem) -> Unit,
 ) {
     val balance = item.balanceMinor
+    val spokenBalance =
+        if (balance != null && balances != null && !balances.privacyModeEnabled) {
+            val label = if (balance < 0) Res.string.amount_pill_overspent else Res.string.amount_pill_available
+            stringResource(label, balances.format(balance))
+        } else {
+            null
+        }
     ChoiceRow(
         item.label,
         selected = selected,
@@ -190,6 +201,7 @@ private fun SelectorChoice(
             } else {
                 null
             },
+        contentDescription = listOfNotNull(item.label, spokenBalance).joinToString(", "),
         onClick = { onSelect(item) },
     )
 }
