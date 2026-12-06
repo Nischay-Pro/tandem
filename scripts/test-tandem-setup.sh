@@ -24,13 +24,13 @@ cat > "$fake_bin/curl" <<'SH'
 set -euo pipefail
 destination=""
 url=""
+write_out=""
 while (($#)); do
-  if [[ "$1" == "--output" ]]; then
-    shift
-    destination="$1"
-  else
-    url="$1"
-  fi
+  case "$1" in
+    --output) shift; destination="$1" ;;
+    --write-out) shift; write_out="$1" ;;
+    *) url="$1" ;;
+  esac
   shift
 done
 printf '%s\n' "$url" >> "$TANDEM_SETUP_TEST_URLS"
@@ -40,10 +40,17 @@ if [[ "$url" == https://api.github.com/* ]]; then
 fi
 file="${url##*/}"
 if [[ "$file" == SHA256SUMS || "$file" == *-deploy.sha256 ]]; then
-  [[ "${TANDEM_SETUP_TEST_NO_CHECKSUMS:-0}" != 1 ]] || exit 22
+  [[ "${TANDEM_SETUP_TEST_NO_CHECKSUMS:-0}" != 1 ]] || exit 7
+  status="${TANDEM_SETUP_TEST_CHECKSUMS_STATUS:-200}"
+  if [[ "$status" != 200 ]]; then
+    printf 'Not Found\n' > "$destination"
+    [[ -z "$write_out" ]] || printf '%s' "$status"
+    exit 0
+  fi
   (cd "$TANDEM_SETUP_TEST_SOURCE" && sha256sum docker-compose.yml example.env) > "$destination"
   printf '%s  configure-docker-nginx.sh\n' \
     "$(sha256sum "$TANDEM_SETUP_TEST_NGINX_HELPER" | cut -d ' ' -f 1)" >> "$destination"
+  [[ -z "$write_out" ]] || printf '200'
 elif [[ "$file" == configure-docker-nginx.sh ]]; then
   cp "$TANDEM_SETUP_TEST_NGINX_HELPER" "$destination"
 else
@@ -179,9 +186,25 @@ grep -Fxq 'https://github.com/Nischay-Pro/tandem/releases/download/2026.12.7/Tan
   "$TANDEM_SETUP_TEST_URLS"
 ! grep -Fq '/main/deploy' "$TANDEM_SETUP_TEST_URLS"
 
+printf 'beta\nhttp://actual:5006\n' |
+  PATH="$fake_bin:$PATH" \
+    TANDEM_INSTALL_DIRECTORY="$test_root/legacy" \
+    TANDEM_SETUP_TEST_SOURCE="$project_root/deploy" \
+    TANDEM_SETUP_TEST_NGINX_HELPER="$test_root/nginx-helper" \
+    TANDEM_SETUP_TEST_NETWORK="$test_root/network" \
+    TANDEM_SETUP_TEST_CHECKSUMS_STATUS=404 \
+    bash "$project_root/deploy/tandem-setup.sh" > "$test_root/legacy.log" 2>&1
+grep -Fq 'this release has no checksum file; installing without verification' "$test_root/legacy.log"
+test -s "$test_root/legacy/docker-compose.yml"
+test -s "$test_root/legacy/.env"
+
 for failure in TANDEM_SETUP_TEST_TAMPER=docker-compose.yml TANDEM_SETUP_TEST_TAMPER=example.env \
-  TANDEM_SETUP_TEST_NO_CHECKSUMS=1; do
-  if printf 'beta\nhttp://actual:5006\n' | env "$failure" PATH="$fake_bin:$PATH" \
+  TANDEM_SETUP_TEST_NO_CHECKSUMS=1 TANDEM_SETUP_TEST_CHECKSUMS_STATUS=500 \
+  "TANDEM_SETUP_TEST_TAMPER=example.env TANDEM_SETUP_TEST_CHECKSUMS_STATUS=200" \
+  "TANDEM_REQUIRE_CHECKSUMS=1 TANDEM_SETUP_TEST_CHECKSUMS_STATUS=404" \
+  "TANDEM_DEPLOY_BASE_URL=https://downloads.invalid/deploy TANDEM_SETUP_TEST_CHECKSUMS_STATUS=404"; do
+  read -r -a failure_environment <<< "$failure"
+  if printf 'beta\nhttp://actual:5006\n' | env "${failure_environment[@]}" PATH="$fake_bin:$PATH" \
     TANDEM_INSTALL_DIRECTORY="$test_root/unverified" \
     TANDEM_SETUP_TEST_SOURCE="$project_root/deploy" \
     TANDEM_SETUP_TEST_NGINX_HELPER="$test_root/nginx-helper" \
@@ -192,9 +215,13 @@ for failure in TANDEM_SETUP_TEST_TAMPER=docker-compose.yml TANDEM_SETUP_TEST_TAM
   fi
   test ! -e "$test_root/unverified/.env"
   test ! -e "$test_root/unverified/docker-compose.yml"
-  [[ "$failure" != *TAMPER* ]] || grep -Fq 'does not match its published checksum' "$test_root/unverified.log"
+  if [[ "$failure" == *TAMPER* ]]; then
+    grep -Fq 'does not match its published checksum' "$test_root/unverified.log"
+  else
+    grep -Fq 'Could not download the checksums' "$test_root/unverified.log"
+  fi
+  ! grep -Fq 'installing without verification' "$test_root/unverified.log"
 done
-grep -Fq 'Could not download the checksums' "$test_root/unverified.log"
 
 if PATH="$fake_bin:$PATH" \
   TANDEM_INSTALL_DIRECTORY="$test_root/released" \
@@ -247,4 +274,4 @@ for query_url in 'http://actual:5006/?a=b' 'http://actual:5006/#top'; do
   test ! -e "$test_root/query/.env"
 done
 
-echo 'Tandem setup writes one root docker-compose.yml and .env, asks for the Actual server URL, refreshes Compose, preserves settings, verifies download checksums, and uses a mutable API tag.'
+echo 'Tandem setup writes one root docker-compose.yml and .env, asks for the Actual server URL, refreshes Compose, preserves settings, verifies download checksums (warning only for releases without them), and uses a mutable API tag.'
