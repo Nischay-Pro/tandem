@@ -472,12 +472,18 @@ jobs:
           setup_node: "true"
           setup_android: "true"
 
-      - name: Assemble Android and Wear OS releases
+      - name: Assemble Android and Wear OS releases and the app SBOM
         working-directory: mobile
         run: |
           ./gradlew \
             :androidApp:assembleRelease \
-            :wearApp:assembleRelease
+            :wearApp:assembleRelease \
+            :androidApp:cyclonedxDirectBom
+
+      - name: Require the SBOM to list the app's runtime libraries
+        run: |
+          jq -e '[.components[]?.purl // empty] | any(startswith("pkg:maven/org.jetbrains.kotlinx/kotlinx-coroutines-core"))' \
+            mobile/androidApp/build/reports/cyclonedx-direct/bom.json
 
       - name: Keep foreground services to the ones declared on Google Play
         run: |

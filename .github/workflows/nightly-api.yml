@@ -143,8 +143,11 @@ jobs:
     if: needs.publish_api_image.result == 'success'
     runs-on: ubuntu-26.04
     timeout-minutes: 60
+    environment: nightly
     permissions:
+      attestations: write
       contents: write
+      id-token: write
     outputs:
       version_name: ${{ steps.version.outputs.name }}
       movable: ${{ steps.tag_check.outputs.movable }}
@@ -210,11 +213,12 @@ jobs:
           ./gradlew \
             :androidApp:assembleRelease \
             :wearApp:assembleRelease \
+            :androidApp:cyclonedxDirectBom \
             -PtandemSigningChannel=nightly \
             -PtandemVersionCode="$NIGHTLY_VERSION_CODE" \
             -PtandemVersionName="$NIGHTLY_VERSION_NAME"
 
-      - name: Verify APK signature and write checksum
+      - name: Verify APK signature and write checksums
         env:
           NIGHTLY_VERSION_CODE: ${{ steps.version.outputs.code }}
           NIGHTLY_VERSION_NAME: ${{ steps.version.outputs.name }}
@@ -239,8 +243,24 @@ jobs:
               sha256sum "$apk_name" > "$apk_name.sha256"
             )
           done
+          sbom_name="Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA-sbom.cdx.json"
+          cp mobile/androidApp/build/reports/cyclonedx-direct/bom.json "$RUNNER_TEMP/nightly-release/$sbom_name"
+          (cd "$RUNNER_TEMP/nightly-release" && sha256sum "$sbom_name" > "$sbom_name.sha256")
           printf '%s\n' "$NIGHTLY_VERSION_CODE" > "$RUNNER_TEMP/nightly-release/version-code.txt"
           printf '%s\n' "$SOURCE_SHA" > "$RUNNER_TEMP/nightly-release/source-commit.txt"
+
+      - name: Attest the nightly Android files
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: |
+            ${{ runner.temp }}/nightly-release/Tandem-*.apk
+            ${{ runner.temp }}/nightly-release/Tandem-*-sbom.cdx.json
+
+      - name: Attest the SBOM of the nightly phone app
+        uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
+        with:
+          subject-path: ${{ runner.temp }}/nightly-release/Tandem-${{ steps.version.outputs.name }}-${{ needs.publish_api_image.outputs.source_sha }}.apk
+          sbom-path: ${{ runner.temp }}/nightly-release/Tandem-${{ steps.version.outputs.name }}-${{ needs.publish_api_image.outputs.source_sha }}-sbom.cdx.json
 
       # GitHub refuses to point a ref with this token at a commit whose workflow files differ from main's, which
       # happens when an older green commit is published while newer workflow changes are still in CI.
@@ -285,7 +305,13 @@ jobs:
           NIGHTLY_VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           set -euo pipefail
-          release_notes=$(printf 'Nightly %s\n\nSource commit: %s\n\nThis is a prerelease build. The -wear.apk is the Wear OS app; install it on the watch alongside the phone app. The iOS .ipa includes the Apple Watch app and is unsigned: install it with AltStore or Sideloadly, which sign it with your Apple ID.' "$NIGHTLY_VERSION_NAME" "$SOURCE_SHA")
+          release_notes="Nightly $NIGHTLY_VERSION_NAME
+
+          Source commit: $SOURCE_SHA
+
+          This is a prerelease build. The -wear.apk is the Wear OS app; install it on the watch alongside the phone app. The iOS .ipa includes the Apple Watch app and is unsigned: install it with AltStore or Sideloadly, which sign it with your Apple ID. The -sbom.cdx.json file lists the dependencies of the Android app.
+
+          Verify a download with \`sha256sum -c FILE.sha256\` or \`gh attestation verify FILE --repo $GITHUB_REPOSITORY\`."
           if gh release view nightly >/dev/null 2>&1; then
             gh release edit nightly --title "Tandem $NIGHTLY_VERSION_NAME" --notes "$release_notes" --prerelease
           else
@@ -301,13 +327,15 @@ jobs:
             "$RUNNER_TEMP/nightly-release/Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA.apk.sha256" \
             "$RUNNER_TEMP/nightly-release/Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA-wear.apk" \
             "$RUNNER_TEMP/nightly-release/Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA-wear.apk.sha256" \
+            "$RUNNER_TEMP/nightly-release/Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA-sbom.cdx.json" \
+            "$RUNNER_TEMP/nightly-release/Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA-sbom.cdx.json.sha256" \
             --clobber
           # The release always offers only the current build: remove assets left
           # by earlier nightlies, whose file names include their own version.
           current_build="Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA"
           gh release view nightly --json assets --jq '.assets[].name' |
             while IFS= read -r asset; do
-              if [[ "$asset" != "$current_build".* && "$asset" != "$current_build"-wear.* ]]; then
+              if [[ "$asset" != "$current_build".* && "$asset" != "$current_build"-wear.* && "$asset" != "$current_build"-sbom.* ]]; then
                 gh release delete-asset nightly "$asset" --yes
               fi
             done
@@ -329,7 +357,9 @@ jobs:
     runs-on: macos-26
     timeout-minutes: 180
     permissions:
+      attestations: write
       contents: write
+      id-token: write
     env:
       TANDEM_PREGENERATED_ICON_PACK: "true"
     steps:
@@ -375,6 +405,11 @@ jobs:
           ios_version="$(awk -F'[.-]' '{ print $1 "." $2 + 0 "." $3 + 0 }' <<<"$NIGHTLY_VERSION_NAME")"
           bash scripts/build-ios-ipa.sh "$ipa" "$GITHUB_RUN_NUMBER" "$ios_version"
           (cd "$RUNNER_TEMP/nightly-ios" && shasum -a 256 "$(basename "$ipa")" > "$(basename "$ipa").sha256")
+
+      - name: Attest the unsigned iOS app
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: ${{ runner.temp }}/nightly-ios/Tandem-*.ipa
 
       - name: Add the iOS app to the nightly prerelease
         if: needs.nightly_android_and_compose.outputs.movable == 'true'
