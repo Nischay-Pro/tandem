@@ -6,6 +6,7 @@ const MISS_RECHECK_MS = 2_000;
 const MAX_CACHED = 10_000;
 const MAX_REJECTED = 1_000;
 const HEADER_SAFE = /^[\x21-\x7e]+$/;
+const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 
 export type Access = "allowed" | "denied" | "unauthenticated" | "unavailable";
 
@@ -17,14 +18,21 @@ export interface BudgetAccess {
 
 type Fetch = (
   input: string,
-  init: { headers: Record<string, string>; signal: AbortSignal },
+  init: {
+    headers: Record<string, string>;
+    signal: AbortSignal;
+    redirect: "error";
+  },
 ) => Promise<{
   ok: boolean;
   status: number;
-  json(): Promise<unknown>;
+  body: ReadableStream<Uint8Array> | null;
 }>;
 
 type Entry = { budgets: Set<string>; fetchedAt: number; until: number };
+type Lookup =
+  | { access: "allowed"; budgets: Set<string> }
+  | { access: Exclude<Access, "allowed"> };
 
 /**
  * Asks the Actual server whether a session can see a budget. The service never trusts a budget id on its own: the
@@ -35,7 +43,7 @@ type Entry = { budgets: Set<string>; fetchedAt: number; until: number };
 export class ActualBudgetAccess implements BudgetAccess {
   private readonly cache = new Map<string, Entry>();
   private readonly rejected = new Map<string, number>();
-  private readonly pending = new Map<string, Promise<Access>>();
+  private readonly pending = new Map<string, Promise<Lookup>>();
 
   constructor(
     private readonly actualServerUrl: string,
@@ -59,16 +67,16 @@ export class ActualBudgetAccess implements BudgetAccess {
       this.pending.set(cacheKey, budgets);
       void budgets.finally(() => this.pending.delete(cacheKey));
     }
-    return budgets.then((access) =>
-      access !== "allowed"
-        ? access
-        : this.cache.get(cacheKey)?.budgets?.has(budgetId)
+    return budgets.then((lookup) =>
+      lookup.access !== "allowed"
+        ? lookup.access
+        : lookup.budgets.has(budgetId)
           ? "allowed"
           : "denied",
     );
   }
 
-  private async fetchBudgets(token: string, cacheKey: string): Promise<Access> {
+  private async fetchBudgets(token: string, cacheKey: string): Promise<Lookup> {
     let response: Awaited<ReturnType<Fetch>>;
     try {
       response = await this.fetcher(
@@ -76,20 +84,21 @@ export class ActualBudgetAccess implements BudgetAccess {
         {
           headers: { "x-actual-token": token },
           signal: AbortSignal.timeout(5_000),
+          redirect: "error",
         },
       );
     } catch {
-      return "unavailable";
+      return { access: "unavailable" };
     }
     if (response.status === 401 || response.status === 403) {
       this.cache.delete(cacheKey);
       remember(this.rejected, MAX_REJECTED, cacheKey, this.now() + DENIED_MS);
-      return "unauthenticated";
+      return { access: "unauthenticated" };
     }
-    if (!response.ok) return "unavailable";
-    const body = (await response.json().catch(() => undefined)) as
+    if (!response.ok) return { access: "unavailable" };
+    const body = (await readJson(response.body).catch(() => undefined)) as
       { data?: Array<{ groupId?: unknown; deleted?: unknown }> } | undefined;
-    if (!Array.isArray(body?.data)) return "unavailable";
+    if (!Array.isArray(body?.data)) return { access: "unavailable" };
     const budgets = new Set(
       body.data
         .filter((file) => !file.deleted && typeof file.groupId === "string")
@@ -102,13 +111,25 @@ export class ActualBudgetAccess implements BudgetAccess {
       fetchedAt: now,
       until: now + CACHE_MS,
     });
-    return "allowed";
+    return { access: "allowed", budgets };
   }
 
   isKnown(token: string): boolean {
     const cached = this.cache.get(hash(token));
     return !!cached && cached.until > this.now();
   }
+}
+
+/** Parses a JSON body, refusing one larger than any budget list Actual would send. */
+async function readJson(body: ReadableStream<Uint8Array> | null) {
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for await (const chunk of body ?? []) {
+    size += chunk.byteLength;
+    if (size > MAX_RESPONSE_BYTES) throw new Error("Response too large");
+    chunks.push(chunk);
+  }
+  return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
 }
 
 function remember<T>(map: Map<string, T>, max: number, key: string, value: T) {

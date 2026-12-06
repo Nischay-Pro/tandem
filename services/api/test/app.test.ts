@@ -148,10 +148,16 @@ describe("extension sync", () => {
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "referrer-policy": "no-referrer",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
     });
     expect(
       (await server.inject({ url: "/extension/v1/health/ready" })).json(),
     ).toEqual({ status: "ok" });
+    const missing = await server.inject({ url: "/extension/v1/nope" });
+    expect(missing.statusCode).toBe(404);
+    expect(missing.json()).toEqual({
+      error: { code: "not_found", message: "There's nothing at this address." },
+    });
     expect(
       (await server.inject({ url: "/extension/v1/capabilities" })).json(),
     ).toEqual({
@@ -556,5 +562,72 @@ describe("extension sync", () => {
       "/extension/v1/budgets/{budgetId}/records/{recordId}",
     );
     await new InMemoryExtensionStore().close();
+  });
+
+  it("checks the database at most once a second for readiness probes", async () => {
+    let now = 0;
+    let pings = 0;
+    let up = true;
+    const store = new InMemoryExtensionStore();
+    store.ping = async () => {
+      pings++;
+      if (!up) throw new Error("down");
+    };
+    const server = await buildApp({
+      store,
+      access: allow(),
+      actualServerUrl: "https://actual.example",
+      now: () => now,
+    });
+    const probe = async () =>
+      (await server.inject({ url: "/extension/v1/health/ready" })).statusCode;
+    expect(await Promise.all([probe(), probe(), probe()])).toEqual([
+      200, 200, 200,
+    ]);
+    expect(pings).toBe(1);
+    up = false;
+    now = 999;
+    expect(await probe()).toBe(200);
+    now = 1_000;
+    expect(await probe()).toBe(503);
+    expect(pings).toBe(2);
+  });
+
+  it("refuses writes past the budget's storage quota", async () => {
+    const server = await app(
+      new InMemoryExtensionStore({ records: 1, bytes: 1_000 }),
+    );
+    const put = (id: string, body: object = record) =>
+      server.inject({
+        method: "PUT",
+        url: `/extension/v1/budgets/${budget}/records/${id}`,
+        payload: body,
+        headers: auth,
+      });
+    expect((await put("r1")).statusCode).toBe(200);
+    const refused = await put("r2");
+    expect(refused.statusCode).toBe(413);
+    expect(refused.json().error.code).toBe("quota_exceeded");
+    expect(
+      (await put("r1", { ...record, revision: 2, baseRevision: 1 })).statusCode,
+    ).toBe(200);
+  });
+
+  it("refuses key ids with characters storage can't hold", async () => {
+    const server = await app();
+    const refused = await server.inject({
+      method: "PUT",
+      url: `/extension/v1/budgets/${budget}/key`,
+      headers: auth,
+      payload: {
+        keyId: "key\u0000",
+        wrappedKey: "AA==",
+        wrapSalt: "AA==",
+        keyCheck: "AA==",
+        expectedKeyId: "k\u0000",
+      },
+    });
+    expect(refused.statusCode).toBe(400);
+    expect(refused.json().error.code).toBe("FST_ERR_VALIDATION");
   });
 });

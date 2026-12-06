@@ -24,7 +24,19 @@ export interface RecordWrite {
 
 export type WriteResult =
   | { status: "stored"; seq: number }
-  | { status: "conflict"; current: SealedRecord | undefined };
+  | { status: "conflict"; current: SealedRecord | undefined }
+  | { status: "quota_exceeded" };
+
+/** How much one budget may store, so one member can't fill the server's disk. */
+export interface StorageQuota {
+  records: number;
+  bytes: number;
+}
+
+export const DEFAULT_QUOTA: StorageQuota = {
+  records: 20_000,
+  bytes: 100 * 1024 * 1024,
+};
 
 /** The budget's planning key, wrapped by a key only the budget's members can derive. */
 export interface WrappedKey {
@@ -64,7 +76,7 @@ export interface ExtensionStore {
   close(): Promise<void>;
 }
 
-export const WRITES_KEPT_PER_RECORD = 50;
+export const WRITES_KEPT_PER_RECORD = 500;
 
 /** Accepts a write only as the next revision of what the server holds, so concurrent edits surface as conflicts. */
 function acceptable(current: SealedRecord | undefined, write: RecordWrite) {
@@ -72,11 +84,33 @@ function acceptable(current: SealedRecord | undefined, write: RecordWrite) {
   return write.baseRevision === base && write.revision === (base ?? 0) + 1;
 }
 
+const size = (record: { iv: string; ciphertext: string }) =>
+  record.iv.length + record.ciphertext.length;
+
+/**
+ * Refuses a write that would take the budget past its quota. A write that doesn't grow the budget always passes,
+ * so a budget already over a lowered quota can still shrink.
+ */
+function overQuota(
+  quota: StorageQuota,
+  current: SealedRecord | undefined,
+  write: RecordWrite,
+  others: { records: number; bytes: number },
+) {
+  if (current && size(write) <= size(current)) return false;
+  return (
+    others.records + 1 > quota.records ||
+    others.bytes + size(write) > quota.bytes
+  );
+}
+
 export class InMemoryExtensionStore implements ExtensionStore {
   private readonly records = new Map<string, Map<string, SealedRecord>>();
   private readonly keys = new Map<string, WrappedKey>();
   private readonly writes = new Map<string, Map<number, string>>();
   private seq = 0;
+
+  constructor(private readonly quota: StorageQuota = DEFAULT_QUOTA) {}
 
   async ping() {}
 
@@ -105,6 +139,14 @@ export class InMemoryExtensionStore implements ExtensionStore {
     const current = scoped.get(recordId);
     if (!acceptable(current, write))
       return { status: "conflict" as const, current };
+    const others = [...scoped.values()].filter((r) => r.recordId !== recordId);
+    if (
+      overQuota(this.quota, current, write, {
+        records: others.length,
+        bytes: others.reduce((total, r) => total + size(r), 0),
+      })
+    )
+      return { status: "quota_exceeded" as const };
     const stored = { recordId, ...withoutBase(write), seq: ++this.seq };
     scoped.set(recordId, stored);
     const log = this.writes.get(scope) ?? new Map<number, string>();
@@ -202,7 +244,10 @@ function toRecord(row: RecordRow): SealedRecord {
 }
 
 export class PostgresExtensionStore implements ExtensionStore {
-  constructor(private readonly pool: Pool) {}
+  constructor(
+    private readonly pool: Pool,
+    private readonly quota: StorageQuota = DEFAULT_QUOTA,
+  ) {}
 
   async ensureSchema() {
     await this.pool.query(SCHEMA);
@@ -223,31 +268,34 @@ export class PostgresExtensionStore implements ExtensionStore {
     return result.rows[0]!.actual_server_url;
   }
 
+  /** Reads the page and the cursor check from one snapshot, so a write landing between them can't skew either. */
   async changes(scope: string, after: number, limit: number, anchor?: string) {
-    const result = await this.pool.query<RecordRow>(
-      "SELECT * FROM planning_records WHERE scope = $1 AND seq > $2 ORDER BY seq LIMIT $3",
-      [scope, after, limit + 1],
-    );
-    const records = result.rows.slice(0, limit).map(toRecord);
-    const known =
-      after === 0 ||
-      (
-        await (anchor === undefined
-          ? this.pool.query(
-              "SELECT 1 FROM planning_records WHERE scope = $1 AND seq >= $2 LIMIT 1",
-              [scope, after],
-            )
-          : this.pool.query(
-              "SELECT 1 FROM planning_writes WHERE scope = $1 AND seq = $2 AND record_id = $3",
-              [scope, after, anchor],
-            ))
-      ).rows.length > 0;
-    return {
-      records,
-      cursor: records.at(-1)?.seq ?? after,
-      hasMore: result.rows.length > limit,
-      restored: !known,
-    };
+    return this.transaction(async (client) => {
+      const result = await client.query<RecordRow>(
+        "SELECT * FROM planning_records WHERE scope = $1 AND seq > $2 ORDER BY seq LIMIT $3",
+        [scope, after, limit + 1],
+      );
+      const records = result.rows.slice(0, limit).map(toRecord);
+      const known =
+        after === 0 ||
+        (
+          await (anchor === undefined
+            ? client.query(
+                "SELECT 1 FROM planning_records WHERE scope = $1 AND seq >= $2 LIMIT 1",
+                [scope, after],
+              )
+            : client.query(
+                "SELECT 1 FROM planning_writes WHERE scope = $1 AND seq = $2 AND record_id = $3",
+                [scope, after, anchor],
+              ))
+        ).rows.length > 0;
+      return {
+        records,
+        cursor: records.at(-1)?.seq ?? after,
+        hasMore: result.rows.length > limit,
+        restored: !known,
+      };
+    }, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   }
 
   async write(scope: string, recordId: string, write: RecordWrite) {
@@ -260,6 +308,19 @@ export class PostgresExtensionStore implements ExtensionStore {
       const current = existing.rows[0] && toRecord(existing.rows[0]);
       if (!acceptable(current, write))
         return { status: "conflict" as const, current };
+      const usage = await client.query<{ records: string; bytes: string }>(
+        `SELECT count(*) AS records, coalesce(sum(length(iv) + length(ciphertext)), 0) AS bytes
+         FROM planning_records WHERE scope = $1 AND record_id <> $2`,
+        [scope, recordId],
+      );
+      const others = usage.rows[0]!;
+      if (
+        overQuota(this.quota, current, write, {
+          records: Number(others.records),
+          bytes: Number(others.bytes),
+        })
+      )
+        return { status: "quota_exceeded" as const };
       const stored = await client.query<{ seq: string }>(
         `INSERT INTO planning_records (scope, record_id, record_type, schema_version, revision, deleted, iv, ciphertext, seq)
          VALUES ($1, $2, $3, $4, $5, $6, $7, $8, nextval('planning_record_seq'))
@@ -339,11 +400,12 @@ export class PostgresExtensionStore implements ExtensionStore {
 
   private async transaction<T>(
     work: (client: PoolClient) => Promise<T>,
+    begin = "BEGIN",
   ): Promise<T> {
     const client = await this.pool.connect();
     let broken = false;
     try {
-      await client.query("BEGIN");
+      await client.query(begin);
       const result = await work(client);
       await client.query("COMMIT");
       return result;

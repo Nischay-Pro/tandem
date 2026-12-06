@@ -35,20 +35,14 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.ui.SyncNoticeCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
-import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_center_choose_budget_detail
-import app.tandemforactual.ui.generated.resources.sync_center_update_app_detail
-import app.tandemforactual.ui.generated.resources.sync_center_update_app_title
-import app.tandemforactual.ui.generated.resources.sync_center_update_server_detail
-import app.tandemforactual.ui.generated.resources.sync_center_update_server_title
 import app.tandemforactual.ui.generated.resources.sync_choose_budget_action
 import app.tandemforactual.ui.generated.resources.sync_choose_budget_title
 import app.tandemforactual.ui.generated.resources.sync_download_again_confirm
@@ -57,8 +51,6 @@ import app.tandemforactual.ui.generated.resources.sync_download_again_lead
 import app.tandemforactual.ui.generated.resources.sync_download_again_nothing_unsent
 import app.tandemforactual.ui.generated.resources.sync_download_again_title
 import app.tandemforactual.ui.generated.resources.sync_download_again_unsent
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.TriangleAlert
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
@@ -98,7 +90,6 @@ internal fun SyncCenterScreen(
     val versionNotices = serverUpdateNotices(mobileSession.serverVersions, platformBuildVersionName())
     SyncCenterLinkedAccountsEffect(state, mobileSession)
     PageLazyColumn {
-        serverUpdateNoticeItems(mobileSession)
         serverVersionNoticeItems(versionNotices)
         item(key = "sync-center-overview") {
             SyncCenterOverview(state, mobileSession, navigation, work, onSyncNow) { confirmingDownload = true }
@@ -200,32 +191,6 @@ private fun SyncCenterLinkedAccountsEffect(
                     state.encryptedPassword.takeIf { it.isNotBlank() },
                 )
             }
-        }
-    }
-}
-
-/** Notice asking to update the app or the server when the server's capabilities require it. */
-private fun LazyListScope.serverUpdateNoticeItems(mobileSession: TandemMobileSession) {
-    val capabilities = mobileSession.serverCapabilities
-    if (capabilities?.clientUpdateRequired == true) {
-        item(key = "sync-center-app-update") {
-            SyncNoticeCard(
-                Lucide.TriangleAlert,
-                tandemPalette.warning,
-                stringResource(Res.string.sync_center_update_app_title),
-                stringResource(Res.string.sync_center_update_app_detail),
-                onClick = null,
-            )
-        }
-    } else if (capabilities?.isLegacy == true) {
-        item(key = "sync-center-server-update") {
-            SyncNoticeCard(
-                Lucide.TriangleAlert,
-                tandemPalette.warning,
-                stringResource(Res.string.sync_center_update_server_title),
-                stringResource(Res.string.sync_center_update_server_detail),
-                onClick = null,
-            )
         }
     }
 }

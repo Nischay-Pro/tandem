@@ -107,8 +107,7 @@ class TandemApiClient(
 
     fun useExternalServerAfterLocalFailure() = Unit
 
-    fun readServerCapabilities(): ServerCapabilities? =
-        if (isAuthenticated) ServerCapabilities(CLIENT_API_VERSION, CLIENT_API_VERSION, DIRECT_FEATURES, actualVersion = null) else null
+    fun readServerCapabilities(): ServerCapabilities? = if (isAuthenticated) ServerCapabilities(DIRECT_FEATURES) else null
 
     suspend fun <T> withExclusiveSession(block: suspend () -> T): T = sessionMutex.withLock { block() }
 

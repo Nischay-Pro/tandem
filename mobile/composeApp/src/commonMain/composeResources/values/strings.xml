@@ -4770,10 +4770,6 @@
     <string name="sync_center_server_update_badge">Update</string>
     <string name="sync_center_start_over">Start over</string>
     <string name="sync_center_start_over_detail">If this device’s copy stays out of step with Actual</string>
-    <string name="sync_center_update_app_detail">Your Tandem server needs a newer version of this app to sync every change.</string>
-    <string name="sync_center_update_app_title">Update the Tandem app</string>
-    <string name="sync_center_update_server_detail">Some changes wait on this device until your server is updated. They sync automatically after that.</string>
-    <string name="sync_center_update_server_title">Update your Tandem server</string>
     <string name="sync_change_amount">Amount %1$s</string>
     <string name="sync_change_category">Category %1$s</string>
     <plurals name="sync_change_count">

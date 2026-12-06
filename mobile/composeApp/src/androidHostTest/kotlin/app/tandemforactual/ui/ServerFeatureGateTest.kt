@@ -8,19 +8,19 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 
 class ServerFeatureGateTest {
-    private val current = ServerCapabilities(1, 1, setOf("hold-total", "budget-order-merge"), "26.11.0")
+    private val current = ServerCapabilities(setOf("hold-total", "budget-order-merge"))
 
     @Test
     fun changesWaitOnlyForFeaturesTheServerLacks() {
         assertNull(missingServerFeature(BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH, current))
         assertNull(missingServerFeature(BudgetReorderKind.SET_ORDER, current))
-        assertEquals("hold-total", missingServerFeature(BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH, ServerCapabilities.LEGACY))
-        assertEquals("budget-order-merge", missingServerFeature(BudgetReorderKind.SET_ORDER, ServerCapabilities.LEGACY))
+        assertEquals("hold-total", missingServerFeature(BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH, ServerCapabilities(emptySet())))
+        assertEquals("budget-order-merge", missingServerFeature(BudgetReorderKind.SET_ORDER, ServerCapabilities(emptySet())))
     }
 
     @Test
     fun unknownCapabilitiesAndUngatedChangesNeverWait() {
         assertNull(missingServerFeature(BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH, null))
-        assertNull(missingServerFeature(BudgetReorderKind.RESET_BUDGET_HOLD, ServerCapabilities.LEGACY))
+        assertNull(missingServerFeature(BudgetReorderKind.RESET_BUDGET_HOLD, ServerCapabilities(emptySet())))
     }
 }

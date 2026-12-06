@@ -42,7 +42,7 @@ const base64 = (maxLength: number) =>
     pattern: "^[A-Za-z0-9+/]*={0,2}$",
   }) as const;
 const shortBase64 = { ...base64(64), minLength: 1 } as const;
-const keyId = { type: "string", minLength: 1, maxLength: 64 } as const;
+const keyId = { type: "string", pattern: "^[A-Za-z0-9:._-]{1,64}$" } as const;
 const sealedRecord = {
   type: "object",
   properties: {
@@ -75,6 +75,18 @@ const wrappedKey = {
     keyCheck: shortBase64,
   },
   required: ["keyId", "wrappedKey", "wrapSalt", "keyCheck"],
+} as const;
+const statusReply = {
+  type: "object",
+  properties: { status: { type: "string" } },
+  required: ["status"],
+} as const;
+/** Failures any route can answer with, besides its own. */
+const sharedFailures = { 429: errorSchema, 500: errorSchema } as const;
+const bodyFailures = {
+  ...sharedFailures,
+  413: errorSchema,
+  415: errorSchema,
 } as const;
 const refusals = {
   unauthenticated: {
@@ -117,6 +129,8 @@ export interface AppOptions {
   trustProxy?: boolean | string;
   /** The release this build came from, reported so apps can tell an outdated gateway. */
   build?: BuildInfo;
+  /** The clock readiness checks are cached against. */
+  now?: () => number;
   logger?: FastifyServerOptions["logger"];
 }
 
@@ -152,6 +166,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       "x-content-type-options": "nosniff",
       "x-frame-options": "DENY",
       "referrer-policy": "no-referrer",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
     });
   });
   const verifiedLimit = options.requestsPerMinute ?? 600;
@@ -187,6 +202,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       .code(500)
       .send(error("internal_error", "Something went wrong on the server."));
   });
+  app.setNotFoundHandler((_request, reply) =>
+    reply
+      .code(404)
+      .send(error("not_found", "There's nothing at this address.")),
+  );
   const scope = (budgetId: string) => `${options.actualServerUrl}|${budgetId}`;
 
   async function authorize(
@@ -209,13 +229,27 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       config: { rateLimit: false },
       schema: {
         operationId: "getLiveness",
-        response: {
-          200: { type: "object", properties: { status: { type: "string" } } },
-        },
+        response: { 200: statusReply, 500: errorSchema },
       },
     },
     async () => ({ status: "ok" }),
   );
+
+  const now = options.now ?? Date.now;
+  let readiness: { checkedAt: number; ready: Promise<boolean> } | undefined;
+  /** Reuses a check from the last second, so a flood of probes can't tie up the database pool. */
+  const ready = () => {
+    if (!readiness || now() - readiness.checkedAt >= 1_000) {
+      readiness = {
+        checkedAt: now(),
+        ready: options.store.ping().then(
+          () => true,
+          () => false,
+        ),
+      };
+    }
+    return readiness.ready;
+  };
 
   app.get(
     "/extension/v1/health/ready",
@@ -223,24 +257,20 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       config: { rateLimit: false },
       schema: {
         operationId: "getReadiness",
-        response: {
-          200: { type: "object", properties: { status: { type: "string" } } },
-          503: errorSchema,
-        },
+        response: { 200: statusReply, 500: errorSchema, 503: errorSchema },
       },
     },
-    async (_request, reply) => {
-      try {
-        await options.store.ping();
-        return { status: "ok" };
-      } catch {
-        return reply
-          .code(503)
-          .send(
-            error("storage_unavailable", "Extension storage isn't reachable."),
-          );
-      }
-    },
+    async (_request, reply) =>
+      (await ready())
+        ? { status: "ok" }
+        : reply
+            .code(503)
+            .send(
+              error(
+                "storage_unavailable",
+                "Extension storage isn't reachable.",
+              ),
+            ),
   );
 
   app.get(
@@ -258,8 +288,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
               buildDate: { type: ["string", "null"] },
               features: { type: "array", items: { type: "string" } },
             },
+            required: [
+              "apiVersion",
+              "version",
+              "commit",
+              "buildDate",
+              "features",
+            ],
           },
-          429: errorSchema,
+          ...sharedFailures,
         },
       },
     },
@@ -283,7 +320,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
           401: errorSchema,
           403: errorSchema,
           404: errorSchema,
-          429: errorSchema,
+          ...sharedFailures,
           503: errorSchema,
         },
       },
@@ -331,12 +368,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
           required: [...wrappedKey.required, "expectedKeyId"],
         },
         response: {
-          200: { type: "object", properties: { status: { type: "string" } } },
+          200: statusReply,
           400: errorSchema,
           401: errorSchema,
           403: errorSchema,
           409: errorSchema,
-          429: errorSchema,
+          ...bodyFailures,
           503: errorSchema,
         },
       },
@@ -395,11 +432,12 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
               hasMore: { type: "boolean" },
               restored: { type: "boolean" },
             },
+            required: ["records", "cursor", "hasMore", "restored"],
           },
           400: errorSchema,
           401: errorSchema,
           403: errorSchema,
-          429: errorSchema,
+          ...sharedFailures,
           503: errorSchema,
         },
       },
@@ -465,7 +503,11 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
           ],
         },
         response: {
-          200: { type: "object", properties: { seq: { type: "integer" } } },
+          200: {
+            type: "object",
+            properties: { seq: { type: "integer" } },
+            required: ["seq"],
+          },
           400: errorSchema,
           401: errorSchema,
           403: errorSchema,
@@ -475,8 +517,9 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
               error: errorSchema.properties.error,
               current: { anyOf: [sealedRecord, { type: "null" }] },
             },
+            required: ["error", "current"],
           },
-          429: errorSchema,
+          ...bodyFailures,
           503: errorSchema,
         },
       },
@@ -496,6 +539,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         request.body,
       );
       if (result.status === "stored") return { seq: result.seq };
+      if (result.status === "quota_exceeded")
+        return reply
+          .code(413)
+          .send(
+            error(
+              "quota_exceeded",
+              "This budget has reached its planning storage limit.",
+            ),
+          );
       return reply.code(409).send({
         ...error("revision_conflict", "This record changed on another device."),
         current: result.current ?? null,

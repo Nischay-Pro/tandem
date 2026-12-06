@@ -38,9 +38,11 @@ describe("startup", () => {
     await vi.waitFor(() => expect(end).toHaveBeenCalled());
     await expect(run({}, () => undefined)).rejects.toThrow("DATABASE_URL");
     const pool = createPool("postgresql://user@127.0.0.1:1/db");
-    expect(pool.options.connectionString).toBe(
-      "postgresql://user@127.0.0.1:1/db",
-    );
+    expect(pool.options).toMatchObject({
+      connectionString: "postgresql://user@127.0.0.1:1/db",
+      connectionTimeoutMillis: 3_000,
+      statement_timeout: 5_000,
+    });
     const stderr = vi
       .spyOn(process.stderr, "write")
       .mockImplementation(() => true);

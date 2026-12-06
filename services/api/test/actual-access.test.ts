@@ -1,22 +1,24 @@
 import { ActualBudgetAccess } from "../src/actual-access.js";
 import { describe, expect, it } from "vitest";
 
+const stream = (text: string) => new Response(text).body;
+
 function fakeFetch(
   responses: Array<{ ok: boolean; status: number; body?: unknown } | Error>,
 ) {
   const urls: string[] = [];
   const fetcher = async (
     url: string,
-    init: { headers: Record<string, string> },
+    init: { headers: Record<string, string>; redirect: string },
   ) => {
     urls.push(`${url} ${init.headers["x-actual-token"]}`);
+    expect(init.redirect).toBe("error");
     const next = responses.shift()!;
     if (next instanceof Error) throw next;
     return {
       ok: next.ok,
       status: next.status,
-      json: async () =>
-        next.body === "bad" ? Promise.reject(new Error("bad json")) : next.body,
+      body: stream(next.body === "bad" ? "{bad" : JSON.stringify(next.body)),
     };
   };
   return { urls, fetcher };
@@ -111,9 +113,9 @@ describe("Actual budget access", () => {
         ? {
             ok: true,
             status: 200,
-            json: async () => ({ data: [{ groupId: "a" }] }),
+            body: stream(JSON.stringify({ data: [{ groupId: "a" }] })),
           }
-        : { ok: false, status: 401, json: async () => ({}) };
+        : { ok: false, status: 401, body: null };
     };
     const access = new ActualBudgetAccess("https://actual.example", fetcher);
     const sizes = () => {
@@ -188,5 +190,29 @@ describe("Actual budget access", () => {
       await Promise.all([access.check("t", "a"), access.check("t", "b")]),
     ).toEqual(["allowed", "denied"]);
     expect(urls).toHaveLength(1);
+  });
+
+  it("refuses empty or oversized budget lists", async () => {
+    const huge = JSON.stringify({
+      data: [{ groupId: "a", name: "x".repeat(3 * 1024 * 1024) }],
+    });
+    const responses = [stream(huge), null];
+    const access = new ActualBudgetAccess(
+      "https://actual.example",
+      async () => ({ ok: true, status: 200, body: responses.shift()! }),
+    );
+    expect(await access.check("big", "a")).toBe("unavailable");
+    expect(await access.check("empty", "a")).toBe("unavailable");
+  });
+
+  it("answers from the lookup even when the cache has no room for it", async () => {
+    const { fetcher } = fakeFetch([
+      { ok: true, status: 200, body: { data: [{ groupId: "a" }] } },
+    ]);
+    const access = new ActualBudgetAccess("https://actual.example", fetcher);
+    const cache = (access as unknown as { cache: Map<string, unknown> }).cache;
+    cache.set = () => cache;
+    expect(await access.check("t", "a")).toBe("allowed");
+    expect(access.isKnown("t")).toBe(false);
   });
 });
