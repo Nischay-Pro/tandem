@@ -121,6 +121,13 @@ internal expect fun platformWeekdayName(
     day: Int,
 ): String
 
+/** The one- or two-letter weekday a calendar column is headed with. */
+internal expect fun platformNarrowWeekdayName(
+    year: Int,
+    month: Int,
+    day: Int,
+): String
+
 internal expect fun platformFullWeekdayName(
     year: Int,
     month: Int,

@@ -355,6 +355,12 @@ internal actual fun platformWeekday(
     day: Int,
 ): Int = NSCalendar.currentCalendar.component(NSCalendarUnitWeekday, fromDate = calendarDate(year, month, day)).toInt()
 
+internal actual fun platformNarrowWeekdayName(
+    year: Int,
+    month: Int,
+    day: Int,
+): String = platformWeekdayName(year, month, day)
+
 internal actual fun platformWeekdayName(
     year: Int,
     month: Int,

@@ -30,6 +30,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.AppRoute
@@ -196,6 +197,16 @@ private fun StandardAppHeader(
     }
 }
 
+/** The header title grows with the text size only up to [HEADER_TITLE_MAX_FONT_SCALE], so it keeps room beside the buttons. */
+@Composable
+internal fun headerTitleSize(): TextUnit {
+    val fontScale = LocalDensity.current.fontScale
+    val cap = if (fontScale > HEADER_TITLE_MAX_FONT_SCALE) HEADER_TITLE_MAX_FONT_SCALE / fontScale else 1f
+    return TandemTypography.periodTitle * cap
+}
+
+private const val HEADER_TITLE_MAX_FONT_SCALE = 1.5f
+
 /** The route's title; on a tab it opens the budget picker, with a chevron that says so. */
 @Composable
 private fun HeaderTitle(
@@ -225,7 +236,7 @@ private fun HeaderTitle(
             text = title,
             modifier = Modifier.weight(1f, fill = false).userTextMayEllipsize(),
             color = palette.text,
-            fontSize = TandemTypography.periodTitle,
+            fontSize = headerTitleSize(),
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
             maxLines = 2,

@@ -49,6 +49,7 @@ import app.tandemforactual.ui.design.icons.LogoPainter
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.inputs.pointerHighlight
+import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -376,7 +377,7 @@ private fun ListRowText(
     }
 }
 
-/** A row's trailing value in full; [ListRowBody] moves it under the title when it doesn't fit beside it. */
+/** A row's trailing value on one line, shrinking before it wraps; it moves under the title when it doesn't fit beside it. */
 @Composable
 private fun ListRowTrailingText(
     trailing: String,
@@ -392,8 +393,9 @@ private fun ListRowTrailingText(
             fractionDigits = 2,
         )
     } else {
-        Text(
-            amountAnnotatedString(trailing),
+        PrivacyAmountText(
+            trailing,
+            privacyModeEnabled = false,
             color = color,
             fontSize = TandemTypography.compactBody,
             fontWeight = FontWeight.SemiBold,

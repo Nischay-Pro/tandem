@@ -131,7 +131,7 @@ private fun RowScope.BudgetHeaderTitle(
             headerTitle,
             modifier = Modifier.userTextMayEllipsize(),
             color = palette.text,
-            fontSize = TandemTypography.periodTitle,
+            fontSize = headerTitleSize(),
             fontWeight = FontWeight.SemiBold,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,

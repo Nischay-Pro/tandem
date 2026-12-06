@@ -20,6 +20,9 @@ private const val EDGE_DP = 0.5f
 
 private const val WEEK_LENGTH = 7
 
+/** Text narrower than this share of the window that breaks a word apart was squeezed; wider, the word is just longer than a line. */
+private const val SQUEEZED_SHARE = 0.65f
+
 private val anyNode = SemanticsMatcher("any node") { true }
 
 private val tappableRoles = setOf(Role.Button, Role.Tab, Role.Checkbox, Role.Switch, Role.RadioButton, Role.DropdownList)
@@ -127,7 +130,11 @@ private fun SemanticsNode.textProblems(
     val cut = layouts.any { it.multiParagraph.didExceedMaxLines && it.layoutInput.overflow == TextOverflow.Clip }
     val ellipsized = strictText && UserTextMayEllipsize !in config && layouts.any { it.ellipsized() }
     val tall = strictText && layouts.any { it.multiParagraph.height > size.height + EDGE_DP * density() }
-    val squeezed = strictText && layouts.any { it.breaksMidWord() }
+    val squeezed =
+        strictText &&
+            UserTextMayEllipsize !in config &&
+            size.width < rootNode().size.width * SQUEEZED_SHARE &&
+            layouts.any { it.breaksMidWord() }
     return when {
         !fits -> listOf("$where: text '${label()}' doesn't fit its line and is clipped")
         cut -> listOf("$where: text '${label()}' runs out of lines and is cut off without an ellipsis")

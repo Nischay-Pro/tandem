@@ -270,7 +270,6 @@ private fun AccountSummaryText(
                 privacyModeEnabled = privacyModeEnabled,
                 fractionDigits = fractionDigits,
                 modifier = Modifier.fillMaxWidth(),
-                wrap = true,
             )
         }
     }
@@ -321,7 +320,6 @@ private fun AccountBalanceText(
     privacyModeEnabled: Boolean,
     fractionDigits: Int = 2,
     modifier: Modifier = Modifier,
-    wrap: Boolean = false,
 ) {
     val description = accountBalanceAccessibilityDescription(account.balanceMinor, account.balance).resolve()
     PrivacyAmountText(
@@ -341,6 +339,5 @@ private fun AccountBalanceText(
         fontSize = TandemTypography.compactBody,
         fontWeight = FontWeight.SemiBold,
         textAlign = TextAlign.End,
-        maxLines = if (wrap) Int.MAX_VALUE else 1,
     )
 }
