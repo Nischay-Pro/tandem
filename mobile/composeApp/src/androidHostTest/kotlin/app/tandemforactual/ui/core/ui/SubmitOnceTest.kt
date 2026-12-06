@@ -38,4 +38,28 @@ class SubmitOnceTest {
         submit.launch { runs += 1 }
         assertEquals(1, runs)
     }
+
+    @Test
+    fun anAttemptIgnoresTapsOnlyWhileItRuns() {
+        val saving = CompletableDeferred<Unit>()
+        val submit = SubmitOnce(scope)
+        var runs = 0
+        submit.attempt {
+            runs += 1
+            saving.await()
+        }
+        submit.attempt { runs += 1 }
+        assertTrue(submit.running)
+        saving.complete(Unit)
+        assertFalse(submit.running)
+        submit.attempt { runs += 1 }
+        assertEquals(2, runs)
+    }
+
+    @Test
+    fun aFailedAttemptCanBeTriedAgain() {
+        val submit = SubmitOnce(scope)
+        submit.attempt { error("Server unreachable") }
+        assertFalse(submit.running)
+    }
 }

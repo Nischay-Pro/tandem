@@ -24,11 +24,14 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SectionCardBody
+import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.tap_to_pay
 import app.tandemforactual.ui.generated.resources.tap_to_pay_account
 import app.tandemforactual.ui.generated.resources.tap_to_pay_account_missing
@@ -45,6 +48,8 @@ import app.tandemforactual.ui.generated.resources.tap_to_pay_step_review
 import app.tandemforactual.ui.generated.resources.tap_to_pay_step_wallet
 import app.tandemforactual.ui.generated.resources.tap_to_pay_steps
 import app.tandemforactual.ui.generated.resources.tap_to_pay_unlink
+import app.tandemforactual.ui.generated.resources.tap_to_pay_unlink_message
+import app.tandemforactual.ui.generated.resources.tap_to_pay_unlink_title
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CreditCard
 import com.composables.icons.lucide.Info
@@ -140,9 +145,14 @@ private fun CardLinkSheet(
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                     if (initial.original != null) {
-                        TandemActionButton(
+                        ConfirmedDestructiveButton(
                             stringResource(Res.string.tap_to_pay_unlink),
-                            TandemActionButtonTone.DESTRUCTIVE,
+                            DestructiveConfirmation(
+                                stringResource(Res.string.tap_to_pay_unlink_title),
+                                stringResource(Res.string.tap_to_pay_unlink_message, initial.original),
+                                stringResource(Res.string.tap_to_pay_unlink),
+                                stringResource(Res.string.accounts_cancel),
+                            ),
                             Modifier.weight(1f),
                             icon = Lucide.Trash2,
                         ) { onDone(null) }

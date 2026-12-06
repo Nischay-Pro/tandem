@@ -9,7 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -21,6 +22,7 @@ import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.amountOptions
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -53,7 +55,6 @@ import app.tandemforactual.ui.generated.resources.holding_sheet_save
 import app.tandemforactual.ui.generated.resources.holding_sheet_units
 import app.tandemforactual.ui.generated.resources.holding_sheet_units_problem
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -72,6 +73,12 @@ internal data class HoldingDraft(
     val price: String,
     val currency: String,
 )
+
+private val HoldingDraftSaver =
+    listSaver<HoldingDraft, String>(
+        save = { listOf(it.name, it.units, it.cost, it.price, it.currency) },
+        restore = { HoldingDraft(it[0], it[1], it[2], it[3], it[4]) },
+    )
 
 /** Units as a plain decimal, accepting a comma as the decimal mark; null unless above zero. */
 internal fun parseUnits(text: String): String? {
@@ -138,7 +145,7 @@ internal fun HoldingSheet(
     onSave: suspend (Holding?) -> Boolean,
 ) {
     val settings = state.budgetDisplaySettings
-    var draft by remember(holding, visible) {
+    var draft by rememberSaveable(holding?.id, visible, stateSaver = HoldingDraftSaver) {
         mutableStateOf(
             HoldingDraft(
                 holding?.name.orEmpty(),
@@ -149,16 +156,16 @@ internal fun HoldingSheet(
             ),
         )
     }
-    var error by remember(holding, visible) { mutableStateOf<StringResource?>(null) }
-    val scope = rememberCoroutineScope()
+    var error by remember(holding?.id, visible) { mutableStateOf<StringResource?>(null) }
+    val submit = rememberSubmitOnce()
     val save: (Holding?) -> Unit = { saved ->
-        scope.launch { if (!onSave(saved)) error = Res.string.holding_sheet_change_failed }
+        submit.attempt { if (!onSave(saved)) error = Res.string.holding_sheet_change_failed }
     }
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
             header = { TandemModalHeader(holding?.name ?: stringResource(Res.string.holding_sheet_new), onClose = onDismiss) },
             actions = {
-                HoldingSheetActions(removable = holding != null, onRemove = { save(null) }) {
+                HoldingSheetActions(removable = holding != null, submit.running, onRemove = { save(null) }) {
                     val result = holdingFrom(holding, accountId, accountCurrency, draft, state.budgetDisplaySettings, today)
                     error = (result.exceptionOrNull() as? HoldingProblem)?.text
                     result.getOrNull()?.let(save)
@@ -174,6 +181,7 @@ internal fun HoldingSheet(
 @Composable
 private fun HoldingSheetActions(
     removable: Boolean,
+    saving: Boolean,
     onRemove: () -> Unit,
     onSave: () -> Unit,
 ) {
@@ -188,6 +196,7 @@ private fun HoldingSheetActions(
                     stringResource(Res.string.holding_sheet_remove_dismiss),
                 ),
                 Modifier.weight(1f),
+                enabled = !saving,
                 onConfirm = onRemove,
             )
         }
@@ -195,6 +204,7 @@ private fun HoldingSheetActions(
             stringResource(Res.string.holding_sheet_save),
             TandemActionButtonTone.PRIMARY,
             Modifier.weight(1f),
+            loading = saving,
             onClick = onSave,
         )
     }

@@ -94,6 +94,14 @@ class PaycheckPlannerTest {
     }
 
     @Test
+    fun twiceMonthlyPayAlwaysHasTwoDaysToEdit() {
+        assertEquals(listOf(1, 15), twoPayDays(listOf(1, 15)))
+        assertEquals(PaySchedule.DEFAULT_PAY_DAYS, twoPayDays(listOf(1)))
+        assertEquals(PaySchedule.DEFAULT_PAY_DAYS, twoPayDays(emptyList()))
+        assertEquals(PaySchedule.DEFAULT_PAY_DAYS, twoPayDays(null))
+    }
+
+    @Test
     fun paydaysNeedWhatTheirFrequencyUses() {
         assertNull(payScheduleProblem(PaySchedule(PayFrequency.WEEKLY, weekday = 5), amountTyped = false))
         assertEquals(Res.string.paycheck_error_date, payScheduleProblem(PaySchedule(PayFrequency.BIWEEKLY), amountTyped = false))

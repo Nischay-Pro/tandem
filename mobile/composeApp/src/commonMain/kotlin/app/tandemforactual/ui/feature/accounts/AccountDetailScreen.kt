@@ -123,7 +123,7 @@ internal fun AccountDetailScreen(
     }
     if (liveAccount != null) {
         StatementImportFlow(statementImport, state, mobileSession, liveAccount, scope)
-        AccountBalanceUpdate(balanceUpdate, state, mobileSession, liveAccount, scope)
+        AccountBalanceUpdate(balanceUpdate, state, mobileSession, liveAccount)
     }
 }
 

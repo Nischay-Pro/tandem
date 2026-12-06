@@ -8,7 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -24,12 +23,14 @@ import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.planning.ExchangeRateFetching
+import app.tandemforactual.ui.core.session.planning.PlanningController
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.core.ui.accountTypeIcon
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -93,7 +94,6 @@ import kotlin.math.floor
 import kotlin.math.log10
 import kotlin.math.pow
 import kotlin.math.round
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -137,7 +137,7 @@ internal fun ExchangeRatesScreen(
     liveAccounts: List<LiveAccountSummary>,
     navigation: AppNavigation,
 ) {
-    val scope = rememberCoroutineScope()
+    val submit = rememberSubmitOnce()
     val palette = tandemPalette
     val budgetCurrency = state.budgetCurrencyCode
     val open = liveAccounts.filter { !it.closed }
@@ -158,30 +158,43 @@ internal fun ExchangeRatesScreen(
         AccountCurrenciesSection(state, open, currencies, budgetCurrency) { picking = it }
     }
     AccountCurrencyDialog(picking, budgetCurrency, currencies, onDismiss = { picking = null }) { account, code ->
-        picking = null
-        scope.launch {
-            mobileSession.planning.saveAccountCurrency(
-                state.selectedBudgetId,
-                account.id,
-                if (code == budgetCurrency) "" else code,
-            )
-        }
-        if (code != budgetCurrency &&
-            rateBetween(code, budgetCurrency, mobileSession.planning.exchangeRates) == null
-        ) {
-            editing = code
+        submit.attempt {
+            val saved =
+                mobileSession.planning.saveAccountCurrency(
+                    state.selectedBudgetId,
+                    account.id,
+                    if (code == budgetCurrency) "" else code,
+                )
+            if (!saved) return@attempt
+            picking = null
+            if (code != budgetCurrency &&
+                rateBetween(code, budgetCurrency, mobileSession.planning.exchangeRates) == null
+            ) {
+                editing = code
+            }
         }
     }
     ExchangeRateDialog(editing, budgetCurrency, mobileSession.planning.exchangeRates, onDismiss = { editing = null }) { rate, delete ->
-        editing = null
-        scope.launch {
-            mobileSession.planning.exchangeRates
-                .filter { it.asOf == rate.asOf && it.id != rate.id.takeIf { !delete } }
-                .filter { (it.from == rate.from && it.to == rate.to) || (it.from == rate.to && it.to == rate.from) }
-                .forEach { mobileSession.planning.deleteExchangeRate(state.selectedBudgetId, it) }
-            if (!delete) mobileSession.planning.saveExchangeRate(state.selectedBudgetId, rate)
+        submit.attempt {
+            if (mobileSession.planning.replaceExchangeRateOn(state.selectedBudgetId, rate, delete)) editing = null
         }
     }
+}
+
+/** Saves [rate] as the only one for its pair and day, or removes that day's rates when [delete]; false when nothing could be written. */
+internal suspend fun PlanningController.replaceExchangeRateOn(
+    budgetId: String,
+    rate: ExchangeRate,
+    delete: Boolean,
+): Boolean {
+    val replaced =
+        exchangeRates
+            .filter { it.asOf == rate.asOf && it.id != rate.id.takeIf { !delete } }
+            .filter { (it.from == rate.from && it.to == rate.to) || (it.from == rate.to && it.to == rate.from) }
+    for (old in replaced) {
+        if (!deleteExchangeRate(budgetId, old)) return false
+    }
+    return delete || saveExchangeRate(budgetId, rate)
 }
 
 /** Net worth across currencies and the rate for each foreign currency in use. */
@@ -225,7 +238,7 @@ private fun ForeignCurrencySections(
             if (index > 0) DividerLine()
             val rate = rateBetween(code, budgetCurrency, mobileSession.planning.exchangeRates)
             ListRow(
-                "1 $code = ${rate?.let { "${formatRate(it.value!!)} $budgetCurrency" } ?: "?"}",
+                "1 $code = ${rate?.value?.let { "${formatRate(it)} $budgetCurrency" } ?: "?"}",
                 when {
                     rate == null -> stringResource(Res.string.currency_no_rate_yet)
                     rate.fetched -> stringResource(Res.string.currency_rate_as_of_fetched, formatLiveDate(rate.asOf))
@@ -367,9 +380,13 @@ private fun EarlierRates(
 ) {
     Text(
         stringResource(Res.string.exchange_rate_earlier) + "\n" +
-            history.dropLast(1).takeLast(5).asReversed().joinToString("\n") {
-                "${formatRate(it.value!!)} $budgetCurrency · ${formatLiveDate(it.asOf)}"
-            },
+            history
+                .dropLast(1)
+                .takeLast(5)
+                .asReversed()
+                .mapNotNull { rate ->
+                    rate.value?.let { "${formatRate(it)} $budgetCurrency · ${formatLiveDate(rate.asOf)}" }
+                }.joinToString("\n"),
         color = tandemPalette.muted,
         fontSize = TandemTypography.compactBody,
     )

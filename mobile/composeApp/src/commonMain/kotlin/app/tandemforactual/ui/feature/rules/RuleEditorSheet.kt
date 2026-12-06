@@ -183,7 +183,7 @@ private fun RuleEditorContent(
     val formatAmount: (Long) -> String = { formatAmount(it, state.budgetDisplaySettings) }
     val existing = remember(record) { record?.recordBody()?.toRuleDraftOrNull(formatAmount) }
     val unsupported = ruleId.isNotBlank() && record != null && existing == null
-    var draft by remember(ruleId, existing) { mutableStateOf(existing ?: RuleDraft()) }
+    var draft by remember(ruleId, existing == null) { mutableStateOf(existing ?: RuleDraft()) }
     SideEffect { onHasChanges(!unsupported && draft != (existing ?: RuleDraft())) }
     var error by remember(ruleId) { mutableStateOf<UiText?>(null) }
     var confirmDelete by remember(ruleId) { mutableStateOf(false) }

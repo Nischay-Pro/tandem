@@ -10,8 +10,6 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,6 +30,7 @@ import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.core.ui.amountOptions
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -72,7 +71,6 @@ import app.tandemforactual.ui.generated.resources.shared_bills_person_unavailabl
 import app.tandemforactual.ui.generated.resources.shared_bills_person_unavailable_detail
 import app.tandemforactual.ui.generated.resources.shared_bills_source_account
 import app.tandemforactual.ui.generated.resources.shared_bills_source_cash
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -134,7 +132,7 @@ private fun PickPayment(
     member: SharedBillMember,
     liveTransactions: List<TransactionItem>,
 ) {
-    val scope = rememberCoroutineScope()
+    val submit = rememberSubmitOnce()
     val untagged =
         paymentCandidates(liveTransactions).filterNot { TaggedPayment(it.id, it.date, it.amountMinor, it.notes).hasTag(bill.tag) }
     val (likely, others) = untagged.partition { SharedBills.monthsCovered(member, it.amountMinor) != null }
@@ -160,7 +158,7 @@ private fun PickPayment(
                 leading = RowLeading.None,
                 onClick = {
                     if (!state.readOnlyMode) {
-                        scope.launch {
+                        submit.attempt {
                             if (mobileSession.tagPayment(state, bill, member, payment)) navigation.back()
                         }
                     }
@@ -196,13 +194,13 @@ private fun RecordPayment(
 ) {
     val settings = state.budgetDisplaySettings
     val accounts = liveAccounts.filter { !it.closed && !it.offBudget }
-    var amount by remember(member) { mutableStateOf(formatAmount(member.shareMinor, settings)) }
-    var date by remember { mutableStateOf(platformTodayIsoDate()) }
+    var amount by rememberSaveable(member.tag) { mutableStateOf(formatAmount(member.shareMinor, settings)) }
+    var date by rememberSaveable { mutableStateOf(platformTodayIsoDate()) }
     var how by rememberSaveable { mutableStateOf("Cash") }
-    var accountId by remember {
+    var accountId by rememberSaveable {
         mutableStateOf(accounts.firstOrNull { it.id == state.lastTransactionAccountId }?.id ?: accounts.firstOrNull()?.id.orEmpty())
     }
-    val scope = rememberCoroutineScope()
+    val submit = rememberSubmitOnce()
     SectionCard(
         stringResource(Res.string.shared_bills_payment),
         stringResource(Res.string.shared_bills_payment_detail, member.name),
@@ -245,11 +243,11 @@ private fun RecordPayment(
         stringResource(Res.string.shared_bills_add_payment),
         TandemActionButtonTone.PRIMARY,
         Modifier.fillMaxWidth(),
-        enabled =
-            accountId.isNotBlank() && amountMinor != null && date.isNotBlank() && !state.readOnlyMode && !mobileSession.isSavingTransaction,
+        enabled = accountId.isNotBlank() && amountMinor != null && date.isNotBlank() && !state.readOnlyMode,
+        loading = submit.running || mobileSession.isSavingTransaction,
     ) {
         val paid = amountMinor ?: return@TandemActionButton
-        scope.launch {
+        submit.attempt {
             if (mobileSession.recordPayment(state, bill, member, accountId, paid, date, how)) navigation.back()
         }
     }

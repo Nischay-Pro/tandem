@@ -127,7 +127,7 @@ internal fun reportLoadState(
     hideAmounts: Boolean,
 ): LoadState<ReportDataBundle> {
     val all = listOf(results.categories, results.monthly, results.incomeAndSpending, results.budgetedSpent, results.netWorth)
-    all.firstNotNullOfOrNull { it?.exceptionOrNull() }?.let { return LoadState.Error(it.message.orEmpty()) }
+    all.firstNotNullOfOrNull { it?.exceptionOrNull() }?.let { return LoadState.Error(it) }
     val categories = results.categories?.getOrNull()
     val monthly = results.monthly?.getOrNull()
     val incomeAndSpending = results.incomeAndSpending?.getOrNull()

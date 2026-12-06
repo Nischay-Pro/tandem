@@ -14,6 +14,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -99,10 +100,13 @@ internal fun SharedBillEditScreen(
 ) {
     val existing = mobileSession.planning.sharedBills.firstOrNull { it.id == state.selectedSharedBillId }
     val settings = state.budgetDisplaySettings
-    var name by remember(existing) { mutableStateOf(existing?.name.orEmpty()) }
-    var dueDay by remember(existing) { mutableStateOf(existing?.dueDay?.toString().orEmpty()) }
-    val members = remember(existing) { memberDrafts(existing, settings) }
-    val baseline = remember(existing) { billEdits(name, dueDay, members) }
+    var name by rememberSaveable(existing?.id) { mutableStateOf(existing?.name.orEmpty()) }
+    var dueDay by rememberSaveable(existing?.id) { mutableStateOf(existing?.dueDay?.toString().orEmpty()) }
+    val members = remember(existing?.id) { memberDrafts(existing, settings) }
+    val baseline =
+        remember(existing?.id) {
+            billEdits(existing?.name.orEmpty(), existing?.dueDay?.toString().orEmpty(), memberDrafts(existing, settings))
+        }
     UnsavedChangesGuard(state, AppRoute.SHARED_BILL_EDIT, billEdits(name, dueDay, members) != baseline)
     val scope = rememberCoroutineScope()
     var confirmingDelete by remember { mutableStateOf(false) }
@@ -134,10 +138,11 @@ internal fun SharedBillEditScreen(
             val bill = buildSharedBill(existing, name, dueDay, members, settings, mobileSession.planning.sharedBills)
             scope.launch {
                 try {
-                    mobileSession.planning.saveSharedBill(state.selectedBudgetId, bill)
-                    state.selectedSharedBillId = bill.id
-                    state.unsavedChangesRoute = null
-                    navigation.back()
+                    if (mobileSession.planning.saveSharedBill(state.selectedBudgetId, bill)) {
+                        state.selectedSharedBillId = bill.id
+                        state.unsavedChangesRoute = null
+                        navigation.back()
+                    }
                 } finally {
                     saving = false
                 }
@@ -157,9 +162,10 @@ internal fun SharedBillEditScreen(
         DeleteSharedBillDialog(existing, onDismiss = { confirmingDelete = false }) {
             confirmingDelete = false
             scope.launch {
-                mobileSession.planning.deleteSharedBill(state.selectedBudgetId, existing.id)
-                state.unsavedChangesRoute = null
-                navigation.backToList()
+                if (mobileSession.planning.deleteSharedBill(state.selectedBudgetId, existing.id)) {
+                    state.unsavedChangesRoute = null
+                    navigation.backToList()
+                }
             }
         }
     }

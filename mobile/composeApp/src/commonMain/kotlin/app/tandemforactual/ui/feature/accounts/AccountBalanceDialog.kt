@@ -22,6 +22,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -40,8 +41,6 @@ import app.tandemforactual.ui.generated.resources.accounts_new_balance
 import app.tandemforactual.ui.generated.resources.accounts_update_balance
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Scale
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 internal const val BALANCE_ADJUSTMENT_NOTE = "Balance adjustment"
@@ -61,6 +60,7 @@ internal fun AccountBalanceDialog(
     visible: Boolean,
     state: AppState,
     current: Long,
+    saving: Boolean,
     onDismiss: () -> Unit,
     onSave: (adjustmentMinor: Long) -> Unit,
 ) {
@@ -78,6 +78,7 @@ internal fun AccountBalanceDialog(
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
                     enabled = adjustment != null,
+                    loading = saving,
                 ) {
                     adjustment?.let(onSave)
                 }
@@ -141,11 +142,12 @@ internal fun AccountBalanceUpdate(
     state: AppState,
     mobileSession: TandemMobileSession,
     account: LiveAccountSummary,
-    scope: CoroutineScope,
 ) {
     val current = rememberBalanceToday(state, mobileSession, account)
-    AccountBalanceDialog(visible.value, state, current, onDismiss = { visible.value = false }) { adjustment ->
-        visible.value = false
-        scope.launch { mobileSession.adjustAccountBalance(state, account.id, adjustment) }
+    val submit = rememberSubmitOnce()
+    AccountBalanceDialog(visible.value, state, current, submit.running, onDismiss = { visible.value = false }) { adjustment ->
+        submit.attempt {
+            if (mobileSession.adjustAccountBalance(state, account.id, adjustment)) visible.value = false
+        }
     }
 }

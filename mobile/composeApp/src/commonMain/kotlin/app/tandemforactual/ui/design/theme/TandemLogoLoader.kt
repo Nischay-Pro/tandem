@@ -35,9 +35,10 @@ internal fun TandemLogoLoader(
     modifier: Modifier = Modifier,
     contentDescription: String = "Tandem",
 ) {
-    val dark = tandemPalette.background.luminance() < 0.5f
-    val background = if (dark) TandemBrandPurple else Color.White
-    val stroke = if (dark) Color.White else TandemBrandPurple
+    val palette = tandemPalette
+    val dark = palette.background.luminance() < 0.5f
+    val background = if (dark) TandemBrandPurple else palette.surface
+    val stroke = if (dark) palette.text else TandemBrandPurple
     val cycle =
         if (tandemReduceMotion) {
             0f

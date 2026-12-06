@@ -123,8 +123,13 @@ internal fun ReceiptScanOverlay(
                         Modifier
                             .widthIn(max = 280.dp)
                             .fillMaxWidth()
-                            .aspectRatio(shown?.let { it.width.toFloat() / it.height }?.coerceIn(0.4f, 1.2f) ?: 0.62f)
-                            .clip(shape)
+                            .aspectRatio(
+                                shown?.takeIf { it.width > 0 && it.height > 0 }?.let { it.width.toFloat() / it.height }?.coerceIn(
+                                    0.4f,
+                                    1.2f,
+                                )
+                                    ?: 0.62f,
+                            ).clip(shape)
                             .background(palette.surface)
                             .border(1.dp, palette.border, shape),
                         contentAlignment = Alignment.Center,

@@ -52,8 +52,9 @@ class ReportLoadingAndDrillDownTest {
 
     @Test
     fun aFailedQueryShowsAnError() {
-        val state = reportLoadState(results(categories = Result.failure(IllegalStateException("closed"))), null, false)
-        assertEquals(LoadState.Error("closed"), state)
+        val failure = IllegalStateException("closed")
+        val state = reportLoadState(results(categories = Result.failure(failure)), null, false)
+        assertEquals(LoadState.Error(failure), state)
     }
 
     @Test
