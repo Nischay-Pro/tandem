@@ -106,12 +106,18 @@ internal fun WhatIfScreen(
     val spending = typical.money.spendingMinor
     val leftover = income + incomeChange - (spending + spendingChange)
     val spare = leftover.coerceAtLeast(0)
-    val debtExtra = spare * toDebt / 100
-    val goalExtra = spare - debtExtra
     val converter = mobileSession.budgetCurrencyConverter(state)
     val accounts = remember(liveAccounts, converter) { converter.inBudgetCurrency(liveAccounts) }
     val debts = whatIfDebts(accounts, mobileSession.planning.debtTerms)
     val goals = mobileSession.planning.savingsGoals
+    val effectiveToDebt =
+        when {
+            debts.isEmpty() -> 0
+            goals.isEmpty() -> 100
+            else -> toDebt
+        }
+    val debtExtra = spare * effectiveToDebt / 100
+    val goalExtra = spare - debtExtra
     val today = platformTodayIsoDate()
 
     val basePlan = PlanningMath.plan(debts, 0, PayoffStrategy.AVALANCHE)
@@ -129,6 +135,7 @@ internal fun WhatIfScreen(
                 incomeChange = incomeChange,
                 spendingChange = spendingChange,
                 toDebt = toDebt,
+                showSplit = debts.isNotEmpty() && goals.isNotEmpty(),
                 onIncomeChange = { incomeChange = it },
                 onSpendingChange = { spendingChange = it },
                 onToDebtChange = { toDebt = it },
@@ -205,6 +212,7 @@ private fun WhatIfControls(
     incomeChange: Long,
     spendingChange: Long,
     toDebt: Int,
+    showSplit: Boolean,
     onIncomeChange: (Long) -> Unit,
     onSpendingChange: (Long) -> Unit,
     onToDebtChange: (Int) -> Unit,
@@ -225,24 +233,26 @@ private fun WhatIfControls(
         spendingChange,
         onSpendingChange,
     ) { custom = WhatIfRow.SPENDING to it }
-    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Text(
-            stringResource(Res.string.planning_what_if_put_toward),
-            color = palette.text,
-            fontSize = TandemTypography.body,
-            fontWeight = FontWeight.Medium,
-        )
-        FilterPills(
-            listOf(
-                100 to stringResource(Res.string.planning_what_if_all_debt),
-                75 to stringResource(Res.string.planning_what_if_mostly_debt),
-                50 to stringResource(Res.string.planning_what_if_half),
-                25 to stringResource(Res.string.planning_what_if_mostly_goals),
-                0 to stringResource(Res.string.planning_what_if_all_goals),
-            ),
-            toDebt,
-            onToDebtChange,
-        )
+    if (showSplit) {
+        Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            Text(
+                stringResource(Res.string.planning_what_if_put_toward),
+                color = palette.text,
+                fontSize = TandemTypography.body,
+                fontWeight = FontWeight.Medium,
+            )
+            FilterPills(
+                listOf(
+                    100 to stringResource(Res.string.planning_what_if_all_debt),
+                    75 to stringResource(Res.string.planning_what_if_mostly_debt),
+                    50 to stringResource(Res.string.planning_what_if_half),
+                    25 to stringResource(Res.string.planning_what_if_mostly_goals),
+                    0 to stringResource(Res.string.planning_what_if_all_goals),
+                ),
+                toDebt,
+                onToDebtChange,
+            )
+        }
     }
     WhatIfAmountDialog(state, custom?.second, onDismiss = { custom = null }) { amount ->
         when (custom?.first) {

@@ -481,6 +481,7 @@ private fun CheckCard(
             .toggleable(value = checked, role = Role.Checkbox) { onToggle() }
             .padding(TandemSpacing.medium),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
     ) {
         Column(Modifier.weight(1f)) {
             Text(title, color = palette.text, fontSize = TandemTypography.action, fontWeight = FontWeight.SemiBold)

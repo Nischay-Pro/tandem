@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -176,7 +175,11 @@ private fun CategoryRingLegend(
     val palette = tandemPalette
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
         points.withIndex().chunked(2).forEach { pair ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.large),
+            ) {
                 pair.forEach { (index, point) ->
                     val isOther = point.categoryId == OTHER_CATEGORY_CHART_ID
                     Row(
@@ -191,10 +194,13 @@ private fun CategoryRingLegend(
                             ) { drillDown.openActivity(point.categoryId, point.category, drillDown.window) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+                        Row(
+                            Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+                        ) {
                             Box(
                                 Modifier
-                                    .padding(top = TandemSpacing.xxSmall)
                                     .size(10.dp)
                                     .background(categorySliceColor(index, isOther, palette), CircleShape),
                             )
@@ -343,7 +349,7 @@ internal fun ReportMonthAxis(
     slotWidth: Dp,
 ) {
     val currentMonthId = platformTodayIsoDate().take(7)
-    Row(Modifier.width(width)) {
+    Row(Modifier.width(width), verticalAlignment = Alignment.CenterVertically) {
         monthIds.forEachIndexed { index, monthId ->
             val isCurrentMonth = monthId == currentMonthId
             Text(

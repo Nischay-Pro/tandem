@@ -130,7 +130,7 @@ internal fun CustomReportTrend(
             accessibilityPointDescription = { index -> "${points[index].first}, ${state.maskedCurrency(values[index])}" },
             onScrub = { scrub = it },
         )
-        Row {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Text(points.first().first, Modifier.weight(1f), color = palette.muted, fontSize = TandemTypography.caption)
             Text(points.last().first, color = palette.muted, fontSize = TandemTypography.caption)
         }
@@ -180,7 +180,7 @@ internal fun CustomReportIntervalTrend(
                     )
                 }
             }
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     scrub?.let { labels[it] } ?: labels.first(),
                     Modifier.weight(1f),
@@ -272,6 +272,7 @@ private fun IntervalTableRow(
         )
         Row(
             Modifier.weight(1f).horizontalScroll(scroll).padding(end = TandemSpacing.large),
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
         ) {
             cells.forEachIndexed { index, cell ->

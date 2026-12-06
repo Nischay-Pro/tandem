@@ -9,6 +9,7 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.CustomReport
@@ -39,7 +40,10 @@ internal fun CustomReportActions(
     onDelete: () -> Unit,
     onSave: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+    ) {
         if (saved != null) {
             TandemActionButton(
                 stringResource(Res.string.reports_delete),
@@ -72,7 +76,11 @@ internal fun CustomRangeFields(
     draft: CustomReport,
     onChange: (CustomReport) -> Unit,
 ) {
-    Row(Modifier.padding(horizontal = TandemSpacing.large), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    Row(
+        Modifier.padding(horizontal = TandemSpacing.large),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+    ) {
         Column(Modifier.weight(1f)) {
             DateField(
                 stringResource(Res.string.reports_from),

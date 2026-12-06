@@ -33,13 +33,14 @@ import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
+import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -90,13 +91,10 @@ internal fun SharedBillPaymentScreen(
     val member = bill?.members?.firstOrNull { it.tag == state.selectedSharedBillMemberTag }
     if (bill == null || member == null) {
         PageColumn {
-            SurfaceCard {
-                EmptyState(
-                    stringResource(Res.string.shared_bills_person_unavailable),
-                    stringResource(Res.string.shared_bills_person_unavailable_detail),
-                    Modifier.padding(TandemSpacing.large),
-                )
-            }
+            EmptyStateCard(
+                stringResource(Res.string.shared_bills_person_unavailable),
+                stringResource(Res.string.shared_bills_person_unavailable_detail),
+            )
         }
         return
     }
@@ -157,13 +155,17 @@ private fun PickPayment(
                 subtitle = candidateSubtitle(payment, member),
                 trailing = state.maskedCurrency(payment.amountMinor),
                 leading = RowLeading.None,
-                onClick = {
-                    if (!state.readOnlyMode) {
-                        submit.attempt {
-                            if (mobileSession.tagPayment(state, bill, member, payment)) navigation.back()
+                options = ListRowOptions(showChevron = false),
+                onClick =
+                    if (state.readOnlyMode) {
+                        null
+                    } else {
+                        {
+                            submit.attempt {
+                                if (mobileSession.tagPayment(state, bill, member, payment)) navigation.back()
+                            }
                         }
-                    }
-                },
+                    },
             )
         }
     }

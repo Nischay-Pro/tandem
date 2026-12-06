@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.Text
@@ -41,12 +40,12 @@ import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.recentMonths
 import app.tandemforactual.ui.core.ui.rememberSharedBillPayments
-import app.tandemforactual.ui.design.cards.SurfaceCard
-import app.tandemforactual.ui.design.feedback.EmptyState
+import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
@@ -92,13 +91,10 @@ internal fun SharedBillScreen(
     val bill = mobileSession.planning.sharedBills.firstOrNull { it.id == state.selectedSharedBillId }
     if (bill == null) {
         PageColumn {
-            SurfaceCard {
-                EmptyState(
-                    stringResource(Res.string.shared_bills_bill_unavailable),
-                    stringResource(Res.string.shared_bills_bill_unavailable_detail),
-                    Modifier.padding(TandemSpacing.large),
-                )
-            }
+            EmptyStateCard(
+                stringResource(Res.string.shared_bills_bill_unavailable),
+                stringResource(Res.string.shared_bills_bill_unavailable_detail),
+            )
         }
         return
     }
@@ -121,7 +117,11 @@ internal fun SharedBillScreen(
             }
         }
         SuggestedPayments(state, mobileSession, bill, liveTransactions)
-        RecentPayments(payments.take(8), { state.maskedCurrency(it) }) { if (!state.readOnlyMode) removing = it }
+        RecentPayments(
+            payments.take(8),
+            { state.maskedCurrency(it) },
+            onRemove = if (state.readOnlyMode) null else ({ removing = it }),
+        )
         TaggingRulesCard(state, mobileSession, bill, { message = it }) { navigation.open(AppRoute.SHARED_BILL_EDIT) }
     }
     removing?.let { payment ->
@@ -225,7 +225,7 @@ private fun ShareState.dotLabel(): StringResource =
 private fun RecentPayments(
     payments: List<TaggedPayment>,
     money: (Long) -> String,
-    onRemove: (TaggedPayment) -> Unit,
+    onRemove: ((TaggedPayment) -> Unit)?,
 ) {
     SectionCard(
         stringResource(Res.string.shared_bills_recent_payments),
@@ -237,7 +237,8 @@ private fun RecentPayments(
                 leading = RowLeading.None,
                 title = money(payment.amountMinor),
                 subtitle = "${formatLiveDate(payment.date)} · ${payment.notes.trim()}",
-                onClick = { onRemove(payment) },
+                options = ListRowOptions(showChevron = false),
+                onClick = onRemove?.let { remove -> { remove(payment) } },
             )
         }
     }
