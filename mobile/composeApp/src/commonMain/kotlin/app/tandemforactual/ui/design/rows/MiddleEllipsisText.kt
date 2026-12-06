@@ -19,14 +19,23 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.TextUnit
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.feedback.HapticEvent
@@ -44,7 +53,6 @@ import org.jetbrains.compose.resources.stringResource
  * A server address, web address or file name on one line, cut in the middle (`budget-ex…2026.zip`) when it doesn't
  * fit. Tapping shows it in full, a long press copies it, and screen readers always hear all of it.
  */
-@Suppress("DEPRECATION")
 @Composable
 internal fun MiddleEllipsisText(
     value: String,
@@ -54,11 +62,33 @@ internal fun MiddleEllipsisText(
 ) {
     val style = LocalTextStyle.current.merge(TextStyle(color = color, fontSize = fontSize))
     val measurer = rememberTextMeasurer()
-    val clipboard = LocalClipboardManager.current
-    val haptics = rememberTandemHaptics()
     var expanded by rememberSaveable(value) { mutableStateOf(false) }
     val motion = if (tandemReduceMotion) Modifier else Modifier.animateContentSize(tween(220))
-    BoxWithConstraints(modifier.then(motion)) {
+    val policy =
+        remember(value, style, expanded) {
+            middleEllipsisPolicy(
+                value,
+                expanded,
+            ) { text, room -> measurer.measure(text, style, constraints = Constraints(maxWidth = room)).size }
+        }
+    Layout(content = {
+        MiddleEllipsisBody(value, style, measurer, motion, expanded) { expanded = !expanded }
+    }, modifier = modifier, measurePolicy = policy)
+}
+
+@Suppress("DEPRECATION")
+@Composable
+private fun MiddleEllipsisBody(
+    value: String,
+    style: TextStyle,
+    measurer: TextMeasurer,
+    motion: Modifier,
+    expanded: Boolean,
+    onToggle: () -> Unit,
+) {
+    val clipboard = LocalClipboardManager.current
+    val haptics = rememberTandemHaptics()
+    BoxWithConstraints(motion) {
         val room = constraints.maxWidth
         val short =
             remember(value, style, room) {
@@ -83,7 +113,7 @@ internal fun MiddleEllipsisText(
                             haptics.perform(HapticEvent.LONG_PRESS)
                             clipboard.setText(AnnotatedString(value))
                         },
-                        onClick = { expanded = !expanded },
+                        onClick = onToggle,
                     ).semantics { contentDescription = value },
                 contentAlignment = Alignment.CenterStart,
             ) {
@@ -92,6 +122,49 @@ internal fun MiddleEllipsisText(
         }
     }
 }
+
+/** Sizes the text without composing it, so rows that ask for intrinsic sizes can hold it; [textSize] wraps at its room. */
+private fun middleEllipsisPolicy(
+    value: String,
+    expanded: Boolean,
+    textSize: (String, Int) -> IntSize,
+): MeasurePolicy =
+    object : MeasurePolicy {
+        override fun MeasureScope.measure(
+            measurables: List<Measurable>,
+            constraints: Constraints,
+        ): MeasureResult {
+            val body = measurables.single().measure(constraints)
+            return layout(body.width, body.height) { body.place(0, 0) }
+        }
+
+        override fun IntrinsicMeasureScope.maxIntrinsicWidth(
+            measurables: List<IntrinsicMeasurable>,
+            height: Int,
+        ): Int = textSize(value, Constraints.Infinity).width
+
+        override fun IntrinsicMeasureScope.minIntrinsicWidth(
+            measurables: List<IntrinsicMeasurable>,
+            height: Int,
+        ): Int = minOf(textSize(value, Constraints.Infinity).width, textSize(middleCut(value, MIN_KEPT), Constraints.Infinity).width)
+
+        override fun IntrinsicMeasureScope.minIntrinsicHeight(
+            measurables: List<IntrinsicMeasurable>,
+            width: Int,
+        ): Int = heightAt(width)
+
+        override fun IntrinsicMeasureScope.maxIntrinsicHeight(
+            measurables: List<IntrinsicMeasurable>,
+            width: Int,
+        ): Int = heightAt(width)
+
+        private fun IntrinsicMeasureScope.heightAt(width: Int): Int {
+            val line = textSize(value, Constraints.Infinity)
+            if (line.width <= width) return line.height
+            val shown = if (expanded) textSize(value, width) else line
+            return maxOf(shown.height, MIN_TOUCH_TARGET.roundToPx())
+        }
+    }
 
 /** The most of [value] that fits [room] as its start, an ellipsis and its end, measured by [width]. */
 internal fun middleEllipsized(
@@ -115,3 +188,4 @@ private fun middleCut(
 ): String = value.take(keep - keep / 2) + ELLIPSIS + value.takeLast(keep / 2)
 
 private const val ELLIPSIS = "…"
+private const val MIN_KEPT = 8

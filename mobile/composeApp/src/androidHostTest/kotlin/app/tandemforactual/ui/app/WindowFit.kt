@@ -148,7 +148,7 @@ private fun SemanticsNode.textProblems(
     }
 }
 
-/** Every word a text node shows is in what a screen reader says for it: its row's description, else the row's text. */
+/** Every word a text node shows is in what a screen reader says for it: its row's description, else the row's text; a field says both. */
 private fun SemanticsNode.spokenProblems(
     where: String,
     merged: Map<Int, SemanticsNode>,
@@ -171,7 +171,7 @@ private fun SemanticsNode.spokenProblems(
             .getOrNull(SemanticsProperties.Text)
             .orEmpty()
             .joinToString(" ") { it.text }
-    val spoken = spokenForm(description.ifBlank { text })
+    val spoken = spokenForm(if (SemanticsProperties.EditableText in speaker.config) "$description $text" else description.ifBlank { text })
     val missing =
         layouts
             .flatMap {

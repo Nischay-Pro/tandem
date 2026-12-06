@@ -5392,7 +5392,7 @@
     <string name="templates_delete_transaction">Delete transaction</string>
     <string name="templates_done">Done</string>
     <string name="templates_enter_amount">Enter amount</string>
-    <string name="templates_finish_amount">Finish entering amount</string>
+    <string name="templates_finish_amount">Done entering amount</string>
     <string name="templates_picker_description">%1$s: %2$s</string>
     <string name="templates_pull_to_refresh">Pull to refresh</string>
     <string name="templates_refreshing">Refreshing</string>
