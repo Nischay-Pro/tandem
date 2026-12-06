@@ -130,27 +130,8 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
         val budget =
             sessionClient.listBudgets().firstOrNull { it.budgetId == budgetId }
                 ?: return IosBackgroundSyncAlerts(taskSucceeded = true)
-        val password = if (budget.isEncrypted) iosReadablePassword(budgetId) ?: return skipped() else null
-        val budgetDatabase =
-            if (password == null) {
-                database
-            } else {
-                IosEncryptedBudgetVault().openOrThrow(budgetId, password) ?: return forgetReadablePassword()
-            }
-        try {
-            if (password != null) applySealedInbox(database, budgetDatabase, budgetId, password)
-            val repository =
-                LocalBudgetRepository(
-                    budgetDatabase,
-                    writeLock = PreferenceWriteLock(database),
-                ) { Clock.System.now().toEpochMilliseconds() }
-            val summary = syncWithBanks(sessionClient, database, repository, budgetId, password)
-            val alerts = SyncAlertChoices(overspendingAlertsEnabled, conflictAlertsEnabled, rejectedAlertsEnabled, password != null)
-            postOtherDeviceChanges(database, sessionClient, preferences, budgetId, password)
-            postSyncAlerts(database, repository, preferences, budgetId, summary, alerts)
-        } finally {
-            if (budgetDatabase !== database) budgetDatabase.close()
-        }
+        val choices = SyncAlertChoices(overspendingAlertsEnabled, conflictAlertsEnabled, rejectedAlertsEnabled, budget.isEncrypted)
+        syncSelectedBudget(sessionClient, database, preferences, budgetId, choices)
     } catch (error: CancellationException) {
         IosBackgroundSyncAlerts(taskSucceeded = false)
     } catch (_: IosCredentialUnavailableBeforeFirstUnlockException) {
@@ -167,6 +148,35 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
         IosBackgroundSyncAlerts(taskSucceeded = false, notifySyncFailure = syncRemindersEnabled)
     } finally {
         apiClient?.close()
+    }
+}
+
+private suspend fun syncSelectedBudget(
+    client: TandemApiClient,
+    database: TandemDatabase,
+    preferences: Map<String, String>,
+    budgetId: String,
+    choices: SyncAlertChoices,
+): IosBackgroundSyncAlerts {
+    val password = if (choices.encrypted) iosReadablePassword(budgetId) ?: return skipped() else null
+    val budgetDatabase =
+        if (password == null) {
+            database
+        } else {
+            IosEncryptedBudgetVault().openOrThrow(budgetId, password) ?: return forgetReadablePassword()
+        }
+    try {
+        if (password != null) applySealedInbox(database, budgetDatabase, budgetId, password)
+        val repository =
+            LocalBudgetRepository(
+                budgetDatabase,
+                writeLock = PreferenceWriteLock(database),
+            ) { Clock.System.now().toEpochMilliseconds() }
+        val summary = syncWithBanks(client, database, repository, budgetId, password)
+        postOtherDeviceChanges(database, client, preferences, budgetId, password)
+        return postSyncAlerts(database, repository, preferences, budgetId, summary, choices)
+    } finally {
+        if (budgetDatabase !== database) budgetDatabase.close()
     }
 }
 
