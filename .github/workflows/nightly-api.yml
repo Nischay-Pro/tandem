@@ -45,12 +45,44 @@ jobs:
             exit 0
           fi
 
-          nightly_refs="$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/nightly")"
+          retry() {
+            local attempt=1
+            local max_attempts=5
+            local delay=5
+            local output
+            while true; do
+              if output="$("$@")"; then
+                printf '%s\n' "$output"
+                return 0
+              fi
+              if (( attempt >= max_attempts )); then
+                return 1
+              fi
+              echo "Command failed (attempt $attempt/$max_attempts): $*; retrying in ${delay}s." >&2
+              sleep "$delay"
+              attempt=$((attempt + 1))
+              delay=$((delay * 2))
+            done
+          }
+
+          fetch_main_sha() {
+            local refs sha
+            refs="$(git ls-remote origin refs/heads/main)" || return 1
+            sha="$(awk 'NR == 1 { print $1 }' <<<"$refs")"
+            [[ -n "$sha" ]] || return 1
+            printf '%s\n' "$sha"
+          }
+
+          nightly_refs="$(retry gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/nightly")"
           last_nightly_sha="$(jq -r '[.[] | select(.ref == "refs/tags/nightly") | .object.sha][0] // empty' <<<"$nightly_refs")"
 
           # Follow main while it moves: CI cancels superseded main runs, so only the newest commit can turn green.
           while (( SECONDS < 45 * 60 )); do
-            current_main="$(git ls-remote origin refs/heads/main | awk 'NR == 1 { print $1 }')"
+            if ! current_main="$(fetch_main_sha)"; then
+              echo "Could not query origin/main; retrying in 30 seconds." >&2
+              sleep 30
+              continue
+            fi
             if [[ "$current_main" != "$source_sha" ]]; then
               echo "main moved from $source_sha to $current_main; following the newest commit."
               source_sha="$current_main"
@@ -61,8 +93,12 @@ jobs:
               exit 0
             fi
 
-            runs="$(gh run list --workflow ci.yml --branch main --commit "$source_sha" \
-              --json databaseId,status,conclusion,event)"
+            if ! runs="$(gh run list --workflow ci.yml --branch main --commit "$source_sha" \
+              --json databaseId,status,conclusion,event)"; then
+              echo "Could not query CI runs for $source_sha; retrying in 30 seconds." >&2
+              sleep 30
+              continue
+            fi
             decision="$(node scripts/nightly-ci-status.mjs <<<"$runs")"
             result="$(jq -r '.decision' <<<"$decision")"
             status="$(jq -r '.status' <<<"$decision")"
@@ -75,7 +111,11 @@ jobs:
               exit 0
             fi
             if [[ "$result" == "skip" ]]; then
-              latest_main="$(git ls-remote origin refs/heads/main | awk 'NR == 1 { print $1 }')"
+              if ! latest_main="$(fetch_main_sha)"; then
+                echo "Could not recheck origin/main after CI ended as $conclusion; retrying in 30 seconds." >&2
+                sleep 30
+                continue
+              fi
               if [[ "$conclusion" != "cancelled" || "$latest_main" == "$source_sha" ]]; then
                 echo "eligible=false" >> "$GITHUB_OUTPUT"
                 echo "CI ended as $conclusion; skipping nightly publication."
@@ -89,7 +129,7 @@ jobs:
           done
 
           # Merges can keep the newest commit queued past the wait; publish the newest main commit that already passed.
-          runs="$(gh run list --workflow ci.yml --branch main --event push --limit 30 \
+          runs="$(retry gh run list --workflow ci.yml --branch main --event push --limit 30 \
             --json headSha,status,conclusion,event)"
           green_sha="$(node scripts/nightly-ci-status.mjs latest-green "$last_nightly_sha" <<<"$runs")"
           if [[ -n "$green_sha" ]]; then
