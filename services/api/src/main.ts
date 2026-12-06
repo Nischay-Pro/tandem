@@ -28,7 +28,10 @@ export async function run(
   poolFor = createPool,
 ) {
   const config = parseConfig(environment);
-  const store = new PostgresExtensionStore(poolFor(config.databaseUrl));
+  const store = new PostgresExtensionStore(
+    poolFor(config.databaseUrl),
+    config.quota,
+  );
   await store.ensureSchema();
   const boundServerUrl = await store.bindServer(config.actualServerUrl);
   if (boundServerUrl !== config.actualServerUrl) {

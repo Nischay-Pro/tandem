@@ -287,6 +287,20 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
               commit: { type: ["string", "null"] },
               buildDate: { type: ["string", "null"] },
               features: { type: "array", items: { type: "string" } },
+              budgetQuota: {
+                type: "object",
+                description:
+                  "How much extension sync stores for each budget. Writes past it are refused with 413 quota_exceeded.",
+                properties: {
+                  records: { type: "integer" },
+                  bytes: {
+                    type: "integer",
+                    description:
+                      "Total length of every record's iv and ciphertext, as sent in base64.",
+                  },
+                },
+                required: ["records", "bytes"],
+              },
             },
             required: [
               "apiVersion",
@@ -294,6 +308,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
               "commit",
               "buildDate",
               "features",
+              "budgetQuota",
             ],
           },
           ...sharedFailures,
@@ -304,6 +319,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
       apiVersion: API_VERSION,
       ...(options.build ?? DEV_BUILD),
       features: ["planning-records", "planning-key"],
+      budgetQuota: options.store.quota,
     }),
   );
 

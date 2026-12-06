@@ -166,6 +166,7 @@ describe("extension sync", () => {
       commit: null,
       buildDate: null,
       features: ["planning-records", "planning-key"],
+      budgetQuota: { records: 100_000, bytes: 2_147_483_648 },
     });
     const released = await buildApp({
       store: new InMemoryExtensionStore(),
@@ -604,6 +605,10 @@ describe("extension sync", () => {
         payload: body,
         headers: auth,
       });
+    expect(
+      (await server.inject({ url: "/extension/v1/capabilities" })).json()
+        .budgetQuota,
+    ).toEqual({ records: 1, bytes: 1_000 });
     expect((await put("r1")).statusCode).toBe(200);
     const refused = await put("r2");
     expect(refused.statusCode).toBe(413);

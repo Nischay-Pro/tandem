@@ -15,6 +15,7 @@ describe("config", () => {
       actualServerUrl: "https://actual.example",
       trustProxy: false,
       build: { version: "dev", commit: null, buildDate: null },
+      quota: { records: 100_000, bytes: 2_147_483_648 },
     });
     expect(
       parseConfig({
@@ -63,6 +64,31 @@ describe("config", () => {
       parseConfig({ ...base, ACTUAL_SERVER_URL: "http://host:5006" })
         .actualServerUrl,
     ).toBe("http://host:5006");
+  });
+
+  it("reads each budget's storage quota", () => {
+    expect(
+      parseConfig({
+        ...base,
+        TANDEM_BUDGET_MAX_RECORDS: " 50000 ",
+        TANDEM_BUDGET_MAX_BYTES: "1342177280",
+      }).quota,
+    ).toEqual({ records: 50_000, bytes: 1_342_177_280 });
+    expect(
+      parseConfig({
+        ...base,
+        TANDEM_BUDGET_MAX_RECORDS: "",
+        TANDEM_BUDGET_MAX_BYTES: " ",
+      }).quota,
+    ).toEqual({ records: 100_000, bytes: 2_147_483_648 });
+    for (const value of ["0", "-5", "1.5", "1e9", "lots", "9007199254740993"]) {
+      expect(() =>
+        parseConfig({ ...base, TANDEM_BUDGET_MAX_RECORDS: value }),
+      ).toThrow("TANDEM_BUDGET_MAX_RECORDS must be a whole number above 0.");
+      expect(() =>
+        parseConfig({ ...base, TANDEM_BUDGET_MAX_BYTES: value }),
+      ).toThrow("TANDEM_BUDGET_MAX_BYTES must be a whole number above 0.");
+    }
   });
 
   it("explains what is missing or wrong", () => {

@@ -33,9 +33,10 @@ export interface StorageQuota {
   bytes: number;
 }
 
+/** Room for 1 GiB of receipt photos, which take about 1.8 times their size once sealed and encoded, plus other planning data. */
 export const DEFAULT_QUOTA: StorageQuota = {
-  records: 20_000,
-  bytes: 100 * 1024 * 1024,
+  records: 100_000,
+  bytes: 2 * 1024 ** 3,
 };
 
 /** The budget's planning key, wrapped by a key only the budget's members can derive. */
@@ -55,6 +56,7 @@ export interface ChangePage {
 }
 
 export interface ExtensionStore {
+  readonly quota: StorageQuota;
   ping(): Promise<void>;
   changes(
     scope: string,
@@ -110,7 +112,7 @@ export class InMemoryExtensionStore implements ExtensionStore {
   private readonly writes = new Map<string, Map<number, string>>();
   private seq = 0;
 
-  constructor(private readonly quota: StorageQuota = DEFAULT_QUOTA) {}
+  constructor(readonly quota: StorageQuota = DEFAULT_QUOTA) {}
 
   async ping() {}
 
@@ -246,7 +248,7 @@ function toRecord(row: RecordRow): SealedRecord {
 export class PostgresExtensionStore implements ExtensionStore {
   constructor(
     private readonly pool: Pool,
-    private readonly quota: StorageQuota = DEFAULT_QUOTA,
+    readonly quota: StorageQuota = DEFAULT_QUOTA,
   ) {}
 
   async ensureSchema() {

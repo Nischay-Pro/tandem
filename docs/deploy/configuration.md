@@ -13,3 +13,24 @@ Extension sync reads these settings from `.env`.
 
 The service stores only sealed planning records and wrapped keys. It holds no
 Actual credentials.
+
+## Storage limits
+
+Each budget's planning storage is capped so one budget can't fill the server's
+disk. Both settings are optional.
+
+| Setting                     | Default      | Meaning                                                  |
+| --------------------------- | ------------ | -------------------------------------------------------- |
+| `TANDEM_BUDGET_MAX_RECORDS` | `100000`     | Most planning records one budget may store.              |
+| `TANDEM_BUDGET_MAX_BYTES`   | `2147483648` | Most bytes of sealed planning data one budget may store. |
+
+Bytes are counted as sent, in base64. Receipt photos take about 1.8 times their
+size once sealed and encoded, so the 2 GiB default fits the app's largest photo
+storage limit of 1 GB plus other planning details.
+
+A write that would take a budget past either limit is refused with
+`413 quota_exceeded`, and the app shows that the budget's planning storage is
+full. The app reads the byte limit from `/extension/v1/capabilities` and warns
+in Settings → Receipt photos when the chosen photo storage limit won't fit.
+Lowering a limit never removes stored records; a budget over it can still
+shrink.

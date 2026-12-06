@@ -41,6 +41,8 @@ services:
       PORT: 19753
       ACTUAL_SERVER_URL: ${ACTUAL_SERVER_URL}
       TRUST_PROXY: ${TRUST_PROXY:-}
+      TANDEM_BUDGET_MAX_RECORDS: ${TANDEM_BUDGET_MAX_RECORDS:-}
+      TANDEM_BUDGET_MAX_BYTES: ${TANDEM_BUDGET_MAX_BYTES:-}
     depends_on:
       tandem-postgres:
         condition: service_healthy

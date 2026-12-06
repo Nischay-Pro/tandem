@@ -19,6 +19,7 @@ describe("startup", () => {
         HOST: "127.0.0.1",
         PORT: "39847",
         TANDEM_VERSION: "2026.12.03-nightly.412",
+        TANDEM_BUDGET_MAX_BYTES: "4096",
       },
       (signal, handler) => handlers.set(signal, handler),
       () => ({ query, end }) as never,
@@ -31,9 +32,11 @@ describe("startup", () => {
       ["https://actual.example"],
     );
     expect([...handlers.keys()]).toEqual(["SIGINT", "SIGTERM"]);
-    expect(
-      (await app.inject({ url: "/extension/v1/capabilities" })).json().version,
-    ).toBe("2026.12.03-nightly.412");
+    const capabilities = (
+      await app.inject({ url: "/extension/v1/capabilities" })
+    ).json();
+    expect(capabilities.version).toBe("2026.12.03-nightly.412");
+    expect(capabilities.budgetQuota).toEqual({ records: 100_000, bytes: 4096 });
     handlers.get("SIGTERM")!();
     await vi.waitFor(() => expect(end).toHaveBeenCalled());
     await expect(run({}, () => undefined)).rejects.toThrow("DATABASE_URL");
