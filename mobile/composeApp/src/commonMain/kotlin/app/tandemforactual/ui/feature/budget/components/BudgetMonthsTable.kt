@@ -40,6 +40,7 @@ import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.isTrackingBudget
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.inputs.pointerHighlight
@@ -124,7 +125,7 @@ private fun BudgetEquationText(
     state: AppState,
     equation: BudgetEquation,
 ) {
-    fun amount(term: EquationTerm) = if (state.privacyModeEnabled) "•••" else state.formatCurrency(term.minor)
+    fun amount(term: EquationTerm) = state.maskedCurrency(term.minor)
     val sum =
         equation.terms.mapIndexed { index, term ->
             val sign =

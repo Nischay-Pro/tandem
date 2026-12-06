@@ -23,6 +23,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.UiText
+import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.importing.StatementCsvColumn
 import app.tandemforactual.ui.core.importing.StatementCsvColumnMapping
@@ -34,6 +35,7 @@ import app.tandemforactual.ui.core.importing.description
 import app.tandemforactual.ui.core.importing.statementApplyLabel
 import app.tandemforactual.ui.core.importing.summary
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -152,7 +154,8 @@ internal fun StatementImportDialog(
             content.csvLayout?.let { layout -> StatementCsvSection(layout, content, busy, callbacks) }
             if (content.skippedRows > 0) StatementSkippedRows(content.skippedRows, content.firstSkippedReason)
             review?.let {
-                StatementReviewSection(it, content.actions, content.flipSigns, currencyDisplaySettings, !busy, callbacks)
+                val money = { minor: Long -> state.maskAmount(formatCurrency(minor, currencyDisplaySettings)) }
+                StatementReviewSection(it, content.actions, content.flipSigns, money, !busy, callbacks)
             }
         }
     }

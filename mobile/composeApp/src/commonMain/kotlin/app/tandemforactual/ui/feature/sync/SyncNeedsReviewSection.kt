@@ -24,8 +24,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.ui.core.format.formatCurrency
-import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budgetMutationStatusLabel
 import app.tandemforactual.ui.core.session.decodeBudgetReorderQueue
@@ -36,10 +34,10 @@ import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.booleanValue
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
-import app.tandemforactual.ui.core.state.formatSignedCurrency
 import app.tandemforactual.ui.core.state.longValue
+import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.writeStatusLabel
@@ -244,7 +242,7 @@ private fun transactionChangeSummary(
     val patch = runCatching { Json.parseToJsonElement(operation.patchJson) as? JsonObject }.getOrNull()
     val changes =
         buildList {
-            patch?.longValue("amount")?.let { add(stringResource(Res.string.sync_change_amount, state.formatSignedCurrency(it))) }
+            patch?.longValue("amount")?.let { add(stringResource(Res.string.sync_change_amount, state.maskedSignedCurrency(it))) }
             val payeeId = patch?.stringValue("payee") ?: patch?.stringValue("payeeId")
             payeeId?.let { id ->
                 val value = mobileSession.payeeRecords.firstOrNull { it.recordId == id }?.recordName() ?: id
@@ -297,7 +295,7 @@ private fun scheduleActionSummary(
     schedule: LiveScheduleSummary?,
     state: AppState,
 ): String {
-    val amount = schedule?.amountMinor?.let(state::formatCurrency)
+    val amount = schedule?.amountMinor?.let(state::maskedCurrency)
     val date = schedule?.nextDate?.let(::formatLiveDate)
     return listOfNotNull(
         when (action) {

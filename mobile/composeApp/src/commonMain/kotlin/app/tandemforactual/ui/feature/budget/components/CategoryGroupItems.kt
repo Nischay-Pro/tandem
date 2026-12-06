@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.session.BudgetReorderStatus
@@ -31,7 +30,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.categoryLeading
 import app.tandemforactual.ui.core.ui.maskedName
 import app.tandemforactual.ui.core.usage.WhereUsedRow
@@ -112,8 +111,8 @@ internal fun LazyListScope.categoryGroupHeaderItems(
         }
     }
     item(key = "category-group-summary:${group.id}") {
-        val hero = categoryGroupHero(group, context.isTrackingBudget) { state.formatCurrency(it) }
-        AmountHero(stringResource(hero.first), state.formatCurrency(hero.second), hero.third?.resolve())
+        val hero = categoryGroupHero(group, context.isTrackingBudget) { state.maskedCurrency(it) }
+        AmountHero(stringResource(hero.first), state.maskedCurrency(hero.second), hero.third?.resolve())
     }
     if (context.isLiveBudget) {
         item(key = "category-group-note:${group.id}") { CategoryGroupNoteSection(state, mobileSession, group) }
@@ -225,8 +224,8 @@ private fun RowScope.CategoryGroupCategoryRow(
     val palette = tandemPalette
     ListRow(
         maskedName(category.name),
-        if (isReordering) null else categoryRowSummary(category, words) { state.formatCurrency(it) }.resolve(),
-        if (isReordering || words.plan == null) null else state.formatCurrency(category.assignedMinor),
+        if (isReordering) null else categoryRowSummary(category, words) { state.maskedCurrency(it) }.resolve(),
+        if (isReordering || words.plan == null) null else state.maskedCurrency(category.assignedMinor),
         leading = state.categoryLeading(category.id, category.name),
         options =
             ListRowOptions(

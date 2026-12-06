@@ -7,6 +7,8 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskAmount
+import app.tandemforactual.ui.core.state.maskedCurrency
 
 /** The currency the budget itself is kept in. */
 internal val AppState.budgetCurrencyCode: String get() = budgetDisplaySettings?.currencyCode ?: platformCurrencyCode()
@@ -21,6 +23,11 @@ internal fun AppState.formatAccountMoney(
     } else {
         platformFormatReportCurrency(minorUnits, currency, fractionDigits = null)
     }
+
+internal fun AppState.maskedAccountMoney(
+    minorUnits: Long,
+    currency: String?,
+): String = maskAmount(formatAccountMoney(minorUnits, currency))
 
 /** A converted total, marked with ≈ whenever an exchange rate was used. */
 internal fun AppState.formatConverted(total: ConvertedTotal): String =
@@ -40,15 +47,17 @@ internal fun TandemMobileSession.approximateInBudgetCurrency(
 ): String? {
     val currency = planning.accountCurrencies[accountId]?.takeIf { it != state.budgetCurrencyCode } ?: return null
     val rate = rateBetween(currency, state.budgetCurrencyCode, planning.exchangeRates) ?: return null
-    return "≈ ${state.formatCurrency(convertMinor(balanceMinor ?: 0L, rate))} in ${state.budgetCurrencyCode}"
+    return "≈ ${state.maskedCurrency(convertMinor(balanceMinor ?: 0L, rate))} in ${state.budgetCurrencyCode}"
 }
 
 internal fun LiveScheduleSummary.amountLabel(state: AppState): String =
     when {
-        amountMinor != null -> state.formatCurrency(amountMinor)
-        amountRangeMinor != null -> "${state.formatCurrency(amountRangeMinor.first)}–${state.formatCurrency(amountRangeMinor.second)}"
+        amountMinor != null -> state.maskedCurrency(amountMinor)
+        amountRangeMinor != null -> state.maskAmount(state.formatCurrencyRange(amountRangeMinor))
         else -> "Variable"
     }
+
+private fun AppState.formatCurrencyRange(range: Pair<Long, Long>): String = "${formatCurrency(range.first)}–${formatCurrency(range.second)}"
 
 /** A whole percentage from basis points, such as 1,250 as “13%”. */
 internal fun wholePercent(basisPoints: Int): String = platformFormatWholePercentage((kotlin.math.abs(basisPoints.toLong()) + 50) / 100)

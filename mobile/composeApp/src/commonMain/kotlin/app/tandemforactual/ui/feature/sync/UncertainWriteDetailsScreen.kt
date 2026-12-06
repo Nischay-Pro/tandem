@@ -19,10 +19,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.formatSignedCurrency
+import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
@@ -90,7 +89,7 @@ internal fun UncertainWriteDetailsScreen(
 ) {
     val operationPayee = transaction?.payee ?: stringResource(Res.string.sync_rejected_this_transaction)
     val operationAmount = operation?.optimisticAmountMinor ?: transaction?.amountMinorUnits
-    val operationAmountText = operationAmount?.let(state::formatSignedCurrency) ?: stringResource(Res.string.sync_value_unavailable)
+    val operationAmountText = operationAmount?.let(state::maskedSignedCurrency) ?: stringResource(Res.string.sync_value_unavailable)
     var confirmDiscard by rememberSaveable(operation?.operationId) { mutableStateOf(false) }
     val checkErrorForOperation = checkError.takeIf { operation != null }
     val statusCheckFinished = isChecked && !isSyncing
@@ -215,7 +214,7 @@ private fun UncertainWriteAmountCard(
             Text(stringResource(Res.string.sync_field_amount), color = tandemPalette.muted, fontSize = TandemTypography.body)
             Text(
                 operation.optimisticAmountMinor?.let {
-                    state.formatSignedCurrency(
+                    state.maskedSignedCurrency(
                         it,
                     )
                 } ?: stringResource(Res.string.sync_value_unavailable),

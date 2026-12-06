@@ -13,7 +13,7 @@ import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.serverUpdateNotices
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.transactionConflicts
@@ -57,7 +57,7 @@ internal fun ShellMenu(chrome: ShellChromeState) {
                     mobileSession.planning.reimbursements
                         .filterNot { it.received }
                         .sumOf { it.amountMinor },
-                formatMoney = state::formatCurrency,
+                formatMoney = state::maskedCurrency,
                 readOnly = state.readOnlyMode,
                 open = openFromMenu,
                 onAddTransaction = {

@@ -18,7 +18,7 @@ import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.formatRateBasisPoints
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -108,7 +108,7 @@ private fun DepositGrowth(
     val months = terms.maturesOn?.let { monthsUntil(today, it) } ?: MONTHS_IN_YEAR
     val balance = account.balanceMinor ?: 0L
     val growth = remember(balance, terms, months) { DepositMath.growth(balance, terms, months) }
-    val money = { minor: Long -> if (state.privacyModeEnabled) "•••" else state.formatCurrency(minor) }
+    val money = { minor: Long -> state.maskedCurrency(minor) }
     val final = growth.lastOrNull() ?: balance
     val added = terms.monthlyContributionMinor * months
     val rateDetail =

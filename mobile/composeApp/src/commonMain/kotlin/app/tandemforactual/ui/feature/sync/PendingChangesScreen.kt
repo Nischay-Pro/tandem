@@ -29,8 +29,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.ui.core.format.formatCurrency
-import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -40,10 +38,10 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
-import app.tandemforactual.ui.core.state.formatSignedCurrency
 import app.tandemforactual.ui.core.state.longValue
+import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.buttons.PrimaryButton
@@ -374,7 +372,7 @@ private fun pendingTransactionSummary(
     val patch = runCatching { Json.parseToJsonElement(operation.patchJson) as? JsonObject }.getOrNull()
     val details =
         buildList {
-            patch?.longValue("amount")?.let { add(state.formatSignedCurrency(it)) }
+            patch?.longValue("amount")?.let { add(state.maskedSignedCurrency(it)) }
             val categoryId = patch?.stringValue("category") ?: patch?.stringValue("categoryId")
             categoryId?.let { id ->
                 add(
@@ -393,7 +391,7 @@ private fun pendingTransactionSummary(
         ) {
             stringResource(Res.string.sync_value_delete)
         } else {
-            transaction?.let { state.formatSignedCurrency(it.amountMinorUnits) }.orEmpty()
+            transaction?.let { state.maskedSignedCurrency(it.amountMinorUnits) }.orEmpty()
         }
     }
 }
@@ -413,6 +411,6 @@ private fun pendingScheduleSummary(
             "delete" -> stringResource(Res.string.sync_value_delete)
             else -> null
         },
-        schedule?.amountMinor?.let(state::formatCurrency),
+        schedule?.amountMinor?.let(state::maskedCurrency),
         schedule?.nextDate?.let(::formatLiveDate),
     ).joinToString(" · ")

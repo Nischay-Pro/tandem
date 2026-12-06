@@ -36,6 +36,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.itemTargetIdAfterMove
 import app.tandemforactual.ui.core.state.liveAccountGroup
+import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.state.reorderItemToIndex
 import app.tandemforactual.ui.core.ui.bankLinkBadge
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -290,7 +291,7 @@ private fun LazyListScope.netWorthItem(
                 } else {
                     stringResource(Res.string.accounts_net_worth_missing_rates, total.missingRates.sorted().joinToString())
                 },
-                state.formatConverted(total),
+                state.maskAmount(state.formatConverted(total)),
                 leading = RowLeading.Icon(Lucide.Coins),
                 onClick = { navigation.open(AppRoute.EXCHANGE_RATES) },
             )

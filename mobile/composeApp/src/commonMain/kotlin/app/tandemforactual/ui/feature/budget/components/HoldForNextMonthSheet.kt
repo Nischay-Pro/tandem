@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.BudgetAssignmentPresentation
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -157,7 +158,7 @@ private fun HoldSheetSummary(
     val heldForNextMonthMinor = figures.heldForNextMonthMinor
     ListRow(
         stringResource(if (readyToAssignMinor < 0) Res.string.assignment_overbudgeted else figures.assignmentPresentation.label),
-        trailing = state.formatCurrency(figures.assignmentPresentation.amountMinor),
+        trailing = state.maskedCurrency(figures.assignmentPresentation.amountMinor),
         leading = RowLeading.Icon(Lucide.WalletCards),
     )
     ListRow(
@@ -170,7 +171,7 @@ private fun HoldSheetSummary(
             ) {
                 if (figures.heldPending) PendingBudgetSyncIcon()
                 Text(
-                    state.formatCurrency(heldForNextMonthMinor),
+                    state.maskedCurrency(heldForNextMonthMinor),
                     color = palette.muted,
                     fontSize = TandemTypography.compactBody,
                     fontWeight = FontWeight.SemiBold,
@@ -181,7 +182,7 @@ private fun HoldSheetSummary(
     if (readyToAssignMinor < 0) {
         InfoBubble(
             if (heldForNextMonthMinor > 0) {
-                stringResource(Res.string.budget_hold_overbudgeted_release, state.formatCurrency(-readyToAssignMinor))
+                stringResource(Res.string.budget_hold_overbudgeted_release, state.maskedCurrency(-readyToAssignMinor))
             } else {
                 stringResource(Res.string.budget_hold_overbudgeted)
             },

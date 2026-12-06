@@ -6,13 +6,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
-import app.tandemforactual.ui.core.state.formatSignedCurrency
+import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -55,7 +54,7 @@ internal fun RejectedWriteScreen(
         val transaction = operation?.let { write -> liveTransactions.firstOrNull { it.recordId == write.recordId } }
         val operationPayee = transaction?.payee ?: stringResource(Res.string.sync_rejected_this_transaction)
         val operationAmount = operation?.optimisticAmountMinor ?: transaction?.amountMinorUnits
-        val operationAmountText = operationAmount?.let(state::formatSignedCurrency) ?: stringResource(Res.string.sync_value_unavailable)
+        val operationAmountText = operationAmount?.let(state::maskedSignedCurrency) ?: stringResource(Res.string.sync_value_unavailable)
         var confirmDismiss by rememberSaveable(operation?.operationId) { mutableStateOf(false) }
         PageColumn {
             if (operation == null) {

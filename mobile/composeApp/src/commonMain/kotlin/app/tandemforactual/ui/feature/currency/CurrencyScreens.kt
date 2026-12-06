@@ -18,8 +18,8 @@ import app.tandemforactual.data.planning.rateBetween
 import app.tandemforactual.data.planning.rateHistory
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
 import app.tandemforactual.ui.core.format.convertedBalance
-import app.tandemforactual.ui.core.format.formatAccountMoney
 import app.tandemforactual.ui.core.format.formatConverted
+import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -28,6 +28,7 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -200,7 +201,7 @@ private fun ForeignCurrencySections(
         ListRow(
             stringResource(Res.string.currency_all_open_accounts),
             stringResource(Res.string.currency_estimates_note),
-            state.formatConverted(total),
+            state.maskAmount(state.formatConverted(total)),
             leading = RowLeading.Icon(Lucide.Coins),
             options = ListRowOptions(showChevron = false),
         )
@@ -278,7 +279,7 @@ private fun AccountCurrenciesSection(
             val code = currencies[account.id]
             ListRow(
                 account.name,
-                account.balanceMinor?.let { state.formatAccountMoney(it, code) },
+                account.balanceMinor?.let { state.maskedAccountMoney(it, code) },
                 code ?: stringResource(Res.string.currency_budget_suffix, budgetCurrency),
                 leading = RowLeading.Account(account.name, fallback = accountTypeIcon(account.name, account.kind)),
                 options = ListRowOptions(dense = true, trailingColor = if (code == null) palette.muted else palette.text),

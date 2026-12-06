@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -88,7 +89,7 @@ internal fun LoanCard(
     val extra = state.parseAmountMinorUnits(extraText)?.coerceAtLeast(0) ?: 0L
     val base = remember(owed, apr, payment) { PlanningMath.amortisation(owed, apr, payment) }
     val faster = remember(owed, apr, payment, extra) { PlanningMath.amortisation(owed, apr, payment + extra).takeIf { extra > 0 } }
-    val money = { minor: Long -> if (state.privacyModeEnabled) "•••" else state.formatCurrency(minor) }
+    val money = { minor: Long -> state.maskedCurrency(minor) }
     SectionCard(stringResource(Res.string.accounts_loan), detail = stringResource(Res.string.accounts_loan_detail)) {
         if (base == null) {
             SectionCardBody { BodyText(stringResource(Res.string.accounts_loan_never_paid_off)) }

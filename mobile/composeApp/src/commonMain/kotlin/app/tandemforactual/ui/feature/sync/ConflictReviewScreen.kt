@@ -7,7 +7,6 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.store.parseLocalWriteConflictDetails
 import app.tandemforactual.ui.core.format.formatAmount
 import app.tandemforactual.ui.core.format.formatDate
-import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.conflicts.conflictReviewRevision
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -16,7 +15,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatLiveDate
-import app.tandemforactual.ui.core.state.formatSignedCurrency
+import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.transactionConflicts
@@ -216,7 +215,7 @@ private fun conflictReviewComparisons(
             edited = deviceVersion,
             actual = actualVersion,
             names = names,
-            formatAmount = { amount -> state.formatSignedCurrency(amount) },
+            formatAmount = { amount -> state.maskedSignedCurrency(amount) },
             formatDate = ::formatLiveDate,
             userEditedFields = userEditedFields,
         )

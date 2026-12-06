@@ -6,19 +6,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.format.formatAmount
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatMonth
-import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.booleanValue
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.formatLiveDate
-import app.tandemforactual.ui.core.state.formatSignedCurrency
 import app.tandemforactual.ui.core.state.longValue
+import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
@@ -98,7 +96,7 @@ internal fun budgetMutationAmountChanges(
     mutation ?: return emptyList()
     val payload = mutationPayload(mutation) ?: return emptyList()
     val monthId = payload.stringValue("month") ?: return emptyList()
-    val formatAmount: (Long) -> String = state::formatCurrency
+    val formatAmount: (Long) -> String = state::maskedCurrency
     return when (mutation.kind) {
         BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
             val before = budgetCategoryAssignedMinorFromLastSync(mobileSession, mutation.itemId, monthId) ?: return emptyList()
@@ -279,8 +277,8 @@ internal fun budgetMutationLastSyncedAssignment(
     val amount = category.longValue("budgeted") ?: category.longValue("assigned") ?: 0L
     val period = budgetMutationMonthLabel(monthId)
     return when (period) {
-        null -> stringResource(Res.string.sync_mutation_last_synced, state.formatCurrency(amount))
-        else -> stringResource(Res.string.sync_mutation_last_synced_month, period, state.formatCurrency(amount))
+        null -> stringResource(Res.string.sync_mutation_last_synced, state.maskedCurrency(amount))
+        else -> stringResource(Res.string.sync_mutation_last_synced_month, period, state.maskedCurrency(amount))
     }
 }
 
@@ -294,7 +292,7 @@ internal fun transactionIdentity(
         (operation.optimisticJson ?: operation.baseSnapshotJson)
             ?.let { runCatching { Json.parseToJsonElement(it) as? JsonObject }.getOrNull() }
     val date = transaction?.dateLabel ?: version?.stringValue("date")?.let(::formatLiveDate)
-    val amount = (transaction?.amountMinorUnits ?: version?.longValue("amount"))?.let(state::formatSignedCurrency)
+    val amount = (transaction?.amountMinorUnits ?: version?.longValue("amount"))?.let(state::maskedSignedCurrency)
     val account =
         version?.stringValue("account")?.let { id ->
             mobileSession.accountRecords.firstOrNull { it.recordId == id }?.recordName()

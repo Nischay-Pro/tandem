@@ -8,7 +8,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import app.tandemforactual.data.store.readAccountBalance
-import app.tandemforactual.ui.core.format.formatAccountMoney
+import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.closeBudgetAccount
@@ -87,11 +87,11 @@ internal fun CloseAccountDialog(
         dismissEnabled = !mobileSession.isPerformingBudgetAction,
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                UsageSummary(usage, UsageSubject.ACCOUNT) { state.formatAccountMoney(it, currency) }
+                UsageSummary(usage, UsageSubject.ACCOUNT) { state.maskedAccountMoney(it, currency) }
                 if (nonZeroBalance) {
                     CloseAccountTransferFields(
                         futureMinor.takeIf { it != 0L }?.let {
-                            state.formatAccountMoney(it, currency)
+                            state.maskedAccountMoney(it, currency)
                         },
                         transferAccounts,
                         transferAccountId,

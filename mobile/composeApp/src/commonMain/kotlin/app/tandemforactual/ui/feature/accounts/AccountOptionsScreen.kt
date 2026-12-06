@@ -8,7 +8,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
-import app.tandemforactual.ui.core.format.formatAccountMoney
+import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.navigation.openAccountActivity
 import app.tandemforactual.ui.core.navigation.openRulesUsing
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -73,7 +73,7 @@ internal fun AccountOptionsScreen(
             val currency = mobileSession.planning.accountCurrencies[liveAccount.id]
             AccountOptionsDetails(
                 liveAccount,
-                liveAccount.balanceMinor?.let { state.formatAccountMoney(it, currency) }
+                liveAccount.balanceMinor?.let { state.maskedAccountMoney(it, currency) }
                     ?: stringResource(Res.string.sync_value_unavailable),
                 currency ?: state.budgetCurrencyCode,
                 onKindChange = { scope.launch { mobileSession.planning.saveAccountKind(state.selectedBudgetId, liveAccount.id, it) } },
@@ -126,7 +126,7 @@ private fun AccountUsageSheet(
         mobileSession = mobileSession,
         target =
             UsageTarget(state.selectedBudgetId, UsageSubject.ACCOUNT, account.id, account.name) {
-                state.formatAccountMoney(it, currency)
+                state.maskedAccountMoney(it, currency)
             },
         links =
             UsageLinks(

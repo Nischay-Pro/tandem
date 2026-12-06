@@ -8,13 +8,13 @@ import app.tandemforactual.data.planning.CardReadinessMath
 import app.tandemforactual.data.planning.CardStatus
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.displayTransactionDate
-import app.tandemforactual.ui.core.format.formatAccountMoney
+import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.CardReadinessRow
 import app.tandemforactual.ui.core.ui.cardReadinessRows
 import app.tandemforactual.ui.core.ui.cardReadinessStatus
@@ -71,7 +71,7 @@ internal fun CardReadinessCard(
     month: LiveBudgetMonthSummary?,
 ) {
     val row = mobileSession.cardReadinessRows(state, listOf(account), month).firstOrNull() ?: return
-    val money = { minor: Long -> if (state.privacyModeEnabled) "•••" else state.formatCurrency(minor) }
+    val money = { minor: Long -> state.maskedCurrency(minor) }
     val statement = rememberStatementReadiness(state, mobileSession, row)
     SectionCard(stringResource(Res.string.card_ready_title), detail = cardReadinessStatus(row, money)) {
         if (row.readiness?.status == CardStatus.CLEAR) return@SectionCard
@@ -142,16 +142,10 @@ private fun CardReadinessRows(
     val plain = ListRowOptions(showChevron = false)
     val owed =
         readiness?.owedMinor?.let(money)
-            ?: (-(row.account.balanceMinor ?: 0)).coerceAtLeast(0).let { minor ->
-                if (state.privacyModeEnabled) {
-                    "•••"
-                } else {
-                    state.formatAccountMoney(
-                        minor,
-                        mobileSession.planning.accountCurrencies[row.account.id],
-                    )
-                }
-            }
+            ?: state.maskedAccountMoney(
+                (-(row.account.balanceMinor ?: 0)).coerceAtLeast(0),
+                mobileSession.planning.accountCurrencies[row.account.id],
+            )
     ListRow(stringResource(Res.string.card_ready_owed), trailing = owed, options = plain)
     readiness?.coveredMinor?.let {
         DividerLine()

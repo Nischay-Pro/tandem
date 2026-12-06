@@ -134,11 +134,11 @@ class StatementMatchingTest {
         assertEquals(listOf(StatementRowStatus.NEW, StatementRowStatus.DUPLICATE), pret.map { it.status })
         assertFalse(pret[1].provenDuplicate)
         assertEquals(StatementRowAction.Later, pret[1].defaultAction())
-        assertEquals(uiText(Res.string.accounts_import_likely_duplicate, 8), uk.explanation(pret[1], null))
+        assertEquals(uiText(Res.string.accounts_import_likely_duplicate, 8), uk.explanation(pret[1], Long::toString))
 
         val ofx = reviewStatement(fixture("sgml-checking.ofx").transactions, emptyList())
         assertTrue(ofx.rows.last().provenDuplicate)
-        val proven = ofx.explanation(ofx.rows.last(), null) as UiText.Resource
+        val proven = ofx.explanation(ofx.rows.last(), Long::toString) as UiText.Resource
         assertEquals(Res.string.accounts_import_proven_duplicate, proven.resource)
         assertEquals(StatementRowAction.Duplicate, ofx.rows.last().defaultAction())
 
@@ -161,7 +161,7 @@ class StatementMatchingTest {
         assertTrue(review.rows.first().reason is StatementNoMatchReason.OppositeSign)
         assertEquals(
             Res.string.accounts_import_explain_opposite_sign,
-            (noMatchExplanation(review.rows.first().reason!!, null) as UiText.Resource).resource,
+            (noMatchExplanation(review.rows.first().reason!!, Long::toString) as UiText.Resource).resource,
         )
 
         val flipped = reviewStatement(parsed.withFlippedSigns().transactions, ledger)

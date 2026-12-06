@@ -33,7 +33,6 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.format.displayTransactionDate
 import app.tandemforactual.ui.core.format.formatAmount
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -43,8 +42,9 @@ import app.tandemforactual.ui.core.state.MerchantIconMatcherPack
 import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.categoryIconFor
 import app.tandemforactual.ui.core.state.findSplit
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.loadSplitForEdit
+import app.tandemforactual.ui.core.state.maskAmount
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.selectedTransactionScheduleSeed
 import app.tandemforactual.ui.core.ui.ReimbursementCard
@@ -227,7 +227,7 @@ private fun TransactionDetailHeader(
         ) {
             Spacer(Modifier.size(28.dp))
             Text(
-                state.formatCurrency(amount),
+                state.maskedCurrency(amount),
                 modifier = Modifier.weight(1f),
                 color = tandemPalette.text,
                 fontSize = TandemTypography.amount,
@@ -346,7 +346,7 @@ private fun TransactionSplitParts(
             if (index > 0) DividerLine()
             ListRow(
                 line.categoryName.ifBlank { stringResource(Res.string.sync_value_uncategorized) },
-                trailing = line.amountText,
+                trailing = state.maskAmount(line.amountText),
                 leading = state.categoryLeading(line.categoryId, line.categoryName),
             )
         }

@@ -29,6 +29,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -231,7 +232,7 @@ private fun ToBudgetLeft(
 ) {
     val palette = tandemPalette
     Text(
-        stringResource(Res.string.budget_to_budget_left, state.formatCurrency(leftMinor)),
+        stringResource(Res.string.budget_to_budget_left, state.maskedCurrency(leftMinor)),
         color = if (leftMinor < 0L) palette.negative else palette.muted,
         fontSize = TandemTypography.caption,
         fontWeight = FontWeight.SemiBold,

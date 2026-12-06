@@ -17,7 +17,7 @@ import app.tandemforactual.data.planning.HoldingsMath
 import app.tandemforactual.data.planning.HoldingsSummary
 import app.tandemforactual.ui.core.format.approximateInBudgetCurrency
 import app.tandemforactual.ui.core.format.budgetCurrencyCode
-import app.tandemforactual.ui.core.format.formatAccountMoney
+import app.tandemforactual.ui.core.format.maskedAccountMoney
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.wholePercent
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -30,6 +30,7 @@ import app.tandemforactual.ui.core.session.planning.holdingsDueForPrice
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.BodyText
@@ -70,8 +71,6 @@ import com.composables.icons.lucide.RefreshCw
 import com.composables.icons.lucide.Scale
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
-
-private const val HIDDEN = "•••"
 
 /** An investment account's holdings: their market value, gain and mix, and a way to bring the balance in line. */
 @Composable
@@ -119,7 +118,7 @@ internal fun HoldingsCard(
         remember(holdings, accountCurrency, state.budgetCurrencyCode, planning.exchangeRates) {
             HoldingsMath.summary(holdings, accountCurrency, state.budgetCurrencyCode, planning.exchangeRates)
         }
-    val money = { minor: Long -> if (state.privacyModeEnabled) HIDDEN else state.formatAccountMoney(minor, accountCurrency) }
+    val money = { minor: Long -> state.maskedAccountMoney(minor, accountCurrency) }
     SectionCard(stringResource(Res.string.accounts_holdings), detail = stringResource(Res.string.accounts_holdings_detail)) {
         HoldingsTotals(state, mobileSession, account, summary, money)
         summary.values.forEach { value ->
@@ -200,7 +199,7 @@ private fun HoldingRow(
         if (value.atCost || price == null) {
             stringResource(Res.string.accounts_holdings_at_cost, holding.units, share)
         } else {
-            val priceLabel = if (state.privacyModeEnabled) HIDDEN else state.formatAccountMoney(price, holding.currency ?: accountCurrency)
+            val priceLabel = state.maskedAccountMoney(price, holding.currency ?: accountCurrency)
             stringResource(Res.string.accounts_holdings_priced, holding.units, priceLabel, share)
         }
     ListRow(
@@ -258,7 +257,7 @@ private fun HoldingsReconcileRow(
 private fun signed(
     minor: Long,
     money: (Long) -> String,
-): String = money(minor).let { if (minor > 0 && it != HIDDEN) "+$it" else it }
+): String = money(minor).let { if (minor > 0 && it != HIDDEN_AMOUNT) "+$it" else it }
 
 /** Looks up prices by ticker once a day when the person turned investment prices on; the result of the last lookup. */
 @Composable
