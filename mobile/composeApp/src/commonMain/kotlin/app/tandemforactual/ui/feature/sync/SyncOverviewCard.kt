@@ -261,7 +261,7 @@ private fun SyncErrorDetails(
             Modifier
                 .fillMaxWidth()
                 .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
-            verticalAlignment = Alignment.Top,
+            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
         ) {
             Icon(Lucide.CircleAlert, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = color)

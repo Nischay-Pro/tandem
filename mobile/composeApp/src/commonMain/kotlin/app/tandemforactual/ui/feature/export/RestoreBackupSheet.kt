@@ -12,6 +12,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.OpenedBackup
@@ -148,7 +149,11 @@ private fun Fact(
     value: String,
 ) {
     val palette = tandemPalette
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         Text(label, Modifier.weight(1f), color = palette.muted, fontSize = TandemTypography.body)
         Text(value, color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.SemiBold)
     }

@@ -161,13 +161,28 @@ internal fun ActivityScreen(
             if (selection.selectionMode) item(key = "activity-selection-bottom-inset") { Spacer(Modifier.height(104.dp)) }
         }
         ActivitySelectionBar(state, mobileSession, scope, isLiveBudget, selection, sortedTransactions)
+        ActivityWriteErrorBanner(mobileSession, selection, Modifier.align(Alignment.TopCenter))
     }
-    mobileSession.transactionWriteMessage?.takeIf { selection.selectionMode }?.let { InlineMessage(it.resolve(), InlineMessageKind.ERROR) }
     val selectedIds = selection.selectedTransactionIds
     val bulkItems = remember(selectedIds, sortedTransactions) { activityBulkItems(selectedIds, sortedTransactions) }
     ActivityBulkDeleteEffect(mobileSession, state.selectedBudgetId, selection, bulkItems.count(ActivityBulkItem::reconciled))
     ReconciledDeleteDialog(mobileSession, state.selectedBudgetId, selection)
     ActivityBulkActions(state, mobileSession, selection, bulkItems)
+}
+
+@Composable
+private fun ActivityWriteErrorBanner(
+    mobileSession: TandemMobileSession,
+    selection: ActivitySelectionState,
+    modifier: Modifier = Modifier,
+) {
+    mobileSession.transactionWriteMessage?.takeIf { selection.selectionMode }?.let {
+        InlineMessage(
+            it.resolve(),
+            InlineMessageKind.ERROR,
+            modifier = modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
+        )
+    }
 }
 
 /** Asks before deleting the selected transactions, then deletes them once confirmed. */
@@ -217,7 +232,7 @@ internal fun ActivityBulkDeleteEffect(
 }
 
 @Composable
-private fun ReconciledDeleteDialog(
+internal fun ReconciledDeleteDialog(
     mobileSession: TandemMobileSession,
     budgetId: String,
     selection: ActivitySelectionState,

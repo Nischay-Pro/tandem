@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
@@ -37,7 +38,11 @@ internal fun UncertainWriteRecoveryActions(
                     modifier = Modifier.fillMaxWidth(),
                     onClick = onCheckAgain,
                 )
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     PrimaryButton(
                         stringResource(Res.string.sync_try_again),
                         enabled = !readOnly && !isSyncing,
@@ -64,7 +69,11 @@ internal fun UncertainWriteRecoveryActions(
         }
 
         showRetryAndRemove -> {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 PrimaryButton(
                     stringResource(Res.string.sync_try_again),
                     enabled = !readOnly && !isSyncing,

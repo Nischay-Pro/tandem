@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -50,6 +51,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.BiometricPasswordCheckbox
 import app.tandemforactual.ui.core.ui.SyncStatusRing
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
 import app.tandemforactual.ui.design.templates.DisplayHeadline
@@ -332,16 +334,21 @@ private fun LockTextAction(
     label: String,
     onClick: () -> Unit,
 ) {
-    Text(
-        label,
+    Box(
         Modifier
+            .heightIn(min = MIN_TOUCH_TARGET)
             .clip(RoundedCornerShape(TandemShapes.capsule))
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
-        color = tandemPalette.accent,
-        fontSize = TandemTypography.compactBody,
-        fontWeight = FontWeight.SemiBold,
-    )
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            label,
+            color = tandemPalette.accent,
+            fontSize = TandemTypography.compactBody,
+            fontWeight = FontWeight.SemiBold,
+        )
+    }
 }
 
 @Composable

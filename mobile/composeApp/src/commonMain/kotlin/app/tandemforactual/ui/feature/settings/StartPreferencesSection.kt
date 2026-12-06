@@ -2,16 +2,13 @@
 
 package app.tandemforactual.ui.feature.settings
 
-import androidx.compose.foundation.layout.Box
-import androidx.compose.material.DropdownMenu
-import androidx.compose.material.DropdownMenuItem
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.planning.MonthStart
 import app.tandemforactual.ui.core.format.UiText
@@ -23,13 +20,18 @@ import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.startPageChoices
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.sheets.SheetCard
+import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
+import app.tandemforactual.ui.design.templates.ChoiceRow as DesignChoiceRow
 import app.tandemforactual.ui.design.templates.ToggleRow
+import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.settings_last_account_used
 import app.tandemforactual.ui.generated.resources.settings_month_start_calendar
@@ -120,24 +122,39 @@ internal fun ChoiceRow(
     icon: ImageVector,
     choices: List<Pair<String, String>>,
     selected: String,
+    enabled: Boolean = true,
     onSelect: (String) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box {
-        ListRow(
-            title,
-            trailing = choices.firstOrNull { it.first == selected }?.second,
-            leading = RowLeading.Icon(icon),
-            onClick = { expanded = true },
-        )
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+    ListRow(
+        title,
+        trailing = choices.firstOrNull { it.first == selected }?.second,
+        leading = RowLeading.Icon(icon),
+        options = ListRowOptions(muted = !enabled),
+        onClick = if (enabled) ({ expanded = true }) else null,
+    )
+    TandemChoiceDialog(visible = expanded, onDismissRequest = { expanded = false }) {
+        SheetCard(
+            maxWidth = 420.dp,
+            spacing = TandemSpacing.small,
+            header = {
+                TandemModalHeader(
+                    title = title,
+                    titleSize = TandemTypography.cardTitle,
+                    onClose = { expanded = false },
+                    leadingIcon = icon,
+                )
+            },
+        ) {
             choices.forEach { (key, label) ->
-                DropdownMenuItem(onClick = {
-                    onSelect(key)
-                    expanded = false
-                }) {
-                    Text(label, color = tandemPalette.text, fontSize = TandemTypography.compactBody)
-                }
+                DesignChoiceRow(
+                    title = label,
+                    selected = key == selected,
+                    onClick = {
+                        onSelect(key)
+                        expanded = false
+                    },
+                )
             }
         }
     }

@@ -4,7 +4,6 @@ package app.tandemforactual.ui.feature.transactions
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -24,9 +23,9 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
-import app.tandemforactual.ui.core.ui.AccountIconTile
 import app.tandemforactual.ui.core.ui.SelectorBalances
 import app.tandemforactual.ui.core.ui.SelectorSearchField
+import app.tandemforactual.ui.core.ui.accountTypeIcon
 import app.tandemforactual.ui.core.ui.filterSelectorItems
 import app.tandemforactual.ui.core.ui.selectorChoices
 import app.tandemforactual.ui.core.ui.selectorSearchDone
@@ -34,9 +33,11 @@ import app.tandemforactual.ui.core.ui.selectorSections
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyState
+import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
-import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -185,23 +186,16 @@ internal fun TransactionAccountPickerDialog(
             } else {
                 LazyColumn(Modifier.weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                     items(filtered, key = { "account-choice-${it.id}" }) { item ->
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-                        ) {
-                            val account = accounts.firstOrNull { it.id == item.id }
-                            AccountIconTile(item.label, account?.kind, network = account?.cardNetwork)
-                            Box(Modifier.weight(1f)) {
-                                ChoiceRow(
-                                    item.label,
-                                    selected = selectedId == item.id,
-                                    onClick = {
-                                        query = ""
-                                        onSelect(item)
-                                    },
-                                )
-                            }
-                        }
+                        val account = accounts.firstOrNull { it.id == item.id }
+                        ListRow(
+                            item.label,
+                            leading = RowLeading.Account(item.label, fallback = accountTypeIcon(item.label, account?.kind)),
+                            options = ListRowOptions(selected = selectedId == item.id, showChevron = false),
+                            onClick = {
+                                query = ""
+                                onSelect(item)
+                            },
+                        )
                     }
                 }
             }

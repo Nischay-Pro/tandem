@@ -19,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -294,7 +295,7 @@ private fun FormatActions(
     onDelete: () -> Unit,
     onSave: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
         if (existing) {
             ConfirmedDestructiveButton(
                 stringResource(Res.string.payment_format_delete),

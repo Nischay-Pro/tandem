@@ -214,7 +214,7 @@ private fun FirstSyncActions(
         }
 
         mobileSession.syncError != null && !mobileSession.isSyncing -> {
-            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
                 SecondaryButton(stringResource(Res.string.setup_cancel), modifier = Modifier.weight(1f), onClick = navigation.back)
                 SetupPrimaryButton(
                     stringResource(Res.string.setup_try_again),

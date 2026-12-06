@@ -26,6 +26,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.format.TransactionDateLabels
 import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
@@ -36,6 +37,7 @@ import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.search.withReceipts
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LocalRouteLazyListState
@@ -50,6 +52,7 @@ import app.tandemforactual.ui.core.ui.ScheduledOccurrencesCard
 import app.tandemforactual.ui.core.ui.TransactionRow
 import app.tandemforactual.ui.core.ui.TransactionSelectionFloatingBar
 import app.tandemforactual.ui.core.ui.rememberRegisterOccurrences
+import app.tandemforactual.ui.core.ui.transactionSyncOperations
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -79,6 +82,7 @@ import app.tandemforactual.ui.feature.activity.components.rememberSaveActivitySe
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_empty_title
 import app.tandemforactual.ui.generated.resources.activity_search_no_matches
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
@@ -159,6 +163,7 @@ internal fun ActivitySearchScreen(
     val selectedIds = selection.selectedTransactionIds
     val bulkItems = remember(selectedIds, searchableRecords) { activitySearchBulkItems(selectedIds, searchableRecords) }
     ActivityBulkDeleteEffect(mobileSession, state.selectedBudgetId, selection, bulkItems.count(ActivityBulkItem::reconciled))
+    ReconciledDeleteDialog(mobileSession, state.selectedBudgetId, selection)
     ActivityBulkActions(state, mobileSession, selection, bulkItems)
 }
 
@@ -252,6 +257,8 @@ private fun ColumnScope.ActivitySearchResultList(
     scheduled: List<ScheduledOccurrence>,
     balanceNow: Long?,
 ) {
+    val scope = rememberCoroutineScope()
+    val syncOperations = remember(mobileSession.pendingWrites) { transactionSyncOperations(mobileSession.pendingWrites) }
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
     val balances =
@@ -287,10 +294,13 @@ private fun ColumnScope.ActivitySearchResultList(
                         ?.dateIso
                 ActivitySearchResultRow(
                     state,
+                    mobileSession,
                     navigation,
+                    scope,
                     merchantIconMatcher,
                     record,
                     selection,
+                    syncOperations,
                     isLiveBudget,
                     todayIso,
                     dateLabels,
@@ -306,10 +316,13 @@ private fun ColumnScope.ActivitySearchResultList(
 @Composable
 private fun ActivitySearchResultRow(
     state: AppState,
+    mobileSession: TandemMobileSession,
     navigation: AppNavigation,
+    scope: CoroutineScope,
     merchantIconMatcher: MerchantIconMatcherPack?,
     record: ActivitySearchRecord,
     selection: ActivitySelectionState,
+    syncOperations: Map<String, OutboxOperationEntity>,
     isLiveBudget: Boolean,
     todayIso: String,
     dateLabels: TransactionDateLabels,
@@ -330,6 +343,7 @@ private fun ActivitySearchResultRow(
         showDateHeader = showDateHeader,
         showAccount = true,
         showDivider = true,
+        syncStatus = transactionId?.let { syncOperations[it]?.status },
         onLongClick =
             if (isLiveBudget && !state.readOnlyMode && transactionId != null) {
                 {
@@ -341,6 +355,19 @@ private fun ActivitySearchResultRow(
             },
         selectionMenuActions = activitySelectionMenuActions(selection),
         runningBalance = runningBalance?.let { state.formatCurrency(it) },
+        onSwipeDelete =
+            if (isLiveBudget && !state.readOnlyMode && !selection.selectionMode && transactionId != null) {
+                {
+                    selection.deleteOne(transactionId, transaction.reconciled == true) {
+                        scope.launch {
+                            mobileSession.transactions.deleteTransactionsWithUndo(state.selectedBudgetId, setOf(transactionId))
+                        }
+                    }
+                }
+            } else {
+                null
+            },
+        swipeDeleteHeld = transactionId != null && selection.holdsSwipe(transactionId),
     ) {
         if (selection.selectionMode && transactionId != null) {
             selection.toggle(transactionId)

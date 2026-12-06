@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.api.client.BudgetCatalogItem
 import app.tandemforactual.api.client.restoreBudgetAsNew
@@ -86,7 +87,11 @@ private fun NewBudgetSheet(
         SheetCard(
             header = { TandemModalHeader(stringResource(Res.string.setup_new_budget), enabled = !busy, onClose = onDismiss) },
             actions = {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     TandemActionButton(
                         stringResource(Res.string.setup_cancel),
                         TandemActionButtonTone.NEUTRAL,

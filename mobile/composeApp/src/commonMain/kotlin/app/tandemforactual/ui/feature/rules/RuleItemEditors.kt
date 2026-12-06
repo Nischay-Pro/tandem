@@ -178,7 +178,7 @@ private fun RuleAmountFields(
 ) {
     val amountOptions = TextFieldOptions(keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal))
     if (condition.op == "isbetween") {
-        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 TextFieldCard(
                     stringResource(Res.string.rules_from),

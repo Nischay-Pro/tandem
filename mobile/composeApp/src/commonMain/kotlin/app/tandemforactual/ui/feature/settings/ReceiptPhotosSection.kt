@@ -141,8 +141,8 @@ internal fun ReceiptPhotosSection(
                 stringResource(Res.string.settings_receipts_delete_all),
                 stringResource(Res.string.settings_receipts_delete_all_detail),
                 leading = RowLeading.Icon(Lucide.Trash2),
-                options = ListRowOptions(showChevron = false),
-                onClick = { if (!state.readOnlyMode) confirmingDelete = true },
+                options = ListRowOptions(muted = state.readOnlyMode, showChevron = false),
+                onClick = if (state.readOnlyMode) null else ({ confirmingDelete = true }),
             )
         }
         ListRow(stringResource(Res.string.settings_receipts_detail), leading = RowLeading.None, options = ListRowOptions(muted = true))
@@ -168,6 +168,7 @@ private fun ReceiptPhotoChoices(
     serverBytes: Long?,
     onChange: (ReceiptPhotoSettings) -> Unit,
 ) {
+    val editable = !state.readOnlyMode
     DividerLine()
     ChoiceRow(
         stringResource(Res.string.settings_receipts_quality),
@@ -178,6 +179,7 @@ private fun ReceiptPhotoChoices(
             ReceiptPhotoQuality.HIGH.name to stringResource(Res.string.settings_receipts_quality_high),
         ),
         settings.quality.name,
+        enabled = editable,
     ) { name -> onChange(settings.copy(quality = ReceiptPhotoQuality.valueOf(name))) }
     DividerLine()
     ChoiceRow(
@@ -188,6 +190,7 @@ private fun ReceiptPhotoChoices(
             "colour" to stringResource(Res.string.settings_receipts_colour_full),
         ),
         if (settings.colour) "colour" else "grey",
+        enabled = editable,
     ) { onChange(settings.copy(colour = it == "colour")) }
     DividerLine()
     ChoiceRow(
@@ -202,6 +205,7 @@ private fun ReceiptPhotoChoices(
                 }
         },
         settings.keepMonths.toString(),
+        enabled = editable,
     ) { onChange(settings.copy(keepMonths = it.toInt())) }
     DividerLine()
     ChoiceRow(
@@ -216,6 +220,7 @@ private fun ReceiptPhotoChoices(
                 }
         },
         settings.limitMegabytes.toString(),
+        enabled = editable,
     ) { onChange(settings.copy(limitMegabytes = it.toInt())) }
     AnimatedReveal(visible = receiptPhotosOutgrowServer(settings.limitMegabytes, serverBytes)) {
         SectionCardBody {

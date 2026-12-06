@@ -16,6 +16,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import app.tandemforactual.data.database.BudgetRecordEntity
@@ -105,7 +106,11 @@ internal fun TransactionTemplatesRow(
     val scope = rememberCoroutineScope()
     val budgetId = state.selectedBudgetId
     if (templates.isNotEmpty() || current != null) {
-        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Row(
+            Modifier.horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             templates.forEach { template ->
                 TemplateChip(
                     "${template.payeeName} · ${state.maskAmount(state.formatAmount(template.amountMinor))}",

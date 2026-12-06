@@ -11,15 +11,17 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import app.tandemforactual.ui.core.session.parseRecoveryKey
-import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -36,6 +38,7 @@ import app.tandemforactual.ui.generated.resources.recovery_key_replace
 import app.tandemforactual.ui.generated.resources.recovery_key_replace_warning
 import app.tandemforactual.ui.generated.resources.recovery_key_title
 import app.tandemforactual.ui.generated.resources.recovery_key_use
+import app.tandemforactual.ui.generated.resources.setup_cancel
 import org.jetbrains.compose.resources.stringResource
 
 /** Shows this device's planning recovery key, or takes the one from a device that already shares planning records. */
@@ -48,7 +51,6 @@ internal fun RecoveryKeySheet(
     canReplace: Boolean,
     onDismiss: () -> Unit,
 ) {
-    var confirmingReplace by remember(visible) { mutableStateOf(false) }
     val palette = tandemPalette
     var entered by remember(visible) { mutableStateOf("") }
     var error by remember(visible) { mutableStateOf<String?>(null) }
@@ -64,7 +66,13 @@ internal fun RecoveryKeySheet(
                 color = palette.muted,
                 fontSize = TandemTypography.compactBody,
             )
-            Text(recoveryKey, color = palette.text, fontSize = TandemTypography.body, fontWeight = FontWeight.Medium)
+            Text(
+                recoveryKey,
+                color = palette.text,
+                fontSize = TandemTypography.body,
+                fontFamily = FontFamily.Monospace,
+                fontWeight = FontWeight.Medium,
+            )
             TextFieldCard(
                 stringResource(Res.string.recovery_key_from_other_device),
                 entered,
@@ -88,30 +96,20 @@ internal fun RecoveryKeySheet(
                 val key = parseRecoveryKey(entered)
                 if (key == null) error = incompleteKey else onUseKey(key)
             }
-            if (canReplace) ReplaceKeyAction(confirmingReplace, { confirmingReplace = true }, onReplaceKey)
+            if (canReplace) {
+                ConfirmedDestructiveButton(
+                    label = stringResource(Res.string.recovery_key_lost_device),
+                    confirmation =
+                        DestructiveConfirmation(
+                            title = stringResource(Res.string.recovery_key_lost_device),
+                            message = stringResource(Res.string.recovery_key_replace_warning),
+                            confirmLabel = stringResource(Res.string.recovery_key_replace),
+                            dismissLabel = stringResource(Res.string.setup_cancel),
+                        ),
+                    modifier = Modifier.fillMaxWidth(),
+                    onConfirm = onReplaceKey,
+                )
+            }
         }
     }
-}
-
-/** Lost a device: replace the key after a confirmation that every other device will need the new one. */
-@Composable
-private fun ReplaceKeyAction(
-    confirming: Boolean,
-    onAsk: () -> Unit,
-    onReplace: () -> Unit,
-) {
-    if (!confirming) {
-        SecondaryButton(stringResource(Res.string.recovery_key_lost_device), Modifier.fillMaxWidth(), onClick = onAsk)
-        return
-    }
-    InlineMessage(
-        stringResource(Res.string.recovery_key_replace_warning),
-        InlineMessageKind.WARNING,
-    )
-    TandemActionButton(
-        stringResource(Res.string.recovery_key_replace),
-        TandemActionButtonTone.DESTRUCTIVE,
-        Modifier.fillMaxWidth(),
-        onClick = onReplace,
-    )
 }

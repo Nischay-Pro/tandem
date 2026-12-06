@@ -21,6 +21,7 @@ import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_import_action_duplicate
 import app.tandemforactual.ui.generated.resources.activity_bulk_add_tag
@@ -164,6 +165,7 @@ internal fun ActivityBulkMenu(
                         leading = RowLeading.Icon(entry.icon),
                         options =
                             ListRowOptions(
+                                titleColor = if (entry.choice is ActivityBulkChoice.Delete) tandemPalette.negative else null,
                                 muted = !available,
                                 showChevron = available && entry.choice is ActivityBulkChoice.Pick,
                             ),

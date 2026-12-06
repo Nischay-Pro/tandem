@@ -190,7 +190,7 @@ internal fun ConflictComparisonCard(
                 verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
             ) {
                 Text(comparison.label, color = tandemPalette.text, fontSize = TandemTypography.label, fontWeight = FontWeight.SemiBold)
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                         Text(
                             stringResource(Res.string.sync_conflict_your_edit),
@@ -312,6 +312,7 @@ internal fun TransactionDetailsCard(rows: List<TransactionDetailRow>) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
                     horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(row.label, Modifier.width(88.dp), color = palette.muted, fontSize = TandemTypography.compactBody)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {

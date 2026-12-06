@@ -231,11 +231,12 @@ private fun GeneralSection(
             navigation,
         )
         DividerLine()
-        ListRow(
+        SettingsPageRow(
             stringResource(Res.string.home_customize),
             stringResource(Res.string.settings_personalize_detail),
-            leading = RowLeading.Icon(Lucide.Sparkles),
-            onClick = { navigation.open(AppRoute.HOME_LAYOUT) },
+            Lucide.Sparkles,
+            AppRoute.HOME_LAYOUT,
+            navigation,
         )
         DividerLine()
         ToggleRow(
@@ -304,25 +305,28 @@ private fun BudgetSyncSection(
             navigation,
         )
         DividerLine()
-        ListRow(
+        SettingsPageRow(
             stringResource(Res.string.settings_manage_payees),
             stringResource(Res.string.settings_manage_payees_detail),
-            leading = RowLeading.Icon(Lucide.Tags),
-            onClick = { navigation.open(AppRoute.MANAGE_PAYEES) },
+            Lucide.Tags,
+            AppRoute.MANAGE_PAYEES,
+            navigation,
         )
         DividerLine()
-        ListRow(
+        SettingsPageRow(
             stringResource(Res.string.settings_tags),
             stringResource(Res.string.settings_tags_detail),
-            leading = RowLeading.Icon(Lucide.Hash),
-            onClick = { navigation.open(AppRoute.TAGS) },
+            Lucide.Hash,
+            AppRoute.TAGS,
+            navigation,
         )
         DividerLine()
-        ListRow(
+        SettingsPageRow(
             stringResource(Res.string.settings_budget_rules),
             stringResource(Res.string.settings_budget_rules_detail),
-            leading = RowLeading.Icon(Lucide.ListChecks),
-            onClick = { navigation.open(AppRoute.BUDGET_RULES) },
+            Lucide.ListChecks,
+            AppRoute.BUDGET_RULES,
+            navigation,
         )
         DividerLine()
         SettingsPageRow(

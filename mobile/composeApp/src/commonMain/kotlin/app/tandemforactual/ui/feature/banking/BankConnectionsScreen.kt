@@ -345,7 +345,7 @@ private fun ManageBankLinkDialog(
                 stringResource(Res.string.bank_unlink),
                 stringResource(Res.string.bank_unlink_detail),
                 leading = RowLeading.Icon(Lucide.Unlink),
-                options = ListRowOptions(trailingColor = palette.negative),
+                options = ListRowOptions(titleColor = palette.negative),
                 onClick = {
                     val account = managed ?: return@ListRow
                     onUnlink(account)

@@ -16,6 +16,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.unit.dp
@@ -142,7 +143,7 @@ private fun ReceiptPhotoButtons(
     actions: ReceiptPhotoActions,
     canReplace: Boolean,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
         if (canReplace) {
             Box(Modifier.weight(1f)) {
                 TandemActionButton(

@@ -28,7 +28,7 @@ import app.tandemforactual.ui.generated.resources.setup_certificate_check
 import app.tandemforactual.ui.generated.resources.setup_certificate_fingerprint
 import app.tandemforactual.ui.generated.resources.setup_certificate_trust
 import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.ShieldCheck
+import com.composables.icons.lucide.ShieldAlert
 import io.ktor.http.Url
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -58,7 +58,7 @@ internal fun UntrustedCertificateCard(
                 stringResource(Res.string.setup_certificate_trust),
                 TandemActionButtonTone.NEUTRAL,
                 Modifier.fillMaxWidth(),
-                icon = Lucide.ShieldCheck,
+                icon = Lucide.ShieldAlert,
             ) {
                 state.trustedCertificates = trustedWith(state.trustedCertificates, refused)
                 scope.launch {

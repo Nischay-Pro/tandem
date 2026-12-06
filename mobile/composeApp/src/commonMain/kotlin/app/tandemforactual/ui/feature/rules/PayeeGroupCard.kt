@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import app.tandemforactual.data.store.PayeeDuplicateGroup
@@ -100,7 +101,7 @@ internal fun PayeeGroupCard(
         }
         SectionCardBody {
             TextFieldCard(stringResource(Res.string.accounts_name), edit.name ?: group.name, { edit = edit.copy(name = it) })
-            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
                 TandemActionButton(
                     stringResource(Res.string.rules_cleanup_merge_into, result?.name ?: group.name),
                     TandemActionButtonTone.PRIMARY,
