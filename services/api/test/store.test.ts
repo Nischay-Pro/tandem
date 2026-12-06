@@ -2,6 +2,7 @@ import {
   type ExtensionStore,
   InMemoryExtensionStore,
   PostgresExtensionStore,
+  TOMBSTONE_RETENTION_DAYS,
   WRITES_KEPT_PER_RECORD,
 } from "../src/store.js";
 import { describe, expect, it, vi } from "vitest";
@@ -95,5 +96,93 @@ describe("extension store", () => {
         })
       ).status,
     ).toBe("stored");
+    expect((await store.write("s", "c", first)).status).toBe("stored");
+    expect((await store.write("s", "d", first)).status).toBe("quota_exceeded");
+    expect(
+      (
+        await store.write("s", "a", {
+          ...first,
+          revision: 3,
+          baseRevision: 2,
+          ciphertext: "",
+        })
+      ).status,
+    ).toBe("quota_exceeded");
+    expect(
+      (
+        await store.write("s", "b", {
+          ...first,
+          revision: 2,
+          baseRevision: 1,
+          deleted: true,
+          ciphertext: "A".repeat(40),
+        })
+      ).status,
+    ).toBe("stored");
+  });
+
+  it("prunes old deletions and sends devices behind them back to a full download", async () => {
+    let now = 0;
+    const store = new InMemoryExtensionStore(undefined, () => now);
+    const first = { ...record, revision: 1, baseRevision: null };
+    const kept = await store.write("s", "live", first);
+    await store.write("s", "gone", first);
+    const deleted = await store.write("s", "gone", {
+      ...first,
+      revision: 2,
+      baseRevision: 1,
+      deleted: true,
+    });
+    await store.write("s", "back", first);
+    await store.write("s", "back", {
+      ...first,
+      revision: 2,
+      baseRevision: 1,
+      deleted: true,
+    });
+    const revived = await store.write("s", "back", {
+      ...first,
+      revision: 3,
+      baseRevision: 2,
+    });
+    now = TOMBSTONE_RETENTION_DAYS * 86_400_000;
+    const recent = await store.write("s", "recent", first);
+    await store.write("s", "recent", {
+      ...first,
+      revision: 2,
+      baseRevision: 1,
+      deleted: true,
+    });
+    expect((await store.changes("s", 0, 10)).records).toHaveLength(4);
+    now += 1;
+    await store.write("other", "x", first);
+    await store.write("s", "touch", first);
+    const page = await store.changes("s", 0, 10);
+    expect(page.records.map((it) => it.recordId)).toEqual([
+      "live",
+      "back",
+      "recent",
+      "touch",
+    ]);
+    expect(page).toMatchObject({ restored: false, pruned: false });
+    const seq = (it: Awaited<ReturnType<typeof store.write>>) =>
+      it.status === "stored" ? it.seq : 0;
+    expect(await store.changes("s", seq(kept), 10, "live")).toMatchObject({
+      restored: true,
+      pruned: true,
+    });
+    expect(await store.changes("s", seq(deleted), 10, "gone")).toMatchObject({
+      restored: true,
+      pruned: true,
+    });
+    expect(await store.changes("s", seq(revived), 10, "back")).toMatchObject({
+      restored: false,
+      pruned: false,
+    });
+    expect(await store.changes("s", seq(recent), 10, "recent")).toMatchObject({
+      restored: false,
+      pruned: false,
+    });
+    expect((await store.changes("other", 1, 10)).pruned).toBe(false);
   });
 });

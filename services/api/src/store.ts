@@ -53,6 +53,8 @@ export interface ChangePage {
   hasMore: boolean;
   /** True when this budget no longer holds the write the device's cursor points at, as after restoring a backup. */
   restored: boolean;
+  /** True when deletions newer than the device's cursor were pruned, so records it holds but the feed lacks are deleted. */
+  pruned: boolean;
 }
 
 export interface ExtensionStore {
@@ -80,6 +82,10 @@ export interface ExtensionStore {
 
 export const WRITES_KEPT_PER_RECORD = 500;
 
+/** How long a deletion stays in the change feed before it is pruned. */
+export const TOMBSTONE_RETENTION_DAYS = 90;
+const DAY_MS = 86_400_000;
+
 /** Accepts a write only as the next revision of what the server holds, so concurrent edits surface as conflicts. */
 function acceptable(current: SealedRecord | undefined, write: RecordWrite) {
   const base = current?.revision ?? null;
@@ -90,8 +96,8 @@ const size = (record: { iv: string; ciphertext: string }) =>
   record.iv.length + record.ciphertext.length;
 
 /**
- * Refuses a write that would take the budget past its quota. A write that doesn't grow the budget always passes,
- * so a budget already over a lowered quota can still shrink.
+ * Refuses a write that would take the budget past its quota. Only live records count, and a deletion or a write that
+ * doesn't grow a live record always passes, so a budget already over a lowered quota can still shrink.
  */
 function overQuota(
   quota: StorageQuota,
@@ -99,7 +105,8 @@ function overQuota(
   write: RecordWrite,
   others: { records: number; bytes: number },
 ) {
-  if (current && size(write) <= size(current)) return false;
+  if (write.deleted) return false;
+  if (current && !current.deleted && size(write) <= size(current)) return false;
   return (
     others.records + 1 > quota.records ||
     others.bytes + size(write) > quota.bytes
@@ -110,9 +117,14 @@ export class InMemoryExtensionStore implements ExtensionStore {
   private readonly records = new Map<string, Map<string, SealedRecord>>();
   private readonly keys = new Map<string, WrappedKey>();
   private readonly writes = new Map<string, Map<number, string>>();
+  private readonly deletedAt = new Map<string, Map<string, number>>();
+  private readonly prunedThrough = new Map<string, number>();
   private seq = 0;
 
-  constructor(readonly quota: StorageQuota = DEFAULT_QUOTA) {}
+  constructor(
+    readonly quota: StorageQuota = DEFAULT_QUOTA,
+    private readonly now: () => number = Date.now,
+  ) {}
 
   async ping() {}
 
@@ -122,16 +134,19 @@ export class InMemoryExtensionStore implements ExtensionStore {
       .filter((record) => record.seq > after)
       .sort((a, b) => a.seq - b.seq);
     const records = all.slice(0, limit);
+    const pruned = after > 0 && after <= (this.prunedThrough.get(scope) ?? 0);
     const restored =
-      after > 0 &&
-      (anchor === undefined
-        ? !scoped.some((record) => record.seq >= after)
-        : this.writes.get(scope)?.get(after) !== anchor);
+      pruned ||
+      (after > 0 &&
+        (anchor === undefined
+          ? !scoped.some((record) => record.seq >= after)
+          : this.writes.get(scope)?.get(after) !== anchor));
     return {
       records,
       cursor: records.at(-1)?.seq ?? after,
       hasMore: all.length > limit,
       restored,
+      pruned,
     };
   }
 
@@ -141,7 +156,9 @@ export class InMemoryExtensionStore implements ExtensionStore {
     const current = scoped.get(recordId);
     if (!acceptable(current, write))
       return { status: "conflict" as const, current };
-    const others = [...scoped.values()].filter((r) => r.recordId !== recordId);
+    const others = [...scoped.values()].filter(
+      (r) => r.recordId !== recordId && !r.deleted,
+    );
     if (
       overQuota(this.quota, current, write, {
         records: others.length,
@@ -156,7 +173,32 @@ export class InMemoryExtensionStore implements ExtensionStore {
     const history = [...log].filter(([, id]) => id === recordId);
     for (const [seq] of history.slice(0, -WRITES_KEPT_PER_RECORD))
       log.delete(seq);
+    const deletions = this.deletedAt.get(scope) ?? new Map<string, number>();
+    this.deletedAt.set(scope, deletions);
+    if (write.deleted) deletions.set(recordId, this.now());
+    else deletions.delete(recordId);
+    this.prune(scope, scoped, log, deletions);
     return { status: "stored" as const, seq: stored.seq };
+  }
+
+  private prune(
+    scope: string,
+    scoped: Map<string, SealedRecord>,
+    log: Map<number, string>,
+    deletions: Map<string, number>,
+  ) {
+    const cutoff = this.now() - TOMBSTONE_RETENTION_DAYS * DAY_MS;
+    for (const [recordId, at] of deletions) {
+      if (at >= cutoff) continue;
+      const seq = scoped.get(recordId)!.seq;
+      scoped.delete(recordId);
+      deletions.delete(recordId);
+      for (const [written, id] of log) if (id === recordId) log.delete(written);
+      this.prunedThrough.set(
+        scope,
+        Math.max(this.prunedThrough.get(scope) ?? 0, seq),
+      );
+    }
   }
 
   async key(scope: string) {
@@ -199,6 +241,11 @@ CREATE TABLE IF NOT EXISTS planning_records (
   PRIMARY KEY (scope, record_id)
 );
 CREATE INDEX IF NOT EXISTS planning_records_scope_seq ON planning_records (scope, seq);
+CREATE INDEX IF NOT EXISTS planning_records_tombstones ON planning_records (scope, updated_at) WHERE deleted;
+CREATE TABLE IF NOT EXISTS planning_prunes (
+  scope TEXT PRIMARY KEY,
+  pruned_through BIGINT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS planning_writes (
   scope TEXT NOT NULL,
   seq BIGINT NOT NULL,
@@ -278,6 +325,12 @@ export class PostgresExtensionStore implements ExtensionStore {
         [scope, after, limit + 1],
       );
       const records = result.rows.slice(0, limit).map(toRecord);
+      const prunes = await client.query<{ pruned_through: string }>(
+        "SELECT pruned_through FROM planning_prunes WHERE scope = $1",
+        [scope],
+      );
+      const pruned =
+        after > 0 && after <= Number(prunes.rows[0]?.pruned_through ?? 0);
       const known =
         after === 0 ||
         (
@@ -295,7 +348,8 @@ export class PostgresExtensionStore implements ExtensionStore {
         records,
         cursor: records.at(-1)?.seq ?? after,
         hasMore: result.rows.length > limit,
-        restored: !known,
+        restored: pruned || !known,
+        pruned,
       };
     }, "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY");
   }
@@ -312,7 +366,7 @@ export class PostgresExtensionStore implements ExtensionStore {
         return { status: "conflict" as const, current };
       const usage = await client.query<{ records: string; bytes: string }>(
         `SELECT count(*) AS records, coalesce(sum(length(iv) + length(ciphertext)), 0) AS bytes
-         FROM planning_records WHERE scope = $1 AND record_id <> $2`,
+         FROM planning_records WHERE scope = $1 AND record_id <> $2 AND NOT deleted`,
         [scope, recordId],
       );
       const others = usage.rows[0]!;
@@ -352,6 +406,17 @@ export class PostgresExtensionStore implements ExtensionStore {
            SELECT seq FROM planning_writes WHERE scope = $1 AND record_id = $2
            ORDER BY seq DESC OFFSET $3 LIMIT 1)`,
         [scope, recordId, WRITES_KEPT_PER_RECORD - 1],
+      );
+      await client.query(
+        `WITH pruned AS (
+           DELETE FROM planning_records WHERE scope = $1 AND deleted AND updated_at < now() - make_interval(days => $2)
+           RETURNING record_id, seq
+         ), anchors AS (
+           DELETE FROM planning_writes w USING pruned p WHERE w.scope = $1 AND w.record_id = p.record_id
+         )
+         INSERT INTO planning_prunes (scope, pruned_through) SELECT $1, max(seq) FROM pruned HAVING count(*) > 0
+         ON CONFLICT (scope) DO UPDATE SET pruned_through = GREATEST(planning_prunes.pruned_through, EXCLUDED.pruned_through)`,
+        [scope, TOMBSTONE_RETENTION_DAYS],
       );
       return { status: "stored" as const, seq };
     });

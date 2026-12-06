@@ -312,6 +312,7 @@ describe("extension sync", () => {
       cursor: 0,
       hasMore: false,
       restored: false,
+      pruned: false,
     });
     const restored = async (query: string) =>
       (
@@ -616,6 +617,15 @@ describe("extension sync", () => {
     expect(
       (await put("r1", { ...record, revision: 2, baseRevision: 1 })).statusCode,
     ).toBe(200);
+    const deletion = { ...record, revision: 3, baseRevision: 2, deleted: true };
+    const smuggled = await put("r1", {
+      ...deletion,
+      ciphertext: "A".repeat(260),
+    });
+    expect(smuggled.statusCode).toBe(400);
+    expect(smuggled.json().error.code).toBe("invalid_deletion");
+    expect((await put("r1", deletion)).statusCode).toBe(200);
+    expect((await put("r2")).statusCode).toBe(200);
   });
 
   it("refuses key ids with characters storage can't hold", async () => {

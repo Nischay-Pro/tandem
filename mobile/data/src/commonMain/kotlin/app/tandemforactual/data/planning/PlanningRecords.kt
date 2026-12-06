@@ -122,6 +122,12 @@ interface PlanningRecordDao {
     @Query("UPDATE planning_records SET pendingUpload = 1 WHERE budgetId = :budgetId")
     suspend fun requeueAll(budgetId: String)
 
+    @Query("DELETE FROM planning_records WHERE budgetId = :budgetId AND recordId = :recordId")
+    suspend fun forget(
+        budgetId: String,
+        recordId: String,
+    )
+
     @Query("DELETE FROM planning_records WHERE budgetId = :budgetId")
     suspend fun deleteBudget(budgetId: String)
 

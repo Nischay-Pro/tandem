@@ -738,9 +738,19 @@
                     },
                     "cursor": { "type": "integer" },
                     "hasMore": { "type": "boolean" },
-                    "restored": { "type": "boolean" }
+                    "restored": { "type": "boolean" },
+                    "pruned": {
+                      "type": "boolean",
+                      "description": "Deletions newer than `after` were pruned. `restored` is true too; records the device holds but the full feed lacks were deleted."
+                    }
                   },
-                  "required": ["records", "cursor", "hasMore", "restored"]
+                  "required": [
+                    "records",
+                    "cursor",
+                    "hasMore",
+                    "restored",
+                    "pruned"
+                  ]
                 }
               }
             }
@@ -904,7 +914,10 @@
                     "maximum": 9007199254740991,
                     "nullable": true
                   },
-                  "deleted": { "type": "boolean" },
+                  "deleted": {
+                    "type": "boolean",
+                    "description": "A deletion's ciphertext may be at most 256 characters. Deletions don't count toward the budget's quota."
+                  },
                   "iv": {
                     "type": "string",
                     "maxLength": 64,

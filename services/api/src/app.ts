@@ -18,6 +18,7 @@ const RECORD_ID = "^[A-Za-z0-9:._-]{1,100}$";
 export const API_VERSION = 1;
 const DEV_BUILD: BuildInfo = { version: "dev", commit: null, buildDate: null };
 const MAX_CIPHERTEXT = 65_536;
+const MAX_DELETION_CIPHERTEXT = 256;
 const MAX_INT = 2_147_483_647;
 const MAX_SAFE = Number.MAX_SAFE_INTEGER;
 
@@ -447,8 +448,13 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
               cursor: { type: "integer" },
               hasMore: { type: "boolean" },
               restored: { type: "boolean" },
+              pruned: {
+                type: "boolean",
+                description:
+                  "Deletions newer than `after` were pruned. `restored` is true too; records the device holds but the full feed lacks were deleted.",
+              },
             },
-            required: ["records", "cursor", "hasMore", "restored"],
+            required: ["records", "cursor", "hasMore", "restored", "pruned"],
           },
           400: errorSchema,
           401: errorSchema,
@@ -504,7 +510,10 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
               minimum: 1,
               maximum: MAX_SAFE,
             },
-            deleted: { type: "boolean" },
+            deleted: {
+              type: "boolean",
+              description: `A deletion's ciphertext may be at most ${MAX_DELETION_CIPHERTEXT} characters. Deletions don't count toward the budget's quota.`,
+            },
             iv: shortBase64,
             ciphertext: base64(MAX_CIPHERTEXT),
           },
@@ -549,6 +558,15 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
         ))
       )
         return reply;
+      if (
+        request.body.deleted &&
+        request.body.ciphertext.length > MAX_DELETION_CIPHERTEXT
+      )
+        return reply
+          .code(400)
+          .send(
+            error("invalid_deletion", "A deletion can't carry record data."),
+          );
       const result = await options.store.write(
         scope(request.params.budgetId),
         request.params.recordId,

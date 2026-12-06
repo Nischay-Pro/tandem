@@ -1,5 +1,6 @@
 import {
   PostgresExtensionStore,
+  TOMBSTONE_RETENTION_DAYS,
   WRITES_KEPT_PER_RECORD,
 } from "../src/store.js";
 import pg from "pg";
@@ -71,6 +72,7 @@ describe.skipIf(!url)("Postgres extension store", () => {
       cursor: rest.cursor,
       hasMore: false,
       restored: false,
+      pruned: false,
     });
     expect((await store.changes(scope, rest.cursor, 1, "r2")).restored).toBe(
       false,
@@ -178,7 +180,88 @@ describe.skipIf(!url)("Postgres extension store", () => {
         })
       ).status,
     ).toBe("stored");
+    expect(
+      (
+        await limited.write(quotaScope, "a", {
+          ...record,
+          revision: 3,
+          baseRevision: 2,
+          deleted: true,
+          ciphertext: "A".repeat(2_000),
+        })
+      ).status,
+    ).toBe("stored");
+    expect((await limited.write(quotaScope, "b", record)).status).toBe(
+      "stored",
+    );
+    expect(
+      (
+        await limited.write(quotaScope, "a", {
+          ...record,
+          revision: 4,
+          baseRevision: 3,
+        })
+      ).status,
+    ).toBe("quota_exceeded");
     await limited.close();
+  });
+
+  it("prunes old deletions and sends devices behind them back to a full download", async () => {
+    const pool = new pg.Pool({ connectionString: url });
+    const pruneScope = `${scope}|prune`;
+    const seq = (it: Awaited<ReturnType<typeof store.write>>) =>
+      it.status === "stored" ? it.seq : 0;
+    const kept = seq(await store.write(pruneScope, "live", record));
+    await store.write(pruneScope, "gone", record);
+    const deleted = seq(
+      await store.write(pruneScope, "gone", {
+        ...record,
+        revision: 2,
+        baseRevision: 1,
+        deleted: true,
+      }),
+    );
+    await store.write(pruneScope, "recent", record);
+    const recent = seq(
+      await store.write(pruneScope, "recent", {
+        ...record,
+        revision: 2,
+        baseRevision: 1,
+        deleted: true,
+      }),
+    );
+    await pool.query(
+      `UPDATE planning_records SET updated_at = now() - make_interval(days => $2 + 1)
+       WHERE scope = $1 AND record_id IN ('gone', 'live')`,
+      [pruneScope, TOMBSTONE_RETENTION_DAYS],
+    );
+    expect((await store.changes(pruneScope, kept, 10, "live")).pruned).toBe(
+      false,
+    );
+    const touched = seq(await store.write(pruneScope, "touch", record));
+    expect(
+      (await store.changes(pruneScope, 0, 10)).records.map((it) => it.recordId),
+    ).toEqual(["live", "recent", "touch"]);
+    const anchors = await pool.query(
+      "SELECT 1 FROM planning_writes WHERE scope = $1 AND record_id = 'gone'",
+      [pruneScope],
+    );
+    expect(anchors.rows).toHaveLength(0);
+    expect(await store.changes(pruneScope, kept, 10, "live")).toMatchObject({
+      restored: true,
+      pruned: true,
+    });
+    expect(await store.changes(pruneScope, deleted, 10, "gone")).toMatchObject({
+      restored: true,
+      pruned: true,
+    });
+    expect(await store.changes(pruneScope, recent, 10, "recent")).toMatchObject(
+      { restored: false, pruned: false },
+    );
+    expect(await store.changes(pruneScope, touched, 10, "touch")).toMatchObject(
+      { restored: false, pruned: false },
+    );
+    await pool.end();
   });
 
   it("rolls back a failed write", async () => {

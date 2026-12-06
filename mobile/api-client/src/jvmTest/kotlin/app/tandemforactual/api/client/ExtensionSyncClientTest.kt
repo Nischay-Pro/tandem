@@ -54,7 +54,7 @@ class ExtensionSyncClientTest {
 
                             request.url.encodedPath.endsWith("/changes") -> {
                                 respond(
-                                    """{"records":[{"recordId":"r","recordType":"planning.savings_goal","schemaVersion":1,"revision":2,"deleted":false,"iv":"AQ==","ciphertext":"Ag==","seq":7}],"cursor":7,"hasMore":false${if ("anchor" in request.url.encodedQuery) ""","restored":true""" else ""}}""",
+                                    """{"records":[{"recordId":"r","recordType":"planning.savings_goal","schemaVersion":1,"revision":2,"deleted":false,"iv":"AQ==","ciphertext":"Ag==","seq":7}],"cursor":7,"hasMore":false${if ("anchor" in request.url.encodedQuery) ""","restored":true,"pruned":true""" else ""}}""",
                                     headers = json,
                                 )
                             }
@@ -105,7 +105,10 @@ class ExtensionSyncClientTest {
             assertFalse(page.hasMore)
             assertContentEquals(byteArrayOf(2), page.records.single().ciphertext)
             assertFalse(page.restored)
-            assertTrue(client.changes(7, "r 1").restored)
+            assertFalse(page.pruned)
+            val behind = client.changes(7, "r 1")
+            assertTrue(behind.restored)
+            assertTrue(behind.pruned)
             assertTrue("GET /extension/v1/budgets/b1/changes?after=7&limit=200&anchor=r%201 session" in seen)
             assertEquals(RemoteWrite.Stored(8), client.put("fresh", "t", 1, 1, null, false, byteArrayOf(1), byteArrayOf(2)))
             assertEquals(

@@ -35,6 +35,7 @@ data class RemotePlanningPage(
     val cursor: Long,
     val hasMore: Boolean,
     val restored: Boolean = false,
+    val pruned: Boolean = false,
 )
 
 /** The extension sync service for one budget. */
@@ -162,16 +163,21 @@ class PlanningSync(
         var uploaded = if (sending) uploadPending(cipher) else 0
         val first = transport.changes(cursor, anchor)
         if (!first.restored) return downloadChanges(first, anchor).copy(uploaded = uploaded)
-        val result = recoverFromRestore()
+        val result = recoverFromRestore(cipher, first.pruned)
         if (sending) uploaded += uploadPending(cipher)
         return result.copy(uploaded = uploaded)
     }
 
     /**
      * The service was restored from a backup older than this device's cursor. Downloads everything again, keeps local
-     * records newer than the restored copies and queues them, and anything the service lost, to upload again.
+     * records newer than the restored copies and queues them, and anything the service lost, to upload again. When
+     * deletions this device never saw were [pruned], a synced record the service no longer holds was deleted elsewhere,
+     * so it is dropped here too unless it is private.
      */
-    private suspend fun recoverFromRestore(): PlanningSyncResult {
+    private suspend fun recoverFromRestore(
+        cipher: PlanningCipher,
+        pruned: Boolean,
+    ): PlanningSyncResult {
         val seen = mutableSetOf<String>()
         var after = 0L
         var anchor: String? = null
@@ -198,8 +204,11 @@ class PlanningSync(
             after = page.cursor
             anchor = page.records.lastOrNull()?.recordId ?: anchor
         } while (page.hasMore)
-        dao.all(budgetId).filter { it.recordId !in seen && !it.pendingUpload }.forEach {
-            dao.requeueAsNew(budgetId, it.recordId)
+        for (record in dao.all(budgetId).filter { it.recordId !in seen }) {
+            when {
+                pruned && record.syncedRevision > 0 && !isPrivateCopy(cipher, record) -> dao.forget(budgetId, record.recordId)
+                !record.pendingUpload -> dao.requeueAsNew(budgetId, record.recordId)
+            }
         }
         return PlanningSyncResult(0, downloaded, after, anchor)
     }
@@ -316,6 +325,26 @@ class PlanningSync(
             if (!page.hasMore) return PlanningSyncResult(0, downloaded, page.cursor, last)
             page = transport.changes(page.cursor, last)
         }
+    }
+
+    /** Whether a local record is private; one that can't be opened counts as private so it is never dropped. */
+    private fun isPrivateCopy(
+        cipher: PlanningCipher,
+        record: PlanningRecordEntity,
+    ): Boolean {
+        if (record.deleted) return false
+        val identity =
+            PlanningCipher.identity(
+                budgetId,
+                record.recordId,
+                record.recordType,
+                record.schemaVersion,
+                record.revision,
+                record.deleted,
+            )
+        return runCatching {
+            isPrivate(Json.parseToJsonElement(cipher.open(record.iv, record.ciphertext, identity).decodeToString()).jsonObject)
+        }.getOrDefault(true)
     }
 
     private fun RemotePlanningRecord.toEntity() =
