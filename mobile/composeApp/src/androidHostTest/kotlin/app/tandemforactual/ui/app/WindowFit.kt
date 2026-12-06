@@ -46,12 +46,11 @@ internal fun SemanticsNodeInteractionsProvider.windowFitProblems(
         val width = root.size.width / root.density()
         if (width > windowWidth + EDGE_DP) problems += "$where: a dialog ${width.inDp()} wide is wider than the window"
     }
-    val merged = onAllNodes(anyNode).fetchSemanticsNodes().associateBy { it.id }
     onAllNodes(anyNode, useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
         if (node.isRoot || node.size.width == 0 || node.hidden()) return@forEach
         problems += node.edgeProblems(where)
         problems += node.textProblems(where, strictText)
-        problems += node.spokenProblems(where, merged)
+        problems += node.spokenProblems(where)
         if (strictText) problems += node.containerProblems(where)
     }
     val tappable = onAllNodes(anyNode).fetchSemanticsNodes().filter { it.size.width > 0 && !it.hidden() && it.isTappable() }
@@ -148,38 +147,43 @@ private fun SemanticsNode.textProblems(
     }
 }
 
-/** Every word a text node shows is in what a screen reader says for it: its row's description, else the row's text; a field says both. */
-private fun SemanticsNode.spokenProblems(
-    where: String,
-    merged: Map<Int, SemanticsNode>,
-): List<String> {
+/**
+ * Every word a text node shows is in what a screen reader says for the row it belongs to: the row's own description,
+ * else its text and what each part inside it says. A number may be spoken in another form, so it only needs some number.
+ */
+private fun SemanticsNode.spokenProblems(where: String): List<String> {
     val getLayout = config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return emptyList()
     if (SemanticsProperties.EditableText in config) return emptyList()
     val layouts = mutableListOf<TextLayoutResult>()
     getLayout(layouts)
-    val speaker =
-        generateSequence(this) { it.parent }
-            .firstOrNull { it.config.isMergingSemanticsOfDescendants }
-            ?.let { merged[it.id] } ?: this
-    val description =
-        speaker.config
-            .getOrNull(SemanticsProperties.ContentDescription)
-            .orEmpty()
-            .joinToString(" ")
-    val text =
-        speaker.config
-            .getOrNull(SemanticsProperties.Text)
-            .orEmpty()
-            .joinToString(" ") { it.text }
-    val spoken = spokenForm(if (SemanticsProperties.EditableText in speaker.config) "$description $text" else description.ifBlank { text })
+    val speaker = generateSequence(this) { it.parent }.firstOrNull { it.config.isMergingSemanticsOfDescendants } ?: this
+    val spoken = spokenForm(speaker.heard())
     val missing =
         layouts
             .flatMap {
                 it.layoutInput.text.text
                     .split(nonWord)
             }.map(::spokenForm)
-            .filter { it.isNotEmpty() && it !in spoken }
+            .filter { word ->
+                word.isNotEmpty() && word !in spoken && !(word.all(Char::isDigit) && spoken.any(Char::isDigit))
+            }
     return if (missing.isEmpty()) emptyList() else listOf("$where: screen readers don't hear '${missing.first()}' of text '${label()}'")
+}
+
+/** What a screen reader says for this node: its description in place of everything inside it, else its text and its parts'; a field says both. */
+private fun SemanticsNode.heard(): String {
+    val description = config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().joinToString(" ")
+    val state = config.getOrNull(SemanticsProperties.StateDescription).orEmpty()
+    val text =
+        listOfNotNull(config.getOrNull(SemanticsProperties.EditableText)?.text) +
+            config.getOrNull(SemanticsProperties.Text).orEmpty().map { it.text }
+    val field = SemanticsProperties.EditableText in config
+    if (description.isNotBlank() && !field) return "$description $state"
+    val parts =
+        children
+            .filter { !it.config.isMergingSemanticsOfDescendants && SemanticsProperties.HideFromAccessibility !in it.config }
+            .map { it.heard() }
+    return (listOf(description, state) + text + parts).joinToString(" ")
 }
 
 private val nonWord = Regex("[^\\p{L}\\p{N}]+")

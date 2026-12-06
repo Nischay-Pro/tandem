@@ -2559,7 +2559,7 @@
     <string name="permissions_none">Nothing to allow on this device.</string>
     <string name="permissions_not_allowed">Not allowed</string>
     <string name="permissions_not_now">Not now</string>
-    <string name="permissions_not_now_named">Skip %1$s for now</string>
+    <string name="permissions_not_now_named">Not now for %1$s</string>
     <string name="permissions_notifications">Notifications</string>
     <string name="permissions_notifications_reason">Only for alerts you choose. Allowing doesn’t turn any on.</string>
     <string name="permissions_setup_detail">Tandem works without these. Allow what you want now, or change it later in Settings.</string>

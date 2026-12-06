@@ -167,7 +167,7 @@ private fun BudgetMonthSwitcher(state: AppState) {
             )
             Icon(
                 Lucide.ChevronDown,
-                contentDescription = stringResource(Res.string.header_choose_month),
+                contentDescription = null,
                 modifier = Modifier.size(TandemIconSize.medium),
                 tint = palette.muted,
             )
