@@ -162,7 +162,10 @@ private fun RowScope.BudgetGroupHeading(
             }
 
             else -> {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
                     PrivacyAmountText(
                         state.formatCurrency(headingAmount.first),
                         privacyModeEnabled = state.privacyModeEnabled,
@@ -241,7 +244,12 @@ private fun BudgetGroupTotal(
             state.formatCurrency(if (group.isIncome) group.activityMinor else group.balanceMinor),
             privacyModeEnabled = state.privacyModeEnabled,
             fractionDigits = state.currencyFractionDigitsForDisplay,
-            color = if (group.isIncome) tandemPalette.positive else tandemPalette.accent,
+            color =
+                when {
+                    group.isIncome -> tandemPalette.positive
+                    state.budgetStatusColors && group.balanceMinor < 0L -> tandemPalette.negative
+                    else -> tandemPalette.accent
+                },
             fontSize = TandemTypography.compactBody,
             fontWeight = FontWeight.SemiBold,
         )

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.copyBudgetMonth
@@ -56,7 +57,11 @@ internal fun CopyLastMonthSheet(
                 )
             },
             actions = {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     TandemActionButton(
                         stringResource(Res.string.budget_cancel),
                         TandemActionButtonTone.NEUTRAL,

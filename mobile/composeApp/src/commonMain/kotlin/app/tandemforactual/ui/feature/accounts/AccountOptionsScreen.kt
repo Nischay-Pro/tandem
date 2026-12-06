@@ -46,12 +46,14 @@ internal fun AccountOptionsScreen(
     val scope = rememberCoroutineScope()
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     if (!isLiveBudget) {
-        EmptyStateCard(
-            stringResource(Res.string.accounts_choose_a_budget),
-            stringResource(Res.string.accounts_open_budget_to_manage),
-            actionLabel = stringResource(Res.string.accounts_choose_budget),
-            onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
-        )
+        PageColumn {
+            EmptyStateCard(
+                stringResource(Res.string.accounts_choose_a_budget),
+                stringResource(Res.string.accounts_open_budget_to_manage),
+                actionLabel = stringResource(Res.string.accounts_choose_budget),
+                onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
+            )
+        }
         return
     }
     val liveAccount = liveAccounts.firstOrNull { it.id == state.selectedAccountId }

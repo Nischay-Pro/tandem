@@ -71,35 +71,38 @@ internal fun HomeSafeToSpendCard(
     val palette = tandemPalette
     val over = figure.leftMinor < 0
     SurfaceCard(onClick = onOpenBudget, onClickLabel = stringResource(Res.string.home_open_budget)) {
-        Column(Modifier.fillMaxWidth().padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(
+            Modifier.fillMaxWidth().padding(TandemSpacing.large),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 Text(
                     stringResource(Res.string.module_safe_to_spend),
-                    Modifier.weight(1f),
                     color = palette.text,
                     style = TandemTextStyles.title,
                 )
-                Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
+                PrivacyAmountText(
+                    formatCurrency(figure.perDayMinor, settings),
+                    hideAmounts,
+                    color = if (over) palette.negative else palette.text,
+                    fontSize = TandemTypography.amount,
+                    fontWeight = FontWeight.Bold,
+                    fractionDigits = settings?.currencyFractionDigits ?: 2,
+                    animateChanges = true,
+                )
+                Text(
+                    if (over) {
+                        pluralStringResource(Res.plurals.home_safe_to_spend_over, figure.daysLeft, figure.daysLeft)
+                    } else {
+                        val left = if (hideAmounts) HIDDEN_AMOUNT else formatCurrency(figure.leftMinor, settings)
+                        pluralStringResource(Res.plurals.home_safe_to_spend_left, figure.daysLeft, left, figure.daysLeft)
+                    },
+                    color = if (over) palette.negative else palette.muted,
+                    style = TandemTextStyles.label,
+                )
             }
-            PrivacyAmountText(
-                formatCurrency(figure.perDayMinor, settings),
-                hideAmounts,
-                color = if (over) palette.negative else palette.text,
-                fontSize = TandemTypography.amount,
-                fontWeight = FontWeight.Bold,
-                fractionDigits = settings?.currencyFractionDigits ?: 2,
-                animateChanges = true,
-            )
-            Text(
-                if (over) {
-                    pluralStringResource(Res.plurals.home_safe_to_spend_over, figure.daysLeft, figure.daysLeft)
-                } else {
-                    val left = if (hideAmounts) HIDDEN_AMOUNT else formatCurrency(figure.leftMinor, settings)
-                    pluralStringResource(Res.plurals.home_safe_to_spend_left, figure.daysLeft, left, figure.daysLeft)
-                },
-                color = if (over) palette.negative else palette.muted,
-                style = TandemTextStyles.label,
-            )
+            Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
         }
     }
 }

@@ -5,8 +5,6 @@ package app.tandemforactual.ui.feature.budget.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -33,17 +31,15 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.TandemHaptics
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.MoneyAmountInput
-import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.categoryAssignedInMonth
 import app.tandemforactual.ui.feature.budget.categorySpendingInMonth
@@ -62,11 +58,9 @@ import app.tandemforactual.ui.generated.resources.budget_to_budget_left
 import app.tandemforactual.ui.generated.resources.budget_undo_set
 import app.tandemforactual.ui.generated.resources.budget_undo_set_hidden
 import app.tandemforactual.ui.generated.resources.budget_word_assigned
-import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.WalletCards
-import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -140,7 +134,11 @@ private fun AssignedAmountActions(
     canSave: Boolean,
     onSave: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         TandemActionButton(
             stringResource(Res.string.budget_cancel),
             TandemActionButtonTone.NEUTRAL,
@@ -247,22 +245,10 @@ internal fun BudgetSheetTitle(
     mobileSession: TandemMobileSession,
     onClose: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
-        Text(
-            title,
-            modifier = Modifier.weight(1f),
-            color = tandemPalette.text,
-            fontSize = TandemTypography.sectionTitle,
-            fontFamily = tandemAlloFamily(),
-            fontWeight = FontWeight.Bold,
-        )
-        TandemIconButton(
-            Lucide.X,
-            stringResource(Res.string.common_close),
-            sizeDp = 40,
-            iconSizeDp = 18,
-            enabled = !mobileSession.isPerformingBudgetAction,
-        ) { onClose() }
-    }
+    TandemModalHeader(
+        title = title,
+        onClose = onClose,
+        enabled = !mobileSession.isPerformingBudgetAction,
+        leadingIcon = icon,
+    )
 }

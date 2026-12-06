@@ -92,12 +92,14 @@ internal fun CategoryDetailScreen(
     val scope = rememberCoroutineScope()
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     if (!isLiveBudget) {
-        EmptyStateCard(
-            stringResource(Res.string.budget_choose_a_budget),
-            stringResource(Res.string.budget_choose_categories_detail),
-            actionLabel = stringResource(Res.string.budget_choose_budget),
-            onAction = { navigation.open(AppRoute.BUDGET_CHOOSER) },
-        )
+        PageColumn {
+            EmptyStateCard(
+                stringResource(Res.string.budget_choose_a_budget),
+                stringResource(Res.string.budget_choose_categories_detail),
+                actionLabel = stringResource(Res.string.budget_choose_budget),
+                onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
+            )
+        }
         return
     }
     val isTrackingBudget = state.isTrackingBudget

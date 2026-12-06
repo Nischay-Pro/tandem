@@ -106,22 +106,26 @@ internal fun NetWorthHomeCard(
 ) {
     val palette = tandemPalette
     SurfaceCard(onClick = onOpenReport, onClickLabel = stringResource(Res.string.home_net_worth_open)) {
-        Column(Modifier.fillMaxWidth().padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(Res.string.module_net_worth), Modifier.weight(1f), color = palette.text, style = TandemTextStyles.title)
-                Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
+        Row(
+            Modifier.fillMaxWidth().padding(TandemSpacing.large),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+        ) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                Text(stringResource(Res.string.module_net_worth), color = palette.text, style = TandemTextStyles.title)
+                PrivacyAmountText(
+                    formatCurrency(totalMinor, settings),
+                    hideAmounts,
+                    color = palette.text,
+                    fontSize = TandemTypography.amount,
+                    fontWeight = FontWeight.Bold,
+                    fractionDigits = settings?.currencyFractionDigits ?: 2,
+                    animateChanges = true,
+                )
+                netWorthMonthChange(history, totalMinor)?.let { NetWorthChangeBadge(it, settings, hideAmounts) }
+                if (history.size > 1) NetWorthSparkline(history.map(MonthNetWorth::netMinor))
             }
-            PrivacyAmountText(
-                formatCurrency(totalMinor, settings),
-                hideAmounts,
-                color = palette.text,
-                fontSize = TandemTypography.amount,
-                fontWeight = FontWeight.Bold,
-                fractionDigits = settings?.currencyFractionDigits ?: 2,
-                animateChanges = true,
-            )
-            netWorthMonthChange(history, totalMinor)?.let { NetWorthChangeBadge(it, settings, hideAmounts) }
-            if (history.size > 1) NetWorthSparkline(history.map(MonthNetWorth::netMinor))
+            Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
         }
     }
 }

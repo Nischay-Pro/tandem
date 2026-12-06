@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -20,7 +18,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -32,6 +29,7 @@ import app.tandemforactual.ui.core.state.categoryCountLabel
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -42,10 +40,8 @@ import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.BudgetTemplate
 import app.tandemforactual.ui.feature.budget.budgetTemplateReplacedCount
@@ -54,6 +50,9 @@ import app.tandemforactual.ui.feature.budget.encodeBudgetTemplates
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_apply
 import app.tandemforactual.ui.generated.resources.budget_applying
+import app.tandemforactual.ui.generated.resources.budget_cancel
+import app.tandemforactual.ui.generated.resources.budget_delete
+import app.tandemforactual.ui.generated.resources.budget_delete_named
 import app.tandemforactual.ui.generated.resources.budget_delete_template
 import app.tandemforactual.ui.generated.resources.budget_keep_amounts
 import app.tandemforactual.ui.generated.resources.budget_plan_templates
@@ -65,12 +64,10 @@ import app.tandemforactual.ui.generated.resources.budget_template_name_placehold
 import app.tandemforactual.ui.generated.resources.budget_templates_none
 import app.tandemforactual.ui.generated.resources.budget_templates_replace_message
 import app.tandemforactual.ui.generated.resources.budget_templates_too_many
-import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.X
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -94,6 +91,7 @@ internal fun BudgetTemplatesSheet(
             groups.flatMap { group -> group.categories }.map { it.id to it.assignedMinor }
         }
     var confirmingTemplate by remember(state.selectedBudgetId, state.selectedMonthId) { mutableStateOf<BudgetTemplate?>(null) }
+    var deletingTemplate by remember(state.selectedBudgetId) { mutableStateOf<BudgetTemplate?>(null) }
     val applyTemplate: (BudgetTemplate) -> Unit = { template ->
         scope.launch {
             val applied =
@@ -112,35 +110,21 @@ internal fun BudgetTemplatesSheet(
         onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) onDismiss() },
         onDismissed = {},
     ) {
-        SheetCard(
-            modifier = Modifier.heightIn(max = 680.dp),
-            header = {
-                BudgetTemplatesHeader(mobileSession, onDismiss)
-            },
-        ) {
-            GoalTemplatesSection(state, mobileSession, currentTemplateAssignments, onApplied = onDismiss)
-            SaveTemplateSection(state, mobileSession, currentTemplateAssignments)
-            if (currentTemplateAssignments.size > 500) {
-                InlineMessage(
-                    stringResource(Res.string.budget_templates_too_many),
-                    InlineMessageKind.INFO,
-                )
-            }
-            budgetActionFeedbackMessage(mobileSession)
-            if (currentBudgetTemplates.isEmpty()) {
-                Text(stringResource(Res.string.budget_templates_none), color = tandemPalette.muted, fontSize = TandemTypography.body)
-            } else {
-                currentBudgetTemplates.forEach { template ->
-                    BudgetTemplateCard(template, state, mobileSession) {
-                        if (budgetTemplateReplacedCount(template.assignments, currentTemplateAssignments) > 0) {
-                            confirmingTemplate = template
-                        } else {
-                            applyTemplate(template)
-                        }
-                    }
+        BudgetTemplatesSheetCard(
+            state = state,
+            mobileSession = mobileSession,
+            currentBudgetTemplates = currentBudgetTemplates,
+            currentTemplateAssignments = currentTemplateAssignments,
+            onDismiss = onDismiss,
+            onApply = { template ->
+                if (budgetTemplateReplacedCount(template.assignments, currentTemplateAssignments) > 0) {
+                    confirmingTemplate = template
+                } else {
+                    applyTemplate(template)
                 }
-            }
-        }
+            },
+            onDelete = { deletingTemplate = it },
+        )
     }
     confirmingTemplate?.takeIf { visible }?.let { template ->
         ReplaceAmountsDialog(
@@ -152,6 +136,82 @@ internal fun BudgetTemplatesSheet(
             onConfirm = { applyTemplate(template) },
         )
     }
+    deletingTemplate?.takeIf { visible }?.let { template ->
+        DeleteTemplateDialog(
+            template = template,
+            state = state,
+            mobileSession = mobileSession,
+            onDismiss = { deletingTemplate = null },
+        )
+    }
+}
+
+@Composable
+private fun BudgetTemplatesSheetCard(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    currentBudgetTemplates: List<BudgetTemplate>,
+    currentTemplateAssignments: List<Pair<String, Long>>,
+    onDismiss: () -> Unit,
+    onApply: (BudgetTemplate) -> Unit,
+    onDelete: (BudgetTemplate) -> Unit,
+) {
+    SheetCard(
+        modifier = Modifier.heightIn(max = 680.dp),
+        header = {
+            TandemModalHeader(
+                title = stringResource(Res.string.budget_plan_templates),
+                onClose = onDismiss,
+                enabled = !mobileSession.isPerformingBudgetAction,
+                leadingIcon = Lucide.CalendarDays,
+            )
+        },
+    ) {
+        GoalTemplatesSection(state, mobileSession, currentTemplateAssignments, onApplied = onDismiss)
+        SaveTemplateSection(state, mobileSession, currentTemplateAssignments)
+        if (currentTemplateAssignments.size > 500) {
+            InlineMessage(stringResource(Res.string.budget_templates_too_many), InlineMessageKind.INFO)
+        }
+        budgetActionFeedbackMessage(mobileSession)
+        if (currentBudgetTemplates.isEmpty()) {
+            Text(stringResource(Res.string.budget_templates_none), color = tandemPalette.muted, fontSize = TandemTypography.body)
+        } else {
+            currentBudgetTemplates.forEach { template ->
+                BudgetTemplateCard(
+                    template = template,
+                    state = state,
+                    mobileSession = mobileSession,
+                    onApply = { onApply(template) },
+                    onDelete = { onDelete(template) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeleteTemplateDialog(
+    template: BudgetTemplate,
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    onDismiss: () -> Unit,
+) {
+    DestructiveConfirmationDialog(
+        title = stringResource(Res.string.budget_delete_named, template.name),
+        message = categoryCountLabel(template.assignments.size).resolve(),
+        confirmLabel = stringResource(Res.string.budget_delete),
+        dismissLabel = stringResource(Res.string.budget_cancel),
+        enabled = !mobileSession.isPerformingBudgetAction,
+        dismissEnabled = !mobileSession.isPerformingBudgetAction,
+        onDismissRequest = { if (!mobileSession.isPerformingBudgetAction) onDismiss() },
+        onConfirm = {
+            state.budgetTemplatesJson =
+                encodeBudgetTemplates(
+                    decodeBudgetTemplates(state.budgetTemplatesJson) - template,
+                )
+            onDismiss()
+        },
+    )
 }
 
 @Composable
@@ -177,36 +237,12 @@ private fun ReplaceAmountsDialog(
 }
 
 @Composable
-private fun BudgetTemplatesHeader(
-    mobileSession: TandemMobileSession,
-    onDismiss: () -> Unit,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Icon(Lucide.CalendarDays, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
-        Text(
-            stringResource(Res.string.budget_plan_templates),
-            modifier = Modifier.weight(1f),
-            color = tandemPalette.text,
-            fontSize = TandemTypography.sectionTitle,
-            fontFamily = tandemAlloFamily(),
-            fontWeight = FontWeight.Bold,
-        )
-        TandemIconButton(
-            Lucide.X,
-            stringResource(Res.string.common_close),
-            sizeDp = 40,
-            iconSizeDp = 18,
-            enabled = !mobileSession.isPerformingBudgetAction,
-        ) { onDismiss() }
-    }
-}
-
-@Composable
 private fun BudgetTemplateCard(
     template: BudgetTemplate,
     state: AppState,
     mobileSession: TandemMobileSession,
     onApply: () -> Unit,
+    onDelete: () -> Unit,
 ) {
     SurfaceCard {
         Column(Modifier.fillMaxWidth().padding(TandemSpacing.small)) {
@@ -215,7 +251,11 @@ private fun BudgetTemplateCard(
                 subtitle = categoryCountLabel(template.assignments.size).resolve(),
                 leading = RowLeading.Icon(Lucide.CalendarDays),
             )
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 TandemActionButton(
                     stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.budget_applying else Res.string.budget_apply),
                     TandemActionButtonTone.PRIMARY,
@@ -232,12 +272,8 @@ private fun BudgetTemplateCard(
                     tint = tandemPalette.negative,
                     containerColor = tandemPalette.raised,
                     enabled = !mobileSession.isPerformingBudgetAction,
-                ) {
-                    state.budgetTemplatesJson =
-                        encodeBudgetTemplates(
-                            decodeBudgetTemplates(state.budgetTemplatesJson) - template,
-                        )
-                }
+                    onClick = onDelete,
+                )
             }
         }
     }
