@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.RetirementIncome
@@ -210,9 +209,10 @@ private fun OutlookHeadline(
     val last = result.ages.lastIndex
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         if (scrub == null) {
-            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 Text(
                     stringResource(Res.string.retirement_outlook_percent, percent),
+                    Modifier.alignByBaseline(),
                     color =
                         when {
                             percent >= 85 -> palette.positive
@@ -225,6 +225,7 @@ private fun OutlookHeadline(
                 )
                 Text(
                     stringResource(Res.string.retirement_outlook_chance, result.ages[last]),
+                    Modifier.alignByBaseline(),
                     color = palette.muted,
                     fontSize = TandemTypography.body,
                 )

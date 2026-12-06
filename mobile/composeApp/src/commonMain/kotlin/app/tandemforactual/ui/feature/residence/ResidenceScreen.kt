@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.feature.residence
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.JurisdictionPeriod
@@ -16,9 +15,8 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.Badge
-import app.tandemforactual.ui.design.feedback.EmptyState
+import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -60,13 +58,10 @@ internal fun ResidenceScreen(
     val periods = mobileSession.planning.jurisdictionPeriods
     PageColumn(verticalSpacing = TandemSpacing.large) {
         if (periods.isEmpty()) {
-            SurfaceCard {
-                EmptyState(
-                    stringResource(Res.string.residence_empty_title),
-                    stringResource(Res.string.residence_empty_detail),
-                    Modifier.fillMaxWidth().padding(TandemSpacing.large),
-                )
-            }
+            EmptyStateCard(
+                stringResource(Res.string.residence_empty_title),
+                stringResource(Res.string.residence_empty_detail),
+            )
         }
         JurisdictionTimeline.overlaps(periods).forEach { (first, second) -> OverlapMessage(first, second) }
         PeriodKind.entries.forEach { kind ->

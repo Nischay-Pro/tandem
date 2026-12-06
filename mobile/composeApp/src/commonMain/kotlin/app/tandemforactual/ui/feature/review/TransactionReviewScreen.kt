@@ -5,6 +5,7 @@ package app.tandemforactual.ui.feature.review
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +42,10 @@ import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
+import app.tandemforactual.ui.design.templates.pageContentPadding
+import app.tandemforactual.ui.design.templates.passesUnderBottomBar
+import app.tandemforactual.ui.design.templates.readablePadding
+import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -119,35 +124,74 @@ internal fun TransactionReviewScreen(
         }
     }
 
-    Column(Modifier.fillMaxSize().padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
-        ReviewHeader(queue.pending.size)
-        if (current == null) {
-            AllCaughtUp(queue.skipped.size, onRevisit = { queue = queue.revisitSkipped() }, onDone = { navigation.back() })
-            return@Column
-        }
-        val accept =
-            suggestion?.let(categoryName)?.let { stringResource(Res.string.review_use_category, it) }
-                ?: stringResource(Res.string.review_categorize)
-        ReviewCard(
-            current,
-            state.maskedCurrency(current.amountMinorUnits),
-            accept,
-            footer = { ReviewCardFooter(suggestion?.let(categoryName)) { picking = true } },
-            onSkip = { queue = queue.skip() },
-            onAccept = { if (!state.readOnlyMode) suggestion?.let(::categorize) ?: run { picking = true } },
-            modifier = Modifier.weight(1f).fillMaxWidth(),
-        )
-        ReviewButtons(
-            accept,
-            acceptEnabled = !state.readOnlyMode,
-            onSkip = { queue = queue.skip() },
-            onAccept = { suggestion?.let(::categorize) ?: run { picking = true } },
-            onOpen = { openTransaction(state, navigation, current, isLive = true) },
-        )
-    }
+    ReviewScreenBody(
+        pendingCount = queue.pending.size,
+        skippedCount = queue.skipped.size,
+        current = current,
+        amountText = current?.let { state.maskedCurrency(it.amountMinorUnits) }.orEmpty(),
+        suggestedCategory = suggestion?.let(categoryName),
+        readOnly = state.readOnlyMode,
+        onSkip = { queue = queue.skip() },
+        onAccept = { if (!state.readOnlyMode) suggestion?.let(::categorize) ?: run { picking = true } },
+        onPickCategory = { picking = true },
+        onOpen = { current?.let { openTransaction(state, navigation, it, isLive = true) } },
+        onRevisit = { queue = queue.revisitSkipped() },
+        onDone = { navigation.back() },
+    )
     ReviewCategoryPicker(picking, categories, onDismiss = { picking = false }) {
         picking = false
         categorize(it)
+    }
+}
+
+@Composable
+private fun ReviewScreenBody(
+    pendingCount: Int,
+    skippedCount: Int,
+    current: TransactionItem?,
+    amountText: String,
+    suggestedCategory: String?,
+    readOnly: Boolean,
+    onSkip: () -> Unit,
+    onAccept: () -> Unit,
+    onPickCategory: () -> Unit,
+    onOpen: () -> Unit,
+    onRevisit: () -> Unit,
+    onDone: () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize().passesUnderBottomBar()) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .padding(pageContentPadding(readablePadding(maxWidth, TandemSpacing.screen, TandemLayout.readableContentWidth))),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.large),
+        ) {
+            ReviewHeader(pendingCount)
+            if (current == null) {
+                AllCaughtUp(skippedCount, onRevisit = onRevisit, onDone = onDone)
+                return@Column
+            }
+            val accept =
+                suggestedCategory?.let { stringResource(Res.string.review_use_category, it) }
+                    ?: stringResource(Res.string.review_categorize)
+            ReviewCard(
+                current,
+                amountText,
+                accept,
+                footer = { ReviewCardFooter(suggestedCategory, enabled = !readOnly, onPick = onPickCategory) },
+                onSkip = onSkip,
+                onAccept = onAccept,
+                acceptEnabled = !readOnly,
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+            )
+            ReviewButtons(
+                accept,
+                acceptEnabled = !readOnly,
+                onSkip = onSkip,
+                onAccept = onAccept,
+                onOpen = onOpen,
+            )
+        }
     }
 }
 
@@ -174,7 +218,11 @@ private fun ReviewButtons(
         Modifier.fillMaxWidth().reservesNoticeSpace(),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.large),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        ) {
             SecondaryButton(stringResource(Res.string.review_skip_for_now), Modifier.weight(1f), onClick = onSkip)
             PrimaryButton(accept, enabled = acceptEnabled, modifier = Modifier.weight(1f), onClick = onAccept)
         }
@@ -219,7 +267,11 @@ private fun AllCaughtUp(
     onDone: () -> Unit,
 ) {
     val palette = tandemPalette
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+    Column(
+        Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
+    ) {
         Spacer(Modifier.size(48.dp))
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             Box(

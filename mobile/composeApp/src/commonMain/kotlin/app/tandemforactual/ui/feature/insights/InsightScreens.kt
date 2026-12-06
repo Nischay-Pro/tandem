@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -31,6 +32,8 @@ import app.tandemforactual.data.planning.CashFlow
 import app.tandemforactual.data.planning.CashFlowProjection
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.rememberTodayIsoDate
+import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
@@ -38,10 +41,14 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
+import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthMoneyIn
-import app.tandemforactual.ui.core.state.rememberMonthTransactions
+import app.tandemforactual.ui.core.state.monthTransactionItems
+import app.tandemforactual.ui.core.state.offBudgetAccountIds
+import app.tandemforactual.ui.core.state.rememberBudgetTransactions
+import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.core.ui.MissingRatesMessage
 import app.tandemforactual.ui.core.ui.ScheduleActionsSheet
 import app.tandemforactual.ui.core.ui.overdueBadge
@@ -53,6 +60,8 @@ import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.feedback.LoadState
+import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.LabelAndValue
@@ -60,6 +69,8 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SkeletonRows
+import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageColumns
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -246,8 +257,33 @@ internal fun MonthlyReviewScreen(
     month: LiveBudgetMonthSummary?,
     onOpenCategoryActivity: (categoryId: String, categoryName: String) -> Unit,
 ) {
-    val palette = tandemPalette
-    val transactions = rememberMonthTransactions(state, mobileSession)
+    val records = rememberBudgetTransactions(state, mobileSession)
+    val names = mobileSession.rememberRecordNames()
+    val accountRecords = mobileSession.accountRecords
+    val todayIso = rememberTodayIsoDate()
+    val dateLabels = transactionDateLabels()
+    val transactions =
+        remember(records, names, accountRecords, state.selectedMonthId, todayIso, dateLabels) {
+            records?.let {
+                monthTransactionItems(it, state.selectedMonthId, names, mobileSession.offBudgetAccountIds(), todayIso, dateLabels)
+            }
+        }
+    LoadingContent(
+        LoadState.of(transactions?.takeIf { month != null }),
+        Modifier.fillMaxSize(),
+        loading = { PageColumn(verticalSpacing = TandemSpacing.large) { SkeletonRows() } },
+    ) { loaded ->
+        MonthlyReviewContent(state, month, loaded, onOpenCategoryActivity)
+    }
+}
+
+@Composable
+private fun MonthlyReviewContent(
+    state: AppState,
+    month: LiveBudgetMonthSummary?,
+    transactions: List<TransactionItem>,
+    onOpenCategoryActivity: (categoryId: String, categoryName: String) -> Unit,
+) {
     val (income, monthTransactions) = monthMoneyIn(state, month, transactions)
     val categories =
         month

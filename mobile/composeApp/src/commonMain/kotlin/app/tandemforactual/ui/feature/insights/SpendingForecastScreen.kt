@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.CategoryForecast
@@ -201,7 +202,7 @@ private fun ForecastHeadline(
                 if (overBudget) palette.negative else palette.accent,
                 marker = forecast.limitMinor / scale,
             )
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(Res.string.insights_forecast_projected_budgeted, state.maskedCurrency(forecast.budgetedProjectedMinor)),
                     Modifier.weight(1f),

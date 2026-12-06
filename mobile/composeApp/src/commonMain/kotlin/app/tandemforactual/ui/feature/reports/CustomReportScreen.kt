@@ -392,7 +392,7 @@ private fun CustomReportGroups(
         ) {
             top.forEach { row ->
                 Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-                    Row {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             names.group(report.grouping, row.key),
                             Modifier.weight(1f).padding(end = TandemSpacing.small),

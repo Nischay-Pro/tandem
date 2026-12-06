@@ -156,7 +156,7 @@ internal fun AdvancedMatchCard(
                         },
                         joined.month,
                         joined.onMonth,
-                        columns = 6,
+                        columns = 4,
                     )
                 }
             }

@@ -4,7 +4,6 @@ package app.tandemforactual.ui.feature.sharedbills
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.planning.ShareState
@@ -19,8 +18,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.rememberSharedBillPayments
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.cards.SurfaceCard
-import app.tandemforactual.ui.design.feedback.EmptyState
+import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -51,13 +49,10 @@ internal fun SharedBillsScreen(
     val bills = mobileSession.planning.sharedBills
     PageColumn(verticalSpacing = TandemSpacing.large) {
         if (bills.isEmpty()) {
-            SurfaceCard {
-                EmptyState(
-                    stringResource(Res.string.shared_bills_empty_title),
-                    stringResource(Res.string.shared_bills_empty_message),
-                    Modifier.fillMaxWidth().padding(TandemSpacing.large),
-                )
-            }
+            EmptyStateCard(
+                stringResource(Res.string.shared_bills_empty_title),
+                stringResource(Res.string.shared_bills_empty_message),
+            )
         }
         bills.sortedBy { it.name.lowercase() }.forEach { bill ->
             SharedBillSummary(state, mobileSession, bill) {

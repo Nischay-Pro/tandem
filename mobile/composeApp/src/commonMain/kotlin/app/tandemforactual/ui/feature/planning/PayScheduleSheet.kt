@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.planning.PayFrequency
@@ -93,7 +94,10 @@ internal fun PayScheduleSheet(
         SheetCard(
             header = { TandemModalHeader(stringResource(Res.string.paycheck_sheet_title), onClose = onDismiss) },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                ) {
                     if (pay != null) PayScheduleRemoveButton(Modifier.weight(1f), !readOnly && !saving, onDelete)
                     TandemActionButton(
                         stringResource(Res.string.paycheck_save),

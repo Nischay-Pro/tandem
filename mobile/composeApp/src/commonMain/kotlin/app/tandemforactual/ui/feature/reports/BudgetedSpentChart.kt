@@ -5,6 +5,8 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -76,6 +78,7 @@ internal fun BudgetedSpentChart(
             ) {
                 Row(
                     Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
                 ) {
                     Text(
@@ -151,6 +154,7 @@ private class ReportLegendItem(
     val dashed: Boolean = false,
 )
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ReportLegend(
     kind: ReportKind,
@@ -195,7 +199,10 @@ internal fun ReportLegend(
             }
         }
     if (items.isNotEmpty()) {
-        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.large)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.large),
+            verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+        ) {
             items.forEach { item ->
                 Row(
                     verticalAlignment = Alignment.CenterVertically,

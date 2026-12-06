@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -33,12 +37,15 @@ import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
+import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.checkup_ignore
 import app.tandemforactual.ui.generated.resources.checkup_rule_always_overridden
 import app.tandemforactual.ui.generated.resources.checkup_rule_broad_detail
@@ -275,7 +282,8 @@ internal fun RuleFindingDialog(
     onMerge: (RuleFinding) -> Unit,
     onIgnore: (RuleFinding) -> Unit,
 ) {
-    TandemChoiceDialog(visible = finding != null, onDismissRequest = onDismiss) {
+    var confirmingMerge by remember(finding) { mutableStateOf(false) }
+    TandemChoiceDialog(visible = finding != null && !confirmingMerge, onDismissRequest = onDismiss) {
         val shown = finding ?: return@TandemChoiceDialog
         SheetCard(
             maxWidth = 520.dp,
@@ -301,7 +309,7 @@ internal fun RuleFindingDialog(
                     detail.resolve(),
                     leading = RowLeading.Icon(Lucide.GitMerge),
                     options = ListRowOptions(showChevron = false),
-                    onClick = { onMerge(shown) },
+                    onClick = { confirmingMerge = true },
                 )
             }
             ListRow(
@@ -313,13 +321,29 @@ internal fun RuleFindingDialog(
             )
         }
     }
+    if (confirmingMerge && finding != null) {
+        finding.mergeLabel()?.let { (title, detail) ->
+            DestructiveConfirmationDialog(
+                title = title.resolve(),
+                message = detail.resolve(),
+                confirmLabel = title.resolve(),
+                dismissLabel = stringResource(Res.string.accounts_cancel),
+                onDismissRequest = { confirmingMerge = false },
+            ) {
+                if (confirmingMerge) {
+                    confirmingMerge = false
+                    onMerge(finding)
+                }
+            }
+        }
+    }
 }
 
 @Composable
 private fun SeverityLabel(severity: RuleSeverity) {
     val color = severity.color()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-        Icon(severity.icon(), contentDescription = null, Modifier.size(TandemSpacing.medium), tint = color)
+        Icon(severity.icon(), contentDescription = null, Modifier.size(TandemIconSize.small), tint = color)
         Text(stringResource(severity.label()), color = color, fontSize = TandemTypography.caption, fontWeight = FontWeight.SemiBold)
     }
 }

@@ -4,9 +4,11 @@ package app.tandemforactual.ui.feature.retirement
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Text
@@ -17,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,6 +53,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.LiveAccountSummary
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -211,13 +215,21 @@ private class PlanContext(
 /** Asks for a birth year once, for ages saved before Tandem kept birth years. */
 @Composable
 private fun BirthYearNotice(onOpen: () -> Unit) {
-    Text(
-        stringResource(Res.string.retirement_birth_year_notice),
-        Modifier.clip(RoundedCornerShape(TandemShapes.control)).clickable(role = Role.Button, onClick = onOpen),
-        color = tandemPalette.warning,
-        fontSize = TandemTypography.compactBody,
-        fontWeight = FontWeight.Medium,
-    )
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = MIN_TOUCH_TARGET)
+            .clip(RoundedCornerShape(TandemShapes.control))
+            .clickable(role = Role.Button, onClick = onOpen),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            stringResource(Res.string.retirement_birth_year_notice),
+            color = tandemPalette.warning,
+            fontSize = TandemTypography.compactBody,
+            fontWeight = FontWeight.Medium,
+        )
+    }
 }
 
 /** One country's heading and its plans; plans that share another's room are folded into that plan's card. */
@@ -336,7 +348,7 @@ private fun PlanRoomHeader(
     allowance: String,
 ) {
     val palette = tandemPalette
-    Row {
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(stringResource(Res.string.retirement_room_left, label), color = palette.muted, fontSize = TandemTypography.label)
             Text(
@@ -346,7 +358,7 @@ private fun PlanRoomHeader(
                 fontWeight = FontWeight.SemiBold,
             )
         }
-        Column {
+        Column(horizontalAlignment = Alignment.End) {
             Text(stringResource(Res.string.retirement_your_limit), color = palette.muted, fontSize = TandemTypography.label)
             Text(
                 allowance,
@@ -371,22 +383,30 @@ private fun EmployerMatchStatus(
     val match = profile.match
     val salary = profile.salaryMinor
     val result = if (match != null && salary != null) K401.match(year, profile.ageIn(year), salary, yours, match) else null
-    Text(
-        when {
-            result == null -> stringResource(Res.string.retirement_match_set_up)
-            result.missedMinor > 0 -> stringResource(Res.string.retirement_match_still_available, money(result.missedMinor))
-            else -> stringResource(Res.string.retirement_match_on_track)
-        },
-        Modifier.clip(RoundedCornerShape(TandemShapes.control)).clickable(role = Role.Button, onClick = onEditMatch),
-        color =
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = MIN_TOUCH_TARGET)
+            .clip(RoundedCornerShape(TandemShapes.control))
+            .clickable(role = Role.Button, onClick = onEditMatch),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
             when {
-                result == null -> palette.accent
-                result.missedMinor > 0 -> palette.warning
-                else -> palette.positive
+                result == null -> stringResource(Res.string.retirement_match_set_up)
+                result.missedMinor > 0 -> stringResource(Res.string.retirement_match_still_available, money(result.missedMinor))
+                else -> stringResource(Res.string.retirement_match_on_track)
             },
-        fontSize = TandemTypography.compactBody,
-        fontWeight = FontWeight.Medium,
-    )
+            color =
+                when {
+                    result == null -> palette.accent
+                    result.missedMinor > 0 -> palette.warning
+                    else -> palette.positive
+                },
+            fontSize = TandemTypography.compactBody,
+            fontWeight = FontWeight.Medium,
+        )
+    }
 }
 
 /** Which plans share this room, and for RRSP, TFSA and FHSA, a link to enter the room CRA shows. */
@@ -414,13 +434,21 @@ private fun PlanRoomNotes(
             plan == Fhsa && ownRoom -> stringResource(Res.string.retirement_room_fhsa_own)
             else -> null
         } ?: return
-    Text(
-        prompt,
-        Modifier.clip(RoundedCornerShape(TandemShapes.control)).clickable(role = Role.Button, onClick = onEditRoom),
-        color = palette.accent,
-        fontSize = TandemTypography.compactBody,
-        fontWeight = FontWeight.Medium,
-    )
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = MIN_TOUCH_TARGET)
+            .clip(RoundedCornerShape(TandemShapes.control))
+            .clickable(role = Role.Button, onClick = onEditRoom),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            prompt,
+            color = palette.accent,
+            fontSize = TandemTypography.compactBody,
+            fontWeight = FontWeight.Medium,
+        )
+    }
 }
 
 /** How much of the employer's money, from every year so far, is yours yet when the match vests over time. */

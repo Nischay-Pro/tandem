@@ -40,7 +40,7 @@ internal fun MonthField(
             { onYear(it.filter(Char::isDigit).take(4)) },
             TextFieldOptions(placeholder = "e.g. 2021", keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)),
         )
-        PillGrid((1..12).map { it to monthName(it) }, month, onMonth, columns = 6)
+        PillGrid((1..12).map { it to monthName(it) }, month, onMonth, columns = 4)
     }
 }
 

@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -248,7 +249,7 @@ private fun GoalTimelineCard(
             plan.goals.forEach { milestone ->
                 val goal = ordered.first { it.id == milestone.id }
                 Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-                    Row {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             goal.name,
                             Modifier.weight(1f).padding(end = TandemSpacing.small),
@@ -266,7 +267,7 @@ private fun GoalTimelineCard(
                     TimelineBar(milestone.startMonth, milestone.reachedMonth, horizon)
                 }
             }
-            Row {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(Res.string.planning_goals_now),
                     Modifier.weight(1f),

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -43,6 +44,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.PeriodStepper
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
@@ -196,6 +198,7 @@ private fun DayCell(
     val description = billDayDescription(day, events)
     Column(
         modifier
+            .heightIn(min = MIN_TOUCH_TARGET)
             .atLeastSquare()
             .clip(RoundedCornerShape(TandemShapes.control))
             .background(if (isSelected) palette.accentSurface else palette.surface)
@@ -210,7 +213,11 @@ private fun DayCell(
             fontSize = TandemTypography.compactBody,
             fontWeight = if (isToday || isSelected) FontWeight.SemiBold else FontWeight.Normal,
         )
-        Row(Modifier.height(DOT_SIZE), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
+        Row(
+            Modifier.height(DOT_SIZE),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
+        ) {
             events.take(3).forEach { event ->
                 val dot = Modifier.size(DOT_SIZE).clip(CircleShape)
                 if (event.amountMinor < 0) {

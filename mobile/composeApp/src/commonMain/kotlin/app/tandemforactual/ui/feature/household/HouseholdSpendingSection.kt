@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.household
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import app.tandemforactual.api.client.BudgetPerson
@@ -15,11 +16,14 @@ import app.tandemforactual.ui.core.state.incomeCategoryIds
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
+import app.tandemforactual.ui.design.feedback.LoadState
+import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.household_month_detail
 import app.tandemforactual.ui.generated.resources.household_month_edit
@@ -88,9 +92,16 @@ internal fun HouseholdSpendingSection(
         val offBudget = mobileSession.offBudgetAccountIds()
         val month =
             remember(household, records, monthId, income, offBudget) {
-                HouseholdSpending.month(household, records.orEmpty(), monthId, income, offBudget)
+                records?.let { HouseholdSpending.month(household, it, monthId, income, offBudget) }
             }
-        HouseholdMonthRows(state, household, month)
+        LoadingContent(
+            LoadState.of(month),
+            loading = { SkeletonRows(count = (household.people.size + 2).coerceIn(2, 5)) },
+        ) { loaded ->
+            Column {
+                HouseholdMonthRows(state, household, loaded)
+            }
+        }
         DividerLine()
         ListRow(stringResource(Res.string.household_month_edit), leading = RowLeading.Icon(Lucide.Pencil), onClick = onSetUp)
     }

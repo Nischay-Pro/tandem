@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -220,7 +221,10 @@ private fun MatchTiersCard(tiers: MutableList<TierDraft>) {
     SectionCard(stringResource(Res.string.retirement_match_tiers), stringResource(Res.string.retirement_match_tiers_detail)) {
         Column(Modifier.padding(TandemSpacing.medium), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
             tiers.forEachIndexed { index, tier ->
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                ) {
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                         Text(
                             stringResource(if (index == 0) Res.string.retirement_match_first_tier else Res.string.retirement_match_then),

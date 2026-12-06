@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.ui.AccountIconTile
@@ -87,6 +88,7 @@ internal fun ReviewCard(
     onSkip: () -> Unit,
     onAccept: () -> Unit,
     modifier: Modifier = Modifier,
+    acceptEnabled: Boolean = true,
 ) {
     val offset = remember(item.recordId) { Animatable(0f) }
     val scope = rememberCoroutineScope()
@@ -94,6 +96,7 @@ internal fun ReviewCard(
     val skipLabel = stringResource(Res.string.review_skip_for_now)
     val skip by rememberUpdatedState(onSkip)
     val accept by rememberUpdatedState(onAccept)
+    val canAccept by rememberUpdatedState(acceptEnabled)
     BoxWithConstraints(modifier) {
         val width = with(LocalDensity.current) { maxWidth.toPx() }
         val progress = swipeProgress(offset.value, width)
@@ -108,10 +111,10 @@ internal fun ReviewCard(
                     detectHorizontalDragGestures(
                         onDragEnd = {
                             val cardWidth = size.width.toFloat()
-                            val decided = abs(swipeProgress(offset.value, cardWidth)) >= 1f
+                            val toRight = offset.value > 0
+                            val decided = abs(swipeProgress(offset.value, cardWidth)) >= 1f && (!toRight || canAccept)
                             scope.launch {
                                 if (decided) {
-                                    val toRight = offset.value > 0
                                     offset.animateTo(
                                         if (toRight) cardWidth * 1.4f else -cardWidth * 1.4f,
                                         tandemMotionSpec(reduceMotion, TandemMotion.CONTROL_MILLIS),
@@ -126,13 +129,14 @@ internal fun ReviewCard(
                         onDragCancel = { scope.launch { offset.animateTo(0f, settle) } },
                     ) { change, delta ->
                         change.consume()
-                        scope.launch { offset.snapTo(offset.value + delta) }
+                        val next = if (canAccept) offset.value + delta else (offset.value + delta).coerceAtMost(0f)
+                        scope.launch { offset.snapTo(next) }
                     }
                 }.semantics {
                     customActions =
-                        listOf(
+                        listOfNotNull(
                             CustomAccessibilityAction(skipLabel) { skip().let { true } },
-                            CustomAccessibilityAction(acceptLabel) { accept().let { true } },
+                            CustomAccessibilityAction(acceptLabel) { accept().let { true } }.takeIf { acceptEnabled },
                         )
                 },
         ) {
@@ -281,17 +285,24 @@ private fun SwipeHint(
 @Composable
 internal fun ReviewCardFooter(
     suggestion: String?,
+    enabled: Boolean = true,
     onPick: () -> Unit,
 ) {
     val palette = tandemPalette
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    Row(
+        Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+    ) {
         ReviewChip(
             suggestion ?: stringResource(Res.string.review_category_needed),
             if (suggestion == null) palette.warning else palette.accent,
             Lucide.Tags,
             onPick,
+            modifier = Modifier.weight(1f, fill = false),
+            enabled = enabled,
         )
-        if (suggestion != null) ReviewChip(stringResource(Res.string.review_other), palette.muted, null, onPick)
+        if (suggestion != null) ReviewChip(stringResource(Res.string.review_other), palette.muted, null, onPick, enabled = enabled)
     }
 }
 
@@ -301,15 +312,17 @@ private fun ReviewChip(
     color: Color,
     icon: ImageVector?,
     onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val shape = RoundedCornerShape(TandemShapes.pill)
     Row(
-        Modifier
+        modifier
             .heightIn(min = MIN_TOUCH_TARGET)
             .clip(shape)
             .background(color.copy(alpha = 0.16f))
             .border(1.dp, color.copy(alpha = 0.5f), shape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
@@ -320,6 +333,8 @@ private fun ReviewChip(
             color = tandemPalette.text,
             fontSize = TandemTypography.label,
             fontWeight = FontWeight.SemiBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
         )
     }
 }
