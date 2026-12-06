@@ -159,6 +159,7 @@ jobs:
             cp "$aab" "$out/Tandem-$VERSION_NAME$suffix.aab"
           done
           cp mobile/androidApp/build/reports/cyclonedx-direct/bom.json "$out/Tandem-$VERSION_NAME-sbom.cdx.json"
+          (cd deploy && sha256sum docker-compose.yml example.env configure-docker-nginx.sh) > "$out/Tandem-$VERSION_NAME-deploy.sha256"
           (cd "$out" && sha256sum Tandem-* > SHA256SUMS)
 
       - name: Require the signed APKs to match an unsigned rebuild

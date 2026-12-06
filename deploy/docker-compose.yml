@@ -1,10 +1,19 @@
 name: tandem
 
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${TANDEM_LOG_MAX_SIZE:-10m}
+    max-file: "${TANDEM_LOG_MAX_FILE:-3}"
+
 services:
   tandem-postgres:
     image: postgres:19.0-alpine3.24@sha256:cac45fb483caee3668946088a1c0532db89d5285c28dbfeac889b4068296e06f
     restart: unless-stopped
     init: true
+    mem_limit: ${POSTGRES_MEMORY_LIMIT:-1g}
+    pids_limit: ${POSTGRES_PIDS_LIMIT:-512}
+    logging: *logging
     security_opt:
       - no-new-privileges:true
     environment:
@@ -26,6 +35,9 @@ services:
     image: ghcr.io/nischay-pro/tandem-api:${TANDEM_API_TAG:-beta}
     restart: unless-stopped
     init: true
+    mem_limit: ${TANDEM_API_MEMORY_LIMIT:-512m}
+    pids_limit: ${TANDEM_API_PIDS_LIMIT:-256}
+    logging: *logging
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=16m
@@ -36,7 +48,8 @@ services:
     ports:
       - "127.0.0.1:${TANDEM_API_HOST_PORT:-19753}:19753"
     environment:
-      DATABASE_URL: postgresql://tandem:${POSTGRES_PASSWORD}@tandem-postgres:5432/tandem
+      DATABASE_URL: postgresql://tandem@tandem-postgres:5432/tandem
+      PGPASSWORD: ${POSTGRES_PASSWORD}
       HOST: 0.0.0.0
       PORT: 19753
       ACTUAL_SERVER_URL: ${ACTUAL_SERVER_URL}

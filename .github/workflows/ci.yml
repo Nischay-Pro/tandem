@@ -725,6 +725,7 @@ jobs:
         run: |
           bash -n deploy/tandem-setup.sh deploy/configure-docker-nginx.sh scripts/test-production-deployment.sh scripts/test-dockerignore-secrets.sh scripts/test-tandem-setup.sh scripts/test-configure-docker-nginx.sh
           python3 -c 'from pathlib import Path; compile(Path("deploy/tandem-data.py").read_text(), "deploy/tandem-data.py", "exec")'
+          python3 -m unittest discover -s scripts/tests -p 'test_tandem_data.py'
           node --test scripts/prune-nightly-api-versions.test.mjs scripts/nightly-ci-status.test.mjs scripts/promote-stable.test.mjs
           ./scripts/test-tandem-setup.sh
           ./scripts/test-configure-docker-nginx.sh
