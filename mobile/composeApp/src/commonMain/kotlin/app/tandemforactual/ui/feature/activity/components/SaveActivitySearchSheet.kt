@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -74,6 +75,7 @@ internal fun SaveActivitySearchSheet(
                 Row(
                     Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TandemActionButton(
                         stringResource(Res.string.activity_save_search_cancel),

@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ACTUAL_TAG_COLORS
@@ -36,6 +37,7 @@ import app.tandemforactual.ui.design.inputs.TagPill
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.ToggleRow
@@ -112,26 +114,37 @@ internal fun TagEditorSheet(
 ) {
     val busy = mobileSession.isPerformingBudgetAction
     val target = editor.target
+    var shownTarget by remember { mutableStateOf(target) }
+    if (target != null) shownTarget = target
+    val shownIsNew = shownTarget === TagEditorState.NEW
     val scope = rememberCoroutineScope()
     val password = state.encryptedPassword.takeIf { it.isNotBlank() }
     val draft = editor.draft
     val name = noteTagName(draft.name)
-    val taken = name != null && tags.any { it.name == name && it.id != target?.id }
+    val taken = name != null && tags.any { it.name == name && it.id != shownTarget?.id }
     val changed =
         target == null || editor.isNew || draft != TagDraft(target.name, target.color, target.description.orEmpty(), target.hidden)
+    val hasChanges =
+        if (editor.isNew) {
+            draft.name.isNotBlank() || draft.color != null || draft.description.isNotBlank() || draft.hidden
+        } else {
+            target != null && draft != TagDraft(target.name, target.color, target.description.orEmpty(), target.hidden)
+        }
+    val requestDismiss = rememberDiscardChangesGuard(hasChanges = hasChanges) { editor.close() }
+    val guardedClose = { if (!busy) requestDismiss() }
     val canSave = !state.readOnlyMode && !busy && name != null && !taken && changed
-    TandemTaskSheet(visible = target != null, onDismissRequest = { if (!busy) editor.close() }, onDismissed = {}) {
+    TandemTaskSheet(visible = target != null, onDismissRequest = guardedClose, onDismissed = { shownTarget = null }) {
         SheetCard(
             maxWidth = 480.dp,
             header = {
                 TandemModalHeader(
-                    title = stringResource(if (editor.isNew) Res.string.tags_new else Res.string.tags_edit),
+                    title = stringResource(if (shownIsNew) Res.string.tags_new else Res.string.tags_edit),
                     enabled = !busy,
-                    onClose = { if (!busy) editor.close() },
+                    onClose = guardedClose,
                 )
             },
             actions = {
-                TagEditorActions(editor, canSave, busy, state.readOnlyMode) {
+                TagEditorActions(editor, shownIsNew, canSave, busy, state.readOnlyMode, guardedClose) {
                     val tagId = target?.id ?: return@TagEditorActions
                     scope.launch {
                         val saved =
@@ -145,7 +158,7 @@ internal fun TagEditorSheet(
                 }
             },
         ) {
-            TagEditorFields(editor, name, taken, target)
+            TagEditorFields(editor, shownIsNew, name, taken, shownTarget)
             budgetActionFeedbackMessage(mobileSession)
         }
     }
@@ -161,6 +174,7 @@ internal fun TagEditorSheet(
 @Composable
 private fun TagEditorFields(
     editor: TagEditorState,
+    isNew: Boolean,
     name: String?,
     taken: Boolean,
     target: BudgetTag?,
@@ -173,7 +187,7 @@ private fun TagEditorFields(
             Hint(stringResource(Res.string.tags_name_taken), error = true)
         }
 
-        target != null && !editor.isNew && name != null && name != target.name -> {
+        target != null && !isNew && name != null && name != target.name -> {
             Hint(
                 stringResource(Res.string.tags_rename_notice, target.name),
             )
@@ -186,7 +200,7 @@ private fun TagEditorFields(
         TextFieldOptions(singleLine = false),
     )
     ColorChoices(draft.color) { editor.draft = draft.copy(color = it) }
-    if (!editor.isNew) {
+    if (!isNew) {
         ToggleRow(stringResource(Res.string.tags_hide), stringResource(Res.string.tags_hide_detail), draft.hidden) {
             editor.draft = draft.copy(hidden = it)
         }
@@ -226,19 +240,21 @@ private fun ColorChoices(
 @Composable
 private fun TagEditorActions(
     editor: TagEditorState,
+    isNew: Boolean,
     canSave: Boolean,
     busy: Boolean,
     readOnly: Boolean,
+    onCancel: () -> Unit,
     onSave: () -> Unit,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
-        if (editor.isNew) {
+    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
+        if (isNew) {
             TandemActionButton(
                 stringResource(Res.string.tags_cancel),
                 TandemActionButtonTone.NEUTRAL,
                 modifier = Modifier.weight(1f),
                 enabled = !busy,
-                onClick = editor::close,
+                onClick = onCancel,
             )
         } else {
             TandemActionButton(

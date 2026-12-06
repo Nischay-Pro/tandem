@@ -1,12 +1,8 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.rules
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableState
@@ -14,10 +10,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openActivityFor
@@ -35,22 +28,18 @@ import app.tandemforactual.ui.core.usage.WhereUsedRow
 import app.tandemforactual.ui.core.usage.rememberRecordUsage
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.templates.TextFieldCard
-import app.tandemforactual.ui.design.theme.TandemIconSize
-import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_name
 import app.tandemforactual.ui.generated.resources.common_back
-import app.tandemforactual.ui.generated.resources.common_close
 import app.tandemforactual.ui.generated.resources.rules_choose_payee_to_keep
 import app.tandemforactual.ui.generated.resources.rules_confirm_delete_in_alert
 import app.tandemforactual.ui.generated.resources.rules_confirm_merge_in_alert
@@ -71,7 +60,6 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -197,21 +185,8 @@ private fun ManagePayeeSheetHeader(
     enabled: Boolean,
     onClose: () -> Unit,
 ) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-    ) {
-        Icon(
-            when (mode) {
-                "rename" -> Lucide.Pencil
-                "usage" -> Lucide.Link
-                else -> Lucide.Tags
-            },
-            contentDescription = null,
-            modifier = Modifier.size(TandemIconSize.large),
-            tint = tandemPalette.accent,
-        )
-        Text(
+    TandemModalHeader(
+        title =
             when (mode) {
                 "rename" -> stringResource(Res.string.rules_rename_payee)
                 "merge", "confirm-merge" -> stringResource(Res.string.sync_mutation_summary_merge_payee)
@@ -220,22 +195,15 @@ private fun ManagePayeeSheetHeader(
                 "usage" -> stringResource(Res.string.usage_where_used)
                 else -> payeeName
             },
-            modifier = Modifier.weight(1f),
-            color = tandemPalette.text,
-            fontSize = TandemTypography.sectionTitle,
-            fontFamily = tandemAlloFamily(),
-            fontWeight = FontWeight.Bold,
-        )
-        TandemIconButton(
-            Lucide.X,
-            stringResource(Res.string.common_close),
-            sizeDp = 40,
-            iconSizeDp = 18,
-            containerColor = tandemPalette.raised,
-            enabled = enabled,
-            onClick = onClose,
-        )
-    }
+        onClose = onClose,
+        enabled = enabled,
+        leadingIcon =
+            when (mode) {
+                "rename" -> Lucide.Pencil
+                "usage" -> Lucide.Link
+                else -> Lucide.Tags
+            },
+    )
 }
 
 /** Name field and save button for renaming the payee. */

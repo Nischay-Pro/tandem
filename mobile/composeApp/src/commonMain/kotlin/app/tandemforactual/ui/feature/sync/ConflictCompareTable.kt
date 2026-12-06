@@ -30,7 +30,10 @@ internal fun ConflictCompareTable(
     val palette = tandemPalette
     SurfaceCard {
         Column(Modifier.fillMaxWidth().padding(vertical = TandemSpacing.small)) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small)) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 listOf(
                     stringResource(Res.string.sync_conflict_field_header),
                     stringResource(Res.string.sync_conflict_this_device),

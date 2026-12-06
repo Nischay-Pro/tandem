@@ -45,10 +45,10 @@ import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
+import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.theme.TandemIconSize
-import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -302,6 +302,7 @@ private fun PendingChangeRow(
 ) {
     val palette = tandemPalette
     Column {
+        if (showDivider) DividerLine()
         Row(
             Modifier
                 .fillMaxWidth()
@@ -344,15 +345,6 @@ private fun PendingChangeRow(
                 }
             }
             Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
-        }
-        if (showDivider) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = TandemLayout.insetDividerStart, end = TandemSpacing.medium)
-                    .height(1.dp)
-                    .background(palette.border),
-            )
         }
     }
 }

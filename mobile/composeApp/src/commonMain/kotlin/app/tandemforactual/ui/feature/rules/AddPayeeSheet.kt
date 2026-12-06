@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -17,6 +18,7 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
+import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.generated.resources.Res
@@ -43,11 +45,12 @@ internal fun AddPayeeSheet(
     mobileSession: TandemMobileSession,
     scope: CoroutineScope,
 ) {
+    val busy = mobileSession.isPerformingBudgetAction
+    val requestDismiss = rememberDiscardChangesGuard(hasChanges = name.isNotBlank()) { onClose() }
+    val guardedClose = { if (!busy) requestDismiss() }
     TandemTaskSheet(
         visible = visible,
-        onDismissRequest = {
-            if (!mobileSession.isPerformingBudgetAction) onClose()
-        },
+        onDismissRequest = guardedClose,
         onDismissed = {},
     ) {
         SheetCard(
@@ -55,18 +58,18 @@ internal fun AddPayeeSheet(
             header = {
                 TandemModalHeader(
                     title = stringResource(Res.string.rules_add_payee),
-                    enabled = !mobileSession.isPerformingBudgetAction,
-                    onClose = { if (!mobileSession.isPerformingBudgetAction) onClose() },
+                    enabled = !busy,
+                    onClose = guardedClose,
                 )
             },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium), verticalAlignment = Alignment.CenterVertically) {
                     TandemActionButton(
                         stringResource(Res.string.accounts_cancel),
                         TandemActionButtonTone.NEUTRAL,
                         modifier = Modifier.weight(1f),
-                        enabled = !mobileSession.isPerformingBudgetAction,
-                        onClick = onClose,
+                        enabled = !busy,
+                        onClick = guardedClose,
                     )
                     TandemActionButton(
                         stringResource(if (mobileSession.isPerformingBudgetAction) Res.string.rules_adding else Res.string.tools_add_short),

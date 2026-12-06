@@ -1,18 +1,21 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.sync
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
-import app.tandemforactual.ui.design.buttons.PrimaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.rows.ListRow
@@ -79,7 +82,12 @@ internal fun RejectedWriteScreen(
                     title = stringResource(Res.string.sync_rejected_why),
                     explanation = rejectedTransactionReferenceMessage(operation.lastErrorCode),
                 )
-                PrimaryButton(stringResource(Res.string.sync_remove_edit), enabled = !state.readOnlyMode) { confirmDismiss = true }
+                TandemActionButton(
+                    stringResource(Res.string.sync_remove_edit),
+                    TandemActionButtonTone.DESTRUCTIVE,
+                    Modifier.fillMaxWidth(),
+                    enabled = !state.readOnlyMode,
+                ) { confirmDismiss = true }
             }
         }
         if (confirmDismiss && operation != null) {

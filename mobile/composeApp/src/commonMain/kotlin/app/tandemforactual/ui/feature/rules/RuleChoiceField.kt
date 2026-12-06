@@ -112,7 +112,7 @@ private fun RuleChoiceList(
             ListRow(
                 name,
                 leading = RowLeading.None,
-                options = ListRowOptions(dense = true),
+                options = ListRowOptions(dense = true, showChevron = false),
                 trailingContent =
                     if (selected) {
                         { Icon(Lucide.Check, contentDescription = selectedDescription, tint = tandemPalette.accent) }

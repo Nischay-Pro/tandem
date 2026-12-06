@@ -413,7 +413,11 @@ private fun SignInRecoveryActions(
     retrying: Boolean,
     onRetry: () -> Unit,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         SecondaryButton(
             stringResource(Res.string.setup_edit_address),
             modifier = Modifier.weight(1f),

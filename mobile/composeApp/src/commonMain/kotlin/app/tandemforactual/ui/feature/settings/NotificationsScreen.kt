@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -25,6 +26,7 @@ import app.tandemforactual.ui.core.platform.timeSensitiveAlertsSupported
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.SectionCard
@@ -192,12 +194,11 @@ private fun NotificationPermissionCard(
                 if (onRequestNotificationPermission != null && onOpenNotificationSettings == null) {
                     CompactActionButton(
                         stringResource(Res.string.notifications_turn_on),
-                        Modifier.weight(1f),
-                        onRequestNotificationPermission,
+                        onClick = onRequestNotificationPermission,
                     )
                 }
                 if (onOpenNotificationSettings != null) {
-                    CompactActionButton(stringResource(Res.string.nav_settings), Modifier.weight(1f), onOpenNotificationSettings)
+                    CompactActionButton(stringResource(Res.string.nav_settings), onClick = onOpenNotificationSettings)
                 }
             }
         }
@@ -298,12 +299,15 @@ private fun BillAlertOptions(
     RevealedOption(state.upcomingBillAlerts) {
         FilterPills(listOf(1, 3, 7).map { it to billLeadLabel(it) }, state.billLeadDays, { state.billLeadDays = it })
     }
-    RevealedOption(state.upcomingBillAlerts && timeSensitiveAlertsSupported) {
-        ToggleRow(
-            stringResource(Res.string.notifications_break_through_focus),
-            stringResource(Res.string.notifications_break_through_focus_detail),
-            state.timeSensitiveBillAlerts,
-        ) { state.timeSensitiveBillAlerts = it }
+    AnimatedReveal(state.upcomingBillAlerts && timeSensitiveAlertsSupported) {
+        Column {
+            DividerLine()
+            ToggleRow(
+                stringResource(Res.string.notifications_break_through_focus),
+                stringResource(Res.string.notifications_break_through_focus_detail),
+                state.timeSensitiveBillAlerts,
+            ) { state.timeSensitiveBillAlerts = it }
+        }
     }
     DividerLine()
     ToggleRow(

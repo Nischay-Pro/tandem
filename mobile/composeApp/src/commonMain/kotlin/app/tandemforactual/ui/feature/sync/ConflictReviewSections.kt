@@ -1,11 +1,11 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.sync
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,9 +37,11 @@ import app.tandemforactual.ui.core.state.TransactionItem
 import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.ui.SyncStatusRing
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -275,6 +277,7 @@ internal fun ConflictComparisonToggle(
     Row(
         Modifier
             .fillMaxWidth()
+            .heightIn(min = MIN_TOUCH_TARGET)
             .clip(RoundedCornerShape(TandemShapes.medium))
             .clickable(role = Role.Button, onClickLabel = comparisonActionLabel) { showComparison = !showComparison }
             .semantics { stateDescription = comparisonStateDescription }
@@ -295,7 +298,7 @@ internal fun ConflictComparisonToggle(
             tint = tandemPalette.accent,
         )
     }
-    AnimatedVisibility(visible = showComparison) {
+    AnimatedReveal(visible = showComparison) {
         ConflictCompareTable(comparisons, actualLabel)
     }
 }

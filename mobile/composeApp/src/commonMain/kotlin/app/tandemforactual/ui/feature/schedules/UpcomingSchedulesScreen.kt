@@ -58,10 +58,10 @@ import app.tandemforactual.ui.feature.schedules.components.ScheduleDraftValues
 import app.tandemforactual.ui.feature.schedules.components.ScheduleEditDatePicker
 import app.tandemforactual.ui.feature.schedules.components.ScheduleEditDraft
 import app.tandemforactual.ui.feature.schedules.components.ScheduleEditForm
+import app.tandemforactual.ui.feature.schedules.components.ScheduleFormOptions
 import app.tandemforactual.ui.feature.schedules.components.ScheduleSelectionState
 import app.tandemforactual.ui.feature.schedules.components.scheduleDraftValues
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.schedules_actions
 import app.tandemforactual.ui.generated.resources.schedules_add_schedule
 import app.tandemforactual.ui.generated.resources.schedules_choose_bill
 import app.tandemforactual.ui.generated.resources.schedules_choose_bill_detail
@@ -74,9 +74,9 @@ import app.tandemforactual.ui.generated.resources.sync_field_account
 import app.tandemforactual.ui.generated.resources.sync_field_payee
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.CalendarSearch
-import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -111,7 +111,53 @@ internal fun UpcomingSchedulesScreen(
         }
     val scope = rememberCoroutineScope()
     val options = rememberScheduleFormOptions(accounts, payeeRecords, mobileSession.categoryRecords, selectedSchedule)
-    val editForm: @Composable () -> Unit = {
+    val editForm = rememberScheduleEditForm(state, mobileSession, editDraft, options, dateValue, selectedSchedule, selection, dialog, scope)
+    val createForm = rememberScheduleCreateForm(state, mobileSession, createDraft, options, selection, scope)
+    ListDetailPanes(
+        detailKey = if (selection.creating) "new-schedule" else selectedSchedule?.id?.takeIf { selection.showScheduleEditor },
+        emptyTitle = stringResource(Res.string.schedules_choose_bill),
+        emptyMessage = stringResource(Res.string.schedules_choose_bill_detail),
+        list = { detailInPane ->
+            UpcomingScheduleList(state, mobileSession, schedules, selection, dialog, detailInPane, discovery, dateLabels)
+            if (!detailInPane) {
+                ScheduleDetailSheet(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
+                ScheduleCreateSheet(mobileSession, selection, createDraft.values() != selection.createValues, createForm)
+            }
+        },
+        detail = {
+            ScheduleDetailContent(
+                state,
+                mobileSession,
+                selection,
+                dialog,
+                selectedSchedule,
+                createDraft.values() != selection.createValues,
+                scope,
+                editForm,
+                createForm,
+            )
+        },
+    )
+    if (dialog.showDeleteScheduleConfirmation && selectedSchedule != null) {
+        ScheduleDeleteDialog(state, mobileSession, selectedSchedule, selection, dialog)
+    }
+    ScheduleEditDatePicker(if (selection.creating) createDraft else editDraft)
+    ScheduleDiscovery(state, mobileSession, discovery, accounts, payeeRecords)
+}
+
+@Composable
+private fun rememberScheduleEditForm(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    editDraft: ScheduleEditDraft,
+    options: ScheduleFormOptions,
+    dateValue: JsonElement?,
+    selectedSchedule: LiveScheduleSummary?,
+    selection: ScheduleSelectionState,
+    dialog: ScheduleDialogState,
+    scope: CoroutineScope,
+): @Composable () -> Unit =
+    {
         ScheduleEditForm(
             state,
             mobileSession,
@@ -126,7 +172,17 @@ internal fun UpcomingSchedulesScreen(
             onCancel = { dialog.dialogMode = "menu" },
         )
     }
-    val createForm: @Composable () -> Unit = {
+
+@Composable
+private fun rememberScheduleCreateForm(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    createDraft: ScheduleEditDraft,
+    options: ScheduleFormOptions,
+    selection: ScheduleSelectionState,
+    scope: CoroutineScope,
+): @Composable () -> Unit =
+    {
         ScheduleEditForm(
             state,
             mobileSession,
@@ -137,29 +193,23 @@ internal fun UpcomingSchedulesScreen(
             onCancel = { selection.creating = false },
         )
     }
-    ListDetailPanes(
-        detailKey = if (selection.creating) "new-schedule" else selectedSchedule?.id?.takeIf { selection.showScheduleEditor },
-        emptyTitle = stringResource(Res.string.schedules_choose_bill),
-        emptyMessage = stringResource(Res.string.schedules_choose_bill_detail),
-        list = { detailInPane ->
-            UpcomingScheduleList(state, mobileSession, schedules, selection, dialog, detailInPane, discovery, dateLabels)
-            if (!detailInPane) {
-                ScheduleDetailSheet(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
-                ScheduleCreateSheet(mobileSession, selection, createForm)
-            }
-        },
-        detail = {
-            when {
-                selection.creating -> ScheduleCreatePane(mobileSession, selection, createForm)
-                selectedSchedule != null -> ScheduleDetailPane(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
-            }
-        },
-    )
-    if (dialog.showDeleteScheduleConfirmation && selectedSchedule != null) {
-        ScheduleDeleteDialog(state, mobileSession, selectedSchedule, selection, dialog)
+
+@Composable
+private fun ScheduleDetailContent(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    selection: ScheduleSelectionState,
+    dialog: ScheduleDialogState,
+    selectedSchedule: LiveScheduleSummary?,
+    createDirty: Boolean,
+    scope: CoroutineScope,
+    editForm: @Composable () -> Unit,
+    createForm: @Composable () -> Unit,
+) {
+    when {
+        selection.creating -> ScheduleCreatePane(mobileSession, selection, createDirty, createForm)
+        selectedSchedule != null -> ScheduleDetailPane(state, mobileSession, selection, dialog, selectedSchedule, scope, editForm)
     }
-    ScheduleEditDatePicker(if (selection.creating) createDraft else editDraft)
-    ScheduleDiscovery(state, mobileSession, discovery, accounts, payeeRecords)
 }
 
 @Composable
@@ -354,26 +404,14 @@ private fun LazyListScope.upcomingScheduleItems(
             val schedule = schedules[index]
             SurfaceCard(highlighted = schedule.id == openId) {
                 SchedulePendingNotices(state, mobileSession, schedule)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ListRow(
-                        schedule.name,
-                        scheduleRowSubtitle(schedule, dateLabels),
-                        schedule.amountLabel(state),
-                        leading = RowLeading.Icon(Lucide.CalendarDays),
-                        options = ListRowOptions(badge = scheduleRowBadge(schedule)),
-                        onClick = { onOpen(schedule) },
-                    )
-                    TandemIconButton(
-                        Lucide.ChevronRight,
-                        stringResource(Res.string.schedules_actions),
-                        modifier = Modifier.padding(end = TandemSpacing.small),
-                        sizeDp = 40,
-                        iconSizeDp = 18,
-                        containerColor = tandemPalette.raised,
-                    ) {
-                        onOpen(schedule)
-                    }
-                }
+                ListRow(
+                    schedule.name,
+                    scheduleRowSubtitle(schedule, dateLabels),
+                    schedule.amountLabel(state),
+                    leading = RowLeading.Icon(Lucide.CalendarDays),
+                    options = ListRowOptions(badge = scheduleRowBadge(schedule)),
+                    onClick = { onOpen(schedule) },
+                )
             }
         }
     }

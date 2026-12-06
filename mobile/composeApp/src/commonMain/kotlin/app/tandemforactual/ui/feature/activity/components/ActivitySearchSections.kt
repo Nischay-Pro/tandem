@@ -122,6 +122,7 @@ private fun ActivitySavedSearchesRow(
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         savedSearches.forEach { savedSearch ->
             SurfaceCard(onClick = { onApply(savedSearch) }) {
@@ -159,7 +160,7 @@ private fun ActivitySavedSearchesRow(
 /** The "Save search" button shown while a query or filter is active. */
 @Composable
 private fun ActivitySaveSearchButton(onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
         TextButton(onClick = onClick) {
             Icon(Lucide.Plus, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.accent)
             Spacer(Modifier.width(TandemSpacing.extraSmall))
@@ -177,6 +178,7 @@ internal fun ActivitySearchFilterChips(
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         filters.forEach { filter ->
             ActivitySearchFilterChip(filter) { onRemove(filter) }
@@ -210,6 +212,7 @@ internal fun ActivitySearchSuggestions(
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             shownSuggestions.take(8).forEach { suggestion ->
                 val isActive = isActivitySearchFilterActive(state.activitySearchFilters, suggestion)

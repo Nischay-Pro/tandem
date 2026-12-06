@@ -8,6 +8,8 @@ import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -115,6 +117,7 @@ class SimpleFinSetupTest {
         composeTestRule.onNode(hasSetTextAction()).performTextInput("token")
         composeTestRule.onNodeWithText("Save token").performClick()
         composeTestRule.onNodeWithText("Remove this budget’s token").performScrollTo().performClick()
+        composeTestRule.onAllNodesWithText("Remove this budget’s token").onLast().performClick()
         assertEquals(listOf("token" to BankCredentialSource.BUDGET), saved)
         assertEquals(1, removed.size)
     }

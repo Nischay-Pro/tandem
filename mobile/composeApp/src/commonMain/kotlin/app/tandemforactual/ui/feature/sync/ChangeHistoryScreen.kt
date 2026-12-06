@@ -158,6 +158,7 @@ internal fun ChangeHistoryScreen(
                     describe = describe,
                     deviceLabel = changeLabel(set, history?.deviceNode, mobileSession.planning.deviceNames, sources),
                     expanded = expanded == set.id,
+                    canUndo = !state.readOnlyMode,
                     undoing = mobileSession.isPerformingBudgetAction,
                     onToggle = { expanded = if (expanded == set.id) null else set.id },
                     onUndo = { confirmingUndo = set },
@@ -359,6 +360,7 @@ private fun ChangeRow(
     describe: ChangeDescriber,
     deviceLabel: String,
     expanded: Boolean,
+    canUndo: Boolean,
     undoing: Boolean,
     onToggle: () -> Unit,
     onUndo: () -> Unit,
@@ -421,6 +423,7 @@ private fun ChangeRow(
                     TandemActionButtonTone.NEUTRAL,
                     Modifier.fillMaxWidth().padding(top = TandemSpacing.small),
                     icon = Lucide.Undo2,
+                    enabled = canUndo && !undoing,
                     loading = undoing,
                     onClick = onUndo,
                 )

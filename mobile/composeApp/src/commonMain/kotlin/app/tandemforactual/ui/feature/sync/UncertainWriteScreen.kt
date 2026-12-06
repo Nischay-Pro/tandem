@@ -72,7 +72,12 @@ internal fun UncertainWriteScreen(
                     navigation.open(AppRoute.CONFLICT_REVIEW)
                 }
             },
-            onReviewRejected = { operation?.let { state.selectedConflictOperationId = it.operationId } },
+            onReviewRejected = {
+                operation?.let {
+                    state.selectedConflictOperationId = it.operationId
+                    navigation.open(AppRoute.UNCERTAIN_WRITE)
+                }
+            },
             onDone = navigation.back,
         )
         return

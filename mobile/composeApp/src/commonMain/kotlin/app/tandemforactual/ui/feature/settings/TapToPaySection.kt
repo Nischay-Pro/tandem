@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.automation.WalletCards
@@ -143,7 +144,7 @@ private fun CardLinkSheet(
             maxWidth = 560.dp,
             header = { TandemModalHeader(title = stringResource(Res.string.tap_to_pay_link), onClose = onClose) },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
                     if (initial.original != null) {
                         ConfirmedDestructiveButton(
                             stringResource(Res.string.tap_to_pay_unlink),

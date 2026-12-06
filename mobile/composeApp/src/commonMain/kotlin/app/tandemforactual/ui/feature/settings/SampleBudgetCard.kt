@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.removeBudgetFromDevice
@@ -46,7 +47,7 @@ internal fun SampleBudgetCard(
         detail = stringResource(Res.string.settings_sample_data_detail),
     ) {
         SectionCardBody {
-            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
                 TandemActionButton(
                     stringResource(Res.string.settings_sample_remove),
                     TandemActionButtonTone.DESTRUCTIVE,

@@ -21,8 +21,10 @@ import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
+import app.tandemforactual.ui.design.sheets.rememberDiscardChangesGuard
 import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
@@ -33,6 +35,7 @@ import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemRevealEnter
 import app.tandemforactual.ui.design.theme.tandemRevealExit
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.bank_cancel
 import app.tandemforactual.ui.generated.resources.bank_setup_token
 import app.tandemforactual.ui.generated.resources.bank_simplefin_access_check_failed
 import app.tandemforactual.ui.generated.resources.bank_simplefin_budget_only
@@ -64,16 +67,21 @@ internal fun SimpleFinSetupSheet(
     val visible = setup != null
     var token by remember(visible) { mutableStateOf("") }
     var scope by remember(visible) { mutableStateOf<BankCredentialSource?>(null) }
+    var confirmingRemove by remember(visible) { mutableStateOf(false) }
     val serverNow = setup?.allowServer == true && setup.current == BankCredentialSource.SERVER
-    val target = scope ?: if (serverNow) BankCredentialSource.SERVER else BankCredentialSource.BUDGET
+    val initialTarget = if (serverNow) BankCredentialSource.SERVER else BankCredentialSource.BUDGET
+    val target = scope ?: initialTarget
     val saving = setup?.saving == true
-    TandemChoiceDialog(visible = visible, onDismissRequest = onDismiss) {
+    val hasChanges = token.isNotBlank() || target != initialTarget
+    val requestDismiss = rememberDiscardChangesGuard(hasChanges = hasChanges) { onDismiss() }
+    val guardedDismiss = { if (!saving) requestDismiss() }
+    TandemChoiceDialog(visible = visible, onDismissRequest = guardedDismiss) {
         SheetCard(
             spacing = TandemSpacing.medium,
             header = {
                 TandemModalHeader(
                     stringResource(Res.string.bank_simplefin_title),
-                    onClose = onDismiss,
+                    onClose = guardedDismiss,
                     leadingIcon = Lucide.KeyRound,
                 )
             },
@@ -111,12 +119,39 @@ internal fun SimpleFinSetupSheet(
                     stringResource(Res.string.bank_simplefin_remove),
                     stringResource(Res.string.bank_simplefin_remove_detail),
                     leading = RowLeading.Icon(Lucide.Trash2),
-                    options = ListRowOptions(trailingColor = palette.negative, showChevron = false),
-                    onClick = if (saving) null else onRemove,
+                    options = ListRowOptions(titleColor = palette.negative, showChevron = false),
+                    onClick = if (saving) null else ({ confirmingRemove = true }),
                 )
             }
         }
     }
+    if (confirmingRemove) {
+        RemoveSimpleFinTokenDialog(
+            saving = saving,
+            onDismiss = { confirmingRemove = false },
+            onConfirm = {
+                confirmingRemove = false
+                onRemove()
+            },
+        )
+    }
+}
+
+@Composable
+private fun RemoveSimpleFinTokenDialog(
+    saving: Boolean,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    DestructiveConfirmationDialog(
+        title = stringResource(Res.string.bank_simplefin_remove),
+        message = stringResource(Res.string.bank_simplefin_remove_detail),
+        confirmLabel = stringResource(Res.string.bank_simplefin_remove),
+        dismissLabel = stringResource(Res.string.bank_cancel),
+        enabled = !saving,
+        onDismissRequest = { if (!saving) onDismiss() },
+        onConfirm = onConfirm,
+    )
 }
 
 /** Whether the server check is still running or failed, else where the token will be saved. */

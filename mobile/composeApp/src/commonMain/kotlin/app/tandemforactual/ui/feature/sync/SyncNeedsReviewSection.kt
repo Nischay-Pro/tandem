@@ -2,14 +2,12 @@
 
 package app.tandemforactual.ui.feature.sync
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -40,8 +38,8 @@ import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.core.state.writeStatusLabel
+import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.theme.TandemIconSize
-import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -110,6 +108,7 @@ internal fun SyncNeedsReviewSection(
                 title = transaction?.payee ?: stringResource(Res.string.sync_transaction_fallback),
                 summary = transactionChangeSummary(operation, transaction, state, mobileSession),
                 status = stringResource(writeStatusLabel(operation.status)),
+                isRejected = operation.status == "rejected",
                 attention = true,
                 showDivider = index > 0,
                 onClick = {
@@ -127,6 +126,7 @@ internal fun SyncNeedsReviewSection(
                 title = scheduleActionTitle(operation.action, schedule?.name),
                 summary = scheduleActionSummary(operation.action, schedule, state),
                 status = stringResource(writeStatusLabel(operation.status)),
+                isRejected = operation.status == "rejected",
                 attention = true,
                 showDivider = transactionsNeedingReview.isNotEmpty() || index > 0,
                 onClick = {
@@ -144,6 +144,7 @@ internal fun SyncNeedsReviewSection(
                     mutation?.let { budgetMutationPendingSummary(it, state, mobileSession) }
                         ?: budgetMutationTitle(operation.action, itemName),
                 status = stringResource(budgetMutationStatusLabel(operation.status)),
+                isRejected = operation.status == "rejected",
                 attention = true,
                 showDivider =
                     transactionsNeedingReview.isNotEmpty() ||
@@ -163,6 +164,7 @@ private fun SyncChangeRow(
     title: String,
     summary: String,
     status: String,
+    isRejected: Boolean,
     attention: Boolean,
     showDivider: Boolean,
     onClick: () -> Unit,
@@ -170,11 +172,12 @@ private fun SyncChangeRow(
     val palette = tandemPalette
     val statusColor =
         when {
-            status == "Rejected" -> palette.negative
+            isRejected -> palette.negative
             attention -> palette.warning
             else -> palette.syncing
         }
     Column {
+        if (showDivider) DividerLine()
         Row(
             Modifier
                 .fillMaxWidth()
@@ -214,15 +217,6 @@ private fun SyncChangeRow(
                 Text(status, color = statusColor, fontSize = TandemTypography.micro, fontWeight = FontWeight.SemiBold)
                 Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
             }
-        }
-        if (showDivider) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = TandemLayout.insetDividerStart, end = TandemSpacing.medium)
-                    .height(1.dp)
-                    .background(palette.border),
-            )
         }
     }
 }

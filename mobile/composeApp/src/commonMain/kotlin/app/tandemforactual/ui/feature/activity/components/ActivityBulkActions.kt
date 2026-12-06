@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.store.BulkTransactionEdit
 import app.tandemforactual.data.store.noteTags
@@ -171,7 +172,7 @@ private fun ActivityBulkReconciledDialog(
                 )
             },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small), verticalAlignment = Alignment.CenterVertically) {
                     SecondaryButton(stringResource(Res.string.activity_save_search_cancel), Modifier.weight(1f), onClick = dismiss)
                     PrimaryButton(stringResource(Res.string.setup_continue), modifier = Modifier.weight(1f)) {
                         selection.runningBulkAction = selection.confirmingBulkAction
