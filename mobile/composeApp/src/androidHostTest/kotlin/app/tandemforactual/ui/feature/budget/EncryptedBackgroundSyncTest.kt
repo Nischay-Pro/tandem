@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.feature.budget
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
@@ -57,7 +58,7 @@ class EncryptedBackgroundSyncTest {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 CompositionLocalProvider(LocalBackgroundBudgetKeyStore provides store) {
-                    EncryptedBackgroundSyncToggle(state)
+                    Column { EncryptedBackgroundSyncToggle(state) }
                 }
             }
         }
