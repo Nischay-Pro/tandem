@@ -36,7 +36,7 @@ internal fun ChoiceRow(
     subtitle: String? = null,
     selected: Boolean,
     trailing: (@Composable () -> Unit)? = null,
-    contentDescription: String = title,
+    contentDescription: String = listOfNotNull(title, subtitle).joinToString(", "),
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
