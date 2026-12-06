@@ -6,6 +6,7 @@ import app.tandemforactual.api.client.TandemApiException
 import app.tandemforactual.api.client.TrustedCertificates
 import app.tandemforactual.api.client.claimDueBankSync
 import app.tandemforactual.api.client.runBudgetBankSync
+import app.tandemforactual.data.database.EncryptedDatabaseUnavailableException
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AlertKind
 import app.tandemforactual.data.store.AppPreferencesStore
@@ -134,7 +135,7 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
             if (password == null) {
                 database
             } else {
-                IosEncryptedBudgetVault().open(budgetId, password) ?: return forgetReadablePassword()
+                IosEncryptedBudgetVault().openOrThrow(budgetId, password) ?: return forgetReadablePassword()
             }
         try {
             if (password != null) applySealedInbox(database, budgetDatabase, budgetId, password)
@@ -153,6 +154,8 @@ private suspend fun runSelectedBudgetBackgroundSync(afterAutomation: Boolean): I
     } catch (error: CancellationException) {
         IosBackgroundSyncAlerts(taskSucceeded = false)
     } catch (_: IosCredentialUnavailableBeforeFirstUnlockException) {
+        IosBackgroundSyncAlerts(taskSucceeded = false)
+    } catch (_: EncryptedDatabaseUnavailableException) {
         IosBackgroundSyncAlerts(taskSucceeded = false)
     } catch (error: TandemApiException) {
         if (error.errorCode == "invalid_device_credential") {

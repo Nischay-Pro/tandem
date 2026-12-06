@@ -134,8 +134,8 @@ fun automationTarget(
 
 /**
  * The budget whose account and category names may be offered, the open one unless [budgetId] names another known
- * budget: only once either opt-in is on, and for an encrypted budget only when [encryptedReadable], because the person
- * let automation read it while it's locked.
+ * budget: only once either opt-in is on and neither app lock nor Hide budget amounts is, and for an encrypted budget
+ * only when [encryptedReadable], because the person let automation read it while it's locked.
  */
 fun automationNamesTarget(
     preferences: Map<String, String>,
@@ -143,6 +143,7 @@ fun automationNamesTarget(
     budgetId: String? = null,
 ): AutomationTarget? {
     if (!AutomationAccess.writesAllowed(preferences) && !AutomationAccess.readsAllowed(preferences)) return null
+    if (preferences["biometricLockEnabled"] == "true" || preferences["privacyModeEnabled"] == "true") return null
     val selected = sharedBudgetId(preferences)
     val chosen =
         budgetId
