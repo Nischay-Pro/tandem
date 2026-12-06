@@ -26,9 +26,15 @@ A record body carries `recordType`, `schemaVersion`, `revision`, `baseRevision`,
 `revision` is one more. Otherwise it answers 409 `revision_conflict` with the
 current record so the device can merge.
 
+A deletion's `ciphertext` may be at most 256 characters; a longer one is refused
+with 400 `invalid_deletion`. The server removes deletions 90 days old. When a
+device's `after` is at or before a removed deletion, `changes` answers with
+`restored` and `pruned` both true: the device downloads from `after=0` again and
+drops records it holds that the full feed lacks.
+
 ## Errors
 
-Errors use `{ "error": { "code", "message" } }`. Codes: `bad_request` (400),
+Errors use `{ "error": { "code", "message" } }`. Codes: `bad_request` and `invalid_deletion` (400),
 `sign_in_required` (401), `budget_forbidden` (403), `key_not_found` (404),
 `key_conflict` and `revision_conflict` (409), `rate_limited` (429),
 `internal_error` (500), `actual_unavailable` and `storage_unavailable` (503).

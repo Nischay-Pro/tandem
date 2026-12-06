@@ -40,3 +40,9 @@ full. The app reads the byte limit from `/extension/v1/capabilities` and warns
 in Settings → Receipt photos when the chosen photo storage limit won't fit.
 Lowering a limit never removes stored records; a budget over it can still
 shrink.
+
+Only live records count toward either limit. Deleting a record always works,
+even when the budget is full, and frees its space. The deletion itself is kept
+for 90 days so other devices see it, then removed. A device that hasn't synced
+since before a removed deletion downloads the budget's planning data again in
+full and drops what was deleted.

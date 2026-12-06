@@ -24,11 +24,20 @@ private class FakeServer {
     val writes = mutableMapOf<Long, String>()
     var key: WrappedPlanningKey? = null
     var seq = 0L
+    var prunedThrough = 0L
     var pageSize = 1
     var raceKey: WrappedPlanningKey? = null
     var alwaysConflict = false
     val refused = mutableSetOf<String>()
     var onPut: (suspend () -> Unit)? = null
+
+    fun prune(vararg ids: String) {
+        for (id in ids) {
+            prunedThrough = maxOf(prunedThrough, records.getValue(id).seq)
+            records.remove(id)
+            writes.values.removeAll { it == id }
+        }
+    }
 
     fun transport() =
         object : PlanningTransport {
@@ -53,8 +62,10 @@ private class FakeServer {
             ): RemotePlanningPage {
                 val all = records.values.filter { it.seq > after }.sortedBy { it.seq }
                 val page = all.take(pageSize)
-                val restored = after > 0 && if (anchor == null) records.values.none { it.seq >= after } else writes[after] != anchor
-                return RemotePlanningPage(page, page.lastOrNull()?.seq ?: after, all.size > pageSize, restored)
+                val pruned = after in 1..prunedThrough
+                val known = if (anchor == null) records.values.any { it.seq >= after } else writes[after] == anchor
+                val restored = pruned || (after > 0 && !known)
+                return RemotePlanningPage(page, page.lastOrNull()?.seq ?: after, all.size > pageSize, restored, pruned)
             }
 
             override suspend fun put(
@@ -188,6 +199,63 @@ class PlanningSyncTest {
                 assertEquals(setOf("g", "d", "n", "t"), server.records.keys)
                 assertEquals(2L, server.records.getValue("g").revision)
                 assertTrue(phoneDb.planningRecordDao().pending("b").isEmpty())
+                assertTrue(tabletDb.planningRecordDao().pending("b").isEmpty())
+            } finally {
+                phoneDb.closeDatabase()
+                tabletDb.closeDatabase()
+            }
+        }
+
+    @Test
+    fun aDeviceBehindPrunedDeletionsDropsWhatWasDeleted(): Unit =
+        runBlocking {
+            val phoneDb = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            val tabletDb = openTandemDatabase(Room.inMemoryDatabaseBuilder<TandemDatabase>().setQueryCoroutineContext(Dispatchers.IO))
+            try {
+                val server = FakeServer().apply { pageSize = 2 }
+                val cipher = PlanningCipher(PlanningCipher.newKey())
+                val phoneSync = PlanningSync(phoneDb.planningRecordDao(), "b", server.transport())
+                val tabletSync = PlanningSync(tabletDb.planningRecordDao(), "b", server.transport())
+                val phone = PlanningStore(phoneDb.planningRecordDao(), "b", cipher) { 1L }
+                val tablet = PlanningStore(tabletDb.planningRecordDao(), "b", cipher) { 2L }
+
+                phone.save(SavingsGoal("g", "Holiday", 1_000, "USD"))
+                phone.save(SavingsGoal("k", "Kept", 500, "USD"))
+                phone.save(SavingsGoal("p", "Gift", 300, "USD"))
+                phone.save(SavingsGoal("x", "Old", 100, "USD"))
+                phoneSync.sync(cipher, 0)
+                tabletSync.sync(cipher, 0)
+                tablet.save(SavingsGoal("p", "Gift", 300, "USD", shared = false))
+                tablet.delete("x", SavingsGoal.TYPE)
+                val tabletAt = tabletSync.sync(cipher, 0)
+                phone.delete("g", SavingsGoal.TYPE)
+                val phoneAt = phoneSync.sync(cipher, 0)
+
+                server.prune("g", "p", "x")
+                tablet.save(SavingsGoal("n", "New", 50, "USD"))
+                tabletSync.sync(cipher, tabletAt.cursor, tabletAt.anchor)
+                phoneSync.sync(cipher, phoneAt.cursor, phoneAt.anchor)
+
+                assertEquals(setOf("k", "n"), server.records.keys)
+                assertEquals(
+                    setOf(
+                        SavingsGoal("k", "Kept", 500, "USD"),
+                        SavingsGoal("p", "Gift", 300, "USD", shared = false),
+                        SavingsGoal("n", "New", 50, "USD"),
+                    ),
+                    tablet.savingsGoals().first().toSet(),
+                )
+                assertEquals(
+                    setOf("k", "n"),
+                    phone
+                        .savingsGoals()
+                        .first()
+                        .map { it.id }
+                        .toSet(),
+                )
+                assertEquals(null, tabletDb.planningRecordDao().find("b", "g"))
+                assertEquals(null, tabletDb.planningRecordDao().find("b", "x"))
+                assertEquals(null, phoneDb.planningRecordDao().find("b", "p"))
                 assertTrue(tabletDb.planningRecordDao().pending("b").isEmpty())
             } finally {
                 phoneDb.closeDatabase()

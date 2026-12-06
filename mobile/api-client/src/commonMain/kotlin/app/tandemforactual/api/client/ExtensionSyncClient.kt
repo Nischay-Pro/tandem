@@ -129,6 +129,7 @@ class ExtensionSyncClient(
             body.getValue("cursor").jsonPrimitive.long,
             body.getValue("hasMore").jsonPrimitive.boolean,
             body["restored"]?.jsonPrimitive?.boolean ?: false,
+            body["pruned"]?.jsonPrimitive?.boolean ?: false,
         )
     }
 
