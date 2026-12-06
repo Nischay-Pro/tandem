@@ -1,7 +1,10 @@
 package app.tandemforactual.ui.feature.planning
 
+import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.formatCurrency
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 
 class WhatIfStepsTest {
     @Test
@@ -31,5 +34,14 @@ class WhatIfStepsTest {
         assertEquals(250.0, WhatIfSteps.nice(240.0))
         assertEquals(5_000.0, WhatIfSteps.nice(4_000.0))
         assertEquals(1.0, WhatIfSteps.nice(0.0))
+    }
+
+    @Test
+    fun wholeChangesDropTheirFractionInTheBudgetsOwnFormat() {
+        val euro = BudgetDisplaySettings("EUR", "€", 2, "dot-comma", false, "after", true)
+        assertEquals("100\u202F€", formatCurrency(10_000, wholeAmountSettings(10_000, euro)))
+        assertEquals("10,50\u202F€", formatCurrency(1_050, wholeAmountSettings(1_050, euro)))
+        assertEquals(euro, wholeAmountSettings(-1_050, euro))
+        assertNull(wholeAmountSettings(10_000, null))
     }
 }

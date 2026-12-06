@@ -13,9 +13,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import app.tandemforactual.data.store.BudgetDisplaySettings
+import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -55,7 +56,7 @@ internal fun WhatIfStepRow(
     val customLess = stringResource(Res.string.planning_what_if_custom_less)
     val customMore = stringResource(Res.string.planning_what_if_custom_more)
 
-    fun amount(change: Long) = state.formatCurrency(kotlin.math.abs(change)).replace(Regex("[.,]00$"), "")
+    fun amount(change: Long) = formatCurrency(kotlin.math.abs(change), wholeAmountSettings(change, state.budgetDisplaySettings))
 
     fun label(change: Long) = if (change == 0L) noChange else (if (change > 0) "+" else "−") + amount(change)
     val isCustom = value !in steps
@@ -80,6 +81,12 @@ internal fun WhatIfStepRow(
         })
     }
 }
+
+/** Drops the fraction digits from [change] when it is a whole amount, in whatever format the budget uses. */
+internal fun wholeAmountSettings(
+    change: Long,
+    settings: BudgetDisplaySettings?,
+): BudgetDisplaySettings? = settings?.takeIf { change % 100 == 0L }?.copy(hideFraction = true) ?: settings
 
 /** Asks for a custom monthly change; [increase] is null while the dialog is closed. */
 @Composable

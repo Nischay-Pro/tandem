@@ -363,6 +363,9 @@
     <string name="watch_quick_add">Ajout rapide depuis la montre</string>
     <string name="watch_quick_add_detail">Un montant, une catégorie et, si besoin, un bénéficiaire récent, enregistrés sur le dernier compte utilisé. Chaque transaction rejoint le budget ouvert comme n’importe quelle autre, et l’Historique des modifications indique la montre. Avec un budget chiffré, elles ne sont enregistrées qu’après déverrouillage dans Tandem.</string>
     <string name="watch_quick_add_short">Ajout rapide</string>
-    <string name="watch_status_pinned">%1$d épinglée(s)</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">%1$d épinglée</item>
+        <item quantity="other">%1$d épinglées</item>
+    </plurals>
     <string name="watch_title">Montre</string>
 </resources>

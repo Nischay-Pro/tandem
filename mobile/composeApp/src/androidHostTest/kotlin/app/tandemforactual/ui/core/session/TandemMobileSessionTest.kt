@@ -1125,6 +1125,7 @@ class TandemMobileSessionTest {
                 assertEquals("Joint", notes.noteOverridesFor("budget-1", BudgetReorderKind.SET_ACCOUNT_NOTE)["account-1"])
                 assertEquals("Holiday", notes.noteOverridesFor("budget-1", BudgetReorderKind.SET_MONTH_NOTE)["2026-11"])
                 assertEquals("November 2026", operations.single { it.kind == BudgetReorderKind.SET_MONTH_NOTE }.name)
+                assertEquals(null, operations.single { it.kind == BudgetReorderKind.IMPORT_STATEMENT }.name)
                 assertTrue(queued.all { it.status == "queued" })
                 assertEquals(9_000L, session.budgetQueue.pendingCategoryBudgetOverrides("budget-1", "2026-11")["category-1"])
                 assertEquals(

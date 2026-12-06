@@ -26,6 +26,7 @@ import app.tandemforactual.ui.design.templates.CheckBoxRow
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.watch_after_unlock
 import app.tandemforactual.ui.generated.resources.watch_after_unlock_detail
 import app.tandemforactual.ui.generated.resources.watch_bill_on_glance
@@ -44,6 +45,7 @@ import app.tandemforactual.ui.generated.resources.watch_quick_add_short
 import app.tandemforactual.ui.generated.resources.watch_status_pinned
 import com.composables.icons.lucide.Info
 import com.composables.icons.lucide.Lucide
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** What the paired watch shows and may add. The same page serves every kind of watch; the platform decides when it appears. */
@@ -134,5 +136,6 @@ internal fun watchStatus(state: AppState): String {
     val settings = state.watchSettings
     val quickAdd = settingsSwitchStatus(listOf(Res.string.watch_quick_add_short to settings.quickAddEnabled))
     if (settings.pinnedCategoryIds.isEmpty()) return quickAdd
-    return "$quickAdd · ${stringResource(Res.string.watch_status_pinned, settings.pinnedCategoryIds.size)}"
+    val pinned = settings.pinnedCategoryIds.size
+    return stringResource(Res.string.session_dot_pair, quickAdd, pluralStringResource(Res.plurals.watch_status_pinned, pinned, pinned))
 }

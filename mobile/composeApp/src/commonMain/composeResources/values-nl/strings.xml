@@ -369,6 +369,9 @@
     <string name="watch_quick_add">Snel toevoegen vanaf je horloge</string>
     <string name="watch_quick_add_detail">Een bedrag, een categorie en optioneel een recente tegenpartij, op de rekening die je het laatst gebruikte. Elke transactie gaat naar het geopende budget zoals elke andere nieuwe transactie, en in de Wijzigingsgeschiedenis staat je horloge vermeld. Een versleuteld budget verwerkt ze pas nadat je het in Tandem ontgrendelt.</string>
     <string name="watch_quick_add_short">Snel toevoegen</string>
-    <string name="watch_status_pinned">%1$d vastgezet</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">%1$d vastgezet</item>
+        <item quantity="other">%1$d vastgezet</item>
+    </plurals>
     <string name="watch_title">Horloge</string>
 </resources>

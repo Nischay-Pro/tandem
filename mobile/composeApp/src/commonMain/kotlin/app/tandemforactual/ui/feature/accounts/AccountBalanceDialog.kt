@@ -33,6 +33,7 @@ import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.accounts_balance_adjustment
+import app.tandemforactual.ui.generated.resources.accounts_balance_adjustment_note
 import app.tandemforactual.ui.generated.resources.accounts_balance_already
 import app.tandemforactual.ui.generated.resources.accounts_balance_enter_number
 import app.tandemforactual.ui.generated.resources.accounts_balance_save
@@ -42,9 +43,8 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Scale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
-
-internal const val BALANCE_ADJUSTMENT_NOTE = "Balance adjustment"
 
 /** The transaction amount that moves [currentMinor] to [targetMinor], or null when nothing needs to change. */
 internal fun balanceAdjustmentMinor(
@@ -114,7 +114,7 @@ internal suspend fun TandemMobileSession.adjustAccountBalance(
         categoryId = null,
         amountText = state.formatAmount(adjustmentMinor),
         dateText = platformTodayIsoDate(),
-        notes = BALANCE_ADJUSTMENT_NOTE,
+        notes = getString(Res.string.accounts_balance_adjustment_note),
         encryptionPassword = state.encryptedPassword.takeIf { it.isNotBlank() },
         displaySettings = state.budgetDisplaySettings,
     )
