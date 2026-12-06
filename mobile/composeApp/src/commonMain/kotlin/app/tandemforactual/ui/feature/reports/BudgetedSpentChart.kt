@@ -25,14 +25,13 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.money.amountAnnotatedString
-import app.tandemforactual.ui.design.rows.userTextMayEllipsize
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -62,6 +61,7 @@ internal fun BudgetedSpentChart(
     val maximum = points.maxOfOrNull { maxOf(it.budgetedMinor, it.spentMinor) }?.coerceAtLeast(1L) ?: 1L
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
         points.forEach { point ->
+            val overBudget = stringResource(Res.string.reports_over_budget)
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -70,27 +70,25 @@ internal fun BudgetedSpentChart(
                         role = Role.Button,
                         onClickLabel = stringResource(Res.string.reports_view_category_activity, point.category),
                         onClick = { onOpenCategoryActivity(point.categoryId, point.category) },
-                    ).padding(vertical = TandemSpacing.extraSmall),
+                    ).semantics { if (point.isOverBudget) stateDescription = overBudget }
+                    .padding(vertical = TandemSpacing.extraSmall),
                 verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
             ) {
                 Row(
                     Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
                 ) {
                     Text(
                         point.category,
-                        modifier = Modifier.weight(1f).userTextMayEllipsize(),
+                        modifier = Modifier.weight(1f),
                         color = tandemPalette.text,
                         fontSize = TandemTypography.body,
                         fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                     if (point.isOverBudget) {
                         Icon(
                             Lucide.CircleAlert,
-                            contentDescription = stringResource(Res.string.reports_over_budget),
+                            contentDescription = null,
                             modifier = Modifier.size(TandemIconSize.medium),
                             tint = tandemPalette.warning,
                         )

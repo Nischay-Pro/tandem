@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -34,8 +33,6 @@ internal fun AnimatedStatusText(
     fontSize: androidx.compose.ui.unit.TextUnit = TandemTypography.body,
     lineHeight: androidx.compose.ui.unit.TextUnit = androidx.compose.ui.unit.TextUnit.Unspecified,
     fontWeight: FontWeight = FontWeight.Normal,
-    maxLines: Int = Int.MAX_VALUE,
-    overflow: TextOverflow = TextOverflow.Ellipsis,
     animateSizeChanges: Boolean = false,
     fractionDigits: Int = 0,
 ) {
@@ -72,8 +69,6 @@ internal fun AnimatedStatusText(
             fontSize = fontSize,
             lineHeight = lineHeight,
             fontWeight = fontWeight,
-            maxLines = maxLines,
-            overflow = overflow,
         )
     }
 }

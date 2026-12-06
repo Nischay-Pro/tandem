@@ -15,7 +15,6 @@ import androidx.compose.ui.draw.paint
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
@@ -73,7 +72,7 @@ fun CategoryScreen(
         TransformingLazyColumn(state = listState, contentPadding = padding) {
             item {
                 ListHeader(Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    Text(category?.name ?: stringResource(R.string.watch_category), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    Text(category?.name ?: stringResource(R.string.watch_category), maxLines = Int.MAX_VALUE)
                 }
             }
             if (summary == null || category == null) {
@@ -138,13 +137,12 @@ fun LabelledRow(
     value: String,
     warn: Boolean = false,
 ) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
         Text(
             label,
             modifier = Modifier.weight(1f),
             style = MaterialTheme.typography.bodyMedium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
+            maxLines = Int.MAX_VALUE,
         )
         Text(
             value,

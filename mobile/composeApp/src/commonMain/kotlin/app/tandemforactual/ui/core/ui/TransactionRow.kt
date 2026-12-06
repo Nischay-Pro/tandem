@@ -184,7 +184,6 @@ private fun TransactionRowContent(
             options =
                 ListRowOptions(
                     trailingColor = if (transaction.amountMinorUnits > 0) palette.positive else palette.text,
-                    namesMayEllipsize = true,
                 ),
             onClick = onClick,
             onLongClick = onLongClick,

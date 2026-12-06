@@ -38,7 +38,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -128,24 +127,18 @@ internal fun ListRow(
                         },
                 ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),
     ) {
-        if (showLeading) {
-            ListRowLeadingTile(title, leading, options, titleColor)
-        }
-        val trailingText: (@Composable () -> Unit)? =
-            trailing?.takeIf { trailingContent == null }?.let {
-                {
-                    ListRowTrailingText(
-                        it,
-                        options,
-                    )
-                }
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap)) {
+            if (showLeading) {
+                ListRowLeadingTile(title, leading, options, titleColor)
             }
-        ListRowBody(trailingContent.takeUnless { stackTrailing } ?: trailingText) {
-            ListRowText(title, subtitle, options, titleColor, subtitleContent, trailingContent.takeIf { stackTrailing })
+            val trailingText: (@Composable () -> Unit)? =
+                trailing?.takeIf { trailingContent == null }?.let { { ListRowTrailingText(it, options) } }
+            ListRowBody(trailingContent.takeUnless { stackTrailing } ?: trailingText) {
+                ListRowText(title, subtitle, options, titleColor, subtitleContent, trailingContent.takeIf { stackTrailing })
+            }
+            ListRowTrailing(options, showChevron = onClick != null && options.showChevron && trailing == null, trailingContent)
         }
-        ListRowTrailing(options, showChevron = onClick != null && options.showChevron && trailing == null, trailingContent)
     }
 }
 
@@ -273,7 +266,7 @@ private fun leadingVector(
         is RowLeading.Account -> chosen ?: leading.fallback ?: Lucide.WalletCards
     }
 
-/** The title column with [trailing] beside it, or under it once beside it would squeeze a word of the title apart. */
+/** The title column with [trailing] at the top beside it, or under it once beside it would squeeze a word of the title apart. */
 @Composable
 internal fun RowScope.ListRowBody(
     trailing: (@Composable () -> Unit)?,
@@ -302,8 +295,8 @@ internal fun RowScope.ListRowBody(
             }.coerceAtLeast(constraints.minHeight)
         layout(width, height) {
             if (value == null || beside) {
-                label.place(0, (height - label.height) / 2)
-                value?.place(width - value.width, (height - value.height) / 2)
+                label.place(0, maxOf(0, (value?.height ?: 0) - label.height) / 2)
+                value?.place(width - value.width, 0)
             } else {
                 label.place(0, 0)
                 value.place(width - value.width, label.height + under)
@@ -314,7 +307,7 @@ internal fun RowScope.ListRowBody(
 
 private val LIST_ROW_MIN_TITLE_WIDTH = 112.dp
 
-/** Title, subtitle and (at large font scales) stacked trailing content of a list row; only names may end in an ellipsis. */
+/** Title, subtitle and (at large font scales) stacked trailing content of a list row; every line wraps in full. */
 @Composable
 private fun ListRowText(
     title: String,
@@ -325,27 +318,20 @@ private fun ListRowText(
     stackedTrailing: (@Composable () -> Unit)?,
 ) {
     val palette = tandemPalette
-    val names = options.namesMayEllipsize
-    val nameModifier = if (names) Modifier.userTextMayEllipsize() else Modifier
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         if (options.animateChanges) {
             AnimatedStatusText(
                 title,
                 titleColor,
-                modifier = nameModifier,
                 fontSize = TandemTypography.body,
                 fontWeight = FontWeight.Medium,
-                maxLines = if (names) 2 else Int.MAX_VALUE,
             )
         } else {
             Text(
                 title,
-                modifier = nameModifier,
                 color = titleColor,
                 fontSize = TandemTypography.body,
                 fontWeight = FontWeight.Medium,
-                maxLines = if (names) 2 else Int.MAX_VALUE,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         if (subtitleContent != null) {
@@ -355,19 +341,14 @@ private fun ListRowText(
                 AnimatedStatusText(
                     subtitle,
                     palette.muted,
-                    modifier = nameModifier,
                     fontSize = TandemTypography.caption,
-                    maxLines = if (names) 1 else Int.MAX_VALUE,
                     fractionDigits = 2,
                 )
             } else {
                 Text(
                     amountAnnotatedString(subtitle),
-                    modifier = nameModifier,
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
-                    maxLines = if (names) 1 else Int.MAX_VALUE,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

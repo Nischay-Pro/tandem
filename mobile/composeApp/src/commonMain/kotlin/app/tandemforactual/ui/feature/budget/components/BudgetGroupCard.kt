@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.dragReorderItemModifier
@@ -36,7 +35,6 @@ import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.feedback.ProgressBarStyle
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.rows.DividerLine
-import app.tandemforactual.ui.design.rows.userTextMayEllipsize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
@@ -148,12 +146,9 @@ private fun RowScope.BudgetGroupHeading(
     ) {
         Text(
             maskedName(group.name),
-            modifier = Modifier.userTextMayEllipsize(),
             color = palette.text,
             fontSize = TandemTypography.body,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         val headingAmount = budgetGroupHeadingAmount(group, isTrackingBudget).takeIf { state.budgetGroupTotals }
         when {

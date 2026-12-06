@@ -28,7 +28,6 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -82,12 +81,11 @@ internal fun linkedNote(
         }
     }
 
-/** A note with tappable web addresses; past [collapsedLines] it folds behind "Show more". */
+/** A note with tappable web addresses; past [COLLAPSED_LINES] it folds behind "Show more". */
 @Composable
 internal fun NoteText(
     note: String,
     modifier: Modifier = Modifier,
-    collapsedLines: Int = 6,
 ) {
     val uriHandler = LocalUriHandler.current
     val linkColor = tandemPalette.accent
@@ -98,11 +96,11 @@ internal fun NoteText(
     Column(modifier.then(motion)) {
         Text(
             text,
-            modifier = Modifier.userTextMayEllipsize(),
+            modifier = Modifier.shortenedOnPurpose(),
             color = tandemPalette.text,
             fontSize = TandemTypography.body,
             lineHeight = TandemTypography.bodyLineHeight,
-            maxLines = if (expanded) Int.MAX_VALUE else collapsedLines,
+            maxLines = if (expanded) Int.MAX_VALUE else COLLAPSED_LINES,
             overflow = TextOverflow.Ellipsis,
             onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow },
         )
@@ -114,10 +112,12 @@ internal fun NoteText(
                 fontWeight = FontWeight.SemiBold,
                 modifier =
                     Modifier
-                        .defaultMinSize(minHeight = MIN_TOUCH_TARGET)
+                        .defaultMinSize(minWidth = MIN_TOUCH_TARGET, minHeight = MIN_TOUCH_TARGET)
                         .clickable(role = Role.Button) { expanded = !expanded }
                         .padding(top = TandemSpacing.small, bottom = TandemSpacing.extraSmall),
             )
         }
     }
 }
+
+private const val COLLAPSED_LINES = 3

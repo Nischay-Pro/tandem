@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
@@ -86,7 +85,7 @@ private fun ChoiceList(
                         onClick = { onChoose(index) },
                         modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                         transformation = SurfaceTransformation(spec),
-                        label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                        label = { Text(label, maxLines = Int.MAX_VALUE) },
                     )
                 }
             }

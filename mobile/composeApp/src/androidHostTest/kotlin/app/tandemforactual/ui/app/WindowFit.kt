@@ -13,7 +13,7 @@ import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
-import app.tandemforactual.ui.design.rows.UserTextMayEllipsize
+import app.tandemforactual.ui.design.rows.ShortenedOnPurpose
 import kotlin.math.abs
 
 private const val EDGE_DP = 0.5f
@@ -31,8 +31,9 @@ private val tappableRoles = setOf(Role.Button, Role.Tab, Role.Checkbox, Role.Swi
  * Everything on screen that doesn't fit a narrow window: windows and dialogs wider than the app's window, controls and
  * text pushed past its edge or cut off by their container, text that doesn't fit its line, and tappable controls
  * smaller than a touch target. Content inside a horizontally scrolling row may run past the edge, and calendar days
- * may be narrower than a touch target. With [strictText], text also may not end in an ellipsis unless it's a user-supplied
- * name marked to allow one, be squeezed until its words break apart, or spill out of the card, row or button around it.
+ * may be narrower than a touch target. No text is clipped or ends in an ellipsis except a folded note or a middle-cut
+ * address, and screen readers hear every word shown. With [strictText], text also may not be squeezed until its words
+ * break apart or spill out of the card, row or button around it.
  */
 internal fun SemanticsNodeInteractionsProvider.windowFitProblems(
     where: String,
@@ -45,10 +46,12 @@ internal fun SemanticsNodeInteractionsProvider.windowFitProblems(
         val width = root.size.width / root.density()
         if (width > windowWidth + EDGE_DP) problems += "$where: a dialog ${width.inDp()} wide is wider than the window"
     }
+    val merged = onAllNodes(anyNode).fetchSemanticsNodes().associateBy { it.id }
     onAllNodes(anyNode, useUnmergedTree = true).fetchSemanticsNodes().forEach { node ->
         if (node.isRoot || node.size.width == 0 || node.hidden()) return@forEach
         problems += node.edgeProblems(where)
         problems += node.textProblems(where, strictText)
+        problems += node.spokenProblems(where, merged)
         if (strictText) problems += node.containerProblems(where)
     }
     val tappable = onAllNodes(anyNode).fetchSemanticsNodes().filter { it.size.width > 0 && !it.hidden() && it.isTappable() }
@@ -128,11 +131,11 @@ private fun SemanticsNode.textProblems(
     val widest = layouts.maxOfOrNull { layout -> (0 until layout.lineCount).maxOf { layout.getLineRight(it) - layout.getLineLeft(it) } }
     val fits = widest == null || widest <= size.width + EDGE_DP * density()
     val cut = layouts.any { it.multiParagraph.didExceedMaxLines && it.layoutInput.overflow == TextOverflow.Clip }
-    val ellipsized = strictText && UserTextMayEllipsize !in config && layouts.any { it.ellipsized() }
-    val tall = strictText && layouts.any { it.multiParagraph.height > size.height + EDGE_DP * density() }
+    val ellipsized = ShortenedOnPurpose !in config && layouts.any { it.ellipsized() }
+    val tall = layouts.any { it.multiParagraph.height > size.height + EDGE_DP * density() }
     val squeezed =
         strictText &&
-            UserTextMayEllipsize !in config &&
+            ShortenedOnPurpose !in config &&
             size.width < rootNode().size.width * SQUEEZED_SHARE &&
             layouts.any { it.breaksMidWord() }
     return when {
@@ -144,6 +147,44 @@ private fun SemanticsNode.textProblems(
         else -> emptyList()
     }
 }
+
+/** Every word a text node shows is in what a screen reader says for it: its row's description, else the row's text. */
+private fun SemanticsNode.spokenProblems(
+    where: String,
+    merged: Map<Int, SemanticsNode>,
+): List<String> {
+    val getLayout = config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action ?: return emptyList()
+    if (SemanticsProperties.EditableText in config) return emptyList()
+    val layouts = mutableListOf<TextLayoutResult>()
+    getLayout(layouts)
+    val speaker =
+        generateSequence(this) { it.parent }
+            .firstOrNull { it.config.isMergingSemanticsOfDescendants }
+            ?.let { merged[it.id] } ?: this
+    val description =
+        speaker.config
+            .getOrNull(SemanticsProperties.ContentDescription)
+            .orEmpty()
+            .joinToString(" ")
+    val text =
+        speaker.config
+            .getOrNull(SemanticsProperties.Text)
+            .orEmpty()
+            .joinToString(" ") { it.text }
+    val spoken = spokenForm(description.ifBlank { text })
+    val missing =
+        layouts
+            .flatMap {
+                it.layoutInput.text.text
+                    .split(nonWord)
+            }.map(::spokenForm)
+            .filter { it.isNotEmpty() && it !in spoken }
+    return if (missing.isEmpty()) emptyList() else listOf("$where: screen readers don't hear '${missing.first()}' of text '${label()}'")
+}
+
+private val nonWord = Regex("[^\\p{L}\\p{N}]+")
+
+private fun spokenForm(text: String): String = text.filter(Char::isLetterOrDigit).lowercase()
 
 private fun TextLayoutResult.ellipsized(): Boolean =
     layoutInput.overflow != TextOverflow.Clip &&

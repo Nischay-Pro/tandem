@@ -69,7 +69,6 @@ internal data class ListRowOptions(
     val animateChanges: Boolean = false,
     val trailingAction: ListRowAction? = null,
     val showChevron: Boolean = true,
-    val namesMayEllipsize: Boolean = false,
     val badge: RowBadge? = null,
     val selected: Boolean = false,
 )

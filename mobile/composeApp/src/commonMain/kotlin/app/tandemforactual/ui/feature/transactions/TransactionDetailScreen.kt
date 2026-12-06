@@ -272,7 +272,7 @@ private fun TransactionDetailFields(state: AppState) {
                 if (notes.isBlank()) {
                     null
                 } else {
-                    { NoteText(notes, collapsedLines = 4) }
+                    { NoteText(notes) }
                 },
         )
     }

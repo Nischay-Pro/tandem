@@ -274,6 +274,5 @@ private fun ActivitySearchResultsTitle(
         formatInteger(resultCount),
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
-        softWrap = false,
     )
 }

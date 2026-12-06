@@ -37,6 +37,7 @@ import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.MiddleEllipsisText
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
@@ -46,6 +47,7 @@ import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
+import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.server_actual_password_not_saved
@@ -187,19 +189,19 @@ private fun ServerSection(
     SectionCard(stringResource(Res.string.setup_server)) {
         ListRow(
             stringResource(Res.string.setup_server_url),
-            state.serverUrl,
-            stringResource(if (mobileSession.isServerReachable) Res.string.server_connected else Res.string.server_disconnected),
+            trailing = stringResource(if (mobileSession.isServerReachable) Res.string.server_connected else Res.string.server_disconnected),
             leading = RowLeading.Icon(Lucide.Server),
             options =
                 ListRowOptions(
                     trailingColor = if (mobileSession.isServerReachable) tandemPalette.positive else tandemPalette.negative,
                 ),
             onClick = { navigation.open(AppRoute.SERVER_ADDRESS) },
+            subtitleContent = { ServerAddressText(state.serverUrl) },
         )
         DividerLine()
         ListRow(
             stringResource(Res.string.server_local_address),
-            state.localServerUrl.ifBlank { stringResource(Res.string.server_local_address_hint) },
+            stringResource(Res.string.server_local_address_hint).takeIf { state.localServerUrl.isBlank() },
             when {
                 state.localServerUrl.isBlank() -> null
                 mobileSession.isUsingLocalServer -> stringResource(Res.string.server_local_in_use)
@@ -211,6 +213,7 @@ private fun ServerSection(
                     trailingColor = if (mobileSession.isUsingLocalServer) tandemPalette.positive else tandemPalette.muted,
                 ),
             onClick = { navigation.open(AppRoute.LOCAL_SERVER_ADDRESS) },
+            subtitleContent = state.localServerUrl.ifBlank { null }?.let { address -> { ServerAddressText(address) } },
         )
         if (mobileSession.isAuthenticated) {
             DividerLine()
@@ -411,3 +414,8 @@ private data class EraseCheck(
     val blocker: UiText?,
     val loss: UiText?,
 )
+
+@Composable
+private fun ServerAddressText(address: String) {
+    MiddleEllipsisText(address, color = tandemPalette.muted, fontSize = TandemTypography.caption)
+}

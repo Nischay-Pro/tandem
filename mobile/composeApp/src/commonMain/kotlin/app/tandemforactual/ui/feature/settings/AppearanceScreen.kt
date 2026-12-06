@@ -294,8 +294,9 @@ private fun AccentChoiceRow(
             .heightIn(min = if (description == null) TandemLayout.listRowMinHeight else 76.dp)
             .clip(rowShape)
             .background(if (selected) previewPalette.accentSurface else Color.Transparent)
-            .semantics(mergeDescendants = true) { contentDescription = accentDescription }
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) {
+                contentDescription = listOfNotNull(accentDescription, description).joinToString(", ")
+            }.selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
             .padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemLayout.listRowVerticalInset),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),

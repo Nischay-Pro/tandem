@@ -1793,6 +1793,9 @@
     <string name="field_hide_secret">Hide %1$s</string>
     <string name="field_selected">Selected</string>
     <string name="field_show_secret">Show %1$s</string>
+    <string name="full_value_copy">Copy</string>
+    <string name="full_value_shorten">Show shorter</string>
+    <string name="full_value_show">Show in full</string>
     <string name="future_date_change">Change date</string>
     <string name="future_date_message">%1$s is more than 10 years away. Save this transaction for that date?</string>
     <string name="future_date_save">Save date</string>
@@ -4897,8 +4900,6 @@
         <item quantity="other">The %1$d changes Actual doesn’t have yet will be sent again after the download.</item>
     </plurals>
     <string name="sync_edited_was">Edited on this device · was %1$s</string>
-    <string name="sync_error_details_hide">Hide error details</string>
-    <string name="sync_error_details_show">Show error details</string>
     <string name="sync_error_what_went_wrong">What went wrong</string>
     <string name="sync_eyebrow">Sync</string>
     <string name="sync_field_account">Account</string>

@@ -28,7 +28,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -46,7 +45,6 @@ import app.tandemforactual.ui.design.buttons.TandemBackButton
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalCloseButton
 import app.tandemforactual.ui.design.inputs.tandemPressable
-import app.tandemforactual.ui.design.rows.userTextMayEllipsize
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -230,25 +228,24 @@ private fun HeaderTitle(
                 onClick = onBudget,
             ).padding(end = if (choosesBudget) TandemSpacing.extraSmall else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
     ) {
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f, fill = false).userTextMayEllipsize(),
-            color = palette.text,
-            fontSize = headerTitleSize(),
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = tandemAlloFamily(),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (choosesBudget) {
-            Icon(
-                Lucide.ChevronDown,
-                contentDescription = null,
-                modifier = Modifier.size(TandemIconSize.medium),
-                tint = palette.muted,
+        Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f, fill = false),
+                color = palette.text,
+                fontSize = headerTitleSize(),
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = tandemAlloFamily(),
             )
+            if (choosesBudget) {
+                Icon(
+                    Lucide.ChevronDown,
+                    contentDescription = null,
+                    modifier = Modifier.padding(top = TandemSpacing.xxSmall).size(TandemIconSize.medium),
+                    tint = palette.muted,
+                )
+            }
         }
     }
 }

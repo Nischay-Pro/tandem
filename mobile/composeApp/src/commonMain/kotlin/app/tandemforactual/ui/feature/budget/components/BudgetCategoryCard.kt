@@ -21,7 +21,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategorySummary
@@ -41,7 +40,6 @@ import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
-import app.tandemforactual.ui.design.rows.userTextMayEllipsize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -165,7 +163,7 @@ private fun BudgetCategoryListCard(
         ListRow(
             maskedName(category.name),
             leading = state.categoryLeading(category.id, category.name),
-            options = ListRowOptions(dense = compact, namesMayEllipsize = true),
+            options = ListRowOptions(dense = compact),
             subtitleContent = {
                 Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
                     CategoryAssignedAndSpent(state, category, words)
@@ -361,15 +359,13 @@ private fun RowScope.CategoryProgressDetails(
         Modifier.weight(1f),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row {
             Text(
                 maskedName(category.name),
-                modifier = Modifier.weight(1f).userTextMayEllipsize(),
+                modifier = Modifier.weight(1f),
                 color = palette.text,
                 fontSize = TandemTypography.body,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             if (category.pendingChanges) PendingBudgetSyncIcon()
         }

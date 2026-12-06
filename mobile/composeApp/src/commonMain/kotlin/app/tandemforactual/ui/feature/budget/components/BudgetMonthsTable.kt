@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.state.AppRoute
@@ -47,7 +46,6 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.rows.DividerLine
-import app.tandemforactual.ui.design.rows.userTextMayEllipsize
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -329,13 +327,10 @@ private fun BudgetMonthsRow(
                 .background(nameTint)
                 .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.budget_open_named, name)) { onOpen(nameMonth) }
                 .pointerHighlight(palette.text, RoundedCornerShape(TandemShapes.small), tandemReduceMotion)
-                .padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemSpacing.small)
-                .userTextMayEllipsize(),
+                .padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemSpacing.small),
             color = nameColor,
             fontSize = TandemTypography.compactBody,
             fontWeight = weight,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
         months.monthIds.forEach { monthId -> cell(monthId) }
     }
