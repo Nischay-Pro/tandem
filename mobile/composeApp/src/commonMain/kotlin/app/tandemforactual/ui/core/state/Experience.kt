@@ -19,6 +19,7 @@ enum class PlanningSyncStatus(
     SIGN_IN_EXPIRED(retryable = true),
     NO_ACCESS(retryable = true),
     BUSY(retryable = true),
+    STORAGE_FULL(retryable = true),
     NEEDS_RECOVERY_KEY,
 }
 

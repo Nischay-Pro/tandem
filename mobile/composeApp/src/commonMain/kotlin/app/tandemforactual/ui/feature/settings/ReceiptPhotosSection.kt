@@ -24,11 +24,14 @@ import app.tandemforactual.ui.core.session.planning.receiptPhotoUsage
 import app.tandemforactual.ui.core.session.planning.saveReceiptPhotoSettings
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
+import app.tandemforactual.ui.design.feedback.InlineMessage
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.rows.SectionCard
+import app.tandemforactual.ui.design.rows.SectionCardBody
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.generated.resources.Res
@@ -52,6 +55,7 @@ import app.tandemforactual.ui.generated.resources.settings_receipts_limit
 import app.tandemforactual.ui.generated.resources.settings_receipts_limit_gb
 import app.tandemforactual.ui.generated.resources.settings_receipts_limit_mb
 import app.tandemforactual.ui.generated.resources.settings_receipts_limit_none
+import app.tandemforactual.ui.generated.resources.settings_receipts_limit_server
 import app.tandemforactual.ui.generated.resources.settings_receipts_quality
 import app.tandemforactual.ui.generated.resources.settings_receipts_quality_high
 import app.tandemforactual.ui.generated.resources.settings_receipts_quality_small
@@ -75,6 +79,18 @@ internal val RECEIPT_PHOTO_KEEP_MONTHS = listOf(0, 3, 6, 12, 24)
 
 /** The storage limits offered for receipt photos, in megabytes; 0 sets no limit. */
 internal val RECEIPT_PHOTO_LIMITS_MB = listOf(100, 250, 500, 1_024, 0)
+
+/** The receipt photos [serverBytes] of extension sync storage hold, since a photo takes about 16/9 of its size once sealed and encoded. */
+internal fun receiptPhotoServerRoom(serverBytes: Long): Long = serverBytes / 16 * 9
+
+/**
+ * Whether photos kept up to [limitMegabytes] (0 for no limit) could outgrow what the server's extension sync stores for
+ * the budget; false while that's unknown.
+ */
+internal fun receiptPhotosOutgrowServer(
+    limitMegabytes: Int,
+    serverBytes: Long?,
+): Boolean = serverBytes != null && (limitMegabytes == 0 || limitMegabytes * 1_048_576L > receiptPhotoServerRoom(serverBytes))
 
 /** What the photos take now and roughly what 100 more would, from their average size or the chosen size's target. */
 internal fun receiptPhotoEstimate(
@@ -117,7 +133,7 @@ internal fun ReceiptPhotosSection(
             leadingIcon = Lucide.Image,
         ) { save(settings.copy(keep = it)) }
         AnimatedReveal(visible = settings.keep) {
-            Column { ReceiptPhotoChoices(state, settings) { save(it) } }
+            Column { ReceiptPhotoChoices(state, settings, mobileSession.planning.serverBudgetBytes) { save(it) } }
         }
         if (usage.count > 0) {
             DividerLine()
@@ -149,6 +165,7 @@ internal fun ReceiptPhotosSection(
 private fun ReceiptPhotoChoices(
     state: AppState,
     settings: ReceiptPhotoSettings,
+    serverBytes: Long?,
     onChange: (ReceiptPhotoSettings) -> Unit,
 ) {
     DividerLine()
@@ -200,6 +217,14 @@ private fun ReceiptPhotoChoices(
         },
         settings.limitMegabytes.toString(),
     ) { onChange(settings.copy(limitMegabytes = it.toInt())) }
+    AnimatedReveal(visible = receiptPhotosOutgrowServer(settings.limitMegabytes, serverBytes)) {
+        SectionCardBody {
+            InlineMessage(
+                stringResource(Res.string.settings_receipts_limit_server, fileSize(receiptPhotoServerRoom(serverBytes ?: 0L)).resolve()),
+                InlineMessageKind.WARNING,
+            )
+        }
+    }
     DividerLine()
     ToggleRow(
         stringResource(Res.string.settings_receipts_backups),

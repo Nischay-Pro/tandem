@@ -1,4 +1,5 @@
 import {
+  type ExtensionStore,
   InMemoryExtensionStore,
   PostgresExtensionStore,
   WRITES_KEPT_PER_RECORD,
@@ -57,5 +58,42 @@ describe("extension store", () => {
       ),
     ).rejects.toThrow("write failed");
     expect(release).toHaveBeenCalledWith(true);
+  });
+
+  it("keeps each budget within its record and byte quota", async () => {
+    const store: ExtensionStore = new InMemoryExtensionStore({
+      records: 2,
+      bytes: 20,
+    });
+    const first = { ...record, revision: 1, baseRevision: null };
+    expect((await store.write("s", "a", first)).status).toBe("stored");
+    expect(
+      (await store.write("s", "big", { ...first, ciphertext: "A".repeat(16) }))
+        .status,
+    ).toBe("quota_exceeded");
+    expect((await store.write("s", "b", first)).status).toBe("stored");
+    expect((await store.write("s", "c", first)).status).toBe("quota_exceeded");
+    expect((await store.write("other", "c", first)).status).toBe("stored");
+    expect(
+      (
+        await store.write("s", "a", {
+          ...first,
+          revision: 2,
+          baseRevision: 1,
+          ciphertext: "A".repeat(16),
+        })
+      ).status,
+    ).toBe("quota_exceeded");
+    expect(
+      (
+        await store.write("s", "a", {
+          ...first,
+          revision: 2,
+          baseRevision: 1,
+          deleted: true,
+          ciphertext: "",
+        })
+      ).status,
+    ).toBe("stored");
   });
 });

@@ -61,10 +61,6 @@ class ServerUrlTest {
         ).forEach { (address, insecure) ->
             assertEquals("invalid-server-url", assertFailsWith<TandemApiException> { parseServerUrl(address, insecure) }.errorCode)
         }
-        val capabilities = ServerCapabilities(0, 99, emptySet(), null)
-        assertTrue(capabilities.isLegacy)
-        assertTrue(capabilities.clientUpdateRequired)
-        assertTrue(ServerCapabilities.LEGACY.isLegacy)
         assertEquals(StatementImportSummary(1, 0, 0), StatementImportSummary(1, 0, 0))
         assertEquals("x", StatementImportItem("2026-11-01", 1, "x", null, "i").payeeName)
     }

@@ -235,6 +235,10 @@ internal class PlanningController(
     var syncStatus by mutableStateOf(PlanningSyncStatus.OFF)
         private set
 
+    /** How much the server's extension sync stores per budget, once known; null when unknown or sync is off. */
+    var serverBudgetBytes by mutableStateOf<Long?>(null)
+        private set
+
     /** An expired sign-in was replaced, so planning details wait for the next sync instead of asking to sign in. */
     internal fun signedInAgain() {
         if (syncStatus == PlanningSyncStatus.SIGN_IN_EXPIRED) syncStatus = PlanningSyncStatus.WAITING
@@ -249,6 +253,7 @@ internal class PlanningController(
         syncStatus =
             try {
                 val transport = apiClient.planningTransport(budgetId)
+                serverBudgetBytes = apiClient.extensionBudgetBytes
                 if (transport == null) {
                     syncStatus = PlanningSyncStatus.OFF
                     return
@@ -268,7 +273,7 @@ internal class PlanningController(
             } catch (_: PlanningKeyMismatchException) {
                 PlanningSyncStatus.NEEDS_RECOVERY_KEY
             } catch (error: ExtensionSyncException) {
-                extensionFailureStatus(error.status)
+                extensionFailureStatus(error.status, error.code)
             } catch (_: Exception) {
                 PlanningSyncStatus.WAITING
             }
@@ -584,10 +589,14 @@ internal class PlanningController(
 private fun localYearAt(epochMillis: Long): Int = platformIsoDateAtEpochMilliseconds(epochMillis).take(4).toInt()
 
 /** What an extension sync failure with HTTP [status] (null when unreachable) means for planning details. */
-internal fun extensionFailureStatus(status: Int?): PlanningSyncStatus =
-    when (status) {
-        401 -> PlanningSyncStatus.SIGN_IN_EXPIRED
-        403 -> PlanningSyncStatus.NO_ACCESS
-        429 -> PlanningSyncStatus.BUSY
+internal fun extensionFailureStatus(
+    status: Int?,
+    code: String? = null,
+): PlanningSyncStatus =
+    when {
+        code == "quota_exceeded" -> PlanningSyncStatus.STORAGE_FULL
+        status == 401 -> PlanningSyncStatus.SIGN_IN_EXPIRED
+        status == 403 -> PlanningSyncStatus.NO_ACCESS
+        status == 429 -> PlanningSyncStatus.BUSY
         else -> PlanningSyncStatus.WAITING
     }

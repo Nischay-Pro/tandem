@@ -26,7 +26,11 @@ class ExtensionAvailabilityTest {
                 HttpClient(
                     MockEngine {
                         requests++
-                        respond("""{"features":["planning-records"]}""", status, headersOf("Content-Type", "application/json"))
+                        respond(
+                            """{"features":["planning-records"],"budgetQuota":{"records":5,"bytes":1024}}""",
+                            status,
+                            headersOf("Content-Type", "application/json"),
+                        )
                     },
                 )
             val client = TandemApiClient(http = http, now = { now })
@@ -42,7 +46,9 @@ class ExtensionAvailabilityTest {
             assertEquals(2, requests)
             now = 90_000
             status = HttpStatusCode.OK
+            assertNull(client.extensionBudgetBytes)
             assertTrue(client.planningTransport("b") is ExtensionSyncClient)
+            assertEquals(1024L, client.extensionBudgetBytes)
             assertTrue(client.planningTransport("b") is ExtensionSyncClient)
             assertEquals(3, requests)
         }
@@ -62,6 +68,7 @@ class ExtensionAvailabilityTest {
             client.restoreStoredSession(session)
             assertNull(client.planningTransport("b"))
             assertNull(client.planningTransport("b"))
+            assertNull(client.extensionBudgetBytes)
             assertEquals(1, requests)
             client.restoreStoredSession(session.replace("actual.example", "other.example"))
             assertNull(client.planningTransport("b"))

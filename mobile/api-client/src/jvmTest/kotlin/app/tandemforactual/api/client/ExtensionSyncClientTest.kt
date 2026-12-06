@@ -79,6 +79,14 @@ class ExtensionSyncClientTest {
                                 )
                             }
 
+                            request.url.encodedPath.endsWith("/records/photo") -> {
+                                respond(
+                                    """{"error":{"code":"quota_exceeded","message":"x"}}""",
+                                    HttpStatusCode.PayloadTooLarge,
+                                    json,
+                                )
+                            }
+
                             else -> {
                                 respond("""{"error":{"code":"budget_forbidden","message":"x"}}""", HttpStatusCode.Forbidden, json)
                             }
@@ -105,12 +113,18 @@ class ExtensionSyncClientTest {
                 (client.put("stale", "t", 1, 2, 1, false, byteArrayOf(1), byteArrayOf(2)) as RemoteWrite.Conflict).current?.revision,
             )
             assertNull((client.put("new", "t", 1, 1, null, false, byteArrayOf(1), byteArrayOf(2)) as RemoteWrite.Conflict).current)
-            assertEquals(
-                403,
+            val forbidden =
                 assertFailsWith<ExtensionSyncException> {
                     client.put("other", "t", 1, 1, null, false, byteArrayOf(), byteArrayOf())
-                }.status,
-            )
+                }
+            assertEquals(403, forbidden.status)
+            assertEquals("budget_forbidden", forbidden.code)
+            val full =
+                assertFailsWith<ExtensionSyncException> {
+                    client.put("photo", "t", 1, 1, null, false, byteArrayOf(1), byteArrayOf(2))
+                }
+            assertEquals(413, full.status)
+            assertEquals("quota_exceeded", full.code)
             assertEquals("GET /extension/v1/budgets/b1/changes?after=3&limit=200 session", seen.first { "changes" in it })
             token = null
             assertEquals("sign_in_required", assertFailsWith<TandemApiException> { client.changes(0) }.errorCode)
@@ -135,6 +149,19 @@ class ExtensionSyncClientTest {
                 assertFailsWith<ExtensionSyncException> { client.put("r/2", "t", 1, 1, null, false, byteArrayOf(), byteArrayOf()) }.status,
             )
             assertEquals("/extension/v1/budgets/b%2F1/records/r%2F2", paths.single())
+            val garbled =
+                HttpClient(
+                    MockEngine { request ->
+                        if (request.url.encodedPath.endsWith("/key")) {
+                            respond("<html>proxy</html>", HttpStatusCode.BadGateway)
+                        } else {
+                            respond("""{"status":"down"}""", HttpStatusCode.ServiceUnavailable, json)
+                        }
+                    },
+                )
+            val behindProxy = ExtensionSyncClient({ garbled }, "https://a", "b") { "session" }
+            assertNull(assertFailsWith<ExtensionSyncException> { behindProxy.key() }.code)
+            assertNull(assertFailsWith<ExtensionSyncException> { behindProxy.changes(0) }.code)
             offline = true
             assertNull(assertFailsWith<ExtensionSyncException> { client.key() }.status)
         }
@@ -146,19 +173,37 @@ class ExtensionSyncClientTest {
                 status: HttpStatusCode,
                 body: String,
             ) = HttpClient(MockEngine { respond(body, status, headersOf("Content-Type", "application/json")) })
+            val none = ExtensionCapabilities(planningRecords = false, budgetBytes = null)
             assertEquals(
-                true,
-                ExtensionSyncClient.available(
+                ExtensionCapabilities(planningRecords = true, budgetBytes = 2_147_483_648),
+                ExtensionSyncClient.capabilities(
+                    server(
+                        HttpStatusCode.OK,
+                        """{"apiVersion":1,"features":["planning-records"],"budgetQuota":{"records":100000,"bytes":2147483648}}""",
+                    ),
+                    "https://a",
+                ),
+            )
+            assertEquals(
+                ExtensionCapabilities(planningRecords = true, budgetBytes = null),
+                ExtensionSyncClient.capabilities(
                     server(HttpStatusCode.OK, """{"apiVersion":1,"features":["planning-records"]}"""),
                     "https://a",
                 ),
             )
-            assertEquals(false, ExtensionSyncClient.available(server(HttpStatusCode.OK, """{"apiVersion":1}"""), "https://a"))
-            assertEquals(false, ExtensionSyncClient.available(server(HttpStatusCode.NotFound, "Not found"), "https://a"))
-            assertEquals(false, ExtensionSyncClient.available(server(HttpStatusCode.OK, "not json"), "https://a"))
-            assertNull(ExtensionSyncClient.available(server(HttpStatusCode.ServiceUnavailable, ""), "https://a"))
-            assertNull(ExtensionSyncClient.available(server(HttpStatusCode.TooManyRequests, ""), "https://a"))
-            assertNull(ExtensionSyncClient.available(server(HttpStatusCode.RequestTimeout, ""), "https://a"))
-            assertNull(ExtensionSyncClient.available(HttpClient(MockEngine { throw kotlinx.io.IOException("offline") }), "https://a"))
+            assertEquals(
+                ExtensionCapabilities(planningRecords = true, budgetBytes = null),
+                ExtensionSyncClient.capabilities(
+                    server(HttpStatusCode.OK, """{"features":["planning-records"],"budgetQuota":{"bytes":"lots"}}"""),
+                    "https://a",
+                ),
+            )
+            assertEquals(none, ExtensionSyncClient.capabilities(server(HttpStatusCode.OK, """{"apiVersion":1}"""), "https://a"))
+            assertEquals(none, ExtensionSyncClient.capabilities(server(HttpStatusCode.NotFound, "Not found"), "https://a"))
+            assertEquals(none, ExtensionSyncClient.capabilities(server(HttpStatusCode.OK, "not json"), "https://a"))
+            assertNull(ExtensionSyncClient.capabilities(server(HttpStatusCode.ServiceUnavailable, ""), "https://a"))
+            assertNull(ExtensionSyncClient.capabilities(server(HttpStatusCode.TooManyRequests, ""), "https://a"))
+            assertNull(ExtensionSyncClient.capabilities(server(HttpStatusCode.RequestTimeout, ""), "https://a"))
+            assertNull(ExtensionSyncClient.capabilities(HttpClient(MockEngine { throw kotlinx.io.IOException("offline") }), "https://a"))
         }
 }

@@ -6,6 +6,11 @@ import io.ktor.client.engine.mock.respond
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.http.headersOf
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -16,6 +21,23 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.runBlocking
 
 class HttpClientLifecycleTest {
+    @Test
+    fun redirectsAreNeverFollowedSoCredentialsStayWithTheEnteredServer(): Unit =
+        runBlocking {
+            val seen = mutableListOf<String>()
+            val http =
+                HttpClient(
+                    MockEngine { request ->
+                        seen += request.url.toString()
+                        respond("", HttpStatusCode.Found, headersOf(HttpHeaders.Location, "https://elsewhere.example/steal"))
+                    },
+                ) { actualLimits() }
+            val response = http.get("https://actual.example/sync/list-user-files") { header("x-actual-token", "secret") }
+            assertEquals(HttpStatusCode.Found, response.status)
+            assertEquals(listOf("https://actual.example/sync/list-user-files"), seen)
+            actualHttpClient().close()
+        }
+
     @Test
     fun aStalledServerFailsTheCallInsteadOfHangingIt(): Unit =
         runBlocking {

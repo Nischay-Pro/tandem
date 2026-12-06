@@ -6,6 +6,7 @@ import app.tandemforactual.data.actual.InvalidTransactionRequestException
 import app.tandemforactual.data.actual.UnsupportedRuleException
 import app.tandemforactual.data.store.BudgetReadOnlyException
 import io.ktor.client.HttpClient
+import io.ktor.client.HttpClientConfig
 import io.ktor.client.network.sockets.ConnectTimeoutException
 import io.ktor.client.network.sockets.SocketTimeoutException
 import io.ktor.client.plugins.HttpRequestTimeoutException
@@ -19,14 +20,17 @@ import kotlinx.coroutines.withContext
 import kotlinx.io.IOException
 
 /** The platform's HTTP engine with limits, so a stalled server fails the call instead of holding it forever. */
-fun actualHttpClient(): HttpClient =
-    platformHttpClient {
-        install(HttpTimeout) {
-            connectTimeoutMillis = 15_000
-            socketTimeoutMillis = 60_000
-            requestTimeoutMillis = 10 * 60_000
-        }
+fun actualHttpClient(): HttpClient = platformHttpClient { actualLimits() }
+
+/** Redirects stay unfollowed, so a sign-in token or password is only ever sent to the address the user entered. */
+internal fun HttpClientConfig<*>.actualLimits() {
+    followRedirects = false
+    install(HttpTimeout) {
+        connectTimeoutMillis = 15_000
+        socketTimeoutMillis = 60_000
+        requestTimeoutMillis = 10 * 60_000
     }
+}
 
 /** A client that adds [headers] to every request, sharing this client's engine; this one itself when there are none. */
 internal fun HttpClient.withHeaders(headers: Map<String, String>): HttpClient =

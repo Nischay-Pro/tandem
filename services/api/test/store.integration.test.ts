@@ -145,6 +145,40 @@ describe.skipIf(!url)("Postgres extension store", () => {
     expect((await store.changes(scope, seqs[1]!, 1, "busy")).restored).toBe(
       false,
     );
+  }, 60_000);
+
+  it("keeps each budget within its quota", async () => {
+    const limited = new PostgresExtensionStore(
+      new pg.Pool({ connectionString: url }),
+      { records: 1, bytes: 1_000 },
+    );
+    const quotaScope = `${scope}|quota`;
+    expect((await limited.write(quotaScope, "a", record)).status).toBe(
+      "stored",
+    );
+    expect((await limited.write(quotaScope, "b", record)).status).toBe(
+      "quota_exceeded",
+    );
+    expect(
+      (
+        await limited.write(quotaScope, "a", {
+          ...record,
+          revision: 2,
+          baseRevision: 1,
+          ciphertext: "A".repeat(2_000),
+        })
+      ).status,
+    ).toBe("quota_exceeded");
+    expect(
+      (
+        await limited.write(quotaScope, "a", {
+          ...record,
+          revision: 2,
+          baseRevision: 1,
+        })
+      ).status,
+    ).toBe("stored");
+    await limited.close();
   });
 
   it("rolls back a failed write", async () => {

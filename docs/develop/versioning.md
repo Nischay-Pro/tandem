@@ -10,10 +10,11 @@ recorded fixtures and the compatibility script together.
 The optional extension sync service and the app also ship separately.
 `GET /extension/v1/capabilities` needs no sign-in and returns:
 
-| Field        | Meaning                                                               |
-| ------------ | --------------------------------------------------------------------- |
-| `apiVersion` | The contract version. It changes only when a request changes meaning. |
-| `features`   | Named behaviours the service supports, such as `planning-records`.    |
+| Field         | Meaning                                                                                                |
+| ------------- | ------------------------------------------------------------------------------------------------------ |
+| `apiVersion`  | The contract version. It changes only when a request changes meaning.                                  |
+| `features`    | Named behaviours the service supports, such as `planning-records`.                                     |
+| `budgetQuota` | The `records` and `bytes` each budget may store. The app warns when its receipt photo limit won't fit. |
 
 Rules for changes:
 

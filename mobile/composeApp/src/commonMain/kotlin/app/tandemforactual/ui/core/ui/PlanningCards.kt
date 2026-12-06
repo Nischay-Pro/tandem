@@ -39,6 +39,7 @@ import app.tandemforactual.ui.generated.resources.planning_sync_busy_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_no_access_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_recovery_key_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_sign_in_expired_detail
+import app.tandemforactual.ui.generated.resources.planning_sync_storage_full_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_synced_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_waiting_detail
 import com.composables.icons.lucide.Lucide
@@ -201,6 +202,7 @@ internal fun planningSyncDetail(status: PlanningSyncStatus): StringResource? =
         PlanningSyncStatus.SIGN_IN_EXPIRED -> Res.string.planning_sync_sign_in_expired_detail
         PlanningSyncStatus.NO_ACCESS -> Res.string.planning_sync_no_access_detail
         PlanningSyncStatus.BUSY -> Res.string.planning_sync_busy_detail
+        PlanningSyncStatus.STORAGE_FULL -> Res.string.planning_sync_storage_full_detail
         PlanningSyncStatus.NEEDS_RECOVERY_KEY -> Res.string.planning_sync_recovery_key_detail
     }
 

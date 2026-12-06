@@ -1,3 +1,5 @@
+import { DEFAULT_QUOTA, type StorageQuota } from "./store.js";
+
 export type Environment = Record<string, string | undefined>;
 
 export interface ExtensionConfig {
@@ -7,6 +9,7 @@ export interface ExtensionConfig {
   actualServerUrl: string;
   trustProxy: boolean | string;
   build: BuildInfo;
+  quota: StorageQuota;
 }
 
 /** The release this build came from; "dev" with no commit or date for local builds. */
@@ -48,6 +51,18 @@ export function parseConfig(environment: Environment): ExtensionConfig {
     databaseUrl,
     actualServerUrl: `${origin.origin}${origin.pathname.replace(/\/+$/, "")}`,
     trustProxy: parseTrustProxy(environment.TRUST_PROXY),
+    quota: {
+      records: parseLimit(
+        environment,
+        "TANDEM_BUDGET_MAX_RECORDS",
+        DEFAULT_QUOTA.records,
+      ),
+      bytes: parseLimit(
+        environment,
+        "TANDEM_BUDGET_MAX_BYTES",
+        DEFAULT_QUOTA.bytes,
+      ),
+    },
     build: {
       version: environment.TANDEM_VERSION?.trim() || "dev",
       commit: environment.TANDEM_COMMIT?.trim() || null,
@@ -61,4 +76,18 @@ function parseTrustProxy(value: string | undefined): boolean | string {
   const trimmed = value?.trim();
   if (!trimmed || trimmed === "false") return false;
   return trimmed === "true" ? true : trimmed;
+}
+
+function parseLimit(
+  environment: Environment,
+  name: string,
+  fallback: number,
+): number {
+  const value = environment[name]?.trim();
+  if (!value) return fallback;
+  const limit = /^\d+$/.test(value) ? Number(value) : NaN;
+  if (!Number.isSafeInteger(limit) || limit < 1) {
+    throw new ConfigError(`${name} must be a whole number above 0.`);
+  }
+  return limit;
 }

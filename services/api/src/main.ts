@@ -11,7 +11,11 @@ export type SignalRegistrar = (
 
 /** Starts the extension service and closes it cleanly on SIGINT or SIGTERM. */
 export const createPool = (url: string) => {
-  const pool = new pg.Pool({ connectionString: url });
+  const pool = new pg.Pool({
+    connectionString: url,
+    connectionTimeoutMillis: 3_000,
+    statement_timeout: 5_000,
+  });
   pool.on("error", (error) =>
     process.stderr.write(`Idle database connection failed: ${error.message}\n`),
   );
@@ -24,7 +28,10 @@ export async function run(
   poolFor = createPool,
 ) {
   const config = parseConfig(environment);
-  const store = new PostgresExtensionStore(poolFor(config.databaseUrl));
+  const store = new PostgresExtensionStore(
+    poolFor(config.databaseUrl),
+    config.quota,
+  );
   await store.ensureSchema();
   const boundServerUrl = await store.bindServer(config.actualServerUrl);
   if (boundServerUrl !== config.actualServerUrl) {
