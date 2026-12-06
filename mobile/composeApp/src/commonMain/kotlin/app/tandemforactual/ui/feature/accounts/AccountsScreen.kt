@@ -484,8 +484,13 @@ private fun AccountSortEffect(
         }
     LaunchedEffect(ordered) { state.accountsActiveSort = activeAccountSort(ordered) }
     LaunchedEffect(requested) {
-        val sort = AccountSort.entries.firstOrNull { it.name == requested } ?: return@LaunchedEffect
+        if (requested == null) return@LaunchedEffect
         state.accountsRequestedAction = null
+        if (requested == "custom") {
+            state.accountsActiveSort = null
+            return@LaunchedEffect
+        }
+        val sort = AccountSort.entries.firstOrNull { it.name == requested } ?: return@LaunchedEffect
         reorder.applySort(sort, ordered)
     }
 }

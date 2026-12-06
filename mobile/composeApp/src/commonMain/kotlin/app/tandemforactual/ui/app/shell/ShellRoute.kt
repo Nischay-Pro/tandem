@@ -264,7 +264,7 @@ private fun ShellRoutePage(
                 RouteFloatingActions(ctx, actions, routeScrollState, routeLazyListState)
             }
         }
-        if (includeChrome && visibleRoute.isTab() && !chrome.useRail) {
+        if (includeChrome && visibleRoute.isTab(ctx.state.interfaceMode) && !chrome.useRail) {
             BottomNavigation(visibleRoute, ctx.navigation.selectTab)
         }
     }

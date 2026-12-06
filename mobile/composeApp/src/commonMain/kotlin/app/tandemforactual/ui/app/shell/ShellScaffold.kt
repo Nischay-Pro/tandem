@@ -38,6 +38,7 @@ import app.tandemforactual.ui.app.SideNavigationRail
 import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.app.navigationTabs
 import app.tandemforactual.ui.app.showsBottomNavigation
+import app.tandemforactual.ui.app.sideRailWidth
 import app.tandemforactual.ui.core.keyboard.TypingState
 import app.tandemforactual.ui.core.keyboard.shortcutTable
 import app.tandemforactual.ui.core.state.AppRoute
@@ -47,7 +48,6 @@ import app.tandemforactual.ui.core.state.isSetupRoute
 import app.tandemforactual.ui.core.state.isTab
 import app.tandemforactual.ui.design.templates.ScrimmedBottomBar
 import app.tandemforactual.ui.design.templates.appBackgroundBrush
-import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.ThemeMode
 import app.tandemforactual.ui.design.theme.tandemBottomBarEnter
@@ -99,8 +99,9 @@ internal fun ShellScaffold(
                 .background(appBackgroundBrush(state.backgroundStyle, tandemPalette, state.theme == ThemeMode.PURE_BLACK)),
     ) {
         if (ctx.contentLocked) return@Box
+        val railWidth = sideRailWidth(LocalDensity.current.fontScale)
         val railInset by animateDpAsState(
-            if (layout.showRail) TandemLayout.railWidth else 0.dp,
+            if (layout.showRail) railWidth else 0.dp,
             tandemMotionSpec(ctx.reduceMotion, TandemMotion.ROUTE_MILLIS),
             label = "tandem-rail-inset",
         )
@@ -127,13 +128,13 @@ private fun shellLayout(chrome: ShellChromeState): ShellLayout {
     val backTargetTab =
         ctx.shell.backPreviewRoute
             ?.route
-            ?.takeIf { it.isTab() }
+            ?.takeIf { it.isTab(state.interfaceMode) }
     val tabShellRoute =
-        route.takeIf { it.isTab() }
+        route.takeIf { it.isTab(state.interfaceMode) }
             ?: backTargetTab
             ?: ctx.backStack
                 .dropLast(1)
-                .lastOrNull { it.route.isTab() }
+                .lastOrNull { it.route.isTab(state.interfaceMode) }
                 ?.route
     val shellHeaderRoute =
         when {
@@ -154,7 +155,7 @@ private fun shellLayout(chrome: ShellChromeState): ShellLayout {
             tabShellRoute in workspaceTabs &&
             ctx.backStack.all { it.route.opensInWorkspacePane() } &&
             !ctx.transactionSheetActive &&
-            (ctx.shell.backGestureProgress == 0f || !route.isTab())
+            (ctx.shell.backGestureProgress == 0f || !route.isTab(state.interfaceMode))
     val workspacePanes = state.workspace.panesFor(workspaceLayout.paneCount, tabShellRoute ?: route, workspaceTabs)
     val behindFloatingEditor = ctx.transactionSheetActive && chrome.window.floatsEditors
     val showRail =

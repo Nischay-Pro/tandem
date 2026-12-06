@@ -33,8 +33,10 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.InterfaceMode
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
+import app.tandemforactual.ui.core.state.LocalInterfaceMode
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.core.state.isTab
@@ -184,10 +186,11 @@ private fun StandardAppHeader(
             TandemBackButton(onClick = onBack)
             Spacer(Modifier.width(6.dp))
         }
-        HeaderMenuButton(route, onOpenMenu)
-        Box(Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
+        val mode = LocalInterfaceMode.current
+        HeaderMenuButton(route, mode, onOpenMenu)
+        Box(Modifier.weight(1f).padding(end = TandemSpacing.small), contentAlignment = Alignment.CenterStart) {
             if (headerTitle.isNotBlank()) {
-                HeaderTitle(headerTitle, choosesBudget = route.isTab() && route != AppRoute.ACCOUNTS, onBudget)
+                HeaderTitle(headerTitle, choosesBudget = route.isTab(mode) && route != AppRoute.ACCOUNTS, onBudget)
             }
         }
         actions()
@@ -253,9 +256,10 @@ private fun HeaderTitle(
 @Composable
 internal fun HeaderMenuButton(
     route: AppRoute,
+    mode: InterfaceMode,
     onOpenMenu: (() -> Unit)?,
 ) {
-    if (onOpenMenu != null && route.isTab()) {
+    if (onOpenMenu != null && route.isTab(mode)) {
         TandemIconButton(Lucide.Menu, stringResource(Res.string.header_menu), containerColor = tandemPalette.surface, onClick = onOpenMenu)
         Spacer(Modifier.width(TandemSpacing.medium))
     }
@@ -412,7 +416,7 @@ private fun AppHeaderActions(
                 AdvancedModeSwitch(state)
                 Spacer(Modifier.width(TandemSpacing.small))
             }
-            if (route.isTab()) MainCloudStatusButton(syncStatus, pendingWriteStatuses, onSync)
+            if (route.isTab(state.interfaceMode)) MainCloudStatusButton(syncStatus, pendingWriteStatuses, onSync)
             if (route.isTransactionForm()) TandemModalCloseButton(onClick = onBack)
         }
     }
@@ -458,9 +462,9 @@ private fun AccountsHeaderActions(
                 onOpenRoute(AppRoute.SYNC_CENTER)
             },
             activeSort = state.accountsActiveSort,
-            onSort = {
+            onSort = { sort ->
                 headerMenuExpanded = false
-                state.accountsRequestedAction = "sort:${it.name}"
+                state.accountsRequestedAction = sort?.let { "sort:${it.name}" } ?: "sort:custom"
             },
         )
     }

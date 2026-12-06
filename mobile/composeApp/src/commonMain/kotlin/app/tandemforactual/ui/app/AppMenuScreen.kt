@@ -15,14 +15,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -78,10 +79,12 @@ import app.tandemforactual.ui.generated.resources.menu_version
 import app.tandemforactual.ui.generated.resources.route_merchant_icon_licenses
 import app.tandemforactual.ui.generated.resources.route_sync_center
 import app.tandemforactual.ui.generated.resources.sync_center_server_update_badge
+import app.tandemforactual.ui.generated.resources.sync_saved_on_this_device
 import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.CloudAlert
 import com.composables.icons.lucide.CloudCheck
+import com.composables.icons.lucide.CloudOff
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.CloudUpload
 import com.composables.icons.lucide.Lucide
@@ -126,8 +129,7 @@ internal fun AppMenu(
                 .fillMaxSize()
                 .backProgress(back)
                 .background(palette.background)
-                .statusBarsPadding()
-                .navigationBarsPadding(),
+                .windowInsetsPadding(WindowInsets.safeDrawing),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(Modifier.widthIn(max = 640.dp).fillMaxSize()) {
@@ -247,21 +249,34 @@ private fun SyncRow(
     val palette = tandemPalette
     val icon =
         when (status) {
+            MainCloudStatus.OFF -> Lucide.CloudOff
             MainCloudStatus.ERROR -> Lucide.CloudAlert
             MainCloudStatus.SYNCING -> Lucide.CloudSync
             MainCloudStatus.WAITING -> Lucide.CloudUpload
-            else -> Lucide.CloudCheck
+            MainCloudStatus.SYNCED -> Lucide.CloudCheck
         }
+    val tint =
+        when (status) {
+            MainCloudStatus.OFF -> palette.muted
+            MainCloudStatus.SYNCED -> palette.positive
+            MainCloudStatus.SYNCING -> palette.syncing
+            MainCloudStatus.WAITING -> palette.muted
+            MainCloudStatus.ERROR -> palette.negative
+        }
+    val fallbackCaption =
+        stringResource(
+            if (status == MainCloudStatus.OFF) Res.string.sync_saved_on_this_device else Res.string.menu_synced,
+        )
     ListRow(
-        caption ?: stringResource(Res.string.menu_synced),
-        leading = RowLeading.Icon(icon, if (status == MainCloudStatus.ERROR) palette.negative else palette.accent),
+        caption ?: fallbackCaption,
+        leading = RowLeading.Icon(icon, tint),
         options = ListRowOptions(dense = true, animateChanges = true),
         onClick = onClick,
         trailingContent = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
                 if (updateAvailable) Badge(stringResource(Res.string.sync_center_server_update_badge), palette.warning)
                 Text(stringResource(Res.string.route_sync_center), color = palette.muted, style = TandemTextStyles.compactBody)
-                Icon(Lucide.ChevronRight, null, Modifier.size(TandemIconSize.small), tint = palette.muted)
+                Icon(Lucide.ChevronRight, null, Modifier.size(TandemIconSize.medium), tint = palette.muted)
             }
         },
     )

@@ -1,9 +1,9 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.app
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -22,10 +22,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AccountSort
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -105,20 +105,32 @@ internal fun BudgetHeaderMenu(
             Lucide.CircleCheck,
             stringResource(Res.string.header_fully_spent_categories),
             selected = !state.budgetHideSpentCategories,
+            role = Role.Checkbox,
             onClick = { state.budgetHideSpentCategories = !state.budgetHideSpentCategories },
         )
-        HeaderMenuChoice(Lucide.Palette, stringResource(Res.string.header_status_colours), selected = state.budgetStatusColors, onClick = {
-            state.budgetStatusColors = !state.budgetStatusColors
-        })
-        HeaderMenuChoice(Lucide.Sigma, stringResource(Res.string.header_group_totals), selected = state.budgetGroupTotals, onClick = {
-            state.budgetGroupTotals = !state.budgetGroupTotals
-        })
+        HeaderMenuChoice(
+            Lucide.Palette,
+            stringResource(Res.string.header_status_colours),
+            selected = state.budgetStatusColors,
+            role = Role.Checkbox,
+            onClick = { state.budgetStatusColors = !state.budgetStatusColors },
+        )
+        HeaderMenuChoice(
+            Lucide.Sigma,
+            stringResource(Res.string.header_group_totals),
+            selected = state.budgetGroupTotals,
+            role = Role.Checkbox,
+            onClick = { state.budgetGroupTotals = !state.budgetGroupTotals },
+        )
         HeaderMenuDivider()
         HeaderMenuLabel(stringResource(Res.string.security_privacy))
-        HeaderMenuChoice(Lucide.EyeOff, stringResource(Res.string.header_hide_amounts), selected = state.privacyModeEnabled, onClick = {
-            state.privacyModeEnabled = !state.privacyModeEnabled
-            onDismiss()
-        })
+        HeaderMenuChoice(
+            Lucide.EyeOff,
+            stringResource(Res.string.header_hide_amounts),
+            selected = state.privacyModeEnabled,
+            role = Role.Checkbox,
+            onClick = { state.privacyModeEnabled = !state.privacyModeEnabled },
+        )
     }
 }
 
@@ -132,7 +144,7 @@ internal fun AccountHeaderMenu(
     onSwitchBudget: () -> Unit,
     onOpenSync: () -> Unit,
     activeSort: AccountSort?,
-    onSort: (AccountSort) -> Unit,
+    onSort: (AccountSort?) -> Unit,
 ) {
     TandemHeaderMenu(expanded = expanded, onDismiss = onDismiss) {
         HeaderMenuLabel(stringResource(Res.string.header_account_actions))
@@ -144,7 +156,7 @@ internal fun AccountHeaderMenu(
             Lucide.GripVertical,
             stringResource(Res.string.header_custom_order),
             selected = activeSort == null,
-            onClick = onDismiss,
+            onClick = { onSort(null) },
         )
         AccountSort.entries.forEach { option ->
             val icon = if (option.ascending) Lucide.ArrowUp else Lucide.ArrowDown
@@ -169,18 +181,17 @@ private fun HeaderMenuLabel(label: String) {
 
 @Composable
 private fun HeaderMenuDivider() {
-    androidx.compose.material.Divider(
-        modifier = Modifier.padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.extraSmall),
-        color = tandemPalette.border,
-        thickness = 1.dp,
-    )
+    Box(Modifier.padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.extraSmall)) {
+        DividerLine()
+    }
 }
 
 @Composable
-private fun HeaderMenuChoice(
+internal fun HeaderMenuChoice(
     icon: ImageVector,
     label: String,
     selected: Boolean,
+    role: Role = Role.RadioButton,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -189,7 +200,7 @@ private fun HeaderMenuChoice(
             .fillMaxWidth()
             .heightIn(min = MIN_TOUCH_TARGET)
             .clip(RoundedCornerShape(TandemShapes.control))
-            .clickable(role = Role.RadioButton, onClick = onClick)
+            .clickable(role = role, onClick = onClick)
             .semantics { this.selected = selected }
             .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),

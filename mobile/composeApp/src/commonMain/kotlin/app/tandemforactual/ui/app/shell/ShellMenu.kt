@@ -32,9 +32,7 @@ internal fun ShellMenu(chrome: ShellChromeState) {
     val payeeCount = remember(payeeRecords) { payeeRecords.count { it.recordBody()?.stringValue("transfer_acct") == null } }
     val openFromMenu: (AppRoute) -> Unit = { target ->
         state.menuOpen = false
-        if (target in navigationRoutes(state.interfaceMode) ||
-            target == AppRoute.SETTINGS
-        ) {
+        if (target in navigationRoutes(state.interfaceMode)) {
             navigation.selectTab(target)
         } else {
             navigation.open(target)

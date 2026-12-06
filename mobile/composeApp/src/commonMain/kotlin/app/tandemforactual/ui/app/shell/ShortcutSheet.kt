@@ -25,21 +25,17 @@ import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.keyboard.Shortcut
 import app.tandemforactual.ui.core.keyboard.ShortcutKey
 import app.tandemforactual.ui.core.keyboard.commandKeyLabel
-import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.shortcuts_close
 import app.tandemforactual.ui.generated.resources.shortcuts_or
 import app.tandemforactual.ui.generated.resources.shortcuts_row_description
 import app.tandemforactual.ui.generated.resources.shortcuts_title
-import com.composables.icons.lucide.Lucide
-import com.composables.icons.lucide.X
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -53,17 +49,7 @@ internal fun ShortcutSheet(
     TandemTaskSheet(visible = visible, onDismissRequest = onClose, onDismissed = {}) {
         SheetCard(
             header = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(Res.string.shortcuts_title),
-                        Modifier.weight(1f).semantics { heading() },
-                        color = tandemPalette.text,
-                        fontSize = TandemTypography.sectionTitle,
-                        fontFamily = tandemAlloFamily(),
-                        fontWeight = FontWeight.Bold,
-                    )
-                    TandemIconButton(Lucide.X, stringResource(Res.string.shortcuts_close), sizeDp = 40, iconSizeDp = 18, onClick = onClose)
-                }
+                TandemModalHeader(title = stringResource(Res.string.shortcuts_title), onClose = onClose)
             },
         ) {
             shortcutSections(shortcuts).forEach { (title, rows) ->
