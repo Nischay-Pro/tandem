@@ -157,15 +157,22 @@ internal object TandemWidgets {
         }
     }
 
-    /** An encrypted budget's copy, opened only while "Schedule background sync" keeps its password; otherwise widgets say Locked. */
-    internal suspend fun readableVault(
+    private suspend fun readableVault(
         context: Context,
         preferences: Map<String, String>,
     ): TandemDatabase? {
-        if (preferences["selectedBudgetEncrypted"] != "true") return null
-        val budgetId = sharedBudgetId(preferences) ?: return null
-        val password = backgroundBudgetPassword(context, budgetId) ?: return null
+        val (budgetId, password) = widgetVaultKey(preferences) { backgroundBudgetPassword(context, it) } ?: return null
         return runCatching { AndroidEncryptedBudgetVault(context).open(budgetId, password) }.getOrNull()
+    }
+
+    /** The encrypted budget and kept password widgets may open, only once widget amounts are on; otherwise widgets say Locked. */
+    internal fun widgetVaultKey(
+        preferences: Map<String, String>,
+        keptPassword: (budgetId: String) -> String?,
+    ): Pair<String, String>? {
+        if (preferences["selectedBudgetEncrypted"] != "true" || preferences["encryptedWidgetAmounts"] != "true") return null
+        val budgetId = sharedBudgetId(preferences) ?: return null
+        return keptPassword(budgetId)?.let { budgetId to it }
     }
 
     private fun ids(

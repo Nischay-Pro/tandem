@@ -245,6 +245,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
     var appLanguage by mutableStateOf("")
     var budgetScrollToSummaryRequested by mutableStateOf(false)
     var backgroundSyncEnabled by mutableStateOf(false)
+    var encryptedWidgetAmounts by mutableStateOf(false)
     var automaticBackup by mutableStateOf(AutomaticBackupSettings())
 
     /** When an automatic backup last reached a destination, as the background task recorded it. */
@@ -410,6 +411,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
             "syncOnOpen" to syncOnOpen.toString(),
             "appLanguage" to appLanguage,
             "backgroundSyncEnabled" to backgroundSyncEnabled.toString(),
+            "encryptedWidgetAmounts" to encryptedWidgetAmounts.toString(),
         ) + accountPhotos.mapKeys { ACCOUNT_PHOTO_PREFIX + it.key } + automaticBackup.toPreferences() +
             exchangeRateFetching.toPreferences() + watchSettings.toPreferences() +
             mapOf(
@@ -502,6 +504,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
         syncOnOpen = saved["syncOnOpen"]?.toBooleanStrictOrNull() ?: syncOnOpen
         appLanguage = saved["appLanguage"] ?: appLanguage
         backgroundSyncEnabled = saved["backgroundSyncEnabled"]?.toBooleanStrictOrNull() ?: backgroundSyncEnabled
+        encryptedWidgetAmounts = saved["encryptedWidgetAmounts"]?.toBooleanStrictOrNull() ?: encryptedWidgetAmounts
         automaticBackup = AutomaticBackupSettings.from(saved)
         restoreAutomaticBackupStatus(saved)
         syncNetwork = SyncNetwork.restore(saved["syncNetwork"], saved["syncOnWifi"]?.toBooleanStrictOrNull()) ?: syncNetwork
@@ -607,6 +610,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                         "syncOnOpen" to state.syncOnOpen,
                         "appLanguage" to state.appLanguage,
                         "backgroundSyncEnabled" to state.backgroundSyncEnabled,
+                        "encryptedWidgetAmounts" to state.encryptedWidgetAmounts,
                         "syncNetwork" to state.syncNetwork.name,
                         "hasCompletedSyncOnboarding" to state.hasCompletedSyncOnboarding,
                         "syncReminders" to state.syncReminders,
@@ -695,6 +699,7 @@ internal class AppState : NotificationSettings by NotificationSettingsState() {
                         syncOnOpen = saved["syncOnOpen"] as? Boolean ?: syncOnOpen
                         appLanguage = saved["appLanguage"] as? String ?: appLanguage
                         backgroundSyncEnabled = saved["backgroundSyncEnabled"] as? Boolean ?: backgroundSyncEnabled
+                        encryptedWidgetAmounts = saved["encryptedWidgetAmounts"] as? Boolean ?: encryptedWidgetAmounts
                         syncNetwork = SyncNetwork.restore(saved["syncNetwork"] as? String, saved["syncOnWifi"] as? Boolean) ?: syncNetwork
                         hasCompletedSyncOnboarding = saved["hasCompletedSyncOnboarding"] as? Boolean ?: hasCompletedSyncOnboarding
                         val legacyNotifications = saved["notifications"] as? Boolean

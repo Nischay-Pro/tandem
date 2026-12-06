@@ -1292,10 +1292,10 @@
     <string name="budget_previous_year">Previous year</string>
     <string name="budget_quick_assign_last_month">Assign last month’s spending</string>
     <string name="budget_quick_budget_last_month">Budget last month’s spending</string>
-    <string name="budget_read_locked_keeps">To let widgets, Siri and Shortcuts read this budget while it’s locked, and sync it in the background, Tandem keeps its password in this device’s Keychain, usable after the first unlock since restart.</string>
+    <string name="budget_read_locked_keeps">To let Siri and Shortcuts read this budget while it’s locked, and sync it in the background, Tandem keeps its password in this device’s Keychain, usable after the first unlock since restart.</string>
     <string name="budget_read_locked_needs_unlock">Unlock the budget to allow reading while locked</string>
     <string name="budget_read_locked_off">Off: open Tandem to unlock it</string>
-    <string name="budget_read_locked_on">Widgets, Siri, Shortcuts and background sync can read it</string>
+    <string name="budget_read_locked_on">Siri, Shortcuts and background sync can read it</string>
     <string name="budget_read_locked_question">Read while locked?</string>
     <string name="budget_read_locked_title">Read while locked</string>
     <string name="budget_reassign_to">Reassign to</string>
@@ -1335,10 +1335,10 @@
     <string name="budget_status_unknown_detail">Tandem hasn’t confirmed these edits. Check their status.</string>
     <string name="budget_still_to_spend">You can still spend</string>
     <string name="budget_still_to_spend_per_day">About %1$s a day</string>
-    <string name="budget_sync_locked_keeps">To sync in the background and let widgets and automation apps read this budget while it’s locked, Tandem keeps its password in this device’s protected storage, where it can be used without your fingerprint or the password.</string>
+    <string name="budget_sync_locked_keeps">To sync in the background and let automation apps read this budget while it’s locked, Tandem keeps its password in this device’s protected storage, where it can be used without your fingerprint or the password.</string>
     <string name="budget_sync_locked_needs_unlock">Unlock the budget to allow syncing while locked</string>
     <string name="budget_sync_locked_off">Off: syncs only while unlocked</string>
-    <string name="budget_sync_locked_on">Keeps the password on this device so syncs, widgets and automation apps work while locked</string>
+    <string name="budget_sync_locked_on">Keeps the password on this device so syncs and automation apps work while locked</string>
     <string name="budget_sync_locked_question">Sync while locked?</string>
     <string name="budget_sync_locked_title">Schedule background sync</string>
     <string name="budget_synced_transactions">%1$s synced transactions</string>
@@ -1496,6 +1496,8 @@
     <string name="budget_undo_set_hidden">Changed %1$s</string>
     <string name="budget_unpin">Unpin</string>
     <string name="budget_waiting_to_sync">Waiting to sync</string>
+    <string name="budget_widget_amounts_detail">Widgets open this budget with the password kept on this device. App lock and Hide budget amounts still hide amounts.</string>
+    <string name="budget_widget_amounts_title">Show amounts in widgets</string>
     <string name="budget_word_assigned">Assigned</string>
     <string name="budget_word_expected">Expected</string>
     <string name="budget_word_received">Received</string>
