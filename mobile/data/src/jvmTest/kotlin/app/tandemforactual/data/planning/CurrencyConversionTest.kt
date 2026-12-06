@@ -39,6 +39,17 @@ class CurrencyConversionTest {
     }
 
     @Test
+    fun treatsAnUnusableRateAsMissing() {
+        val tiny = listOf(ExchangeRate("USD", "EUR", "1e-320", "2026-11-01"), ExchangeRate("USD", "EUR", "0", "2026-11-02"))
+        assertEquals(1e-320, rateBetween("USD", "EUR", tiny)?.value)
+        assertTrue(rateHistory("EUR", "USD", tiny).isEmpty())
+        assertNull(rateBetween("EUR", "USD", tiny))
+        assertEquals(ConvertedTotal(0, false, setOf("EUR"), null), convertedTotal(listOf(100L to "EUR"), "USD", tiny))
+        assertNull(convertMinor(100, ExchangeRate("EUR", "USD", "0", "2026-11-01")))
+        assertNull(convertMinor(100, ExchangeRate("EUR", "USD", "nope", "2026-11-01")))
+    }
+
+    @Test
     fun currencyModelsRoundTripThroughJson() {
         val currency = AccountCurrency("acc", "EUR")
         assertEquals("currency:acc", currency.id)
