@@ -32,10 +32,10 @@
     "@jsquash/webp": "1.5.0",
     "@rei/cedar-icons": "2.6.1",
     "@resvg/resvg-js": "2.6.2",
-    "@thesvg/icons": "4.0.18",
-    "eslint": "10.15.0",
+    "@thesvg/icons": "4.1.1",
+    "eslint": "10.16.0",
     "eslint-plugin-simple-import-sort": "14.0.0",
-    "prettier": "3.10.1",
+    "prettier": "3.10.2",
     "typescript-eslint": "8.74.0"
   }
 }
