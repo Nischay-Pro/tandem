@@ -3,6 +3,10 @@
 # before the Actual catch-all. Define the upstream with tandem-upstreams.conf.example.
 # Tandem's budget data syncs with Actual directly and needs no route here.
 
+location ^~ /extension/v1/health/ {
+    return 404;
+}
+
 location ^~ /extension/v1/ {
     limit_req zone=tandem_api burst=60 nodelay;
     limit_req_status 429;

@@ -5,10 +5,14 @@ needs a route of its own.
 
 Define the rate-limit zone (`zone=tandem_api`) and upstream (`upstream tandem_api`)
 in Nginx's `http {}` context using `deploy/nginx/tandem-upstreams.conf.example`.
-Then add this location to the server block that serves Actual, before Actual's
-catch-all:
+Then add these locations to the server block that serves Actual, before
+Actual's catch-all:
 
 ```nginx
+location ^~ /extension/v1/health/ {
+    return 404;
+}
+
 location ^~ /extension/v1/ {
     limit_req zone=tandem_api burst=60 nodelay;
     limit_req_status 429;
@@ -29,6 +33,11 @@ location ^~ /extension/v1/ {
 The full location example lives in `deploy/nginx/tandem-locations.conf.example`,
 and `deploy/configure-docker-nginx.sh` adds it to a Docker Nginx for you after
 you approve the change.
+
+The health checks stay private: the first location answers 404 to outside
+requests, while Docker's health check and your own checks on the host reach the
+service directly on `127.0.0.1:19753`. With another proxy, block
+`/extension/v1/health/` the same way.
 
 The service sets `Cache-Control: no-store` itself, so the location doesn't use
 `add_header` and keeps the server block's security headers.

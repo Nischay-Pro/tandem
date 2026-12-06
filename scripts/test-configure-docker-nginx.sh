@@ -125,6 +125,16 @@ printf 'y\n' | TANDEM_NGINX_TEST_CONFIG="$tls_root/nginx.conf" \
 
 grep -Fq '# TANDEM-SETUP-MANAGED-ROUTES' "$tls_root/nginx.conf"
 grep -Fq 'location ^~ /extension/v1/' "$tls_root/nginx.conf"
+python3 - "$tls_root/nginx.conf" <<'PY'
+import re
+import sys
+
+text = open(sys.argv[1], encoding="utf-8").read()
+health = re.search(r"location \^~ /extension/v1/health/ \{\s*return 404;\s*\}", text)
+route = text.find("location ^~ /extension/v1/ {")
+if not health or route < 0 or health.start() > route:
+    raise SystemExit("The managed routes do not hide the health checks with a 404.")
+PY
 grep -Fq 'limit_req_zone $binary_remote_addr zone=tandem_setup_api:10m rate=600r/m;' "$tls_root/nginx.conf"
 grep -Fxq 'TRUST_PROXY=172.30.0.0/16' "$tls_root/install/.env"
 ! grep -Fq 'tandem_setup_auth' "$tls_root/nginx.conf"
@@ -314,6 +324,7 @@ printf 'y\n' | TANDEM_NGINX_TEST_HOST=1 \
   bash "$project_root/deploy/configure-docker-nginx.sh" "$host_root/install" \
     > "$host_root/run.log"
 grep -Fq 'location ^~ /extension/v1/' "$host_root/nginx.conf"
+grep -Fq 'location ^~ /extension/v1/health/ {' "$host_root/nginx.conf"
 grep -Fq 'proxy_pass http://127.0.0.1:19753;' "$host_root/nginx.conf"
 ! grep -Fq 'resolver 127.0.0.11' "$host_root/nginx.conf"
 grep -Fq 'TRUST_PROXY=127.0.0.1/32,172.30.0.1/32' "$host_root/install/.env"

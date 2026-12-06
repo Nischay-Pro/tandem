@@ -100,7 +100,7 @@ The fastest way to run the Tandem Extension Sync Service is with Docker Compose 
    docker compose up -d
    ```
 2. **Route `/extension/v1/` on your Actual hostname** to the extension service in your HTTPS reverse proxy (Caddy, Nginx, or Traefik — or use the optional Nginx helper).
-3. **Verify readiness**: `GET https://<your-actual-host>/extension/v1/health/ready` should return `{"status":"ok"}`.
+3. **Verify readiness**: on the server, `curl http://127.0.0.1:19753/extension/v1/health/ready` should return `{"status":"ok"}`. The reverse proxy keeps the health checks private.
 4. **Connect in Tandem**: Once `/extension/v1/` is reachable on your Actual server address, Tandem detects the extension service automatically using your existing Actual sign-in — no separate server URL is needed.
 
 ### Deployment & Technical References

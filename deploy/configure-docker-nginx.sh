@@ -393,6 +393,9 @@ else
   route_file="$temporary_directory/tandem-locations.conf"
   cat > "$route_file" <<'NGINX'
     # TANDEM-SETUP-MANAGED-ROUTES
+    location ^~ /extension/v1/health/ {
+        return 404;
+    }
     location ^~ /extension/v1/ {
         limit_req zone=tandem_setup_api burst=60 nodelay;
         limit_req_status 429;
