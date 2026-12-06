@@ -8,6 +8,7 @@ import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.data.planning.SharedBill
 import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.session.TandemMobileSession
+import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.feature.activity.components.deleteSavedSearchWithUndo
 import app.tandemforactual.ui.feature.currency.replaceExchangeRateOn
 import app.tandemforactual.ui.newPlanningTestDatabase
@@ -65,7 +66,9 @@ class PlanningWritesTest {
                 store.save(search)
 
                 assertFalse(session.deleteSavedSearchWithUndo(sample, search, "Saved search Coffee deleted"))
-                assertNull(session.transactions.undoNotice)
+                val refused = session.transactions.undoNotice!!
+                assertEquals(InlineMessageKind.WARNING, refused.kind)
+                assertNull(refused.undo)
 
                 assertTrue(session.deleteSavedSearchWithUndo("b1", search, "Saved search Coffee deleted"))
                 assertEquals(emptyList(), store.savedSearches().first())

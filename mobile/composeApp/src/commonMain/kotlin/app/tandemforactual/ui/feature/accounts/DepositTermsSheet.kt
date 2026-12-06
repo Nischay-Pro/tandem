@@ -118,31 +118,11 @@ internal fun DepositTermsSheet(
         SheetCard(
             header = { TandemModalHeader(account.name, onClose = onDismiss) },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    if (terms != null) {
-                        ConfirmedDestructiveButton(
-                            stringResource(Res.string.deposit_terms_remove),
-                            DestructiveConfirmation(
-                                stringResource(Res.string.deposit_terms_remove_title),
-                                stringResource(Res.string.deposit_terms_remove_message),
-                                stringResource(Res.string.deposit_terms_remove_confirm),
-                                stringResource(Res.string.deposit_terms_remove_dismiss),
-                            ),
-                            Modifier.weight(1f),
-                            enabled = !submit.running,
-                        ) { save(null) }
-                    }
-                    TandemActionButton(
-                        stringResource(Res.string.deposit_terms_save),
-                        TandemActionButtonTone.PRIMARY,
-                        Modifier.weight(1f),
-                        loading = submit.running,
-                    ) {
-                        val id = terms?.id ?: Uuid.random().toString()
-                        val result = depositTermsFrom(id, account.id, rate, compounding, contribution, maturesOn, settings)
-                        error = (result.exceptionOrNull() as? DepositTermsProblem)?.text
-                        result.getOrNull()?.let(save)
-                    }
+                DepositTermsActions(canRemove = terms != null, saving = submit.running, onRemove = { save(null) }) {
+                    val id = terms?.id ?: Uuid.random().toString()
+                    val result = depositTermsFrom(id, account.id, rate, compounding, contribution, maturesOn, settings)
+                    error = (result.exceptionOrNull() as? DepositTermsProblem)?.text
+                    result.getOrNull()?.let(save)
                 }
             },
         ) {
@@ -169,5 +149,37 @@ internal fun DepositTermsSheet(
             ) { maturesOn = it.orEmpty() }
             error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
         }
+    }
+}
+
+@Composable
+private fun DepositTermsActions(
+    canRemove: Boolean,
+    saving: Boolean,
+    onRemove: () -> Unit,
+    onSave: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        if (canRemove) {
+            ConfirmedDestructiveButton(
+                stringResource(Res.string.deposit_terms_remove),
+                DestructiveConfirmation(
+                    stringResource(Res.string.deposit_terms_remove_title),
+                    stringResource(Res.string.deposit_terms_remove_message),
+                    stringResource(Res.string.deposit_terms_remove_confirm),
+                    stringResource(Res.string.deposit_terms_remove_dismiss),
+                ),
+                Modifier.weight(1f),
+                enabled = !saving,
+                onConfirm = onRemove,
+            )
+        }
+        TandemActionButton(
+            stringResource(Res.string.deposit_terms_save),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.weight(1f),
+            loading = saving,
+            onClick = onSave,
+        )
     }
 }
