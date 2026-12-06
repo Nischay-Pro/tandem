@@ -98,6 +98,7 @@ internal fun NoteText(
     Column(modifier.then(motion)) {
         Text(
             text,
+            modifier = Modifier.userTextMayEllipsize(),
             color = tandemPalette.text,
             fontSize = TandemTypography.body,
             lineHeight = TandemTypography.bodyLineHeight,
