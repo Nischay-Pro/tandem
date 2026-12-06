@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumnScope
@@ -86,7 +85,7 @@ private fun ChoiceList(
                         onClick = { onChoose(index) },
                         modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                         transformation = SurfaceTransformation(spec),
-                        label = { Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis) },
+                        label = { Text(label, maxLines = Int.MAX_VALUE) },
                     )
                 }
             }
@@ -140,12 +139,12 @@ fun ConfirmScreen(
         TransformingLazyColumn(state = listState, contentPadding = padding) {
             header(addTitle, spec)
             item {
-                Text(
+                FitAmountText(
                     (if (draft.amount.spending) "−" else "+") + money.format(draft.amount.minor),
-                    modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                     style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                     textAlign = TextAlign.Center,
-                    maxLines = 1,
                 )
             }
             item {

@@ -43,6 +43,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
+import app.tandemforactual.ui.design.rows.MiddleEllipsisText
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemTaskSheet
@@ -138,8 +139,12 @@ internal fun StatementImportDialog(
         ) {
             ListRow(
                 stringResource(Res.string.accounts_import_file),
-                trailing = content.filename.ifBlank { stringResource(Res.string.sync_value_unavailable) },
+                stringResource(Res.string.sync_value_unavailable).takeIf { content.filename.isBlank() },
                 leading = RowLeading.Icon(Lucide.Receipt),
+                subtitleContent =
+                    content.filename.ifBlank { null }?.let { name ->
+                        { MiddleEllipsisText(name, color = tandemPalette.muted, fontSize = TandemTypography.caption) }
+                    },
             )
             ListRow(
                 stringResource(Res.string.header_account),

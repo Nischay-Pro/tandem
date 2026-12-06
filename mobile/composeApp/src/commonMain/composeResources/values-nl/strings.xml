@@ -77,7 +77,6 @@
     <string name="connections_bank_logos_shared_source">Logo’s komen van de website van elke gekoppelde bank</string>
     <string name="connections_bank_logos_short">Banklogo’s</string>
     <string name="connections_bank_logos_subtitle">Vanaf de eigen website van elke bank</string>
-    <string name="connections_detail">Elke koppeling blijft uit tot je die zelf aanzet.</string>
     <string name="connections_exchange_rates">Wisselkoersen ophalen</string>
     <string name="connections_exchange_rates_detail">Tandem downloadt dagelijkse referentiekoersen voor de valuta in je budget via Frankfurter, een gratis open-sourcedienst. Alleen valutacodes en datums worden verstuurd.</string>
     <string name="connections_exchange_rates_shared_limit">Alleen valutacodes en datums worden verstuurd</string>
@@ -317,7 +316,6 @@
     <string name="setup_sync_in_the_background">Synchroniseren op de achtergrond</string>
     <string name="setup_sync_over">SYNCHRONISEREN VIA</string>
     <string name="setup_tandem_can_t_use_this">Tandem kan deze inlogmethode niet gebruiken. Stel Actual in op wachtwoord of OpenID.</string>
-    <string name="setup_tandem_checks_for_the_actual">Tandem maakt rechtstreeks verbinding met je Actual-server. Je hoeft verder niets te installeren.</string>
     <string name="setup_this_is_not_your_actual">Dit is niet je inlogwachtwoord voor Actual. Tandem bewaart het alleen zolang de app ontgrendeld is.</string>
     <plurals name="setup_transactions_saved">
         <item quantity="one">%1$d transactie opgeslagen. Je budget is nu beschikbaar op dit apparaat.</item>

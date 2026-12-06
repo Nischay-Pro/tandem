@@ -32,7 +32,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.BudgetChangeHistory
 import app.tandemforactual.data.actual.ChangeSet
@@ -387,8 +386,6 @@ private fun ChangeRow(
                     color = palette.text,
                     fontSize = TandemTypography.action,
                     fontWeight = FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
                 Text(
                     "${platformFormatTimeAtEpochMilliseconds(set.millis)} · $deviceLabel",
@@ -408,8 +405,6 @@ private fun ChangeRow(
                                 Modifier.weight(0.6f),
                                 color = palette.text,
                                 fontSize = TandemTypography.compactBody,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis,
                             )
                         }
                     }

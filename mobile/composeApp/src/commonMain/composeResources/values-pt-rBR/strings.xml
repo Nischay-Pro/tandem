@@ -79,7 +79,6 @@
     <string name="connections_bank_logos_shared_source">Os logos vêm do site de cada banco conectado</string>
     <string name="connections_bank_logos_short">Logos de bancos</string>
     <string name="connections_bank_logos_subtitle">Direto do site de cada banco</string>
-    <string name="connections_detail">Todos começam desativados até você ativar.</string>
     <string name="connections_exchange_rates">Buscar cotações de câmbio</string>
     <string name="connections_exchange_rates_detail">O Tandem baixa cotações diárias de referência para as moedas do seu orçamento no Frankfurter, um serviço gratuito e de código aberto. Só os códigos das moedas e as datas são enviados.</string>
     <string name="connections_exchange_rates_shared_limit">Só os códigos das moedas e as datas são enviados</string>
@@ -328,7 +327,6 @@
     <string name="setup_sync_in_the_background">Sincronizar em segundo plano</string>
     <string name="setup_sync_over">SINCRONIZAR VIA</string>
     <string name="setup_tandem_can_t_use_this">O Tandem não aceita este método de login. Mude o Actual para senha ou OpenID.</string>
-    <string name="setup_tandem_checks_for_the_actual">O Tandem se conecta direto ao seu servidor Actual. Não precisa instalar mais nada.</string>
     <string name="setup_this_is_not_your_actual">Esta não é a senha de login do Actual. O Tandem só mantém essa senha enquanto o app estiver desbloqueado.</string>
     <plurals name="setup_transactions_saved">
         <item quantity="one">%1$d transação salva. Seu orçamento já está disponível neste aparelho.</item>

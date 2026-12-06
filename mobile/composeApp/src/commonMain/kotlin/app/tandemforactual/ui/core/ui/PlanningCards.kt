@@ -35,7 +35,6 @@ import app.tandemforactual.ui.generated.resources.debt_overview_estimate
 import app.tandemforactual.ui.generated.resources.debt_overview_minimum_too_low
 import app.tandemforactual.ui.generated.resources.debt_terms_summary_apr
 import app.tandemforactual.ui.generated.resources.module_debt_overview
-import app.tandemforactual.ui.generated.resources.module_debt_overview_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_busy_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_no_access_detail
 import app.tandemforactual.ui.generated.resources.planning_sync_recovery_key_detail
@@ -93,7 +92,7 @@ internal fun DebtOverviewCard(
     money: @Composable (Long) -> Unit,
     onEdit: (LiveAccountSummary) -> Unit,
 ) {
-    SectionCard(stringResource(Res.string.module_debt_overview), stringResource(Res.string.module_debt_overview_detail)) {
+    SectionCard(stringResource(Res.string.module_debt_overview)) {
         debts.forEachIndexed { index, account ->
             if (index > 0) DividerLine()
             val owed = -(account.balanceMinor ?: 0)

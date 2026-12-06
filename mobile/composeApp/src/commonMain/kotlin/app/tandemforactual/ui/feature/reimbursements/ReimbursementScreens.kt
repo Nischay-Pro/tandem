@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.formatLiveDate
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.cards.StatTile
+import app.tandemforactual.ui.design.cards.StatTileRow
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -135,7 +136,7 @@ private fun ReimbursementTotals(
     pending: List<Reimbursement>,
     received: List<Reimbursement>,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    StatTileRow {
         StatTile(
             stringResource(Res.string.reimbursement_still_owed),
             state.maskedCurrency(pending.sumOf { it.amountMinor }),

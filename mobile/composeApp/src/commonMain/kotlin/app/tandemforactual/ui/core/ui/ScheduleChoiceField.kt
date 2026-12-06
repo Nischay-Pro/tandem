@@ -15,7 +15,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.rows.ListRow
@@ -51,8 +50,6 @@ internal fun ScheduleChoiceField(
             Modifier.weight(1f),
             color = tandemPalette.text,
             fontSize = TandemTypography.action,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         Icon(Lucide.ChevronDown, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.muted)
     }

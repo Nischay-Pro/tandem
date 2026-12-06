@@ -97,12 +97,11 @@ fun AmountScreen(
             val key = maxWidth * KEY_WIDTH
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
+                    FitAmountText(
                         (if (draft.amount.spending) "−" else "+") + moneyFormat.format(draft.amount.minor),
-                        modifier = Modifier.clickable { draft.amount = draft.amount.flipSign() },
                         style = MaterialTheme.typography.titleLarge,
                         color = if (draft.amount.spending) MaterialTheme.colorScheme.onSurface else WearColors.accent,
-                        maxLines = 1,
+                        modifier = Modifier.weight(1f, fill = false).clickable { draft.amount = draft.amount.flipSign() },
                     )
                     IconButton(onClick = { dictation.launch(dictationIntent(sayAmount)) }, modifier = Modifier.size(key * KEY_HEIGHT)) {
                         Icon(painterResource(R.drawable.ic_mic), contentDescription = sayAmount)

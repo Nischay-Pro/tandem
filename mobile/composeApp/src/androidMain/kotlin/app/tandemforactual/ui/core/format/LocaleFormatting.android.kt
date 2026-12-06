@@ -402,6 +402,15 @@ internal actual fun platformWeekdayName(
     day: Int,
 ): String = SimpleDateFormat("EEEEE", Locale.getDefault()).format(calendarDate(year, month, day))
 
+internal actual fun platformNarrowWeekdayName(
+    year: Int,
+    month: Int,
+    day: Int,
+): String =
+    android.icu.text
+        .SimpleDateFormat("EEEEE", Locale.getDefault())
+        .format(calendarDate(year, month, day))
+
 internal actual fun platformFullWeekdayName(
     year: Int,
     month: Int,

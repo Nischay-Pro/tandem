@@ -1,8 +1,6 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.sync
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -13,17 +11,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.SyncRecovery
@@ -33,16 +25,11 @@ import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.theme.TandemIconSize
-import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
-import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_center_not_synced_yet
-import app.tandemforactual.ui.generated.resources.sync_error_details_hide
-import app.tandemforactual.ui.generated.resources.sync_error_details_show
 import app.tandemforactual.ui.generated.resources.sync_error_what_went_wrong
 import app.tandemforactual.ui.generated.resources.sync_last_synced_at
 import app.tandemforactual.ui.generated.resources.sync_needs_review
@@ -262,31 +249,17 @@ private fun syncStatusPresentation(
     }
 }
 
-/** Expandable card with the sync error message. */
+/** Card with the full sync error message. */
 @Composable
 private fun SyncErrorDetails(
     syncError: String,
     color: androidx.compose.ui.graphics.Color,
 ) {
     val palette = tandemPalette
-    var showErrorDetails by rememberSaveable(syncError) { mutableStateOf(false) }
-    val chevronRotation by animateFloatAsState(
-        if (showErrorDetails) 90f else 0f,
-        tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTROL_MILLIS),
-        label = "sync-error-chevron",
-    )
     SurfaceCard {
         Row(
             Modifier
                 .fillMaxWidth()
-                .clickable(
-                    role = Role.Button,
-                    onClickLabel =
-                        stringResource(
-                            if (showErrorDetails) Res.string.sync_error_details_hide else Res.string.sync_error_details_show,
-                        ),
-                ) { showErrorDetails = !showErrorDetails }
-                .animateContentSize(tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTENT_SIZE_MILLIS))
                 .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
             verticalAlignment = Alignment.Top,
             horizontalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
@@ -304,16 +277,8 @@ private fun SyncErrorDetails(
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
                     lineHeight = TandemTypography.compactLineHeight,
-                    maxLines = if (showErrorDetails) Int.MAX_VALUE else 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
-            Icon(
-                Lucide.ChevronRight,
-                contentDescription = null,
-                modifier = Modifier.size(TandemIconSize.medium).graphicsLayer { rotationZ = chevronRotation },
-                tint = palette.muted,
-            )
         }
     }
 }

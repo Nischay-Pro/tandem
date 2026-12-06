@@ -112,7 +112,7 @@ private fun PinnedCategories(
                 stringResource(Res.string.watch_pinned_empty),
                 null,
                 leading = RowLeading.Icon(Lucide.Info),
-                options = ListRowOptions(showChevron = false, subtitleMaxLines = 3),
+                options = ListRowOptions(showChevron = false),
             )
         }
         choices.forEachIndexed { index, category ->

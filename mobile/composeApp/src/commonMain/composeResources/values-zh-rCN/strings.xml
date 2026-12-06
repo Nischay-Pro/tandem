@@ -78,7 +78,6 @@
     <string name="connections_bank_logos_shared_source">图标直接来自各关联银行官网</string>
     <string name="connections_bank_logos_short">银行图标</string>
     <string name="connections_bank_logos_subtitle">来自各银行官网</string>
-    <string name="connections_detail">所有服务默认关闭，仅在手动开启后启用。</string>
     <string name="connections_exchange_rates">获取汇率</string>
     <string name="connections_exchange_rates_detail">Tandem 会从免费开源的 Frankfurter 服务获取预算币种的每日参考汇率，仅发送币种代码和日期。</string>
     <string name="connections_exchange_rates_shared_limit">仅发送币种代码和日期</string>
@@ -324,7 +323,6 @@
     <string name="setup_sync_in_the_background">后台同步</string>
     <string name="setup_sync_over">同步网络</string>
     <string name="setup_tandem_can_t_use_this">Tandem 暂不支持此登录方式，请将 Actual 切换为密码或 OpenID 登录。</string>
-    <string name="setup_tandem_checks_for_the_actual">Tandem 直连你的 Actual 服务器，无需安装任何额外组件。</string>
     <string name="setup_this_is_not_your_actual">这不是 Actual 登录密码。Tandem 仅在应用解锁期间暂存此密码。</string>
     <plurals name="setup_transactions_saved">
         <item quantity="other">已保存 %1$d 笔交易，预算现已可在本设备上离线使用。</item>

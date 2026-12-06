@@ -36,6 +36,7 @@ internal fun ChoiceRow(
     subtitle: String? = null,
     selected: Boolean,
     trailing: (@Composable () -> Unit)? = null,
+    contentDescription: String = listOfNotNull(title, subtitle).joinToString(", "),
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -53,7 +54,7 @@ internal fun ChoiceRow(
         )
     SelectableTile(
         selected = selected,
-        contentDescription = title,
+        contentDescription = contentDescription,
         onSelect = onClick,
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(TandemShapes.large),

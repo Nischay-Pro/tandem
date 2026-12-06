@@ -58,7 +58,7 @@ internal fun BackupNowCard(
                 },
             ).joinToString(" · "),
             leading = RowLeading.Icon(Lucide.History),
-            options = ListRowOptions(showChevron = false, subtitleMaxLines = 3),
+            options = ListRowOptions(showChevron = false),
         )
         TandemActionButton(
             stringResource(Res.string.backup_now),

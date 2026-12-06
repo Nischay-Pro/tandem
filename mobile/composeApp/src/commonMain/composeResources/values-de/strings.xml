@@ -79,7 +79,6 @@
     <string name="connections_bank_logos_shared_source">Logos kommen direkt von der Website der jeweiligen Bank</string>
     <string name="connections_bank_logos_short">Banklogos</string>
     <string name="connections_bank_logos_subtitle">Direkt von der Website der Bank</string>
-    <string name="connections_detail">Alle Dienste bleiben aus, bis du sie einschaltest.</string>
     <string name="connections_exchange_rates">Wechselkurse abrufen</string>
     <string name="connections_exchange_rates_detail">Tandem lädt tägliche Referenzkurse für die Währungen deines Budgets von Frankfurter, einem kostenlosen Open-Source-Dienst. Übermittelt werden nur Währungscodes und Datumsangaben.</string>
     <string name="connections_exchange_rates_shared_limit">Nur Währungscodes und Datumsangaben werden übermittelt</string>
@@ -319,7 +318,6 @@
     <string name="setup_sync_in_the_background">Im Hintergrund synchronisieren</string>
     <string name="setup_sync_over">SYNCHRONISIEREN ÜBER</string>
     <string name="setup_tandem_can_t_use_this">Tandem unterstützt diese Anmeldemethode nicht. Stelle Actual auf Passwort oder OpenID um.</string>
-    <string name="setup_tandem_checks_for_the_actual">Tandem verbindet sich direkt mit deinem Actual-Server – ohne zusätzliche Installation.</string>
     <string name="setup_this_is_not_your_actual">Das ist nicht dein Actual-Anmeldepasswort. Tandem behält es nur, solange die App entsperrt ist.</string>
     <plurals name="setup_transactions_saved">
         <item quantity="one">%1$d Buchung gespeichert. Dein Budget ist jetzt auf diesem Gerät verfügbar.</item>

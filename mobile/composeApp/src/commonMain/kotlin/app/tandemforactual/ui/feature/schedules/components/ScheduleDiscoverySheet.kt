@@ -173,7 +173,7 @@ private fun DiscoveredScheduleList(
                 next?.let { stringResource(Res.string.schedules_discovery_next, formatLiveDate(it)) },
             ).joinToString(" · "),
             amountLabel,
-            leading = RowLeading.Icon(if (selected) Lucide.CircleCheck else Lucide.Circle),
+            leading = RowLeading.Icon(if (selected) Lucide.CircleCheck else Lucide.Circle, showsSelection = true),
             options = ListRowOptions(selected = selected, showChevron = false),
             onClick = { discovery.selected = if (selected) discovery.selected - index else discovery.selected + index },
         )

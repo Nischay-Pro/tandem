@@ -110,7 +110,7 @@ class SetupChoicesTest {
 
         composeTestRule.waitForIdle()
         assertTrue(state.permissionsReviewed)
-        composeTestRule.onNodeWithContentDescription("Skip Notifications for now").performScrollTo().performClick()
+        composeTestRule.onNodeWithContentDescription("Not now for Notifications").performScrollTo().performClick()
         composeTestRule.onNodeWithContentDescription("Allow Notifications").assertDoesNotExist()
         composeTestRule.onNodeWithText("Not allowed").assertExists()
         composeTestRule.onNodeWithText("Continue").performClick()
@@ -142,7 +142,7 @@ class SetupChoicesTest {
             }
         }
 
-        composeTestRule.onNodeWithContentDescription("Skip Notifications for now").assertDoesNotExist()
+        composeTestRule.onNodeWithContentDescription("Not now for Notifications").assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Allow Notifications").performClick()
         assertEquals(1, asked)
     }

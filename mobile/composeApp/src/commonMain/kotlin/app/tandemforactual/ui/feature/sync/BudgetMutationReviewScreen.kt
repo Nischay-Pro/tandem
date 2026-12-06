@@ -24,7 +24,6 @@ import app.tandemforactual.ui.design.templates.Heading
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.sync_mutation_already_cleared
 import app.tandemforactual.ui.generated.resources.sync_mutation_budget_change
 import app.tandemforactual.ui.generated.resources.sync_mutation_encrypted
 import app.tandemforactual.ui.generated.resources.sync_mutation_next_assign_again
@@ -86,7 +85,7 @@ internal fun BudgetMutationReviewScreen(
     PageColumn {
         if (operation == null) {
             Heading(stringResource(Res.string.sync_mutation_no_longer_needs_review))
-            InfoBubble(mobileSession.transactionWriteMessage?.resolve() ?: stringResource(Res.string.sync_mutation_already_cleared))
+            mobileSession.transactionWriteMessage?.resolve()?.let { InfoBubble(it) }
         } else {
             BudgetMutationReviewContent(operation, mutation, itemName, changeTitle, statusLabel, state, mobileSession)
             BudgetMutationActions(operation, mutation, itemName, state, mobileSession, navigation, scope) { confirmDiscard = true }

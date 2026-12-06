@@ -32,6 +32,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -90,9 +91,9 @@ internal fun BandChart(
             drawBandChart(line, bands, reveal.value, selected, palette)
         }
         edgeLabels?.let { (start, end) ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(start, color = palette.muted, style = TandemTextStyles.caption, maxLines = 1)
-                Text(end, color = palette.muted, style = TandemTextStyles.caption, maxLines = 1)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                Text(start, Modifier.weight(1f), color = palette.muted, style = TandemTextStyles.caption)
+                Text(end, Modifier.weight(1f), color = palette.muted, style = TandemTextStyles.caption, textAlign = TextAlign.End)
             }
         }
     }
@@ -133,7 +134,7 @@ private fun LegendItem(
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         swatch()
-        Text(label, color = tandemPalette.muted, style = TandemTextStyles.caption, maxLines = 1)
+        Text(label, color = tandemPalette.muted, style = TandemTextStyles.caption)
     }
 }
 

@@ -75,7 +75,6 @@
     <string name="connections_bank_logos_shared_source">Les logos proviennent du site web de chaque banque connectée</string>
     <string name="connections_bank_logos_short">Logos des banques</string>
     <string name="connections_bank_logos_subtitle">Depuis le site web de chaque banque</string>
-    <string name="connections_detail">Chaque service reste désactivé tant que vous ne l’activez pas.</string>
     <string name="connections_exchange_rates">Récupérer les taux de change</string>
     <string name="connections_exchange_rates_detail">Tandem télécharge les taux de référence quotidiens des devises de votre budget via Frankfurter, un service gratuit et open source. Seuls les codes de devises et les dates sont transmis.</string>
     <string name="connections_exchange_rates_shared_limit">Seuls les codes de devises et les dates sont transmis</string>
@@ -311,7 +310,6 @@
     <string name="setup_sync_in_the_background">Synchroniser en arrière-plan</string>
     <string name="setup_sync_over">SYNCHRONISER VIA</string>
     <string name="setup_tandem_can_t_use_this">Tandem ne prend pas en charge ce mode de connexion. Passez Actual sur mot de passe ou OpenID.</string>
-    <string name="setup_tandem_checks_for_the_actual">Tandem se connecte directement à votre serveur Actual, sans rien d’autre à installer.</string>
     <string name="setup_this_is_not_your_actual">Ce n’est pas votre mot de passe de connexion Actual. Tandem ne le conserve que tant que l’application est déverrouillée.</string>
     <plurals name="setup_transactions_saved">
         <item quantity="one">%1$d transaction enregistrée. Votre budget est désormais accessible sur cet appareil.</item>
