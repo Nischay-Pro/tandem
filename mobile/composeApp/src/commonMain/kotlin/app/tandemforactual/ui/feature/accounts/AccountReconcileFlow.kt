@@ -74,6 +74,7 @@ internal fun AccountReconcileFlow(
     AccountReconcileDialog(
         state = state,
         accountName = liveAccount.name,
+        accountCurrency = mobileSession.planning.accountCurrencies[liveAccount.id],
         clearedBalanceMinor = activity.clearedBalanceMinor,
         transactions = reconciliationCandidates,
         hasMoreTransactions = activity.hasMore,

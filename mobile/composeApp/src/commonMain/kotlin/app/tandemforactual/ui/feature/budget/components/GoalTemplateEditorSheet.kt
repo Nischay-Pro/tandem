@@ -18,6 +18,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontFamily
@@ -110,7 +111,11 @@ internal fun GoalTemplateEditorSheet(
             maxWidth = 560.dp,
             header = { BudgetSheetTitle(Lucide.Wand, stringResource(Res.string.budget_add_template), mobileSession, close) },
             actions = {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     TandemActionButton(
                         stringResource(Res.string.budget_cancel),
                         TandemActionButtonTone.NEUTRAL,

@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.data.actual.GoalTemplateOutcome
 import app.tandemforactual.ui.core.format.UiText
@@ -178,7 +179,11 @@ private fun GoalTemplatesCard(
             )
             val ready =
                 preview != null && preview.overwrite.errors.isEmpty() && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 TandemActionButton(
                     stringResource(Res.string.budget_templates_fill_empty),
                     TandemActionButtonTone.PRIMARY,

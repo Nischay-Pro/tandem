@@ -3,10 +3,9 @@
 package app.tandemforactual.ui.feature.budget.components
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -29,7 +28,7 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
@@ -43,14 +42,13 @@ import app.tandemforactual.ui.design.templates.AmountKeypadActions
 import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.TransactionAmountField
 import app.tandemforactual.ui.design.templates.TransactionAmountKeypad
-import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.holdAmountAllowed
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.assignment_overbudgeted
+import app.tandemforactual.ui.generated.resources.budget_cancel
 import app.tandemforactual.ui.generated.resources.budget_equation_held
 import app.tandemforactual.ui.generated.resources.budget_hold_amount
 import app.tandemforactual.ui.generated.resources.budget_hold_next_month
@@ -61,12 +59,10 @@ import app.tandemforactual.ui.generated.resources.budget_holding
 import app.tandemforactual.ui.generated.resources.budget_undo_held
 import app.tandemforactual.ui.generated.resources.budget_undo_held_hidden
 import app.tandemforactual.ui.generated.resources.budget_undo_released
-import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.WalletCards
-import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -107,7 +103,12 @@ internal fun HoldForNextMonthSheet(
     ) {
         SheetCard(
             header = {
-                HoldSheetHeader(mobileSession, ::closeHoldDialog)
+                TandemModalHeader(
+                    title = stringResource(Res.string.budget_hold_next_month),
+                    onClose = ::closeHoldDialog,
+                    enabled = !mobileSession.isPerformingBudgetAction,
+                    leadingIcon = Lucide.CalendarDays,
+                )
             },
             actions = {
                 HoldSheetActions(hold, state, mobileSession, figures, scope, ::closeHoldDialog)
@@ -120,31 +121,6 @@ internal fun HoldForNextMonthSheet(
             })
             budgetActionFeedbackMessage(mobileSession)
         }
-    }
-}
-
-@Composable
-private fun HoldSheetHeader(
-    mobileSession: TandemMobileSession,
-    onClose: () -> Unit,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Icon(Lucide.CalendarDays, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = tandemPalette.accent)
-        Text(
-            stringResource(Res.string.budget_hold_next_month),
-            modifier = Modifier.weight(1f),
-            color = tandemPalette.text,
-            fontSize = TandemTypography.sectionTitle,
-            fontFamily = tandemAlloFamily(),
-            fontWeight = FontWeight.Bold,
-        )
-        TandemIconButton(
-            Lucide.X,
-            stringResource(Res.string.common_close),
-            sizeDp = 40,
-            iconSizeDp = 18,
-            enabled = !mobileSession.isPerformingBudgetAction,
-        ) { onClose() }
     }
 }
 
@@ -233,37 +209,46 @@ private fun HoldSheetActions(
     val heldForNextMonthMinor = figures.heldForNextMonthMinor
     val parsedHoldAmount = hold.amountMinor
     val haptics = rememberTandemHaptics()
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        TandemActionButton(
-            stringResource(if (heldForNextMonthMinor > 0) Res.string.budget_hold_release_all else Res.string.common_close),
-            TandemActionButtonTone.NEUTRAL,
-            Modifier.weight(1f),
-            enabled =
-                !mobileSession.isPerformingBudgetAction &&
-                    (heldForNextMonthMinor == 0L || !state.readOnlyMode),
-            loading = mobileSession.isPerformingBudgetAction && heldForNextMonthMinor > 0,
-        ) {
-            if (heldForNextMonthMinor > 0) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        if (heldForNextMonthMinor > 0) {
+            TandemActionButton(
+                stringResource(Res.string.budget_hold_release_all),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.fillMaxWidth(),
+                enabled = !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
+                loading = mobileSession.isPerformingBudgetAction,
+            ) {
                 changeHold(state, mobileSession, scope, haptics, heldForNextMonthMinor, 0L, closeHoldDialog)
-            } else {
-                closeHoldDialog()
             }
         }
-        TandemActionButton(
-            when {
-                mobileSession.isPerformingBudgetAction -> stringResource(Res.string.budget_holding)
-                else -> stringResource(Res.string.budget_hold_amount)
-            },
-            TandemActionButtonTone.PRIMARY,
-            Modifier.weight(1f),
-            icon = Lucide.Check,
-            enabled =
-                !state.readOnlyMode &&
-                    !mobileSession.isPerformingBudgetAction &&
-                    holdAmountAllowed(parsedHoldAmount, figures.readyToAssignMinor),
-            loading = mobileSession.isPerformingBudgetAction,
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            changeHold(state, mobileSession, scope, haptics, heldForNextMonthMinor, parsedHoldAmount, closeHoldDialog)
+            TandemActionButton(
+                stringResource(Res.string.budget_cancel),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.weight(1f),
+                enabled = !mobileSession.isPerformingBudgetAction,
+                onClick = closeHoldDialog,
+            )
+            TandemActionButton(
+                when {
+                    mobileSession.isPerformingBudgetAction -> stringResource(Res.string.budget_holding)
+                    else -> stringResource(Res.string.budget_hold_amount)
+                },
+                TandemActionButtonTone.PRIMARY,
+                Modifier.weight(1f),
+                icon = Lucide.Check,
+                enabled =
+                    !state.readOnlyMode &&
+                        !mobileSession.isPerformingBudgetAction &&
+                        holdAmountAllowed(parsedHoldAmount, figures.readyToAssignMinor),
+                loading = mobileSession.isPerformingBudgetAction,
+            ) {
+                changeHold(state, mobileSession, scope, haptics, heldForNextMonthMinor, parsedHoldAmount, closeHoldDialog)
+            }
         }
     }
 }

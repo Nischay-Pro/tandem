@@ -123,7 +123,11 @@ internal fun AddAccountSheet(
                 AddAccountSheetHeader(enabled = !mobileSession.isPerformingBudgetAction) { sheet.visible = false }
             },
             actions = {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     TandemActionButton(
                         stringResource(Res.string.accounts_cancel),
                         TandemActionButtonTone.NEUTRAL,

@@ -2,22 +2,17 @@
 
 package app.tandemforactual.ui.feature.budget.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.DropdownMenu
 import androidx.compose.material.DropdownMenuItem
-import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -26,8 +21,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryMoveToGroup
@@ -46,7 +39,7 @@ import app.tandemforactual.ui.core.ui.iconChoiceText
 import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -55,10 +48,8 @@ import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.design.templates.TransactionPickerRow
 import app.tandemforactual.ui.design.templates.financeIcon
-import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_cancel
@@ -69,13 +60,11 @@ import app.tandemforactual.ui.generated.resources.budget_icon
 import app.tandemforactual.ui.generated.resources.budget_icon_automatic
 import app.tandemforactual.ui.generated.resources.budget_name
 import app.tandemforactual.ui.generated.resources.budget_save
-import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Receipt
 import com.composables.icons.lucide.Tags
 import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -110,7 +99,12 @@ internal fun EditCategorySheet(
                     Modifier.fillMaxWidth().padding(TandemSpacing.large),
                     verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium),
                 ) {
-                    EditCategoryHeader(mobileSession) { sheets.showEditDialog = false }
+                    TandemModalHeader(
+                        title = stringResource(Res.string.budget_edit_category),
+                        onClose = { sheets.showEditDialog = false },
+                        enabled = !mobileSession.isPerformingBudgetAction,
+                        leadingIcon = Lucide.Pencil,
+                    )
                     Column(
                         Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
                         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
@@ -133,37 +127,6 @@ internal fun EditCategorySheet(
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun EditCategoryHeader(
-    mobileSession: TandemMobileSession,
-    onClose: () -> Unit,
-) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Box(
-            Modifier.size(42.dp).clip(CircleShape).background(tandemPalette.accentSurface),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Lucide.Pencil, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.accent)
-        }
-        Text(
-            stringResource(Res.string.budget_edit_category),
-            modifier = Modifier.weight(1f),
-            color = tandemPalette.text,
-            fontSize = TandemTypography.sectionTitle,
-            fontFamily = tandemAlloFamily(),
-            fontWeight = FontWeight.Bold,
-        )
-        TandemIconButton(
-            Lucide.X,
-            stringResource(Res.string.common_close),
-            sizeDp = 40,
-            iconSizeDp = 18,
-            containerColor = tandemPalette.raised,
-            enabled = !mobileSession.isPerformingBudgetAction,
-        ) { onClose() }
     }
 }
 
@@ -236,11 +199,57 @@ private fun EditCategoryActions(
     sheets: CategoryDetailSheetState,
     scope: CoroutineScope,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            TandemActionButton(
+                stringResource(Res.string.budget_cancel),
+                TandemActionButtonTone.NEUTRAL,
+                modifier = Modifier.weight(1f),
+                enabled = true,
+            ) { sheets.showEditDialog = false }
+            TandemActionButton(
+                stringResource(Res.string.budget_save),
+                TandemActionButtonTone.PRIMARY,
+                modifier = Modifier.weight(1f),
+                enabled = !state.readOnlyMode && sheets.editName.isNotBlank(),
+            ) {
+                scope.launch {
+                    var saved = true
+                    val currentGroupId = selectedGroup?.id ?: state.selectedCategoryGroupId
+                    if (sheets.editCategoryGroupId != currentGroupId) {
+                        saved =
+                            mobileSession.budgetQueue.enqueueBudgetCategoryMoveToGroup(
+                                state.selectedBudgetId,
+                                category.id,
+                                sheets.editCategoryGroupId,
+                                state.encryptedPassword.takeIf { it.isNotBlank() },
+                            )
+                        if (saved) state.selectedCategoryGroupId = sheets.editCategoryGroupId
+                    }
+                    if (saved && sheets.editName.trim() != category.name) {
+                        saved =
+                            mobileSession.budgetQueue.enqueueBudgetCategoryRename(
+                                state.selectedBudgetId,
+                                category.id,
+                                sheets.editName,
+                                state.encryptedPassword.takeIf { it.isNotBlank() },
+                            )
+                    }
+                    if (saved) {
+                        state.setCategoryIconChoice(category.id, sheets.selectedIconChoice)
+                        sheets.showEditDialog = false
+                    }
+                }
+            }
+        }
         TandemActionButton(
             stringResource(Res.string.budget_delete),
             TandemActionButtonTone.DESTRUCTIVE,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.fillMaxWidth(),
             icon = Lucide.Trash2,
             enabled = !state.readOnlyMode,
         ) {
@@ -248,46 +257,6 @@ private fun EditCategoryActions(
             sheets.deleteDestinationId = null
             mobileSession.feedback.clearBudgetActionMessage()
             sheets.showDeleteDialog = true
-        }
-        TandemActionButton(
-            stringResource(Res.string.budget_cancel),
-            TandemActionButtonTone.NEUTRAL,
-            modifier = Modifier.weight(1f),
-            enabled = true,
-        ) { sheets.showEditDialog = false }
-        TandemActionButton(
-            stringResource(Res.string.budget_save),
-            TandemActionButtonTone.PRIMARY,
-            modifier = Modifier.weight(1f),
-            enabled = !state.readOnlyMode && sheets.editName.isNotBlank(),
-        ) {
-            scope.launch {
-                var saved = true
-                val currentGroupId = selectedGroup?.id ?: state.selectedCategoryGroupId
-                if (sheets.editCategoryGroupId != currentGroupId) {
-                    saved =
-                        mobileSession.budgetQueue.enqueueBudgetCategoryMoveToGroup(
-                            state.selectedBudgetId,
-                            category.id,
-                            sheets.editCategoryGroupId,
-                            state.encryptedPassword.takeIf { it.isNotBlank() },
-                        )
-                    if (saved) state.selectedCategoryGroupId = sheets.editCategoryGroupId
-                }
-                if (saved && sheets.editName.trim() != category.name) {
-                    saved =
-                        mobileSession.budgetQueue.enqueueBudgetCategoryRename(
-                            state.selectedBudgetId,
-                            category.id,
-                            sheets.editName,
-                            state.encryptedPassword.takeIf { it.isNotBlank() },
-                        )
-                }
-                if (saved) {
-                    state.setCategoryIconChoice(category.id, sheets.selectedIconChoice)
-                    sheets.showEditDialog = false
-                }
-            }
         }
     }
 }

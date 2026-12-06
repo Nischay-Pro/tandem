@@ -2,9 +2,7 @@
 
 package app.tandemforactual.ui.feature.budget.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.Icon
@@ -22,8 +19,6 @@ import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryDelete
@@ -42,7 +37,7 @@ import app.tandemforactual.ui.core.usage.rememberRecordUsage
 import app.tandemforactual.ui.design.buttons.SelectableTile
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
-import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.LabelText
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
@@ -51,7 +46,6 @@ import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemAlloFamily
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_cancel
@@ -66,12 +60,10 @@ import app.tandemforactual.ui.generated.resources.budget_move_to
 import app.tandemforactual.ui.generated.resources.budget_move_transactions_to
 import app.tandemforactual.ui.generated.resources.budget_selected
 import app.tandemforactual.ui.generated.resources.budget_unassigned
-import app.tandemforactual.ui.generated.resources.common_close
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CircleDot
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
-import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -116,7 +108,11 @@ internal fun DeleteCategorySheet(
                         }
                         budgetActionFeedbackMessage(mobileSession)
                     }
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         TandemActionButton(
                             stringResource(Res.string.budget_cancel),
                             TandemActionButtonTone.NEUTRAL,
@@ -144,35 +140,18 @@ private fun DeleteCategoryHeader(
     mobileSession: TandemMobileSession,
     onClose: () -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        Box(
-            Modifier.size(42.dp).clip(CircleShape).background(tandemPalette.negative.copy(alpha = 0.12f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Lucide.Trash2, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = tandemPalette.negative)
-        }
-        Column(Modifier.weight(1f)) {
-            Text(
-                stringResource(Res.string.budget_delete_category),
-                color = tandemPalette.text,
-                fontSize = TandemTypography.sectionTitle,
-                fontFamily = tandemAlloFamily(),
-                fontWeight = FontWeight.Bold,
-            )
-            Text(
-                category.name,
-                color = tandemPalette.muted,
-                fontSize = TandemTypography.caption,
-            )
-        }
-        TandemIconButton(
-            Lucide.X,
-            stringResource(Res.string.common_close),
-            sizeDp = 40,
-            iconSizeDp = 18,
-            containerColor = tandemPalette.raised,
+    Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
+        TandemModalHeader(
+            title = stringResource(Res.string.budget_delete_category),
+            onClose = onClose,
             enabled = !mobileSession.isPerformingBudgetAction,
-        ) { onClose() }
+            leadingIcon = Lucide.Trash2,
+        )
+        Text(
+            category.name,
+            color = tandemPalette.muted,
+            fontSize = TandemTypography.caption,
+        )
     }
 }
 

@@ -297,7 +297,11 @@ private fun StatementCsvColumnMappingEditor(
         ) { selected ->
             onMappingChange(mapping.copy(amountColumn = selected, debitColumn = null, creditColumn = null))
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             StatementCsvColumnPicker(
                 stringResource(Res.string.accounts_import_column_debit),
                 layout.columns,
@@ -347,7 +351,11 @@ private fun StatementDateOrderPicker(
         fontSize = TandemTypography.body,
         fontWeight = FontWeight.SemiBold,
     )
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
         StatementDateOrder.entries.forEach { option ->
             TandemActionButton(
                 if (option == StatementDateOrder.MONTH_DAY_YEAR) "MM/DD/YYYY" else "DD/MM/YYYY",

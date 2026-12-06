@@ -164,7 +164,7 @@ private fun accountEntryActions(
     liveAccount: LiveAccountSummary,
     pickStatementFile: () -> Unit,
 ) = AccountEntryActions(
-    addEnabled = !state.readOnlyMode,
+    addEnabled = !liveAccount.closed && !state.readOnlyMode,
     importEnabled = !liveAccount.closed && !state.readOnlyMode && !mobileSession.isPerformingBudgetAction,
     addTransaction = { navigation.newTransaction(liveAccount.id) },
     importStatement = {

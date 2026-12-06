@@ -231,7 +231,7 @@ private fun RowScope.BudgetMonthHeaderCell(
                 )
             }
         }
-        Row {
+        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
             value.columns.forEach { column ->
                 Text(
                     stringResource(column.label),
@@ -362,6 +362,7 @@ private fun RowScope.BudgetMonthsTappableCell(
             ) { onOpen(monthId) }
             .pointerHighlight(tandemPalette.text, RoundedCornerShape(TandemShapes.small), tandemReduceMotion)
             .padding(horizontal = TandemSpacing.medium),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
         content = content,
     )

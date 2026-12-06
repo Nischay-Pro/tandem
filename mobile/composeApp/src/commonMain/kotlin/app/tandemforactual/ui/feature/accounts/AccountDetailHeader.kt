@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.AccountKind
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -35,6 +36,7 @@ import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.templates.AmountHero
 import app.tandemforactual.ui.design.templates.EqualColumns
+import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -67,12 +69,14 @@ import org.jetbrains.compose.resources.stringResource
 /** Prompt to choose a budget when none is open. */
 @Composable
 internal fun AccountDetailChooseBudget(navigation: AppNavigation) {
-    EmptyStateCard(
-        stringResource(Res.string.accounts_choose_a_budget),
-        stringResource(Res.string.accounts_open_budget_to_view),
-        actionLabel = stringResource(Res.string.accounts_choose_budget),
-        onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
-    )
+    PageColumn {
+        EmptyStateCard(
+            stringResource(Res.string.accounts_choose_a_budget),
+            stringResource(Res.string.accounts_open_budget_to_view),
+            actionLabel = stringResource(Res.string.accounts_choose_budget),
+            onAction = { navigation.open(AppRoute.SWITCH_BUDGET) },
+        )
+    }
 }
 
 /** Budget status, edit button and balance hero at the top of the account detail screen. */
@@ -198,9 +202,17 @@ private fun AccountQuickAction(
             .semantics { contentDescription = accessibilityLabel }
             .padding(horizontal = TandemSpacing.extraSmall, vertical = TandemSpacing.medium),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall, Alignment.CenterVertically),
     ) {
         Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.large), tint = content)
-        Text(label, color = content, fontSize = TandemTypography.label, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+        Text(
+            label,
+            color = content,
+            fontSize = TandemTypography.label,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
     }
 }

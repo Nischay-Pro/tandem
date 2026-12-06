@@ -8,6 +8,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
@@ -126,7 +127,8 @@ private fun BoxScope.BudgetGridCellContent(
     val amounts = context.data.amounts(key)
     val balanceTint = amounts?.balance?.let { balanceColor(it) } ?: tandemPalette.muted
     Row(
-        Modifier.fillMaxSize().padding(horizontal = TandemSpacing.small, vertical = TandemSpacing.extraSmall),
+        Modifier.fillMaxSize().padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.extraSmall),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val value = context.grid.value

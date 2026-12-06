@@ -283,7 +283,11 @@ private fun StatementRowChoices(
                 )
             }
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             listOf(
                 StatementRowAction.Create to stringResource(Res.string.accounts_import_action_new),
                 StatementRowAction.Duplicate to
