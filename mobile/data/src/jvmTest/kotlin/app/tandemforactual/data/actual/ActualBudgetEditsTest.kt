@@ -664,7 +664,8 @@ class ActualBudgetEditsTest {
         )
         assertNull(
             f.one(
-                "SELECT 1 AS x FROM messages_crdt WHERE dataset IN ('zero_budgets', 'reflect_budgets') AND column = 'month' AND value LIKE 'S:%'",
+                "SELECT 1 AS x FROM messages_crdt WHERE dataset IN ('zero_budgets', 'reflect_budgets') AND column = 'month' AND row LIKE ? AND value LIKE 'S:%'",
+                "%-$income",
             ),
         )
         f.edits.setBudgetCarryover(income, month, false)

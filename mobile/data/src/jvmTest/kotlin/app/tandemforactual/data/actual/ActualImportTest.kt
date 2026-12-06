@@ -108,7 +108,7 @@ class ActualImportTest {
         val transactions = ActualTransactions(writer)
         val checking = db.first("SELECT id FROM accounts WHERE name = 'Checking'")!!["id"] as String
         val brokerage = ActualBudgetEdits(writer, { "2026-11-21" }).createAccount("Brokerage", true, null)
-        val category = db.first("SELECT id FROM categories WHERE tombstone = 0 AND is_income = 0")!!["id"] as String
+        val category = db.first("SELECT id FROM categories WHERE tombstone = 0")!!["id"] as String
 
         fun add(account: String) =
             transactions.addTransactions(account, listOf(mapOf("date" to "2026-10-04", "amount" to -100L)), false).single()
@@ -127,7 +127,7 @@ class ActualImportTest {
         val checking = db.first("SELECT id FROM accounts WHERE name = 'Checking'")!!["id"] as String
         val savings = ActualBudgetEdits(writer, { "2026-11-21" }).createAccount("Savings", false, null)
         db.execute("UPDATE accounts SET offbudget = NULL WHERE id = ?", checking)
-        val category = db.first("SELECT id FROM categories WHERE tombstone = 0 AND is_income = 0")!!["id"]
+        val category = db.first("SELECT id FROM categories WHERE tombstone = 0")!!["id"]
         val toSavings = db.first("SELECT id FROM payees WHERE transfer_acct = ?", savings)!!["id"]
         val id = UUID.randomUUID().toString()
         ActualTransactions(writer).batchUpdate(
