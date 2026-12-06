@@ -253,6 +253,28 @@ class ActualBankSyncTest {
     }
 
     @Test
+    fun skippedPendingRowsStayOutOfAnEnableBankingStartingBalance() {
+        val (db, writer) = fixture()
+        val sync = ActualBankSync(writer) { "2026-11-21" }
+        val edits = ActualBudgetEdits(writer, { "2026-11-21" })
+        val download =
+            json(
+                """{"transactions":[
+                  {"transactionId":"p1","booked":false,"date":"2026-11-12","payeeName":"Cafe","transactionAmount":{"amount":"-3.00"}},
+                  {"transactionId":"b1","booked":true,"date":"2026-11-10","payeeName":"Shop","transactionAmount":{"amount":"-1.00"}}
+                ],"startingBalance":900}""",
+            )
+        for ((source, expected) in listOf("enableBanking" to 1000L, "simpleFin" to 1300L)) {
+            val id = edits.createLinkedAccount("Pending $source", false, source, "PEND-$source", "bank.example", "Bank")
+            writer.insert("preferences", linkedMapOf("id" to "sync-import-pending-$id", "value" to "false"))
+            sync.apply(sync.linkedAccounts().first { it.id == id }, download)
+            val start = db.first("SELECT amount FROM v_transactions WHERE account = ? AND starting_balance_flag = 1", id)!!
+            assertEquals(expected, start["amount"], source)
+            assertNull(db.first("SELECT id FROM v_transactions WHERE account = ? AND amount = -300", id))
+        }
+    }
+
+    @Test
     fun firstSyncRecordsTheStartingBalance() {
         val (db, writer) = fixture()
         val fresh = ActualBudgetEdits(writer, { "2026-11-21" }).createAccount("Card", false, null)

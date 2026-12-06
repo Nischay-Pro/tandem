@@ -115,6 +115,19 @@ class GoalTemplateEngineTest {
     }
 
     @Test
+    fun anEditorScheduleNameWithSurroundingSpacesFindsItsSchedule() {
+        val f = parity.fixture("editor")
+        val expected = phonePreview(f).values.single().budgeted
+        f.db.execute(
+            "UPDATE categories SET template_settings = ?, goal_def = ? WHERE id = ?",
+            """{"source":"ui"}""",
+            """[{"type":"schedule","name":"  Phone bill ","priority":0,"directive":"template"}]""",
+            f.id("Phone"),
+        )
+        assertEquals(expected, phonePreview(f).values.single().budgeted)
+    }
+
+    @Test
     fun aScheduleWithoutADateAddsNothing() {
         val f = parity.fixture("editor")
         val rule = f.db.first("SELECT rule FROM schedules WHERE name = 'Phone bill'")!!["rule"]

@@ -130,7 +130,7 @@ internal class GoalScheduleForecast(
                 "CASE WHEN nd.local_next_date_ts = nd.base_next_date_ts THEN nd.local_next_date ELSE nd.base_next_date END AS next_date " +
                 "FROM schedules s LEFT JOIN schedules_next_date nd ON nd.schedule_id = s.id " +
                 "WHERE ${if (template.scheduleId != null) "s.id = ?" else "TRIM(s.name) = ?"} AND s.tombstone = 0",
-            template.scheduleId ?: template.name,
+            template.scheduleId ?: template.name?.trim(),
         )
 
     /** The amount condition with any adjustment; 0, unadjusted, for a schedule whose rule lost its amount. */

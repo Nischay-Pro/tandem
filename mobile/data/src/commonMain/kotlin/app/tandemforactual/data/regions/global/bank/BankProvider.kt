@@ -33,6 +33,9 @@ abstract class BankProvider {
     /** True when the bank reports the current balance, so the first sync starts from it instead of working it out. */
     open val startsFromCurrentBalance: Boolean = false
 
+    /** True when pending transactions the account doesn't import are left out of the first sync's starting balance. */
+    open val startingBalanceSkipsUnimportedPending: Boolean = false
+
     /** Every provider uses the same three Actual server routes: whether it's set up, its accounts, and an account's transactions. */
     val statusRoute get() = "$serverPath/status"
     val accountsRoute get() = "$serverPath/accounts"

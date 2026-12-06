@@ -65,6 +65,88 @@ class ActualImportTest {
     }
 
     @Test
+    fun aRowWithoutAnIdKeepsTheBankIdOfTheTransactionItMatches() {
+        val (db, writer) = fixture()
+        val account = db.first("SELECT id FROM accounts WHERE name = 'Checking'")!!["id"] as String
+        ActualTransactions(writer).addTransactions(
+            account,
+            listOf(mapOf("date" to "2026-10-02", "amount" to -6_543L, "payee_name" to "Grocer", "imported_id" to "bank-grocer-1")),
+            runTransfers = false,
+        )
+        val row = ImportRow(date = "2026-10-03", amount = -6_543, payeeName = "Grocer", notes = "from csv")
+
+        assertEquals(listOf(ImportOutcome.UPDATE), ActualImport(writer).reconcile(account, listOf(row)).outcomes)
+        assertEquals(
+            listOf("bank-grocer-1"),
+            db.query("SELECT imported_id FROM v_transactions WHERE amount = -6543 AND account = ?", account).map { it["imported_id"] },
+        )
+    }
+
+    @Test
+    fun previewingAnImportCreatesNoPayeeARuleNames() {
+        val (db, writer) = fixture()
+        val account = db.first("SELECT id FROM accounts WHERE name = 'Checking'")!!["id"] as String
+        db.execute(
+            "INSERT INTO rules (id, stage, conditions, actions, conditions_op, tombstone) VALUES ('rename', NULL, ?, ?, 'and', 0)",
+            """[{"op":"is","field":"amount","value":-3210}]""",
+            """[{"op":"set","field":"payee_name","value":"Renamed Shop"}]""",
+        )
+        val rows = listOf(ImportRow(date = "2026-10-01", amount = -3_210, payeeName = "Shop", importedId = "bank-rename-1"))
+
+        fun payees() = db.first("SELECT COUNT(*) AS n FROM payees WHERE name = 'Renamed Shop' AND tombstone = 0")!!["n"]
+        val crdt = db.first("SELECT COUNT(*) AS n FROM messages_crdt")!!["n"]
+        assertEquals(listOf(ImportOutcome.ADD), ActualImport(writer).reconcile(account, rows, preview = true).outcomes)
+        assertEquals(0L, payees())
+        assertEquals(crdt, db.first("SELECT COUNT(*) AS n FROM messages_crdt")!!["n"])
+        assertEquals(listOf(ImportOutcome.ADD), ActualImport(writer).reconcile(account, rows).outcomes)
+        assertEquals(1L, payees())
+    }
+
+    @Test
+    fun offBudgetTransactionsNeverKeepACategory() {
+        val (db, writer) = fixture()
+        val transactions = ActualTransactions(writer)
+        val checking = db.first("SELECT id FROM accounts WHERE name = 'Checking'")!!["id"] as String
+        val brokerage = ActualBudgetEdits(writer, { "2026-11-21" }).createAccount("Brokerage", true, null)
+        val category = db.first("SELECT id FROM categories WHERE tombstone = 0 AND is_income = 0")!!["id"] as String
+
+        fun add(account: String) =
+            transactions.addTransactions(account, listOf(mapOf("date" to "2026-10-04", "amount" to -100L)), false).single()
+
+        fun categoryOf(id: String) = db.first("SELECT category FROM v_transactions WHERE id = ?", id)!!["category"]
+        val off = add(brokerage)
+        val on = add(checking)
+        transactions.batchUpdate(updated = listOf(mapOf("id" to off, "category" to category), mapOf("id" to on, "category" to category)))
+        assertEquals(null, categoryOf(off))
+        assertEquals(category, categoryOf(on))
+    }
+
+    @Test
+    fun aTransferBetweenOnBudgetAccountsDropsItsCategoryWhenOneFlagIsUnset() {
+        val (db, writer) = fixture()
+        val checking = db.first("SELECT id FROM accounts WHERE name = 'Checking'")!!["id"] as String
+        val savings = ActualBudgetEdits(writer, { "2026-11-21" }).createAccount("Savings", false, null)
+        db.execute("UPDATE accounts SET offbudget = NULL WHERE id = ?", checking)
+        val category = db.first("SELECT id FROM categories WHERE tombstone = 0 AND is_income = 0")!!["id"]
+        val toSavings = db.first("SELECT id FROM payees WHERE transfer_acct = ?", savings)!!["id"]
+        val id = UUID.randomUUID().toString()
+        ActualTransactions(writer).batchUpdate(
+            added =
+                listOf(
+                    mapOf(
+                        "id" to id,
+                        "account" to checking,
+                        "amount" to -500L,
+                        "payee" to toSavings,
+                        "category" to category,
+                        "date" to "2026-10-05",
+                    ),
+                ),
+        )
+        assertEquals(null, db.first("SELECT category FROM v_transactions WHERE id = ?", id)!!["category"])
+    }
+
+    @Test
     fun rulesThatSplitOrDeleteANewRowApplyLikeAddingIt() {
         val (db, writer) = fixture()
         val account = db.first("SELECT id FROM accounts WHERE name = 'Checking'")!!["id"] as String

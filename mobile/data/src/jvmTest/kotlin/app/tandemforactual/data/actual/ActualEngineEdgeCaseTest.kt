@@ -318,6 +318,46 @@ class ActualEngineEdgeCaseTest {
     }
 
     @Test
+    fun repeatedTimestampsInOneBatchApplyOnce() {
+        val store = crdtDb()
+        val clock = store.loadClock()
+        val applied =
+            store.apply(
+                listOf(msg(1000, "payees", "name", CrdtValue.Text("First")), msg(1000, "payees", "name", CrdtValue.Text("First"))),
+                clock,
+                deferUnknownSchema = true,
+            )
+        assertEquals(1, applied.size)
+        assertEquals(1, store.messagesSince(ActualTimestamp.zero.toString()).size)
+        assertEquals("First", store.db.first("SELECT name FROM payees WHERE id = 'p1'")?.get("name"))
+    }
+
+    @Test
+    fun syncedChangesNeverWriteLocalOnlyTables() {
+        val store = crdtDb()
+        store.db.execute("CREATE TABLE tandem_prefs (id TEXT PRIMARY KEY, value TEXT)")
+        store.db.execute("INSERT INTO tandem_prefs VALUES ('keyId', 'mine')")
+        val clock = store.loadClock()
+        val hostile =
+            listOf("tandem_prefs", "messages_clock", "MESSAGES_CRDT", "sqlite_master", "v_transactions", "__meta__", "kvcache")
+                .mapIndexed { i, table -> msg(1000L + i, table, "value", CrdtValue.Text("theirs"), row = "keyId") }
+        assertTrue(store.apply(hostile + msg(2000, "payees", "name", CrdtValue.Text("Ok")), clock, deferUnknownSchema = true).size == 1)
+        assertEquals("mine", store.db.first("SELECT value FROM tandem_prefs WHERE id = 'keyId'")?.get("value"))
+        assertEquals(1L, store.db.first("SELECT count(*) AS n FROM messages_clock")?.get("n"))
+        assertEquals(hostile.size + 1, store.messagesSince(ActualTimestamp.zero.toString()).size)
+        assertEquals(clock.merkle, store.loadClock().merkle)
+
+        store.db.execute(
+            "CREATE TABLE messages_pending (dataset TEXT NOT NULL, row TEXT NOT NULL, column TEXT NOT NULL, " +
+                "timestamp TEXT NOT NULL, value TEXT NOT NULL, PRIMARY KEY (dataset, row, column))",
+        )
+        store.db.execute("INSERT INTO messages_pending VALUES ('tandem_prefs', 'keyId', 'value', 't', 'S:theirs')")
+        assertEquals(0, store.replayPending())
+        assertEquals("mine", store.db.first("SELECT value FROM tandem_prefs WHERE id = 'keyId'")?.get("value"))
+        assertNull(store.db.first("SELECT 1 AS found FROM messages_pending"))
+    }
+
+    @Test
     fun unknownSchemaIsDeferredOrRejected() {
         val store = crdtDb()
         val clock = store.loadClock()
@@ -532,19 +572,23 @@ class ActualEngineEdgeCaseTest {
         val store = crdtDb()
         try {
             val clock = store.loadClock()
+            store.apply(listOf(msg(500, "payees", "name", CrdtValue.Text("Kept"))), clock, false)
+            store.db.execute("CREATE TRIGGER clock_locked BEFORE INSERT ON messages_clock BEGIN SELECT RAISE(ABORT, 'clock locked'); END")
             val timestamp = clock.clock.timestamp
-            val remote = ActualTimestamp(now + 1000, 0, "0000000000000002").toString()
-            val duplicates =
-                listOf("p1", "p2").map {
-                    MessageEnvelope(remote, false, SyncProtocol.encode(ActualMessage("payees", it, "name", "S:x")))
+            val merkle = clock.merkle
+            val rejected =
+                listOf("p2", "p3").mapIndexed { i, row ->
+                    val message = ActualMessage("payees", row, "name", "S:x")
+                    MessageEnvelope(ActualTimestamp(now + 1000 + i, 0, "0000000000000002").toString(), false, SyncProtocol.encode(message))
                 }
             assertFailsWith<Exception> {
                 runBlocking {
-                    ActualSyncEngine(store, { _: SyncRequest -> SyncResponse(duplicates, "{}") }, "g", "f") { now }
+                    ActualSyncEngine(store, { _: SyncRequest -> SyncResponse(rejected, "{}") }, "g", "f") { now }
                         .fullSync(clock, "x")
                 }
             }
             assertEquals(timestamp, clock.clock.timestamp)
+            assertEquals(merkle, clock.merkle)
         } finally {
             store.db.close()
         }

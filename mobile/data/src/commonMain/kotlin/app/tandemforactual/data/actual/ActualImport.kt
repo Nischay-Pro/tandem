@@ -68,7 +68,7 @@ class ActualImport(
         val exactParents = HashSet<String>()
         val matching = ImportMatching(reimportDeleted, strictIdChecking, reviewed)
         val steps =
-            transactions.batchRules {
+            transactions.batchRules(preview) {
                 rows.map { row ->
                     val payeeName =
                         row.payeeName
@@ -282,7 +282,8 @@ class ActualImport(
     ): ImportOutcome {
         val updates =
             linkedMapOf(
-                "imported_id" to (match["imported_id"]?.takeIf { keepImportedId || bankId(it) == null } ?: trans["imported_id"]),
+                "imported_id" to
+                    (match["imported_id"]?.takeIf { keepImportedId || bankId(it) == null } ?: trans["imported_id"] ?: match["imported_id"]),
                 "payee" to (match["payee"] ?: trans["payee"]),
                 "category" to (match["category"] ?: trans["category"]),
                 "imported_payee" to trans["imported_payee"],

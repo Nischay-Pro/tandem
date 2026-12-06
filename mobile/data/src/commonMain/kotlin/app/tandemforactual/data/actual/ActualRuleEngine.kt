@@ -270,7 +270,7 @@ class ActualRuleEngine(
         if (condition.type != "string" && !transaction.containsKey(condition.field)) return false
         var field: Any? = transaction[condition.field]
         if (condition.type == "string" && field == null) field = ""
-        if (field is String) field = field.lowercase()
+        if (condition.type == "string" && field is String) field = field.lowercase()
         if (condition.type == "number" && condition.options != null && field is Number) {
             val number = field.toDouble()
             if (condition.options["outflow"]?.let(::truthyJson) == true) {

@@ -168,6 +168,34 @@ class ActualRuleEngineTest {
     }
 
     @Test
+    fun idConditionsKeepTheCaseOfTheIdsTheyCompare() {
+        val db = fixtureDb()
+        val engine = ActualRuleEngine(db) { error("unused") }
+        db.execute(
+            "INSERT INTO rules (id, stage, conditions_op, conditions, actions, tombstone) VALUES ('mixed-case', 'post', 'and', ?, ?, 0)",
+            """[{"op":"is","field":"payee","value":"Payee-AB"},{"op":"oneOf","field":"account","value":["Acct-1"]},""" +
+                """{"op":"is","field":"imported_payee","value":"Shop"}]""",
+            """[{"op":"set","field":"notes","value":"Matched"}]""",
+        )
+
+        fun notes(payee: String) =
+            engine.run(
+                mapOf(
+                    "id" to "t",
+                    "date" to "2026-11-02",
+                    "amount" to -1L,
+                    "payee" to payee,
+                    "account" to "Acct-1",
+                    "imported_payee" to "SHOP",
+                ),
+            ) {
+                "generated"
+            }["notes"]
+        assertEquals("Matched", notes("Payee-AB"))
+        assertEquals(null, notes("payee-ab"))
+    }
+
+    @Test
     fun approximateAmountsAndSplitPercentagesRoundLikeJavaScript() {
         val db = fixtureDb()
         val engine = ActualRuleEngine(db) { error("unused") }

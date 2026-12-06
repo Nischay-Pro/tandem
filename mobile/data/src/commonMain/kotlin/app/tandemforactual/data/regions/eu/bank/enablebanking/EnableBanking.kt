@@ -24,6 +24,7 @@ object EnableBanking : BrowserBankProvider() {
     override val displayName = "Enable Banking"
     override val regions = setOf(Region.EU, Region.UK)
     override val countries = EUROPEAN_BANK_COUNTRIES
+    override val startingBalanceSkipsUnimportedPending = true
 
     override fun transactionsRequest(account: LinkedAccount): JsonObject =
         buildJsonObject {
