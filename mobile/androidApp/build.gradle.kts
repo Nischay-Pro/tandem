@@ -1,3 +1,6 @@
+import org.cyclonedx.gradle.CyclonedxDirectTask
+import org.cyclonedx.model.Component
+
 plugins {
   alias(libs.plugins.androidApplication)
   alias(libs.plugins.baselineProfile)
@@ -5,6 +8,7 @@ plugins {
   alias(libs.plugins.composeCompiler)
   alias(libs.plugins.ksp)
   alias(libs.plugins.ktlint)
+  alias(libs.plugins.cyclonedx)
 }
 
 val signingChannel = providers.gradleProperty("tandemSigningChannel").orNull
@@ -162,4 +166,14 @@ tasks.withType<Test>().configureEach {
       listOf("-Drobolectric.offline=true", "-Drobolectric.dependency.dir=${sdkDirectory.get()}")
     },
   )
+}
+
+tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
+  includeConfigs = listOf("releaseRuntimeClasspath")
+  failOnUnresolvedDependencies = true
+  projectType = Component.Type.APPLICATION
+  componentGroup = "app.tandemforactual"
+  componentName = "Tandem"
+  componentVersion = providers.gradleProperty("tandemVersionName").orElse("0.1.0")
+  xmlOutput.convention(null as RegularFile?)
 }

@@ -91,6 +91,16 @@ straight from GitHub.
    **Check:** the command prints `OK`. If it reports a mismatch, delete both
    downloads and get them again from the same release.
 
+   With the [GitHub CLI](https://cli.github.com/), you can also check that
+   GitHub built the file from this repository:
+
+   ```sh
+   gh attestation verify Tandem-VERSION-COMMIT.apk --repo Nischay-Pro/tandem
+   ```
+
+   The release also has a `-sbom.cdx.json` file: a CycloneDX list of the
+   libraries in the Android app, for security scanners.
+
 3. **Install the APK.** Open the verified APK file. Android may ask you to
    allow installation from that source.
 
@@ -201,8 +211,10 @@ and its `.ipa.sha256` checksum file from the
 If a nightly has no `.ipa`, its iOS build didn't finish; use the previous one
 from the [releases list](https://github.com/Nischay-Pro/tandem/releases).
 Verify the checksum before installing (using `shasum -a 256 -c` on macOS or
-`sha256sum -c` on Linux/WSL), then install the `.ipa` with AltStore or
-Sideloadly, which sign it with your Apple ID.
+`sha256sum -c` on Linux/WSL), or with
+`gh attestation verify Tandem-VERSION-COMMIT.ipa --repo Nischay-Pro/tandem`,
+then install the `.ipa` with AltStore or Sideloadly, which sign it with your
+Apple ID.
 
 The same `.ipa` installs on both iPhone and iPad and includes the embedded Apple
 Watch app: after installing on an iPhone, add Tandem from the Watch app's
