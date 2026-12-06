@@ -40,7 +40,8 @@ internal fun TandemMobileSession.approximateInBudgetCurrency(
 ): String? {
     val currency = planning.accountCurrencies[accountId]?.takeIf { it != state.budgetCurrencyCode } ?: return null
     val rate = rateBetween(currency, state.budgetCurrencyCode, planning.exchangeRates) ?: return null
-    return "≈ ${state.formatCurrency(convertMinor(balanceMinor ?: 0L, rate))} in ${state.budgetCurrencyCode}"
+    val converted = convertMinor(balanceMinor ?: 0L, rate) ?: return null
+    return "≈ ${state.formatCurrency(converted)} in ${state.budgetCurrencyCode}"
 }
 
 internal fun LiveScheduleSummary.amountLabel(state: AppState): String =

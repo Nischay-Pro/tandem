@@ -227,7 +227,7 @@ private fun ForeignCurrencySections(
             if (index > 0) DividerLine()
             val rate = rateBetween(code, budgetCurrency, mobileSession.planning.exchangeRates)
             ListRow(
-                rate?.let { stringResource(Res.string.currency_rate_row, code, formatRate(it.value!!), budgetCurrency) }
+                rate?.value?.let { stringResource(Res.string.currency_rate_row, code, formatRate(it), budgetCurrency) }
                     ?: stringResource(Res.string.currency_rate_row_missing, code),
                 when {
                     rate == null -> stringResource(Res.string.currency_no_rate_yet)

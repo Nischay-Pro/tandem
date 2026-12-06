@@ -39,17 +39,21 @@ fun rateHistory(
     val direct = rates.filter { it.from == from && it.to == to && it.value != null }
     val inverse =
         rates
-            .filter { it.from == to && it.to == from && it.value != null }
-            .map { ExchangeRate(from, to, (1.0 / it.value!!).toString(), it.asOf, source = it.source) }
+            .filter { it.from == to && it.to == from }
+            .mapNotNull { entry ->
+                val value = entry.value ?: return@mapNotNull null
+                ExchangeRate(from, to, (1.0 / value).toString(), entry.asOf, source = entry.source).takeIf { it.value != null }
+            }
     return (inverse.map { it to 0 } + direct.map { it to 1 })
         .sortedWith(compareBy({ it.first.asOf }, { it.second }))
         .map { it.first }
 }
 
+/** [amountMinor] at [rate], or null when the rate has no usable value. */
 fun convertMinor(
     amountMinor: Long,
     rate: ExchangeRate,
-): Long = (amountMinor * rate.value!!).roundToLong()
+): Long? = rate.value?.let { (amountMinor * it).roundToLong() }
 
 /** Adds up balances given as (amount, currency or null for the budget's own currency) in [budgetCurrency]. */
 fun convertedTotal(
@@ -68,11 +72,12 @@ fun convertedTotal(
             continue
         }
         val rate = rateBetween(currency, budgetCurrency, rates, onOrBefore)
-        if (rate == null) {
+        val converted = rate?.let { convertMinor(amount, it) }
+        if (rate == null || converted == null) {
             missing += currency
             continue
         }
-        total += convertMinor(amount, rate)
+        total += converted
         approximate = true
         dates += rate.asOf
     }

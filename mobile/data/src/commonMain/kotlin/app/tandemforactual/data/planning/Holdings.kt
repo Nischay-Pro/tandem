@@ -128,6 +128,6 @@ object HoldingsMath {
         if (from == budgetCurrency || to == budgetCurrency) return null
         val toBudget = rateBetween(from, budgetCurrency, rates) ?: return null
         val fromBudget = rateBetween(budgetCurrency, to, rates) ?: return null
-        return convertMinor(convertMinor(amountMinor, toBudget), fromBudget)
+        return convertMinor(amountMinor, toBudget)?.let { convertMinor(it, fromBudget) }
     }
 }
