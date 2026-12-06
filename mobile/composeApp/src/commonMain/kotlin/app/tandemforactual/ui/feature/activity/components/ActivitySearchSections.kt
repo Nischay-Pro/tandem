@@ -26,6 +26,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.SavedSearch
+import app.tandemforactual.ui.core.format.asUiText
 import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.search.ActivitySearchFilter
@@ -48,15 +49,17 @@ import app.tandemforactual.ui.feature.activity.toggleActivitySearchFilter
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_save_search
 import app.tandemforactual.ui.generated.resources.activity_search_all_transactions
+import app.tandemforactual.ui.generated.resources.activity_search_delete_saved
 import app.tandemforactual.ui.generated.resources.activity_search_quick_filters
-import app.tandemforactual.ui.generated.resources.activity_search_remove_filter
 import app.tandemforactual.ui.generated.resources.activity_search_results
+import app.tandemforactual.ui.generated.resources.activity_search_saved_deleted
 import app.tandemforactual.ui.generated.resources.home_layout_more_title
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Plus
 import com.composables.icons.lucide.X
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /** The saved searches row, and a "Save search" button while a query or filter is active. */
@@ -80,7 +83,10 @@ internal fun ActivitySavedSearchControls(
                 state.activitySearchFilters = savedSearch.activityFilters()
             },
             onRemove = { savedSearch ->
-                scope.launch { mobileSession.planning.deleteSavedSearch(state.selectedBudgetId, savedSearch.id) }
+                scope.launch {
+                    val message = getString(Res.string.activity_search_saved_deleted, savedSearch.name)
+                    mobileSession.deleteSavedSearchWithUndo(state.selectedBudgetId, savedSearch, message)
+                }
             },
         )
     }
@@ -93,6 +99,17 @@ internal fun ActivitySavedSearchControls(
             saveSearch.showSaveSearchDialog = true
         }
     }
+}
+
+/** Deletes [search] and offers to bring it back; false when the budget can't be changed. */
+internal suspend fun TandemMobileSession.deleteSavedSearchWithUndo(
+    budgetId: String,
+    search: SavedSearch,
+    message: String,
+): Boolean {
+    if (!planning.deleteSavedSearch(budgetId, search.id)) return false
+    transactions.showUndoNotice(message.asUiText(), budgetId) { planning.saveSearch(budgetId, search) }
+    return true
 }
 
 /** Saved searches as a scrolling row of cards; tapping one applies it. */
@@ -127,7 +144,7 @@ private fun ActivitySavedSearchesRow(
                     }
                     TandemIconButton(
                         Lucide.X,
-                        stringResource(Res.string.activity_search_remove_filter, savedSearch.name),
+                        stringResource(Res.string.activity_search_delete_saved, savedSearch.name),
                         sizeDp = 36,
                         iconSizeDp = 16,
                     ) {

@@ -9,7 +9,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.ui.PendingBillTags
 import app.tandemforactual.ui.core.ui.reimbursementOwed
-import app.tandemforactual.ui.feature.reimbursements.markReimbursementReceived
+import app.tandemforactual.ui.feature.reimbursements.markReimbursement
 import app.tandemforactual.ui.feature.sharedbills.cashPaymentMinor
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -65,7 +65,7 @@ class SharedBillsAndReimbursementsTest {
     }
 
     @Test
-    fun markingAReimbursementReceivedCanBeUndoneAndIsBlockedWhenReadOnly(): Unit =
+    fun markingAReimbursementReceivedCanBeUndoneOrReopenedAndIsBlockedWhenReadOnly(): Unit =
         runBlocking {
             val database = newPlanningTestDatabase()
             try {
@@ -76,16 +76,21 @@ class SharedBillsAndReimbursementsTest {
                 store.save(pending)
 
                 state.lockEditing = true
-                assertFalse(session.markReimbursementReceived(state, pending, "2026-11-20", "Dinner marked as paid back"))
+                assertFalse(session.markReimbursement(state, pending, "2026-11-20", "Dinner marked as paid back"))
                 assertNull(session.transactions.undoNotice)
                 assertEquals(listOf(pending), store.reimbursements().first())
 
                 state.lockEditing = false
-                assertTrue(session.markReimbursementReceived(state, pending, "2026-11-20", "Dinner marked as paid back"))
+                assertTrue(session.markReimbursement(state, pending, "2026-11-20", "Dinner marked as paid back"))
                 assertEquals(listOf("2026-11-20"), store.reimbursements().first().map { it.receivedOn })
                 val notice = session.transactions.undoNotice!!
                 assertEquals("Dinner marked as paid back".asUiText(), notice.message)
                 notice.undo!!.invoke()
+                assertEquals(listOf(pending), store.reimbursements().first())
+
+                val received = pending.copy(receivedOn = "2026-11-20")
+                store.save(received)
+                assertTrue(session.markReimbursement(state, received, null, "Dinner marked as still owed"))
                 assertEquals(listOf(pending), store.reimbursements().first())
             } finally {
                 database.close()

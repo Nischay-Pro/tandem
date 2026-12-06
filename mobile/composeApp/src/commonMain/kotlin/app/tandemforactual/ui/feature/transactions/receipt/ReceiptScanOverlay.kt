@@ -107,38 +107,7 @@ internal fun ReceiptScanOverlay(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(TandemSpacing.large),
             ) {
-                val sweep = rememberInfiniteTransition(label = "receipt-sweep")
-                val progress by sweep.animateFloat(
-                    0f,
-                    1f,
-                    infiniteRepeatable(tween(1_600, easing = LinearEasing), RepeatMode.Reverse),
-                    label = "receipt-sweep-progress",
-                )
-                val shape = RoundedCornerShape(TandemShapes.large)
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = true,
-                    enter = scaleIn(tandemMotionSpec(reduceMotion, TandemMotion.ROUTE_MILLIS), initialScale = 0.92f),
-                ) {
-                    Box(
-                        Modifier
-                            .widthIn(max = 280.dp)
-                            .fillMaxWidth()
-                            .aspectRatio(shown?.let { it.width.toFloat() / it.height }?.coerceIn(0.4f, 1.2f) ?: 0.62f)
-                            .clip(shape)
-                            .background(palette.surface)
-                            .border(1.dp, palette.border, shape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val image = shown
-                        if (image != null) {
-                            Image(image, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
-                        } else {
-                            Icon(Lucide.ReceiptText, null, Modifier.fillMaxHeight(0.3f).aspectRatio(1f), tint = palette.muted)
-                        }
-                        val accent = palette.accent
-                        if (!reduceMotion) ScanLine(accent, progress)
-                    }
-                }
+                ReceiptScanPreview(shown, reduceMotion)
                 Text(readingProgress, color = palette.text, fontSize = TandemTypography.cardTitle, fontWeight = FontWeight.SemiBold)
                 Text(finding, color = palette.muted, fontSize = TandemTypography.compactBody)
                 TandemActionButton(stringResource(Res.string.setup_cancel), TandemActionButtonTone.NEUTRAL, onClick = onCancel)
@@ -146,6 +115,52 @@ internal fun ReceiptScanOverlay(
         }
     }
 }
+
+/** The receipt photo, or a receipt icon until it arrives, with the scanner bar sweeping over it. */
+@Composable
+private fun ReceiptScanPreview(
+    image: ImageBitmap?,
+    reduceMotion: Boolean,
+) {
+    val palette = tandemPalette
+    val sweep = rememberInfiniteTransition(label = "receipt-sweep")
+    val progress by sweep.animateFloat(
+        0f,
+        1f,
+        infiniteRepeatable(tween(1_600, easing = LinearEasing), RepeatMode.Reverse),
+        label = "receipt-sweep-progress",
+    )
+    val shape = RoundedCornerShape(TandemShapes.large)
+    androidx.compose.animation.AnimatedVisibility(
+        visible = true,
+        enter = scaleIn(tandemMotionSpec(reduceMotion, TandemMotion.ROUTE_MILLIS), initialScale = 0.92f),
+    ) {
+        Box(
+            Modifier
+                .widthIn(max = 280.dp)
+                .fillMaxWidth()
+                .aspectRatio(receiptAspectRatio(image))
+                .clip(shape)
+                .background(palette.surface)
+                .border(1.dp, palette.border, shape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (image != null) {
+                Image(image, contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+            } else {
+                Icon(Lucide.ReceiptText, null, Modifier.fillMaxHeight(0.3f).aspectRatio(1f), tint = palette.muted)
+            }
+            if (!reduceMotion) ScanLine(palette.accent, progress)
+        }
+    }
+}
+
+private fun receiptAspectRatio(image: ImageBitmap?): Float =
+    image
+        ?.takeIf { it.width > 0 && it.height > 0 }
+        ?.let { it.width.toFloat() / it.height }
+        ?.coerceIn(0.4f, 1.2f)
+        ?: 0.62f
 
 /** The sweeping line and glow over the receipt while it's read. */
 @Composable

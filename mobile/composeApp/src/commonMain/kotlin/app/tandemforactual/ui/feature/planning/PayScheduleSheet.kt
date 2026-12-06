@@ -9,6 +9,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
@@ -74,16 +76,17 @@ internal fun PayScheduleSheet(
     incomeSchedules: List<PlannedSchedule>,
     settings: BudgetDisplaySettings?,
     readOnly: Boolean,
+    saving: Boolean,
     onSave: (PaySchedule) -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var frequency by remember(pay, visible) { mutableStateOf(pay?.frequency ?: PayFrequency.BIWEEKLY) }
-    var date by remember(pay, visible) { mutableStateOf(pay?.nextPayday) }
-    var scheduleId by remember(pay, visible) { mutableStateOf(pay?.scheduleId) }
-    var weekday by remember(pay, visible) { mutableStateOf(pay?.paydayWeekday ?: DEFAULT_WEEKDAY) }
-    var payDays by remember(pay, visible) { mutableStateOf(pay?.payDays ?: PaySchedule.DEFAULT_PAY_DAYS) }
-    var takeHome by remember(pay, visible) { mutableStateOf(pay?.takeHomeMinor?.let { formatAmount(it, settings) }.orEmpty()) }
+    var frequency by rememberSaveable(visible) { mutableStateOf(pay?.frequency ?: PayFrequency.BIWEEKLY) }
+    var date by rememberSaveable(visible) { mutableStateOf(pay?.nextPayday) }
+    var scheduleId by rememberSaveable(visible) { mutableStateOf(pay?.scheduleId) }
+    var weekday by rememberSaveable(visible) { mutableStateOf(pay?.paydayWeekday ?: DEFAULT_WEEKDAY) }
+    var payDays by rememberSaveable(visible, stateSaver = PayDaysSaver) { mutableStateOf(twoPayDays(pay?.payDays)) }
+    var takeHome by rememberSaveable(visible) { mutableStateOf(pay?.takeHomeMinor?.let { formatAmount(it, settings) }.orEmpty()) }
     var error by remember(visible) { mutableStateOf<StringResource?>(null) }
     val choices = PayFrequency.entries.filter { it != PayFrequency.SCHEDULE || incomeSchedules.isNotEmpty() || pay?.frequency == it }
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
@@ -91,12 +94,13 @@ internal fun PayScheduleSheet(
             header = { TandemModalHeader(stringResource(Res.string.paycheck_sheet_title), onClose = onDismiss) },
             actions = {
                 Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    if (pay != null) PayScheduleRemoveButton(Modifier.weight(1f), !readOnly, onDelete)
+                    if (pay != null) PayScheduleRemoveButton(Modifier.weight(1f), !readOnly && !saving, onDelete)
                     TandemActionButton(
                         stringResource(Res.string.paycheck_save),
                         TandemActionButtonTone.PRIMARY,
                         Modifier.weight(1f),
                         enabled = !readOnly,
+                        loading = saving,
                     ) {
                         val amount = takeHome.takeIf(String::isNotBlank)?.let { parseAmountMinorUnits(it, settings) }
                         val dated = date.takeIf { frequency.needsDate() }
@@ -133,6 +137,12 @@ internal fun PayScheduleSheet(
         }
     }
 }
+
+private val PayDaysSaver =
+    listSaver<List<Int>, Int>(save = { it }, restore = { it })
+
+/** The two days of the month twice-monthly pay lands on, or the usual pair when [days] doesn't hold two. */
+internal fun twoPayDays(days: List<Int>?): List<Int> = days?.takeIf { it.size == 2 } ?: PaySchedule.DEFAULT_PAY_DAYS
 
 /** The first thing to fix before the paydays can be saved, or null. */
 internal fun payScheduleProblem(

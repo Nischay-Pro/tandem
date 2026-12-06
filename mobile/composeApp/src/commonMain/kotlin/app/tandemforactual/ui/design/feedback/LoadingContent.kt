@@ -22,8 +22,9 @@ internal sealed interface LoadState<out T> {
 
     data object Empty : LoadState<Nothing>
 
+    /** [cause] is kept for logs and tests; error slots show their own words, never its message. */
     data class Error(
-        val message: String,
+        val cause: Throwable,
     ) : LoadState<Nothing>
 
     data class Ready<T>(
@@ -55,8 +56,7 @@ internal val LoadState<*>.slot: Int
         }
 
 /**
- * Shows [state]'s slot, crossfading from skeleton to content, empty or error instead of cutting between them. The error
- * message is for logs; the default error slot shows plain words instead.
+ * Shows [state]'s slot, crossfading from skeleton to content, empty or error instead of cutting between them.
  */
 @Composable
 internal fun <T> LoadingContent(
@@ -64,7 +64,7 @@ internal fun <T> LoadingContent(
     modifier: Modifier = Modifier,
     loading: @Composable () -> Unit = { SkeletonRows() },
     empty: @Composable () -> Unit = {},
-    error: @Composable (message: String) -> Unit = { ErrorState(stringResource(Res.string.loading_content_failed), onRetry = null) },
+    error: @Composable () -> Unit = { ErrorState(stringResource(Res.string.loading_content_failed), onRetry = null) },
     content: @Composable (T) -> Unit,
 ) {
     val reduceMotion = tandemReduceMotion
@@ -82,7 +82,7 @@ internal fun <T> LoadingContent(
         when (shown) {
             LoadState.Loading -> loading()
             LoadState.Empty -> empty()
-            is LoadState.Error -> error(shown.message)
+            is LoadState.Error -> error()
             is LoadState.Ready -> content(shown.value)
         }
     }

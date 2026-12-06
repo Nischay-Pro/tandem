@@ -485,6 +485,7 @@
     <string name="activity_search_date_between">Date: %1$s – %2$s</string>
     <string name="activity_search_date_day_any_year">Date: %1$d %2$s (any year)</string>
     <string name="activity_search_date_is">Date is: %1$s</string>
+    <string name="activity_search_delete_saved">Delete saved search %1$s</string>
     <string name="activity_search_has_receipt">Has receipt</string>
     <string name="activity_search_income_at_least">Income at least: %1$s</string>
     <string name="activity_search_income_at_most">Income at most: %1$s</string>
@@ -498,6 +499,7 @@
     <string name="activity_search_quick_filters">Quick filters</string>
     <string name="activity_search_remove_filter">Remove %1$s</string>
     <string name="activity_search_results">Results</string>
+    <string name="activity_search_saved_deleted">Saved search %1$s deleted</string>
     <string name="activity_search_spending_at_least">Spending at least: %1$s</string>
     <string name="activity_search_spending_at_most">Spending at most: %1$s</string>
     <string name="activity_search_spending_is">Spending is: %1$s</string>
@@ -877,6 +879,8 @@
     <string name="backup_webdav_password_not_saved">Couldn’t save the password on this device. Try again.</string>
     <string name="backup_webdav_sign_in_rejected">The WebDAV username or password was rejected.</string>
     <string name="backup_webdav_stop">Stop uploading</string>
+    <string name="backup_webdav_stop_message">Tandem forgets this folder and its password. Copies already on the server stay there.</string>
+    <string name="backup_webdav_stop_title">Stop uploading backups?</string>
     <string name="backup_webdav_unreachable">Couldn’t reach the WebDAV server.</string>
     <string name="backup_webdav_upload">Upload to WebDAV</string>
     <string name="backup_webdav_upload_failed">Couldn’t upload the backup.</string>
@@ -2869,6 +2873,7 @@
     <string name="reimbursement_from">Who pays you back</string>
     <string name="reimbursement_from_name">From %1$s</string>
     <string name="reimbursement_from_placeholder">e.g. Sam, work</string>
+    <string name="reimbursement_marked_owed">%1$s marked as still owed</string>
     <string name="reimbursement_marked_received">%1$s marked as paid back</string>
     <string name="reimbursement_no_deadline">No deadline</string>
     <string name="reimbursement_owed">Amount owed</string>
@@ -5472,6 +5477,8 @@
     <string name="tap_to_pay_step_wallet">Choose Wallet, pick your cards and choose Run Immediately</string>
     <string name="tap_to_pay_steps">Steps</string>
     <string name="tap_to_pay_unlink">Unlink</string>
+    <string name="tap_to_pay_unlink_message">Payments with %1$s will no longer be logged automatically.</string>
+    <string name="tap_to_pay_unlink_title">Unlink this card?</string>
     <string name="templates_amount_description">Amount, %1$s</string>
     <string name="templates_calculate">Calculate</string>
     <string name="templates_choose_type">Choose transaction type</string>

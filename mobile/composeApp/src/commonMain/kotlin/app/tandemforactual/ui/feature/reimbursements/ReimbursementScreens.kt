@@ -36,6 +36,7 @@ import app.tandemforactual.ui.generated.resources.reimbursement_claim_soon
 import app.tandemforactual.ui.generated.resources.reimbursement_empty_message
 import app.tandemforactual.ui.generated.resources.reimbursement_empty_title
 import app.tandemforactual.ui.generated.resources.reimbursement_from_name
+import app.tandemforactual.ui.generated.resources.reimbursement_marked_owed
 import app.tandemforactual.ui.generated.resources.reimbursement_marked_received
 import app.tandemforactual.ui.generated.resources.reimbursement_paid_back
 import app.tandemforactual.ui.generated.resources.reimbursement_paid_back_on
@@ -102,7 +103,7 @@ internal fun ReimbursementsScreen(
                                 {
                                     scope.launch {
                                         val message = getString(Res.string.reimbursement_marked_received, item.description ?: purchase)
-                                        mobileSession.markReimbursementReceived(state, item, platformTodayIsoDate(), message)
+                                        mobileSession.markReimbursement(state, item, platformTodayIsoDate(), message)
                                     }
                                 }
                             },
@@ -110,22 +111,43 @@ internal fun ReimbursementsScreen(
                 }
             }
         }
-        if (received.isNotEmpty()) {
-            SectionCard(stringResource(Res.string.reimbursement_received), null) {
-                received.forEachIndexed { index, item ->
-                    if (index > 0) DividerLine()
-                    ListRow(
-                        item.description ?: purchase,
-                        listOfNotNull(
-                            item.from,
-                            item.receivedOn?.let { stringResource(Res.string.reimbursement_paid_back_on, formatLiveDate(it)) },
-                        ).joinToString(" · ").ifBlank { null },
-                        state.maskedCurrency(item.amountMinor),
-                        leading = RowLeading.Icon(Lucide.CircleCheck),
-                        options = ListRowOptions(showChevron = false, muted = true),
-                    )
-                }
-            }
+        if (received.isNotEmpty()) ReceivedReimbursements(state, mobileSession, received, purchase)
+    }
+}
+
+/** Reimbursements already paid back; tapping one marks it still owed again. */
+@Composable
+private fun ReceivedReimbursements(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    received: List<Reimbursement>,
+    purchase: String,
+) {
+    val scope = rememberCoroutineScope()
+    SectionCard(stringResource(Res.string.reimbursement_received), null) {
+        received.forEachIndexed { index, item ->
+            if (index > 0) DividerLine()
+            ListRow(
+                item.description ?: purchase,
+                listOfNotNull(
+                    item.from,
+                    item.receivedOn?.let { stringResource(Res.string.reimbursement_paid_back_on, formatLiveDate(it)) },
+                ).joinToString(" · ").ifBlank { null },
+                state.maskedCurrency(item.amountMinor),
+                leading = RowLeading.Icon(Lucide.CircleCheck),
+                options = ListRowOptions(showChevron = false, muted = true),
+                onClick =
+                    if (state.readOnlyMode) {
+                        null
+                    } else {
+                        {
+                            scope.launch {
+                                val message = getString(Res.string.reimbursement_marked_owed, item.description ?: purchase)
+                                mobileSession.markReimbursement(state, item, null, message)
+                            }
+                        }
+                    },
+            )
         }
     }
 }
@@ -152,15 +174,15 @@ private fun ReimbursementTotals(
     }
 }
 
-/** Marks [item] paid back with an undo notice, unless the budget is read-only. */
-internal suspend fun TandemMobileSession.markReimbursementReceived(
+/** Marks [item] paid back on [receivedOn], or still owed when null, with an undo notice once the change is saved. */
+internal suspend fun TandemMobileSession.markReimbursement(
     state: AppState,
     item: Reimbursement,
-    today: String,
+    receivedOn: String?,
     message: String,
 ): Boolean {
     if (state.readOnlyMode) return false
-    planning.saveReimbursement(state.selectedBudgetId, item.copy(receivedOn = today))
+    if (!planning.saveReimbursement(state.selectedBudgetId, item.copy(receivedOn = receivedOn))) return false
     transactions.showUndoNotice(message.asUiText(), state.selectedBudgetId) { planning.saveReimbursement(state.selectedBudgetId, item) }
     return true
 }

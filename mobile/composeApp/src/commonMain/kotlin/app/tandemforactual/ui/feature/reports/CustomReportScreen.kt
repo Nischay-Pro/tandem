@@ -15,7 +15,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,6 +47,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
 import app.tandemforactual.ui.core.state.rememberRecordNames
 import app.tandemforactual.ui.core.ui.UnsavedChangesGuard
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
@@ -100,7 +100,6 @@ import app.tandemforactual.ui.generated.resources.reports_table
 import app.tandemforactual.ui.generated.resources.session_dot_pair
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -112,7 +111,7 @@ internal fun CustomReportScreen(
     mobileSession: TandemMobileSession,
     navigation: AppNavigation,
 ) {
-    val scope = rememberCoroutineScope()
+    val submit = rememberSubmitOnce()
     val saved = mobileSession.planning.customReports.firstOrNull { it.id == state.selectedCustomReportId }
     var justSaved by remember { mutableStateOf<CustomReport?>(null) }
     var draft by remember(state.selectedCustomReportId) {
@@ -142,7 +141,7 @@ internal fun CustomReportScreen(
             if (saved == null) {
                 naming = true
             } else {
-                scope.launch { mobileSession.planning.saveCustomReport(state.selectedBudgetId, draft) }
+                submit.attempt { mobileSession.planning.saveCustomReport(state.selectedBudgetId, draft) }
             }
         }
     }
@@ -150,12 +149,14 @@ internal fun CustomReportScreen(
     val suggestedName = draft.name.ifBlank { defaultName }
     ReportNameSheet(naming, suggestedName, { naming = false }) { name ->
         val report = draft.copy(id = draft.id.ifBlank { Uuid.random().toString() }, name = name)
-        scope.launch { mobileSession.planning.saveCustomReport(state.selectedBudgetId, report) }
-        justSaved = report
-        draft = report
-        state.selectedCustomReportId = report.id
-        state.selectedCustomReportName = report.name
-        naming = false
+        submit.attempt {
+            if (!mobileSession.planning.saveCustomReport(state.selectedBudgetId, report)) return@attempt
+            justSaved = report
+            draft = report
+            state.selectedCustomReportId = report.id
+            state.selectedCustomReportName = report.name
+            naming = false
+        }
     }
     picking?.let { kind ->
         ReportFilterChoiceSheet(kind, names, draft, { picking = null }) { draft = it }
@@ -169,9 +170,12 @@ internal fun CustomReportScreen(
             onDismissRequest = { confirmDelete = false },
         ) {
             confirmDelete = false
-            scope.launch { mobileSession.planning.deleteCustomReport(state.selectedBudgetId, saved.id) }
-            state.unsavedChangesRoute = null
-            navigation.back()
+            submit.attempt {
+                if (mobileSession.planning.deleteCustomReport(state.selectedBudgetId, saved.id)) {
+                    state.unsavedChangesRoute = null
+                    navigation.back()
+                }
+            }
         }
     }
 }
