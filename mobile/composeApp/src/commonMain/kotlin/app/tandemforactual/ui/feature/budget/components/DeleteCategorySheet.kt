@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryDelete
@@ -159,15 +158,11 @@ private fun DeleteCategoryHeader(
                 fontSize = TandemTypography.sectionTitle,
                 fontFamily = tandemAlloFamily(),
                 fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 category.name,
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         TandemIconButton(
@@ -217,8 +212,6 @@ private fun DeleteDestinationTile(
                 modifier = Modifier.weight(1f),
                 color = tandemPalette.text,
                 fontSize = TandemTypography.body,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             if (selected) {
                 Icon(

@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
@@ -186,7 +185,7 @@ internal fun MenuRow(
     val hint = item.hint?.resolve()
     val alertHint: (@Composable () -> Unit)? =
         if (hint != null && item.hintIsAlert) {
-            { Text(hint, color = palette.negative, style = TandemTextStyles.caption, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            { Text(hint, color = palette.negative, style = TandemTextStyles.caption) }
         } else {
             null
         }
@@ -200,7 +199,7 @@ internal fun MenuRow(
         item.label.resolve(),
         subtitle = hint,
         leading = RowLeading.Icon(item.icon),
-        options = ListRowOptions(dense = true, subtitleMaxLines = 1),
+        options = ListRowOptions(dense = true),
         onClick = item.onClick,
         subtitleContent = alertHint,
         trailingContent = trailing,

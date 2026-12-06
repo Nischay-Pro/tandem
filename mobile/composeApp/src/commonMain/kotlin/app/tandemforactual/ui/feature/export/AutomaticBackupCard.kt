@@ -230,7 +230,6 @@ private fun WebDavRows(
         stringResource(Res.string.backup_webdav_upload),
         settings.webDavUrl ?: stringResource(Res.string.backup_webdav_not_set_up),
         leading = RowLeading.Icon(Lucide.Cloud),
-        options = ListRowOptions(subtitleMaxLines = 1),
         onClick = onWebDav,
     )
     DividerLine()

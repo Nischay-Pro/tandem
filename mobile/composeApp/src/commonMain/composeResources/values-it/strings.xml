@@ -79,7 +79,6 @@
     <string name="connections_bank_logos_shared_source">I loghi provengono dal sito web di ogni banca collegata</string>
     <string name="connections_bank_logos_short">Loghi delle banche</string>
     <string name="connections_bank_logos_subtitle">Dal sito web di ogni banca</string>
-    <string name="connections_detail">Ogni opzione resta disattivata finché non la attivi.</string>
     <string name="connections_exchange_rates">Scarica tassi di cambio</string>
     <string name="connections_exchange_rates_detail">Tandem scarica i tassi di cambio giornalieri per le valute del budget da Frankfurter, un servizio gratuito e open source. Vengono inviati solo i codici valuta e le date.</string>
     <string name="connections_exchange_rates_shared_limit">Vengono inviati solo i codici valuta e le date</string>
@@ -316,7 +315,6 @@
     <string name="setup_sync_in_the_background">Sincronizza in background</string>
     <string name="setup_sync_over">SINCRONIZZA SU</string>
     <string name="setup_tandem_can_t_use_this">Tandem non supporta questo metodo di accesso. Imposta Actual su password o OpenID.</string>
-    <string name="setup_tandem_checks_for_the_actual">Tandem si collega direttamente al server Actual. Non serve installare altro.</string>
     <string name="setup_this_is_not_your_actual">Non è la password di accesso ad Actual. Tandem la tiene in memoria solo mentre l’app è sbloccata.</string>
     <plurals name="setup_transactions_saved">
         <item quantity="one">%1$d transazione salvata. Il budget è ora disponibile su questo dispositivo.</item>

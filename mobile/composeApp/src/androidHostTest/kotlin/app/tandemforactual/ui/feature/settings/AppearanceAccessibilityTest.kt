@@ -35,7 +35,7 @@ class AppearanceAccessibilityTest {
 
         composeTestRule.onNodeWithContentDescription("Comfortable").assert(radioButton).assertIsSelected()
         composeTestRule.onNodeWithContentDescription("Compact").assert(radioButton).assertIsNotSelected()
-        composeTestRule.onNodeWithContentDescription("Modern color theme").assert(radioButton).assertIsSelected()
-        composeTestRule.onNodeWithContentDescription("Clarity color theme").assert(radioButton).assertIsNotSelected()
+        composeTestRule.onNodeWithContentDescription("Modern color theme", substring = true).assert(radioButton).assertIsSelected()
+        composeTestRule.onNodeWithContentDescription("Clarity color theme", substring = true).assert(radioButton).assertIsNotSelected()
     }
 }

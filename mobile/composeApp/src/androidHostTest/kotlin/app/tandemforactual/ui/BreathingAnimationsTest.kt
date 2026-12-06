@@ -174,7 +174,6 @@ class BreathingAnimationsTest {
                 }
             }
         }
-        composeTestRule.onNodeWithText("!").assertExists()
         composeTestRule.onNodeWithText("Check rules").assertExists()
         composeTestRule.onNodeWithText("All caught up").assertExists()
     }

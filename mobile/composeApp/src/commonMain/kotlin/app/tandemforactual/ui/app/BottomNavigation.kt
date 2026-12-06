@@ -44,7 +44,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
@@ -205,8 +204,6 @@ private fun RowScope.BottomNavigationTab(
                     ),
                 color = { tabColor },
                 maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
                 autoSize =
                     TextAutoSize.StepBased(
                         minFontSize = smallestLabelSize(),

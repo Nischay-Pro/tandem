@@ -24,8 +24,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.rows.ListRowBody
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -70,25 +70,27 @@ internal fun SettingRowLayout(
                 )
             }
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-            Text(
-                amountAnnotatedString(title),
-                color = if (enabled) palette.text else palette.muted,
-                fontSize = if (compactTitle) TandemTypography.compactBody else TandemTypography.body,
-                fontWeight = if (semiboldTitle) FontWeight.SemiBold else FontWeight.Medium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (subtitle != null) {
-                Text(
-                    amountAnnotatedString(subtitle),
-                    color = palette.muted,
-                    fontSize = TandemTypography.caption,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        val controls: @Composable () -> Unit = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap)) {
+                control()
             }
         }
-        control()
+        ListRowBody(controls) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+                Text(
+                    amountAnnotatedString(title),
+                    color = if (enabled) palette.text else palette.muted,
+                    fontSize = if (compactTitle) TandemTypography.compactBody else TandemTypography.body,
+                    fontWeight = if (semiboldTitle) FontWeight.SemiBold else FontWeight.Medium,
+                )
+                if (subtitle != null) {
+                    Text(
+                        amountAnnotatedString(subtitle),
+                        color = palette.muted,
+                        fontSize = TandemTypography.caption,
+                    )
+                }
+            }
+        }
     }
 }

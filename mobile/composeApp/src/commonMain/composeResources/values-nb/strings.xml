@@ -78,7 +78,6 @@
     <string name="connections_bank_logos_shared_source">Logoer hentes fra nettsiden til hver tilkoblet bank</string>
     <string name="connections_bank_logos_short">Banklogoer</string>
     <string name="connections_bank_logos_subtitle">Fra bankenes egne nettsider</string>
-    <string name="connections_detail">Alle tjenester er av til du slår dem på.</string>
     <string name="connections_exchange_rates">Hent valutakurser</string>
     <string name="connections_exchange_rates_detail">Tandem henter daglige referansekurser for valutaene i budsjettet ditt fra Frankfurter, en gratis åpen kildekode-tjeneste. Bare valutakoder og datoer sendes.</string>
     <string name="connections_exchange_rates_shared_limit">Bare valutakoder og datoer sendes</string>
@@ -326,7 +325,6 @@
     <string name="setup_sync_in_the_background">Synkroniser i bakgrunnen</string>
     <string name="setup_sync_over">SYNKRONISER OVER</string>
     <string name="setup_tandem_can_t_use_this">Tandem kan ikke bruke denne innloggingsmetoden. Endre Actual til passord eller OpenID.</string>
-    <string name="setup_tandem_checks_for_the_actual">Tandem kobler direkte til Actual-serveren din – du trenger ikke installere noe ekstra.</string>
     <string name="setup_this_is_not_your_actual">Dette er ikke innloggingspassordet ditt for Actual. Tandem beholder det bare mens appen er låst opp.</string>
     <plurals name="setup_transactions_saved">
         <item quantity="one">%1$d transaksjon lagret. Budsjettet ditt er nå tilgjengelig på denne enheten.</item>

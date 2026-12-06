@@ -212,16 +212,14 @@ class OnboardingWordingTest {
     }
 
     @Test
-    fun serverAddressStepHasOneShortInstructionAndOneAction() {
+    fun serverAddressStepHasNoExtraNoteAndOneAction() {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
                 ServerAddressScreen(AppState(), noOpNavigation())
             }
         }
 
-        composeTestRule
-            .onNodeWithText("Tandem connects straight to your Actual server. Nothing else to install.")
-            .assertExists()
+        composeTestRule.onNodeWithText("Nothing else to install", substring = true).assertDoesNotExist()
         composeTestRule.onNodeWithContentDescription("Setup progress. Step 1 of 4: Server.").assertExists()
         composeTestRule.onAllNodesWithText("Continue").assertCountEquals(1)
     }

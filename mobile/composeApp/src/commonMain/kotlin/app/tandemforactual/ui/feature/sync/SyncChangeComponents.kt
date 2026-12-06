@@ -6,6 +6,8 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -22,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.templates.DisplayHeadline
@@ -57,38 +58,35 @@ internal fun SyncCountChip(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun AmountTransitionLine(change: BudgetAmountChange) {
-    Row(
+    FlowRow(
         Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
     ) {
         Text(
             change.label,
-            modifier = Modifier.weight(1f),
+            modifier = Modifier.padding(end = TandemSpacing.extraSmall),
             color = tandemPalette.text,
             fontSize = TandemTypography.caption,
             fontWeight = FontWeight.Medium,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
-        Text(
-            change.before,
-            color = tandemPalette.muted,
-            fontSize = TandemTypography.caption,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Text("→", color = tandemPalette.accent, fontSize = TandemTypography.caption, fontWeight = FontWeight.Bold)
-        Text(
-            change.after,
-            color = tandemPalette.text,
-            fontSize = TandemTypography.caption,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+            Text(
+                change.before,
+                color = tandemPalette.muted,
+                fontSize = TandemTypography.caption,
+            )
+            Text("→", color = tandemPalette.accent, fontSize = TandemTypography.caption, fontWeight = FontWeight.Bold)
+            Text(
+                change.after,
+                color = tandemPalette.text,
+                fontSize = TandemTypography.caption,
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
     }
 }
 
@@ -106,8 +104,6 @@ internal fun SyncPageHeading(
             fontSize = TandemTypography.caption,
             fontWeight = FontWeight.SemiBold,
             letterSpacing = TandemTypography.captionLetterSpacing,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         DisplayHeadline(title)
         detail?.let {
@@ -144,7 +140,7 @@ internal fun SyncCountTile(
         Icon(icon, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = color)
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             Text(count.toString(), color = tandemPalette.text, fontSize = TandemTypography.cardTitle, fontWeight = FontWeight.Bold)
-            Text(label, color = tandemPalette.muted, fontSize = TandemTypography.micro, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, color = tandemPalette.muted, fontSize = TandemTypography.micro)
         }
         Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = color)
     }

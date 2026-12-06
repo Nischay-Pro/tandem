@@ -55,7 +55,6 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.connections_exchange_rates_short
 import app.tandemforactual.ui.generated.resources.currency_account_currencies
-import app.tandemforactual.ui.generated.resources.currency_account_currencies_detail
 import app.tandemforactual.ui.generated.resources.currency_all_open_accounts
 import app.tandemforactual.ui.generated.resources.currency_budget_suffix
 import app.tandemforactual.ui.generated.resources.currency_date_invalid
@@ -272,7 +271,7 @@ private fun AccountCurrenciesSection(
     onPick: (LiveAccountSummary) -> Unit,
 ) {
     val palette = tandemPalette
-    SectionCard(stringResource(Res.string.currency_account_currencies), stringResource(Res.string.currency_account_currencies_detail)) {
+    SectionCard(stringResource(Res.string.currency_account_currencies)) {
         open.forEachIndexed { index, account ->
             if (index > 0) DividerLine()
             val code = currencies[account.id]

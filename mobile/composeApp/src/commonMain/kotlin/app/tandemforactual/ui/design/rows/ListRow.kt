@@ -30,7 +30,6 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.Layout
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -39,7 +38,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -50,6 +48,7 @@ import app.tandemforactual.ui.design.icons.LogoPainter
 import app.tandemforactual.ui.design.icons.logoTileColor
 import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.inputs.pointerHighlight
+import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -85,7 +84,10 @@ internal fun ListRow(
     val palette = tandemPalette
     val titleColor = if (options.muted) palette.muted else options.titleColor ?: palette.text
     val rowMinHeight = if (options.dense) TandemLayout.compactListRowMinHeight else TandemLayout.listRowMinHeight
-    val stackTrailing = LocalDensity.current.fontScale >= 1.5f
+    val fontScale = LocalDensity.current.fontScale
+    val stackTrailing = fontScale >= 1.5f
+    val essentialLeading = options.badge != null || (leading as? RowLeading.Icon)?.showsSelection == true
+    val showLeading = leading != RowLeading.None && (fontScale < LEADING_HIDDEN_FONT_SCALE || essentialLeading)
     val haptics = rememberTandemHaptics()
     val selectLabel = stringResource(Res.string.row_select, title)
     Row(
@@ -125,15 +127,18 @@ internal fun ListRow(
                         },
                 ),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),
     ) {
-        if (leading != RowLeading.None) {
-            ListRowLeadingTile(title, leading, options, titleColor)
+        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap)) {
+            if (showLeading) {
+                ListRowLeadingTile(title, leading, options, titleColor)
+            }
+            val trailingText: (@Composable () -> Unit)? =
+                trailing?.takeIf { trailingContent == null }?.let { { ListRowTrailingText(it, options) } }
+            ListRowBody(trailingContent.takeUnless { stackTrailing } ?: trailingText) {
+                ListRowText(title, subtitle, options, titleColor, subtitleContent, trailingContent.takeIf { stackTrailing })
+            }
+            ListRowTrailing(options, showChevron = onClick != null && options.showChevron && trailing == null, trailingContent)
         }
-        ListRowBody(trailingContent.takeUnless { stackTrailing }) {
-            ListRowText(title, subtitle, trailing, options, titleColor, stackTrailing, subtitleContent, trailingContent)
-        }
-        ListRowTrailing(trailing, options, stackTrailing, showChevron = onClick != null && options.showChevron, trailingContent)
     }
 }
 
@@ -261,9 +266,9 @@ private fun leadingVector(
         is RowLeading.Account -> chosen ?: leading.fallback ?: Lucide.WalletCards
     }
 
-/** The title column with [trailing] beside it, or under it once the two no longer fit side by side. */
+/** The title column with [trailing] at the top beside it, or under it once beside it would squeeze a word of the title apart. */
 @Composable
-private fun RowScope.ListRowBody(
+internal fun RowScope.ListRowBody(
     trailing: (@Composable () -> Unit)?,
     text: @Composable () -> Unit,
 ) {
@@ -277,8 +282,9 @@ private fun RowScope.ListRowBody(
         val width = constraints.maxWidth
         val gap = TandemLayout.listRowGap.roundToPx()
         val value = measurables.getOrNull(1)?.measure(Constraints(maxWidth = width, maxHeight = constraints.maxHeight))
-        val beside = value == null || value.width + gap <= width - LIST_ROW_MIN_TITLE_WIDTH.roundToPx()
-        val textWidth = if (value != null && beside) width - value.width - gap else width
+        val titleRoom = maxOf(LIST_ROW_MIN_TITLE_WIDTH.roundToPx(), measurables[0].minIntrinsicWidth(constraints.maxHeight))
+        val beside = value == null || value.width == 0 || value.width + gap <= width - titleRoom
+        val textWidth = if (value != null && value.width > 0 && beside) width - value.width - gap else width
         val label = measurables[0].measure(Constraints(textWidth, textWidth, 0, constraints.maxHeight))
         val under = TandemSpacing.extraSmall.roundToPx()
         val height =
@@ -289,8 +295,8 @@ private fun RowScope.ListRowBody(
             }.coerceAtLeast(constraints.minHeight)
         layout(width, height) {
             if (value == null || beside) {
-                label.place(0, (height - label.height) / 2)
-                value?.place(width - value.width, (height - value.height) / 2)
+                label.place(0, maxOf(0, (value?.height ?: 0) - label.height) / 2)
+                value?.place(width - value.width, 0)
             } else {
                 label.place(0, 0)
                 value.place(width - value.width, label.height + under)
@@ -301,17 +307,15 @@ private fun RowScope.ListRowBody(
 
 private val LIST_ROW_MIN_TITLE_WIDTH = 112.dp
 
-/** Title, subtitle and (at large font scales) stacked trailing content of a list row. */
+/** Title, subtitle and (at large font scales) stacked trailing content of a list row; every line wraps in full. */
 @Composable
 private fun ListRowText(
     title: String,
     subtitle: String?,
-    trailing: String?,
     options: ListRowOptions,
     titleColor: Color,
-    stackTrailing: Boolean,
     subtitleContent: (@Composable () -> Unit)?,
-    trailingContent: (@Composable () -> Unit)?,
+    stackedTrailing: (@Composable () -> Unit)?,
 ) {
     val palette = tandemPalette
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
@@ -321,8 +325,6 @@ private fun ListRowText(
                 titleColor,
                 fontSize = TandemTypography.body,
                 fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         } else {
             Text(
@@ -330,8 +332,6 @@ private fun ListRowText(
                 color = titleColor,
                 fontSize = TandemTypography.body,
                 fontWeight = FontWeight.Medium,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         if (subtitleContent != null) {
@@ -342,8 +342,6 @@ private fun ListRowText(
                     subtitle,
                     palette.muted,
                     fontSize = TandemTypography.caption,
-                    maxLines = options.subtitleMaxLines,
-                    overflow = TextOverflow.Ellipsis,
                     fractionDigits = 2,
                 )
             } else {
@@ -351,88 +349,51 @@ private fun ListRowText(
                     amountAnnotatedString(subtitle),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
-                    maxLines = options.subtitleMaxLines,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
-        if (stackTrailing) ListRowStackedTrailing(trailing, options, trailingContent)
+        if (stackedTrailing != null) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) { stackedTrailing() }
+        }
     }
 }
 
-/** Trailing content placed under the title when the font scale is large. */
+/** A row's trailing value on one line, shrinking before it wraps; it moves under the title when it doesn't fit beside it. */
 @Composable
-private fun ListRowStackedTrailing(
-    trailing: String?,
+private fun ListRowTrailingText(
+    trailing: String,
     options: ListRowOptions,
-    trailingContent: (@Composable () -> Unit)?,
 ) {
-    val palette = tandemPalette
-    if (trailingContent != null) {
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
-            trailingContent()
-        }
-    }
-    if (trailing != null) {
-        if (options.animateChanges) {
-            AnimatedStatusText(
-                trailing,
-                if (options.muted) palette.muted else options.trailingColor ?: palette.muted,
-                fontSize = TandemTypography.compactBody,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                fractionDigits = 2,
-            )
-        } else {
-            Text(
-                amountAnnotatedString(trailing),
-                color = if (options.muted) palette.muted else options.trailingColor ?: palette.muted,
-                fontSize = TandemTypography.compactBody,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+    val color = if (options.muted) tandemPalette.muted else options.trailingColor ?: tandemPalette.muted
+    if (options.animateChanges) {
+        AnimatedStatusText(
+            trailing,
+            color,
+            fontSize = TandemTypography.compactBody,
+            fontWeight = FontWeight.SemiBold,
+            fractionDigits = 2,
+        )
+    } else {
+        PrivacyAmountText(
+            trailing,
+            privacyModeEnabled = false,
+            color = color,
+            fontSize = TandemTypography.compactBody,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.End,
+        )
     }
 }
 
-/** Trailing value, chevron and trailing action of a list row. */
+/** Chevron and trailing action of a list row. */
 @Composable
 private fun ListRowTrailing(
-    trailing: String?,
     options: ListRowOptions,
-    stackTrailing: Boolean,
     showChevron: Boolean,
     trailingContent: (@Composable () -> Unit)?,
 ) {
     val palette = tandemPalette
-    if (trailingContent == null && trailing != null && !stackTrailing) {
-        val effectiveColor = if (options.muted) palette.muted else options.trailingColor ?: palette.muted
-        Box(Modifier.trailingWidthCap(), contentAlignment = Alignment.CenterEnd) {
-            if (options.animateChanges) {
-                AnimatedStatusText(
-                    trailing,
-                    effectiveColor,
-                    fontSize = TandemTypography.compactBody,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    fractionDigits = 2,
-                )
-            } else {
-                Text(
-                    amountAnnotatedString(trailing),
-                    color = effectiveColor,
-                    fontSize = TandemTypography.compactBody,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    textAlign = TextAlign.End,
-                )
-            }
-        }
-    } else if (trailingContent == null && showChevron) {
+    if (trailingContent == null && showChevron) {
         Icon(
             Lucide.ChevronRight,
             contentDescription = null,
@@ -455,11 +416,7 @@ private fun ListRowTrailing(
     }
 }
 
-private fun Modifier.trailingWidthCap(): Modifier =
-    layout { measurable, constraints ->
-        val cap = (constraints.maxWidth * 0.45f).toInt()
-        val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = minOf(constraints.maxWidth, cap)))
-        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
-    }
-
 private const val TINT_WASH = 0.16f
+
+/** At the largest text sizes a row drops its decorative icon so the words keep the room. */
+private const val LEADING_HIDDEN_FONT_SCALE = 1.8f

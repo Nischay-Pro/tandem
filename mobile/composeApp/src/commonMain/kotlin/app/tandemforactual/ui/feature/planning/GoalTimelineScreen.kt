@@ -23,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.GoalInput
 import app.tandemforactual.data.planning.GoalSplit
@@ -255,8 +254,6 @@ private fun GoalTimelineCard(
                             Modifier.weight(1f).padding(end = TandemSpacing.small),
                             color = palette.text,
                             fontSize = TandemTypography.compactBody,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             milestone.reachedMonth?.let {

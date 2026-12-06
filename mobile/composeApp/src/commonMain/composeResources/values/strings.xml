@@ -136,7 +136,7 @@
     <string name="accounts_close_future_dated">This account has %1$s in future-dated transactions, so its balance needs to go somewhere before it closes.</string>
     <string name="accounts_close_message">Actual will close this account and unlink its bank connection.</string>
     <string name="accounts_close_title">Close %1$s?</string>
-    <string name="accounts_close_transfer_info">Actual requires a non-zero balance to move to another open account before it can close this account. Choose any destination account; the budget category is optional.</string>
+    <string name="accounts_close_transfer_info">Move the balance to another open account to close this one.</string>
     <string name="accounts_close_transfer_to">Transfer balance to</string>
     <plurals name="accounts_closed_count">
         <item quantity="one">%1$d closed account</item>
@@ -530,7 +530,6 @@
     <string name="appearance_budget_layout">Budget layout</string>
     <string name="appearance_color_theme">Color theme</string>
     <string name="appearance_color_theme_description">%1$s color theme</string>
-    <string name="appearance_color_theme_detail">Choose the palette used across Tandem.</string>
     <string name="appearance_layout_comfortable">Comfortable</string>
     <string name="appearance_layout_compact">Compact</string>
     <string name="appearance_layout_essentials">Essentials</string>
@@ -1016,7 +1015,7 @@
     <string name="bank_simplefin_token_rejected">SimpleFIN didn’t accept the token. Get a new setup token and set it up again.</string>
     <string name="bank_sync_accounts">Sync accounts</string>
     <string name="bank_sync_custom">Custom interval</string>
-    <string name="bank_sync_detail">Downloads new transactions while Tandem is open, once any account hasn’t synced in this long, including syncs from other devices. Shared with Actual.</string>
+    <string name="bank_sync_detail">While Tandem is open, it syncs once any account hasn’t synced in this long. Shared with Actual.</string>
     <string name="bank_sync_every">Every</string>
     <string name="bank_sync_every_12_hours">Every 12 hours</string>
     <string name="bank_sync_every_day">Every day</string>
@@ -1676,7 +1675,6 @@
     <string name="connections_bank_logos_shared_source">Logos come from each linked bank’s website</string>
     <string name="connections_bank_logos_short">Bank logos</string>
     <string name="connections_bank_logos_subtitle">From each bank’s own website</string>
-    <string name="connections_detail">Each one stays off until you turn it on.</string>
     <string name="connections_exchange_rates">Fetch exchange rates</string>
     <string name="connections_exchange_rates_detail">Tandem downloads daily reference rates for your budget’s currencies from Frankfurter, a free, open-source service. Only currency codes and dates are sent.</string>
     <string name="connections_exchange_rates_shared_limit">Only currency codes and dates are sent</string>
@@ -1697,7 +1695,6 @@
     <string name="connections_title">Connections to other services</string>
     <string name="connections_what_is_shared">What’s shared</string>
     <string name="currency_account_currencies">Account currencies</string>
-    <string name="currency_account_currencies_detail">Tap an account to change its currency</string>
     <string name="currency_all_open_accounts">All open accounts</string>
     <string name="currency_budget_currency">The budget’s currency</string>
     <string name="currency_budget_suffix">%1$s · Budget</string>
@@ -1798,6 +1795,9 @@
     <string name="field_hide_secret">Hide %1$s</string>
     <string name="field_selected">Selected</string>
     <string name="field_show_secret">Show %1$s</string>
+    <string name="full_value_copy">Copy</string>
+    <string name="full_value_shorten">Show shorter</string>
+    <string name="full_value_show">Show in full</string>
     <string name="future_date_change">Change date</string>
     <string name="future_date_message">%1$s is more than 10 years away. Save this transaction for that date?</string>
     <string name="future_date_save">Save date</string>
@@ -2138,7 +2138,6 @@
         <item quantity="one">%1$d active · %2$s a year</item>
         <item quantity="other">%1$d active · %2$s a year</item>
     </plurals>
-    <string name="insights_subscriptions_active_detail">Charged on a steady rhythm</string>
     <string name="insights_subscriptions_active_title">Active</string>
     <string name="insights_subscriptions_last_charged">Last charged %1$s</string>
     <string name="insights_subscriptions_monthly">About each month</string>
@@ -2147,7 +2146,6 @@
     <string name="insights_subscriptions_none_detail">Tandem looks for a payee charged at least three times, weekly, monthly, every quarter or yearly, for a similar amount.</string>
     <string name="insights_subscriptions_note">Found on this device from your transactions. Amounts are the latest charge; the monthly total spreads weekly, quarterly and yearly charges across months.</string>
     <string name="insights_subscriptions_price_increases">Price increases</string>
-    <string name="insights_subscriptions_price_increases_detail">Charged more than before</string>
     <string name="insights_subscriptions_price_rise">Up from %1$s · +%2$d% · +%3$s a year</string>
     <string name="insights_subscriptions_scheduled">scheduled</string>
     <string name="insights_subscriptions_stopped">Stopped</string>
@@ -2403,7 +2401,6 @@
     <string name="notifications_encrypted_details_off">Alerts from every encrypted budget hide names and amounts</string>
     <string name="notifications_encrypted_details_on">Alerts from every encrypted budget can show names and amounts; your device controls lock-screen visibility</string>
     <string name="notifications_hide_amounts_note">Hide amounts is on, so notifications leave amounts out.</string>
-    <string name="notifications_in_app_banners_note">In-app banners always show, even when phone notifications are off.</string>
     <string name="notifications_large_transactions">Large transactions</string>
     <string name="notifications_large_transactions_detail">Spending of %1$s or more</string>
     <string name="notifications_money">Money</string>
@@ -2530,7 +2527,7 @@
     <string name="payment_format_write_pattern">Write the pattern yourself</string>
     <string name="payment_format_write_pattern_detail">A regular expression with named groups such as (?&lt;amount&gt;…)</string>
     <string name="payment_formats_add">Add a format</string>
-    <string name="payment_formats_detail">Teach Tandem your bank’s payment messages by marking the amount, payee and other parts of one example. Tried before the built-in formats.</string>
+    <string name="payment_formats_detail">Mark the amount, payee and other parts of one example so Tandem can read your bank’s messages.</string>
     <string name="payment_formats_title">Payment message formats</string>
     <string name="payment_formats_untitled">Untitled format</string>
     <string name="payment_part_account">Account</string>
@@ -2564,7 +2561,7 @@
     <string name="permissions_none">Nothing to allow on this device.</string>
     <string name="permissions_not_allowed">Not allowed</string>
     <string name="permissions_not_now">Not now</string>
-    <string name="permissions_not_now_named">Skip %1$s for now</string>
+    <string name="permissions_not_now_named">Not now for %1$s</string>
     <string name="permissions_notifications">Notifications</string>
     <string name="permissions_notifications_reason">Only for alerts you choose. Allowing doesn’t turn any on.</string>
     <string name="permissions_setup_detail">Tandem works without these. Allow what you want now, or change it later in Settings.</string>
@@ -3135,7 +3132,6 @@
     <string name="retirement_pensions_find_in">Find it in %1$s.</string>
     <string name="retirement_pensions_from_age">From age %1$d</string>
     <string name="retirement_pensions_intro">Enter the monthly amount from your latest statement. These are income to expect later, so they aren’t added to your savings.</string>
-    <string name="retirement_pensions_later">Income to expect later</string>
     <string name="retirement_pensions_monthly_at">Monthly estimate at %1$d</string>
     <string name="retirement_pensions_save">Save estimates</string>
     <string name="retirement_pensions_start_at">Start at %1$d</string>
@@ -3797,7 +3793,7 @@
     <string name="server_headers_saved">Headers saved. Tandem sends them with every request to this server.</string>
     <string name="server_local_address">Local address</string>
     <string name="server_local_address_confirmed">Your server confirmed this address. Tandem uses it on this network.</string>
-    <string name="server_local_address_explainer">On your home network or VPN, Tandem can talk to your server directly. It uses this address only after your server proves it’s yours, and uses %1$s everywhere else.</string>
+    <string name="server_local_address_explainer">Tandem uses this address on your home network or VPN once your server proves it’s yours, and %1$s everywhere else.</string>
     <string name="server_local_address_hint">Optional · faster on your home network</string>
     <string name="server_local_address_unconfirmed">Tandem couldn’t confirm your server at this address on this network. It will keep using your main address and try again when the network changes.</string>
     <string name="server_local_in_use">In use</string>
@@ -4430,7 +4426,6 @@
     <string name="setup_address_used_before">Used before</string>
     <string name="setup_alerts_bills">Upcoming bills</string>
     <string name="setup_alerts_bills_detail">Before a scheduled bill is due</string>
-    <string name="setup_alerts_detail">Each one stays off until you turn it on.</string>
     <string name="setup_alerts_overspending">Overspending</string>
     <string name="setup_alerts_overspending_detail">When a category goes over budget this month</string>
     <string name="setup_alerts_title">Notifications</string>
@@ -4558,7 +4553,6 @@
     <string name="setup_sync_over">SYNC OVER</string>
     <string name="setup_tandem">Tandem</string>
     <string name="setup_tandem_can_t_use_this">Tandem can’t use this sign-in method. Change Actual to password or OpenID.</string>
-    <string name="setup_tandem_checks_for_the_actual">Tandem connects straight to your Actual server. Nothing else to install.</string>
     <string name="setup_this_is_not_your_actual">This is not your Actual sign-in password. Tandem keeps it only while the app is unlocked.</string>
     <plurals name="setup_transactions_saved">
         <item quantity="one">%1$d transaction saved. Your budget is now available on this device.</item>
@@ -4908,8 +4902,6 @@
         <item quantity="other">The %1$d changes Actual doesn’t have yet will be sent again after the download.</item>
     </plurals>
     <string name="sync_edited_was">Edited on this device · was %1$s</string>
-    <string name="sync_error_details_hide">Hide error details</string>
-    <string name="sync_error_details_show">Show error details</string>
     <string name="sync_error_what_went_wrong">What went wrong</string>
     <string name="sync_eyebrow">Sync</string>
     <string name="sync_field_account">Account</string>
@@ -5016,7 +5008,6 @@
     <string name="sync_moment_date_at">%1$s at %2$s</string>
     <string name="sync_moment_today_at">today at %1$s</string>
     <string name="sync_moment_yesterday_at">yesterday at %1$s</string>
-    <string name="sync_mutation_already_cleared">This budget change has already been cleared.</string>
     <string name="sync_mutation_another_payee">another payee</string>
     <string name="sync_mutation_assigned">Assigned</string>
     <string name="sync_mutation_budget_change">Budget change</string>
@@ -5319,7 +5310,6 @@
     <string name="sync_uncertain_message_sending">Tandem couldn’t confirm the save. Check Actual before retrying.</string>
     <string name="sync_uncertain_message_sending_now">Sending this edit to Actual.</string>
     <string name="sync_uncertain_message_unknown">Tandem couldn’t confirm whether Actual saved this edit. Check before retrying.</string>
-    <string name="sync_uncertain_nothing_detail">This edit no longer needs a status check.</string>
     <string name="sync_uncertain_nothing_title">Nothing to check</string>
     <string name="sync_uncertain_removal_warning">Remove the pending edit for %1$s (%2$s)? Actual may already have saved it; removing it here won’t undo a change already stored there.</string>
     <string name="sync_value_cleared">Cleared</string>
@@ -5404,7 +5394,7 @@
     <string name="templates_delete_transaction">Delete transaction</string>
     <string name="templates_done">Done</string>
     <string name="templates_enter_amount">Enter amount</string>
-    <string name="templates_finish_amount">Finish entering amount</string>
+    <string name="templates_finish_amount">Done entering amount</string>
     <string name="templates_picker_description">%1$s: %2$s</string>
     <string name="templates_pull_to_refresh">Pull to refresh</string>
     <string name="templates_refreshing">Refreshing</string>

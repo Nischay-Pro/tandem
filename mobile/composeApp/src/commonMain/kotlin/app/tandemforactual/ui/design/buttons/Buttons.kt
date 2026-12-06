@@ -40,7 +40,6 @@ import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
@@ -184,8 +183,6 @@ internal fun TandemModalHeader(
             fontSize = titleSize,
             fontWeight = FontWeight.Bold,
             fontFamily = tandemAlloFamily(),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         TandemModalCloseButton(enabled = enabled, onClick = onClose)
     }
@@ -344,8 +341,6 @@ private fun TandemButtonLabel(
                 textColor,
                 fontSize = TandemTypography.action,
                 fontWeight = FontWeight.Bold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     } else {
@@ -354,8 +349,6 @@ private fun TandemButtonLabel(
             color = textColor,
             fontSize = TandemTypography.action,
             fontWeight = FontWeight.Bold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -388,8 +381,6 @@ internal fun SegmentedSelector(
                     color = if (selected) tandemPalette.accent else tandemPalette.muted,
                     fontSize = TandemTypography.caption,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
