@@ -28,7 +28,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -124,7 +123,7 @@ private fun GlanceScreen(
         TransformingLazyColumn(state = listState, contentPadding = padding) {
             item {
                 ListHeader(Modifier.transformedHeight(this, spec), transformation = SurfaceTransformation(spec)) {
-                    Text(summary?.budgetName ?: stringResource(R.string.app_name), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(summary?.budgetName ?: stringResource(R.string.app_name), maxLines = Int.MAX_VALUE)
                 }
             }
             item { LeftToSpend(summary, missingOnPhone, Modifier.transformedHeight(this, spec)) }
@@ -188,11 +187,10 @@ private fun LeftToSpend(
             else -> {
                 val res = LocalResources.current
                 val headline = WatchText.headline(res, summary)
-                Text(
+                FitAmountText(
                     summary.money(headline.minor),
                     style = MaterialTheme.typography.displayMedium,
                     color = if ((headline.minor ?: 0) < 0) WearColors.over else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
                 )
                 Text(headline.label, style = MaterialTheme.typography.labelMedium, color = WearColors.muted)
                 headline.secondary?.let {
@@ -236,29 +234,23 @@ private fun NextBillPanel(
         Row(
             Modifier.padding(vertical = 2.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 stringResource(R.string.watch_next, bill.name),
                 modifier = Modifier.weight(1f, fill = false),
                 style = MaterialTheme.typography.bodyMedium,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                maxLines = Int.MAX_VALUE,
             )
             Text(
                 WatchText.billAmount(summary, bill.amountMinor),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         Text(
             WatchText.billDate(bill.date),
             style = MaterialTheme.typography.labelSmall,
             color = WearColors.muted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -283,19 +275,17 @@ private fun CategoryCard(
     onClick: () -> Unit,
 ) {
     Card(onClick = onClick, modifier = modifier.fillMaxWidth(), transformation = transformation) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row {
             Text(
                 category.name,
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
+                maxLines = Int.MAX_VALUE,
             )
             Text(
                 WatchText.categoryStatus(LocalResources.current, summary, category),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (category.over && summary.amountsShown) WearColors.over else WearColors.muted,
-                maxLines = 1,
             )
         }
         if (summary.amountsShown) {
@@ -371,7 +361,7 @@ private fun WaitingButton(
         modifier = modifier,
         enabled = !sending,
         transformation = transformation,
-        label = { Text(label, maxLines = 3) },
+        label = { Text(label, maxLines = Int.MAX_VALUE) },
         secondaryLabel = { Text(stringResource(if (sending) R.string.watch_sending else R.string.watch_send_now)) },
     )
 }

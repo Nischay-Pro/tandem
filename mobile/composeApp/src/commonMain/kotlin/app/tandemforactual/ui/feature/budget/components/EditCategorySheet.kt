@@ -28,7 +28,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.enqueueBudgetCategoryMoveToGroup
@@ -43,6 +42,7 @@ import app.tandemforactual.ui.core.state.setCategoryIconChoice
 import app.tandemforactual.ui.core.ui.IconPickerSheet
 import app.tandemforactual.ui.core.ui.categoryIconLibrary
 import app.tandemforactual.ui.core.ui.colorFor
+import app.tandemforactual.ui.core.ui.iconChoiceText
 import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -155,8 +155,6 @@ private fun EditCategoryHeader(
             fontSize = TandemTypography.sectionTitle,
             fontFamily = tandemAlloFamily(),
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         TandemIconButton(
             Lucide.X,
@@ -211,7 +209,7 @@ private fun CategoryIconPicker(
     val thesvgIcon = thesvgIconResourceForChoice(choice)
     ListRow(
         stringResource(Res.string.budget_icon),
-        choice ?: stringResource(Res.string.budget_icon_automatic),
+        choice?.let { iconChoiceText(it) } ?: stringResource(Res.string.budget_icon_automatic),
         leading =
             thesvgIcon?.let { RowLeading.Merchant(it, automatic) }
                 ?: RowLeading.Icon(choice?.let(::categoryIconVector) ?: automatic, tint = color),

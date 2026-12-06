@@ -24,6 +24,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_sentence
 import app.tandemforactual.ui.generated.resources.sync_action_required
 import app.tandemforactual.ui.generated.resources.sync_change_rejected
 import app.tandemforactual.ui.generated.resources.sync_eyebrow
@@ -64,7 +65,11 @@ internal fun ReviewOutcomeCard(
                     unknown -> stringResource(Res.string.sync_verify_status)
                     else -> stringResource(Res.string.sync_eyebrow)
                 },
-            title = "${if (title == rejectedTitle) stringResource(Res.string.sync_change_rejected) else title}.",
+            title =
+                stringResource(
+                    Res.string.session_sentence,
+                    if (title == rejectedTitle) stringResource(Res.string.sync_change_rejected) else title,
+                ),
             detail = explanation,
         )
         if (unknown) {

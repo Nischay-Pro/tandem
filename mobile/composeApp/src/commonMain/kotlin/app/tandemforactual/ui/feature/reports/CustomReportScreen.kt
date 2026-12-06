@@ -20,7 +20,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.SearchableBudgetTransaction
@@ -98,6 +97,7 @@ import app.tandemforactual.ui.generated.resources.reports_noun_payee
 import app.tandemforactual.ui.generated.resources.reports_period
 import app.tandemforactual.ui.generated.resources.reports_share
 import app.tandemforactual.ui.generated.resources.reports_table
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import kotlin.uuid.ExperimentalUuidApi
 import kotlin.uuid.Uuid
 import org.jetbrains.compose.resources.pluralStringResource
@@ -326,7 +326,11 @@ private fun ReportResult(
     val palette = tandemPalette
     Column(verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
         Text(
-            "${stringResource(report.flow.label)} · ${formatLiveDate(result.from)} – ${formatLiveDate(result.to)}",
+            stringResource(
+                Res.string.session_dot_pair,
+                stringResource(report.flow.label),
+                "${formatLiveDate(result.from)} – ${formatLiveDate(result.to)}",
+            ),
             color = palette.muted,
             fontSize = TandemTypography.body,
         )
@@ -394,8 +398,6 @@ private fun CustomReportGroups(
                             Modifier.weight(1f).padding(end = TandemSpacing.small),
                             color = palette.text,
                             fontSize = TandemTypography.compactBody,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(state.maskedCurrency(row.totalMinor), color = palette.text, fontSize = TandemTypography.compactBody)
                     }
@@ -481,7 +483,7 @@ private fun TableRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        Text(name, Modifier.weight(1f), color = color, fontSize = size, fontWeight = weight, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(name, Modifier.weight(1f), color = color, fontSize = size, fontWeight = weight)
         Text(count, Modifier.widthIn(min = 44.dp), color = color, fontSize = size, fontWeight = weight, textAlign = TextAlign.End)
         share?.let {
             Text(
@@ -500,8 +502,6 @@ private fun TableRow(
             fontSize = size,
             fontWeight = weight,
             textAlign = TextAlign.End,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

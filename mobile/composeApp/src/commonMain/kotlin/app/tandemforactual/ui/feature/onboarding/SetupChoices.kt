@@ -16,7 +16,6 @@ import app.tandemforactual.ui.generated.resources.automation_writes
 import app.tandemforactual.ui.generated.resources.automation_writes_subtitle
 import app.tandemforactual.ui.generated.resources.setup_alerts_bills
 import app.tandemforactual.ui.generated.resources.setup_alerts_bills_detail
-import app.tandemforactual.ui.generated.resources.setup_alerts_detail
 import app.tandemforactual.ui.generated.resources.setup_alerts_overspending
 import app.tandemforactual.ui.generated.resources.setup_alerts_overspending_detail
 import app.tandemforactual.ui.generated.resources.setup_alerts_title
@@ -56,7 +55,7 @@ private val setupAlerts =
 /** A few alerts worth having from the start, all off; shown once notifications are allowed. */
 @Composable
 internal fun SetupAlertsSection(state: AppState) {
-    SectionCard(stringResource(Res.string.setup_alerts_title), stringResource(Res.string.setup_alerts_detail)) {
+    SectionCard(stringResource(Res.string.setup_alerts_title)) {
         setupAlerts.forEachIndexed { index, alert ->
             if (index > 0) DividerLine()
             ToggleRow(stringResource(alert.title), stringResource(alert.detail), alert.isOn(state)) { alert.turn(state, it) }

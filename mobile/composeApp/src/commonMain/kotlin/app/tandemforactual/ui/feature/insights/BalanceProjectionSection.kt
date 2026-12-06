@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.formatLiveDate
+import app.tandemforactual.ui.core.state.isStartingBalancesCategory
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
@@ -60,7 +61,6 @@ import org.jetbrains.compose.resources.stringResource
 
 private val HORIZON_MONTHS = listOf(3, 6, 12, 24)
 private const val HISTORY_MONTHS = 6
-private const val STARTING_BALANCES = "Starting Balances"
 
 private class ProjectionModel(
     val projection: BalanceProjection,
@@ -133,7 +133,7 @@ private fun rememberProjectionModel(
     val ids = remember(accounts) { accounts.mapTo(mutableSetOf()) { it.id } }
     val skipped =
         remember(mobileSession.categoryRecords) {
-            mobileSession.categoryRecords.filter { it.recordName() == STARTING_BALANCES }.mapTo(mutableSetOf()) { it.recordId }
+            mobileSession.categoryRecords.filter { isStartingBalancesCategory(it.recordName()) }.mapTo(mutableSetOf()) { it.recordId }
         }
     val history by produceState<List<Long>?>(null, records, ids, skipped, today, converter) {
         value =

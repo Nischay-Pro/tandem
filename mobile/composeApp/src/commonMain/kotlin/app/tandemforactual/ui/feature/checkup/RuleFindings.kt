@@ -255,7 +255,7 @@ internal fun RuleFindingsSection(
                         summary ?: missingRule,
                         stringResource(finding.severity.label()),
                         leading = RowLeading.Icon(finding.severity.icon()),
-                        options = ListRowOptions(trailingColor = finding.severity.color(), subtitleMaxLines = 2),
+                        options = ListRowOptions(trailingColor = finding.severity.color()),
                         onClick = { onOpen(finding) },
                     )
                 }

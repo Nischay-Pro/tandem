@@ -74,7 +74,7 @@ internal class ChangeDescriber(
         if (rows.size > 1 && kinds.size == 1) {
             return stringResource(Res.string.sync_history_title_many, verb(rows), rows.size, noun(kinds.single(), rows.size))
         }
-        if (rows.size > 1) return stringResource(Res.string.sync_history_changed_items, formatInteger(rows.size))
+        if (rows.size > 1) return pluralStringResource(Res.plurals.sync_history_changed_items, rows.size, formatInteger(rows.size))
         val row = rows.single()
         val subject = subject(row)
         return when {

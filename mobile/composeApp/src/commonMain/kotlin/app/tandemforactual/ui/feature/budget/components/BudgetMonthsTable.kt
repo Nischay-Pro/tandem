@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -31,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import app.tandemforactual.ui.core.format.reportMonthLabel
 import app.tandemforactual.ui.core.state.AppRoute
@@ -67,11 +68,16 @@ import app.tandemforactual.ui.feature.budget.grid.GridValue
 import app.tandemforactual.ui.feature.budget.grid.balanceColor
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_categories
+import app.tandemforactual.ui.generated.resources.budget_equation_add_term
+import app.tandemforactual.ui.generated.resources.budget_equation_first_term
+import app.tandemforactual.ui.generated.resources.budget_equation_result_term
+import app.tandemforactual.ui.generated.resources.budget_equation_subtract_term
 import app.tandemforactual.ui.generated.resources.budget_months_side_by_side
 import app.tandemforactual.ui.generated.resources.budget_months_side_by_side_detail
 import app.tandemforactual.ui.generated.resources.budget_open_named
 import app.tandemforactual.ui.generated.resources.budget_open_named_in_month
 import app.tandemforactual.ui.generated.resources.budget_to_budget
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -105,7 +111,7 @@ internal fun BudgetMonthsToggle(
     SurfaceCard {
         ToggleRow(
             stringResource(Res.string.budget_months_side_by_side),
-            stringResource(Res.string.budget_months_side_by_side_detail, months.monthIds.size),
+            pluralStringResource(Res.plurals.budget_months_side_by_side_detail, months.monthIds.size, months.monthIds.size),
             checked = months.enabled,
             onChange = months.onEnabledChange,
         )
@@ -127,16 +133,17 @@ private fun BudgetEquationText(
     fun amount(term: EquationTerm) = if (state.privacyModeEnabled) "•••" else state.formatCurrency(term.minor)
     val sum =
         equation.terms.mapIndexed { index, term ->
-            val sign =
+            val template =
                 when {
-                    term.subtract -> "− "
-                    index > 0 -> "+ "
-                    else -> ""
+                    term.subtract -> Res.string.budget_equation_subtract_term
+                    index > 0 -> Res.string.budget_equation_add_term
+                    else -> Res.string.budget_equation_first_term
                 }
-            "$sign${stringResource(term.label)} ${amount(term)}"
+            stringResource(template, stringResource(term.label), amount(term))
         }
+    val result = stringResource(Res.string.budget_equation_result_term, stringResource(equation.result.label), amount(equation.result))
     Text(
-        (sum + "= ${stringResource(equation.result.label)} ${amount(equation.result)}").joinToString("  "),
+        (sum + result).joinToString("  "),
         Modifier.padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemSpacing.small),
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
@@ -171,6 +178,7 @@ private fun BudgetMonthsHeader(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RowScope.BudgetMonthHeaderCell(
     state: AppState,
@@ -203,17 +211,13 @@ private fun RowScope.BudgetMonthHeaderCell(
             color = titleColor,
             fontSize = TandemTypography.body,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         BudgetMonthTodayMarker(monthId)
-        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
             Text(
                 stringResource(Res.string.budget_to_budget),
                 color = palette.muted,
                 fontSize = TandemTypography.caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             if (toBudgetMinor != null) {
                 PrivacyAmountText(
@@ -234,8 +238,6 @@ private fun RowScope.BudgetMonthHeaderCell(
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
                     textAlign = TextAlign.End,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -335,8 +337,6 @@ private fun BudgetMonthsRow(
             color = nameColor,
             fontSize = TandemTypography.compactBody,
             fontWeight = weight,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
         months.monthIds.forEach { monthId -> cell(monthId) }
     }

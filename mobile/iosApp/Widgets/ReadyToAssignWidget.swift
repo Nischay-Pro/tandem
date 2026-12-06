@@ -51,11 +51,12 @@ private struct ReadyToAssignView: View {
         switch family {
         case .accessoryInline:
             Text(status == .ready ? inline : WidgetStatusMessage.text(for: status))
+                .privacySensitive()
         case .accessoryRectangular:
             VStack(alignment: .leading) {
                 Text(label).font(.caption)
                 if status == .ready {
-                    Text(ready).font(.headline)
+                    Text(ready).font(.headline).privacySensitive()
                 } else {
                     WidgetStatusMessage(status: status)
                 }
@@ -82,6 +83,7 @@ private struct ReadyToAssignView: View {
                     .foregroundStyle(negative ? tandemWidgetNegativeColor(colorScheme) : Color.primary)
                     .minimumScaleFactor(0.6)
                     .lineLimit(1)
+                    .privacySensitive()
                 Text(label).font(.caption).foregroundStyle(.secondary)
             }
             if family == .systemMedium {
@@ -90,6 +92,7 @@ private struct ReadyToAssignView: View {
                     Text(WidgetAmounts.shown(entry.snapshot?.spent ?? "—"))
                         .font(.headline)
                         .lineLimit(1)
+                        .privacySensitive()
                     Text("Spent this month").font(.caption).foregroundStyle(.secondary)
                 }
             }

@@ -19,7 +19,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.search.ActivitySearchField
@@ -77,8 +76,6 @@ internal fun ActivitySearchFilterChip(
             label,
             color = palette.accent,
             fontSize = TandemTypography.caption,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         Icon(
             Lucide.X,
@@ -144,8 +141,6 @@ internal fun ActivitySearchSuggestion(
                 label,
                 color = tandemPalette.text,
                 fontSize = TandemTypography.compactBody,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -175,6 +170,6 @@ internal fun ActivitySearchQuickFilter(
             modifier = Modifier.size(TandemIconSize.small),
             tint = palette.accent,
         )
-        Text(label, color = palette.text, fontSize = TandemTypography.caption, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(label, color = palette.text, fontSize = TandemTypography.caption)
     }
 }

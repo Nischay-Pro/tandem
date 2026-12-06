@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.ui.core.format.formatSignedCurrency
@@ -27,7 +26,6 @@ import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.Heading
-import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -67,7 +65,6 @@ import app.tandemforactual.ui.generated.resources.sync_uncertain_message_rejecte
 import app.tandemforactual.ui.generated.resources.sync_uncertain_message_sending
 import app.tandemforactual.ui.generated.resources.sync_uncertain_message_sending_now
 import app.tandemforactual.ui.generated.resources.sync_uncertain_message_unknown
-import app.tandemforactual.ui.generated.resources.sync_uncertain_nothing_detail
 import app.tandemforactual.ui.generated.resources.sync_uncertain_nothing_title
 import app.tandemforactual.ui.generated.resources.sync_value_unavailable
 import org.jetbrains.compose.resources.stringResource
@@ -103,7 +100,6 @@ internal fun UncertainWriteDetailsScreen(
     PageColumn {
         if (operation == null) {
             Heading(stringResource(Res.string.sync_uncertain_nothing_title))
-            InfoBubble(stringResource(Res.string.sync_uncertain_nothing_detail))
         } else {
             val heading = uncertainWriteHeading(operation.status, checkErrorForOperation, isNotFound, isChecked, isSyncing)
             val message = uncertainWriteMessage(operation.status, checkErrorForOperation, isNotFound, isChecked, isSyncing)
@@ -222,8 +218,6 @@ private fun UncertainWriteAmountCard(
                 color = tandemPalette.text,
                 fontSize = TandemTypography.cardTitle,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }

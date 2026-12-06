@@ -84,7 +84,6 @@ private fun ScheduleCreateHeader(
             fontSize = TandemTypography.sectionTitle,
             fontFamily = tandemAlloFamily(),
             fontWeight = FontWeight.Bold,
-            maxLines = 1,
         )
         TandemIconButton(
             Lucide.X,

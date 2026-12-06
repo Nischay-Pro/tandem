@@ -5,6 +5,8 @@ package app.tandemforactual.ui.feature.budget.components
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.padding
@@ -15,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.dragReorderItemModifier
@@ -128,6 +129,7 @@ internal fun LazyItemScope.BudgetGroupCard(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RowScope.BudgetGroupHeading(
     state: AppState,
@@ -147,8 +149,6 @@ private fun RowScope.BudgetGroupHeading(
             color = palette.text,
             fontSize = TandemTypography.body,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         val headingAmount = budgetGroupHeadingAmount(group, isTrackingBudget).takeIf { state.budgetGroupTotals }
         when {
@@ -157,13 +157,11 @@ private fun RowScope.BudgetGroupHeading(
                     categoryCountLabel(group.categories.size).resolve(),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
 
             else -> {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
                     PrivacyAmountText(
                         state.formatCurrency(headingAmount.first),
                         privacyModeEnabled = state.privacyModeEnabled,
@@ -175,8 +173,6 @@ private fun RowScope.BudgetGroupHeading(
                         "${stringResource(headingAmount.second)} · ${categoryCountLabel(group.categories.size).resolve()}",
                         color = palette.muted,
                         fontSize = TandemTypography.caption,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -243,15 +239,11 @@ private fun BudgetGroupTotal(
             color = if (group.isIncome) tandemPalette.positive else tandemPalette.accent,
             fontSize = TandemTypography.compactBody,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         Text(
             stringResource(budgetBalanceWord(group.isIncome, isTrackingBudget)),
             color = tandemPalette.muted,
             fontSize = TandemTypography.micro,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

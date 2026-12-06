@@ -12,6 +12,8 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
@@ -106,14 +108,29 @@ class IosSqlCipherDatabaseTest {
 
     @Test
     @OptIn(ExperimentalForeignApi::class)
-    fun aNewEncryptedDatabaseIsProtectedFromTheStart() {
+    fun aNewEncryptedDatabaseStaysReadableAfterTheFirstUnlock() {
         val path = encryptedTandemDatabasePath("sqlcipher-protection-test.db")
         deleteEncryptedTandemDatabase(path)
         try {
             encryptedTandemDatabaseBuilder(path)
             assertTrue(NSFileManager.defaultManager.fileExistsAtPath(path))
             val attributes = NSFileManager.defaultManager.attributesOfItemAtPath(path, error = null)
-            attributes?.get("NSFileProtectionKey")?.let { assertEquals("NSFileProtectionComplete", it) }
+            attributes?.get("NSFileProtectionKey")?.let { assertEquals("NSFileProtectionCompleteUntilFirstUserAuthentication", it) }
+        } finally {
+            deleteEncryptedTandemDatabase(path)
+        }
+    }
+
+    @Test
+    fun aWrongKeyIsToldApartFromAnUnreadableFile() {
+        val path = encryptedTandemDatabasePath("sqlcipher-unlock-test.db")
+        deleteEncryptedTandemDatabase(path)
+        try {
+            SqlCipherDriver(key).open(path).use { it.execSQL("CREATE TABLE notes(id INTEGER PRIMARY KEY)") }
+            assertNull(unlockEncryptedTandemDatabase(path, wrongKey))
+            assertNotNull(unlockEncryptedTandemDatabase(path, key)).close()
+            val unreadable = encryptedTandemDatabasePath("missing-folder/sqlcipher-unlock-test.db")
+            assertFailsWith<EncryptedDatabaseUnavailableException> { unlockEncryptedTandemDatabase(unreadable, key) }
         } finally {
             deleteEncryptedTandemDatabase(path)
         }

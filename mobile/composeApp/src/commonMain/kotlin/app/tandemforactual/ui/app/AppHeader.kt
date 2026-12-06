@@ -28,8 +28,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.AppRoute
@@ -195,6 +195,16 @@ private fun StandardAppHeader(
     }
 }
 
+/** The header title grows with the text size only up to [HEADER_TITLE_MAX_FONT_SCALE], so it keeps room beside the buttons. */
+@Composable
+internal fun headerTitleSize(): TextUnit {
+    val fontScale = LocalDensity.current.fontScale
+    val cap = if (fontScale > HEADER_TITLE_MAX_FONT_SCALE) HEADER_TITLE_MAX_FONT_SCALE / fontScale else 1f
+    return TandemTypography.periodTitle * cap
+}
+
+private const val HEADER_TITLE_MAX_FONT_SCALE = 1.5f
+
 /** The route's title; on a tab it opens the budget picker, with a chevron that says so. */
 @Composable
 private fun HeaderTitle(
@@ -218,25 +228,24 @@ private fun HeaderTitle(
                 onClick = onBudget,
             ).padding(end = if (choosesBudget) TandemSpacing.extraSmall else 0.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
     ) {
-        Text(
-            text = title,
-            modifier = Modifier.weight(1f, fill = false),
-            color = palette.text,
-            fontSize = TandemTypography.periodTitle,
-            fontWeight = FontWeight.SemiBold,
-            fontFamily = tandemAlloFamily(),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        if (choosesBudget) {
-            Icon(
-                Lucide.ChevronDown,
-                contentDescription = null,
-                modifier = Modifier.size(TandemIconSize.medium),
-                tint = palette.muted,
+        Row(Modifier.weight(1f, fill = false), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
+            Text(
+                text = title,
+                modifier = Modifier.weight(1f, fill = false),
+                color = palette.text,
+                fontSize = headerTitleSize(),
+                fontWeight = FontWeight.SemiBold,
+                fontFamily = tandemAlloFamily(),
             )
+            if (choosesBudget) {
+                Icon(
+                    Lucide.ChevronDown,
+                    contentDescription = null,
+                    modifier = Modifier.padding(top = TandemSpacing.xxSmall).size(TandemIconSize.medium),
+                    tint = palette.muted,
+                )
+            }
         }
     }
 }

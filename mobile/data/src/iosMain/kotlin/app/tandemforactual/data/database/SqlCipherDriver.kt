@@ -74,6 +74,35 @@ class SqlCipherDriver(
             }
             SqlCipherConnection(db)
         }
+
+    /** The SQLite result code of reading [fileName] with this key: OK when it reads, NOTADB when the key is wrong. */
+    fun unlockResultCode(fileName: String): Int =
+        memScoped {
+            val handle = alloc<CPointerVar<tandem_db>>()
+            val openCode = tandem_open(fileName, handle.ptr)
+            val db = handle.value ?: return@memScoped openCode
+            try {
+                if (openCode != SQLITE_OK) return@memScoped openCode
+                val keyBytes = rawKey.encodeToByteArray()
+                if (keyBytes.isNotEmpty()) {
+                    val keyCode = keyBytes.usePinned { tandem_key(db, it.addressOf(0), keyBytes.size) }
+                    if (keyCode != SQLITE_OK) return@memScoped keyCode
+                }
+                val statement = alloc<CPointerVar<tandem_stmt>>()
+                val prepareCode = tandem_prepare(db, "SELECT count(*) FROM sqlite_master", statement.ptr)
+                val stmt = statement.value ?: return@memScoped if (prepareCode == SQLITE_OK) SQLITE_MISUSE else prepareCode
+                try {
+                    when (val code = tandem_step(stmt)) {
+                        SQLITE_ROW, SQLITE_DONE -> SQLITE_OK
+                        else -> code
+                    }
+                } finally {
+                    tandem_finalize(stmt)
+                }
+            } finally {
+                tandem_close(db)
+            }
+        }
 }
 
 @OptIn(ExperimentalForeignApi::class)

@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.ActualLoginMethods
 import app.tandemforactual.data.store.isDemoBudgetId
@@ -43,6 +42,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LabelText
 import app.tandemforactual.ui.design.feedback.TandemLoadingIndicator
+import app.tandemforactual.ui.design.rows.MiddleEllipsisText
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.SetupHeadline
 import app.tandemforactual.ui.design.templates.TextFieldCard
@@ -164,13 +164,12 @@ private fun SignInServerRow(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             LabelText(stringResource(Res.string.setup_server_2))
-            Text(
-                state.serverUrl.takeIf { serverAddressIsValid(it) } ?: stringResource(Res.string.setup_not_set),
-                color = palette.text,
-                fontSize = TandemTypography.compactBody,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            val server = state.serverUrl.takeIf { serverAddressIsValid(it) }
+            if (server != null) {
+                MiddleEllipsisText(server)
+            } else {
+                Text(stringResource(Res.string.setup_not_set), color = palette.text, fontSize = TandemTypography.compactBody)
+            }
         }
         if (serverAddressIsValid(state.serverUrl)) {
             val change =

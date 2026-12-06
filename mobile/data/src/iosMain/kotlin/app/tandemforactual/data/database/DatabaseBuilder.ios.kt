@@ -2,12 +2,13 @@ package app.tandemforactual.data.database
 
 import androidx.room3.Room
 import androidx.room3.RoomDatabase
-import androidx.sqlite.SQLiteException
-import androidx.sqlite.execSQL
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.Foundation.NSApplicationSupportDirectory
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSUserDomainMask
+
+private const val SQLITE_OK = 0
+private const val SQLITE_NOTADB = 26
 
 @OptIn(ExperimentalForeignApi::class)
 fun tandemDatabaseBuilder(): RoomDatabase.Builder<TandemDatabase> {
@@ -46,7 +47,7 @@ fun tandemDatabaseBuilder(): RoomDatabase.Builder<TandemDatabase> {
     return Room.databaseBuilder<TandemDatabase>(name = databasePath)
 }
 
-/** Path for an encrypted budget database; iOS keeps it unreadable while the device is locked. */
+/** Path for an encrypted budget database; readable after the first unlock so background sync can use it while locked. */
 @OptIn(ExperimentalForeignApi::class)
 fun encryptedTandemDatabasePath(fileName: String): String {
     val supportDirectory =
@@ -65,7 +66,7 @@ fun encryptedTandemDatabasePath(fileName: String): String {
 
 @OptIn(ExperimentalForeignApi::class)
 fun encryptedTandemDatabaseBuilder(path: String): RoomDatabase.Builder<TandemDatabase> {
-    val protection = mapOf<Any?, Any?>("NSFileProtectionKey" to "NSFileProtectionComplete")
+    val protection = mapOf<Any?, Any?>("NSFileProtectionKey" to "NSFileProtectionCompleteUntilFirstUserAuthentication")
     if (!NSFileManager.defaultManager.fileExistsAtPath(path)) {
         NSFileManager.defaultManager.createFileAtPath(path, contents = null, attributes = protection)
     }
@@ -82,20 +83,25 @@ fun deleteEncryptedTandemDatabase(path: String) {
         .forEach { NSFileManager.defaultManager.removeItemAtPath(it, error = null) }
 }
 
-/** Opens an existing encrypted budget, or returns null when [rawKey] doesn't unlock it. */
+/** iOS couldn't read the encrypted budget's file, so the key may still be right. */
+class EncryptedDatabaseUnavailableException(
+    val resultCode: Int,
+) : IllegalStateException("Encrypted budget unavailable ($resultCode)")
+
+/**
+ * Opens an existing encrypted budget, or returns null when [rawKey] doesn't unlock it; throws
+ * [EncryptedDatabaseUnavailableException] when the file can't be read at all.
+ */
 fun unlockEncryptedTandemDatabase(
     path: String,
     rawKey: String,
 ): TandemDatabase? {
     val driver = SqlCipherDriver(rawKey)
-    val unlocks =
-        try {
-            driver.open(path).use { it.execSQL("SELECT count(*) FROM sqlite_master") }
-            true
-        } catch (_: SQLiteException) {
-            false
-        }
-    return if (unlocks) openTandemDatabase(encryptedTandemDatabaseBuilder(path), driver) else null
+    return when (val code = driver.unlockResultCode(path) and 0xff) {
+        SQLITE_OK -> openTandemDatabase(encryptedTandemDatabaseBuilder(path), driver)
+        SQLITE_NOTADB -> null
+        else -> throw EncryptedDatabaseUnavailableException(code)
+    }
 }
 
 fun createEncryptedTandemDatabase(

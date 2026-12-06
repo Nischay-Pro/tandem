@@ -77,7 +77,7 @@ internal suspend fun TandemMobileSession.recordPayment(
     note: String,
 ): Boolean {
     if (amountMinor <= 0) return false
-    val notes = SharedBills.tagNotes("$note from ${member.name}", bill, member)
+    val notes = SharedBills.tagNotes(note, bill, member)
     val saved =
         transactions.createTransaction(
             budgetId = state.selectedBudgetId,

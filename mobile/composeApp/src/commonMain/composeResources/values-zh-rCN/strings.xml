@@ -78,7 +78,6 @@
     <string name="connections_bank_logos_shared_source">图标直接来自各关联银行官网</string>
     <string name="connections_bank_logos_short">银行图标</string>
     <string name="connections_bank_logos_subtitle">来自各银行官网</string>
-    <string name="connections_detail">所有服务默认关闭，仅在手动开启后启用。</string>
     <string name="connections_exchange_rates">获取汇率</string>
     <string name="connections_exchange_rates_detail">Tandem 会从免费开源的 Frankfurter 服务获取预算币种的每日参考汇率，仅发送币种代码和日期。</string>
     <string name="connections_exchange_rates_shared_limit">仅发送币种代码和日期</string>
@@ -192,6 +191,7 @@
     <string name="personalize_progress">第 %1$d 步，共 %2$d 步</string>
     <string name="personalize_title">想定制专属的 Tandem 吗？</string>
     <string name="schedule_discovery_approx_amount">约 %1$s</string>
+    <string name="session_sentence_pair">%1$s%2$s</string>
     <string name="settings_about">关于、帮助与开源许可</string>
     <string name="settings_about_detail">版本信息与开源许可证</string>
     <string name="settings_appearance">外观</string>
@@ -324,7 +324,6 @@
     <string name="setup_sync_in_the_background">后台同步</string>
     <string name="setup_sync_over">同步网络</string>
     <string name="setup_tandem_can_t_use_this">Tandem 暂不支持此登录方式，请将 Actual 切换为密码或 OpenID 登录。</string>
-    <string name="setup_tandem_checks_for_the_actual">Tandem 直连你的 Actual 服务器，无需安装任何额外组件。</string>
     <string name="setup_this_is_not_your_actual">这不是 Actual 登录密码。Tandem 仅在应用解锁期间暂存此密码。</string>
     <plurals name="setup_transactions_saved">
         <item quantity="other">已保存 %1$d 笔交易，预算现已可在本设备上离线使用。</item>
@@ -377,6 +376,8 @@
     <string name="watch_quick_add">手表快速记账</string>
     <string name="watch_quick_add_detail">输入金额、分类及可选的近期交易对象，默认记入上次使用的账户。每笔记录都会直接写入当前预算，“变更记录”中会标明来自手表。加密预算需在 Tandem 中解锁后才会接收。</string>
     <string name="watch_quick_add_short">快速记账</string>
-    <string name="watch_status_pinned">已置顶 %1$d 个</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="other">已置顶 %1$d 个</item>
+    </plurals>
     <string name="watch_title">手表</string>
 </resources>
