@@ -590,7 +590,6 @@ internal fun CheckupRevealToggle(
             color = palette.accent,
             fontSize = TandemTypography.label,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
         )
         Icon(
             Lucide.ChevronDown,

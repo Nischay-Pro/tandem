@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.loadMerchantIconCatalog
 import app.tandemforactual.ui.design.buttons.SelectableTile
@@ -317,8 +316,6 @@ private fun IconTile(
                 color = palette.text,
                 fontSize = TandemTypography.micro,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }

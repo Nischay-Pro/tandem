@@ -46,6 +46,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -117,9 +118,9 @@ internal fun AreaChart(
             drawAreaChart(values, reveal.value, selected, guides, layout, palette)
         }
         edgeLabels?.let { (start, end) ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(start, color = palette.muted, style = TandemTextStyles.caption, maxLines = 1)
-                Text(end, color = palette.muted, style = TandemTextStyles.caption, maxLines = 1)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                Text(start, Modifier.weight(1f), color = palette.muted, style = TandemTextStyles.caption)
+                Text(end, Modifier.weight(1f), color = palette.muted, style = TandemTextStyles.caption, textAlign = TextAlign.End)
             }
         }
     }

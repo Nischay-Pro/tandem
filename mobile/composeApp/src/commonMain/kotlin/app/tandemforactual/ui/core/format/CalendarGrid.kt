@@ -6,8 +6,8 @@ internal fun leadingBlankDays(
     month: Int,
 ): Int = (platformWeekday(year, month, 1) - platformFirstWeekday() + 7) % 7
 
-/** Short weekday names in the locale's week order. */
+/** Narrow weekday names in the locale's week order. */
 internal fun weekdayHeaders(): List<String> {
     val start = 1 + (platformFirstWeekday() - platformWeekday(2026, 5, 1) + 7) % 7
-    return (0 until 7).map { platformWeekdayName(2026, 5, start + it) }
+    return (0 until 7).map { platformNarrowWeekdayName(2026, 5, start + it) }
 }

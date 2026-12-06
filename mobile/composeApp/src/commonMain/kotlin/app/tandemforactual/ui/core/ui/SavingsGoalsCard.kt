@@ -36,7 +36,6 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.module_savings_goals
-import app.tandemforactual.ui.generated.resources.module_savings_goals_detail
 import app.tandemforactual.ui.generated.resources.planning_goals_add
 import app.tandemforactual.ui.generated.resources.savings_goals_link_hint
 import app.tandemforactual.ui.generated.resources.savings_goals_percent_saved
@@ -59,8 +58,7 @@ internal fun SavingsGoalsCard(
     val palette = tandemPalette
     SectionCard(
         stringResource(Res.string.module_savings_goals),
-        stringResource(Res.string.module_savings_goals_detail),
-        stringResource(Res.string.planning_goals_add),
+        action = stringResource(Res.string.planning_goals_add),
         onClick = { onEdit(null) },
     ) {
         goals.forEachIndexed { index, goal ->

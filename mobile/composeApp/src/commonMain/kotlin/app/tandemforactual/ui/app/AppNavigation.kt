@@ -27,7 +27,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.InterfaceMode
@@ -60,11 +59,13 @@ internal fun FloatingTransactionAction(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val label = stringResource(Res.string.nav_add_transaction)
+    val readOnly = stringResource(Res.string.nav_read_only_on)
     FloatingAction(
         compact = compact,
         enabled = enabled,
-        label = stringResource(Res.string.nav_add_transaction),
-        contentDescription = stringResource(if (enabled) Res.string.nav_add_transaction else Res.string.nav_read_only_on),
+        label = label,
+        contentDescription = if (enabled) label else "$label, $readOnly",
         icon = Lucide.Plus,
         onClick = onClick,
         modifier = modifier,
@@ -140,8 +141,6 @@ internal fun HeaderMenuAction(
             color = palette.text,
             fontSize = TandemTypography.compactBody,
             fontWeight = FontWeight.Medium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

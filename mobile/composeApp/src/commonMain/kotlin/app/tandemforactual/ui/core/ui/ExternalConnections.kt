@@ -33,7 +33,6 @@ import app.tandemforactual.ui.generated.resources.connections_bank_logos_shared_
 import app.tandemforactual.ui.generated.resources.connections_bank_logos_shared_source
 import app.tandemforactual.ui.generated.resources.connections_bank_logos_short
 import app.tandemforactual.ui.generated.resources.connections_bank_logos_subtitle
-import app.tandemforactual.ui.generated.resources.connections_detail
 import app.tandemforactual.ui.generated.resources.connections_exchange_rates
 import app.tandemforactual.ui.generated.resources.connections_exchange_rates_detail
 import app.tandemforactual.ui.generated.resources.connections_exchange_rates_shared_limit
@@ -104,7 +103,7 @@ internal fun ExternalConnectionsSection(
     state: AppState,
     showAdvanced: Boolean = false,
 ) {
-    SectionCard(stringResource(Res.string.connections_title), stringResource(Res.string.connections_detail)) {
+    SectionCard(stringResource(Res.string.connections_title)) {
         externalConnections.forEachIndexed { index, connection ->
             if (index > 0) DividerLine()
             ToggleRow(stringResource(connection.title), stringResource(connection.detail), connection.isOn(state)) {

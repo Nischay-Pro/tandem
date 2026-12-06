@@ -24,7 +24,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.SavedSearch
 import app.tandemforactual.ui.core.format.formatInteger
@@ -119,15 +118,11 @@ private fun ActivitySavedSearchesRow(
                             savedSearch.name,
                             color = tandemPalette.text,
                             fontSize = TandemTypography.caption,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             savedSearch.summary().map { it.resolve() }.joinToString(" · "),
                             color = tandemPalette.muted,
                             fontSize = TandemTypography.caption,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     TandemIconButton(
@@ -279,7 +274,5 @@ private fun ActivitySearchResultsTitle(
         formatInteger(resultCount),
         color = tandemPalette.muted,
         fontSize = TandemTypography.caption,
-        maxLines = 1,
-        softWrap = false,
     )
 }

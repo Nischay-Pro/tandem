@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.state.TransactionItem
@@ -177,7 +176,7 @@ private fun TransactionRowContent(
             amountText.takeUnless { customTrailing },
             leading =
                 when {
-                    selectionMode -> RowLeading.Icon(if (selected) Lucide.Check else Lucide.Square)
+                    selectionMode -> RowLeading.Icon(if (selected) Lucide.Check else Lucide.Square, showsSelection = true)
                     activityStyle -> activityTransactionLeading(transaction)
                     transaction.isTransfer -> RowLeading.Account(maskedName(transaction.payee), fallback = Lucide.ArrowLeftRight)
                     else -> RowLeading.Merchant(transaction.merchantIcon, fallback = transaction.categoryIcon ?: Lucide.Receipt)
@@ -185,7 +184,6 @@ private fun TransactionRowContent(
             options =
                 ListRowOptions(
                     trailingColor = if (transaction.amountMinorUnits > 0) palette.positive else palette.text,
-                    subtitleMaxLines = 1,
                 ),
             onClick = onClick,
             onLongClick = onLongClick,
@@ -303,23 +301,18 @@ private fun ActivityTransactionAmount(
             color = color,
             fontSize = TandemTypography.compactBody,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
             fractionDigits = fractionDigits,
         )
         return
     }
     val description = stringResource(activityAmountAccessibilityDescription(amountMinorUnits), value)
-    Text(
-        amountAnnotatedString(value, fractionDigits),
-        modifier =
-            Modifier.semantics {
-                contentDescription = description
-            },
+    PrivacyAmountText(
+        value,
+        privacyModeEnabled = false,
+        modifier = Modifier.semantics { contentDescription = description },
         color = color,
         fontSize = TandemTypography.compactBody,
         fontWeight = FontWeight.SemiBold,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
+        fractionDigits = fractionDigits,
     )
 }

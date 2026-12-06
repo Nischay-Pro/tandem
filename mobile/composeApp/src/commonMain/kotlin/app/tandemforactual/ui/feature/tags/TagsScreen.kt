@@ -158,7 +158,6 @@ private fun LazyListScope.tagItems(
                 options =
                     ListRowOptions(
                         muted = tag.hidden,
-                        subtitleMaxLines = 2,
                         trailingAction =
                             ListRowAction(
                                 Lucide.Pencil,

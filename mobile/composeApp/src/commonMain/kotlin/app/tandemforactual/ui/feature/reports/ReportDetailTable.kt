@@ -23,7 +23,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.money.amountAnnotatedString
@@ -193,17 +192,13 @@ private fun TableAmountPair(
             modifier = Modifier.weight(1f),
             color = tandemPalette.positive,
             fontSize = TandemTypography.caption,
-            maxLines = 1,
-            overflow = TextOverflow.Clip,
         )
         Text(
             amountAnnotatedString(end, digits),
             modifier = Modifier.weight(1f),
             color = tandemPalette.negative,
             fontSize = TandemTypography.caption,
-            maxLines = 1,
             textAlign = TextAlign.End,
-            overflow = TextOverflow.Clip,
         )
     }
 }

@@ -34,6 +34,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.Badge
 import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.ListRowBody
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.CompactActionButton
 import app.tandemforactual.ui.design.theme.TandemLayout
@@ -162,14 +163,13 @@ private fun DevicePermissionRow(
         ) {
             Icon(permission.icon, contentDescription = null, modifier = Modifier.size(TandemLayout.listRowIconSize), tint = palette.accent)
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
-            Text(title, color = palette.text, fontSize = TandemTypography.compactBody, fontWeight = FontWeight.Medium)
-            Text(stringResource(permission.reason), color = palette.muted, fontSize = TandemTypography.caption)
+        val status = stringResource(if (permission.allowed) Res.string.permissions_allowed else Res.string.permissions_not_allowed)
+        ListRowBody({ Badge(status, if (permission.allowed) palette.positive else palette.warning) }) {
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
+                Text(title, color = palette.text, fontSize = TandemTypography.compactBody, fontWeight = FontWeight.Medium)
+                Text(stringResource(permission.reason), color = palette.muted, fontSize = TandemTypography.caption)
+            }
         }
-        Badge(
-            stringResource(if (permission.allowed) Res.string.permissions_allowed else Res.string.permissions_not_allowed),
-            if (permission.allowed) palette.positive else palette.warning,
-        )
     }
     AnimatedReveal(askNow) {
         Row(

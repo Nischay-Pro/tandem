@@ -12,11 +12,9 @@ import app.tandemforactual.ui.core.ui.DevicePermission
 import app.tandemforactual.ui.core.ui.DevicePermissionsCard
 import app.tandemforactual.ui.design.buttons.SetupPrimaryButton
 import app.tandemforactual.ui.design.feedback.AnimatedReveal
-import app.tandemforactual.ui.design.templates.InfoBubble
 import app.tandemforactual.ui.design.templates.OnboardingLayout
 import app.tandemforactual.ui.design.templates.SetupHeadline
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.permissions_asked_in_context
 import app.tandemforactual.ui.generated.resources.permissions_setup_detail
 import app.tandemforactual.ui.generated.resources.permissions_setup_title
 import app.tandemforactual.ui.generated.resources.setup_continue
@@ -48,7 +46,6 @@ internal fun PermissionsStepScreen(
             SetupHeadline(stringResource(Res.string.permissions_setup_title), stringResource(Res.string.permissions_setup_detail))
             if (permissions.isNotEmpty()) DevicePermissionsCard(permissions, offerNotNow = true)
             AnimatedReveal(notificationsAllowed) { SetupAlertsSection(state) }
-            InfoBubble(stringResource(Res.string.permissions_asked_in_context))
         },
         actions = { SetupPrimaryButton(stringResource(Res.string.setup_continue), Modifier.fillMaxWidth(), onClick = leave) },
     )

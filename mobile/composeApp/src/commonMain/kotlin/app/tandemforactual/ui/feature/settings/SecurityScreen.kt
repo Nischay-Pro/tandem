@@ -129,7 +129,6 @@ internal fun SecurityScreen(
                 options =
                     ListRowOptions(
                         showChevron = false,
-                        subtitleMaxLines = 1,
                         trailingColor = if (state.encryptedPassword.isNotBlank()) tandemPalette.positive else tandemPalette.warning,
                     ),
             )

@@ -35,6 +35,7 @@ import app.tandemforactual.ui.core.ui.formatRateBasisPoints
 import app.tandemforactual.ui.core.ui.rememberPlanningEditors
 import app.tandemforactual.ui.core.ui.saved
 import app.tandemforactual.ui.design.cards.StatTile
+import app.tandemforactual.ui.design.cards.StatTileRow
 import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.inputs.FilterPills
@@ -318,7 +319,7 @@ private fun DebtPayoffComparison(
     debtCount: Int,
     strategy: PayoffStrategy,
 ) {
-    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+    StatTileRow {
         val saved = minimumsOnly?.let { it.totalInterestMinor - plan.totalInterestMinor }
         StatTile(
             stringResource(if (saved != null) Res.string.planning_debt_interest_saved else Res.string.planning_debt_minimums_alone),

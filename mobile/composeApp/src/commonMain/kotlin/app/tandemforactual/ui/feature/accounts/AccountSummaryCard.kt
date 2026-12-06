@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.session.reorderAccessibilityAction
 import app.tandemforactual.ui.core.ui.accountTypeIcon
@@ -44,6 +43,7 @@ import app.tandemforactual.ui.design.icons.rememberMerchantArtwork
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.rows.AccountPhotoFill
+import app.tandemforactual.ui.design.rows.ListRowBody
 import app.tandemforactual.ui.design.rows.LocalRowLogos
 import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.rows.RowBadgeMark
@@ -121,15 +121,11 @@ internal fun AccountSummaryCard(
             ) {
                 val artwork = rememberMerchantArtwork(merchantArtwork)
                 AccountSummaryIcon(account, bankIcon ?: artwork, bankBadge)
-                AccountSummaryText(
-                    account = account,
-                    showBalance = stackBalance && !isReordering,
-                    balanceColor = balanceColor,
-                    privacyModeEnabled = privacyModeEnabled,
-                    fractionDigits = fractionDigits,
-                    modifier = Modifier.weight(1f),
-                )
+                val text: @Composable (Boolean, Modifier) -> Unit = { showBalance, textModifier ->
+                    AccountSummaryText(account, showBalance, balanceColor, privacyModeEnabled, fractionDigits, textModifier)
+                }
                 if (isReordering) {
+                    text(false, Modifier.weight(1f))
                     AccountReorderControls(
                         account = account,
                         reorderEnabled = reorderEnabled,
@@ -142,8 +138,9 @@ internal fun AccountSummaryCard(
                         onDragBy = onDragBy,
                         onDragStopped = onDragStopped,
                     )
-                } else if (!stackBalance) {
-                    AccountBalanceText(account, balanceColor, privacyModeEnabled, fractionDigits)
+                } else {
+                    val balance: @Composable () -> Unit = { AccountBalanceText(account, balanceColor, privacyModeEnabled, fractionDigits) }
+                    ListRowBody(balance.takeUnless { stackBalance }) { text(stackBalance, Modifier.fillMaxWidth()) }
                 }
             }
         }
@@ -255,15 +252,11 @@ private fun AccountSummaryText(
             color = if (account.closed) palette.muted else palette.text,
             fontSize = TandemTypography.body,
             fontWeight = FontWeight.Medium,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
         Text(
             "${account.kind.label} · ${account.status}",
             color = palette.muted,
             fontSize = TandemTypography.caption,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
         if (showBalance) {
             AccountBalanceText(
@@ -272,7 +265,6 @@ private fun AccountSummaryText(
                 privacyModeEnabled = privacyModeEnabled,
                 fractionDigits = fractionDigits,
                 modifier = Modifier.fillMaxWidth(),
-                wrap = true,
             )
         }
     }
@@ -323,7 +315,6 @@ private fun AccountBalanceText(
     privacyModeEnabled: Boolean,
     fractionDigits: Int = 2,
     modifier: Modifier = Modifier,
-    wrap: Boolean = false,
 ) {
     val description = accountBalanceAccessibilityDescription(account.balanceMinor, account.balance).resolve()
     PrivacyAmountText(
@@ -343,7 +334,5 @@ private fun AccountBalanceText(
         fontSize = TandemTypography.compactBody,
         fontWeight = FontWeight.SemiBold,
         textAlign = TextAlign.End,
-        maxLines = if (wrap) Int.MAX_VALUE else 2,
-        overflow = TextOverflow.Ellipsis,
     )
 }

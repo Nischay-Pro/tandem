@@ -48,12 +48,14 @@ import app.tandemforactual.ui.core.ui.overdueBadge
 import app.tandemforactual.ui.core.ui.overdueSubtitle
 import app.tandemforactual.ui.core.ui.rememberScheduleActionsSheetState
 import app.tandemforactual.ui.design.cards.StatTile
+import app.tandemforactual.ui.design.cards.StatTileRow
 import app.tandemforactual.ui.design.charts.AreaChart
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.inputs.FilterPills
 import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.LabelAndValue
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
@@ -262,7 +264,7 @@ internal fun MonthlyReviewScreen(
     PageColumns(
         primary = {
             MonthReviewHeadline(state, income, spent)
-            Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            StatTileRow {
                 StatTile(
                     stringResource(Res.string.insights_money_in),
                     state.maskedCurrency(income),
@@ -368,13 +370,19 @@ private fun WhereItWentSection(
                 verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall + TandemSpacing.xxSmall),
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(category.name, Modifier.weight(1f), color = palette.text, fontSize = TandemTypography.body)
-                    Text(
-                        state.maskedCurrency(used),
-                        color = palette.text,
-                        fontSize = TandemTypography.body,
-                        fontWeight = FontWeight.Medium,
-                    )
+                    LabelAndValue(
+                        Modifier.weight(1f),
+                        value = {
+                            Text(
+                                state.maskedCurrency(used),
+                                color = palette.text,
+                                fontSize = TandemTypography.body,
+                                fontWeight = FontWeight.Medium,
+                            )
+                        },
+                    ) {
+                        Text(category.name, color = palette.text, fontSize = TandemTypography.body)
+                    }
                     Icon(
                         Lucide.ChevronRight,
                         contentDescription = null,
