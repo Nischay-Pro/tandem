@@ -43,6 +43,11 @@ docker network create "$edge_network" >/dev/null
 jq -e --arg port "$test_api_host_port" \
   '.services["tandem-api"].ports | any(.host_ip == "127.0.0.1" and .published == $port and .target == 19753)' \
   "$scratch_root/production-compose.json" >/dev/null
+jq -e '
+  (.services["tandem-api"] | .mem_limit == "536870912" and .pids_limit == 256) and
+  (.services["tandem-postgres"] | .mem_limit == "1073741824" and .pids_limit == 512) and
+  (.services | all(.logging == {driver: "json-file", options: {"max-size": "10m", "max-file": "3"}}))
+' "$scratch_root/production-compose.json" >/dev/null
 if [[ "${TANDEM_API_IMAGE_PREBUILT:-false}" == "true" ]]; then
   "${compose[@]}" pull tandem-postgres
   "${compose[@]}" up --pull never --no-build --detach
