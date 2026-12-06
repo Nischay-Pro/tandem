@@ -32,6 +32,7 @@ import app.tandemforactual.ui.core.ui.SyncStatusRing
 import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.userTextMayEllipsize
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -301,6 +302,7 @@ private fun SyncErrorDetails(
                 )
                 Text(
                     syncError,
+                    modifier = Modifier.userTextMayEllipsize(),
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
                     lineHeight = TandemTypography.compactLineHeight,

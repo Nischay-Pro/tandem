@@ -60,7 +60,6 @@ import app.tandemforactual.ui.generated.resources.appearance_background_solid_su
 import app.tandemforactual.ui.generated.resources.appearance_budget_layout
 import app.tandemforactual.ui.generated.resources.appearance_color_theme
 import app.tandemforactual.ui.generated.resources.appearance_color_theme_description
-import app.tandemforactual.ui.generated.resources.appearance_color_theme_detail
 import app.tandemforactual.ui.generated.resources.appearance_layout_comfortable
 import app.tandemforactual.ui.generated.resources.appearance_layout_compact
 import app.tandemforactual.ui.generated.resources.appearance_layout_essentials
@@ -98,7 +97,7 @@ internal fun AppearanceScreen(state: AppState) {
                 )
             }
         }
-        SectionCard(stringResource(Res.string.appearance_color_theme), stringResource(Res.string.appearance_color_theme_detail)) {
+        SectionCard(stringResource(Res.string.appearance_color_theme)) {
             appearancePalettePresets.forEachIndexed { index, preset ->
                 if (index > 0) DividerLine()
                 AccentChoiceRow(

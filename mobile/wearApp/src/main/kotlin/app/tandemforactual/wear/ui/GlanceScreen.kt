@@ -188,11 +188,10 @@ private fun LeftToSpend(
             else -> {
                 val res = LocalResources.current
                 val headline = WatchText.headline(res, summary)
-                Text(
+                FitAmountText(
                     summary.money(headline.minor),
                     style = MaterialTheme.typography.displayMedium,
                     color = if ((headline.minor ?: 0) < 0) WearColors.over else MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
                 )
                 Text(headline.label, style = MaterialTheme.typography.labelMedium, color = WearColors.muted)
                 headline.secondary?.let {
@@ -249,16 +248,12 @@ private fun NextBillPanel(
                 WatchText.billAmount(summary, bill.amountMinor),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         Text(
             WatchText.billDate(bill.date),
             style = MaterialTheme.typography.labelSmall,
             color = WearColors.muted,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }
@@ -295,7 +290,6 @@ private fun CategoryCard(
                 WatchText.categoryStatus(LocalResources.current, summary, category),
                 style = MaterialTheme.typography.labelMedium,
                 color = if (category.over && summary.amountsShown) WearColors.over else WearColors.muted,
-                maxLines = 1,
             )
         }
         if (summary.amountsShown) {

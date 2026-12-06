@@ -49,6 +49,7 @@ import app.tandemforactual.ui.design.rows.RowBadge
 import app.tandemforactual.ui.design.rows.RowBadgeMark
 import app.tandemforactual.ui.design.rows.RowContextMenu
 import app.tandemforactual.ui.design.rows.RowMenuAction
+import app.tandemforactual.ui.design.rows.userTextMayEllipsize
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -252,6 +253,7 @@ private fun AccountSummaryText(
     ) {
         Text(
             maskedName(account.name),
+            modifier = Modifier.userTextMayEllipsize(),
             color = if (account.closed) palette.muted else palette.text,
             fontSize = TandemTypography.body,
             fontWeight = FontWeight.Medium,
@@ -262,8 +264,6 @@ private fun AccountSummaryText(
             "${account.kind.label} · ${account.status}",
             color = palette.muted,
             fontSize = TandemTypography.caption,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
         if (showBalance) {
             AccountBalanceText(
@@ -343,7 +343,6 @@ private fun AccountBalanceText(
         fontSize = TandemTypography.compactBody,
         fontWeight = FontWeight.SemiBold,
         textAlign = TextAlign.End,
-        maxLines = if (wrap) Int.MAX_VALUE else 2,
-        overflow = TextOverflow.Ellipsis,
+        maxLines = if (wrap) Int.MAX_VALUE else 1,
     )
 }

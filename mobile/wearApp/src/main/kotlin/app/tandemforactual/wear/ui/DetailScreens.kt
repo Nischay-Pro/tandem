@@ -150,8 +150,6 @@ fun LabelledRow(
             value,
             style = MaterialTheme.typography.labelLarge,
             color = if (warn) WearColors.over else MaterialTheme.colorScheme.onSurface,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

@@ -24,7 +24,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.state.TransactionItem
@@ -185,7 +184,7 @@ private fun TransactionRowContent(
             options =
                 ListRowOptions(
                     trailingColor = if (transaction.amountMinorUnits > 0) palette.positive else palette.text,
-                    subtitleMaxLines = 1,
+                    namesMayEllipsize = true,
                 ),
             onClick = onClick,
             onLongClick = onLongClick,
@@ -303,8 +302,6 @@ private fun ActivityTransactionAmount(
             color = color,
             fontSize = TandemTypography.compactBody,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
             fractionDigits = fractionDigits,
         )
         return
@@ -319,7 +316,5 @@ private fun ActivityTransactionAmount(
         color = color,
         fontSize = TandemTypography.compactBody,
         fontWeight = FontWeight.SemiBold,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
     )
 }

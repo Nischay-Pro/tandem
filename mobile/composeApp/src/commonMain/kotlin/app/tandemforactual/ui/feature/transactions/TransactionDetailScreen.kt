@@ -28,7 +28,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.ui.core.format.displayTransactionDate
@@ -217,8 +216,6 @@ private fun TransactionDetailHeader(
                 fontSize = TandemTypography.sectionTitle,
                 fontWeight = FontWeight.SemiBold,
                 textAlign = TextAlign.Center,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         Row(
@@ -233,8 +230,6 @@ private fun TransactionDetailHeader(
                 fontSize = TandemTypography.amount,
                 fontWeight = FontWeight.Bold,
                 textAlign = TextAlign.Center,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Icon(
                 imageVector = if (isSyncedToActual) Lucide.CloudCheck else Lucide.CloudOff,

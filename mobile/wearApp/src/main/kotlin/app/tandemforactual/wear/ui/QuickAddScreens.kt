@@ -140,12 +140,12 @@ fun ConfirmScreen(
         TransformingLazyColumn(state = listState, contentPadding = padding) {
             header(addTitle, spec)
             item {
-                Text(
+                FitAmountText(
                     (if (draft.amount.spending) "−" else "+") + money.format(draft.amount.minor),
-                    modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                     style = MaterialTheme.typography.displaySmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.fillMaxWidth().transformedHeight(this, spec),
                     textAlign = TextAlign.Center,
-                    maxLines = 1,
                 )
             }
             item {

@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
@@ -34,6 +33,7 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemIconButton
+import app.tandemforactual.ui.design.rows.userTextMayEllipsize
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -129,10 +129,11 @@ private fun RowScope.BudgetHeaderTitle(
     Column(Modifier.weight(1f)) {
         Text(
             headerTitle,
+            modifier = Modifier.userTextMayEllipsize(),
             color = palette.text,
             fontSize = TandemTypography.periodTitle,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         syncCaption?.let { caption ->
@@ -140,8 +141,6 @@ private fun RowScope.BudgetHeaderTitle(
                 caption,
                 color = if (syncStatus == MainCloudStatus.ERROR) palette.negative else palette.muted,
                 fontSize = TandemTypography.caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
     }
@@ -154,6 +153,7 @@ private fun BudgetMonthSwitcher(state: AppState) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Row(
             Modifier
+                .weight(1f)
                 .heightIn(min = MIN_TOUCH_TARGET)
                 .clickable(
                     role = Role.Button,
@@ -165,6 +165,7 @@ private fun BudgetMonthSwitcher(state: AppState) {
         ) {
             Text(
                 state.selectedMonth,
+                modifier = Modifier.weight(1f, fill = false),
                 color = palette.text,
                 fontSize = TandemTypography.action,
                 fontWeight = FontWeight.SemiBold,
@@ -176,7 +177,6 @@ private fun BudgetMonthSwitcher(state: AppState) {
                 tint = palette.muted,
             )
         }
-        Spacer(Modifier.weight(1f))
         TandemIconButton(
             Lucide.ChevronLeft,
             stringResource(Res.string.date_picker_previous_month),

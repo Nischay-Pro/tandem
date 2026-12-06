@@ -27,7 +27,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -42,6 +41,7 @@ import app.tandemforactual.ui.design.theme.tandemBreathing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.TriangleAlert
 
 @Composable
 internal fun AttentionBanner(
@@ -69,15 +69,18 @@ internal fun AttentionBanner(
                     .background(palette.warning.copy(alpha = 0.16f)),
                 contentAlignment = Alignment.Center,
             ) {
-                Text("!", color = palette.warning, fontSize = TandemTypography.label, fontWeight = FontWeight.Bold)
+                Icon(
+                    Lucide.TriangleAlert,
+                    contentDescription = null,
+                    modifier = Modifier.size(TandemIconSize.small),
+                    tint = palette.warning,
+                )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
                 Text(
                     title,
                     color = palette.text,
                     fontSize = TandemTypography.label,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     fontWeight = FontWeight.SemiBold,
                 )
                 Text(
@@ -91,8 +94,6 @@ internal fun AttentionBanner(
                 action,
                 color = palette.accent,
                 fontSize = TandemTypography.micro,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
                 fontWeight = FontWeight.SemiBold,
             )
             Icon(Lucide.ChevronRight, contentDescription = null, modifier = Modifier.size(TandemIconSize.medium), tint = palette.muted)
@@ -147,8 +148,6 @@ internal fun CompactActionButton(
             color = palette.text,
             fontSize = TandemTypography.label,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

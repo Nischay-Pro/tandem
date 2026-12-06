@@ -29,7 +29,7 @@ private val tappableRoles = setOf(Role.Button, Role.Tab, Role.Checkbox, Role.Swi
  * text pushed past its edge or cut off by their container, text that doesn't fit its line, and tappable controls
  * smaller than a touch target. Content inside a horizontally scrolling row may run past the edge, and calendar days
  * may be narrower than a touch target. With [strictText], text also may not end in an ellipsis unless it's a user-supplied
- * name marked to allow one, and nothing may spill out of the card, row or button around it.
+ * name marked to allow one, be squeezed until its words break apart, or spill out of the card, row or button around it.
  */
 internal fun SemanticsNodeInteractionsProvider.windowFitProblems(
     where: String,
@@ -127,11 +127,13 @@ private fun SemanticsNode.textProblems(
     val cut = layouts.any { it.multiParagraph.didExceedMaxLines && it.layoutInput.overflow == TextOverflow.Clip }
     val ellipsized = strictText && UserTextMayEllipsize !in config && layouts.any { it.ellipsized() }
     val tall = strictText && layouts.any { it.multiParagraph.height > size.height + EDGE_DP * density() }
+    val squeezed = strictText && layouts.any { it.breaksMidWord() }
     return when {
         !fits -> listOf("$where: text '${label()}' doesn't fit its line and is clipped")
         cut -> listOf("$where: text '${label()}' runs out of lines and is cut off without an ellipsis")
         ellipsized -> listOf("$where: text '${label()}' is cut short with an ellipsis")
         tall -> listOf("$where: text '${label()}' is taller than its box and is clipped")
+        squeezed -> listOf("$where: text '${label()}' is squeezed so narrow that its words break apart")
         else -> emptyList()
     }
 }
@@ -140,6 +142,14 @@ private fun TextLayoutResult.ellipsized(): Boolean =
     layoutInput.overflow != TextOverflow.Clip &&
         layoutInput.overflow != TextOverflow.Visible &&
         (multiParagraph.didExceedMaxLines || (0 until lineCount).any { isLineEllipsized(it) })
+
+private fun TextLayoutResult.breaksMidWord(): Boolean {
+    val text = layoutInput.text.text
+    return (0 until lineCount - 1).any { line ->
+        val end = getLineEnd(line)
+        end in 1 until text.length && text[end - 1].isLetterOrDigit() && text[end].isLetterOrDigit()
+    }
+}
 
 private fun SemanticsNode.isContent(): Boolean =
     SemanticsProperties.Text in config ||

@@ -44,7 +44,6 @@ import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.backup_interval_weekly
 import app.tandemforactual.ui.generated.resources.insights_subscriptions_active
-import app.tandemforactual.ui.generated.resources.insights_subscriptions_active_detail
 import app.tandemforactual.ui.generated.resources.insights_subscriptions_active_title
 import app.tandemforactual.ui.generated.resources.insights_subscriptions_last_charged
 import app.tandemforactual.ui.generated.resources.insights_subscriptions_monthly
@@ -53,7 +52,6 @@ import app.tandemforactual.ui.generated.resources.insights_subscriptions_none
 import app.tandemforactual.ui.generated.resources.insights_subscriptions_none_detail
 import app.tandemforactual.ui.generated.resources.insights_subscriptions_note
 import app.tandemforactual.ui.generated.resources.insights_subscriptions_price_increases
-import app.tandemforactual.ui.generated.resources.insights_subscriptions_price_increases_detail
 import app.tandemforactual.ui.generated.resources.insights_subscriptions_price_rise
 import app.tandemforactual.ui.generated.resources.insights_subscriptions_scheduled
 import app.tandemforactual.ui.generated.resources.insights_subscriptions_stopped
@@ -106,18 +104,12 @@ private fun SubscriptionsPage(
         primary = {
             SubscriptionsHeadline(state, active)
             if (risen.isNotEmpty()) {
-                SectionCard(
-                    stringResource(Res.string.insights_subscriptions_price_increases),
-                    stringResource(Res.string.insights_subscriptions_price_increases_detail),
-                ) {
+                SectionCard(stringResource(Res.string.insights_subscriptions_price_increases)) {
                     ChargeRows(state, risen, names) { priceRiseDetail(state, it).resolve() }
                 }
             }
             if (active.isNotEmpty()) {
-                SectionCard(
-                    stringResource(Res.string.insights_subscriptions_active_title),
-                    stringResource(Res.string.insights_subscriptions_active_detail),
-                ) {
+                SectionCard(stringResource(Res.string.insights_subscriptions_active_title)) {
                     ChargeRows(state, active, names) { charge ->
                         listOfNotNull(
                             cadenceLabel(charge.cadence),

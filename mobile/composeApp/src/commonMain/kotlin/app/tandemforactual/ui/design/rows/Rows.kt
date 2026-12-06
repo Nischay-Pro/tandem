@@ -36,7 +36,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.cards.SurfaceCard
@@ -68,7 +67,7 @@ internal data class ListRowOptions(
     val animateChanges: Boolean = false,
     val trailingAction: ListRowAction? = null,
     val showChevron: Boolean = true,
-    val subtitleMaxLines: Int = 3,
+    val namesMayEllipsize: Boolean = false,
     val badge: RowBadge? = null,
     val selected: Boolean = false,
 )
@@ -233,8 +232,6 @@ private fun SectionCardLayout(
                             color = actionColor ?: palette.accent,
                             fontSize = TandemTypography.label,
                             fontWeight = FontWeight.SemiBold,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                     if (collapse != null) SectionCollapseChevron(title, collapse)
@@ -270,8 +267,6 @@ private fun RowScope.SectionTitleText(
             modifier = Modifier.semantics { heading() },
             color = palette.text,
             style = TandemTextStyles.title,
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
         )
         if (detail != null) {
             if (animateDetail) {
@@ -279,16 +274,12 @@ private fun RowScope.SectionTitleText(
                     detail,
                     palette.muted,
                     fontSize = TandemTypography.caption,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
                 )
             } else {
                 Text(
                     detail,
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
-                    maxLines = 3,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }

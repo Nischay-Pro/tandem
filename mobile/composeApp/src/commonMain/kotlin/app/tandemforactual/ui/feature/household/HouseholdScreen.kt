@@ -174,7 +174,7 @@ private fun ShareBudgetSection(
                 title.resolve(),
                 detail.resolve(),
                 leading = RowLeading.Letter("${index + 1}"),
-                options = ListRowOptions(showChevron = false, subtitleMaxLines = 4),
+                options = ListRowOptions(showChevron = false),
             )
         }
         if (share != null) {

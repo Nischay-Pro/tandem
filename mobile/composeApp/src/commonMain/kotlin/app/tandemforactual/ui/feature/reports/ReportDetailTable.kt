@@ -193,7 +193,6 @@ private fun TableAmountPair(
             modifier = Modifier.weight(1f),
             color = tandemPalette.positive,
             fontSize = TandemTypography.caption,
-            maxLines = 1,
             overflow = TextOverflow.Clip,
         )
         Text(
@@ -201,7 +200,6 @@ private fun TableAmountPair(
             modifier = Modifier.weight(1f),
             color = tandemPalette.negative,
             fontSize = TandemTypography.caption,
-            maxLines = 1,
             textAlign = TextAlign.End,
             overflow = TextOverflow.Clip,
         )

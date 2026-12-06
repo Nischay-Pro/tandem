@@ -32,6 +32,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.rows.userTextMayEllipsize
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -79,7 +80,7 @@ internal fun BudgetedSpentChart(
                 ) {
                     Text(
                         point.category,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier.weight(1f).userTextMayEllipsize(),
                         color = tandemPalette.text,
                         fontSize = TandemTypography.body,
                         fontWeight = FontWeight.Medium,
@@ -132,8 +133,6 @@ internal fun BudgetedSpentValueBar(
                 fontSize = TandemTypography.caption,
                 modifier = Modifier.weight(1f),
                 textAlign = TextAlign.End,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         Canvas(Modifier.fillMaxWidth().height(6.dp)) {

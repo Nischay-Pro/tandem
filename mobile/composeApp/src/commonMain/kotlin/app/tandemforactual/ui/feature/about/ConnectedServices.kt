@@ -95,7 +95,7 @@ internal fun ConnectedServicesSection() {
                 stringResource(service.detail),
                 stringResource(service.whenContacted),
                 leading = RowLeading.Icon(service.icon),
-                options = ListRowOptions(showChevron = false, subtitleMaxLines = 6),
+                options = ListRowOptions(showChevron = false),
             )
         }
     }

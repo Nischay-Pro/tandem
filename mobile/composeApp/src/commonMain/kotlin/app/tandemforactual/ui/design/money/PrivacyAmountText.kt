@@ -30,7 +30,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -54,24 +53,23 @@ internal fun PrivacyAmountText(
     fontWeight: FontWeight? = null,
     textAlign: TextAlign? = null,
     maxLines: Int = 1,
-    overflow: TextOverflow = TextOverflow.Clip,
     fractionDigits: Int = 2,
     animateChanges: Boolean = false,
 ) {
     val resolvedColor = if (color == Color.Unspecified) tandemPalette.text else color
     when {
         privacyModeEnabled -> {
-            MaskedAmountText(text, modifier, resolvedColor, fontSize, fontWeight, textAlign, maxLines, overflow, fractionDigits)
+            MaskedAmountText(text, modifier, resolvedColor, fontSize, fontWeight, textAlign, fractionDigits)
         }
 
         animateChanges -> {
             RollingAmount(text, modifier, rollAlignment(textAlign)) { shown ->
-                PlainAmountText(shown, Modifier, resolvedColor, fontSize, fontWeight, textAlign, maxLines, overflow, fractionDigits)
+                PlainAmountText(shown, Modifier, resolvedColor, fontSize, fontWeight, textAlign, maxLines, fractionDigits)
             }
         }
 
         else -> {
-            PlainAmountText(text, modifier, resolvedColor, fontSize, fontWeight, textAlign, maxLines, overflow, fractionDigits)
+            PlainAmountText(text, modifier, resolvedColor, fontSize, fontWeight, textAlign, maxLines, fractionDigits)
         }
     }
 }
@@ -83,7 +81,10 @@ private fun rollAlignment(textAlign: TextAlign?): Alignment =
         else -> Alignment.CenterStart
     }
 
-/** An amount in full, its fraction digits styled by [amountAnnotatedString]; one line shrinks to fit before it's cut. */
+/**
+ * An amount in full, its fraction digits styled by [amountAnnotatedString]. One line shrinks to fit, and wraps at the
+ * smallest size when even that is too wide, so the figure is never cut short.
+ */
 @Composable
 private fun PlainAmountText(
     text: String,
@@ -93,10 +94,10 @@ private fun PlainAmountText(
     fontWeight: FontWeight?,
     textAlign: TextAlign?,
     maxLines: Int,
-    overflow: TextOverflow,
     fractionDigits: Int,
 ) {
-    if (maxLines == 1 && fontSize.isSp) {
+    var wrap by remember(text, fontSize) { mutableStateOf(false) }
+    if (maxLines == 1 && fontSize.isSp && !wrap) {
         BasicText(
             amountAnnotatedString(text, fractionDigits),
             modifier,
@@ -109,8 +110,8 @@ private fun PlainAmountText(
                         textAlign = textAlign ?: TextAlign.Unspecified,
                     ),
                 ),
-            overflow = TextOverflow.Ellipsis,
             maxLines = 1,
+            onTextLayout = { if (it.hasVisualOverflow) wrap = true },
             autoSize = TextAutoSize.StepBased(minFontSize = fontSize * AMOUNT_MIN_SCALE, maxFontSize = fontSize, stepSize = 0.5.sp),
         )
     } else {
@@ -118,16 +119,14 @@ private fun PlainAmountText(
             text = amountAnnotatedString(text, fractionDigits),
             modifier = modifier,
             color = resolvedColor,
-            fontSize = fontSize,
+            fontSize = if (wrap) fontSize * AMOUNT_MIN_SCALE else fontSize,
             fontWeight = fontWeight,
             textAlign = textAlign,
-            maxLines = maxLines,
-            overflow = overflow,
         )
     }
 }
 
-/** A one-line amount shrinks to this share of its size before it's cut short, so a long figure stays whole. */
+/** A one-line amount shrinks to this share of its size before it wraps instead. */
 private const val AMOUNT_MIN_SCALE = 0.7f
 
 /** Tap/hover reveal state of a masked amount. */
@@ -171,8 +170,6 @@ private fun MaskedAmountText(
     fontSize: TextUnit,
     fontWeight: FontWeight?,
     textAlign: TextAlign?,
-    maxLines: Int,
-    overflow: TextOverflow,
     fractionDigits: Int,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
@@ -220,8 +217,6 @@ private fun MaskedAmountText(
         fontSize = fontSize,
         fontWeight = fontWeight,
         textAlign = textAlign,
-        maxLines = maxLines,
-        overflow = overflow,
     )
 }
 

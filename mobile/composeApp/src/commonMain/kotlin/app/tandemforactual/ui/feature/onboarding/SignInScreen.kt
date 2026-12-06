@@ -21,7 +21,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.api.client.ActualLoginMethods
 import app.tandemforactual.data.store.isDemoBudgetId
@@ -168,8 +167,6 @@ private fun SignInServerRow(
                 state.serverUrl.takeIf { serverAddressIsValid(it) } ?: stringResource(Res.string.setup_not_set),
                 color = palette.text,
                 fontSize = TandemTypography.compactBody,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         if (serverAddressIsValid(state.serverUrl)) {

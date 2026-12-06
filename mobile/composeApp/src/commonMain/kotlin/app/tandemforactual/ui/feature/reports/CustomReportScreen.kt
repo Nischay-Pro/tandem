@@ -21,7 +21,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.ActualDates
 import app.tandemforactual.data.database.SearchableBudgetTransaction
@@ -390,8 +389,6 @@ private fun CustomReportGroups(
                             Modifier.weight(1f).padding(end = TandemSpacing.small),
                             color = palette.text,
                             fontSize = TandemTypography.compactBody,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                         Text(state.maskedCurrency(row.totalMinor), color = palette.text, fontSize = TandemTypography.compactBody)
                     }
@@ -477,7 +474,7 @@ private fun TableRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        Text(name, Modifier.weight(1f), color = color, fontSize = size, fontWeight = weight, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(name, Modifier.weight(1f), color = color, fontSize = size, fontWeight = weight)
         Text(count, Modifier.widthIn(min = 44.dp), color = color, fontSize = size, fontWeight = weight, textAlign = TextAlign.End)
         share?.let {
             Text(
@@ -496,8 +493,6 @@ private fun TableRow(
             fontSize = size,
             fontWeight = weight,
             textAlign = TextAlign.End,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
     }
 }

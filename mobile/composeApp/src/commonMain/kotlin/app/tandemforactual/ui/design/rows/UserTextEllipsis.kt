@@ -6,5 +6,5 @@ import androidx.compose.ui.semantics.semantics
 
 internal val UserTextMayEllipsize = SemanticsPropertyKey<Boolean>("UserTextMayEllipsize")
 
-/** Lets a user-supplied name or note in a dense row end in an ellipsis; every other text has to fit. */
+/** Lets a user-supplied name or note in a dense row, or text that expands when tapped, end in an ellipsis; all other text fits. */
 internal fun Modifier.userTextMayEllipsize(): Modifier = semantics { this[UserTextMayEllipsize] = true }

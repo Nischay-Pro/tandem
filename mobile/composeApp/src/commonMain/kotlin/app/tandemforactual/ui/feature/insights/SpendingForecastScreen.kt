@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.data.planning.CategoryForecast
 import app.tandemforactual.data.planning.ForecastBasis
 import app.tandemforactual.data.planning.ForecastStatus
@@ -40,6 +39,7 @@ import app.tandemforactual.ui.design.feedback.LoadState
 import app.tandemforactual.ui.design.feedback.LoadingContent
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.LabelAndValue
 import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -261,21 +261,17 @@ private fun ForecastRow(
         Modifier.fillMaxWidth().padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.small),
     ) {
-        Row {
-            Text(
-                name,
-                Modifier.weight(1f).padding(end = TandemSpacing.small),
-                color = palette.text,
-                fontSize = TandemTypography.body,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Text(
-                state.maskedCurrency(category.projectedMinor),
-                color = if (category.status == ForecastStatus.ON_TRACK) palette.text else color,
-                fontSize = TandemTypography.body,
-                fontWeight = FontWeight.Medium,
-            )
+        LabelAndValue(
+            value = {
+                Text(
+                    state.maskedCurrency(category.projectedMinor),
+                    color = if (category.status == ForecastStatus.ON_TRACK) palette.text else color,
+                    fontSize = TandemTypography.body,
+                    fontWeight = FontWeight.Medium,
+                )
+            },
+        ) {
+            Text(name, color = palette.text, fontSize = TandemTypography.body)
         }
         val scale = maxOf(category.projectedMinor, limit ?: 0, 1).toFloat()
         ProgressBar(category.spentMinor / scale, color, marker = limit?.let { it / scale })

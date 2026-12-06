@@ -81,7 +81,6 @@
     <string name="connections_bank_logos_shared_source">Loga pocházejí přímo z webu každé propojené banky</string>
     <string name="connections_bank_logos_short">Loga bank</string>
     <string name="connections_bank_logos_subtitle">Přímo z webu každé banky</string>
-    <string name="connections_detail">Všechna připojení zůstávají vypnutá, dokud je nezapnete.</string>
     <string name="connections_exchange_rates">Stahovat směnné kurzy</string>
     <string name="connections_exchange_rates_detail">Tandem stahuje denní referenční kurzy pro měny v rozpočtu z bezplatné open-source služby Frankfurter. Odesílají se jen kódy měn a data.</string>
     <string name="connections_exchange_rates_shared_limit">Odesílají se jen kódy měn a data</string>
@@ -325,7 +324,6 @@
     <string name="setup_sync_in_the_background">Synchronizovat na pozadí</string>
     <string name="setup_sync_over">SYNCHRONIZOVAT PŘES</string>
     <string name="setup_tandem_can_t_use_this">Tandem tuto metodu přihlášení nepodporuje. Přepněte Actual na heslo nebo OpenID.</string>
-    <string name="setup_tandem_checks_for_the_actual">Tandem se připojuje přímo k serveru Actual. Nic dalšího nemusíte instalovat.</string>
     <string name="setup_this_is_not_your_actual">Nejde o přihlašovací heslo do Actual. Tandem ho uchovává jen po dobu, kdy je aplikace odemčená.</string>
     <plurals name="setup_transactions_saved">
         <item quantity="one">Uložena %1$d transakce. Rozpočet je teď dostupný v tomto zařízení.</item>

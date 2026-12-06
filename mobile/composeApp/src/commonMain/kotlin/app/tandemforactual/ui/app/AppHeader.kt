@@ -45,6 +45,7 @@ import app.tandemforactual.ui.design.buttons.TandemBackButton
 import app.tandemforactual.ui.design.buttons.TandemIconButton
 import app.tandemforactual.ui.design.buttons.TandemModalCloseButton
 import app.tandemforactual.ui.design.inputs.tandemPressable
+import app.tandemforactual.ui.design.rows.userTextMayEllipsize
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -222,12 +223,12 @@ private fun HeaderTitle(
     ) {
         Text(
             text = title,
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.weight(1f, fill = false).userTextMayEllipsize(),
             color = palette.text,
             fontSize = TandemTypography.periodTitle,
             fontWeight = FontWeight.SemiBold,
             fontFamily = tandemAlloFamily(),
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
         )
         if (choosesBudget) {

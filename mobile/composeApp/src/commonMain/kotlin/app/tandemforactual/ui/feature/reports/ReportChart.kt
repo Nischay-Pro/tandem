@@ -47,6 +47,7 @@ import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.inputs.wheelScrollsHorizontally
 import app.tandemforactual.ui.design.money.amountAnnotatedString
+import app.tandemforactual.ui.design.rows.userTextMayEllipsize
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -199,7 +200,7 @@ private fun CategoryRingLegend(
                         )
                         Text(
                             point.category,
-                            Modifier.weight(1f),
+                            Modifier.weight(1f).userTextMayEllipsize(),
                             color = palette.text,
                             fontSize = TandemTypography.caption,
                             maxLines = 1,
@@ -209,8 +210,6 @@ private fun CategoryRingLegend(
                             categoryPercentage(point.spendingMinor, total),
                             color = palette.muted,
                             fontSize = TandemTypography.caption,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }

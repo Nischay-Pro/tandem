@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -25,12 +25,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CashFlow
 import app.tandemforactual.data.planning.SpendingInsights
@@ -163,8 +163,6 @@ private fun MonthGrid(
                     Modifier.weight(1f),
                     color = palette.muted,
                     fontSize = TandemTypography.micro,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                     textAlign = TextAlign.Center,
                 )
             }
@@ -198,7 +196,7 @@ private fun DayCell(
     val description = billDayDescription(day, events)
     Column(
         modifier
-            .aspectRatio(1f)
+            .atLeastSquare()
             .clip(RoundedCornerShape(TandemShapes.control))
             .background(if (isSelected) palette.accentSurface else palette.surface)
             .clickable(role = Role.Button, onClick = onClick)
@@ -212,9 +210,9 @@ private fun DayCell(
             fontSize = TandemTypography.compactBody,
             fontWeight = if (isToday || isSelected) FontWeight.SemiBold else FontWeight.Normal,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
+        Row(Modifier.height(DOT_SIZE), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall)) {
             events.take(3).forEach { event ->
-                val dot = Modifier.size(6.dp).clip(CircleShape)
+                val dot = Modifier.size(DOT_SIZE).clip(CircleShape)
                 if (event.amountMinor < 0) {
                     Box(dot.background(palette.negative))
                 } else {
@@ -224,6 +222,16 @@ private fun DayCell(
         }
     }
 }
+
+/** Square while the day and its dots fit, taller once larger text needs the room, so the day is never clipped. */
+private fun Modifier.atLeastSquare(): Modifier =
+    layout { measurable, constraints ->
+        val side = constraints.maxWidth.coerceAtMost(constraints.maxHeight)
+        val placeable = measurable.measure(constraints.copy(minHeight = maxOf(constraints.minHeight, side)))
+        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+    }
+
+private val DOT_SIZE = 6.dp
 
 @Composable
 private fun billDayDescription(

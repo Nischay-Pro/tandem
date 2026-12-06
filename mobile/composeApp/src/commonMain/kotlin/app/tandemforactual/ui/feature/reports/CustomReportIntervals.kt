@@ -22,7 +22,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.CustomReport
@@ -114,16 +113,12 @@ internal fun CustomReportTrend(
                 Modifier.weight(1f),
                 color = palette.muted,
                 fontSize = TandemTypography.caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Text(
                 state.maskedCurrency(values[shown]),
                 color = if (values[shown] < 0) palette.negative else palette.text,
                 fontSize = TandemTypography.compactBody,
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
         }
         AreaChart(
@@ -167,8 +162,6 @@ internal fun CustomReportIntervalTrend(
                             Modifier.weight(1f).padding(end = TandemSpacing.small),
                             color = palette.text,
                             fontSize = TandemTypography.compactBody,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
                         )
                         val amount = scrub?.let { row.intervals[it] } ?: row.totalMinor
                         Text(
@@ -276,8 +269,6 @@ private fun IntervalTableRow(
             color = color,
             fontSize = size,
             fontWeight = weight,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         Row(
             Modifier.weight(1f).horizontalScroll(scroll).padding(end = TandemSpacing.large),
@@ -306,8 +297,6 @@ private fun IntervalCell(
         fontSize = size,
         fontWeight = weight,
         textAlign = TextAlign.End,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
     )
 }
 

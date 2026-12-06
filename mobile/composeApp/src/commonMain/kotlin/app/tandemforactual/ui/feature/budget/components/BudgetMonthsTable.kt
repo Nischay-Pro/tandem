@@ -8,6 +8,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -45,6 +47,7 @@ import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.inputs.pointerHighlight
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.userTextMayEllipsize
 import app.tandemforactual.ui.design.templates.ToggleRow
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -171,6 +174,7 @@ private fun BudgetMonthsHeader(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun RowScope.BudgetMonthHeaderCell(
     state: AppState,
@@ -203,17 +207,13 @@ private fun RowScope.BudgetMonthHeaderCell(
             color = titleColor,
             fontSize = TandemTypography.body,
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
         )
         BudgetMonthTodayMarker(monthId)
-        Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall), verticalAlignment = Alignment.CenterVertically) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall)) {
             Text(
                 stringResource(Res.string.budget_to_budget),
                 color = palette.muted,
                 fontSize = TandemTypography.caption,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             if (toBudgetMinor != null) {
                 PrivacyAmountText(
@@ -234,8 +234,6 @@ private fun RowScope.BudgetMonthHeaderCell(
                     color = palette.muted,
                     fontSize = TandemTypography.caption,
                     textAlign = TextAlign.End,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -331,7 +329,8 @@ private fun BudgetMonthsRow(
                 .background(nameTint)
                 .clickable(role = Role.Button, onClickLabel = stringResource(Res.string.budget_open_named, name)) { onOpen(nameMonth) }
                 .pointerHighlight(palette.text, RoundedCornerShape(TandemShapes.small), tandemReduceMotion)
-                .padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemSpacing.small),
+                .padding(horizontal = TandemLayout.listRowHorizontalInset, vertical = TandemSpacing.small)
+                .userTextMayEllipsize(),
             color = nameColor,
             fontSize = TandemTypography.compactBody,
             fontWeight = weight,

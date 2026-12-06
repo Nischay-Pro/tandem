@@ -36,7 +36,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.state.AppState
@@ -230,8 +229,6 @@ private fun BudgetIdentity(
                 color = palette.text,
                 fontFamily = tandemAlloFamily(),
                 style = TandemTextStyles.sectionTitle,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
             )
             Text(stringResource(Res.string.menu_budget_settings), color = palette.muted, style = TandemTextStyles.compactBody)
         }
