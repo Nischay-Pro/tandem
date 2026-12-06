@@ -485,6 +485,7 @@
     <string name="activity_search_date_between">Date: %1$s – %2$s</string>
     <string name="activity_search_date_day_any_year">Date: %1$d %2$s (any year)</string>
     <string name="activity_search_date_is">Date is: %1$s</string>
+    <string name="activity_search_delete_saved">Delete saved search %1$s</string>
     <string name="activity_search_has_receipt">Has receipt</string>
     <string name="activity_search_income_at_least">Income at least: %1$s</string>
     <string name="activity_search_income_at_most">Income at most: %1$s</string>
@@ -498,6 +499,7 @@
     <string name="activity_search_quick_filters">Quick filters</string>
     <string name="activity_search_remove_filter">Remove %1$s</string>
     <string name="activity_search_results">Results</string>
+    <string name="activity_search_saved_deleted">Saved search %1$s deleted</string>
     <string name="activity_search_spending_at_least">Spending at least: %1$s</string>
     <string name="activity_search_spending_at_most">Spending at most: %1$s</string>
     <string name="activity_search_spending_is">Spending is: %1$s</string>
@@ -877,6 +879,8 @@
     <string name="backup_webdav_password_not_saved">Couldn’t save the password on this device. Try again.</string>
     <string name="backup_webdav_sign_in_rejected">The WebDAV username or password was rejected.</string>
     <string name="backup_webdav_stop">Stop uploading</string>
+    <string name="backup_webdav_stop_message">Tandem forgets this folder and its password. Copies already on the server stay there.</string>
+    <string name="backup_webdav_stop_title">Stop uploading backups?</string>
     <string name="backup_webdav_unreachable">Couldn’t reach the WebDAV server.</string>
     <string name="backup_webdav_upload">Upload to WebDAV</string>
     <string name="backup_webdav_upload_failed">Couldn’t upload the backup.</string>
@@ -1302,10 +1306,10 @@
     <string name="budget_previous_year">Previous year</string>
     <string name="budget_quick_assign_last_month">Assign last month’s spending</string>
     <string name="budget_quick_budget_last_month">Budget last month’s spending</string>
-    <string name="budget_read_locked_keeps">To let widgets, Siri and Shortcuts read this budget while it’s locked, and sync it in the background, Tandem keeps its password in this device’s Keychain, usable after the first unlock since restart.</string>
+    <string name="budget_read_locked_keeps">To let Siri and Shortcuts read this budget while it’s locked, and sync it in the background, Tandem keeps its password in this device’s Keychain, usable after the first unlock since restart.</string>
     <string name="budget_read_locked_needs_unlock">Unlock the budget to allow reading while locked</string>
     <string name="budget_read_locked_off">Off: open Tandem to unlock it</string>
-    <string name="budget_read_locked_on">Widgets, Siri, Shortcuts and background sync can read it</string>
+    <string name="budget_read_locked_on">Siri, Shortcuts and background sync can read it</string>
     <string name="budget_read_locked_question">Read while locked?</string>
     <string name="budget_read_locked_title">Read while locked</string>
     <string name="budget_reassign_to">Reassign to</string>
@@ -1345,10 +1349,10 @@
     <string name="budget_status_unknown_detail">Tandem hasn’t confirmed these edits. Check their status.</string>
     <string name="budget_still_to_spend">You can still spend</string>
     <string name="budget_still_to_spend_per_day">About %1$s a day</string>
-    <string name="budget_sync_locked_keeps">To sync in the background, Tandem keeps this budget’s password in this device’s protected storage, where it can be used without your fingerprint or the password.</string>
+    <string name="budget_sync_locked_keeps">To sync in the background and let automation apps read this budget while it’s locked, Tandem keeps its password in this device’s protected storage, where it can be used without your fingerprint or the password.</string>
     <string name="budget_sync_locked_needs_unlock">Unlock the budget to allow syncing while locked</string>
     <string name="budget_sync_locked_off">Off: syncs only while unlocked</string>
-    <string name="budget_sync_locked_on">Keeps the password on this device so syncs run while locked</string>
+    <string name="budget_sync_locked_on">Keeps the password on this device so syncs and automation apps work while locked</string>
     <string name="budget_sync_locked_question">Sync while locked?</string>
     <string name="budget_sync_locked_title">Schedule background sync</string>
     <string name="budget_synced_transactions">%1$s synced transactions</string>
@@ -1506,6 +1510,8 @@
     <string name="budget_undo_set_hidden">Changed %1$s</string>
     <string name="budget_unpin">Unpin</string>
     <string name="budget_waiting_to_sync">Waiting to sync</string>
+    <string name="budget_widget_amounts_detail">Widgets open this budget with the password kept on this device. App lock and Hide budget amounts still hide amounts.</string>
+    <string name="budget_widget_amounts_title">Show amounts in widgets</string>
     <string name="budget_word_assigned">Assigned</string>
     <string name="budget_word_expected">Expected</string>
     <string name="budget_word_received">Received</string>
@@ -2867,6 +2873,7 @@
     <string name="reimbursement_from">Who pays you back</string>
     <string name="reimbursement_from_name">From %1$s</string>
     <string name="reimbursement_from_placeholder">e.g. Sam, work</string>
+    <string name="reimbursement_marked_owed">%1$s marked as still owed</string>
     <string name="reimbursement_marked_received">%1$s marked as paid back</string>
     <string name="reimbursement_no_deadline">No deadline</string>
     <string name="reimbursement_owed">Amount owed</string>
@@ -5470,6 +5477,8 @@
     <string name="tap_to_pay_step_wallet">Choose Wallet, pick your cards and choose Run Immediately</string>
     <string name="tap_to_pay_steps">Steps</string>
     <string name="tap_to_pay_unlink">Unlink</string>
+    <string name="tap_to_pay_unlink_message">Payments with %1$s will no longer be logged automatically.</string>
+    <string name="tap_to_pay_unlink_title">Unlink this card?</string>
     <string name="templates_amount_description">Amount, %1$s</string>
     <string name="templates_calculate">Calculate</string>
     <string name="templates_choose_type">Choose transaction type</string>

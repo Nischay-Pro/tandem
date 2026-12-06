@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.isTrackingBudget
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.scheduleCategoryId
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.feedback.EmptyState
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
 import app.tandemforactual.ui.design.templates.PageColumn
@@ -55,7 +56,7 @@ internal fun PaycheckPlannerScreen(
     var editing by rememberSaveable(state.selectedBudgetId) { mutableStateOf(false) }
     val rules = mobileSession.ruleRecords
     val planned = remember(schedules, rules) { plannedSchedules(schedules, rules) }
-    val scope = rememberCoroutineScope()
+    val submit = rememberSubmitOnce()
     when {
         pay == null -> {
             PageColumn {
@@ -89,10 +90,11 @@ internal fun PaycheckPlannerScreen(
         incomeSchedules = planned.filter { it.amountMinor > 0 },
         settings = state.budgetDisplaySettings,
         readOnly = state.readOnlyMode,
+        saving = submit.running,
         onSave = { saved ->
-            scope.launch { if (mobileSession.planning.savePaySchedule(state.selectedBudgetId, saved)) editing = false }
+            submit.attempt { if (mobileSession.planning.savePaySchedule(state.selectedBudgetId, saved)) editing = false }
         },
-        onDelete = { scope.launch { if (mobileSession.planning.deletePaySchedule(state.selectedBudgetId)) editing = false } },
+        onDelete = { submit.attempt { if (mobileSession.planning.deletePaySchedule(state.selectedBudgetId)) editing = false } },
         onDismiss = { editing = false },
     )
 }

@@ -11,6 +11,7 @@ import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.PendingEncryptedBudget
 import java.security.SecureRandom
 import java.util.UUID
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.SecretKeyFactory
 import javax.crypto.spec.GCMParameterSpec
@@ -53,6 +54,17 @@ class AndroidEncryptedBudgetVault(
             val database = openDatabase(entry.fileName, databaseKey)
             opened.put(budgetId, databaseKey)?.takeIf { it !== databaseKey }?.fill(0)
             database
+        }
+
+    /** Whether [password] is confirmed wrong for this device's copy, not merely unreadable for now. */
+    suspend fun rejects(
+        budgetId: String,
+        password: String,
+    ): Boolean =
+        withContext(Dispatchers.Default) {
+            val entry = entries.getString(budgetId, null)?.let(VaultEntry::parse) ?: return@withContext false
+            if (!appContext.getDatabasePath(entry.fileName).exists()) return@withContext false
+            confirmsWrongPassword { decrypt(entry, password) }
         }
 
     override fun openedKey(budgetId: String): ByteArray? = opened[budgetId]?.copyOf()
@@ -144,13 +156,16 @@ class AndroidEncryptedBudgetVault(
     private fun unwrap(
         entry: VaultEntry,
         password: String,
-    ): ByteArray? =
-        runCatching {
-            Cipher
-                .getInstance(TRANSFORMATION)
-                .apply { init(Cipher.DECRYPT_MODE, passwordKey(password, entry.salt), GCMParameterSpec(GCM_TAG_BITS, entry.iv)) }
-                .doFinal(entry.wrappedKey)
-        }.getOrNull()
+    ): ByteArray? = runCatching { decrypt(entry, password) }.getOrNull()
+
+    private fun decrypt(
+        entry: VaultEntry,
+        password: String,
+    ): ByteArray =
+        Cipher
+            .getInstance(TRANSFORMATION)
+            .apply { init(Cipher.DECRYPT_MODE, passwordKey(password, entry.salt), GCMParameterSpec(GCM_TAG_BITS, entry.iv)) }
+            .doFinal(entry.wrappedKey)
 
     private fun passwordKey(
         password: String,
@@ -200,3 +215,14 @@ class AndroidEncryptedBudgetVault(
         fun decode(value: String): ByteArray = Base64.decode(value, Base64.NO_WRAP)
     }
 }
+
+/** True only when the stored key's authentication tag rejects the password; any other failure may pass. */
+internal fun confirmsWrongPassword(unwrap: () -> ByteArray): Boolean =
+    try {
+        unwrap().fill(0)
+        false
+    } catch (_: AEADBadTagException) {
+        true
+    } catch (_: Exception) {
+        false
+    }

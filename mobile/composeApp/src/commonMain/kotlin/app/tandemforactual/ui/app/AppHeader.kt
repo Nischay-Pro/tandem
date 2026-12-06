@@ -31,15 +31,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.MainCloudStatus
 import app.tandemforactual.ui.core.state.ReportKind
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.isTab
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.buttons.TandemBackButton
 import app.tandemforactual.ui.design.buttons.TandemIconButton
@@ -309,7 +308,7 @@ private fun appHeaderTitle(
         AppRoute.ACTIVITY,
         AppRoute.ACTIVITY_SEARCH,
         -> {
-            activitySelectionTotalMinor?.let(state::formatCurrency) ?: stringResource(route.title)
+            activitySelectionTotalMinor?.let(state::maskedCurrency) ?: stringResource(route.title)
         }
 
         AppRoute.CONFLICT_REVIEW -> {

@@ -16,6 +16,7 @@ import app.tandemforactual.ui.core.state.HomeModule
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskAmount
 import app.tandemforactual.ui.core.ui.CardReadinessRow
 import app.tandemforactual.ui.core.ui.DebtOverviewCard
 import app.tandemforactual.ui.core.ui.PlanningEditors
@@ -77,7 +78,7 @@ internal fun CardReadinessHomeCard(
 ) {
     val rows = mobileSession.cardReadinessRows(state, accounts, month)
     val settings = mobileSession.budgetDisplaySettings
-    val text = { minor: Long -> if (state.privacyModeEnabled) "•••" else formatCurrency(minor, settings) }
+    val text = { minor: Long -> state.maskAmount(formatCurrency(minor, settings)) }
     val total = CardReadinessMath.total(rows.mapNotNull { it.readiness })
     val detail =
         when {

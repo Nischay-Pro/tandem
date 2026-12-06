@@ -59,6 +59,16 @@ import kotlinx.coroutines.CancellationException
 internal const val BACKGROUND_KEY_STORE = "background_budget_key"
 internal const val PLANNING_KEY_STORE = "planning_keys"
 
+/** [budgetId]'s password while "Schedule background sync" keeps it on this device. */
+internal fun backgroundBudgetPassword(
+    context: Context,
+    budgetId: String,
+): String? =
+    BackgroundBudgetKey
+        .decode(runCatching { AndroidDeviceCredentialStore(context, BACKGROUND_KEY_STORE).read() }.getOrNull())
+        ?.takeIf { it.first == budgetId }
+        ?.second
+
 internal object BackgroundBudgetSyncScheduler {
     const val UNIQUE_WORK_NAME = "tandem-selected-budget-sync"
     private const val INTERVAL_HOURS = 6L
@@ -141,12 +151,7 @@ class BackgroundBudgetSyncWorker(
             if (budgetId !in authenticatedDevice.budgetIds) return Result.success()
             val budget = sessionClient.listBudgets().firstOrNull { it.budgetId == budgetId } ?: return Result.success()
             val password = if (budget.isEncrypted) backgroundPassword(budgetId) ?: return Result.success() else null
-            val budgetDatabase =
-                if (password == null) database else AndroidEncryptedBudgetVault(applicationContext).open(budgetId, password)
-            if (budgetDatabase == null) {
-                AndroidDeviceCredentialStore(applicationContext, BACKGROUND_KEY_STORE).clear()
-                return Result.success()
-            }
+            val budgetDatabase = if (password == null) database else openVault(budgetId, password) ?: return Result.success()
             try {
                 syncOpenBudget(OpenBudget(database, budgetDatabase, sessionClient, writeLock, budgetId, password), preferences, progress)
             } finally {
@@ -248,12 +253,20 @@ class BackgroundBudgetSyncWorker(
         }
     }
 
-    private fun backgroundPassword(budgetId: String): String? =
-        BackgroundBudgetKey
-            .decode(
-                runCatching { AndroidDeviceCredentialStore(applicationContext, BACKGROUND_KEY_STORE).read() }.getOrNull(),
-            )?.takeIf { it.first == budgetId }
-            ?.second
+    private fun backgroundPassword(budgetId: String): String? = backgroundBudgetPassword(applicationContext, budgetId)
+
+    /** Forgets the saved budget password only when it's confirmed wrong, not when the copy just can't be read now. */
+    private suspend fun openVault(
+        budgetId: String,
+        password: String,
+    ): TandemDatabase? {
+        val vault = AndroidEncryptedBudgetVault(applicationContext)
+        val opened = vault.open(budgetId, password)
+        if (opened == null && vault.rejects(budgetId, password)) {
+            AndroidDeviceCredentialStore(applicationContext, BACKGROUND_KEY_STORE).clear()
+        }
+        return opened
+    }
 
     private suspend fun postAlerts(
         database: TandemDatabase,

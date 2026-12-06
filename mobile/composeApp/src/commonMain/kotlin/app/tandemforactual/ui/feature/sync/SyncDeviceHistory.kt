@@ -10,7 +10,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.formatMomentAtEpochMilliseconds
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
@@ -19,7 +18,7 @@ import app.tandemforactual.ui.core.session.budget.deviceWriteHistory
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.deviceWriteActionLabel
 import app.tandemforactual.ui.core.state.deviceWriteStatusLabel
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
@@ -74,7 +73,7 @@ internal fun DeviceWriteHistory(
                 deviceWriteActionLabel(write.action, payee ?: stringResource(Res.string.sync_history_a_transaction)).resolve(),
                 "${deviceWriteStatusLabel(write.status, write.lastErrorCode).resolve()} · " +
                     formatMomentAtEpochMilliseconds(write.updatedAtEpochMs, now, momentTemplates),
-                amount?.let { state.formatCurrency(it) },
+                amount?.let { state.maskedCurrency(it) },
                 leading = RowLeading.None,
                 options = ListRowOptions(dense = true, trailingColor = tandemPalette.muted),
             )

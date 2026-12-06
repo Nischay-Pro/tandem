@@ -11,7 +11,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.navigation.openActivityFor
@@ -27,9 +26,9 @@ import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.categoryIconChoice
 import app.tandemforactual.ui.core.state.formatAmount
-import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.isCategoryPinned
 import app.tandemforactual.ui.core.state.isTrackingBudget
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.togglePinnedCategory
 import app.tandemforactual.ui.core.usage.UsageLinks
@@ -237,8 +236,8 @@ private fun CategoryDetailContent(
             ) { onEdit() }
         }
     }
-    val hero = categoryHero(category, model.currentIncomeType, isTrackingBudget) { state.formatCurrency(it) }
-    AmountHero(stringResource(hero.first), state.formatCurrency(hero.second), hero.third.resolve())
+    val hero = categoryHero(category, model.currentIncomeType, isTrackingBudget) { state.maskedCurrency(it) }
+    AmountHero(stringResource(hero.first), state.maskedCurrency(hero.second), hero.third.resolve())
     CategoryInsightsSection(state, mobileSession, category, isTrackingBudget, model.currentIncomeType)
     CategoryThisMonthSection(
         state,

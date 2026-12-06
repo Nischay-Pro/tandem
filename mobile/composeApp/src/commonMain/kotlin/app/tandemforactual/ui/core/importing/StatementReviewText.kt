@@ -1,9 +1,7 @@
 package app.tandemforactual.ui.core.importing
 
-import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.displayTransactionDate
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.pluralUiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.generated.resources.Res
@@ -81,7 +79,7 @@ internal fun statementDayDistance(days: Int): UiText =
 /** Why a row has the status it has, in words the review shows under it. */
 internal fun StatementReview.explanation(
     review: StatementRowReview,
-    settings: BudgetDisplaySettings?,
+    money: (Long) -> String,
 ): UiText =
     when (review.status) {
         StatementRowStatus.MATCHED -> {
@@ -105,7 +103,7 @@ internal fun StatementReview.explanation(
         }
 
         StatementRowStatus.NEW -> {
-            review.reason?.let { noMatchExplanation(it, settings) } ?: uiText(Res.string.accounts_import_explain_new)
+            review.reason?.let { noMatchExplanation(it, money) } ?: uiText(Res.string.accounts_import_explain_new)
         }
     }
 
@@ -120,13 +118,13 @@ private fun StatementReview.duplicateExplanation(review: StatementRowReview): Ui
 
 internal fun noMatchExplanation(
     reason: StatementNoMatchReason,
-    settings: BudgetDisplaySettings?,
+    money: (Long) -> String,
 ): UiText =
     when (reason) {
         is StatementNoMatchReason.OppositeSign -> {
             uiText(
                 Res.string.accounts_import_explain_opposite_sign,
-                formatCurrency(reason.transaction.amountMinor, settings),
+                money(reason.transaction.amountMinor),
                 displayTransactionDate(reason.transaction.date),
             )
         }
@@ -135,7 +133,7 @@ internal fun noMatchExplanation(
             pluralUiText(
                 Res.plurals.accounts_import_explain_too_far,
                 MATCH_WINDOW_DAYS,
-                formatCurrency(reason.transaction.amountMinor, settings),
+                money(reason.transaction.amountMinor),
                 statementDayDistance(reason.days),
                 MATCH_WINDOW_DAYS,
             )
@@ -144,7 +142,7 @@ internal fun noMatchExplanation(
         is StatementNoMatchReason.AlreadyImported -> {
             uiText(
                 Res.string.accounts_import_explain_already_imported,
-                formatCurrency(reason.transaction.amountMinor, settings),
+                money(reason.transaction.amountMinor),
                 displayTransactionDate(reason.transaction.date),
             )
         }

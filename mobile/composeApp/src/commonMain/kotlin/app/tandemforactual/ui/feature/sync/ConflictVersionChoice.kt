@@ -5,9 +5,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
-import app.tandemforactual.ui.core.format.formatSignedCurrency
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.formatSignedCurrency
+import app.tandemforactual.ui.core.state.maskedSignedCurrency
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.sync_conflict_already_removed
 import app.tandemforactual.ui.generated.resources.sync_conflict_cant_keep_deleted
@@ -51,7 +50,7 @@ internal fun ConflictVersionChoice(
     val unavailable = stringResource(Res.string.sync_value_unavailable)
 
     fun amountOf(version: JsonObject?): String =
-        (version?.get("amount") as? JsonPrimitive)?.longOrNull?.let(state::formatSignedCurrency) ?: unavailable
+        (version?.get("amount") as? JsonPrimitive)?.longOrNull?.let(state::maskedSignedCurrency) ?: unavailable
     val thisDeviceKeepable = operation.action == "DELETE" || record?.remoteDeleted != true
     LaunchedEffect(operation.operationId, thisDeviceKeepable) {
         if (!thisDeviceKeepable) review.keepThisDevice = false

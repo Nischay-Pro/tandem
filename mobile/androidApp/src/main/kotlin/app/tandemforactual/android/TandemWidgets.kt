@@ -7,6 +7,7 @@ import android.content.BroadcastReceiver
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AccountBalancesWidgetSummary
 import app.tandemforactual.data.store.AppPreferencesStore
 import app.tandemforactual.data.store.BudgetWidgetSummary
@@ -21,6 +22,7 @@ import app.tandemforactual.data.store.budgetWidgetSummary
 import app.tandemforactual.data.store.categoryWidgetSummary
 import app.tandemforactual.data.store.monthlySpendingWidgetSummary
 import app.tandemforactual.data.store.netWorthWidgetSummary
+import app.tandemforactual.data.store.sharedBudgetId
 import app.tandemforactual.data.store.upcomingBillsWidgetSummary
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -137,16 +139,40 @@ internal object TandemWidgets {
         accountChoices: Map<Int, List<String>>,
     ): WidgetData {
         val database = TandemProcess.database(context)
-        val repository = LocalBudgetRepository(database, writeLock = ReadingOnly) { System.currentTimeMillis() }
-        val preferences = AppPreferencesStore(database).read()
-        val today = LocalDate.now().toString()
-        val budget = if (wanted.budget) budgetWidgetSummary(repository, preferences, today) else null
-        val categories = categoryChoices.mapValues { (_, ids) -> categoryWidgetSummary(repository, preferences, today, ids) }
-        val netWorth = if (wanted.netWorth) netWorthWidgetSummary(repository, preferences, today) else null
-        val bills = if (wanted.bills) upcomingBillsWidgetSummary(repository, preferences, today) else null
-        val spending = if (wanted.spending) monthlySpendingWidgetSummary(repository, preferences, today) else null
-        val accounts = accountChoices.mapValues { (_, ids) -> accountBalancesWidgetSummary(repository, preferences, today, ids) }
-        return WidgetData(budget, categories, netWorth, bills, spending, accounts)
+        val stored = AppPreferencesStore(database).read()
+        val vault = readableVault(context, stored)
+        try {
+            val repository = LocalBudgetRepository(vault ?: database, writeLock = ReadingOnly) { System.currentTimeMillis() }
+            val preferences = if (vault == null) stored else stored - "selectedBudgetEncrypted"
+            val today = LocalDate.now().toString()
+            val budget = if (wanted.budget) budgetWidgetSummary(repository, preferences, today) else null
+            val categories = categoryChoices.mapValues { (_, ids) -> categoryWidgetSummary(repository, preferences, today, ids) }
+            val netWorth = if (wanted.netWorth) netWorthWidgetSummary(repository, preferences, today) else null
+            val bills = if (wanted.bills) upcomingBillsWidgetSummary(repository, preferences, today) else null
+            val spending = if (wanted.spending) monthlySpendingWidgetSummary(repository, preferences, today) else null
+            val accounts = accountChoices.mapValues { (_, ids) -> accountBalancesWidgetSummary(repository, preferences, today, ids) }
+            return WidgetData(budget, categories, netWorth, bills, spending, accounts)
+        } finally {
+            vault?.close()
+        }
+    }
+
+    private suspend fun readableVault(
+        context: Context,
+        preferences: Map<String, String>,
+    ): TandemDatabase? {
+        val (budgetId, password) = widgetVaultKey(preferences) { backgroundBudgetPassword(context, it) } ?: return null
+        return runCatching { AndroidEncryptedBudgetVault(context).open(budgetId, password) }.getOrNull()
+    }
+
+    /** The encrypted budget and kept password widgets may open, only once widget amounts are on; otherwise widgets say Locked. */
+    internal fun widgetVaultKey(
+        preferences: Map<String, String>,
+        keptPassword: (budgetId: String) -> String?,
+    ): Pair<String, String>? {
+        if (preferences["selectedBudgetEncrypted"] != "true" || preferences["encryptedWidgetAmounts"] != "true") return null
+        val budgetId = sharedBudgetId(preferences) ?: return null
+        return keptPassword(budgetId)?.let { budgetId to it }
     }
 
     private fun ids(

@@ -292,6 +292,7 @@ class AppStateTest {
                 reduceMotionOverride = true
                 syncOnOpen = false
                 backgroundSyncEnabled = true
+                encryptedWidgetAmounts = true
                 syncNetwork = SyncNetwork.MOBILE_DATA
                 hasCompletedSyncOnboarding = true
                 syncReminders = false
@@ -316,6 +317,7 @@ class AppStateTest {
         assertEquals(true, restored.reduceMotion)
         assertEquals(false, restored.syncOnOpen)
         assertEquals(true, restored.backgroundSyncEnabled)
+        assertEquals(true, restored.encryptedWidgetAmounts)
         assertEquals(SyncNetwork.MOBILE_DATA, restored.syncNetwork)
         assertEquals(true, restored.hasCompletedSyncOnboarding)
         assertEquals(false, restored.syncReminders)
@@ -486,5 +488,13 @@ class AppStateTest {
 
         state.markUnsavedChanges(AppRoute.RETIREMENT_MATCH, hasChanges = false)
         assertFalse(routeHasUnsavedChanges(state, AppRoute.RETIREMENT_MATCH))
+    }
+
+    @Test
+    fun widgetAmountsForEncryptedBudgetsAreOffByDefault() {
+        val state = AppState()
+
+        assertFalse(state.encryptedWidgetAmounts)
+        assertEquals("false", state.persistentSettings()["encryptedWidgetAmounts"])
     }
 }

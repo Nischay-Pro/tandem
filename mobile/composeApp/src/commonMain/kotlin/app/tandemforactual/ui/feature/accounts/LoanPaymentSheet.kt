@@ -26,6 +26,7 @@ import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.booleanValue
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.state.recordName
@@ -204,7 +205,7 @@ internal fun LoanPaymentSheet(
             header = { TandemModalHeader(stringResource(Res.string.accounts_loan_record_title), onClose = onDismiss) },
             actions = {
                 TandemActionButton(
-                    stringResource(Res.string.accounts_loan_record_amount, state.formatCurrency(payment.totalMinor)),
+                    stringResource(Res.string.accounts_loan_record_amount, state.maskedCurrency(payment.totalMinor)),
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
                     enabled = sourceId.isNotBlank() && transferPayee != null && !state.readOnlyMode && !mobileSession.isSavingTransaction,
@@ -235,8 +236,8 @@ internal fun LoanPaymentSheet(
                     sources.firstOrNull { it.first == started.sourceId }?.second.orEmpty(),
                 )
             }
-            PaymentRow(stringResource(Res.string.accounts_loan_principal), state.formatCurrency(payment.principalMinor))
-            PaymentRow(stringResource(Res.string.accounts_loan_interest), state.formatCurrency(payment.interestMinor))
+            PaymentRow(stringResource(Res.string.accounts_loan_principal), state.maskedCurrency(payment.principalMinor))
+            PaymentRow(stringResource(Res.string.accounts_loan_interest), state.maskedCurrency(payment.interestMinor))
             if (started == null) {
                 MoneyAmountInput(
                     stringResource(Res.string.accounts_loan_escrow_optional),
@@ -245,7 +246,7 @@ internal fun LoanPaymentSheet(
                     { escrowText = it },
                 )
             } else {
-                PaymentRow(stringResource(Res.string.accounts_loan_escrow), state.formatCurrency(payment.escrowMinor))
+                PaymentRow(stringResource(Res.string.accounts_loan_escrow), state.maskedCurrency(payment.escrowMinor))
             }
             BodyText(stringResource(Res.string.accounts_loan_payment_explainer, loan.name))
             if (started != null) {

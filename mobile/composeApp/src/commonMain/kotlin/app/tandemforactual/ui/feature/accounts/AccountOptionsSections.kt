@@ -22,7 +22,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.DebtTermsSheet
 import app.tandemforactual.ui.core.ui.debtTermsSummary
 import app.tandemforactual.ui.design.buttons.SecondaryButton
@@ -179,7 +179,7 @@ internal fun AccountDebtTermsRow(
     SurfaceCard {
         ListRow(
             stringResource(if (account.kind == AccountKind.CREDIT_CARD) Res.string.accounts_card_terms else Res.string.accounts_loan_terms),
-            debtTermsSummary(terms, state::formatCurrency),
+            debtTermsSummary(terms, state::maskedCurrency),
             leading = RowLeading.Icon(Lucide.Percent),
             onClick = if (state.readOnlyMode) null else ({ editing = true }),
         )

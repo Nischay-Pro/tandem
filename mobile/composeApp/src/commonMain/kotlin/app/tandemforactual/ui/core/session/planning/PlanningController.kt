@@ -90,8 +90,10 @@ internal class PlanningController(
         budgetId: String,
         accountId: String,
         currency: String,
-    ) {
-        writableStore(budgetId)?.save(AccountCurrency(accountId, currency))
+    ): Boolean {
+        val store = writableStore(budgetId) ?: return false
+        store.save(AccountCurrency(accountId, currency))
+        return true
     }
 
     suspend fun saveAccountKind(
@@ -151,15 +153,19 @@ internal class PlanningController(
     suspend fun saveExchangeRate(
         budgetId: String,
         rate: ExchangeRate,
-    ) {
-        writableStore(budgetId)?.save(rate)
+    ): Boolean {
+        val store = writableStore(budgetId) ?: return false
+        store.save(rate)
+        return true
     }
 
     suspend fun deleteExchangeRate(
         budgetId: String,
         rate: ExchangeRate,
-    ) {
-        writableStore(budgetId)?.deleteExchangeRate(rate)
+    ): Boolean {
+        val store = writableStore(budgetId) ?: return false
+        store.deleteExchangeRate(rate)
+        return true
     }
 
     /** Names this device's Actual node, so change history on every device can say which device made an edit. */
@@ -337,22 +343,28 @@ internal class PlanningController(
     suspend fun saveSharedBill(
         budgetId: String,
         bill: SharedBill,
-    ) {
-        writableStore(budgetId)?.save(bill)
+    ): Boolean {
+        val store = writableStore(budgetId) ?: return false
+        store.save(bill)
+        return true
     }
 
     suspend fun deleteSharedBill(
         budgetId: String,
         id: String,
-    ) {
-        writableStore(budgetId)?.deleteSharedBill(id)
+    ): Boolean {
+        val store = writableStore(budgetId) ?: return false
+        store.deleteSharedBill(id)
+        return true
     }
 
     suspend fun saveReimbursement(
         budgetId: String,
         reimbursement: Reimbursement,
-    ) {
-        writableStore(budgetId)?.save(reimbursement)
+    ): Boolean {
+        val store = writableStore(budgetId) ?: return false
+        store.save(reimbursement)
+        return true
     }
 
     suspend fun deleteReimbursement(
@@ -457,15 +469,19 @@ internal class PlanningController(
     suspend fun saveCustomReport(
         budgetId: String,
         report: CustomReport,
-    ) {
-        writableStore(budgetId)?.save(report)
+    ): Boolean {
+        val store = writableStore(budgetId) ?: return false
+        store.save(report)
+        return true
     }
 
     suspend fun deleteCustomReport(
         budgetId: String,
         id: String,
-    ) {
-        writableStore(budgetId)?.deleteCustomReport(id)
+    ): Boolean {
+        val store = writableStore(budgetId) ?: return false
+        store.deleteCustomReport(id)
+        return true
     }
 
     suspend fun saveSearch(
@@ -476,8 +492,10 @@ internal class PlanningController(
     suspend fun deleteSavedSearch(
         budgetId: String,
         id: String,
-    ) {
-        writableStore(budgetId)?.deleteSavedSearch(id)
+    ): Boolean {
+        val store = writableStore(budgetId) ?: return false
+        store.deleteSavedSearch(id)
+        return true
     }
 
     suspend fun saveTransactionTemplate(

@@ -13,7 +13,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.ListRow
 import app.tandemforactual.ui.design.rows.ListRowOptions
@@ -188,7 +188,7 @@ internal fun CardStatementsCard(
             cardStatements(dated, balance, closeDay, terms.dueDay, today, STATEMENTS_SHOWN)
         }
     val cycle = remember(dated, closeDay, today) { currentCycle(dated, closeDay, today) }
-    val money = { minor: Long -> if (state.privacyModeEnabled) "•••" else state.formatCurrency(minor) }
+    val money = { minor: Long -> state.maskedCurrency(minor) }
     val due = nextCardDue(statements.firstOrNull(), cycle, terms.dueDay, today)
     val heading =
         due?.let { stringResource(Res.string.accounts_card_due_in, displayTransactionDate(it), daysBetween(today, it)) }

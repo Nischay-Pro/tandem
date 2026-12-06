@@ -16,7 +16,7 @@ import app.tandemforactual.ui.app.routes.CategoryPickerModel
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.TransactionSplitDraft
 import app.tandemforactual.ui.core.state.formatAmount
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.core.ui.CategoryPickerContent
 import app.tandemforactual.ui.core.ui.CategoryPickerDialog
@@ -181,7 +181,7 @@ private fun ReceiptItemRow(
                 choice.categoryId.isBlank() -> stringResource(Res.string.transactions_receipt_items_choose)
                 else -> choice.categoryName
             },
-        trailing = state.formatCurrency(item.amountMinor),
+        trailing = state.maskedCurrency(item.amountMinor),
         leading =
             when {
                 choice.leftOut -> RowLeading.Icon(Lucide.EyeOff)
@@ -218,19 +218,19 @@ private fun ReceiptItemsTotals(
     DividerLine()
     ListRow(
         stringResource(Res.string.transactions_receipt_items_subtotal),
-        trailing = state.formatCurrency(itemsMinor),
+        trailing = state.maskedCurrency(itemsMinor),
         leading = RowLeading.None,
         options = options,
     )
     ListRow(
         stringResource(Res.string.transactions_receipt_items_adjustments),
-        trailing = state.formatCurrency(totalMinor - itemsMinor),
+        trailing = state.maskedCurrency(totalMinor - itemsMinor),
         leading = RowLeading.None,
         options = options,
     )
     ListRow(
         stringResource(Res.string.transactions_receipt_items_total),
-        trailing = state.formatCurrency(totalMinor),
+        trailing = state.maskedCurrency(totalMinor),
         leading = RowLeading.None,
         options = options,
     )

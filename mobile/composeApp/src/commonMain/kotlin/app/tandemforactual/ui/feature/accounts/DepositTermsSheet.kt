@@ -9,7 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
@@ -24,6 +24,7 @@ import app.tandemforactual.ui.core.ui.DateField
 import app.tandemforactual.ui.core.ui.amountOptions
 import app.tandemforactual.ui.core.ui.formatRateBasisPoints
 import app.tandemforactual.ui.core.ui.parseRateBasisPoints
+import app.tandemforactual.ui.core.ui.rememberSubmitOnce
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
@@ -53,7 +54,6 @@ import app.tandemforactual.ui.generated.resources.deposit_terms_remove_message
 import app.tandemforactual.ui.generated.resources.deposit_terms_remove_title
 import app.tandemforactual.ui.generated.resources.deposit_terms_save
 import kotlin.uuid.Uuid
-import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -100,43 +100,29 @@ internal fun DepositTermsSheet(
     onSave: suspend (DepositTerms?) -> Boolean,
 ) {
     val settings = state.budgetDisplaySettings
-    var rate by remember(terms, visible) {
+    var rate by rememberSaveable(terms?.id, visible) {
         mutableStateOf(terms?.rateBasisPoints?.let { formatRateBasisPoints(it).removeSuffix("%") }.orEmpty())
     }
-    var compounding by remember(terms, visible) { mutableStateOf(terms?.compounding ?: Compounding.QUARTERLY) }
-    var contribution by remember(terms, visible) {
+    var compounding by rememberSaveable(terms?.id, visible) { mutableStateOf(terms?.compounding ?: Compounding.QUARTERLY) }
+    var contribution by rememberSaveable(terms?.id, visible) {
         val monthly = terms?.monthlyContributionMinor?.takeIf { it > 0 }
         mutableStateOf(monthly?.let { formatAmount(it, settings) }.orEmpty())
     }
-    var maturesOn by remember(terms, visible) { mutableStateOf(terms?.maturesOn.orEmpty()) }
-    var error by remember(terms, visible) { mutableStateOf<StringResource?>(null) }
-    val scope = rememberCoroutineScope()
+    var maturesOn by rememberSaveable(terms?.id, visible) { mutableStateOf(terms?.maturesOn.orEmpty()) }
+    var error by remember(terms?.id, visible) { mutableStateOf<StringResource?>(null) }
+    val submit = rememberSubmitOnce()
     val save: (DepositTerms?) -> Unit = { saved ->
-        scope.launch { if (!onSave(saved)) error = Res.string.deposit_terms_change_failed }
+        submit.attempt { if (!onSave(saved)) error = Res.string.deposit_terms_change_failed }
     }
     TandemTaskSheet(visible = visible, onDismissRequest = onDismiss, onDismissed = {}) {
         SheetCard(
             header = { TandemModalHeader(account.name, onClose = onDismiss) },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-                    if (terms != null) {
-                        ConfirmedDestructiveButton(
-                            stringResource(Res.string.deposit_terms_remove),
-                            DestructiveConfirmation(
-                                stringResource(Res.string.deposit_terms_remove_title),
-                                stringResource(Res.string.deposit_terms_remove_message),
-                                stringResource(Res.string.deposit_terms_remove_confirm),
-                                stringResource(Res.string.deposit_terms_remove_dismiss),
-                            ),
-                            Modifier.weight(1f),
-                        ) { save(null) }
-                    }
-                    TandemActionButton(stringResource(Res.string.deposit_terms_save), TandemActionButtonTone.PRIMARY, Modifier.weight(1f)) {
-                        val id = terms?.id ?: Uuid.random().toString()
-                        val result = depositTermsFrom(id, account.id, rate, compounding, contribution, maturesOn, settings)
-                        error = (result.exceptionOrNull() as? DepositTermsProblem)?.text
-                        result.getOrNull()?.let(save)
-                    }
+                DepositTermsActions(canRemove = terms != null, saving = submit.running, onRemove = { save(null) }) {
+                    val id = terms?.id ?: Uuid.random().toString()
+                    val result = depositTermsFrom(id, account.id, rate, compounding, contribution, maturesOn, settings)
+                    error = (result.exceptionOrNull() as? DepositTermsProblem)?.text
+                    result.getOrNull()?.let(save)
                 }
             },
         ) {
@@ -163,5 +149,37 @@ internal fun DepositTermsSheet(
             ) { maturesOn = it.orEmpty() }
             error?.let { InlineMessage(stringResource(it), InlineMessageKind.ERROR) }
         }
+    }
+}
+
+@Composable
+private fun DepositTermsActions(
+    canRemove: Boolean,
+    saving: Boolean,
+    onRemove: () -> Unit,
+    onSave: () -> Unit,
+) {
+    Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        if (canRemove) {
+            ConfirmedDestructiveButton(
+                stringResource(Res.string.deposit_terms_remove),
+                DestructiveConfirmation(
+                    stringResource(Res.string.deposit_terms_remove_title),
+                    stringResource(Res.string.deposit_terms_remove_message),
+                    stringResource(Res.string.deposit_terms_remove_confirm),
+                    stringResource(Res.string.deposit_terms_remove_dismiss),
+                ),
+                Modifier.weight(1f),
+                enabled = !saving,
+                onConfirm = onRemove,
+            )
+        }
+        TandemActionButton(
+            stringResource(Res.string.deposit_terms_save),
+            TandemActionButtonTone.PRIMARY,
+            Modifier.weight(1f),
+            loading = saving,
+            onClick = onSave,
+        )
     }
 }

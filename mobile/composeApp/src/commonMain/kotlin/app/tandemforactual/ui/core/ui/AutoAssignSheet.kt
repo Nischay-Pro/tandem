@@ -26,6 +26,8 @@ import app.tandemforactual.ui.core.state.AutoAssignRule
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.liveBudgetMonthSummary
+import app.tandemforactual.ui.core.state.maskAmount
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.monthBefore
 import app.tandemforactual.ui.core.state.planAutoAssign
 import app.tandemforactual.ui.design.buttons.TandemActionButton
@@ -86,7 +88,7 @@ internal fun AutoAssignSheet(
                     if (changes.isEmpty()) {
                         stringResource(Res.string.auto_assign_nothing_to_assign)
                     } else {
-                        stringResource(Res.string.auto_assign_amount, state.formatCurrency(changes.sumOf { it.addedMinor }))
+                        stringResource(Res.string.auto_assign_amount, state.maskedCurrency(changes.sumOf { it.addedMinor }))
                     },
                     TandemActionButtonTone.PRIMARY,
                     Modifier.fillMaxWidth(),
@@ -109,7 +111,7 @@ internal fun AutoAssignSheet(
             },
         ) {
             Text(
-                stringResource(Res.string.auto_assign_left, state.formatCurrency(available)),
+                stringResource(Res.string.auto_assign_left, state.maskedCurrency(available)),
                 color = tandemPalette.muted,
                 fontSize = TandemTypography.label,
             )
@@ -134,7 +136,11 @@ private fun AutoAssignPreview(
     Column(Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState())) {
         lines.forEachIndexed { index, (name, added) ->
             if (index > 0) DividerLine()
-            ListRow(name, trailing = "+${state.formatCurrency(added)}", options = ListRowOptions(showChevron = false, dense = true))
+            ListRow(
+                name,
+                trailing = state.maskAmount("+${state.formatCurrency(added)}"),
+                options = ListRowOptions(showChevron = false, dense = true),
+            )
         }
     }
 }

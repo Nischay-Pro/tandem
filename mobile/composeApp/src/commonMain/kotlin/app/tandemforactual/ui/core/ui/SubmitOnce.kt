@@ -10,7 +10,10 @@ import androidx.compose.runtime.setValue
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
-/** Runs a save that ends by leaving the screen once: later taps are ignored unless the save fails. */
+/**
+ * Runs one save at a time. [launch] is for a save that ends by leaving the screen: later taps are ignored unless it
+ * fails. [attempt] is for a save that may keep the form open: taps are ignored only while it runs.
+ */
 @Stable
 internal class SubmitOnce(
     private val scope: CoroutineScope,
@@ -27,6 +30,18 @@ internal class SubmitOnce(
             } catch (failure: Throwable) {
                 running = false
                 throw failure
+            }
+        }
+    }
+
+    fun attempt(block: suspend () -> Unit) {
+        if (running) return
+        running = true
+        scope.launch {
+            try {
+                block()
+            } finally {
+                running = false
             }
         }
     }

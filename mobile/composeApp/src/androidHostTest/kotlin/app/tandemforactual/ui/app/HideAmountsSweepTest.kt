@@ -27,7 +27,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
 
-/** With Hide amounts on, no money screen outside the budget and accounts shows a formatted amount, in text or to TalkBack. */
+/** With Hide amounts on, no money screen shows a formatted amount, in text or to TalkBack. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class HideAmountsSweepTest {
@@ -43,7 +43,15 @@ class HideAmountsSweepTest {
     @Test
     fun theSweepSeesAmountsWhileShown() {
         val shown = sweep(hideAmounts = false).map { it.substringBefore(':') }.toSet()
-        assertTrue(AppRoute.CASH_FLOW.name in shown && AppRoute.MONTHLY_REVIEW.name in shown, "shown on: $shown")
+        val expected =
+            listOf(
+                AppRoute.CASH_FLOW,
+                AppRoute.MONTHLY_REVIEW,
+                AppRoute.CATEGORY_DETAIL,
+                AppRoute.ACCOUNT_DETAIL,
+                AppRoute.TRANSACTION_DETAIL,
+            )
+        assertTrue(expected.all { it.name in shown }, "shown on: $shown")
     }
 
     @Test
@@ -74,7 +82,11 @@ class HideAmountsSweepTest {
     }
 
     private fun sweep(hideAmounts: Boolean): List<String> {
-        val state = AppState().apply { privacyModeEnabled = hideAmounts }
+        val state =
+            sampleState().apply {
+                privacyModeEnabled = hideAmounts
+                selectedTransactionIsLive = true
+            }
         val session = TandemMobileSession(TandemApiClient(), null, { 0L })
         val shown = mutableStateOf(SWEPT_ROUTES.first())
         composeTestRule.setContent {
@@ -108,6 +120,24 @@ class HideAmountsSweepTest {
         val FORMATTED_AMOUNT = Regex("[$€£¥₹]\\s?\\d")
         val SWEPT_ROUTES =
             listOf(
+                AppRoute.HOME,
+                AppRoute.BUDGET,
+                AppRoute.CATEGORY_GROUP,
+                AppRoute.CATEGORY_DETAIL,
+                AppRoute.SCHEDULES,
+                AppRoute.ACCOUNTS,
+                AppRoute.ACCOUNT_DETAIL,
+                AppRoute.ACCOUNT_OPTIONS,
+                AppRoute.CLOSED_ACCOUNTS,
+                AppRoute.ACTIVITY,
+                AppRoute.ACTIVITY_SEARCH,
+                AppRoute.TRANSACTION_DETAIL,
+                AppRoute.SYNC_CENTER,
+                AppRoute.PENDING_CHANGES,
+                AppRoute.CHANGE_HISTORY,
+                AppRoute.REIMBURSEMENTS,
+                AppRoute.DASHBOARDS,
+                AppRoute.EXCHANGE_RATES,
                 AppRoute.CASH_FLOW,
                 AppRoute.MONTHLY_REVIEW,
                 AppRoute.SPENDING_TRENDS,

@@ -15,13 +15,12 @@ import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.planning.Reimbursement
 import app.tandemforactual.data.regions.global.retirement.RetirementPlans
 import app.tandemforactual.ui.core.format.formatAmount
-import app.tandemforactual.ui.core.format.formatCurrency
 import app.tandemforactual.ui.core.format.parseAmountMinorUnits
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
-import app.tandemforactual.ui.core.state.formatCurrency
+import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
 import app.tandemforactual.ui.design.buttons.TandemActionButton
 import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
@@ -81,7 +80,7 @@ internal fun ReimbursementCard(
             existing?.let {
                 listOfNotNull(
                     it.from?.let { from -> stringResource(Res.string.reimbursement_card_from, from) },
-                    state.formatCurrency(it.amountMinor),
+                    state.maskedCurrency(it.amountMinor),
                 ).joinToString(" · ")
             } ?: stringResource(Res.string.reimbursement_expect_detail),
             leading = RowLeading.Icon(if (existing?.received == true) Lucide.CircleCheck else Lucide.HandCoins),

@@ -31,7 +31,7 @@ class LoadingContentTest {
     @Test
     fun aNewValueStaysInTheSameSlotButAnErrorMovesOn() {
         assertEquals(LoadState.Ready(1).slot, LoadState.Ready(2).slot)
-        assertNotEquals(LoadState.Ready(1).slot, LoadState.Error("Offline").slot)
+        assertNotEquals(LoadState.Ready(1).slot, LoadState.Error(IllegalStateException("Offline")).slot)
         assertNotEquals(LoadState.Loading.slot, LoadState.Empty.slot)
     }
 
@@ -44,7 +44,7 @@ class LoadingContentTest {
                     state,
                     loading = { Text("Loading rows") },
                     empty = { Text("Nothing yet") },
-                    error = { Text("Failed: $it") },
+                    error = { Text("Failed") },
                 ) { Text("Value $it") }
             }
         }
@@ -59,9 +59,9 @@ class LoadingContentTest {
         composeTestRule.waitForIdle()
         composeTestRule.onNodeWithText("Value two").assertExists()
 
-        state = LoadState.Error("Offline")
+        state = LoadState.Error(IllegalStateException("Offline"))
         composeTestRule.waitForIdle()
-        composeTestRule.onNodeWithText("Failed: Offline").assertExists()
+        composeTestRule.onNodeWithText("Failed").assertExists()
 
         state = LoadState.Empty
         composeTestRule.waitForIdle()
@@ -72,7 +72,7 @@ class LoadingContentTest {
     fun theDefaultErrorSlotShowsPlainWordsInsteadOfTheMessage() {
         composeTestRule.setContent {
             TandemTheme(ThemeMode.DARK, AccentChoice.ACTUAL_PURPLE, reduceMotion = true) {
-                LoadingContent<String>(LoadState.Error("SQLiteException: database is locked")) { Text(it) }
+                LoadingContent<String>(LoadState.Error(IllegalStateException("SQLiteException: database is locked"))) { Text(it) }
             }
         }
         composeTestRule.onNodeWithText("Tandem couldn’t load this. Try again in a moment.").assertExists()

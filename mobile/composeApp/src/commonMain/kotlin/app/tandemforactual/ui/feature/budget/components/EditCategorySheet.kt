@@ -122,7 +122,7 @@ internal fun EditCategorySheet(
                             TextFieldOptions(placeholder = category.name),
                         )
                         val destinationGroups =
-                            liveBudgetMonth!!.groups.filter { candidateGroup ->
+                            liveBudgetMonth?.groups.orEmpty().filter { candidateGroup ->
                                 candidateGroup.isIncome == currentIncomeType
                             }
                         CategoryGroupPicker(state, destinationGroups, sheets)

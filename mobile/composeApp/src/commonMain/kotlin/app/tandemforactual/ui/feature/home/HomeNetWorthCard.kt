@@ -40,6 +40,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.HIDDEN_AMOUNT
 import app.tandemforactual.ui.core.state.HomeModule
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.MonthNetWorth
@@ -138,7 +139,7 @@ internal fun netWorthChangeText(
     hideAmounts: Boolean,
 ): String =
     when {
-        hideAmounts -> "•••"
+        hideAmounts -> HIDDEN_AMOUNT
         changeMinor > 0 -> "+${formatCurrency(changeMinor, settings)}"
         else -> formatCurrency(changeMinor, settings)
     }

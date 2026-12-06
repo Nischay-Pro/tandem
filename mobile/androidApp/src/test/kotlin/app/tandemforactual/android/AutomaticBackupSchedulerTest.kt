@@ -48,4 +48,19 @@ class AutomaticBackupSchedulerTest {
         pending.clear()
         assertNull(pending.read())
     }
+
+    @Test
+    fun finishingAnOldUploadKeepsABackupQueuedDuringIt() {
+        val pending = PendingWebDavUpload(createTempDirectory().toFile().resolve("upload"))
+        val old = PendingWebDavUpload.Upload("old.tandembackup", "b1", "Home")
+        val new = PendingWebDavUpload.Upload("new.tandembackup", "b1", "Home")
+        pending.write(old, byteArrayOf(1))
+        pending.write(new, byteArrayOf(2))
+
+        pending.clearIfStill(old)
+
+        assertEquals(new, pending.read())
+        pending.clearIfStill(new)
+        assertNull(pending.read())
+    }
 }

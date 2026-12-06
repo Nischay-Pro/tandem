@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -26,11 +27,14 @@ import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.feedback.FieldErrorMessage
+import app.tandemforactual.ui.design.sheets.ConfirmedDestructiveButton
+import app.tandemforactual.ui.design.sheets.DestructiveConfirmation
 import app.tandemforactual.ui.design.sheets.SheetCard
 import app.tandemforactual.ui.design.sheets.TandemChoiceDialog
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.accounts_cancel
 import app.tandemforactual.ui.generated.resources.backup_webdav_check_and_save
 import app.tandemforactual.ui.generated.resources.backup_webdav_create_folder_failed
 import app.tandemforactual.ui.generated.resources.backup_webdav_delete_failed
@@ -42,6 +46,8 @@ import app.tandemforactual.ui.generated.resources.backup_webdav_open_folder_fail
 import app.tandemforactual.ui.generated.resources.backup_webdav_password_not_saved
 import app.tandemforactual.ui.generated.resources.backup_webdav_sign_in_rejected
 import app.tandemforactual.ui.generated.resources.backup_webdav_stop
+import app.tandemforactual.ui.generated.resources.backup_webdav_stop_message
+import app.tandemforactual.ui.generated.resources.backup_webdav_stop_title
 import app.tandemforactual.ui.generated.resources.backup_webdav_unreachable
 import app.tandemforactual.ui.generated.resources.backup_webdav_upload
 import app.tandemforactual.ui.generated.resources.backup_webdav_upload_failed
@@ -63,8 +69,8 @@ internal fun WebDavBackupDialog(
     onSave: (url: String, user: String, password: String) -> Boolean,
     onRemove: (() -> Unit)?,
 ) {
-    var address by remember(visible) { mutableStateOf(url.orEmpty()) }
-    var name by remember(visible) { mutableStateOf(user.orEmpty()) }
+    var address by rememberSaveable(visible) { mutableStateOf(url.orEmpty()) }
+    var name by rememberSaveable(visible) { mutableStateOf(user.orEmpty()) }
     var password by remember(visible) { mutableStateOf("") }
     var checking by remember(visible) { mutableStateOf(false) }
     var problem by remember(visible) { mutableStateOf<UiText?>(null) }
@@ -105,11 +111,17 @@ internal fun WebDavBackupDialog(
                     onClick = checkAndSave,
                 )
                 if (onRemove != null) {
-                    TandemActionButton(
+                    ConfirmedDestructiveButton(
                         stringResource(Res.string.backup_webdav_stop),
-                        TandemActionButtonTone.NEUTRAL,
+                        DestructiveConfirmation(
+                            stringResource(Res.string.backup_webdav_stop_title),
+                            stringResource(Res.string.backup_webdav_stop_message),
+                            stringResource(Res.string.backup_webdav_stop),
+                            stringResource(Res.string.accounts_cancel),
+                        ),
                         Modifier.fillMaxWidth(),
-                        onClick = onRemove,
+                        enabled = !checking,
+                        onConfirm = onRemove,
                     )
                 }
             },
