@@ -1,5 +1,6 @@
 package app.tandemforactual.ui.core.platform
 
+import app.tandemforactual.data.database.EncryptedDatabaseUnavailableException
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.createEncryptedTandemDatabase
 import app.tandemforactual.data.database.deleteEncryptedTandemDatabase
@@ -32,6 +33,20 @@ class IosEncryptedBudgetVault : EncryptedBudgetVault {
     override fun hasStore(budgetId: String): Boolean = entries().containsKey(budgetId)
 
     override suspend fun open(
+        budgetId: String,
+        password: String,
+    ): TandemDatabase? =
+        try {
+            openOrThrow(budgetId, password)
+        } catch (_: EncryptedDatabaseUnavailableException) {
+            null
+        }
+
+    /**
+     * Like [open], but throws [EncryptedDatabaseUnavailableException] when iOS can't read the file, so a right password
+     * isn't mistaken for a wrong one.
+     */
+    suspend fun openOrThrow(
         budgetId: String,
         password: String,
     ): TandemDatabase? =

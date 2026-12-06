@@ -370,5 +370,8 @@
     <string name="watch_quick_add">Schnelleingabe über die Watch</string>
     <string name="watch_quick_add_detail">Betrag, Kategorie und optional ein kürzlicher Empfänger für das zuletzt genutzte Konto. Jede Buchung landet wie gewohnt im offenen Budget und der Änderungsverlauf nennt die Watch. Ein verschlüsseltes Budget übernimmt sie erst, wenn du es in Tandem entsperrst.</string>
     <string name="watch_quick_add_short">Schnelleingabe</string>
-    <string name="watch_status_pinned">%1$d angepinnt</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">%1$d angepinnt</item>
+        <item quantity="other">%1$d angepinnt</item>
+    </plurals>
 </resources>

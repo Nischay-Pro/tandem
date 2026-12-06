@@ -112,14 +112,14 @@ internal fun monthMoneyIn(
             .orEmpty()
             .filter { it.isIncome }
             .flatMap { it.categories }
-    val startingBalances = incomeCategories.filter { it.name == "Starting Balances" }.map { it.id }.toSet()
+    val startingBalances = incomeCategories.filter { isStartingBalancesCategory(it.name) }.map { it.id }.toSet()
     val monthTransactions =
         transactions.filter {
             it.dateIso.startsWith(state.selectedMonthId) &&
                 !it.isTransfer &&
                 !it.isSplitParent &&
                 it.categoryId !in startingBalances &&
-                it.payee != "Starting Balance"
+                !isStartingBalancePayee(it.payee)
         }
     val income =
         incomeCategories.filterNot { it.id in startingBalances }.sumOf { it.activityMinor } +

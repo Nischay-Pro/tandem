@@ -14,6 +14,7 @@ import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveBudgetMonthSummary
 import app.tandemforactual.ui.core.state.incomeCategoryIds
+import app.tandemforactual.ui.core.state.isStartingBalancesCategory
 import app.tandemforactual.ui.core.state.monthMoneyIn
 import app.tandemforactual.ui.core.state.offBudgetAccountIds
 import app.tandemforactual.ui.core.state.rememberBudgetTransactions
@@ -45,7 +46,7 @@ internal fun rememberTypicalMonth(
         month.groups
             .filter { it.isIncome }
             .flatMap { it.categories }
-            .filter { it.name == "Starting Balances" }
+            .filter { isStartingBalancesCategory(it.name) }
             .mapTo(mutableSetOf()) { it.id }
     return remember(records, state.selectedMonthId, today, chosen, income, startingBalances, offBudget) {
         TypicalMonths.of(records.orEmpty(), state.selectedMonthId, today, chosen, income, startingBalances, offBudget)

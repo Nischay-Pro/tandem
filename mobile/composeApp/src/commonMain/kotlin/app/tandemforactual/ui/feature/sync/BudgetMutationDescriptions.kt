@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.database.OutboxOperationEntity
+import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.session.BudgetReorderKind
 import app.tandemforactual.ui.core.session.QueuedBudgetReorder
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -18,6 +19,7 @@ import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.state.recordName
 import app.tandemforactual.ui.core.state.stringValue
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.sync_mutation_another_payee
 import app.tandemforactual.ui.generated.resources.sync_mutation_budget_change
 import app.tandemforactual.ui.generated.resources.sync_mutation_budget_type_envelope
@@ -63,6 +65,7 @@ import app.tandemforactual.ui.generated.resources.sync_mutation_change_rename_pa
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_reopen_account
 import app.tandemforactual.ui.generated.resources.sync_mutation_change_show
 import app.tandemforactual.ui.generated.resources.sync_mutation_group_fallback
+import app.tandemforactual.ui.generated.resources.sync_mutation_import_transaction_count
 import app.tandemforactual.ui.generated.resources.sync_mutation_money_fallback
 import app.tandemforactual.ui.generated.resources.sync_mutation_money_label
 import app.tandemforactual.ui.generated.resources.sync_mutation_new_name_fallback
@@ -130,7 +133,11 @@ internal fun budgetMutationItemName(
         } else {
             null
         }
-    return storedName ?: monthName ?: budgetType ?: mutation?.name ?: stringResource(Res.string.sync_mutation_budget_change)
+    val imported =
+        (mutation?.takeIf { it.kind == BudgetReorderKind.IMPORT_STATEMENT }?.let(::mutationPayload)?.get("transactions") as? JsonArray)
+            ?.size
+            ?.let { pluralStringResource(Res.plurals.sync_mutation_import_transaction_count, it, formatInteger(it)) }
+    return storedName ?: monthName ?: budgetType ?: imported ?: mutation?.name ?: stringResource(Res.string.sync_mutation_budget_change)
 }
 
 @Composable
@@ -142,7 +149,6 @@ internal fun budgetMutationChangeTitle(
 ): String {
     val payload = mutationPayload(mutation)
     val month = budgetMutationMonthLabel(payload?.stringValue("month"))
-    val monthSuffix = month?.let { " · $it" }.orEmpty()
     val categoryFallback = stringResource(Res.string.sync_mutation_category_fallback)
     val categoryName: (String?) -> String = { id ->
         id?.let { key -> mobileSession.categoryRecords.firstOrNull { it.recordId == key }?.recordName() } ?: categoryFallback
@@ -152,13 +158,13 @@ internal fun budgetMutationChangeTitle(
     val newName = payload?.stringValue("name") ?: mutation.name ?: stringResource(Res.string.sync_mutation_new_name_fallback)
     return when (mutation.kind) {
         BudgetReorderKind.SET_CATEGORY_AMOUNT -> {
-            stringResource(Res.string.sync_mutation_change_assign, money, itemName) + monthSuffix
+            stringResource(Res.string.sync_mutation_change_assign, money, itemName).withMonth(month)
         }
 
         BudgetReorderKind.SET_CATEGORY_CARRYOVER -> {
             val carry = payload?.booleanValue("enabled") == true
-            stringResource(if (carry) Res.string.sync_mutation_change_carry_on else Res.string.sync_mutation_change_carry_off, itemName) +
-                monthSuffix
+            stringResource(if (carry) Res.string.sync_mutation_change_carry_on else Res.string.sync_mutation_change_carry_off, itemName)
+                .withMonth(month)
         }
 
         BudgetReorderKind.MOVE_BUDGET_MONEY -> {
@@ -167,7 +173,7 @@ internal fun budgetMutationChangeTitle(
                 money,
                 categoryName(payload?.stringValue("fromCategoryId")),
                 categoryName(payload?.stringValue("toCategoryId")),
-            ) + monthSuffix
+            ).withMonth(month)
         }
 
         BudgetReorderKind.COPY_BUDGET_MONTH -> {
@@ -180,13 +186,13 @@ internal fun budgetMutationChangeTitle(
             (
                 count?.let { pluralStringResource(Res.plurals.sync_mutation_change_apply_template_count, it, it) }
                     ?: stringResource(Res.string.sync_mutation_change_apply_template)
-            ) + monthSuffix
+            ).withMonth(month)
         }
 
         BudgetReorderKind.APPLY_GOAL_TEMPLATES -> {
             val force = payload?.booleanValue("force") == true
-            stringResource(if (force) Res.string.sync_mutation_change_overwrite else Res.string.sync_mutation_change_apply_templates) +
-                monthSuffix
+            stringResource(if (force) Res.string.sync_mutation_change_overwrite else Res.string.sync_mutation_change_apply_templates)
+                .withMonth(month)
         }
 
         BudgetReorderKind.HOLD_BUDGET_NEXT_MONTH -> {
@@ -195,7 +201,7 @@ internal fun budgetMutationChangeTitle(
         }
 
         BudgetReorderKind.RESET_BUDGET_HOLD -> {
-            stringResource(Res.string.sync_mutation_change_release_hold) + monthSuffix
+            stringResource(Res.string.sync_mutation_change_release_hold).withMonth(month)
         }
 
         BudgetReorderKind.RENAME_CATEGORY, BudgetReorderKind.REFRESH_CATEGORY_RENAME,
@@ -220,6 +226,9 @@ internal fun budgetMutationChangeTitle(
         }
     }
 }
+
+@Composable
+private fun String.withMonth(month: String?): String = month?.let { stringResource(Res.string.session_dot_pair, this, it) } ?: this
 
 @Composable
 private fun budgetStructureChangeTitle(

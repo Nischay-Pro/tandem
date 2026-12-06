@@ -2,6 +2,7 @@ package app.tandemforactual.ui.core.automation
 
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.store.AppPreferencesStore
+import app.tandemforactual.data.store.PreferenceWriteLock
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.platform.IosEncryptedBudgetVault
@@ -244,7 +245,10 @@ object IosAutomation {
         }
     }
 
-    /** Accounts and categories to offer; empty while both opt-ins are off or an encrypted budget may not be read locked. */
+    /**
+     * Accounts and categories to offer; empty while both opt-ins are off, app lock or Hide budget amounts is on, or an
+     * encrypted budget may not be read locked.
+     */
     fun records(
         budget: String?,
         completion: (AutomationRecords) -> Unit,
@@ -318,7 +322,10 @@ object IosAutomation {
                     if (withdrawSealedTransaction(IosInboxFile.forBudget(budgetId), budgetId, transactionId)) {
                         AutomationUndo.REMOVED
                     } else {
-                        undoAutomatedTransaction(iosTandemDatabase, budgetId, transactionId, now)
+                        val writeLock = PreferenceWriteLock(iosTandemDatabase)
+                        withReadableBudget(undoTarget(budgetId)) { database ->
+                            undoAutomatedTransaction(database, budgetId, transactionId, now, writeLock)
+                        }
                     }
                 }.onFailure { if ((it as? AutomationException)?.code == AutomationErrorCode.READ_ONLY) postIosReadOnlyRefusal() }
                     .getOrNull()
@@ -338,6 +345,18 @@ object IosAutomation {
                 },
             )
         }
+    }
+
+    /** Background sync may have moved a sealed entry into the encrypted budget's own database, so undo looks there. */
+    private suspend fun undoTarget(budgetId: String): AutomationTarget {
+        val preferences = AppPreferencesStore(iosTandemDatabase).read()
+        val encrypted =
+            if (budgetId == preferences["selectedBudgetId"]) {
+                preferences["selectedBudgetEncrypted"] == "true"
+            } else {
+                AutomationBudgets.decode(preferences).firstOrNull { it.id == budgetId }?.encrypted == true
+            }
+        return AutomationTarget(budgetId, encrypted)
     }
 
     private fun <T : Any> answer(

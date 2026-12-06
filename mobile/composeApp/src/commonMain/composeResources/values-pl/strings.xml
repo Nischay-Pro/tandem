@@ -386,6 +386,9 @@
     <string name="watch_quick_add">Szybkie dodawanie z zegarka</string>
     <string name="watch_quick_add_detail">Kwota, kategoria i opcjonalnie ostatni odbiorca — na ostatnio używane konto. Transakcja trafia do otwartego budżetu jak każda inna, a Historia zmian zapisuje zegarek jako źródło. Szyfrowany budżet przyjmie ją dopiero po odblokowaniu w Tandem.</string>
     <string name="watch_quick_add_short">Szybkie dodawanie</string>
-    <string name="watch_status_pinned">Przypięto: %1$d</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">Przypięto: %1$d</item>
+        <item quantity="other">Przypięto: %1$d</item>
+    </plurals>
     <string name="watch_title">Zegarek</string>
 </resources>

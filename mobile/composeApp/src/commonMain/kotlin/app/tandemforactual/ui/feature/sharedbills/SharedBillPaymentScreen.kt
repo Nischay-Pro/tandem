@@ -68,6 +68,7 @@ import app.tandemforactual.ui.generated.resources.shared_bills_nothing_to_tag_de
 import app.tandemforactual.ui.generated.resources.shared_bills_payment
 import app.tandemforactual.ui.generated.resources.shared_bills_payment_detail
 import app.tandemforactual.ui.generated.resources.shared_bills_payment_intro
+import app.tandemforactual.ui.generated.resources.shared_bills_payment_note
 import app.tandemforactual.ui.generated.resources.shared_bills_person_unavailable
 import app.tandemforactual.ui.generated.resources.shared_bills_person_unavailable_detail
 import app.tandemforactual.ui.generated.resources.shared_bills_source_account
@@ -203,17 +204,20 @@ private fun RecordPayment(
         mutableStateOf(accounts.firstOrNull { it.id == state.lastTransactionAccountId }?.id ?: accounts.firstOrNull()?.id.orEmpty())
     }
     val scope = rememberCoroutineScope()
+    val methods =
+        listOf(
+            "Cash" to stringResource(Res.string.account_kind_cash),
+            "Check" to stringResource(Res.string.shared_bills_method_check),
+            "Other" to stringResource(Res.string.account_kind_other),
+        )
+    val note = stringResource(Res.string.shared_bills_payment_note, methods.first { it.first == how }.second, member.name)
     SectionCard(
         stringResource(Res.string.shared_bills_payment),
         stringResource(Res.string.shared_bills_payment_detail, member.name),
     ) {
         Column(Modifier.padding(TandemSpacing.large), verticalArrangement = Arrangement.spacedBy(TandemSpacing.medium)) {
             FilterPills(
-                listOf(
-                    "Cash" to stringResource(Res.string.account_kind_cash),
-                    "Check" to stringResource(Res.string.shared_bills_method_check),
-                    "Other" to stringResource(Res.string.account_kind_other),
-                ),
+                methods,
                 how,
                 { how = it },
             )
@@ -250,7 +254,7 @@ private fun RecordPayment(
     ) {
         val paid = amountMinor ?: return@TandemActionButton
         scope.launch {
-            if (mobileSession.recordPayment(state, bill, member, accountId, paid, date, how)) navigation.back()
+            if (mobileSession.recordPayment(state, bill, member, accountId, paid, date, note)) navigation.back()
         }
     }
 }

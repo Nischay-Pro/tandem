@@ -5,6 +5,7 @@ import app.tandemforactual.data.planning.SpendingInsights
 import app.tandemforactual.data.planning.TaggedPayment
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.state.TransactionItem
+import app.tandemforactual.ui.core.state.isStartingBalancePayee
 
 private const val CANDIDATE_MONTHS = 2
 
@@ -16,7 +17,7 @@ internal fun paymentCandidates(
     val since = SpendingInsights.shiftMonth(today.take(7), -CANDIDATE_MONTHS) + "-01"
     return live
         .filter { it.recordId != null && it.amountMinorUnits > 0 && !it.isTransfer && !it.isSplitParent && it.dateIso >= since }
-        .filterNot { it.payee.equals("Starting Balance", ignoreCase = true) }
+        .filterNot { isStartingBalancePayee(it.payee) }
         .sortedByDescending { it.dateIso }
         .map { PaymentCandidate(it.recordId!!, it.dateIso, it.amountMinorUnits, it.payee, it.notes) }
 }

@@ -368,6 +368,9 @@
     <string name="watch_quick_add">Aggiunta rapida dallo smartwatch</string>
     <string name="watch_quick_add_detail">Un importo, una categoria e, se vuoi, un beneficiario recente, sull’ultimo conto usato. Ogni voce entra nel budget aperto come qualsiasi altra nuova transazione e la Cronologia modifiche indica lo smartwatch. Un budget crittografato le accetta solo dopo lo sblocco in Tandem.</string>
     <string name="watch_quick_add_short">Aggiunta rapida</string>
-    <string name="watch_status_pinned">%1$d fissate</string>
+    <plurals name="watch_status_pinned">
+        <item quantity="one">%1$d fissata</item>
+        <item quantity="other">%1$d fissate</item>
+    </plurals>
     <string name="watch_title">Smartwatch</string>
 </resources>

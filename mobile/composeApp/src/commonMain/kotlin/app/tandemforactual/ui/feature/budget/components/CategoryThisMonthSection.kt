@@ -31,6 +31,7 @@ import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatAmount
 import app.tandemforactual.ui.core.state.maskedCurrency
 import app.tandemforactual.ui.core.ui.categoryLeading
+import app.tandemforactual.ui.core.ui.iconChoiceText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.rows.LabelAndValue
@@ -124,7 +125,7 @@ internal fun CategoryThisMonthSection(
         DividerLine()
         ListRow(
             stringResource(Res.string.budget_icon),
-            state.categoryIconChoice(category.id) ?: stringResource(Res.string.budget_icon_automatic),
+            state.categoryIconChoice(category.id)?.let { iconChoiceText(it) } ?: stringResource(Res.string.budget_icon_automatic),
             leading = state.categoryLeading(category.id, category.name),
         )
         if (!isIncome) {

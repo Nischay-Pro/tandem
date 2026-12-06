@@ -407,6 +407,8 @@ class AutomationTest {
             assertNull(automationNamesTarget(encrypted))
             assertEquals(AutomationTarget(BUDGET, encrypted = true), automationNamesTarget(encrypted, encryptedReadable = true))
             assertNull(automationNamesTarget(open, encryptedReadable = true))
+            assertNull(automationNamesTarget(open + (AutomationAccess.WRITES to "true") + ("biometricLockEnabled" to "true")))
+            assertNull(automationNamesTarget(open + (AutomationAccess.READS to "true") + ("privacyModeEnabled" to "true")))
             val records = automationRecords(database, BUDGET)
             assertEquals(listOf(AutomationRecord("checking", "Checking"), AutomationRecord("savings", "Savings")), records.accounts)
             assertEquals(listOf(AutomationRecord("groceries", "Groceries")), records.categories)

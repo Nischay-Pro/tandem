@@ -47,6 +47,7 @@ import app.tandemforactual.ui.generated.resources.mode_advanced
 import app.tandemforactual.ui.generated.resources.mode_advanced_short
 import app.tandemforactual.ui.generated.resources.recovery_key_row_detail
 import app.tandemforactual.ui.generated.resources.recovery_key_title
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import app.tandemforactual.ui.generated.resources.settings_about
 import app.tandemforactual.ui.generated.resources.settings_about_detail
 import app.tandemforactual.ui.generated.resources.settings_appearance
@@ -196,7 +197,7 @@ private fun GeneralSection(
     SectionCard(stringResource(Res.string.settings_section_general)) {
         SettingsPageRow(
             stringResource(Res.string.settings_appearance),
-            stringResource(state.theme.labelRes) + " · " + stringResource(state.accent.labelRes),
+            stringResource(Res.string.session_dot_pair, stringResource(state.theme.labelRes), stringResource(state.accent.labelRes)),
             Lucide.Palette,
             AppRoute.APPEARANCE,
             navigation,

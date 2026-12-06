@@ -44,7 +44,7 @@ internal fun LazyListScope.budgetPendingChangeBannerItems(
                     if (conflictCount == 1) {
                         stringResource(Res.string.budget_conflict_choose_version)
                     } else {
-                        stringResource(Res.string.budget_conflict_review_count, conflictCount)
+                        pluralStringResource(Res.plurals.budget_conflict_review_count, conflictCount, conflictCount)
                     },
                     stringResource(Res.string.sync_review),
                 ) {

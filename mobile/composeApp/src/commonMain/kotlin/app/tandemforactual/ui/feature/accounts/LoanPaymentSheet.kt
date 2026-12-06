@@ -54,8 +54,12 @@ import app.tandemforactual.ui.generated.resources.accounts_loan_payment_explaine
 import app.tandemforactual.ui.generated.resources.accounts_loan_principal
 import app.tandemforactual.ui.generated.resources.accounts_loan_record_amount
 import app.tandemforactual.ui.generated.resources.accounts_loan_record_title
+import app.tandemforactual.ui.generated.resources.loan_payment_note_escrow
+import app.tandemforactual.ui.generated.resources.loan_payment_note_interest
+import app.tandemforactual.ui.generated.resources.loan_payment_note_transfer
 import app.tandemforactual.ui.generated.resources.loan_payment_partly_recorded
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.getString
 import org.jetbrains.compose.resources.stringResource
 
 /** This month's loan payment: the part that reduces the loan, the interest, and any escrow paid with it. */
@@ -276,7 +280,7 @@ private suspend fun writeLoanPaymentStep(
                 null,
                 state.formatAmount(-payment.totalMinor),
                 today,
-                "Loan payment",
+                getString(Res.string.loan_payment_note_transfer),
                 password,
                 settings,
                 isTransfer = true,
@@ -291,7 +295,7 @@ private suspend fun writeLoanPaymentStep(
                 null,
                 state.formatAmount(-payment.interestMinor),
                 today,
-                "Loan interest",
+                getString(Res.string.loan_payment_note_interest),
                 password,
                 settings,
             )
@@ -305,7 +309,7 @@ private suspend fun writeLoanPaymentStep(
                 null,
                 state.formatAmount(-payment.escrowMinor),
                 today,
-                "Loan escrow",
+                getString(Res.string.loan_payment_note_escrow),
                 password,
                 settings,
             )
