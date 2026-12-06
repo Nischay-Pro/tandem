@@ -276,7 +276,7 @@ internal fun CheckBoxRow(
                     Lucide.Check,
                     contentDescription = null,
                     modifier = Modifier.size(TandemIconSize.small),
-                    tint = palette.accentContent,
+                    tint = if (enabled) palette.accentContent else palette.surface,
                 )
             }
         }

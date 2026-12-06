@@ -3,7 +3,6 @@
 package app.tandemforactual.ui.design.rows
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.defaultMinSize
@@ -29,8 +28,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.generated.resources.Res
@@ -92,8 +93,7 @@ internal fun NoteText(
     val text = remember(note, linkColor, uriHandler) { linkedNote(note, linkColor, uriHandler) }
     var expanded by rememberSaveable(note) { mutableStateOf(false) }
     var overflows by remember(note) { mutableStateOf(false) }
-    val motion = if (tandemReduceMotion) Modifier else Modifier.animateContentSize(tween(220))
-    Column(modifier.then(motion)) {
+    Column(modifier.animateContentSize(tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTENT_SIZE_MILLIS))) {
         Text(
             text,
             modifier = Modifier.shortenedOnPurpose(),

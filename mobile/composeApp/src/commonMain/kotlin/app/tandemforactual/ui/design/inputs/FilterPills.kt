@@ -94,7 +94,10 @@ internal fun <T> PillGrid(
         val shown = columns.coerceAtMost(fit)
         Column {
             options.chunked(shown).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(gap),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     row.forEach { (value, label) ->
                         FilterPill(label, value == selected, Modifier.weight(1f), compact = true) { onSelect(value) }
                     }

@@ -64,7 +64,10 @@ internal fun ChoiceSheet(
                 TandemModalHeader(title, onClose = onDismiss)
             },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     TandemActionButton(
                         stringResource(Res.string.choice_sheet_clear),
                         TandemActionButtonTone.NEUTRAL,

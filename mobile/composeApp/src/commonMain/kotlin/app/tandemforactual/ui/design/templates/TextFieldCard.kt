@@ -109,6 +109,7 @@ private fun TextFieldCardFrame(
 ) {
     val palette = tandemPalette
     var secretRevealed by remember { mutableStateOf(false) }
+    var isFocused by remember { mutableStateOf(false) }
     val multiline = !options.singleLine
     val focusRequester = remember { FocusRequester() }
     if (options.autoFocus) LaunchedEffect(focusRequester) { runCatching { focusRequester.requestFocus() } }
@@ -117,6 +118,8 @@ private fun TextFieldCardFrame(
         large = options.large,
         minHeight = 96.dp.takeIf { multiline && !options.large },
         verticalAlignment = if (multiline) Alignment.Top else Alignment.CenterVertically,
+        focused = isFocused,
+        compactEnd = options.isSecret && !options.large,
     ) {
         field(
             TextFieldParts(
@@ -125,8 +128,10 @@ private fun TextFieldCardFrame(
                         .fillMaxWidth()
                         .then(if (multiline && !options.large) Modifier.defaultMinSize(minHeight = 72.dp) else Modifier)
                         .then(if (options.autoFocus) Modifier.focusRequester(focusRequester) else Modifier)
-                        .onFocusChanged { focusState -> options.onFocusedChange?.invoke(focusState.isFocused) }
-                        .semantics { contentDescription = label },
+                        .onFocusChanged { focusState ->
+                            isFocused = focusState.isFocused
+                            options.onFocusedChange?.invoke(focusState.isFocused)
+                        }.semantics { contentDescription = label },
                 textStyle =
                     TextStyle(
                         color = palette.text,

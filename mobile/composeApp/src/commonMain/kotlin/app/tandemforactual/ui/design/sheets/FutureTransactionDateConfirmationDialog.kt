@@ -5,9 +5,11 @@ package app.tandemforactual.ui.design.sheets
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import app.tandemforactual.ui.design.buttons.PrimaryButton
 import app.tandemforactual.ui.design.buttons.SecondaryButton
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.buttons.TandemModalHeader
 import app.tandemforactual.ui.design.feedback.BodyText
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -37,9 +39,17 @@ internal fun FutureTransactionDateConfirmationDialog(
                 )
             },
             actions = {
-                Row(horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
                     SecondaryButton(stringResource(Res.string.future_date_change), Modifier.weight(1f), onClick = onDismissRequest)
-                    PrimaryButton(stringResource(Res.string.future_date_save), modifier = Modifier.weight(1f), onClick = onConfirm)
+                    TandemActionButton(
+                        stringResource(Res.string.future_date_save),
+                        TandemActionButtonTone.NEUTRAL,
+                        Modifier.weight(1f),
+                        onClick = onConfirm,
+                    )
                 }
             },
         ) {

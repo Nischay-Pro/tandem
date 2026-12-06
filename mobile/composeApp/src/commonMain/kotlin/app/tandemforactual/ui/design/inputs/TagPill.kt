@@ -4,7 +4,6 @@ package app.tandemforactual.ui.design.inputs
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -28,6 +27,9 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.buttons.TouchTarget
+import app.tandemforactual.ui.design.buttons.TouchTargetAction
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
@@ -52,24 +54,33 @@ internal fun TagPill(
         tandemMotionSpec(tandemReduceMotion, TandemMotion.COLOR_MILLIS),
         label = "tag-pill",
     )
-    Row(
-        modifier
-            .alpha(if (hidden) HIDDEN_ALPHA else 1f)
-            .clip(RoundedCornerShape(TandemShapes.pill))
-            .background(wash)
-            .then(if (onClick == null) Modifier else Modifier.clickable(role = Role.Button, onClick = onClick))
-            .heightIn(min = 28.dp)
-            .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.extraSmall),
-        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(TandemSpacing.small).clip(CircleShape).background(swatch))
-        Text(
-            "#$name",
-            color = palette.text,
-            fontSize = TandemTypography.compactBody,
-            fontWeight = FontWeight.Medium,
-        )
+    val pill: @Composable (Modifier) -> Unit = { pressFeedback ->
+        Row(
+            (if (onClick == null) modifier else Modifier)
+                .alpha(if (hidden) HIDDEN_ALPHA else 1f)
+                .clip(RoundedCornerShape(TandemShapes.pill))
+                .background(wash)
+                .then(pressFeedback)
+                .heightIn(min = 28.dp)
+                .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.extraSmall),
+            horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(TandemSpacing.small).clip(CircleShape).background(swatch))
+            Text(
+                "#$name",
+                color = palette.text,
+                fontSize = TandemTypography.compactBody,
+                fontWeight = FontWeight.Medium,
+            )
+        }
+    }
+    if (onClick == null) {
+        pill(Modifier)
+    } else {
+        TouchTarget(TouchTargetAction(onClick = onClick), modifier = modifier) { pressFeedback ->
+            pill(pressFeedback)
+        }
     }
 }
 
@@ -89,7 +100,7 @@ internal fun ColorSwatch(
     )
     Box(
         Modifier
-            .size(SWATCH_TARGET)
+            .size(MIN_TOUCH_TARGET)
             .clip(CircleShape)
             .background(ring)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
@@ -105,4 +116,3 @@ internal fun ColorSwatch(
 
 private const val TAG_WASH = 0.18f
 private const val HIDDEN_ALPHA = 0.5f
-private val SWATCH_TARGET = 44.dp

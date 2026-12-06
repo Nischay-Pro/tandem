@@ -6,6 +6,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,6 +30,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -86,7 +90,14 @@ internal fun TandemTaskSheet(
                 if (floats) {
                     FloatingSheet(visibleState, secure, content)
                 } else {
-                    TaskSheetFrame(visibleState, fullScreen, secure, content)
+                    TaskSheetFrame(
+                        visibleState = visibleState,
+                        fullScreen = fullScreen,
+                        dismissOnBackdropTap = !fullScreen && dismissOnBackPress,
+                        onDismissRequest = onDismissRequest,
+                        secure = secure,
+                        content = content,
+                    )
                 }
             }
         }
@@ -97,13 +108,24 @@ internal fun TandemTaskSheet(
 private fun TaskSheetFrame(
     visibleState: MutableTransitionState<Boolean>,
     fullScreen: Boolean,
+    dismissOnBackdropTap: Boolean,
+    onDismissRequest: () -> Unit,
     secure: Boolean,
     content: @Composable () -> Unit,
 ) {
     Box(
-        Modifier.fillMaxSize().then(if (fullScreen) Modifier else Modifier.safeDrawingPadding()),
+        Modifier
+            .fillMaxSize()
+            .then(if (fullScreen) Modifier else Modifier.safeDrawingPadding()),
         contentAlignment = Alignment.BottomCenter,
     ) {
+        if (dismissOnBackdropTap) {
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .clickable(remember { MutableInteractionSource() }, null, onClick = onDismissRequest),
+            )
+        }
         AnimatedVisibility(
             modifier = Modifier.fillMaxWidth(),
             visibleState = visibleState,
@@ -115,7 +137,13 @@ private fun TaskSheetFrame(
                     SecureSheetContent(secure, content)
                 }
             } else {
-                SecureSheetContent(secure, content)
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .then(if (dismissOnBackdropTap) Modifier.pointerInput(Unit) { detectTapGestures {} } else Modifier),
+                ) {
+                    SecureSheetContent(secure, content)
+                }
             }
         }
     }

@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import app.tandemforactual.ui.design.money.amountAnnotatedString
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemTypography
@@ -35,6 +36,7 @@ internal fun AnimatedStatusText(
     fontWeight: FontWeight = FontWeight.Normal,
     animateSizeChanges: Boolean = false,
     fractionDigits: Int = 0,
+    textAlign: TextAlign? = null,
 ) {
     val reduceMotion = tandemReduceMotion
     AnimatedContent(
@@ -54,7 +56,7 @@ internal fun AnimatedStatusText(
             enter togetherWith exit using null
         },
         contentKey = { it.text },
-        contentAlignment = Alignment.CenterStart,
+        contentAlignment = if (textAlign == TextAlign.End) Alignment.CenterEnd else Alignment.CenterStart,
         label = "sync-status-text-transition",
     ) { visibleText ->
         val visibleColor by
@@ -69,6 +71,7 @@ internal fun AnimatedStatusText(
             fontSize = fontSize,
             lineHeight = lineHeight,
             fontWeight = fontWeight,
+            textAlign = textAlign,
         )
     }
 }

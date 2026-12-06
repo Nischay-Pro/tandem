@@ -100,9 +100,14 @@ private fun FieldFeedback(
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
-        verticalAlignment = Alignment.CenterVertically,
+        verticalAlignment = Alignment.Top,
     ) {
-        Icon(icon, contentDescription = kindDescription, modifier = Modifier.size(TandemIconSize.small), tint = color)
+        Icon(
+            icon,
+            contentDescription = kindDescription,
+            modifier = Modifier.padding(top = TandemSpacing.xxSmall).size(TandemIconSize.small),
+            tint = color,
+        )
         Text(
             amountAnnotatedString(message.text),
             modifier = textModifier.weight(1f),

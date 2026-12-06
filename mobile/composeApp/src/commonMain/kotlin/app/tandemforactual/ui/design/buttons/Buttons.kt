@@ -365,6 +365,7 @@ internal fun SegmentedSelector(
             .background(tandemPalette.raised)
             .padding(TandemSpacing.xxSmall),
         horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         options.forEachIndexed { index, (label, selected) ->
             SelectableTile(
@@ -378,9 +379,11 @@ internal fun SegmentedSelector(
             ) {
                 Text(
                     label,
+                    modifier = Modifier.padding(horizontal = TandemSpacing.small),
                     color = if (selected) tandemPalette.accent else tandemPalette.muted,
                     fontSize = TandemTypography.caption,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                    textAlign = TextAlign.Center,
                 )
             }
         }
