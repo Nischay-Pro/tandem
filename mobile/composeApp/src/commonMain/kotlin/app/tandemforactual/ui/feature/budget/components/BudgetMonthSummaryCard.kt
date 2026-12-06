@@ -51,6 +51,7 @@ import app.tandemforactual.ui.generated.resources.budget_month_summary
 import app.tandemforactual.ui.generated.resources.budget_pace_on_track
 import app.tandemforactual.ui.generated.resources.budget_still_to_spend
 import app.tandemforactual.ui.generated.resources.budget_still_to_spend_per_day
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Gauge
 import com.composables.icons.lucide.Lucide
@@ -85,7 +86,11 @@ internal fun BudgetMonthSummaryCard(
     Column {
         CollapsibleSectionCard(
             stringResource(Res.string.budget_month_summary, state.selectedMonth),
-            "${categoryCountLabel(groups.sumOf { it.categories.size }).resolve()} · ${stringResource(assignmentPresentation.label)}",
+            stringResource(
+                Res.string.session_dot_pair,
+                categoryCountLabel(groups.sumOf { it.categories.size }).resolve(),
+                stringResource(assignmentPresentation.label),
+            ),
             actionContent = {
                 PrivacyAmountText(
                     state.formatCurrency(displayedAssignmentMinor),
@@ -211,10 +216,8 @@ internal fun BudgetStillToSpendRow(
             if (state.privacyModeEnabled) {
                 null
             } else {
-                listOfNotNull(
-                    stringResource(Res.string.budget_still_to_spend_per_day, state.formatCurrency(left.perDayMinor)),
-                    billsStillDueLabel(state, billsDue),
-                ).joinToString(" · ")
+                val perDay = stringResource(Res.string.budget_still_to_spend_per_day, state.formatCurrency(left.perDayMinor))
+                billsStillDueLabel(state, billsDue)?.let { stringResource(Res.string.session_dot_pair, perDay, it) } ?: perDay
             },
             leading = RowLeading.Icon(Lucide.Gauge),
             trailingContent = {

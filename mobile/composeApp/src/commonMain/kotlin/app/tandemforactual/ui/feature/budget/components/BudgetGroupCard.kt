@@ -51,6 +51,7 @@ import app.tandemforactual.ui.generated.resources.budget_heading_expected
 import app.tandemforactual.ui.generated.resources.budget_open_named
 import app.tandemforactual.ui.generated.resources.budget_word_received
 import app.tandemforactual.ui.generated.resources.budget_word_remaining
+import app.tandemforactual.ui.generated.resources.session_dot_pair
 import com.composables.icons.lucide.ChevronDown
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
@@ -170,7 +171,11 @@ private fun RowScope.BudgetGroupHeading(
                         fontSize = TandemTypography.caption,
                     )
                     Text(
-                        "${stringResource(headingAmount.second)} · ${categoryCountLabel(group.categories.size).resolve()}",
+                        stringResource(
+                            Res.string.session_dot_pair,
+                            stringResource(headingAmount.second),
+                            categoryCountLabel(group.categories.size).resolve(),
+                        ),
                         color = palette.muted,
                         fontSize = TandemTypography.caption,
                     )
