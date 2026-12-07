@@ -15,6 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -137,12 +138,14 @@ internal fun transactionRowMenuActions(
     val open = stringResource(Res.string.sync_open_label)
     val select = stringResource(Res.string.transaction_row_select)
     val delete = stringResource(Res.string.swipe_delete)
-    if (onSelect == null && onDelete == null) return emptyList()
-    return listOfNotNull(
-        RowMenuAction(open, Lucide.ExternalLink, onClick = onOpen),
-        onSelect?.takeUnless { selectionMode }?.let { RowMenuAction(select, Lucide.SquareCheck, onClick = it) },
-        onDelete?.let { RowMenuAction(delete, Lucide.Trash2, destructive = true, onClick = it) },
-    ) + selectionActions.takeIf { selectionMode }.orEmpty()
+    return remember(selectionMode, onOpen, onSelect, onDelete, selectionActions, open, select, delete) {
+        if (onSelect == null && onDelete == null) return@remember emptyList()
+        listOfNotNull(
+            RowMenuAction(open, Lucide.ExternalLink, onClick = onOpen),
+            onSelect?.takeUnless { selectionMode }?.let { RowMenuAction(select, Lucide.SquareCheck, onClick = it) },
+            onDelete?.let { RowMenuAction(delete, Lucide.Trash2, destructive = true, onClick = it) },
+        ) + selectionActions.takeIf { selectionMode }.orEmpty()
+    }
 }
 
 /** The highlighted list row for one transaction, without its date header and divider. */

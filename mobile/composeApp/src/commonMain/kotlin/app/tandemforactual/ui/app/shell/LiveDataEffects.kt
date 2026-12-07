@@ -126,6 +126,7 @@ private fun LiveTransactionEffects(
     val todayIso = rememberTodayIsoDate()
     val dateLabels = transactionDateLabels()
     val missing = missingNames()
+    val activityItemCache = remember { LiveTransactionItemCache() }
     LaunchedEffect(
         transactionRecords,
         accountRecords,
@@ -164,20 +165,19 @@ private fun LiveTransactionEffects(
         missing,
     ) {
         val activityTransactionRecordsSnapshot = activityTransactionRecords.toList()
+        val inputs =
+            LiveTransactionInputs(
+                accountRecords,
+                payeeRecords,
+                categoryRecords,
+                displaySettings,
+                shell.merchantIconMatcher,
+                todayIso,
+                dateLabels,
+                missing,
+            )
         shell.liveActivityTransactions =
-            withContext(Dispatchers.Default) {
-                buildLiveTransactionItems(
-                    activityTransactionRecordsSnapshot,
-                    accountRecords,
-                    payeeRecords,
-                    categoryRecords,
-                    displaySettings,
-                    shell.merchantIconMatcher,
-                    todayIso,
-                    dateLabels,
-                    missing,
-                )
-            }
+            withContext(Dispatchers.Default) { activityItemCache.build(activityTransactionRecordsSnapshot, inputs) }
     }
 }
 
