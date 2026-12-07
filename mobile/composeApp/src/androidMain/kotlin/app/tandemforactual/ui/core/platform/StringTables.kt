@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalResourceApi::class)
+@file:OptIn(ExperimentalResourceApi::class, InternalResourceApi::class)
 
 package app.tandemforactual.ui.core.platform
 
@@ -7,6 +7,7 @@ import androidx.compose.runtime.ProvidedValue
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import org.jetbrains.compose.resources.ExperimentalResourceApi
+import org.jetbrains.compose.resources.InternalResourceApi
 import org.jetbrains.compose.resources.LocalResourceReader
 import org.jetbrains.compose.resources.ResourceReader
 import org.jetbrains.compose.resources.getResourceUri
