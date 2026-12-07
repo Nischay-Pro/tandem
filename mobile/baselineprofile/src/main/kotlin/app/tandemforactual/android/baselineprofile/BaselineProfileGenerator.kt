@@ -51,6 +51,6 @@ class BaselineProfileGenerator {
     }
 
     private companion object {
-        const val MAX_ITERATIONS = 8
+        const val MAX_ITERATIONS = 5
     }
 }

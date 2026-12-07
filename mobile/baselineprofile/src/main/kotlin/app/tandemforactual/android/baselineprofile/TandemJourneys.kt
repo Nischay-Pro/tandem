@@ -7,6 +7,7 @@ import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
+import java.io.File
 import java.util.regex.Pattern
 
 /** The app under test, its demo server and the UI journeys the profile generator and the benchmarks share. */
@@ -36,7 +37,8 @@ object Tandem {
 private const val ACTIVITY_CLASS = "app.tandemforactual.android.MainActivity"
 private const val SHORT_WAIT_MS = 2_000L
 private const val CONTENT_WAIT_MS = 15_000L
-private const val SIGN_IN_WAIT_MS = 300_000L
+private const val SIGN_IN_WAIT_MS = 600_000L
+private const val IDLE_WAIT_MS = 1_000L
 private const val POLL_MS = 500L
 private const val SWIPE_STEPS = 20
 
@@ -53,12 +55,41 @@ private fun UiDevice.findOrFail(
     selector: BySelector,
     what: String,
     timeout: Long = CONTENT_WAIT_MS,
-): UiObject2 = find(selector, timeout) ?: error("Could not find $what.")
+): UiObject2 = find(selector, timeout) ?: fail("Could not find $what.")
+
+private var signInFailure: String? = null
+
+/** Fails with what the screen showed, and saves its hierarchy and a screenshot with the test output. */
+fun UiDevice.fail(message: String): Nothing {
+    val name = "failure-${System.currentTimeMillis()}"
+    val media = InstrumentationRegistry.getInstrumentation().context.externalMediaDirs
+    val given = InstrumentationRegistry.getArguments().getString("additionalTestOutputDir")
+    val dir = if (given != null) File(given) else File(media.first(), "additional_test_output")
+    runCatching {
+        dir.mkdirs()
+        dumpWindowHierarchy(File(dir, "$name.xml"))
+        takeScreenshot(File(dir, "$name.png"))
+    }
+    error("$message Saved $name. Foreground: $currentPackageName. Screen: ${screenText()}")
+}
+
+private fun UiDevice.screenText(): String =
+    runCatching {
+        findObjects(By.pkg(Tandem.packageName))
+            .flatMap { listOfNotNull(it.text, it.contentDescription) }
+            .filter(String::isNotBlank)
+            .distinct()
+            .take(SCREEN_TEXT_LIMIT)
+            .joinToString(" | ")
+    }.getOrDefault("unavailable")
+
+private const val SCREEN_TEXT_LIMIT = 40
 
 private fun UiDevice.shows(text: String): Boolean = hasObject(By.text(label(text))) || hasObject(By.desc(label(text)))
 
 /** Starts Tandem from nothing and signs in to the seeded demo budget when this install has none open yet. */
 fun UiDevice.signInIfNeeded() {
+    signInFailure?.let { error(it) }
     listOf("android.permission.POST_NOTIFICATIONS", "android.permission.ACCESS_LOCAL_NETWORK").forEach {
         executeShellCommand("pm grant ${Tandem.packageName} $it")
     }
@@ -66,14 +97,16 @@ fun UiDevice.signInIfNeeded() {
     executeShellCommand("am start -W -n ${Tandem.packageName}/$ACTIVITY_CLASS")
     val deadline = System.currentTimeMillis() + SIGN_IN_WAIT_MS
     while (System.currentTimeMillis() < deadline) {
-        waitForIdle()
+        waitForIdle(IDLE_WAIT_MS)
         if (!signInStep()) Thread.sleep(POLL_MS)
         if (hasObject(tab(Tandem.BUDGET))) {
             executeShellCommand("am force-stop ${Tandem.packageName}")
             return
         }
     }
-    error("Signing in to ${Tandem.serverUrl} did not reach the budget.")
+    val message = "Signing in to ${Tandem.serverUrl} did not reach the budget."
+    signInFailure = message
+    fail(message)
 }
 
 private fun UiDevice.signInStep(): Boolean {
@@ -86,6 +119,7 @@ private fun UiDevice.signInStep(): Boolean {
         shows("Available budgets") -> clickText(Tandem.budgetName) && clickText("Continue")
         shows("Just connect to Actual") -> clickText("Just connect to Actual") && clickText("Continue")
         shows("Open budget") -> clickText("Open budget")
+        shows("Try again") -> clickText("Try again")
         else -> clickText("Continue")
     }
 }
@@ -96,26 +130,26 @@ private fun UiDevice.fillAndPress(
     button: String,
 ): Boolean {
     field.text = value
-    waitForIdle()
+    waitForIdle(IDLE_WAIT_MS)
     return clickText(button)
 }
 
 private fun UiDevice.clickText(text: String): Boolean {
     val target = find(By.text(text).enabled(true), SHORT_WAIT_MS) ?: return false
     target.click()
-    waitForIdle()
+    waitForIdle(IDLE_WAIT_MS)
     return true
 }
 
 /** Waits until the signed-in shell shows its navigation. */
 fun UiDevice.waitForShell() {
     findOrFail(tab(Tandem.BUDGET), "the Budget tab", SIGN_IN_WAIT_MS / 10)
-    waitForIdle()
+    waitForIdle(IDLE_WAIT_MS)
 }
 
 fun UiDevice.selectTab(label: String) {
     findOrFail(tab(label), "the $label tab").click()
-    waitForIdle()
+    waitForIdle(IDLE_WAIT_MS)
 }
 
 /** Opens a destination from the navigation bar, or from the menu when the interface keeps it off the bar. */
@@ -127,7 +161,7 @@ fun UiDevice.openDestination(label: String) {
     selectTab(Tandem.HOME)
     findOrFail(By.desc("Menu").clickable(true), "the menu button").click()
     findScrolling(By.text(label), "$label in the menu").click()
-    waitForIdle()
+    waitForIdle(IDLE_WAIT_MS)
 }
 
 /** The last match, so a full-screen overlay wins over the page under it. */
@@ -148,7 +182,7 @@ fun UiDevice.scrollContent(down: Boolean) {
     val low = displayHeight * 3 / 4
     val high = displayHeight / 4
     if (down) swipe(x, low, x, high, SWIPE_STEPS) else swipe(x, high, x, low, SWIPE_STEPS)
-    waitForIdle()
+    waitForIdle(IDLE_WAIT_MS)
 }
 
 /** Leaves whatever is open until the navigation bar is back. */
@@ -156,7 +190,7 @@ fun UiDevice.backToShell() {
     repeat(4) {
         if (wait(Until.hasObject(tab(Tandem.BUDGET)), SHORT_WAIT_MS)) return
         pressBack()
-        waitForIdle()
+        waitForIdle(IDLE_WAIT_MS)
     }
     waitForShell()
 }
@@ -174,7 +208,7 @@ fun UiDevice.scrollActivityAndSearch() {
     repeat(3) { scrollContent(down = false) }
     findOrFail(By.text("Search transactions"), "Activity search").click()
     findOrFail(By.clazz("android.widget.EditText"), "the search field").text = "Market"
-    waitForIdle()
+    waitForIdle(IDLE_WAIT_MS)
     find(By.text(label("Results")), SHORT_WAIT_MS)
     backToShell()
 }
@@ -184,7 +218,7 @@ fun UiDevice.addTransactionAndCancel() {
     selectTab(Tandem.ACTIVITY)
     openNewTransaction()
     listOf(KeyEvent.KEYCODE_1, KeyEvent.KEYCODE_2, KeyEvent.KEYCODE_5).forEach { pressKeyCode(it) }
-    waitForIdle()
+    waitForIdle(IDLE_WAIT_MS)
     pick("Choose payee", "Corner", Tandem.PAYEE)
     pick("Choose category", "Groc", Tandem.CATEGORY)
     if (!clickText("Cancel")) pressBack()
@@ -203,17 +237,17 @@ private fun UiDevice.pick(
 ) {
     findOrFail(By.descStartsWith(picker), picker).click()
     find(By.clazz("android.widget.EditText"))?.text = query
-    waitForIdle()
+    waitForIdle(IDLE_WAIT_MS)
     val option = find(By.text(choice))
     if (option != null) option.click() else pressBack()
-    waitForIdle()
+    waitForIdle(IDLE_WAIT_MS)
     find(By.descStartsWith(picker))
 }
 
 fun UiDevice.openAccountRegister() {
     openDestination(Tandem.ACCOUNTS)
     findScrolling(By.text(Tandem.ACCOUNT), "the ${Tandem.ACCOUNT} account").click()
-    waitForIdle()
+    waitForIdle(IDLE_WAIT_MS)
     repeat(2) { scrollContent(down = true) }
     backToShell()
 }
@@ -221,7 +255,7 @@ fun UiDevice.openAccountRegister() {
 fun UiDevice.openReportDetail() {
     openDestination(Tandem.REPORTS)
     findScrolling(By.text(Tandem.REPORT), "the ${Tandem.REPORT} report").click()
-    waitForIdle()
+    waitForIdle(IDLE_WAIT_MS)
     scrollContent(down = true)
     backToShell()
 }
