@@ -60,6 +60,7 @@ import app.tandemforactual.ui.generated.resources.budget_icon
 import app.tandemforactual.ui.generated.resources.budget_icon_automatic
 import app.tandemforactual.ui.generated.resources.budget_name
 import app.tandemforactual.ui.generated.resources.budget_save
+import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Pencil
 import com.composables.icons.lucide.Receipt
@@ -215,6 +216,7 @@ private fun EditCategoryActions(
                 stringResource(Res.string.budget_save),
                 TandemActionButtonTone.PRIMARY,
                 modifier = Modifier.weight(1f),
+                icon = Lucide.Check,
                 enabled = !state.readOnlyMode && sheets.editName.isNotBlank(),
             ) {
                 scope.launch {
