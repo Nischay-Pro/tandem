@@ -47,6 +47,7 @@ import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.budget.components.AssignedAmountSheet
 import app.tandemforactual.ui.feature.budget.components.CategoryDetailSheetState
+import app.tandemforactual.ui.feature.budget.components.CategoryIconTile
 import app.tandemforactual.ui.feature.budget.components.CategoryInsightsSection
 import app.tandemforactual.ui.feature.budget.components.CategoryNoteSection
 import app.tandemforactual.ui.feature.budget.components.CategoryTemplatesSection
@@ -228,13 +229,13 @@ private fun CategoryDetailContent(
     onEdit: () -> Unit,
 ) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        CategoryIconTile(state, category, editable = isLiveBudget && !state.readOnlyMode)
         Box(Modifier.weight(1f)) { Badge(state.selectedMonth, tandemPalette.muted) }
         if (isLiveBudget) {
             TandemIconButton(
                 Lucide.Pencil,
                 stringResource(Res.string.budget_edit_category),
                 enabled = !state.readOnlyMode,
-                tint = tandemPalette.accent,
             ) { onEdit() }
         }
     }

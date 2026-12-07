@@ -2,19 +2,32 @@
 
 package app.tandemforactual.ui.feature.budget.components
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -29,14 +42,16 @@ import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.toggleBudgetSection
 import app.tandemforactual.ui.core.ui.maskedName
-import app.tandemforactual.ui.design.buttons.TandemIconButton
-import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.feedback.ProgressBarStyle
 import app.tandemforactual.ui.design.money.PrivacyAmountText
-import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.theme.TandemIconSize
+import app.tandemforactual.ui.design.theme.TandemMotion
+import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.TandemTypography
+import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.budget.BudgetItemReorderActions
@@ -53,7 +68,6 @@ import app.tandemforactual.ui.generated.resources.budget_word_received
 import app.tandemforactual.ui.generated.resources.budget_word_remaining
 import app.tandemforactual.ui.generated.resources.session_dot_pair
 import com.composables.icons.lucide.ChevronDown
-import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
@@ -76,56 +90,58 @@ internal fun LazyItemScope.BudgetGroupCard(
     val groupDrag = reorder.groupDrag
     val visibleName = maskedName(group.name)
     val openLabel = stringResource(Res.string.budget_open_named, visibleName)
-    SurfaceCard(
-        dragReorderItemModifier(
-            itemId = group.id,
-            dragState = groupDrag,
-            reduceMotion = tandemReduceMotion,
-            dragEnabled = isLiveBudget && !state.readOnlyMode && displayGroups.size > 1,
-            onDragStarted = { actions.startGroupDrag(group.id) },
-            onDragBy = { groupDrag.dragBy(it) },
-            onDragStopped = { actions.dropGroupDrag(group.id) },
-        ).combinedClickable(
-            role = Role.Button,
-            onClickLabel = openLabel,
-            onClick = {
-                if (reorder.selectedGroupOrderId != null) {
-                    reorder.selectedGroupOrderId = null
-                } else {
-                    state.selectedCategoryGroupId = group.id
-                    context.navigation.open(AppRoute.CATEGORY_GROUP)
-                }
-            },
-        ).then(
-            if (isLiveBudget && !state.readOnlyMode && displayGroups.size > 1) {
-                Modifier.reorderAccessibilityAction(visibleName) { actions.selectGroup(group.id) }
-            } else {
-                Modifier
-            },
-        ),
-        animateSizeChanges = false,
+    val isDragged = groupDrag.draggedItemId == group.id
+    val headerShape = RoundedCornerShape(TandemShapes.large)
+    Row(
+        modifier =
+            dragReorderItemModifier(
+                itemId = group.id,
+                dragState = groupDrag,
+                reduceMotion = tandemReduceMotion,
+                dragEnabled = isLiveBudget && !state.readOnlyMode && displayGroups.size > 1,
+                onDragStarted = { actions.startGroupDrag(group.id) },
+                onDragBy = { groupDrag.dragBy(it) },
+                onDragStopped = { actions.dropGroupDrag(group.id) },
+            ).fillMaxWidth()
+                .padding(top = if (groupIndex > 0) TandemSpacing.small else TandemSpacing.extraSmall)
+                .clip(headerShape)
+                .background(if (isDragged || isReordering) tandemPalette.surface else Color.Transparent)
+                .combinedClickable(
+                    role = Role.Button,
+                    onClickLabel = openLabel,
+                    onClick = {
+                        if (reorder.selectedGroupOrderId != null) {
+                            reorder.selectedGroupOrderId = null
+                        } else {
+                            state.selectedCategoryGroupId = group.id
+                            context.navigation.open(AppRoute.CATEGORY_GROUP)
+                        }
+                    },
+                ).then(
+                    if (isLiveBudget && !state.readOnlyMode && displayGroups.size > 1) {
+                        Modifier.reorderAccessibilityAction(visibleName) { actions.selectGroup(group.id) }
+                    } else {
+                        Modifier
+                    },
+                ),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                GroupIconTile(state, group, Modifier.padding(start = TandemSpacing.large))
-                BudgetGroupHeading(state, group, isReordering, context.isTrackingBudget)
-                if (isReordering && isLiveBudget) {
-                    BudgetItemReorderActions(
-                        canMoveUp = groupIndex > 0,
-                        canMoveDown = groupIndex >= 0 && groupIndex < displayGroups.lastIndex,
-                        enabled = !state.readOnlyMode,
-                        itemName = visibleName,
-                        onDragStarted = { actions.startGroupDrag(group.id) },
-                        onDragBy = { groupDrag.dragBy(it) },
-                        onDragStopped = { actions.dropGroupDrag(group.id) },
-                        onMoveUp = { actions.enqueueGroupMove(group.id, -1) },
-                        onMoveDown = { actions.enqueueGroupMove(group.id, 1) },
-                    )
-                } else {
-                    BudgetGroupBalance(state, group, context.isTrackingBudget, groupExpanded, groupSectionKey)
-                }
-            }
-            DividerLine()
+        GroupIconTile(state, group, Modifier.padding(start = TandemSpacing.extraSmall))
+        BudgetGroupHeading(state, group, isReordering, context.isTrackingBudget)
+        if (isReordering && isLiveBudget) {
+            BudgetItemReorderActions(
+                canMoveUp = groupIndex > 0,
+                canMoveDown = groupIndex >= 0 && groupIndex < displayGroups.lastIndex,
+                enabled = !state.readOnlyMode,
+                itemName = visibleName,
+                onDragStarted = { actions.startGroupDrag(group.id) },
+                onDragBy = { groupDrag.dragBy(it) },
+                onDragStopped = { actions.dropGroupDrag(group.id) },
+                onMoveUp = { actions.enqueueGroupMove(group.id, -1) },
+                onMoveDown = { actions.enqueueGroupMove(group.id, 1) },
+            )
+        } else {
+            BudgetGroupBalance(state, group, context.isTrackingBudget, groupExpanded, groupSectionKey)
         }
     }
 }
@@ -142,14 +158,14 @@ private fun RowScope.BudgetGroupHeading(
     Column(
         Modifier
             .weight(1f)
-            .padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.medium),
+            .padding(horizontal = TandemSpacing.medium, vertical = TandemSpacing.small),
         verticalArrangement = Arrangement.spacedBy(TandemSpacing.extraSmall),
     ) {
         Text(
             maskedName(group.name),
             color = palette.text,
-            fontSize = TandemTypography.body,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = TandemTypography.cardTitle,
+            fontWeight = FontWeight.Bold,
         )
         val headingAmount = budgetGroupHeadingAmount(group, isTrackingBudget).takeIf { state.budgetGroupTotals }
         when {
@@ -166,19 +182,29 @@ private fun RowScope.BudgetGroupHeading(
                     horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
                     itemVerticalAlignment = Alignment.CenterVertically,
                 ) {
-                    PrivacyAmountText(
-                        state.formatCurrency(headingAmount.first),
-                        privacyModeEnabled = state.privacyModeEnabled,
-                        fractionDigits = state.currencyFractionDigitsForDisplay,
-                        color = palette.muted,
-                        fontSize = TandemTypography.caption,
-                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.xxSmall),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        PrivacyAmountText(
+                            state.formatCurrency(headingAmount.first),
+                            privacyModeEnabled = state.privacyModeEnabled,
+                            fractionDigits = state.currencyFractionDigitsForDisplay,
+                            color = palette.muted,
+                            fontSize = TandemTypography.caption,
+                        )
+                        Text(
+                            stringResource(headingAmount.second),
+                            color = palette.muted,
+                            fontSize = TandemTypography.caption,
+                        )
+                    }
                     Text(
                         stringResource(
                             Res.string.session_dot_pair,
-                            stringResource(headingAmount.second),
+                            "",
                             categoryCountLabel(group.categories.size).resolve(),
-                        ),
+                        ).trimStart(),
                         color = palette.muted,
                         fontSize = TandemTypography.caption,
                     )
@@ -223,11 +249,39 @@ private fun BudgetGroupBalance(
     if (state.budgetGroupTotals) {
         BudgetGroupTotal(state, group, isTrackingBudget)
     }
-    TandemIconButton(
-        if (groupExpanded) Lucide.ChevronDown else Lucide.ChevronRight,
-        stringResource(if (groupExpanded) Res.string.budget_collapse_named else Res.string.budget_expand_named, visibleName),
-        onClick = { state.toggleBudgetSection(groupSectionKey) },
-    )
+    val arrowRotation by
+        animateFloatAsState(
+            targetValue = if (groupExpanded) 0f else -90f,
+            animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTROL_MILLIS),
+            label = "group-chevron-${group.id}",
+        )
+    val toggleLabel =
+        stringResource(
+            if (groupExpanded) Res.string.budget_collapse_named else Res.string.budget_expand_named,
+            visibleName,
+        )
+    Box(
+        modifier =
+            Modifier
+                .size(MIN_TOUCH_TARGET)
+                .clip(CircleShape)
+                .clickable(
+                    role = Role.Button,
+                    onClickLabel = toggleLabel,
+                    onClick = { state.toggleBudgetSection(groupSectionKey) },
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = Lucide.ChevronDown,
+            contentDescription = toggleLabel,
+            modifier =
+                Modifier
+                    .size(TandemIconSize.medium)
+                    .graphicsLayer { rotationZ = arrowRotation },
+            tint = tandemPalette.muted,
+        )
+    }
 }
 
 @Composable
