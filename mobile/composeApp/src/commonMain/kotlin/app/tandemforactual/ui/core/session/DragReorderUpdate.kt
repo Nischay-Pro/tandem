@@ -8,6 +8,7 @@ import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -222,6 +223,7 @@ internal fun dragReorderModifier(
     val latestOnDragBy by rememberUpdatedState(onDragBy)
     val latestOnDragStopped by rememberUpdatedState(onDragStopped)
     val haptics by rememberUpdatedState(rememberTandemHaptics())
+    DisposableEffect(dragState, itemId) { onDispose { dragState.forget(itemId) } }
     val dragScale by
         animateFloatAsState(
             targetValue = if (isDragging) 1.035f else 1f,

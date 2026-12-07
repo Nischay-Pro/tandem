@@ -3,11 +3,11 @@
 package app.tandemforactual.ui.feature.home
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,6 +21,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
@@ -35,7 +36,7 @@ import app.tandemforactual.data.store.observeAccountDailyActivity
 import app.tandemforactual.ui.core.format.BudgetCurrencyConverter
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatCurrency
-import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -191,28 +192,36 @@ private fun NetWorthSparkline(values: List<Long>) {
     val reveal = remember(values) { Animatable(0f) }
     val reduceMotion = tandemReduceMotion
     LaunchedEffect(values) { reveal.animateTo(1f, tandemMotionSpec(reduceMotion, TandemMotion.ROUTE_MILLIS * 3)) }
-    Canvas(Modifier.fillMaxWidth().height(SparklineHeight)) {
-        val low = values.min()
-        val span = (values.max() - low).coerceAtLeast(1L).toFloat()
-        val inset = 3.dp.toPx()
-        val points =
-            values.mapIndexed { index, value ->
-                Offset(size.width * index / (values.size - 1), size.height - inset - (size.height - inset * 2) * ((value - low) / span))
+    val accent = palette.accent
+    Spacer(
+        Modifier.fillMaxWidth().height(SparklineHeight).drawWithCache {
+            val low = values.min()
+            val span = (values.max() - low).coerceAtLeast(1L).toFloat()
+            val inset = 3.dp.toPx()
+            val points =
+                values.mapIndexed { index, value ->
+                    Offset(size.width * index / (values.size - 1), size.height - inset - (size.height - inset * 2) * ((value - low) / span))
+                }
+            val line = Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
+            val fill =
+                Path().apply {
+                    moveTo(points.first().x, size.height)
+                    points.forEach { lineTo(it.x, it.y) }
+                    lineTo(points.last().x, size.height)
+                    close()
+                }
+            val fillBrush = Brush.verticalGradient(listOf(accent.copy(alpha = 0.22f), accent.copy(alpha = 0f)))
+            val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
+            val dotRadius = 3.dp.toPx()
+            onDrawBehind {
+                clipRect(right = size.width * reveal.value) {
+                    drawPath(fill, fillBrush)
+                    drawPath(line, accent, style = stroke)
+                }
+                drawCircle(accent, dotRadius, points.last(), alpha = reveal.value)
             }
-        val line = Path().apply { points.forEachIndexed { i, p -> if (i == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y) } }
-        val fill =
-            Path().apply {
-                moveTo(points.first().x, size.height)
-                points.forEach { lineTo(it.x, it.y) }
-                lineTo(points.last().x, size.height)
-                close()
-            }
-        clipRect(right = size.width * reveal.value) {
-            drawPath(fill, Brush.verticalGradient(listOf(palette.accent.copy(alpha = 0.22f), palette.accent.copy(alpha = 0f))))
-            drawPath(line, palette.accent, style = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        }
-        drawCircle(palette.accent, 3.dp.toPx(), points.last(), alpha = reveal.value)
-    }
+        },
+    )
 }
 
 private val SparklineHeight = 48.dp
@@ -226,7 +235,7 @@ internal fun rememberNetWorthHistory(
     converter: BudgetCurrencyConverter,
 ): List<MonthNetWorth> {
     val repository = mobileSession.repository
-    val today = platformTodayIsoDate()
+    val today = rememberTodayIsoDate()
     val history =
         remember(repository, budgetId, today, accounts, converter) {
             repository

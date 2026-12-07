@@ -16,7 +16,7 @@ import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
 import app.tandemforactual.ui.core.format.formatCurrency
-import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -106,13 +106,15 @@ internal fun HomeScreen(
     uncategorized: List<TransactionItem> = emptyList(),
     onSyncNow: () -> Unit = {},
 ) {
-    val safeToSpend = safeToSpend(month, state.selectedMonthId, platformTodayIsoDate(), state.isTrackingBudget)
+    val today = rememberTodayIsoDate()
+    val tracking = state.isTrackingBudget
+    val safeToSpend = remember(month, state.selectedMonthId, today, tracking) { safeToSpend(month, state.selectedMonthId, today, tracking) }
     val known = rememberHomeData(mobileSession, accounts, month, schedules, transactions, uncategorized)
     val data = known.copy(hasSafeToSpend = safeToSpend != null)
     val editors = rememberPlanningEditors(state, mobileSession, month)
     val experience = state.experience ?: ExperienceSettings()
-    val showToBudgetBanner = month?.toBudgetMinor != null && !state.isTrackingBudget
-    val plan = pinHomeCards(planHome(experience, state.interfaceMode, data), omitBudgetSummary = showToBudgetBanner)
+    val toBudget = month?.toBudgetMinor?.takeUnless { tracking }
+    val plan = pinHomeCards(planHome(experience, state.interfaceMode, data), omitBudgetSummary = toBudget != null)
     val showReview = data.uncategorizedCount > 0 && HomeModule.REVIEW_INBOX !in experience.hiddenModules
     var autoAssigning by remember { mutableStateOf(false) }
     val settings = mobileSession.budgetDisplaySettings
@@ -136,38 +138,52 @@ internal fun HomeScreen(
             safeToSpend,
         )
     }
-    val cards =
-        homeCards(
-            pinned =
-                listOfNotNull(
-                    DashboardCard("home-sync", fullWidth = true) {
-                        HomeSyncNotice(mobileSession, navigation)
-                    }.takeIf { mobileSession.syncError != null && !mobileSession.isSyncing },
-                    month?.toBudgetMinor?.takeUnless { state.isTrackingBudget }?.let { toBudget ->
-                        DashboardCard("home-to-budget", fullWidth = true) {
-                            HomeToBudgetCard(
-                                toBudget,
-                                settings,
-                                state.privacyModeEnabled,
-                                onOpenBudget = { navigation.selectTab(AppRoute.BUDGET) },
-                                onAutoAssign = { autoAssigning = true }.takeUnless { state.readOnlyMode },
-                            )
-                        }
-                    },
-                    DashboardCard("home-review", fullWidth = true) {
-                        ReviewInboxCard(HomeModule.REVIEW_INBOX, state, navigation, uncategorized, money)
-                    }.takeIf { showReview },
-                ),
-            plan = plan,
-            card = card,
+    val toBudgetCard: @Composable () -> Unit = {
+        HomeToBudgetCard(
+            toBudget ?: 0,
+            settings,
+            state.privacyModeEnabled,
+            onOpenBudget = { navigation.selectTab(AppRoute.BUDGET) },
+            onAutoAssign = { autoAssigning = true }.takeUnless { state.readOnlyMode },
         )
-    PageDashboardLazyColumn(
-        isRefreshing = mobileSession.isSyncing,
-        onRefresh = onSyncNow.takeIf { state.selectedBudgetId.isNotBlank() && mobileSession.isAuthenticated },
-    ) { columns ->
-        dashboardItems("home-dashboard", columns, TandemSpacing.large, cards)
     }
+    val reviewCard: @Composable () -> Unit = { ReviewInboxCard(HomeModule.REVIEW_INBOX, state, navigation, uncategorized, money) }
+    val hasToBudget = toBudget != null
+    val cards =
+        remember(plan, hasToBudget, showReview) {
+            val pinned =
+                listOfNotNull(
+                    DashboardCard("home-to-budget", fullWidth = true, content = toBudgetCard).takeIf { hasToBudget },
+                    DashboardCard("home-review", fullWidth = true, content = reviewCard).takeIf { showReview },
+                )
+            homeCards(pinned, plan, card)
+        }
+    HomeDashboard(
+        mobileSession,
+        navigation,
+        cards,
+        onSyncNow.takeIf { state.selectedBudgetId.isNotBlank() && mobileSession.isAuthenticated },
+    )
     AutoAssignSheet(autoAssigning, state, mobileSession, month) { autoAssigning = false }
+}
+
+/** Home's cards under the sync notice; sync progress only touches the notice and the refresh indicator. */
+@Composable
+private fun HomeDashboard(
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+    cards: List<DashboardCard>,
+    onRefresh: (() -> Unit)?,
+) {
+    val syncCard =
+        remember(mobileSession, navigation) {
+            DashboardCard("home-sync", fullWidth = true) { HomeSyncNotice(mobileSession, navigation) }
+        }
+    val showSyncNotice = mobileSession.syncError != null && !mobileSession.isSyncing
+    val shown = remember(cards, showSyncNotice, syncCard) { if (showSyncNotice) listOf(syncCard) + cards else cards }
+    PageDashboardLazyColumn(isRefreshing = mobileSession.isSyncing, onRefresh = onRefresh) { columns ->
+        dashboardItems("home-dashboard", columns, TandemSpacing.large, shown)
+    }
 }
 
 /** Cards already pinned at the top of Home are left out of the arranged modules below. */
@@ -316,7 +332,7 @@ private fun HomeEntryCard(
                 month,
                 accounts,
                 settings,
-                platformTodayIsoDate(),
+                rememberTodayIsoDate(),
                 state.privacyModeEnabled,
                 editors::editGoal,
             )

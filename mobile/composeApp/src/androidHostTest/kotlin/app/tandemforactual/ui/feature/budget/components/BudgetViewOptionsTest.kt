@@ -25,6 +25,16 @@ class BudgetViewOptionsTest {
     }
 
     @Test
+    fun categoriesFollowTheShownOrderAndCanHideFullySpentOnes() {
+        val dining = LiveCategorySummary("a", "Dining", assignedMinor = 5_000, activityMinor = -5_000, balanceMinor = 0)
+        val fuel = LiveCategorySummary("b", "Fuel", assignedMinor = 2_000, activityMinor = 0, balanceMinor = 2_000)
+        val rent = LiveCategorySummary("c", "Rent", assignedMinor = 9_000, activityMinor = 0, balanceMinor = 9_000)
+        val everyday = LiveCategoryGroupSummary("g", "Everyday", listOf(dining, fuel, rent), false)
+        assertEquals(listOf(rent, dining, fuel), orderedBudgetCategories(everyday, listOf("c", "missing", "a"), hideSpent = false))
+        assertEquals(listOf(rent, fuel), orderedBudgetCategories(everyday, listOf("c", "a"), hideSpent = true))
+    }
+
+    @Test
     fun viewOptionsAreKeptWithTheOtherSettings() {
         val state = AppState()
         assertEquals(Triple(false, true, true), Triple(state.budgetHideSpentCategories, state.budgetStatusColors, state.budgetGroupTotals))
