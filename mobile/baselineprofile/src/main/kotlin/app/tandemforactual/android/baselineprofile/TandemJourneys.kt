@@ -5,6 +5,7 @@ import android.view.KeyEvent
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.StaleObjectException
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import androidx.test.uiautomator.Until
@@ -43,6 +44,7 @@ private const val SIGN_IN_WAIT_MS = 600_000L
 private const val IDLE_WAIT_MS = 1_000L
 private const val POLL_MS = 500L
 private const val LOG_TAG = "TandemJourneys"
+private const val STALE_RETRIES = 3
 private const val SWIPE_STEPS = 20
 
 private fun label(text: String): Pattern = Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE)
@@ -259,9 +261,9 @@ private fun UiDevice.pick(
     choice: String,
 ) {
     findOrFail(By.descStartsWith(picker), picker).click()
-    find(By.clazz("android.widget.EditText"))?.text = query
+    retryStale { find(By.clazz("android.widget.EditText"))?.text = query }
     waitForIdle(IDLE_WAIT_MS)
-    find(By.text(choice))?.click()
+    retryStale { find(By.text(choice))?.click() }
     waitForIdle(IDLE_WAIT_MS)
     repeat(2) {
         if (find(By.descStartsWith(picker), SHORT_WAIT_MS) != null) return
@@ -294,4 +296,16 @@ fun UiDevice.browseSettings() {
     openDestination(Tandem.SETTINGS)
     repeat(2) { scrollContent(down = true) }
     backToShell()
+}
+
+/** Compose can replace a node between finding and using it; try again with a fresh lookup. */
+private fun retryStale(action: () -> Unit) {
+    repeat(STALE_RETRIES) {
+        try {
+            action()
+            return
+        } catch (stale: StaleObjectException) {
+            Log.i(LOG_TAG, "Retrying a stale node", stale)
+        }
+    }
 }
