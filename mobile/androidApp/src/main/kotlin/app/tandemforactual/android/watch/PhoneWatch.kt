@@ -36,7 +36,7 @@ internal object PhoneWatch {
 
     fun link(context: Context): WatchLink = PlayWatchLink(context)
 
-    /** Lets Settings ask for a fresh summary, and finds out whether a watch with Tandem is paired. */
+    /** Lets Settings ask for a fresh summary; [checkPairing] finds out whether a watch with Tandem is paired. */
     fun start(context: Context) {
         val appContext = context.applicationContext
         WatchPairing.phoneBudgetOpen.value = false
@@ -55,7 +55,6 @@ internal object PhoneWatch {
             }
         }
         WatchPairing.refresh = { scope.launch { publish(appContext, afterUnlock = true) } }
-        checkPairing(context)
     }
 
     fun checkPairing(context: Context) {

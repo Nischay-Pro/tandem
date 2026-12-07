@@ -26,7 +26,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.core.content.IntentCompat
-import androidx.core.content.pm.ShortcutManagerCompat
 import androidx.core.splashscreen.SplashScreen
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.fragment.app.FragmentActivity
@@ -48,6 +47,9 @@ import app.tandemforactual.ui.app.receiveSharedFile
 import app.tandemforactual.ui.app.separatingVerticalHinge
 import app.tandemforactual.ui.core.automation.LocalAutomationApps
 import app.tandemforactual.ui.core.platform.LocalWatchLink
+import app.tandemforactual.ui.core.platform.preloadStringTables
+import app.tandemforactual.ui.core.platform.stringTablesProvided
+import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.BackupSecrets
 import app.tandemforactual.ui.core.session.LocalBackupSecrets
 import app.tandemforactual.ui.core.session.LocalBankIcons
@@ -57,9 +59,13 @@ import app.tandemforactual.ui.core.session.SyncNetwork
 import app.tandemforactual.ui.core.session.bankIcons
 import app.tandemforactual.ui.core.watch.WatchPairing
 import app.tandemforactual.ui.design.theme.TabletopFold
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : FragmentActivity() {
     private var appStartupComplete = false
@@ -70,6 +76,7 @@ class MainActivity : FragmentActivity() {
     private var openSettingsIfBlocked = false
     private var appSwitcherHidden: Boolean? = null
     private var appliedNightMode: Int? = null
+    private var automaticBackupNetwork: SyncNetwork? = null
     private val notificationPermissionLauncher =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             notificationPermissionEnabled = granted && appNotificationsEnabled()
@@ -126,7 +133,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) setRecentsScreenshotEnabled(false)
         TandemProcess.installCrashHandler(crashReports::record)
-        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) { removeStaleSharedFiles() }
+        warmUpOffMainThread()
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 WindowInfoTracker.getOrCreate(this@MainActivity).windowLayoutInfo(this@MainActivity).collect { info ->
@@ -137,13 +144,29 @@ class MainActivity : FragmentActivity() {
             }
         }
         if (isFreshLaunchIntent(savedInstanceState != null, intent?.flags ?: 0)) handleQuickAction(intent)
-        runCatching { ShortcutManagerCompat.removeDynamicShortcuts(this, listOf(LEGACY_QUICK_ADD_SHORTCUT_ID)) }
-        BudgetSystemNotifications.initialize(applicationContext)
-        notificationPermissionEnabled = hasNotificationPermission()
-        AutomaticBackupScheduler.ensureScheduled(applicationContext)
         PhoneWatch.start(applicationContext)
         val database = TandemProcess.database(applicationContext)
         showApp(database)
+    }
+
+    /** Reads what the first screens need (string tables, the stored sign-in) early, and keeps set-up off the main thread. */
+    private fun warmUpOffMainThread() {
+        platformWork.launch { BudgetSystemNotifications.initialize(applicationContext) }
+        lifecycleScope.launch(Dispatchers.IO) { preloadStringTables(applicationContext) }
+        lifecycleScope.launch(Dispatchers.IO) {
+            runCatching { deviceCredentialStore.read() }
+            runCatching { AndroidDeviceCredentialStore(applicationContext, BACKGROUND_KEY_STORE).read() }
+        }
+        lifecycleScope.launch(Dispatchers.IO) { removeStaleSharedFiles() }
+    }
+
+    private fun updateAutomaticBackup(settings: AutomaticBackupSettings) {
+        val networkChanged = settings.network != automaticBackupNetwork
+        automaticBackupNetwork = settings.network
+        platformWork.launch {
+            AutomaticBackupScheduler.schedule(applicationContext, settings)
+            if (networkChanged) AutomaticBackupScheduler.update(applicationContext, settings.network)
+        }
     }
 
     private fun showApp(database: TandemDatabase) {
@@ -151,7 +174,7 @@ class MainActivity : FragmentActivity() {
             val onBackgroundSyncSettingsChanged: (Boolean, SyncNetwork, String) -> Unit =
                 remember(applicationContext) {
                     { enabled, network, budgetId ->
-                        BackgroundBudgetSyncScheduler.update(applicationContext, enabled, network, budgetId)
+                        platformWork.launch { BackgroundBudgetSyncScheduler.update(applicationContext, enabled, network, budgetId) }
                     }
                 }
             val backupSecrets =
@@ -164,6 +187,7 @@ class MainActivity : FragmentActivity() {
             val bankIcons =
                 remember { bankIcons(applicationContext.filesDir.resolve("bank-icons").path) { System.currentTimeMillis() } }
             CompositionLocalProvider(
+                stringTablesProvided(),
                 LocalBackupSecrets provides backupSecrets,
                 LocalBankIcons provides bankIcons,
                 LocalLanAccess provides lanAccess,
@@ -171,7 +195,7 @@ class MainActivity : FragmentActivity() {
                 LocalAutomationApps provides remember { TaskerApps(applicationContext) },
             ) {
                 TandemApp(
-                    onAutomaticBackupNetworkChanged = { AutomaticBackupScheduler.update(applicationContext, it) },
+                    onAutomaticBackupSettingsChanged = ::updateAutomaticBackup,
                     actualBudgetFiles =
                         remember { sealedBudgetFiles(applicationContext) },
                     planningKeyStore = remember { AndroidDeviceCredentialStore(applicationContext, "planning_keys") },
@@ -323,7 +347,10 @@ class MainActivity : FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
-        notificationPermissionEnabled = hasNotificationPermission()
+        platformWork.launch {
+            val enabled = hasNotificationPermission()
+            withContext(Dispatchers.Main) { notificationPermissionEnabled = enabled }
+        }
         if (syncSignalState.onActivityResumed()) appResumeEvents.tryEmit(Unit)
     }
 
@@ -373,8 +400,6 @@ class MainActivity : FragmentActivity() {
 
 private const val MAX_SYSTEM_SPLASH_WAIT_MILLIS = 2_500L
 
-private const val LEGACY_QUICK_ADD_SHORTCUT_ID = "add-transaction"
-
 private const val STALE_SHARED_FILE_MILLIS = 60L * 60 * 1000
 
 internal const val ACTION_ADD_TRANSACTION = "app.tandemforactual.action.ADD_TRANSACTION"
@@ -389,6 +414,9 @@ internal fun appNightMode(
         isDark -> UiModeManager.MODE_NIGHT_YES
         else -> UiModeManager.MODE_NIGHT_NO
     }
+
+/** Scheduling, notification channel and permission work handed off the main thread, run one at a time in order. */
+private val platformWork = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
 
 /** Schemes of a statement opened with Tandem from a file manager or mail app, rather than a link into the app. */
 private val FILE_SCHEMES = setOf("content", "file")

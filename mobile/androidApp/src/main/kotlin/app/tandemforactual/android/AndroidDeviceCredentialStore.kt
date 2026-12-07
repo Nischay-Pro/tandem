@@ -9,6 +9,7 @@ import android.util.Base64
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import java.nio.charset.StandardCharsets
 import java.security.KeyStore
+import java.util.concurrent.ConcurrentHashMap
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -17,7 +18,8 @@ import javax.crypto.spec.GCMParameterSpec
 /**
  * Keystore-sealed storage for one secret value; [name] keeps separate secrets apart. Keys need no user authentication
  * because background sync and backups read them while the phone is locked; they stay in StrongBox where the phone has
- * one. With [freshKeyOnWrite], each saved value gets a new key, so a replaced secret's key is gone with it.
+ * one. With [freshKeyOnWrite], each saved value gets a new key, so a replaced secret's key is gone with it. A value is
+ * decrypted once per process; later reads come from memory.
  */
 internal class AndroidDeviceCredentialStore(
     context: Context,
@@ -25,11 +27,17 @@ internal class AndroidDeviceCredentialStore(
     private val freshKeyOnWrite: Boolean = false,
 ) : DeviceCredentialStore {
     private val appContext = context.applicationContext
-    private val preferences = appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE)
+    private val preferences by lazy { appContext.getSharedPreferences(PREFERENCES_NAME, Context.MODE_PRIVATE) }
     private val credentialKey = name
     private val keyAlias = if (name == "device_session") "app.tandemforactual.device-session.v1" else "app.tandemforactual.$name.v1"
+    private val lock = credentialLocks.getOrPut(name) { Any() }
 
     override fun read(): String? {
+        decryptedCredentials[credentialKey]?.let { return it.value }
+        return synchronized(lock) { decryptedCredentials.getOrPut(credentialKey) { Decrypted(decrypt()) }.value }
+    }
+
+    private fun decrypt(): String? {
         val encoded = preferences.getString(credentialKey, null) ?: return null
         val encrypted = Base64.decode(encoded, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING)
         require(encrypted.size > IV_SIZE) { "Stored device credential is invalid" }
@@ -41,6 +49,14 @@ internal class AndroidDeviceCredentialStore(
     }
 
     override fun write(value: String) {
+        synchronized(lock) {
+            decryptedCredentials.remove(credentialKey)
+            encrypt(value)
+            decryptedCredentials[credentialKey] = Decrypted(value)
+        }
+    }
+
+    private fun encrypt(value: String) {
         if (freshKeyOnWrite) deleteKey()
         val cipher = Cipher.getInstance(TRANSFORMATION)
         try {
@@ -57,10 +73,13 @@ internal class AndroidDeviceCredentialStore(
     }
 
     override fun clear() {
-        check(preferences.edit().remove(credentialKey).commit()) {
-            "Could not clear device credential"
+        synchronized(lock) {
+            decryptedCredentials.remove(credentialKey)
+            check(preferences.edit().remove(credentialKey).commit()) {
+                "Could not clear device credential"
+            }
+            deleteKey()
         }
-        deleteKey()
     }
 
     private fun deleteKey() {
@@ -112,6 +131,13 @@ internal class AndroidDeviceCredentialStore(
         const val KEY_SIZE_BITS = 256
     }
 }
+
+private class Decrypted(
+    val value: String?,
+)
+
+private val decryptedCredentials = ConcurrentHashMap<String, Decrypted>()
+private val credentialLocks = ConcurrentHashMap<String, Any>()
 
 internal fun prefersStrongBox(
     sdkInt: Int,

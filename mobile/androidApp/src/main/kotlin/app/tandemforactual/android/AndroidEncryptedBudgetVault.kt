@@ -19,7 +19,6 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import net.zetetic.database.sqlcipher.driver.SQLCipherDriver
 
 class AndroidEncryptedBudgetVault(
     context: Context,
@@ -27,10 +26,6 @@ class AndroidEncryptedBudgetVault(
     private val appContext = context.applicationContext
     private val entries by lazy { appContext.getSharedPreferences(VAULT_FILE, Context.MODE_PRIVATE) }
     private val opened = java.util.concurrent.ConcurrentHashMap<String, ByteArray>()
-
-    init {
-        System.loadLibrary("sqlcipher")
-    }
 
     override fun hasStore(budgetId: String): Boolean = entries.contains(budgetId)
 
@@ -130,7 +125,7 @@ class AndroidEncryptedBudgetVault(
     private fun openDatabase(
         fileName: String,
         databaseKey: ByteArray,
-    ): TandemDatabase = openTandemDatabase(tandemDatabaseBuilder(appContext, fileName), SQLCipherDriver(rawKey(databaseKey), null, null))
+    ): TandemDatabase = openTandemDatabase(tandemDatabaseBuilder(appContext, fileName), sqlCipherDriver(rawKey(databaseKey)))
 
     /** Whether [databaseKey] still opens the vault's database, checked by reading its schema before anything is built on it. */
     private fun keyOpens(
@@ -138,7 +133,7 @@ class AndroidEncryptedBudgetVault(
         databaseKey: ByteArray,
     ): Boolean =
         runCatching {
-            val connection = SQLCipherDriver(rawKey(databaseKey), null, null).open(appContext.getDatabasePath(fileName).path)
+            val connection = sqlCipherDriver(rawKey(databaseKey)).open(appContext.getDatabasePath(fileName).path)
             try {
                 val statement = connection.prepare("SELECT count(*) FROM sqlite_master")
                 try {

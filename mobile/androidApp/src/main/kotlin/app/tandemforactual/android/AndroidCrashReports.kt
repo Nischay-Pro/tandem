@@ -12,10 +12,6 @@ class AndroidCrashReports(
     context: Context,
 ) : CrashReports {
     private val directory = File(context.applicationContext.filesDir, "crash-reports")
-    private val appVersion =
-        runCatching {
-            context.packageManager.getPackageInfo(context.packageName, 0).versionName
-        }.getOrNull() ?: "unknown"
 
     internal fun record(
         threadName: String,
@@ -25,7 +21,7 @@ class AndroidCrashReports(
         val now = Instant.now()
         File(directory, "crash-${now.toEpochMilli()}.txt").writeText(
             crashReportText(
-                appVersion = appVersion,
+                appVersion = BuildConfig.VERSION_NAME,
                 platform = "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
                 device = "${Build.MANUFACTURER} ${Build.MODEL}",
                 thread = threadName,
