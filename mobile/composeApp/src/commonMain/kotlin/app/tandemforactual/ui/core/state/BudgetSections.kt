@@ -66,6 +66,12 @@ internal fun AppState.collapseBudgetSections(sectionKeys: Iterable<String>) {
     collapsedBudgetSections = collapsed.joinToString("\u001f")
 }
 
+internal fun AppState.expandBudgetSections(sectionKeys: Iterable<String>) {
+    val toExpand = sectionKeys.toSet()
+    val collapsed = collapsedBudgetSections.split('\u001f').filter { it.isNotBlank() && it !in toExpand }
+    collapsedBudgetSections = collapsed.joinToString("\u001f")
+}
+
 internal fun AppState.isCategoryPinned(categoryId: String): Boolean =
     pinnedCategoryIds.split('\u001f').any { it == categoryPinKey(categoryId) || it == categoryId }
 

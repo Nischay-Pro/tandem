@@ -1855,8 +1855,10 @@
     <string name="header_choose_budget">Choose budget</string>
     <string name="header_choose_month">Choose month</string>
     <string name="header_close_account_search">Close account search</string>
+    <string name="header_collapse_all">Collapse all</string>
     <string name="header_connect_to_actual">Connect to Actual</string>
     <string name="header_custom_order">Custom order</string>
+    <string name="header_expand_all">Expand all</string>
     <string name="header_fully_spent_categories">Fully spent categories</string>
     <string name="header_group_totals">Group totals</string>
     <string name="header_hide_amounts">Hide amounts</string>

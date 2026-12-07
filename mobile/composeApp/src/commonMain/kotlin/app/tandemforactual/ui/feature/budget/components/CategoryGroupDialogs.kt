@@ -14,6 +14,8 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_add_category
 import app.tandemforactual.ui.generated.resources.budget_category_placeholder
 import app.tandemforactual.ui.generated.resources.budget_edit_category_group
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Pencil
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -46,6 +48,7 @@ internal fun EditCategoryGroupDialog(
                 mobileSession.feedback::retryBudgetAction
             },
         placeholder = group.name,
+        leadingIcon = Lucide.Pencil,
         onDismiss = { screen.showGroupDialog = false },
         onSave = {
             scope.launch {
@@ -66,6 +69,7 @@ internal fun EditCategoryGroupDialog(
             screen.showGroupDialog = false
             screen.showDeleteGroupDialog = true
         },
+        extraContent = { GroupIconPickerRow(state, group) },
     )
 }
 

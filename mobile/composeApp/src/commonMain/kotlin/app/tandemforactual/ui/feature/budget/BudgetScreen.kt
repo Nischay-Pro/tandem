@@ -1,10 +1,8 @@
 @file:Suppress("ktlint:standard:function-naming")
 
 package app.tandemforactual.ui.feature.budget
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.layout.Arrangement
+
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -21,7 +19,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.FloatingActionClearance
-import app.tandemforactual.ui.core.format.formatInteger
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.BUDGET_GROUP_ORDER_SCOPE
@@ -50,18 +47,15 @@ import app.tandemforactual.ui.core.state.toggleBudgetSection
 import app.tandemforactual.ui.core.ui.AutoAssignSheet
 import app.tandemforactual.ui.core.ui.LiveUpcomingBillsCard
 import app.tandemforactual.ui.core.ui.TransactionRow
-import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.feedback.EmptyStateCard
 import app.tandemforactual.ui.design.rows.CollapsibleSectionCard
+import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.templates.LocalFloatingActionClearance
 import app.tandemforactual.ui.design.templates.PageColumn
 import app.tandemforactual.ui.design.templates.PageLazyColumn
 import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.tandemReduceMotion
-import app.tandemforactual.ui.design.theme.tandemRevealEnter
-import app.tandemforactual.ui.design.theme.tandemRevealExit
 import app.tandemforactual.ui.feature.budget.components.BudgetGroupListContext
 import app.tandemforactual.ui.feature.budget.components.BudgetMonthEmptyCard
 import app.tandemforactual.ui.feature.budget.components.BudgetMonthLoadingCard
@@ -84,9 +78,8 @@ import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.budget_choose_a_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_plan_detail
-import app.tandemforactual.ui.generated.resources.budget_see_all
-import app.tandemforactual.ui.generated.resources.budget_synced_transactions
 import app.tandemforactual.ui.generated.resources.module_recent_activity
+import app.tandemforactual.ui.generated.resources.module_recent_activity_detail
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
@@ -290,7 +283,7 @@ private fun BudgetList(
         } else {
             budgetMonthItems(context, month, months, pinnedCategories, sectionSpacing, onOpenHold, onAutoAssign)
         }
-        budgetActivityItems(context, liveTransactions, liveSchedules, recentTransactions, sectionSpacing)
+        budgetActivityItems(context, liveSchedules, recentTransactions)
     }
 }
 
@@ -349,10 +342,8 @@ private fun LazyListScope.budgetMonthItems(
 
 private fun LazyListScope.budgetActivityItems(
     context: BudgetGroupListContext,
-    liveTransactions: List<TransactionItem>,
     liveSchedules: List<LiveScheduleSummary>,
     recentTransactions: List<TransactionItem>,
-    sectionSpacing: Dp,
 ) {
     val state = context.state
     val navigation = context.navigation
@@ -365,36 +356,21 @@ private fun LazyListScope.budgetActivityItems(
         val recentSectionKey = "live:${state.selectedBudgetId}:recent-activity"
         val recentExpanded = !state.isBudgetSectionCollapsed(recentSectionKey)
         item(key = "$recentSectionKey:section") {
-            Column {
-                CollapsibleSectionCard(
-                    stringResource(Res.string.module_recent_activity),
-                    stringResource(Res.string.budget_synced_transactions, formatInteger(liveTransactions.size)),
-                    stringResource(Res.string.budget_see_all),
-                    onClick = { openRecentActivity(state, navigation) },
-                    expanded = recentExpanded,
-                    onToggleExpanded = { state.toggleBudgetSection(recentSectionKey) },
-                ) {}
-                AnimatedVisibility(
-                    visible = recentExpanded,
-                    enter = tandemRevealEnter(tandemReduceMotion),
-                    exit = tandemRevealExit(tandemReduceMotion),
-                ) {
-                    Column(
-                        Modifier.padding(top = sectionSpacing),
-                        verticalArrangement = Arrangement.spacedBy(sectionSpacing),
-                    ) {
-                        recentTransactions.take(3).forEach { transaction ->
-                            SurfaceCard {
-                                TransactionRow(transaction, state.privacyModeEnabled) {
-                                    openTransaction(
-                                        state,
-                                        navigation,
-                                        transaction,
-                                        isLive = true,
-                                    )
-                                }
-                            }
-                        }
+            CollapsibleSectionCard(
+                stringResource(Res.string.module_recent_activity),
+                stringResource(Res.string.module_recent_activity_detail),
+                expanded = recentExpanded,
+                onToggleExpanded = { state.toggleBudgetSection(recentSectionKey) },
+            ) {
+                recentTransactions.take(3).forEachIndexed { index, transaction ->
+                    if (index > 0) DividerLine()
+                    TransactionRow(transaction, state.privacyModeEnabled) {
+                        openTransaction(
+                            state,
+                            navigation,
+                            transaction,
+                            isLive = true,
+                        )
                     }
                 }
             }
