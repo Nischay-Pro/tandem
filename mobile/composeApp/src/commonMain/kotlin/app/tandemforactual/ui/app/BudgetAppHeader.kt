@@ -75,6 +75,7 @@ internal fun BudgetAppHeader(
     onAddTransaction: (() -> Unit)?,
     addTransactionEnabled: Boolean,
     onOpenMenu: (() -> Unit)?,
+    groupSectionKeys: List<String> = emptyList(),
 ) {
     val palette = tandemPalette
     var headerMenuExpanded by rememberSaveable(route) { mutableStateOf(false) }
@@ -111,6 +112,7 @@ internal fun BudgetAppHeader(
                     BudgetHeaderMenu(
                         expanded = headerMenuExpanded,
                         state = state,
+                        groupSectionKeys = groupSectionKeys,
                         onDismiss = { headerMenuExpanded = false },
                         onSwitchBudget = {
                             headerMenuExpanded = false

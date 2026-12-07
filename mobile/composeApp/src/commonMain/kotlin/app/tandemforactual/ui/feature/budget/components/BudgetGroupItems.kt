@@ -2,15 +2,19 @@
 
 package app.tandemforactual.ui.feature.budget.components
 
-import androidx.compose.foundation.lazy.LazyItemScope
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.ui.Modifier
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.budget.budgetReorderMovesFor
 import app.tandemforactual.ui.core.session.budget.budgetReorderStatus
 import app.tandemforactual.ui.core.session.budgetOrderForScreen
-import app.tandemforactual.ui.core.session.dragReorderItemModifier
+import app.tandemforactual.ui.core.session.dragReorderModifier
 import app.tandemforactual.ui.core.session.reorderModeConsumesItemTap
 import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppRoute
@@ -18,7 +22,10 @@ import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
 import app.tandemforactual.ui.core.state.LiveCategorySummary
 import app.tandemforactual.ui.core.state.isBudgetSectionCollapsed
+import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
+import app.tandemforactual.ui.design.theme.tandemRevealEnter
+import app.tandemforactual.ui.design.theme.tandemRevealExit
 import app.tandemforactual.ui.feature.budget.BillsStillDue
 
 /** What a budget group list section needs from the screen. */
@@ -63,19 +70,32 @@ internal fun LazyListScope.budgetGroupItems(
         (categoryOrderIds.mapNotNull(categoriesById::get) + group.categories.filterNot { it.id in categoryOrderIds })
             .filterNot { state.budgetHideSpentCategories && reorder.selectedCategoryGroupId != group.id && isFullySpent(group, it) }
     item(key = "$groupSectionKey:section") {
-        BudgetGroupCard(
-            group = group,
-            groupSectionKey = groupSectionKey,
-            groupExpanded = groupExpanded,
-            isReordering = isReordering,
-            groupIndex = groupIndex,
-            displayGroups = displayGroups,
-            context = context,
-        )
-    }
-    if (groupExpanded) {
-        items(orderedCategories, key = { "budget-category:${group.id}:${it.id}" }) { category ->
-            BudgetCategoryItem(group, category, orderedCategories, context)
+        Column {
+            BudgetGroupCard(
+                group = group,
+                groupSectionKey = groupSectionKey,
+                groupExpanded = groupExpanded,
+                isReordering = isReordering,
+                groupIndex = groupIndex,
+                displayGroups = displayGroups,
+                context = context,
+            )
+            AnimatedVisibility(
+                visible = groupExpanded && orderedCategories.isNotEmpty(),
+                enter = tandemRevealEnter(tandemReduceMotion),
+                exit = tandemRevealExit(tandemReduceMotion),
+            ) {
+                Column(
+                    modifier = Modifier.padding(top = TandemSpacing.small),
+                    verticalArrangement = Arrangement.spacedBy(if (context.compact) TandemSpacing.medium else TandemSpacing.large),
+                ) {
+                    orderedCategories.forEach { category ->
+                        key("budget-category:${group.id}:${category.id}") {
+                            BudgetCategoryItem(group, category, orderedCategories, context)
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -87,7 +107,7 @@ internal fun isFullySpent(
 ): Boolean = !group.isIncome && category.balanceMinor == 0L && category.activityMinor != 0L
 
 @Composable
-private fun LazyItemScope.BudgetCategoryItem(
+private fun BudgetCategoryItem(
     group: LiveCategoryGroupSummary,
     category: LiveCategorySummary,
     orderedCategories: List<LiveCategorySummary>,
@@ -102,7 +122,7 @@ private fun LazyItemScope.BudgetCategoryItem(
     val dragCategoryBy = { delta: Float -> actions.dragCategoryBy(category.id, delta) }
     val dropCategoryDrag = { actions.dropCategoryDrag(group, category.id) }
     val categoryCardModifier =
-        dragReorderItemModifier(
+        dragReorderModifier(
             itemId = category.id,
             dragState = reorder.categoryDrag,
             reduceMotion = tandemReduceMotion,
