@@ -46,7 +46,7 @@ private const val SWIPE_STEPS = 20
 
 private fun label(text: String): Pattern = Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE)
 
-private fun tab(label: String): BySelector = By.desc(label).clickable(true)
+private fun tab(label: String): BySelector = By.desc(label)
 
 private fun UiDevice.find(
     selector: BySelector,
