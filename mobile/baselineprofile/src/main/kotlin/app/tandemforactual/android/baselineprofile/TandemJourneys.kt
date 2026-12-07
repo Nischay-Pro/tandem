@@ -29,6 +29,7 @@ object Tandem {
     const val REPORTS = "Reports"
     const val ACCOUNT = "Everyday checking"
     const val REPORT = "Spending by category"
+    const val TRENDS = "Spending trends"
     const val PAYEE = "Corner Market"
     const val CATEGORY = "Groceries"
 
@@ -243,6 +244,7 @@ fun UiDevice.addTransactionAndCancel() {
     pick("Choose payee", "Corner", Tandem.PAYEE)
     pick("Choose category", "Groc", Tandem.CATEGORY)
     if (!clickText("Cancel")) pressBack()
+    clickText("Discard")
     backToShell()
 }
 
@@ -266,7 +268,7 @@ private fun UiDevice.pick(
 }
 
 fun UiDevice.openAccountRegister() {
-    openDestination(Tandem.ACCOUNTS)
+    if (hasObject(tab(Tandem.ACCOUNTS))) selectTab(Tandem.ACCOUNTS) else selectTab(Tandem.HOME)
     findScrolling(By.text(Tandem.ACCOUNT), "the ${Tandem.ACCOUNT} account").click()
     waitForIdle(IDLE_WAIT_MS)
     repeat(2) { scrollContent(down = true) }
@@ -274,9 +276,13 @@ fun UiDevice.openAccountRegister() {
 }
 
 fun UiDevice.openReportDetail() {
-    openDestination(Tandem.REPORTS)
-    findScrolling(By.text(Tandem.REPORT), "the ${Tandem.REPORT} report").click()
-    waitForIdle(IDLE_WAIT_MS)
+    if (hasObject(tab(Tandem.REPORTS))) {
+        selectTab(Tandem.REPORTS)
+        findScrolling(By.text(Tandem.REPORT), "the ${Tandem.REPORT} report").click()
+        waitForIdle(IDLE_WAIT_MS)
+    } else {
+        openDestination(Tandem.TRENDS)
+    }
     scrollContent(down = true)
     backToShell()
 }
