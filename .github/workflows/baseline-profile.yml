@@ -1,0 +1,195 @@
+name: Baseline profile and benchmarks
+
+on:
+  schedule:
+    - cron: "0 6 * * 3"
+  workflow_dispatch:
+    inputs:
+      benchmarks:
+        description: Run the macrobenchmarks after generating the profile
+        type: boolean
+        default: true
+  pull_request:
+    paths:
+      - mobile/baselineprofile/**
+      - .github/workflows/baseline-profile.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: baseline-profile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  profile:
+    name: Generate the baseline profile and run benchmarks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    permissions:
+      actions: write
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Enable KVM
+        run: |
+          test -e /dev/kvm
+          sudo chmod 0666 /dev/kvm
+
+      - name: Set up mobile build tools
+        uses: ./.github/actions/setup-mobile-build
+        with:
+          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          setup_android: "true"
+          setup_node: "true"
+
+      - name: Start Actual
+        run: |
+          docker run -d --name tandem-actual -p 127.0.0.1:5006:5006 ghcr.io/actualbudget/actual:26.12.0
+          for _ in $(seq 1 120); do curl -fs http://localhost:5006/account/needs-bootstrap >/dev/null && break; sleep 1; done
+
+      - name: Seed the demo budget
+        env:
+          DEMO_VARIANTS: envelope
+        run: node scripts/screenshots/seed-demo.mjs
+
+      - name: Build the apps and test APKs
+        working-directory: mobile
+        run: ./gradlew :androidApp:assembleNonMinifiedRelease :androidApp:assembleBenchmarkRelease :baselineprofile:assemble
+
+      - name: Generate the baseline profile
+        timeout-minutes: 60
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          cores: 4
+          emulator-boot-timeout: 300
+          disable-animations: false
+          disable-linux-hw-accel: false
+          working-directory: mobile
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            ./gradlew :androidApp:generateBaselineProfile
+
+      - name: Show the generator failures
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for path in glob.glob("mobile/baselineprofile/build/outputs/androidTest-results/connected/**/TEST-*.xml", recursive=True):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  for failure in case.iter("failure"):
+                      message = (failure.get("message") or failure.text or "").strip().splitlines()[0]
+                      print(f'::error title={case.get("classname").rsplit(".", 1)[-1]}.{case.get("name")}::{message}')
+          PY
+
+      - name: Upload the generator test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baseline-profile-test-results
+          path: |
+            mobile/baselineprofile/build/outputs/androidTest-results
+            mobile/baselineprofile/build/outputs/connected_android_test_additional_output
+            mobile/baselineprofile/build/reports/androidTests
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload the baseline profile
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baseline-profile
+          path: mobile/androidApp/src/release/generated/baselineProfiles
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Run the macrobenchmarks
+        id: benchmarks
+        if: ${{ success() && inputs.benchmarks != false }}
+        timeout-minutes: 60
+        continue-on-error: true
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          ram-size: 4096M
+          cores: 4
+          emulator-boot-timeout: 300
+          disable-linux-hw-accel: false
+          working-directory: mobile
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
+
+      - name: Summarize the benchmarks
+        if: ${{ !cancelled() && steps.benchmarks.outcome != 'skipped' }}
+        shell: bash
+        run: |
+          python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, json
+          print("| Benchmark | Metric | Median |\n| --- | --- | --- |")
+          for path in sorted(glob.glob("mobile/baselineprofile/build/outputs/connected_android_test_additional_output/**/*benchmarkData.json", recursive=True)):
+              for bench in json.load(open(path))["benchmarks"]:
+                  name = f'{bench["className"].rsplit(".", 1)[-1]}.{bench["name"]}'
+                  for metric, values in bench.get("metrics", {}).items():
+                      print(f'| {name} | {metric} | {values["median"]:.1f} |')
+                  for metric, values in bench.get("sampledMetrics", {}).items():
+                      print(f'| {name} | {metric} P50 | {values["P50"]:.1f} |')
+          PY
+
+      - name: Upload the benchmark results
+        if: ${{ always() && steps.benchmarks.outcome != 'skipped' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: macrobenchmark-results
+          path: |
+            mobile/baselineprofile/build/outputs/connected_android_test_additional_output
+            mobile/baselineprofile/build/outputs/androidTest-results
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Open a pull request when the profile changed
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: chore/baseline-profile-refresh
+        run: |
+          set -euo pipefail
+          profiles=mobile/androidApp/src/release/generated/baselineProfiles
+          if [[ -z "$(git status --porcelain -- "$profiles")" ]]; then
+            echo "The baseline profile matches main."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$BRANCH"
+          git add "$profiles"
+          git commit -m "build(mobile): refresh the baseline profile"
+          gh auth setup-git
+          git push --force origin "$BRANCH"
+          if [[ -z "$(gh pr list --head "$BRANCH" --state open --json number --jq '.[].number')" ]]; then
+            body="## Summary
+
+          Baseline and startup profiles generated by this week's run ($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) against the seeded demo budget.
+
+          ## Testing
+
+          - The run's summary lists the startup and frame benchmarks measured with this profile."
+            if ! gh pr create --base main --head "$BRANCH" --title "build(mobile): refresh the baseline profile" --body "$body"; then
+              echo "::warning::Couldn't open the pull request. Open one from $BRANCH by hand."
+              exit 0
+            fi
+          fi
+          gh workflow run ci.yml --ref "$BRANCH"
