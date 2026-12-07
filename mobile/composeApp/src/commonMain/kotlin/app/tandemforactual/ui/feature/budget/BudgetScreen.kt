@@ -19,7 +19,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.app.FloatingActionClearance
-import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.session.BUDGET_GROUP_ORDER_SCOPE
 import app.tandemforactual.ui.core.session.BudgetReorderKind
@@ -57,12 +57,14 @@ import app.tandemforactual.ui.design.templates.bottomBarOverlap
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.feature.budget.components.BudgetGroupListContext
+import app.tandemforactual.ui.feature.budget.components.BudgetGroupSection
 import app.tandemforactual.ui.feature.budget.components.BudgetMonthEmptyCard
 import app.tandemforactual.ui.feature.budget.components.BudgetMonthLoadingCard
 import app.tandemforactual.ui.feature.budget.components.BudgetMonthSummaryCard
 import app.tandemforactual.ui.feature.budget.components.BudgetMonthsToggle
 import app.tandemforactual.ui.feature.budget.components.BudgetPinnedCategoriesSection
 import app.tandemforactual.ui.feature.budget.components.BudgetReorderActions
+import app.tandemforactual.ui.feature.budget.components.BudgetReorderState
 import app.tandemforactual.ui.feature.budget.components.BudgetScreenDock
 import app.tandemforactual.ui.feature.budget.components.BudgetScreenSheets
 import app.tandemforactual.ui.feature.budget.components.HoldSheetFigures
@@ -71,6 +73,7 @@ import app.tandemforactual.ui.feature.budget.components.TrackingMonthSummaryCard
 import app.tandemforactual.ui.feature.budget.components.budgetGroupItems
 import app.tandemforactual.ui.feature.budget.components.budgetMonthsTableItems
 import app.tandemforactual.ui.feature.budget.components.budgetOverviewItems
+import app.tandemforactual.ui.feature.budget.components.rememberBudgetGroupSections
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetReorderState
 import app.tandemforactual.ui.feature.budget.components.rememberBudgetScreenDialogs
 import app.tandemforactual.ui.feature.budget.components.rememberHoldSheetState
@@ -80,6 +83,7 @@ import app.tandemforactual.ui.generated.resources.budget_choose_budget
 import app.tandemforactual.ui.generated.resources.budget_choose_plan_detail
 import app.tandemforactual.ui.generated.resources.module_recent_activity
 import app.tandemforactual.ui.generated.resources.module_recent_activity_detail
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
@@ -114,29 +118,22 @@ internal fun BudgetScreen(
         onGroupReorderModeChange(reorder.selectedGroupOrderId != null)
     }
     val isTrackingBudget = state.isTrackingBudget
-    val groups = visibleBudgetGroups(mobileSession, state.selectedBudgetId, liveBudgetMonth)
+    val groups = rememberVisibleBudgetGroups(mobileSession, state.selectedBudgetId, liveBudgetMonth)
     val displayGroups = rememberOrderedGroups(state, mobileSession, groups, reorder.groupDrag)
     val readyToAssignMinor = liveBudgetMonth?.toBudgetMinor ?: 0
     val hold = rememberHoldSheetState(state.selectedBudgetId, state.selectedMonthId, readyToAssignMinor)
-    val holdFigures = holdSheetFigures(liveBudgetMonth, readyToAssignMinor)
-    val context =
-        BudgetGroupListContext(
-            state = state,
-            navigation = navigation,
-            mobileSession = mobileSession,
-            reorder = reorder,
-            actions = BudgetReorderActions(state, mobileSession, scope, groups, reorder),
-            isLiveBudget = isLiveBudget,
-            isTrackingBudget = isTrackingBudget,
-            compact = state.homeLayout == "Compact",
-            billsDue = billsStillDue(liveSchedules, platformTodayIsoDate()),
-        )
+    val holdFigures = remember(liveBudgetMonth, readyToAssignMinor) { holdSheetFigures(liveBudgetMonth, readyToAssignMinor) }
+    val context = rememberBudgetGroupListContext(state, navigation, mobileSession, reorder, groups, liveSchedules, scope)
+    val month =
+        remember(liveBudgetMonth, groups, displayGroups, holdFigures) {
+            BudgetListMonth(liveBudgetMonth, groups, displayGroups, holdFigures)
+        }
     BudgetScrollToSummaryEffect(state)
     BoxWithConstraints(Modifier.fillMaxSize()) {
         CompositionLocalProvider(LocalFloatingActionClearance provides FloatingActionClearance) {
             BudgetList(
                 context = context,
-                month = BudgetListMonth(liveBudgetMonth, groups, displayGroups, holdFigures),
+                month = month,
                 months = rememberBudgetMonthsView(state, mobileSession, liveBudgetMonth, maxWidth - TandemSpacing.screen * 2),
                 liveTransactions = liveTransactions,
                 liveSchedules = liveSchedules,
@@ -178,7 +175,41 @@ private class BudgetListMonth(
     val figures: HoldSheetFigures,
 )
 
-private fun visibleBudgetGroups(
+@Composable
+private fun rememberBudgetGroupListContext(
+    state: AppState,
+    navigation: AppNavigation,
+    mobileSession: TandemMobileSession,
+    reorder: BudgetReorderState,
+    groups: List<LiveCategoryGroupSummary>,
+    liveSchedules: List<LiveScheduleSummary>,
+    scope: CoroutineScope,
+): BudgetGroupListContext {
+    val actions =
+        remember(state, mobileSession, scope, groups, reorder) {
+            BudgetReorderActions(state, mobileSession, scope, groups, reorder)
+        }
+    val today = rememberTodayIsoDate()
+    val billsDue = remember(liveSchedules, today) { billsStillDue(liveSchedules, today) }
+    val isTrackingBudget = state.isTrackingBudget
+    val compact = state.homeLayout == "Compact"
+    return remember(state, navigation, mobileSession, reorder, actions, isTrackingBudget, compact, billsDue) {
+        BudgetGroupListContext(
+            state = state,
+            navigation = navigation,
+            mobileSession = mobileSession,
+            reorder = reorder,
+            actions = actions,
+            isLiveBudget = true,
+            isTrackingBudget = isTrackingBudget,
+            compact = compact,
+            billsDue = billsDue,
+        )
+    }
+}
+
+@Composable
+private fun rememberVisibleBudgetGroups(
     mobileSession: TandemMobileSession,
     budgetId: String,
     liveBudgetMonth: LiveBudgetMonthSummary?,
@@ -189,7 +220,9 @@ private fun visibleBudgetGroups(
             .pendingBudgetMutationsFor(budgetId)
             .filter { it.kind == BudgetReorderKind.DELETE_CATEGORY_GROUP }
             .mapTo(mutableSetOf()) { it.itemId }
-    return liveBudgetMonth?.groups.orEmpty().filterNot { it.id in pendingDeletedGroupIds }
+    return remember(liveBudgetMonth, pendingDeletedGroupIds) {
+        liveBudgetMonth?.groups.orEmpty().filterNot { it.id in pendingDeletedGroupIds }
+    }
 }
 
 @Composable
@@ -246,7 +279,7 @@ private fun BudgetList(
     val isLiveBudget = context.isLiveBudget
     val liveBudgetMonth = month.liveBudgetMonth
     val sectionSpacing = if (context.compact) 10.dp else 16.dp
-    val groupReorderStatus = mobileSession.budgetQueue.budgetReorderStatus(state.selectedBudgetId, BUDGET_GROUP_ORDER_SCOPE)
+    val sections = rememberBudgetGroupSections(month.displayGroups, context)
     val pinnedCategories =
         remember(month.groups, state.pinnedCategoryIds) {
             month.groups.flatMap { group ->
@@ -267,7 +300,7 @@ private fun BudgetList(
             mobileSession,
             isLiveBudget,
             liveBudgetMonth,
-            groupReorderStatus,
+            mobileSession.budgetQueue.budgetReorderStatus(state.selectedBudgetId, BUDGET_GROUP_ORDER_SCOPE),
             onCopyLastMonth,
             onPlanTemplates,
         )
@@ -281,7 +314,7 @@ private fun BudgetList(
         } else if (isLiveBudget && liveBudgetMonth == null) {
             item(key = "budget-month-loading") { BudgetMonthLoadingCard(state.selectedMonth) }
         } else {
-            budgetMonthItems(context, month, months, pinnedCategories, sectionSpacing, onOpenHold, onAutoAssign)
+            budgetMonthItems(context, month, months, pinnedCategories, sections, sectionSpacing, onOpenHold, onAutoAssign)
         }
         budgetActivityItems(context, liveSchedules, recentTransactions)
     }
@@ -292,6 +325,7 @@ private fun LazyListScope.budgetMonthItems(
     month: BudgetListMonth,
     months: BudgetMonthsView,
     pinnedCategories: List<Pair<LiveCategoryGroupSummary, LiveCategorySummary>>,
+    sections: List<BudgetGroupSection>,
     sectionSpacing: Dp,
     onOpenHold: () -> Unit,
     onAutoAssign: () -> Unit,
@@ -334,8 +368,8 @@ private fun LazyListScope.budgetMonthItems(
     if (months.sideBySide) {
         budgetMonthsTableItems(context, months, month.displayGroups)
     } else {
-        month.displayGroups.forEach { group ->
-            budgetGroupItems(group, month.displayGroups, context)
+        sections.forEach { section ->
+            budgetGroupItems(section, month.displayGroups, context, sectionSpacing)
         }
     }
 }
