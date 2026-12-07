@@ -179,7 +179,7 @@ fun UiDevice.openDestination(label: String) {
         return
     }
     selectTab(Tandem.HOME)
-    findOrFail(By.desc("Menu").clickable(true), "the menu button").click()
+    findOrFail(By.desc("Menu"), "the menu button").click()
     findScrolling(By.text(label), "$label in the menu").click()
     waitForIdle(IDLE_WAIT_MS)
 }
@@ -247,7 +247,7 @@ fun UiDevice.addTransactionAndCancel() {
 }
 
 fun UiDevice.openNewTransaction() {
-    findOrFail(By.desc("Add transaction").clickable(true), "the Add transaction button").click()
+    findOrFail(By.desc("Add transaction"), "the Add transaction button").click()
     findOrFail(By.descStartsWith("Choose payee"), "the transaction form")
 }
 
