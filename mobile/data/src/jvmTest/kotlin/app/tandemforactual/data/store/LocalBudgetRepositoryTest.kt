@@ -3493,6 +3493,7 @@ class LocalBudgetRepositoryTest {
                 )
 
                 val observed = repository.observeUncategorizedTransactions(BUDGET).first()
+                assertEquals(observed, repository.findUncategorizedTransactions(BUDGET))
 
                 assertEquals(waiting.map { it.recordId }.toSet(), observed.map { it.recordId }.toSet())
                 assertEquals(observed.sortedByDescending { it.recordDate }.map { it.recordDate }, observed.map { it.recordDate })
