@@ -31,6 +31,7 @@ internal class BottomBarSpace(
 ) {
     private val listBottomsPx = mutableMapOf<Any, Float>()
     private var pageBottomPx = Float.NaN
+    private var settledClearancePx = Float.NaN
 
     /** True while a list runs under the bar, so the page no longer holds the strip back. */
     var passedUnder by mutableStateOf(false)
@@ -40,6 +41,7 @@ internal class BottomBarSpace(
     val heldBackPx: Int get() = if (passedUnder) 0 else clearancePx.value.roundToInt()
 
     fun pagePlaced(bottomPx: Float) {
+        if (bottomPx == pageBottomPx && clearancePx.value == settledClearancePx) return
         pageBottomPx = bottomPx
         settle()
     }
@@ -48,6 +50,7 @@ internal class BottomBarSpace(
         key: Any,
         bottomPx: Float,
     ) {
+        if (listBottomsPx[key] == bottomPx && clearancePx.value == settledClearancePx) return
         listBottomsPx[key] = bottomPx
         settle()
     }
@@ -58,6 +61,7 @@ internal class BottomBarSpace(
     }
 
     private fun settle() {
+        settledClearancePx = clearancePx.value
         val foot = pageBottomPx - heldBackPx - FOOT_SLACK_PX
         passedUnder = !pageBottomPx.isNaN() && listBottomsPx.values.any { it >= foot }
     }

@@ -6,12 +6,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import app.tandemforactual.api.client.BankIcon
 import app.tandemforactual.api.client.BankIconFetcher
 import app.tandemforactual.api.client.BankIcons
 import app.tandemforactual.api.client.FileBankIconStore
+import app.tandemforactual.ui.design.icons.LogoArtwork
 import app.tandemforactual.ui.design.icons.LogoPainter
+import app.tandemforactual.ui.design.icons.RecentCache
 import app.tandemforactual.ui.design.icons.logoArtwork
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -38,16 +41,22 @@ internal fun rememberBankIcon(
     download: Boolean,
 ): LogoPainter? {
     val icons = LocalBankIcons.current
-    val painter by produceState<LogoPainter?>(null, icons, bankId, download) {
+    val known = remember(icons, bankId, download) { bankId?.takeIf { icons != null && download }?.let(bankArtworkCache::get) }
+    val initial = remember(known) { known?.let { LogoPainter(it.artwork) } }
+    val painter by produceState(initial, icons, bankId, download) {
         if (icons == null || bankId == null || !download) {
             value = null
             return@produceState
         }
-        val saved = withContext(Dispatchers.Default) { runCatching { icons.cached(bankId) }.getOrNull() }
-        value = withContext(Dispatchers.Default) { runCatching { saved?.painter() }.getOrNull() }
+        val saved = known ?: withContext(Dispatchers.Default) { runCatching { icons.cached(bankId)?.decoded() }.getOrNull() }
+        saved?.let { bankArtworkCache.put(bankId, it) }
+        value = saved?.let { LogoPainter(it.artwork) }
         val latest = withContext(Dispatchers.Default) { runCatching { icons.icon(bankId) }.getOrNull() }
         if (latest != null && !latest.bytes.contentEquals(saved?.bytes)) {
-            withContext(Dispatchers.Default) { runCatching { latest.painter() }.getOrNull() }?.let { value = it }
+            withContext(Dispatchers.Default) { runCatching { latest.decoded() }.getOrNull() }?.let {
+                bankArtworkCache.put(bankId, it)
+                value = LogoPainter(it.artwork)
+            }
         }
     }
     return painter
@@ -64,9 +73,22 @@ internal fun ForgetBankIconsWhenOff(
 ) {
     val icons = LocalBankIcons.current
     LaunchedEffect(icons, enabled, settingsLoaded) {
-        if (settingsLoaded && !enabled) withContext(Dispatchers.Default) { runCatching { icons?.clear() } }
+        if (settingsLoaded && !enabled) {
+            bankArtworkCache = RecentCache(BANK_ARTWORK_LIMIT)
+            withContext(Dispatchers.Default) { runCatching { icons?.clear() } }
+        }
     }
 }
 
+private class DecodedBankIcon(
+    val bytes: ByteArray,
+    val artwork: LogoArtwork,
+)
+
+/** The most recently shown bank icons, so scrolling back doesn't read and decode them again. Main thread only. */
+private var bankArtworkCache = RecentCache<String, DecodedBankIcon>(BANK_ARTWORK_LIMIT)
+
+private const val BANK_ARTWORK_LIMIT = 64
+
 @OptIn(ExperimentalResourceApi::class)
-private fun BankIcon.painter(): LogoPainter = LogoPainter(bytes.decodeToImageBitmap().logoArtwork())
+private fun BankIcon.decoded(): DecodedBankIcon = DecodedBankIcon(bytes, bytes.decodeToImageBitmap().logoArtwork())
