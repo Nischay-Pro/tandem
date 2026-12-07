@@ -261,10 +261,13 @@ private fun UiDevice.pick(
     findOrFail(By.descStartsWith(picker), picker).click()
     find(By.clazz("android.widget.EditText"))?.text = query
     waitForIdle(IDLE_WAIT_MS)
-    val option = find(By.text(choice))
-    if (option != null) option.click() else pressBack()
+    find(By.text(choice))?.click()
     waitForIdle(IDLE_WAIT_MS)
-    find(By.descStartsWith(picker))
+    repeat(2) {
+        if (find(By.descStartsWith(picker), SHORT_WAIT_MS) != null) return
+        pressBack()
+        waitForIdle(IDLE_WAIT_MS)
+    }
 }
 
 fun UiDevice.openAccountRegister() {
