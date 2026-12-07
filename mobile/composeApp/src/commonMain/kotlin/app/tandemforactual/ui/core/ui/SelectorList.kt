@@ -2,19 +2,12 @@
 
 package app.tandemforactual.ui.core.ui
 
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.lazy.items
-import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.SelectorGroup
 import app.tandemforactual.ui.core.state.SelectorItem
@@ -22,12 +15,11 @@ import app.tandemforactual.ui.core.state.currencyFractionDigitsForDisplay
 import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.design.cards.SurfaceCard
 import app.tandemforactual.ui.design.money.AvailableAmountPill
+import app.tandemforactual.ui.design.rows.DividerLine
+import app.tandemforactual.ui.design.rows.SectionCard
 import app.tandemforactual.ui.design.templates.ChoiceRow
 import app.tandemforactual.ui.design.templates.TextFieldCard
 import app.tandemforactual.ui.design.templates.TextFieldOptions
-import app.tandemforactual.ui.design.theme.TandemSpacing
-import app.tandemforactual.ui.design.theme.TandemTypography
-import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.amount_pill_available
 import app.tandemforactual.ui.generated.resources.amount_pill_overspent
@@ -135,7 +127,6 @@ internal fun SelectorSearchField(
     )
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 internal fun LazyListScope.selectorChoices(
     sections: SelectorSections,
     isSelected: (SelectorItem) -> Boolean,
@@ -143,11 +134,19 @@ internal fun LazyListScope.selectorChoices(
     onSelect: (SelectorItem) -> Unit,
 ) {
     sections.pinned.forEach { (group, items) -> selectorGroup(group, items, isSelected, balances, onSelect) }
-    items(sections.loose, key = { "choice-${it.id}" }) { item -> SelectorChoice(item, isSelected(item), balances, onSelect) }
+    if (sections.loose.isNotEmpty()) {
+        item(key = "selector-loose") {
+            SurfaceCard {
+                sections.loose.forEachIndexed { index, item ->
+                    if (index > 0) DividerLine()
+                    SelectorChoice(item, isSelected(item), balances, onSelect)
+                }
+            }
+        }
+    }
     sections.grouped.forEach { (group, items) -> selectorGroup(group, items, isSelected, balances, onSelect) }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 private fun LazyListScope.selectorGroup(
     group: SelectorGroup,
     groupItems: List<SelectorItem>,
@@ -155,18 +154,14 @@ private fun LazyListScope.selectorGroup(
     balances: SelectorBalances?,
     onSelect: (SelectorItem) -> Unit,
 ) {
-    stickyHeader(key = "selector-group-${group.key}") {
-        SurfaceCard(Modifier.fillMaxWidth()) {
-            Text(
-                group.title,
-                modifier = Modifier.padding(horizontal = TandemSpacing.large, vertical = TandemSpacing.small),
-                color = tandemPalette.text,
-                fontSize = TandemTypography.label,
-                fontWeight = FontWeight.SemiBold,
-            )
+    item(key = "selector-group-${group.key}") {
+        SectionCard(group.title) {
+            groupItems.forEachIndexed { index, item ->
+                if (index > 0) DividerLine()
+                SelectorChoice(item, isSelected(item), balances, onSelect)
+            }
         }
     }
-    items(groupItems, key = { "${group.key}-${it.id}" }) { item -> SelectorChoice(item, isSelected(item), balances, onSelect) }
 }
 
 @Composable
@@ -202,6 +197,7 @@ private fun SelectorChoice(
                 null
             },
         contentDescription = listOfNotNull(item.label, spokenBalance).joinToString(", "),
+        embedded = true,
         onClick = { onSelect(item) },
     )
 }

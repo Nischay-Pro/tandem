@@ -19,6 +19,10 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.semantics.Role
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveCategoryGroupSummary
+import app.tandemforactual.ui.core.state.LiveCategorySummary
+import app.tandemforactual.ui.core.state.categoryIconChoice
+import app.tandemforactual.ui.core.state.categoryIconFor
+import app.tandemforactual.ui.core.state.setCategoryIconChoice
 import app.tandemforactual.ui.core.ui.IconPickerSheet
 import app.tandemforactual.ui.core.ui.SelectedIcon
 import app.tandemforactual.ui.core.ui.categoryIconLibrary
@@ -26,13 +30,22 @@ import app.tandemforactual.ui.core.ui.colorFor
 import app.tandemforactual.ui.core.ui.groupIconChoice
 import app.tandemforactual.ui.core.ui.groupIconFor
 import app.tandemforactual.ui.core.ui.groupIconKey
+import app.tandemforactual.ui.core.ui.iconChoiceText
 import app.tandemforactual.ui.core.ui.setGroupIconChoice
+import app.tandemforactual.ui.core.ui.thesvgIconResourceForChoice
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
+import app.tandemforactual.ui.design.rows.ListRow
+import app.tandemforactual.ui.design.rows.RowLeading
+import app.tandemforactual.ui.design.templates.financeIcon
 import app.tandemforactual.ui.design.theme.TandemLayout
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.budget_icon
+import app.tandemforactual.ui.generated.resources.budget_icon_automatic
 import app.tandemforactual.ui.generated.resources.icon_picker_change_group
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Receipt
 import org.jetbrains.compose.resources.stringResource
 
 /** A category group's symbol on a soft wash of its colour; with [editable], tapping it picks another. */
@@ -86,6 +99,91 @@ internal fun GroupIconTile(
             onDismiss = { choosing = false },
         )
     }
+}
+
+/** A category's symbol on a soft wash of its colour; with [editable], tapping it picks another. */
+@Composable
+internal fun CategoryIconTile(
+    state: AppState,
+    category: LiveCategorySummary,
+    modifier: Modifier = Modifier,
+    editable: Boolean = false,
+) {
+    val palette = tandemPalette
+    val color = palette.colorFor(category.id)
+    var choosing by rememberSaveable(category.id) { mutableStateOf(false) }
+    val shape = RoundedCornerShape(TandemShapes.medium)
+    val choice = state.categoryIconChoice(category.id)?.takeUnless { it == "Automatic" }
+    val automatic = financeIcon(category.name) ?: Lucide.Receipt
+    val surface = color.copy(alpha = GROUP_WASH).compositeOver(palette.raised)
+    Box(
+        modifier
+            .size(if (editable) MIN_TOUCH_TARGET else TandemLayout.listRowLeadingSize)
+            .clip(shape)
+            .background(surface)
+            .then(
+                if (editable) {
+                    Modifier.clickable(
+                        role = Role.Button,
+                        onClickLabel = stringResource(Res.string.icon_picker_change_group, category.name),
+                    ) { choosing = true }
+                } else {
+                    Modifier
+                },
+            ),
+        contentAlignment = Alignment.Center,
+    ) {
+        SelectedIcon(
+            choice,
+            state.categoryIconFor(category.id, category.name),
+            Modifier.size(TandemLayout.listRowIconSize),
+            color,
+            surface,
+        )
+    }
+    if (editable) {
+        IconPickerSheet(
+            visible = choosing,
+            itemName = category.name,
+            choices = categoryIconLibrary,
+            selectedKey = choice,
+            automaticIcon = automatic,
+            tint = color,
+            onPick = { state.setCategoryIconChoice(category.id, it ?: "Automatic") },
+            onDismiss = { choosing = false },
+        )
+    }
+}
+
+/** Icon picker row inside the Edit category group sheet, matching [CategoryIconPicker]. */
+@Composable
+internal fun GroupIconPickerRow(
+    state: AppState,
+    group: LiveCategoryGroupSummary,
+) {
+    var choosing by rememberSaveable(group.id) { mutableStateOf(false) }
+    val choice = state.groupIconChoice(group.id)
+    val automatic = state.groupIconFor("", group.name)
+    val color = tandemPalette.colorFor(groupIconKey(group.id))
+    val thesvgIcon = thesvgIconResourceForChoice(choice)
+    ListRow(
+        stringResource(Res.string.budget_icon),
+        choice?.let { iconChoiceText(it) } ?: stringResource(Res.string.budget_icon_automatic),
+        leading =
+            thesvgIcon?.let { RowLeading.Merchant(it, automatic) }
+                ?: RowLeading.Icon(state.groupIconFor(group.id, group.name), tint = color),
+        onClick = if (state.readOnlyMode) null else ({ choosing = true }),
+    )
+    IconPickerSheet(
+        visible = choosing,
+        itemName = group.name,
+        choices = categoryIconLibrary,
+        selectedKey = choice,
+        automaticIcon = automatic,
+        tint = color,
+        onPick = { state.setGroupIconChoice(group.id, it) },
+        onDismiss = { choosing = false },
+    )
 }
 
 private const val GROUP_WASH = 0.16f

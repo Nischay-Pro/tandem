@@ -24,6 +24,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import app.tandemforactual.ui.core.state.AccountSort
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.collapseBudgetSections
+import app.tandemforactual.ui.core.state.expandBudgetSections
+import app.tandemforactual.ui.core.state.isBudgetSectionCollapsed
 import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.rows.DividerLine
 import app.tandemforactual.ui.design.theme.TandemIconSize
@@ -36,7 +39,9 @@ import app.tandemforactual.ui.generated.resources.accounts_add_account
 import app.tandemforactual.ui.generated.resources.header_account_actions
 import app.tandemforactual.ui.generated.resources.header_cards
 import app.tandemforactual.ui.generated.resources.header_category_amounts
+import app.tandemforactual.ui.generated.resources.header_collapse_all
 import app.tandemforactual.ui.generated.resources.header_custom_order
+import app.tandemforactual.ui.generated.resources.header_expand_all
 import app.tandemforactual.ui.generated.resources.header_fully_spent_categories
 import app.tandemforactual.ui.generated.resources.header_group_totals
 import app.tandemforactual.ui.generated.resources.header_hide_amounts
@@ -55,6 +60,8 @@ import com.composables.icons.lucide.ArrowLeftRight
 import com.composables.icons.lucide.ArrowUp
 import com.composables.icons.lucide.ChartNoAxesColumn
 import com.composables.icons.lucide.Check
+import com.composables.icons.lucide.ChevronsDownUp
+import com.composables.icons.lucide.ChevronsUpDown
 import com.composables.icons.lucide.CircleCheck
 import com.composables.icons.lucide.CloudSync
 import com.composables.icons.lucide.EyeOff
@@ -75,6 +82,7 @@ internal fun BudgetHeaderMenu(
     state: AppState,
     onDismiss: () -> Unit,
     onSwitchBudget: () -> Unit,
+    groupSectionKeys: List<String> = emptyList(),
 ) {
     TandemHeaderMenu(expanded = expanded, onDismiss = onDismiss) {
         if (state.selectedBudgetEncrypted && state.encryptedPassword.isNotBlank()) {
@@ -84,6 +92,21 @@ internal fun BudgetHeaderMenu(
             })
         }
         HeaderMenuAction(Lucide.ArrowLeftRight, stringResource(Res.string.menu_switch_budget), onClick = onSwitchBudget)
+        if (groupSectionKeys.isNotEmpty()) {
+            val allCollapsed = groupSectionKeys.all { state.isBudgetSectionCollapsed(it) }
+            HeaderMenuAction(
+                if (allCollapsed) Lucide.ChevronsUpDown else Lucide.ChevronsDownUp,
+                stringResource(if (allCollapsed) Res.string.header_expand_all else Res.string.header_collapse_all),
+                onClick = {
+                    if (allCollapsed) {
+                        state.expandBudgetSections(groupSectionKeys)
+                    } else {
+                        state.collapseBudgetSections(groupSectionKeys)
+                    }
+                    onDismiss()
+                },
+            )
+        }
         HeaderMenuDivider()
         HeaderMenuLabel(stringResource(Res.string.header_category_amounts))
         HeaderMenuChoice(Lucide.List, stringResource(Res.string.header_rows), selected = !state.budgetShowProgressBars, onClick = {
