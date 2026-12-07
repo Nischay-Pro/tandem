@@ -82,21 +82,7 @@ internal fun SwipeToDeleteBox(
             .onSizeChanged { width = it.width }
             .semantics { customActions = deleteActions },
     ) {
-        if (revealed) {
-            Row(
-                Modifier.matchParentSize().background(palette.negative).padding(end = TandemSpacing.large),
-                horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.End),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(Lucide.Trash2, null, Modifier.size(TandemIconSize.medium), tint = palette.negativeContent)
-                Text(
-                    deleteLabel,
-                    color = palette.negativeContent,
-                    fontSize = TandemTypography.compactBody,
-                    fontWeight = FontWeight.SemiBold,
-                )
-            }
-        }
+        if (revealed) SwipeDeleteBackground(deleteLabel, Modifier.matchParentSize())
         Box(
             Modifier
                 .offset { IntOffset(shown().roundToInt(), 0) }
@@ -137,6 +123,22 @@ internal fun SwipeToDeleteBox(
                     },
                 ),
         ) { content() }
+    }
+}
+
+@Composable
+private fun SwipeDeleteBackground(
+    label: String,
+    modifier: Modifier,
+) {
+    val palette = tandemPalette
+    Row(
+        modifier.background(palette.negative).padding(end = TandemSpacing.large),
+        horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.End),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Lucide.Trash2, null, Modifier.size(TandemIconSize.medium), tint = palette.negativeContent)
+        Text(label, color = palette.negativeContent, fontSize = TandemTypography.compactBody, fontWeight = FontWeight.SemiBold)
     }
 }
 
