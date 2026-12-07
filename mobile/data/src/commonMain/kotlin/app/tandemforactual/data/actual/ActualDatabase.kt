@@ -20,7 +20,7 @@ class ActualDatabase(
 
     init {
         connection.execSQL("PRAGMA busy_timeout = 10000")
-        connection.execSQL("PRAGMA journal_mode = WAL")
+        runCatching { connection.execSQL("PRAGMA journal_mode = WAL") }
         connection.execSQL("PRAGMA synchronous = NORMAL")
         connection.execSQL("PRAGMA temp_store = MEMORY")
         connection.execSQL("PRAGMA cache_size = -8000")
