@@ -61,6 +61,15 @@ class CustomHeadersTest {
         }
 
     @Test
+    fun theDefaultHttpClientIsBuiltOnFirstUseAndClosedWithTheClient() {
+        val client = TandemApiClient()
+        val http = client.serverHttp
+        assertSame(http, client.serverHttp)
+        client.close()
+        assertFalse(http.isActive)
+    }
+
+    @Test
     fun noHeadersKeepTheSameClient() {
         val http = HttpClient(MockEngine { respond("") })
         assertSame(http, http.withHeaders(emptyMap()))

@@ -55,12 +55,12 @@ import kotlinx.serialization.json.put
 
 /**
  * Talks to the user's Actual server directly. Budgets are downloaded into [budgetFiles], synced with Actual's own
- * protocol, and edited on the device with Actual's rules. [close] closes the open budgets and [http]. While [writeLock] is
- * locked, budgets only download and refuse every edit.
+ * protocol, and edited on the device with Actual's rules. [close] closes the open budgets and the HTTP client, which is
+ * only built on first use unless [http] is given. While [writeLock] is locked, budgets only download and refuse every edit.
  */
 class TandemApiClient(
     internal val allowInsecurePrivateNetwork: Boolean = false,
-    private val http: HttpClient = actualHttpClient(),
+    http: HttpClient? = null,
     var budgetFiles: ActualBudgetFiles? = null,
     var today: () -> String = ::localTodayIsoDate,
     private val now: () -> Long = { Clock.System.now().toEpochMilliseconds() },
@@ -68,19 +68,21 @@ class TandemApiClient(
     internal val writeLock: WriteLock = UnlockedWriteLock,
 ) : AutoCloseable {
     internal val sessionMutex = Mutex()
+    private val baseHttp = lazy { http ?: actualHttpClient() }
+    private val http: HttpClient by baseHttp
 
     /** Headers sent with every request to the signed-in server, such as an access proxy's token. */
     var customHeaders: Map<String, String> = emptyMap()
         set(value) {
             if (value == field) return
             field = value
-            val previous = serverHttp
-            serverHttp = http.withHeaders(value)
+            val previous = headerHttp
+            headerHttp = http.withHeaders(value).takeIf { it !== http }
             server?.http = serverHttp
-            if (previous !== http) previous.close()
+            previous?.close()
         }
-    internal var serverHttp: HttpClient = http
-        private set
+    private var headerHttp: HttpClient? = null
+    internal val serverHttp: HttpClient get() = headerHttp ?: http
     private val budgetMutex = processBudgetMutex
     private var server: ActualServerClient? = null
     private var serverUrl: String? = null
@@ -741,8 +743,8 @@ class TandemApiClient(
     override fun close() {
         openBudgets.values.forEach { runCatching { it.closeNow() } }
         openBudgets.clear()
-        if (serverHttp !== http) serverHttp.close()
-        http.close()
+        headerHttp?.close()
+        if (baseHttp.isInitialized()) http.close()
     }
 }
 

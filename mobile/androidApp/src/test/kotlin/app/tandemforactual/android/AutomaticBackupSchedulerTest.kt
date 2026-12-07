@@ -13,10 +13,17 @@ import org.junit.Test
 class AutomaticBackupSchedulerTest {
     @Test
     fun folderBackupsRunWithoutANetwork() {
-        val request = AutomaticBackupScheduler.periodicRequest()
+        val request = AutomaticBackupScheduler.periodicRequest(24)
 
         assertEquals(NetworkType.NOT_REQUIRED, request.workSpec.constraints.requiredNetworkType)
-        assertEquals(TimeUnit.HOURS.toMillis(1), request.workSpec.intervalDuration)
+        assertEquals(TimeUnit.HOURS.toMillis(6), request.workSpec.intervalDuration)
+    }
+
+    @Test
+    fun backupsAreCheckedFourTimesPerIntervalAndAtMostHourly() {
+        assertEquals(42L, AutomaticBackupScheduler.checkHours(168))
+        assertEquals(180L, AutomaticBackupScheduler.checkHours(720))
+        assertEquals(1L, AutomaticBackupScheduler.checkHours(2))
     }
 
     @Test
