@@ -49,7 +49,18 @@ private fun tab(label: String): BySelector = By.desc(label).clickable(true)
 private fun UiDevice.find(
     selector: BySelector,
     timeout: Long = CONTENT_WAIT_MS,
-): UiObject2? = wait(Until.findObject(selector), timeout)
+): UiObject2? {
+    dismissSystemDialog()
+    return wait(Until.findObject(selector), timeout) ?: if (dismissSystemDialog()) wait(Until.findObject(selector), timeout) else null
+}
+
+/** A slow emulator's System UI can stop responding, and its dialog then hides the app from every search. */
+private fun UiDevice.dismissSystemDialog(): Boolean {
+    val wait = findObject(By.pkg("android").text("Wait")) ?: return false
+    wait.click()
+    waitForIdle(IDLE_WAIT_MS)
+    return true
+}
 
 private fun UiDevice.findOrFail(
     selector: BySelector,
@@ -98,6 +109,7 @@ fun UiDevice.signInIfNeeded() {
     val deadline = System.currentTimeMillis() + SIGN_IN_WAIT_MS
     while (System.currentTimeMillis() < deadline) {
         waitForIdle(IDLE_WAIT_MS)
+        dismissSystemDialog()
         if (!signInStep()) Thread.sleep(POLL_MS)
         if (hasObject(tab(Tandem.BUDGET))) {
             executeShellCommand("am force-stop ${Tandem.packageName}")
@@ -154,6 +166,7 @@ fun UiDevice.selectTab(label: String) {
 
 /** Opens a destination from the navigation bar, or from the menu when the interface keeps it off the bar. */
 fun UiDevice.openDestination(label: String) {
+    dismissSystemDialog()
     if (hasObject(tab(label))) {
         selectTab(label)
         return
@@ -188,6 +201,7 @@ fun UiDevice.scrollContent(down: Boolean) {
 /** Leaves whatever is open until the navigation bar is back. */
 fun UiDevice.backToShell() {
     repeat(4) {
+        dismissSystemDialog()
         if (wait(Until.hasObject(tab(Tandem.BUDGET)), SHORT_WAIT_MS)) return
         pressBack()
         waitForIdle(IDLE_WAIT_MS)

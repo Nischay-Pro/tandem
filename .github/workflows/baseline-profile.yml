@@ -70,7 +70,9 @@ jobs:
           disable-animations: false
           disable-linux-hw-accel: false
           working-directory: mobile
-          script: ./gradlew :androidApp:generateBaselineProfile
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            ./gradlew :androidApp:generateBaselineProfile
 
       - name: Upload the baseline profile
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -94,7 +96,9 @@ jobs:
           emulator-boot-timeout: 300
           disable-linux-hw-accel: false
           working-directory: mobile
-          script: ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
 
       - name: Summarize the benchmarks
         if: ${{ !cancelled() }}
