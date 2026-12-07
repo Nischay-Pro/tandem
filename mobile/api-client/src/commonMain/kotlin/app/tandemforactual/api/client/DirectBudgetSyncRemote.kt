@@ -29,19 +29,30 @@ class DirectBudgetSyncRemote(
     private suspend fun snapshot(
         budgetId: String,
         password: String?,
-    ): RemoteBudgetSnapshot {
+    ): RemoteBudgetSnapshot = checkNotNull(projection(budgetId, password, null)).snapshot
+
+    /** A fresh projection with its cursor in the cache's form, or null when the one served at [servedCursor] is current. */
+    private suspend fun projection(
+        budgetId: String,
+        password: String?,
+        servedCursor: String?,
+    ): DirectProjection? {
         val budget = client.budget(budgetId, password)
-        val projection = client.call { budget.refreshProjection(client.today()) }
+        val fresh = client.call { budget.refreshProjection(client.today(), servedCursor) } ?: return null
+        val projection = fresh.snapshot
         val synced = ActualTimestamp.parse(projection.cursor)
         val cursor = synced?.let { (it.millis * 65_536 + it.counter).toString() } ?: "0"
-        return projection.copy(
-            cursor = cursor,
-            records =
-                projection.records.sortedWith(
-                    compareBy<RemoteBudgetRecord> {
-                        it.recordType
-                    }.thenBy { it.recordId },
-                ),
+        return DirectProjection(
+            projection.copy(
+                cursor = cursor,
+                records =
+                    projection.records.sortedWith(
+                        compareBy<RemoteBudgetRecord> {
+                            it.recordType
+                        }.thenBy { it.recordId },
+                    ),
+            ),
+            fresh.state,
         )
     }
 
@@ -67,18 +78,21 @@ class DirectBudgetSyncRemote(
             }
             val current =
                 continuing
-                    ?: snapshot(budgetId, encryptionPassword).also {
-                        staged = it
-                        client.budget(budgetId, encryptionPassword).saveServedProjection(
-                            it.cursor,
-                            it.records.associate { record ->
-                                (
-                                    record.recordType to
-                                        record.recordId
-                                ) to
-                                    record.revision
-                            },
-                        )
+                    ?: checkNotNull(projection(budgetId, encryptionPassword, null)).let { fresh ->
+                        fresh.snapshot.also {
+                            staged = it
+                            client.budget(budgetId, encryptionPassword).saveServedProjection(
+                                it.cursor,
+                                fresh.state,
+                                it.records.associate { record ->
+                                    (
+                                        record.recordType to
+                                            record.recordId
+                                    ) to
+                                        record.revision
+                                },
+                            )
+                        }
                     }
             val start =
                 if (afterType == null) {
@@ -129,8 +143,12 @@ class DirectBudgetSyncRemote(
         encryptionPassword: String?,
     ): RemoteBudgetChangePage {
         val budget = client.budget(budgetId, encryptionPassword)
+        val unchanged = cursor.takeIf { generation == budget.cacheGeneration }
+        val projection =
+            projection(budgetId, encryptionPassword, unchanged)
+                ?: return RemoteBudgetChangePage(budgetId, generation, cursor, cursor, cursor, false, false, emptyList())
+        val fresh = projection.snapshot
         val (servedCursor, served) = budget.servedProjection()
-        val fresh = snapshot(budgetId, encryptionPassword)
         if (fresh.generation != generation || servedCursor != cursor || fresh.cursor.toLong() < (cursor.toLongOrNull() ?: Long.MAX_VALUE)) {
             return RemoteBudgetChangePage(
                 budgetId,
@@ -149,7 +167,7 @@ class DirectBudgetSyncRemote(
                 served.keys.filter { it !in current }.map { (type, id) ->
                     BudgetChange.Delete(budgetId, type, id, served.getValue(type to id))
                 }
-        budget.saveServedProjection(fresh.cursor, current.mapValues { it.value.revision })
+        budget.saveServedProjection(fresh.cursor, projection.state, current.mapValues { it.value.revision })
         return RemoteBudgetChangePage(
             budgetId,
             generation,

@@ -7,6 +7,7 @@ import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.TandemDatabase
 import app.tandemforactual.data.database.closeDatabase
 import app.tandemforactual.data.database.openTandemDatabase
+import app.tandemforactual.data.store.BudgetChange
 import app.tandemforactual.data.store.BudgetSyncCoordinator
 import app.tandemforactual.data.store.BudgetSyncRemoteException
 import app.tandemforactual.data.store.LocalBudgetRepository
@@ -24,6 +25,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.Dispatchers
@@ -120,7 +122,7 @@ class DirectBudgetSyncRemoteTest {
                 client.edit("group") { it.deletePayee(made) }
                 assertTrue(coordinator.synchronize("group").changesApplied >= 1)
 
-                budget.saveServedProjection("1", emptyMap())
+                budget.saveServedProjection("1", "", emptyMap())
                 assertTrue(coordinator.synchronize("group").fullSnapshotApplied)
                 assertEquals("operation_not_found", assertFailsWith<BudgetSyncRemoteException> { remote.readOperation("x") }.errorCode)
                 assertTrue(remote.readSnapshot("group", null).records.isNotEmpty())
@@ -130,6 +132,53 @@ class DirectBudgetSyncRemoteTest {
                 cache.closeDatabase()
             }
         }
+
+    @Test
+    fun skipsTheProjectionUntilTheBudgetChanges(): Unit =
+        runBlocking {
+            val server = FakeActualServer()
+            var today = "2026-11-21"
+            val client = TandemApiClient(http = server.http, budgetFiles = TempBudgetFiles(), today = { today })
+            client.signInWithPassword("https://budget.example", "test", "Phone")
+            val remote = DirectBudgetSyncRemote(client)
+            val budget = client.budget("group")
+            val full = remote.readSnapshotPage("group", null, null, null, null, 100_000, null)
+            val generation = full.generation
+
+            val calls = server.syncCalls
+            val quiet = remote.readChanges("group", generation, full.cursor, null, null)
+            assertEquals(1, server.syncCalls - calls)
+            assertFalse(quiet.resetRequired)
+            assertEquals(full.cursor, quiet.nextCursor)
+            assertTrue(quiet.changes.isEmpty())
+            assertNull(quiet.displaySettings)
+
+            client.edit("group") { it.createPayee("Fresh payee") }
+            val added = remote.readChanges("group", generation, quiet.nextCursor, null, null)
+            assertFalse(added.resetRequired)
+            assertTrue(added.nextCursor.toLong() > full.cursor.toLong())
+            assertNotNull(added.displaySettings)
+            val payee =
+                added.changes
+                    .filterIsInstance<BudgetChange.Upsert>()
+                    .single { it.record.bodyJson.contains("Fresh payee") }
+                    .record.recordId
+            assertEquals(served(remote.readSnapshot("group", null)), budget.servedProjection().second)
+            assertTrue(remote.readChanges("group", generation, added.nextCursor, null, null).changes.isEmpty())
+
+            client.edit("group") { it.deletePayee(payee) }
+            val removed = remote.readChanges("group", generation, added.nextCursor, null, null)
+            assertTrue(removed.changes.isNotEmpty())
+            assertEquals(served(remote.readSnapshot("group", null)), budget.servedProjection().second)
+
+            today = "2026-11-22"
+            assertNotNull(remote.readChanges("group", generation, removed.nextCursor, null, null).displaySettings)
+            assertTrue(remote.readChanges("group", generation, "1", null, null).resetRequired)
+            assertTrue(remote.readChanges("group", "other", removed.nextCursor, null, null).resetRequired)
+        }
+
+    private fun served(snapshot: app.tandemforactual.data.store.RemoteBudgetSnapshot) =
+        snapshot.records.associate { (it.recordType to it.recordId) to it.revision }
 
     private fun op(
         action: String,

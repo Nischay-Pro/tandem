@@ -8,6 +8,7 @@ import app.tandemforactual.data.database.MonthlyIncomeSpendingAggregate
 import app.tandemforactual.data.database.OutboxOperationEntity
 import app.tandemforactual.data.database.SearchableBudgetTransaction
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 
 fun LocalBudgetRepository.observeRecords(
@@ -71,6 +72,9 @@ fun LocalBudgetRepository.observeRecentRecords(
 
 fun LocalBudgetRepository.observeUncategorizedTransactions(budgetId: String): Flow<List<BudgetRecordEntity>> =
     database.budgetRecordDao().observeUncategorizedTransactions(budgetId).stabilized()
+
+suspend fun LocalBudgetRepository.findUncategorizedTransactions(budgetId: String): List<BudgetRecordEntity> =
+    database.budgetRecordDao().observeUncategorizedTransactions(budgetId).first()
 
 fun LocalBudgetRepository.observeRecentTransactionsForAccount(
     budgetId: String,
