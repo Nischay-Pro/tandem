@@ -4,6 +4,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.Snapshot
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
@@ -51,6 +52,8 @@ class AmountCaretBlinkTest {
         show(blinking = true)
         advance(CARET_BLINK_MILLIS * (CARET_BLINKS + 2))
         amount = "12"
+        Snapshot.sendApplyNotifications()
+        composeTestRule.mainClock.advanceTimeByFrame()
         advance(HALF_BLINK)
         assertTrue(caret.value)
         advance(CARET_BLINK_MILLIS)
