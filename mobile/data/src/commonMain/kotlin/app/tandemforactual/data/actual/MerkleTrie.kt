@@ -16,21 +16,20 @@ data class MerkleTrie(
     val hash: Int = 0,
     val children: Map<Char, MerkleTrie> = emptyMap(),
 ) {
-    fun insert(timestamp: ActualTimestamp): MerkleTrie {
-        val hash = timestamp.hash().toInt()
-        val key = (timestamp.millis / 1000 / 60).toString(3)
-        return copy(hash = this.hash xor hash).insertKey(key, hash)
-    }
+    fun insert(timestamp: ActualTimestamp): MerkleTrie = insertAll(listOf(timestamp))
 
-    private fun insertKey(
-        key: String,
-        hash: Int,
-    ): MerkleTrie {
-        if (key.isEmpty()) return this
-        val c = key[0]
-        val n = children[c] ?: MerkleTrie()
-        val child = n.insertKey(key.substring(1), hash).copy(hash = n.hash xor hash)
-        return copy(children = children + (c to child))
+    fun insertAll(timestamps: Iterable<ActualTimestamp>): MerkleTrie {
+        val root = TrieBuilder(this)
+        for (timestamp in timestamps) {
+            val hash = timestamp.hash().toInt()
+            var node = root
+            node.hash = node.hash xor hash
+            for (c in (timestamp.millis / 1000 / 60).toString(3)) {
+                node = node.child(c)
+                node.hash = node.hash xor hash
+            }
+        }
+        return root.build()
     }
 
     /** Keeps the newest [n] branches at every level, as Actual does before storing or sending a trie. */
@@ -91,4 +90,15 @@ data class MerkleTrie(
 
         private val TRIE_KEYS = setOf("0", "1", "2")
     }
+}
+
+private class TrieBuilder(
+    private val base: MerkleTrie,
+) {
+    var hash = base.hash
+    private val edited = HashMap<Char, TrieBuilder>()
+
+    fun child(key: Char): TrieBuilder = edited.getOrPut(key) { TrieBuilder(base.children[key] ?: MerkleTrie()) }
+
+    fun build(): MerkleTrie = MerkleTrie(hash, base.children + edited.mapValues { it.value.build() })
 }
