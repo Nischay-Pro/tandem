@@ -1,5 +1,6 @@
 package app.tandemforactual.android.baselineprofile
 
+import android.util.Log
 import android.view.KeyEvent
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
@@ -40,6 +41,7 @@ private const val CONTENT_WAIT_MS = 15_000L
 private const val SIGN_IN_WAIT_MS = 600_000L
 private const val IDLE_WAIT_MS = 1_000L
 private const val POLL_MS = 500L
+private const val LOG_TAG = "TandemJourneys"
 private const val SWIPE_STEPS = 20
 
 private fun label(text: String): Pattern = Pattern.compile(Pattern.quote(text), Pattern.CASE_INSENSITIVE)
@@ -110,7 +112,10 @@ fun UiDevice.signInIfNeeded() {
     while (System.currentTimeMillis() < deadline) {
         waitForIdle(IDLE_WAIT_MS)
         dismissSystemDialog()
-        if (!signInStep()) Thread.sleep(POLL_MS)
+        if (!signInStep()) {
+            Log.i(LOG_TAG, "Sign-in waiting on: ${screenText()}")
+            Thread.sleep(POLL_MS)
+        }
         if (hasObject(tab(Tandem.BUDGET))) {
             executeShellCommand("am force-stop ${Tandem.packageName}")
             return
@@ -132,6 +137,7 @@ private fun UiDevice.signInStep(): Boolean {
         shows("Just connect to Actual") -> clickText("Just connect to Actual") && clickText("Continue")
         shows("Open budget") -> clickText("Open budget")
         shows("Try again") -> clickText("Try again")
+        shows("Open saved copy") -> clickText("Open saved copy")
         else -> clickText("Continue")
     }
 }
@@ -148,6 +154,7 @@ private fun UiDevice.fillAndPress(
 
 private fun UiDevice.clickText(text: String): Boolean {
     val target = find(By.text(text).enabled(true), SHORT_WAIT_MS) ?: return false
+    Log.i(LOG_TAG, "Tapping $text")
     target.click()
     waitForIdle(IDLE_WAIT_MS)
     return true

@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: "0 6 * * 3"
   workflow_dispatch:
+    inputs:
+      benchmarks:
+        description: Run the macrobenchmarks after generating the profile
+        type: boolean
+        default: true
   pull_request:
     paths:
       - mobile/baselineprofile/**
@@ -74,6 +79,31 @@ jobs:
             adb shell settings put global hide_error_dialogs 1
             ./gradlew :androidApp:generateBaselineProfile
 
+      - name: Show the generator failures
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          for path in glob.glob("mobile/baselineprofile/build/outputs/androidTest-results/connected/**/TEST-*.xml", recursive=True):
+              for case in ET.parse(path).getroot().iter("testcase"):
+                  for failure in case.iter("failure"):
+                      message = (failure.get("message") or failure.text or "").strip().splitlines()[0]
+                      print(f'::error title={case.get("classname").rsplit(".", 1)[-1]}.{case.get("name")}::{message}')
+          PY
+
+      - name: Upload the generator test results
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: baseline-profile-test-results
+          path: |
+            mobile/baselineprofile/build/outputs/androidTest-results
+            mobile/baselineprofile/build/outputs/connected_android_test_additional_output
+            mobile/baselineprofile/build/reports/androidTests
+          if-no-files-found: warn
+          retention-days: 14
+
       - name: Upload the baseline profile
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -83,7 +113,8 @@ jobs:
           retention-days: 30
 
       - name: Run the macrobenchmarks
-        if: ${{ !cancelled() }}
+        id: benchmarks
+        if: ${{ success() && inputs.benchmarks != false }}
         timeout-minutes: 60
         continue-on-error: true
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
@@ -101,7 +132,7 @@ jobs:
             ./gradlew :baselineprofile:connectedBenchmarkReleaseAndroidTest -Pandroid.testInstrumentationRunnerArguments.androidx.benchmark.suppressErrors=EMULATOR
 
       - name: Summarize the benchmarks
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && steps.benchmarks.outcome != 'skipped' }}
         shell: bash
         run: |
           python3 - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
@@ -117,7 +148,7 @@ jobs:
           PY
 
       - name: Upload the benchmark results
-        if: ${{ !cancelled() }}
+        if: ${{ always() && steps.benchmarks.outcome != 'skipped' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: macrobenchmark-results
