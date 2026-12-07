@@ -38,6 +38,7 @@ import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.feedback.LabelText
 import app.tandemforactual.ui.design.feedback.rememberTandemHaptics
+import app.tandemforactual.ui.design.icons.LabelMemo
 import app.tandemforactual.ui.design.icons.labelWords
 import app.tandemforactual.ui.design.money.PrivacyAmountText
 import app.tandemforactual.ui.design.money.amountAnnotatedString
@@ -81,53 +82,39 @@ import com.composables.icons.lucide.Utensils
 import com.composables.icons.lucide.WalletCards
 import com.composables.icons.lucide.Zap
 
-internal fun financeIcon(label: String): ImageVector? {
-    val words = labelWords(label)
+private class FinanceIconRule(
+    val icon: ImageVector,
+    val phrases: List<List<String>>,
+)
 
-    if (words == listOf("account") || words == listOf("accounts")) return Lucide.WalletCards
+private fun rule(
+    icon: ImageVector,
+    vararg phrases: String,
+) = FinanceIconRule(icon, phrases.map(::labelWords))
 
-    fun matches(vararg phrases: String): Boolean = phrases.any { containsPhrase(words, it) }
-
-    return when {
-        matches("biometric", "fingerprint") -> Lucide.FingerprintPattern
-
-        matches("read-only", "read only", "view only") -> Lucide.Eye
-
-        matches("password") -> Lucide.LockKeyhole
-
-        matches("credential", "security key") -> Lucide.KeyRound
-
-        matches("conflict", "attention needed", "needs attention", "review", "reason", "rejected") -> Lucide.CircleAlert
-
-        matches("queued", "pending", "outbox", "changes", "local edits") -> Lucide.CloudSync
-
-        matches("transaction", "transactions", "purchase", "receipt", "payee", "merchant") -> Lucide.Receipt
-
-        matches("local data", "storage", "cached", "records", "snapshot") -> Lucide.Database
-
-        matches("essentials") -> Lucide.House
-
-        matches("upcoming", "due") -> Lucide.CalendarDays
-
-        matches("pet", "pets", "veterinary", "vet clinic", "animal care") -> Lucide.PawPrint
-
-        matches("flight", "flights", "airfare", "airport", "plane", "travel") -> Lucide.Plane
-
-        matches("rent", "mortgage", "housing", "home maintenance", "home repair", "landlord") -> Lucide.House
-
-        matches("electric", "utility", "utilities", "power bill", "water bill", "energy", "internet bill") -> Lucide.Zap
-
-        matches("grocery", "groceries", "supermarket", "produce", "market", "household supplies") -> Lucide.Carrot
-
-        matches("clothing", "clothes", "apparel", "garments", "shirts") -> Lucide.Shirt
-
-        matches("shopping", "retail", "department store") -> Lucide.ShoppingCart
-
-        matches("cafe", "coffee") -> Lucide.Coffee
-
-        matches("dining", "restaurant", "takeout", "food and drink") -> Lucide.Utensils
-
-        matches(
+private val financeIconRules by lazy {
+    listOf(
+        rule(Lucide.FingerprintPattern, "biometric", "fingerprint"),
+        rule(Lucide.Eye, "read-only", "read only", "view only"),
+        rule(Lucide.LockKeyhole, "password"),
+        rule(Lucide.KeyRound, "credential", "security key"),
+        rule(Lucide.CircleAlert, "conflict", "attention needed", "needs attention", "review", "reason", "rejected"),
+        rule(Lucide.CloudSync, "queued", "pending", "outbox", "changes", "local edits"),
+        rule(Lucide.Receipt, "transaction", "transactions", "purchase", "receipt", "payee", "merchant"),
+        rule(Lucide.Database, "local data", "storage", "cached", "records", "snapshot"),
+        rule(Lucide.House, "essentials"),
+        rule(Lucide.CalendarDays, "upcoming", "due"),
+        rule(Lucide.PawPrint, "pet", "pets", "veterinary", "vet clinic", "animal care"),
+        rule(Lucide.Plane, "flight", "flights", "airfare", "airport", "plane", "travel"),
+        rule(Lucide.House, "rent", "mortgage", "housing", "home maintenance", "home repair", "landlord"),
+        rule(Lucide.Zap, "electric", "utility", "utilities", "power bill", "water bill", "energy", "internet bill"),
+        rule(Lucide.Carrot, "grocery", "groceries", "supermarket", "produce", "market", "household supplies"),
+        rule(Lucide.Shirt, "clothing", "clothes", "apparel", "garments", "shirts"),
+        rule(Lucide.ShoppingCart, "shopping", "retail", "department store"),
+        rule(Lucide.Coffee, "cafe", "coffee"),
+        rule(Lucide.Utensils, "dining", "restaurant", "takeout", "food and drink"),
+        rule(
+            Lucide.CarFront,
             "transport",
             "transit",
             "car payment",
@@ -137,15 +124,12 @@ internal fun financeIcon(label: String): ImageVector? {
             "gas station",
             "parking",
             "train fare",
-        ) -> Lucide.CarFront
-
-        matches("insurance", "coverage", "policy premium", "security", "privacy") -> Lucide.ShieldCheck
-
-        matches("medical", "healthcare", "doctor", "pharmacy", "dental", "hospital") -> Lucide.HeartPulse
-
-        matches("paycheck", "payroll", "salary", "income") -> Lucide.BriefcaseBusiness
-
-        matches(
+        ),
+        rule(Lucide.ShieldCheck, "insurance", "coverage", "policy premium", "security", "privacy"),
+        rule(Lucide.HeartPulse, "medical", "healthcare", "doctor", "pharmacy", "dental", "hospital"),
+        rule(Lucide.BriefcaseBusiness, "paycheck", "payroll", "salary", "income"),
+        rule(
+            Lucide.WalletCards,
             "balance",
             "currency",
             "money",
@@ -154,42 +138,43 @@ internal fun financeIcon(label: String): ImageVector? {
             "assigned",
             "available",
             "ready to assign",
-        ) -> Lucide.WalletCards
+        ),
+        rule(Lucide.CalendarDays, "date", "calendar", "start of week", "planning period", "month", "due", "posted"),
+        rule(Lucide.CloudSync, "sync", "synchronization", "cloud"),
+        rule(Lucide.Server, "server", "connection", "api"),
+        rule(Lucide.Smartphone, "device", "phone"),
+        rule(Lucide.Palette, "theme", "appearance", "accent", "color", "background", "motion"),
+        rule(Lucide.LayoutDashboard, "layout", "home screen"),
+        rule(Lucide.Database, "storage", "database", "local data", "cache"),
+        rule(Lucide.Bell, "notification", "reminder", "alert"),
+        rule(Lucide.Tags, "category", "categories", "group", "budget"),
+        rule(Lucide.Info, "about", "help", "information", "project", "library", "license"),
+        rule(Lucide.NotepadText, "notes", "memo"),
+        rule(Lucide.Receipt, "payee", "merchant", "transaction", "purchase", "activity", "history"),
+    )
+}
 
-        matches("date", "calendar", "start of week", "planning period", "month", "due", "posted") -> Lucide.CalendarDays
+private val financeIcons = LabelMemo<ImageVector?>(512)
 
-        matches("sync", "synchronization", "cloud") -> Lucide.CloudSync
+internal fun financeIcon(label: String): ImageVector? = financeIcons.getOrPut(label, ::matchFinanceIcon)
 
-        matches("server", "connection", "api") -> Lucide.Server
-
-        matches("device", "phone") -> Lucide.Smartphone
-
-        matches("theme", "appearance", "accent", "color", "background", "motion") -> Lucide.Palette
-
-        matches("layout", "home screen") -> Lucide.LayoutDashboard
-
-        matches("storage", "database", "local data", "cache") -> Lucide.Database
-
-        matches("notification", "reminder", "alert") -> Lucide.Bell
-
-        matches("category", "categories", "group", "budget") -> Lucide.Tags
-
-        matches("about", "help", "information", "project", "library", "license") -> Lucide.Info
-
-        matches("notes", "memo") -> Lucide.NotepadText
-
-        matches("payee", "merchant", "transaction", "purchase", "activity", "history") -> Lucide.Receipt
-
-        else -> null
-    }
+private fun matchFinanceIcon(label: String): ImageVector? {
+    val words = labelWords(label)
+    if (words.size == 1 && (words[0] == "account" || words[0] == "accounts")) return Lucide.WalletCards
+    return financeIconRules.firstOrNull { rule -> rule.phrases.any { containsPhrase(words, it) } }?.icon
 }
 
 internal fun containsPhrase(
     words: List<String>,
-    phrase: String,
+    phraseWords: List<String>,
 ): Boolean {
-    val phraseWords = labelWords(phrase)
-    return phraseWords.isNotEmpty() && words.windowed(phraseWords.size).any { it == phraseWords }
+    if (phraseWords.isEmpty()) return false
+    for (start in 0..words.size - phraseWords.size) {
+        var index = 0
+        while (index < phraseWords.size && words[start + index] == phraseWords[index]) index++
+        if (index == phraseWords.size) return true
+    }
+    return false
 }
 
 @Composable

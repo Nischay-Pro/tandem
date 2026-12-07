@@ -9,6 +9,7 @@ import app.tandemforactual.data.store.BudgetDisplaySettings
 import java.math.BigDecimal
 import java.text.DateFormat
 import java.text.DecimalFormatSymbols
+import java.text.Format
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -27,6 +28,27 @@ private val budgetNumberFormats =
     object : ThreadLocal<MutableMap<BudgetNumberFormatKey, NumberFormat>>() {
         override fun initialValue(): MutableMap<BudgetNumberFormatKey, NumberFormat> = mutableMapOf()
     }
+
+private data class FormatKey(
+    val kind: String,
+    val locale: Locale,
+    val zone: String? = null,
+    val detail: String? = null,
+    val digits: Int = 0,
+)
+
+private val cachedFormats =
+    object : ThreadLocal<MutableMap<FormatKey, Format>>() {
+        override fun initialValue(): MutableMap<FormatKey, Format> = mutableMapOf()
+    }
+
+@Suppress("UNCHECKED_CAST")
+private fun <T : Format> cachedFormat(
+    key: FormatKey,
+    create: () -> T,
+): T = requireNotNull(cachedFormats.get()).getOrPut(key, create) as T
+
+private fun defaultZone(): String = TimeZone.getDefault().id
 
 @Composable
 @Suppress("DEPRECATION")
@@ -55,13 +77,8 @@ internal actual fun platformFormatCurrency(
         val locale = Locale.getDefault()
         val currency = runCatching { Currency.getInstance(locale) }.getOrNull()
         val fractionDigits = currency?.defaultFractionDigits?.takeIf { it >= 0 } ?: 2
-        return NumberFormat
-            .getCurrencyInstance(locale)
-            .apply {
-                if (currency != null) this.currency = currency
-                minimumFractionDigits = fractionDigits
-                maximumFractionDigits = fractionDigits
-            }.format(BigDecimal.valueOf(roundForDisplay(minorUnits, fractionDigits)).movePointLeft(STORED_AMOUNT_DIGITS))
+        return currencyFormat(locale, currency, fractionDigits)
+            .format(BigDecimal.valueOf(roundForDisplay(minorUnits, fractionDigits)).movePointLeft(STORED_AMOUNT_DIGITS))
     }
 
     val fractionDigits = displaySettings.currencyFractionDigits
@@ -86,14 +103,22 @@ internal actual fun platformFormatReportCurrency(
     val locale = Locale.getDefault()
     val currency = currencyCode?.let { runCatching { Currency.getInstance(it) }.getOrNull() }
     val digits = fractionDigits ?: currency?.defaultFractionDigits?.takeIf { it >= 0 } ?: 2
-    return NumberFormat
-        .getCurrencyInstance(locale)
-        .apply {
+    return currencyFormat(locale, currency, digits)
+        .format(BigDecimal.valueOf(roundForDisplay(minorUnits, digits)).movePointLeft(STORED_AMOUNT_DIGITS))
+}
+
+private fun currencyFormat(
+    locale: Locale,
+    currency: Currency?,
+    digits: Int,
+): NumberFormat =
+    cachedFormat(FormatKey("currency", locale, detail = currency?.currencyCode, digits = digits)) {
+        NumberFormat.getCurrencyInstance(locale).apply {
             if (currency != null) this.currency = currency
             minimumFractionDigits = digits
             maximumFractionDigits = digits
-        }.format(BigDecimal.valueOf(roundForDisplay(minorUnits, digits)).movePointLeft(STORED_AMOUNT_DIGITS))
-}
+        }
+    }
 
 internal actual fun platformFormatDecimal(
     minorUnits: Long,
@@ -179,21 +204,35 @@ internal actual fun platformFormatDate(
     month: Int,
     day: Int,
     includeYear: Boolean,
-): String =
-    DateFormat
-        .getDateInstance(
-            if (includeYear) DateFormat.MEDIUM else DateFormat.SHORT,
-            Locale.getDefault(),
-        ).format(calendarDate(year, month, day))
+): String = dateFormat(if (includeYear) DateFormat.MEDIUM else DateFormat.SHORT).format(calendarDate(year, month, day))
 
 internal actual fun platformFormatDateAtEpochMilliseconds(epochMilliseconds: Long): String =
-    DateFormat.getDateInstance(DateFormat.MEDIUM, Locale.getDefault()).format(Date(epochMilliseconds))
+    dateFormat(DateFormat.MEDIUM).format(Date(epochMilliseconds))
 
 internal actual fun platformFormatTimeAtEpochMilliseconds(epochMilliseconds: Long): String =
-    DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()).format(Date(epochMilliseconds))
+    shortTimeFormat().format(Date(epochMilliseconds))
+
+private fun dateFormat(style: Int): DateFormat {
+    val locale = Locale.getDefault()
+    return cachedFormat(FormatKey("date", locale, defaultZone(), digits = style)) { DateFormat.getDateInstance(style, locale) }
+}
+
+private fun shortTimeFormat(): DateFormat {
+    val locale = Locale.getDefault()
+    return cachedFormat(FormatKey("time", locale, defaultZone())) { DateFormat.getTimeInstance(DateFormat.SHORT, locale) }
+}
+
+private fun patternFormat(
+    pattern: String,
+    locale: Locale,
+    gregorian: Boolean = false,
+): SimpleDateFormat =
+    cachedFormat(FormatKey("pattern", locale, defaultZone(), pattern, if (gregorian) 1 else 0)) {
+        SimpleDateFormat(pattern, locale).apply { if (gregorian) calendar = GregorianCalendar(locale) }
+    }
 
 internal actual fun platformFormatTimeOfDay(minuteOfDay: Int): String =
-    DateFormat.getTimeInstance(DateFormat.SHORT, Locale.getDefault()).format(
+    shortTimeFormat().format(
         Calendar
             .getInstance()
             .apply {
@@ -223,7 +262,7 @@ internal fun millisUntilNextLocalMidnight(
 }
 
 internal actual fun platformIsoDateAtEpochMilliseconds(epochMilliseconds: Long): String =
-    SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date(epochMilliseconds))
+    patternFormat("yyyy-MM-dd", Locale.US).format(Date(epochMilliseconds))
 
 internal actual fun platformTodayIsoDate(): String = platformIsoDateAtEpochMilliseconds(System.currentTimeMillis())
 
@@ -233,24 +272,23 @@ internal actual fun platformFormatMonth(
     abbreviated: Boolean,
 ): String {
     val locale = Locale.getDefault()
-    val template = if (abbreviated) "MMMy" else "MMMMy"
-    val pattern =
-        runCatching { AndroidDateFormat.getBestDateTimePattern(locale, template) }.getOrNull()
-            ?: fallbackMonthYearPattern(locale, abbreviated)
-    return SimpleDateFormat(pattern, locale)
-        .apply { calendar = GregorianCalendar(locale) }
-        .format(calendarDate(year, month, 1))
+    val format =
+        cachedFormat(FormatKey("month", locale, defaultZone(), digits = if (abbreviated) 1 else 0)) {
+            val template = if (abbreviated) "MMMy" else "MMMMy"
+            val pattern =
+                runCatching { AndroidDateFormat.getBestDateTimePattern(locale, template) }.getOrNull()
+                    ?: fallbackMonthYearPattern(locale, abbreviated)
+            SimpleDateFormat(pattern, locale).apply { calendar = GregorianCalendar(locale) }
+        }
+    return format.format(calendarDate(year, month, 1))
 }
 
 internal actual fun platformFormatMonthName(
     month: Int,
     abbreviated: Boolean,
 ): String {
-    val locale = Locale.getDefault()
     val pattern = if (abbreviated) "LLL" else "LLLL"
-    return SimpleDateFormat(pattern, locale)
-        .apply { calendar = GregorianCalendar(locale) }
-        .format(calendarDate(2000, month, 1))
+    return patternFormat(pattern, Locale.getDefault(), gregorian = true).format(calendarDate(2000, month, 1))
 }
 
 private sealed interface DatePatternPart {
@@ -367,23 +405,24 @@ private fun parseDatePattern(pattern: String): List<DatePatternPart> {
     return parts
 }
 
-internal actual fun platformFormatInteger(value: Long): String = NumberFormat.getIntegerInstance(Locale.getDefault()).format(value)
+internal actual fun platformFormatInteger(value: Long): String {
+    val locale = Locale.getDefault()
+    return cachedFormat(FormatKey("integer", locale)) { NumberFormat.getIntegerInstance(locale) }.format(value)
+}
 
-internal actual fun platformFormatReportPercentage(ratio: Double): String =
-    NumberFormat
-        .getPercentInstance(Locale.getDefault())
-        .apply {
-            minimumFractionDigits = 0
-            maximumFractionDigits = 1
-        }.format(ratio.coerceAtLeast(0.0))
+internal actual fun platformFormatReportPercentage(ratio: Double): String = percentFormat(1).format(ratio.coerceAtLeast(0.0))
 
-internal actual fun platformFormatWholePercentage(value: Long): String =
-    NumberFormat
-        .getPercentInstance(Locale.getDefault())
-        .apply {
+internal actual fun platformFormatWholePercentage(value: Long): String = percentFormat(0).format(value.toDouble() / 100.0)
+
+private fun percentFormat(maximumFractionDigits: Int): NumberFormat {
+    val locale = Locale.getDefault()
+    return cachedFormat(FormatKey("percent", locale, digits = maximumFractionDigits)) {
+        NumberFormat.getPercentInstance(locale).apply {
             minimumFractionDigits = 0
-            maximumFractionDigits = 0
-        }.format(value.toDouble() / 100.0)
+            this.maximumFractionDigits = maximumFractionDigits
+        }
+    }
+}
 
 internal actual fun platformCurrencyCode(): String =
     runCatching { Currency.getInstance(Locale.getDefault()).currencyCode }.getOrDefault("XXX")
@@ -400,7 +439,7 @@ internal actual fun platformWeekdayName(
     year: Int,
     month: Int,
     day: Int,
-): String = SimpleDateFormat("EEEEE", Locale.getDefault()).format(calendarDate(year, month, day))
+): String = patternFormat("EEEEE", Locale.getDefault()).format(calendarDate(year, month, day))
 
 internal actual fun platformNarrowWeekdayName(
     year: Int,
@@ -415,7 +454,7 @@ internal actual fun platformFullWeekdayName(
     year: Int,
     month: Int,
     day: Int,
-): String = SimpleDateFormat("EEEE", Locale.getDefault()).format(calendarDate(year, month, day))
+): String = patternFormat("EEEE", Locale.getDefault()).format(calendarDate(year, month, day))
 
 private fun calendarDate(
     year: Int,

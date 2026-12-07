@@ -68,6 +68,8 @@ internal class MerchantAliasMatcher<T> {
     }
 
     private val root = Node<T>()
+    private val payeeIcons = LabelMemo<T?>(1024)
+    private val accountIcons = LabelMemo<T?>(256)
 
     fun add(
         label: String,
@@ -92,7 +94,12 @@ internal class MerchantAliasMatcher<T> {
         }
     }
 
-    fun findPayeeIcon(payee: String): T? {
+    /** Matches only after every label is added, as results are remembered. */
+    fun findPayeeIcon(payee: String): T? = payeeIcons.getOrPut(payee, ::matchPayee)
+
+    fun findAccountIcon(accountName: String): T? = accountIcons.getOrPut(accountName, ::matchAccount)
+
+    private fun matchPayee(payee: String): T? {
         val words = labelWords(payee)
         if (words.isEmpty()) return null
 
@@ -107,7 +114,7 @@ internal class MerchantAliasMatcher<T> {
         return bestValue
     }
 
-    fun findAccountIcon(accountName: String): T? {
+    private fun matchAccount(accountName: String): T? {
         val words = labelWords(accountName)
         if (words.isEmpty()) return null
 
@@ -128,6 +135,32 @@ internal class MerchantAliasMatcher<T> {
             }
         }
         return bestValue
+    }
+}
+
+/**
+ * Remembers recent results by label in a fixed number of slots. Safe to share between threads: a slot only ever holds a
+ * whole entry, and a lost race just computes the result again.
+ */
+internal class LabelMemo<T>(
+    slots: Int,
+) {
+    private class Entry(
+        val label: String,
+        val value: Any?,
+    )
+
+    private val entries = arrayOfNulls<Entry>(slots)
+
+    @Suppress("UNCHECKED_CAST")
+    fun getOrPut(
+        label: String,
+        compute: (String) -> T,
+    ): T {
+        val index = (label.hashCode() and Int.MAX_VALUE) % entries.size
+        val entry = entries[index]
+        if (entry != null && entry.label == label) return entry.value as T
+        return compute(label).also { entries[index] = Entry(label, it) }
     }
 }
 
