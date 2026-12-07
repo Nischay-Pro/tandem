@@ -29,7 +29,7 @@ import app.tandemforactual.ui.design.theme.tandemFadeExit
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.transactions.TransactionAccountPickerDialog
 import app.tandemforactual.ui.generated.resources.Res
-import app.tandemforactual.ui.generated.resources.templates_delete_transaction
+import app.tandemforactual.ui.generated.resources.swipe_delete
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.delay
@@ -225,7 +225,7 @@ private fun EditTransactionActionBar(
 ) {
     TransactionFormActionBar(keypadVisible) {
         TandemActionButton(
-            stringResource(Res.string.templates_delete_transaction),
+            stringResource(Res.string.swipe_delete),
             TandemActionButtonTone.DESTRUCTIVE,
             modifier = Modifier.weight(1f),
             icon = Lucide.Trash2,
