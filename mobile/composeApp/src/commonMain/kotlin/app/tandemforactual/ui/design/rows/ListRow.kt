@@ -127,18 +127,17 @@ internal fun ListRow(
                         },
                 ),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap),
     ) {
-        Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(TandemLayout.listRowGap)) {
-            if (showLeading) {
-                ListRowLeadingTile(title, leading, options, titleColor)
-            }
-            val trailingText: (@Composable () -> Unit)? =
-                trailing?.takeIf { trailingContent == null }?.let { { ListRowTrailingText(it, options) } }
-            ListRowBody(trailingContent.takeUnless { stackTrailing } ?: trailingText) {
-                ListRowText(title, subtitle, options, titleColor, subtitleContent, trailingContent.takeIf { stackTrailing })
-            }
-            ListRowTrailing(options, showChevron = onClick != null && options.showChevron && trailing == null, trailingContent)
+        if (showLeading) {
+            ListRowLeadingTile(title, leading, options, titleColor)
         }
+        val trailingText: (@Composable () -> Unit)? =
+            trailing?.takeIf { trailingContent == null }?.let { { ListRowTrailingText(it, options) } }
+        ListRowBody(trailingContent.takeUnless { stackTrailing } ?: trailingText) {
+            ListRowText(title, subtitle, options, titleColor, subtitleContent, trailingContent.takeIf { stackTrailing })
+        }
+        ListRowTrailing(options, showChevron = onClick != null && options.showChevron && trailing == null, trailingContent)
     }
 }
 
@@ -266,7 +265,7 @@ private fun leadingVector(
         is RowLeading.Account -> chosen ?: leading.fallback ?: Lucide.WalletCards
     }
 
-/** The title column with [trailing] at the top beside it, or under it once beside it would squeeze a word of the title apart. */
+/** The title column with [trailing] centered beside it, or under it once beside it would squeeze a word of the title apart. */
 @Composable
 internal fun RowScope.ListRowBody(
     trailing: (@Composable () -> Unit)?,
@@ -295,8 +294,8 @@ internal fun RowScope.ListRowBody(
             }.coerceAtLeast(constraints.minHeight)
         layout(width, height) {
             if (value == null || beside) {
-                label.place(0, maxOf(0, (value?.height ?: 0) - label.height) / 2)
-                value?.place(width - value.width, 0)
+                label.place(0, (height - label.height) / 2)
+                value?.place(width - value.width, (height - value.height) / 2)
             } else {
                 label.place(0, 0)
                 value.place(width - value.width, label.height + under)

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -18,9 +19,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.design.buttons.SelectableTile
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -37,6 +41,7 @@ internal fun ChoiceRow(
     selected: Boolean,
     trailing: (@Composable () -> Unit)? = null,
     contentDescription: String = listOfNotNull(title, subtitle).joinToString(", "),
+    embedded: Boolean = false,
     onClick: () -> Unit,
 ) {
     val palette = tandemPalette
@@ -52,22 +57,12 @@ internal fun ChoiceRow(
             animationSpec = tandemMotionSpec(tandemReduceMotion, TandemMotion.CONTROL_MILLIS),
             label = "choice-selection-progress",
         )
-    SelectableTile(
-        selected = selected,
-        contentDescription = contentDescription,
-        onSelect = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(TandemShapes.large),
-        selectedBackground = palette.surface,
-        unselectedBackground = palette.surface,
-        selectedBorder = palette.border,
-        unselectedBorder = palette.border,
-    ) {
+    val rowContent: @Composable () -> Unit = {
         SettingRowLayout(
             title = title,
             subtitle = subtitle,
             enabled = true,
-            semiboldTitle = true,
+            semiboldTitle = !embedded,
         ) {
             trailing?.invoke()
             Box(
@@ -88,6 +83,31 @@ internal fun ChoiceRow(
                         .background(palette.accent),
                 )
             }
+        }
+    }
+    if (embedded) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(if (selected) palette.accentSurface else Color.Transparent)
+                .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+                .semantics { this.contentDescription = contentDescription },
+        ) {
+            rowContent()
+        }
+    } else {
+        SelectableTile(
+            selected = selected,
+            contentDescription = contentDescription,
+            onSelect = onClick,
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(TandemShapes.large),
+            selectedBackground = palette.surface,
+            unselectedBackground = palette.surface,
+            selectedBorder = palette.border,
+            unselectedBorder = palette.border,
+        ) {
+            rowContent()
         }
     }
 }

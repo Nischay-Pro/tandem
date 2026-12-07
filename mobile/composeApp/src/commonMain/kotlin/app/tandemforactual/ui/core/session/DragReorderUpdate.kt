@@ -208,7 +208,7 @@ internal class DragReorderState {
 }
 
 @Composable
-internal fun LazyItemScope.dragReorderItemModifier(
+internal fun dragReorderModifier(
     itemId: String,
     dragState: DragReorderState,
     reduceMotion: Boolean,
@@ -227,28 +227,11 @@ internal fun LazyItemScope.dragReorderItemModifier(
             targetValue = if (isDragging) 1.035f else 1f,
             animationSpec =
                 if (reduceMotion) {
-                    tandemMotionSpec(
-                        true,
-                        TandemMotion.CONTROL_MILLIS,
-                    )
+                    tandemMotionSpec(true, TandemMotion.CONTROL_MILLIS)
                 } else {
                     spring(dampingRatio = 0.78f, stiffness = 520f)
                 },
             label = "list-reorder-scale",
-        )
-    val placementModifier =
-        Modifier.animateItem(
-            fadeInSpec = tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS),
-            placementSpec =
-                if (reduceMotion) {
-                    tandemMotionSpec(
-                        true,
-                        TandemMotion.CONTENT_SIZE_MILLIS,
-                    )
-                } else {
-                    spring<IntOffset>(dampingRatio = 0.86f, stiffness = 430f)
-                },
-            fadeOutSpec = tandemMotionSpec(reduceMotion, TandemMotion.REVEAL_MILLIS),
         )
     val longPressDragModifier =
         Modifier.pointerInput(itemId, dragEnabled) {
@@ -268,7 +251,6 @@ internal fun LazyItemScope.dragReorderItemModifier(
             }
         }
     return longPressDragModifier
-        .then(if (isDragging) Modifier else placementModifier)
         .onGloballyPositioned { coordinates ->
             dragState.measure(itemId, coordinates.positionInRoot().y + coordinates.size.height / 2f)
         }.graphicsLayer {
@@ -282,6 +264,49 @@ internal fun LazyItemScope.dragReorderItemModifier(
                 Modifier
             },
         ).zIndex(if (isDragging) 1f else 0f)
+}
+
+@Composable
+internal fun LazyItemScope.dragReorderItemModifier(
+    itemId: String,
+    dragState: DragReorderState,
+    reduceMotion: Boolean,
+    dragEnabled: Boolean = false,
+    onDragStarted: (() -> Unit)? = null,
+    onDragBy: ((Float) -> Unit)? = null,
+    onDragStopped: (() -> Unit)? = null,
+): Modifier {
+    val isDragging = dragState.draggedItemId == itemId
+    val isReorderingList = dragState.draggedItemId != null
+    val placementModifier =
+        if (!isDragging && isReorderingList) {
+            Modifier.animateItem(
+                fadeInSpec = null,
+                placementSpec =
+                    if (reduceMotion) {
+                        tandemMotionSpec(
+                            true,
+                            TandemMotion.CONTENT_SIZE_MILLIS,
+                        )
+                    } else {
+                        spring<IntOffset>(dampingRatio = 0.86f, stiffness = 430f)
+                    },
+                fadeOutSpec = null,
+            )
+        } else {
+            Modifier
+        }
+    return placementModifier.then(
+        dragReorderModifier(
+            itemId = itemId,
+            dragState = dragState,
+            reduceMotion = reduceMotion,
+            dragEnabled = dragEnabled,
+            onDragStarted = onDragStarted,
+            onDragBy = onDragBy,
+            onDragStopped = onDragStopped,
+        ),
+    )
 }
 
 internal fun updateDragReorder(

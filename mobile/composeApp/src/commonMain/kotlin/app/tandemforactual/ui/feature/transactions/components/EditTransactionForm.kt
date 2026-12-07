@@ -4,6 +4,7 @@ package app.tandemforactual.ui.feature.transactions.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,15 +18,22 @@ import app.tandemforactual.ui.core.state.AppNavigation
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
 import app.tandemforactual.ui.core.state.parseAmountMinorUnits
+import app.tandemforactual.ui.design.buttons.TandemActionButton
+import app.tandemforactual.ui.design.buttons.TandemActionButtonTone
 import app.tandemforactual.ui.design.inputs.MAX_TRANSACTION_AMOUNT_MINOR_UNITS
 import app.tandemforactual.ui.design.inputs.transactionAmountInputMagnitude
-import app.tandemforactual.ui.design.templates.FloatingTransactionDeleteAction
 import app.tandemforactual.ui.design.templates.FloatingTransactionSave
+import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemFadeEnter
 import app.tandemforactual.ui.design.theme.tandemFadeExit
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.feature.transactions.TransactionAccountPickerDialog
+import app.tandemforactual.ui.generated.resources.Res
+import app.tandemforactual.ui.generated.resources.swipe_delete
+import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 
 /** The selected transaction as last saved, and whether "Saved" feedback is showing. */
 internal class EditTransactionBaseline(
@@ -216,8 +224,15 @@ private fun EditTransactionActionBar(
     onSave: () -> Unit,
 ) {
     TransactionFormActionBar(keypadVisible) {
-        FloatingTransactionDeleteAction(enabled = deleteEnabled, onClick = onDelete)
-        Spacer(Modifier.weight(1f))
+        TandemActionButton(
+            stringResource(Res.string.swipe_delete),
+            TandemActionButtonTone.DESTRUCTIVE,
+            modifier = Modifier.weight(1f),
+            icon = Lucide.Trash2,
+            enabled = deleteEnabled,
+            onClick = onDelete,
+        )
+        if (saveVisible) Spacer(Modifier.width(TandemSpacing.small))
         AnimatedVisibility(
             visible = saveVisible,
             enter = tandemFadeEnter(tandemReduceMotion),
