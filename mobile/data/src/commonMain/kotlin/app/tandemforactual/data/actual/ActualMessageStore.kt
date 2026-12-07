@@ -25,8 +25,24 @@ data class StoredClock(
 class ActualMessageStore(
     val db: ActualDatabase,
 ) {
+    private var savedRaw: String? = null
+    private var savedClock: Pair<ActualTimestamp, MerkleTrie>? = null
+
     fun loadClock(): StoredClock {
+        val (timestamp, merkle) = savedClock()
+        return StoredClock(HybridLogicalClock(timestamp), merkle)
+    }
+
+    /** Catches [clock] up with what another connection to this database saved since it was loaded. */
+    fun reload(clock: StoredClock) {
+        val (timestamp, merkle) = savedClock()
+        if (timestamp > clock.clock.timestamp) clock.clock.timestamp = timestamp
+        clock.merkle = merkle
+    }
+
+    private fun savedClock(): Pair<ActualTimestamp, MerkleTrie> {
         val raw = db.first("SELECT clock FROM messages_clock WHERE id = 1")?.get("clock") as String?
+        savedClock?.takeIf { raw != null && raw == savedRaw }?.let { return it }
         val parsed = raw?.let { runCatching { Json.parseToJsonElement(it).jsonObject }.getOrNull() }
         val timestamp =
             parsed
@@ -36,14 +52,9 @@ class ActualMessageStore(
                 ?.let(ActualTimestamp::parse)
                 ?: ActualTimestamp(0, 0, makeClientId())
         val merkle = parsed?.get("merkle")?.let { MerkleTrie.fromJson(it.jsonObject) } ?: MerkleTrie()
-        return StoredClock(HybridLogicalClock(timestamp), merkle)
-    }
-
-    /** Catches [clock] up with what another connection to this database saved since it was loaded. */
-    fun reload(clock: StoredClock) {
-        val saved = loadClock()
-        if (saved.clock.timestamp > clock.clock.timestamp) clock.clock.timestamp = saved.clock.timestamp
-        clock.merkle = saved.merkle
+        savedRaw = raw
+        savedClock = timestamp to merkle
+        return timestamp to merkle
     }
 
     /** Gives this device a fresh node id, as Actual does when it opens a newly downloaded budget. */
@@ -57,8 +68,10 @@ class ActualMessageStore(
             buildJsonObject {
                 put("timestamp", JsonPrimitive(clock.clock.timestamp.toString()))
                 put("merkle", clock.merkle.toJson())
-            }
-        db.execute("INSERT OR REPLACE INTO messages_clock (id, clock) VALUES (1, ?)", json.toString())
+            }.toString()
+        db.execute("INSERT OR REPLACE INTO messages_clock (id, clock) VALUES (1, ?)", json)
+        savedRaw = json
+        savedClock = clock.clock.timestamp to clock.merkle
     }
 
     fun messagesSince(since: String): List<CrdtMessage> =
@@ -85,7 +98,6 @@ class ActualMessageStore(
         db.transaction {
             val fresh = compare(messages.distinctBy { it.timestamp.toString() }).sortedBy { it.first.timestamp.toString() }
             val applied = mutableListOf<CrdtMessage>()
-            var merkle = clock.merkle
             for ((message, old) in fresh) {
                 if (!old && applyCell(message, deferUnknownSchema)) applied += message
                 db.execute(
@@ -96,9 +108,8 @@ class ActualMessageStore(
                     message.column,
                     message.value.serialize(),
                 )
-                merkle = merkle.insert(message.timestamp)
             }
-            clock.merkle = merkle.prune()
+            clock.merkle = clock.merkle.insertAll(fresh.map { it.first.timestamp }).prune()
             if (save) saveClock(clock)
             applied
         }

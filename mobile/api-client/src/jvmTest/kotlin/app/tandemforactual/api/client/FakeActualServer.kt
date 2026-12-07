@@ -359,8 +359,17 @@ internal class TempBudgetFiles : ActualBudgetFiles {
         budgetId: String,
         bytes: ByteArray,
     ): ActualDatabase {
-        file(budgetId).writeBytes(bytes)
+        replace(file(budgetId), bytes)
         return ActualDatabase(BundledSQLiteDriver().open(file(budgetId).path))
+    }
+
+    fun replace(
+        target: File,
+        bytes: ByteArray,
+    ) {
+        val next = File(target.path + ".new").apply { writeBytes(bytes) }
+        listOf("-wal", "-shm").forEach { File(target.path + it).delete() }
+        check(next.renameTo(target))
     }
 
     override fun remove(budgetId: String) {
@@ -408,7 +417,7 @@ internal class SealingBudgetFiles(
         keyInfo: String,
     ): ActualDatabase {
         plain.remove(budgetId)
-        sealed(budgetId).writeBytes(bytes)
+        plain.replace(sealed(budgetId), bytes)
         keys[budgetId] = key.copyOf()
         this.keyInfo[budgetId] = keyInfo
         return checkNotNull(openSealed(budgetId, key))
