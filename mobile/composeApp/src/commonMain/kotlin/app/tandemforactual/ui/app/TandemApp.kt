@@ -10,6 +10,7 @@ import app.tandemforactual.ui.app.shell.AppShell
 import app.tandemforactual.ui.app.shell.ShellEnvironment
 import app.tandemforactual.ui.core.platform.DeviceConnectivityMonitor
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
+import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.CrashReports
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
@@ -54,7 +55,7 @@ fun TandemApp(
     openSignInPage: ((url: String, onCancelled: () -> Unit) -> Unit)? = null,
     onAppSwitcherPrivacyChanged: ((hidden: Boolean) -> Unit)? = null,
     tabletopFold: StateFlow<TabletopFold?> = MutableStateFlow(null),
-    onAutomaticBackupNetworkChanged: ((SyncNetwork) -> Unit)? = null,
+    onAutomaticBackupSettingsChanged: ((AutomaticBackupSettings) -> Unit)? = null,
 ) {
     DeviceConnectivityMonitor()
     AppShell(
@@ -88,7 +89,7 @@ fun TandemApp(
             openSignInPage,
             onAppSwitcherPrivacyChanged,
             tabletopFold = tabletopFold,
-            onAutomaticBackupNetworkChanged = onAutomaticBackupNetworkChanged,
+            onAutomaticBackupSettingsChanged = onAutomaticBackupSettingsChanged,
         ),
     )
 }

@@ -294,7 +294,7 @@ internal suspend fun LocalBudgetRepository.storeBudgetDisplaySettings(
             put("currencySpaceBetweenAmountAndSymbol", settings.currencySpaceBetweenAmountAndSymbol)
             put("budgetType", settings.budgetType)
         }.toString()
-    database.budgetRecordDao().put(
+    val record =
         BudgetRecordEntity(
             budgetId = budgetId,
             recordType = "budget-settings",
@@ -311,6 +311,7 @@ internal suspend fun LocalBudgetRepository.storeBudgetDisplaySettings(
             payeeId = null,
             amountMinor = null,
             budgetMonth = null,
-        ),
-    )
+        )
+    val dao = database.budgetRecordDao()
+    if (dao.find(budgetId, "budget-settings", "display") != record) dao.put(record)
 }

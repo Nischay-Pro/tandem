@@ -37,18 +37,29 @@ internal const val BACKUP_PASSPHRASE_STORE = "automatic_backup_passphrase"
 internal const val BACKUP_WEBDAV_STORE = "automatic_backup_webdav"
 
 /**
- * Checks hourly whether an automatic backup is due. Backups are made from the device's copy and saved to the folder
- * without a network; a WebDAV copy is queued for [AutomaticBackupUploadWorker], which waits for the network "Back up
- * using" allows.
+ * While automatic backups are on, checks a few times per backup interval whether one is due. Backups are made from the
+ * device's copy and saved to the folder without a network; a WebDAV copy is queued for [AutomaticBackupUploadWorker],
+ * which waits for the network "Back up using" allows.
  */
 internal object AutomaticBackupScheduler {
     private const val UNIQUE_WORK_NAME = "tandem-automatic-backup"
     internal const val UPLOAD_WORK_NAME = "tandem-automatic-backup-upload"
+    private const val CHECKS_PER_INTERVAL = 4
 
-    fun ensureScheduled(context: Context) {
-        WorkManager
-            .getInstance(context.applicationContext)
-            .enqueueUniquePeriodicWork(UNIQUE_WORK_NAME, ExistingPeriodicWorkPolicy.UPDATE, periodicRequest())
+    fun schedule(
+        context: Context,
+        settings: AutomaticBackupSettings,
+    ) {
+        val workManager = WorkManager.getInstance(context.applicationContext)
+        if (settings.enabled) {
+            workManager.enqueueUniquePeriodicWork(
+                UNIQUE_WORK_NAME,
+                ExistingPeriodicWorkPolicy.UPDATE,
+                periodicRequest(settings.intervalHours),
+            )
+        } else {
+            workManager.cancelUniqueWork(UNIQUE_WORK_NAME)
+        }
     }
 
     /** Moves a queued WebDAV upload onto the newly chosen network. */
@@ -68,7 +79,10 @@ internal object AutomaticBackupScheduler {
             .enqueueUniqueWork(UPLOAD_WORK_NAME, ExistingWorkPolicy.REPLACE, uploadRequest(network))
     }
 
-    internal fun periodicRequest(): PeriodicWorkRequest = PeriodicWorkRequestBuilder<AutomaticBackupWorker>(1, TimeUnit.HOURS).build()
+    internal fun periodicRequest(intervalHours: Int): PeriodicWorkRequest =
+        PeriodicWorkRequestBuilder<AutomaticBackupWorker>(checkHours(intervalHours), TimeUnit.HOURS).build()
+
+    internal fun checkHours(intervalHours: Int): Long = (intervalHours / CHECKS_PER_INTERVAL).coerceAtLeast(1).toLong()
 
     internal fun uploadRequest(network: SyncNetwork): OneTimeWorkRequest =
         OneTimeWorkRequestBuilder<AutomaticBackupUploadWorker>()

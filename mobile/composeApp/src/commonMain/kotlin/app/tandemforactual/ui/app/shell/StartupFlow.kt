@@ -9,8 +9,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import app.tandemforactual.api.client.TandemApiClient
 import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.platform.ReportFullyDrawnWhen
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
+import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.LocalLanAccess
 import app.tandemforactual.ui.core.session.OpenIdLoginProofState
 import app.tandemforactual.ui.core.session.PlanningKeyring
@@ -27,6 +29,8 @@ import app.tandemforactual.ui.core.state.decodeCachedBudgetCatalog
 import app.tandemforactual.ui.core.state.resolveAppStartupDestination
 import app.tandemforactual.ui.core.state.startPage
 import app.tandemforactual.ui.feature.onboarding.cleanServerAddress
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** Creates the API client and the mobile session the whole app shares. */
 @Composable
@@ -89,11 +93,16 @@ internal fun StartupEffects(
             .forEach { lanAccess.request(it) }
     }
     LaunchedEffect(state.selectedBudgetId, state.selectedBudgetEncrypted) {
-        val keyFor = BackgroundBudgetKey.budgetIn(env.backgroundBudgetKeyStore)
-        if (state.selectedBudgetEncrypted && keyFor != state.selectedBudgetId) state.backgroundSyncEnabled = false
+        if (!state.selectedBudgetEncrypted) return@LaunchedEffect
+        val store = env.backgroundBudgetKeyStore
+        val keyFor = store?.let { withContext(Dispatchers.Default) { BackgroundBudgetKey.budgetIn(it) } }
+        if (keyFor != state.selectedBudgetId) state.backgroundSyncEnabled = false
     }
     LaunchedEffect(state.selectedBudgetId, state.encryptedPassword) {
-        if (keptPasswordChanged(env.backgroundBudgetKeyStore, state.selectedBudgetId, state.encryptedPassword)) {
+        val store = env.backgroundBudgetKeyStore ?: return@LaunchedEffect
+        val budgetId = state.selectedBudgetId
+        val password = state.encryptedPassword
+        if (password.isNotBlank() && withContext(Dispatchers.Default) { keptPasswordChanged(store, budgetId, password) }) {
             state.backgroundSyncEnabled = false
         }
     }
@@ -108,20 +117,38 @@ internal fun StartupEffects(
         mobileSession.isAuthenticated,
     ) {
         if (shell.backStack.lastOrNull()?.route != AppRoute.STARTUP) return@LaunchedEffect
-        leaveStartupRoute(env, state, shell, navigator, mobileSession)
+        val hasEncryptedStore = hasEncryptedStore(env.encryptedBudgetVault, state.selectedBudgetId)
+        if (shell.backStack.lastOrNull()?.route != AppRoute.STARTUP) return@LaunchedEffect
+        leaveStartupRoute(state, shell, navigator, mobileSession, hasEncryptedStore)
     }
+    ReportFullyDrawnWhen { startPageLoaded(shell) }
 }
 
+/** Whether the device keeps an encrypted copy of [budgetId], read off the main thread as it may load the vault's file. */
+private suspend fun hasEncryptedStore(
+    vault: EncryptedBudgetVault?,
+    budgetId: String,
+): Boolean {
+    if (vault == null || budgetId.isBlank()) return false
+    return withContext(Dispatchers.Default) { vault.hasStore(budgetId) }
+}
+
+/** The first page is on screen with its content: Home once both its budget and its accounts have loaded. */
+private fun startPageLoaded(shell: AppShellState): Boolean =
+    when (shell.backStack.lastOrNull()?.route) {
+        null, AppRoute.STARTUP -> false
+        AppRoute.HOME -> shell.liveBudgetMonth != null && shell.liveAccounts.isNotEmpty()
+        else -> true
+    }
+
 private fun leaveStartupRoute(
-    env: ShellEnvironment,
     state: AppState,
     shell: AppShellState,
     navigator: ShellNavigator,
     mobileSession: TandemMobileSession,
+    hasEncryptedStore: Boolean,
 ) {
     val backStack = shell.backStack
-    val hasEncryptedStore =
-        state.selectedBudgetId.isNotBlank() && env.encryptedBudgetVault?.hasStore(state.selectedBudgetId) == true
     val destination =
         resolveAppStartupDestination(
             cacheDiscoveryComplete = shell.cacheDiscoveryComplete,

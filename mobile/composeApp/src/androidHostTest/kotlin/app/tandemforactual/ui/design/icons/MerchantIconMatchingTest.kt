@@ -60,6 +60,8 @@ class MerchantIconMatchingTest {
         assertEquals(Lucide.Shirt, financeIcon("Clothing"))
         assertEquals(Lucide.Carrot, financeIcon("Groceries"))
         assertEquals(Lucide.ShoppingCart, financeIcon("Shopping"))
+        assertEquals(Lucide.ShoppingCart, financeIcon("Shopping"))
+        assertNull(financeIcon("Marketing"))
     }
 
     @Test
@@ -113,6 +115,27 @@ class MerchantIconMatchingTest {
         assertEquals("walmart", matcher.findPayeeIcon("Walmart #1234"))
         assertEquals("walmart", matcher.findPayeeIcon("Walmart location 231"))
         assertEquals("whole-foods", matcher.findPayeeIcon("Whole Foods Store 42"))
+        assertEquals("target", matcher.findPayeeIcon("Target"))
+        assertNull(matcher.findPayeeIcon("Costco Gasoline"))
+    }
+
+    @Test
+    fun labelMemoComputesEachLabelOnceAndReplacesCollidingSlots() {
+        var computed = 0
+        val memo = LabelMemo<Int?>(1)
+        val length = { label: String ->
+            computed++
+            label.length.takeIf { it > 1 }
+        }
+
+        assertEquals(3, memo.getOrPut("abc", length))
+        assertEquals(3, memo.getOrPut("abc", length))
+        assertEquals(1, computed)
+        assertNull(memo.getOrPut("a", length))
+        assertNull(memo.getOrPut("a", length))
+        assertEquals(2, computed)
+        assertEquals(3, memo.getOrPut("abc", length))
+        assertEquals(3, computed)
     }
 
     @Test

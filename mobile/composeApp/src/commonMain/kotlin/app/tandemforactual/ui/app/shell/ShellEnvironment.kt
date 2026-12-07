@@ -6,6 +6,7 @@ import app.tandemforactual.data.store.LocalAlert
 import app.tandemforactual.ui.app.ScreenshotScript
 import app.tandemforactual.ui.app.WindowHinge
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
+import app.tandemforactual.ui.core.session.AutomaticBackupSettings
 import app.tandemforactual.ui.core.session.CrashReports
 import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
@@ -48,5 +49,5 @@ internal class ShellEnvironment(
     val openSignInPage: ((url: String, onCancelled: () -> Unit) -> Unit)? = null,
     val onAppSwitcherPrivacyChanged: ((hidden: Boolean) -> Unit)? = null,
     val tabletopFold: StateFlow<TabletopFold?> = MutableStateFlow(null),
-    val onAutomaticBackupNetworkChanged: ((SyncNetwork) -> Unit)? = null,
+    val onAutomaticBackupSettingsChanged: ((AutomaticBackupSettings) -> Unit)? = null,
 )

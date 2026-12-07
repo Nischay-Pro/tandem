@@ -207,7 +207,7 @@ private fun TransactionFormFeedback(
 }
 
 /** Where the category row sits on the page, so Save can scroll to it, and whether Save found it empty. */
-internal class TransactionCategoryField(
+internal data class TransactionCategoryField(
     val missing: Boolean,
     val modifier: Modifier,
 )

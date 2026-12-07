@@ -463,6 +463,29 @@ class LocaleFormattingTest {
     }
 
     @Test
+    fun reusedFormatsFollowLocaleChanges() {
+        fun samples() =
+            listOf(
+                platformFormatInteger(1_234_567),
+                platformFormatReportPercentage(0.125),
+                platformFormatMonth(2026, 5, abbreviated = false),
+                platformFormatMonthName(5, abbreviated = true),
+                platformFormatReportCurrency(123_456, "EUR", 2),
+            )
+
+        var us = emptyList<String>()
+        var france = emptyList<String>()
+        var usAgain = emptyList<String>()
+        withPhoneLocale(Locale.US) { us = samples() }
+        withPhoneLocale(Locale.FRANCE) { france = samples() }
+        withPhoneLocale(Locale.US) { usAgain = samples() }
+
+        assertEquals(us, usAgain)
+        us.zip(france).forEach { (english, french) -> assertTrue(english != french, "$english / $french") }
+        assertEquals("1,234,567", us[0])
+    }
+
+    @Test
     fun reportCurrencyUsesPhoneLocaleWithBudgetCurrencyPrecision() {
         withPhoneLocale(Locale.GERMANY) {
             val usd = platformFormatReportCurrency(123_456, "USD", 2)

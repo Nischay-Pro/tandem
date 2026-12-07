@@ -147,7 +147,10 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
     lastSyncSummary = summary
     val transactionCount = localRepository.countVisibleRecords(budgetId, "transaction").coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
     if (!background) syncPresentation = syncPresentation.saving(transactionCount)
-    loadLocalRecords(budgetId)
+    when {
+        !background || summary.changedAnything() -> loadLocalRecords(budgetId)
+        isObservedBudget(budgetId) -> localSyncState = localRepository.readSyncState(budgetId)
+    }
     if (!background || isObservedBudget(budgetId)) {
         syncedTransactionCount = transactionCount
         syncCompleteBudgetId = budgetId
@@ -162,6 +165,9 @@ private suspend fun TandemMobileSession.finishSuccessfulSync(
     planning.sync(budgetId)
     return summary
 }
+
+private fun BudgetSyncSummary.changedAnything(): Boolean =
+    fullSnapshotApplied || changesApplied > 0 || writesCommitted + writesConflicted + writesRejected + writesUncertain > 0
 
 private fun TandemMobileSession.reportRemoteSyncFailure(
     background: Boolean,

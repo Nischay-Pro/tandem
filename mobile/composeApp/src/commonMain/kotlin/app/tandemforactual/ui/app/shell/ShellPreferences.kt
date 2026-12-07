@@ -55,8 +55,8 @@ internal fun AppSettingsEffects(
             )
         }
     }
-    LaunchedEffect(state.settingsStorageReady, state.automaticBackup.network, env.onAutomaticBackupNetworkChanged) {
-        if (state.settingsStorageReady) env.onAutomaticBackupNetworkChanged?.invoke(state.automaticBackup.network)
+    LaunchedEffect(state.settingsStorageReady, state.automaticBackup, env.onAutomaticBackupSettingsChanged) {
+        if (state.settingsStorageReady) env.onAutomaticBackupSettingsChanged?.invoke(state.automaticBackup)
     }
     LaunchedEffect(mobileSession.budgetCatalogVersion) {
         if (mobileSession.budgetCatalogVersion > 0) {
