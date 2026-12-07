@@ -20,10 +20,12 @@ class ActualDatabase(
 
     init {
         connection.execSQL("PRAGMA busy_timeout = 10000")
-        runCatching { connection.execSQL("PRAGMA journal_mode = WAL") }
-        connection.execSQL("PRAGMA synchronous = NORMAL")
         connection.execSQL("PRAGMA temp_store = MEMORY")
-        connection.execSQL("PRAGMA cache_size = -8000")
+        runCatching {
+            connection.execSQL("PRAGMA journal_mode = WAL")
+            connection.execSQL("PRAGMA synchronous = NORMAL")
+            connection.execSQL("PRAGMA cache_size = -8000")
+        }
     }
 
     fun query(
@@ -80,7 +82,7 @@ class ActualDatabase(
         closed = true
         statements.values.forEach(SQLiteStatement::close)
         statements.clear()
-        connection.execSQL("PRAGMA wal_checkpoint(TRUNCATE)")
+        runCatching { connection.execSQL("PRAGMA wal_checkpoint(TRUNCATE)") }
         connection.close()
     }
 

@@ -32,6 +32,15 @@ class ActualDatabaseTest {
     }
 
     @Test
+    fun opensAnUnreadableFileAndFailsOnItsFirstQuery() {
+        val file = tempFile("junk").apply { writeText("not a database") }
+        val db = ActualDatabase(BundledSQLiteDriver().open(file.path))
+        assertFailsWith<Exception> { db.first("SELECT count(*) AS tables FROM sqlite_master") }
+        db.close()
+        file.delete()
+    }
+
+    @Test
     fun reusesStatementsAfterFailuresAndEviction() {
         val db = ActualDatabase(BundledSQLiteDriver().open(":memory:"))
         db.execute("CREATE TABLE t (id TEXT PRIMARY KEY, v INTEGER NOT NULL)")
