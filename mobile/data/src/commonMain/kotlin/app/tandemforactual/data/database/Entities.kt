@@ -14,12 +14,14 @@ import androidx.room3.PrimaryKey
             orders = [Index.Order.ASC, Index.Order.ASC, Index.Order.ASC, Index.Order.DESC, Index.Order.ASC],
         ),
         Index(value = ["budgetId", "recordType", "categoryId", "recordDate"]),
-        Index(value = ["budgetId", "recordType", "payeeId"]),
+        Index(
+            value = ["budgetId", "recordType", "payeeId", "recordDate", "recordId"],
+            orders = [Index.Order.ASC, Index.Order.ASC, Index.Order.ASC, Index.Order.DESC, Index.Order.ASC],
+        ),
         Index(
             value = ["budgetId", "recordType", "recordDate", "recordId"],
             orders = [Index.Order.ASC, Index.Order.ASC, Index.Order.DESC, Index.Order.ASC],
         ),
-        Index(value = ["budgetId", "syncGeneration"]),
     ],
 )
 data class BudgetRecordEntity(
@@ -108,6 +110,11 @@ data class SearchableBudgetTransaction(
 data class ImportedTransactionId(
     val importedId: String,
     val recordId: String,
+)
+
+data class AccountBalanceAggregate(
+    val accountId: String,
+    val amountMinor: Long,
 )
 
 data class RemoteBudgetRecordKey(

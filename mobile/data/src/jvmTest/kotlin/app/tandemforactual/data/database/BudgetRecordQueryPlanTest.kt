@@ -91,14 +91,29 @@ class BudgetRecordQueryPlanTest {
                 fromDate: String? = null,
                 throughDate: String? = null,
                 categoryId: String? = null,
-            ) = repository.findRecords("b", "transaction", categoryId = categoryId, fromDate = fromDate, throughDate = throughDate).map {
-                it.recordId
-            }
+                accountId: String? = null,
+                payeeId: String? = null,
+            ) = repository
+                .findRecords("b", "transaction", accountId, categoryId, payeeId, fromDate, throughDate)
+                .map { it.recordId }
             assertEquals(listOf("mar", "feb", "jan", "undated"), ids())
             assertEquals(listOf("mar", "feb"), ids(fromDate = "2026-02-01"))
             assertEquals(listOf("feb"), ids(fromDate = "2026-02-01", throughDate = "2026-02-28"))
             assertEquals(listOf("feb", "jan"), ids(throughDate = "2026-02-28"))
             assertEquals(listOf("mar", "jan"), ids(fromDate = "2026-01-01", categoryId = "c1"))
+            assertEquals(listOf("mar", "jan", "undated"), ids(accountId = "a", categoryId = "c1"))
+            assertEquals(listOf("feb"), ids(accountId = "a", throughDate = "2026-02-28", fromDate = "2026-02-01"))
+            assertEquals(emptyList<String>(), ids(accountId = "other"))
+            assertEquals(emptyList<String>(), ids(payeeId = "p"))
+            assertEquals(emptyList<String>(), ids(categoryId = "c1", payeeId = "p"))
+            val payeeLatest =
+                plan(
+                    connection,
+                    "SELECT categoryId FROM budget_records WHERE budgetId = 'b' AND recordType = 'transaction' AND payeeId = 'p' " +
+                        "AND localDeleted = 0 ORDER BY recordDate DESC, recordId ASC LIMIT 1",
+                )
+            assertTrue(payeeLatest.any { "payeeId_recordDate_recordId" in it }, payeeLatest.toString())
+            assertFalse(payeeLatest.any { "TEMP B-TREE" in it }, payeeLatest.toString())
             val ranged =
                 plan(
                     connection,

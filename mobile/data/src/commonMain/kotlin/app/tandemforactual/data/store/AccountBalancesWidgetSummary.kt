@@ -31,9 +31,10 @@ suspend fun accountBalancesWidgetSummary(
         return AccountBalancesWidgetSummary(budget.name, emptyList(), amountsHidden = true, displaySettings = null, locked = budget.locked)
     }
     val open = widgetAccountChoices(repository, preferences).orEmpty().associateBy(WidgetAccount::id)
+    val totals = repository.readAccountBalances(budget.id, todayIso)
     val accounts =
         accountIds.distinct().mapNotNull { id ->
-            open[id]?.let { WidgetAccountBalance(id, it.name, repository.readAccountBalance(budget.id, id, todayIso)) }
+            open[id]?.let { WidgetAccountBalance(id, it.name, totals[id] ?: 0L) }
         }
     return AccountBalancesWidgetSummary(
         budget.name,

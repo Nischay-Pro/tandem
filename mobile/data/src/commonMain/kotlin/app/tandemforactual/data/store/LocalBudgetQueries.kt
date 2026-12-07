@@ -3,7 +3,6 @@ package app.tandemforactual.data.store
 import app.tandemforactual.data.database.BudgetRecordEntity
 import app.tandemforactual.data.database.BudgetSyncStateEntity
 import app.tandemforactual.data.database.OutboxOperationEntity
-import kotlinx.coroutines.flow.first
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 
@@ -18,8 +17,16 @@ suspend fun LocalBudgetRepository.findRecords(
 ): List<BudgetRecordEntity> {
     val dao = database.budgetRecordDao()
     return when {
-        accountId != null || categoryId != null || payeeId != null -> {
-            dao.findVisible(budgetId, recordType, accountId, categoryId, payeeId, fromDate, throughDate)
+        accountId != null -> {
+            dao.findVisibleForAccount(budgetId, recordType, accountId, categoryId, payeeId, fromDate, throughDate)
+        }
+
+        categoryId != null -> {
+            dao.findVisibleForCategory(budgetId, recordType, categoryId, payeeId, fromDate, throughDate)
+        }
+
+        payeeId != null -> {
+            dao.findVisibleForPayee(budgetId, recordType, payeeId, fromDate, throughDate)
         }
 
         fromDate != null || throughDate != null -> {
@@ -37,7 +44,17 @@ suspend fun LocalBudgetRepository.readAccountBalance(
     budgetId: String,
     accountId: String,
     throughDate: String? = null,
-): Long = observeAccountBalanceThrough(budgetId, accountId, throughDate ?: "9999-12-31").first()
+): Long = database.budgetRecordDao().findAccountBalanceThrough(budgetId, accountId, throughDate ?: "9999-12-31")
+
+/** Every account's balance on this device through [throughDate]; accounts without transactions are left out. */
+suspend fun LocalBudgetRepository.readAccountBalances(
+    budgetId: String,
+    throughDate: String,
+): Map<String, Long> =
+    database
+        .budgetRecordDao()
+        .findAccountBalancesThrough(budgetId, throughDate)
+        .associate { it.accountId to it.amountMinor }
 
 suspend fun LocalBudgetRepository.findRecordsByIds(
     budgetId: String,
@@ -103,13 +120,21 @@ suspend fun LocalBudgetRepository.findTransactionPage(
     require(limit in 1..200) { "limit must be between 1 and 200" }
     if (cursorDate != null) require(cursorDate.length <= 32) { "cursorDate is too long" }
     if (cursorId.isNotEmpty()) requireIdentifier(cursorId, "cursorId")
-    return database.budgetRecordDao().findVisibleTransactionPage(
-        budgetId = budgetId,
-        cursorDate = cursorDate,
-        cursorId = cursorId,
-        hasCursor = cursorId.isNotEmpty(),
-        limit = limit,
-    )
+    val dao = database.budgetRecordDao()
+    return when {
+        cursorId.isEmpty() -> {
+            dao.findRecentVisible(budgetId, "transaction", limit)
+        }
+
+        cursorDate == null -> {
+            dao.findUndatedTransactionPage(budgetId, cursorId, limit)
+        }
+
+        else -> {
+            val dated = dao.findDatedTransactionPage(budgetId, cursorDate, cursorId, limit)
+            if (dated.size < limit) dated + dao.findUndatedTransactionPage(budgetId, "", limit - dated.size) else dated
+        }
+    }
 }
 
 suspend fun LocalBudgetRepository.countVisibleRecords(

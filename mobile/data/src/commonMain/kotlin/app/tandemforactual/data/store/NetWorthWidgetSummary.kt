@@ -30,11 +30,12 @@ suspend fun netWorthWidgetSummary(
     if (budget.amountsHidden) {
         return NetWorthWidgetSummary(budget.name, null, null, null, amountsHidden = true, displaySettings = null, locked = budget.locked)
     }
+    val totals = repository.readAccountBalances(budget.id, todayIso)
     val balances =
         repository
             .findRecords(budget.id, "account")
             .filterNot { record -> isClosed(record.localJson ?: record.remoteJson) }
-            .map { repository.readAccountBalance(budget.id, it.recordId, todayIso) }
+            .map { totals[it.recordId] ?: 0L }
     val assets = balances.filter { it > 0 }.sum()
     val debts = balances.filter { it < 0 }.sumOf { -it }
     return NetWorthWidgetSummary(
