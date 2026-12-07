@@ -8,7 +8,6 @@ import app.tandemforactual.ui.core.format.amountLabel
 import app.tandemforactual.ui.core.format.transactionDateLabels
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppNavigation
-import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveScheduleSummary
 import app.tandemforactual.ui.core.state.isBudgetSectionCollapsed
@@ -20,7 +19,6 @@ import app.tandemforactual.ui.design.rows.ListRowOptions
 import app.tandemforactual.ui.design.rows.RowLeading
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.module_upcoming_bills
-import app.tandemforactual.ui.generated.resources.section_see_all
 import app.tandemforactual.ui.generated.resources.upcoming_bills_scheduled
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.Lucide
@@ -42,10 +40,8 @@ internal fun LiveUpcomingBillsCard(
     CollapsibleSectionCard(
         stringResource(Res.string.module_upcoming_bills),
         pluralStringResource(Res.plurals.upcoming_bills_scheduled, schedules.size, schedules.size),
-        stringResource(Res.string.section_see_all),
         expanded = expanded,
         onToggleExpanded = { state.toggleBudgetSection(sectionKey) },
-        onClick = { navigation.open(AppRoute.SCHEDULES) },
     ) {
         schedules.take(3).forEachIndexed { index, schedule ->
             if (index > 0) DividerLine()

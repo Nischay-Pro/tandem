@@ -118,6 +118,8 @@ internal fun AppHeader(
         }
     val headerTitle = appHeaderTitle(route, state, liveAccounts, liveBudgetMonth, activitySelectionTotalMinor)
     if (route == AppRoute.BUDGET) {
+        val groupSectionKeys =
+            liveBudgetMonth?.groups.orEmpty().map { "live:${state.selectedBudgetId}:group:${it.id}" }
         BudgetAppHeader(
             route,
             state,
@@ -131,6 +133,7 @@ internal fun AppHeader(
             onAddTransaction,
             addTransactionEnabled,
             onOpenMenu,
+            groupSectionKeys,
         )
     } else {
         StandardAppHeader(

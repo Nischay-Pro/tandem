@@ -2,6 +2,7 @@
 
 package app.tandemforactual.ui.feature.budget
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.Text
@@ -57,6 +58,7 @@ internal fun CategoryGroupNameDialog(
     onDismiss: () -> Unit,
     onSave: () -> Unit,
     onDelete: (() -> Unit)? = null,
+    extraContent: (@Composable () -> Unit)? = null,
 ) {
     TandemTaskSheet(
         visible = visible,
@@ -72,7 +74,7 @@ internal fun CategoryGroupNameDialog(
                     leadingIcon = leadingIcon,
                 )
             },
-            actions = { CategoryGroupNameActions(saveLabel, name.isNotBlank() && !busy, busy, onDismiss, onSave) },
+            actions = { CategoryGroupNameActions(saveLabel, name.isNotBlank() && !busy, busy, onDismiss, onSave, onDelete) },
         ) {
             description?.let {
                 Text(
@@ -83,6 +85,7 @@ internal fun CategoryGroupNameDialog(
                 )
             }
             TextFieldCard(nameLabel, name, onNameChange, TextFieldOptions(placeholder = placeholder))
+            extraContent?.invoke()
             if (isIncome != null && onIncomeChange != null) {
                 ToggleRow(
                     stringResource(Res.string.budget_income_group),
@@ -93,16 +96,6 @@ internal fun CategoryGroupNameDialog(
                 )
             }
             message?.let { InlineMessage(it, messageKind, actionLabel = messageActionLabel, onAction = onMessageAction) }
-            onDelete?.let { delete ->
-                TandemActionButton(
-                    stringResource(Res.string.budget_delete_group),
-                    TandemActionButtonTone.DESTRUCTIVE,
-                    Modifier.fillMaxWidth(),
-                    icon = Lucide.Trash2,
-                    enabled = !busy,
-                    onClick = delete,
-                )
-            }
         }
     }
 }
@@ -114,23 +107,36 @@ private fun CategoryGroupNameActions(
     busy: Boolean,
     onDismiss: () -> Unit,
     onSave: () -> Unit,
+    onDelete: (() -> Unit)? = null,
 ) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
-        TandemActionButton(
-            stringResource(Res.string.budget_cancel),
-            TandemActionButtonTone.NEUTRAL,
-            Modifier.weight(1f),
-            enabled = !busy,
-            onClick = onDismiss,
-        )
-        TandemActionButton(
-            saveLabel,
-            TandemActionButtonTone.PRIMARY,
-            Modifier.weight(1f),
-            icon = Lucide.Check,
-            enabled = enabled,
-            loading = busy,
-            onClick = onSave,
-        )
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small)) {
+            TandemActionButton(
+                stringResource(Res.string.budget_cancel),
+                TandemActionButtonTone.NEUTRAL,
+                Modifier.weight(1f),
+                enabled = !busy,
+                onClick = onDismiss,
+            )
+            TandemActionButton(
+                saveLabel,
+                TandemActionButtonTone.PRIMARY,
+                Modifier.weight(1f),
+                icon = Lucide.Check,
+                enabled = enabled,
+                loading = busy,
+                onClick = onSave,
+            )
+        }
+        onDelete?.let { delete ->
+            TandemActionButton(
+                stringResource(Res.string.budget_delete_group),
+                TandemActionButtonTone.DESTRUCTIVE,
+                Modifier.fillMaxWidth(),
+                icon = Lucide.Trash2,
+                enabled = !busy,
+                onClick = delete,
+            )
+        }
     }
 }

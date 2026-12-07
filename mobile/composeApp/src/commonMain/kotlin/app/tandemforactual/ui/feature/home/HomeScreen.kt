@@ -111,7 +111,8 @@ internal fun HomeScreen(
     val data = known.copy(hasSafeToSpend = safeToSpend != null)
     val editors = rememberPlanningEditors(state, mobileSession, month)
     val experience = state.experience ?: ExperienceSettings()
-    val plan = pinReviewInbox(planHome(experience, state.interfaceMode, data))
+    val showToBudgetBanner = month?.toBudgetMinor != null && !state.isTrackingBudget
+    val plan = pinHomeCards(planHome(experience, state.interfaceMode, data), omitBudgetSummary = showToBudgetBanner)
     val showReview = data.uncategorizedCount > 0 && HomeModule.REVIEW_INBOX !in experience.hiddenModules
     var autoAssigning by remember { mutableStateOf(false) }
     val settings = mobileSession.budgetDisplaySettings
@@ -139,6 +140,9 @@ internal fun HomeScreen(
         homeCards(
             pinned =
                 listOfNotNull(
+                    DashboardCard("home-sync", fullWidth = true) {
+                        HomeSyncNotice(mobileSession, navigation)
+                    }.takeIf { mobileSession.syncError != null && !mobileSession.isSyncing },
                     month?.toBudgetMinor?.takeUnless { state.isTrackingBudget }?.let { toBudget ->
                         DashboardCard("home-to-budget", fullWidth = true) {
                             HomeToBudgetCard(
@@ -153,9 +157,6 @@ internal fun HomeScreen(
                     DashboardCard("home-review", fullWidth = true) {
                         ReviewInboxCard(HomeModule.REVIEW_INBOX, state, navigation, uncategorized, money)
                     }.takeIf { showReview },
-                    DashboardCard("home-sync", fullWidth = true) {
-                        HomeSyncNotice(mobileSession, navigation)
-                    }.takeIf { mobileSession.syncError != null && !mobileSession.isSyncing },
                 ),
             plan = plan,
             card = card,
@@ -169,12 +170,20 @@ internal fun HomeScreen(
     AutoAssignSheet(autoAssigning, state, mobileSession, month) { autoAssigning = false }
 }
 
-/** The review inbox sits at the top of Home under the budget total, so it is left out of the arranged modules. */
-internal fun pinReviewInbox(plan: HomePlan): HomePlan =
-    HomePlan(
-        plan.prominent.filterNot { it.module == HomeModule.REVIEW_INBOX },
-        plan.more.filterNot { it.module == HomeModule.REVIEW_INBOX },
+/** Cards already pinned at the top of Home are left out of the arranged modules below. */
+internal fun pinHomeCards(
+    plan: HomePlan,
+    omitBudgetSummary: Boolean = false,
+): HomePlan {
+    val omitted = if (omitBudgetSummary) setOf(HomeModule.REVIEW_INBOX, HomeModule.BUDGET_SUMMARY) else setOf(HomeModule.REVIEW_INBOX)
+    return HomePlan(
+        plan.prominent.filterNot { it.module in omitted },
+        plan.more.filterNot { it.module in omitted },
     )
+}
+
+/** The review inbox sits at the top of Home under the budget total, so it is left out of the arranged modules. */
+internal fun pinReviewInbox(plan: HomePlan): HomePlan = pinHomeCards(plan, omitBudgetSummary = false)
 
 @Composable
 private fun HomeSyncNotice(

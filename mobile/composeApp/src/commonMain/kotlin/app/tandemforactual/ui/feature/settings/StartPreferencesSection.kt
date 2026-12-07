@@ -47,6 +47,7 @@ import app.tandemforactual.ui.generated.resources.settings_reports_and_insights_
 import app.tandemforactual.ui.generated.resources.settings_start_and_new_transactions
 import app.tandemforactual.ui.generated.resources.settings_start_on_weekday
 import app.tandemforactual.ui.generated.resources.settings_start_on_weekday_detail
+import com.composables.icons.lucide.BriefcaseBusiness
 import com.composables.icons.lucide.CalendarDays
 import com.composables.icons.lucide.House
 import com.composables.icons.lucide.Lucide
@@ -99,6 +100,7 @@ internal fun MonthStartSection(state: AppState) {
             stringResource(Res.string.settings_start_on_weekday),
             stringResource(Res.string.settings_start_on_weekday_detail),
             state.monthStartPreviousWorkingDay,
+            leadingIcon = Lucide.BriefcaseBusiness,
         ) { state.monthStartPreviousWorkingDay = it }
     }
 }
