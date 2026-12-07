@@ -6,6 +6,7 @@ import app.tandemforactual.ui.core.state.AppState
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertSame
+import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
 
 class ActivitySearchEvaluationTest {
@@ -27,6 +28,29 @@ class ActivitySearchEvaluationTest {
 
         runBlocking { evaluation.evaluate(state, "", emptyList(), after, emptyList()) }
         assertSame(after, evaluation.matches.records)
+    }
+
+    @Test
+    fun quickFiltersArrivingLaterReplaceTheCachedSuggestions() {
+        val records = listOf(record("a"))
+        val quick = activityQuickFilters(records)
+        val evaluation = ActivitySearchEvaluationState(null)
+
+        runBlocking { evaluation.evaluate(state, "", emptyList(), records, emptyList()) }
+        assertTrue(evaluation.suggestions.isEmpty())
+        assertTrue(quick.isNotEmpty())
+        runBlocking { evaluation.evaluate(state, "", emptyList(), records, quick) }
+        assertEquals(quick, evaluation.suggestions)
+    }
+
+    @Test
+    fun receiptMarksKeepTheSameListWhenNothingChanges() {
+        val records = listOf(record("a").copy(recordId = "a"), record("b").copy(recordId = "b"))
+        val marked = receiptMarkedRecords(records, setOf("a"), null)
+
+        assertSame(records, receiptMarkedRecords(records, emptySet(), null))
+        assertEquals(listOf(true, false), marked.map { it.hasReceipt })
+        assertSame(marked, receiptMarkedRecords(records, setOf("a"), marked))
     }
 
     @Test

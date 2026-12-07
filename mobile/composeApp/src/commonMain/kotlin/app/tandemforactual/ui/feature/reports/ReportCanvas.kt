@@ -5,7 +5,6 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
@@ -13,6 +12,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -34,6 +34,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
@@ -193,7 +194,7 @@ private fun ReportCanvasContent(
         reveal.animateTo(1f, if (reduceMotion) snap() else tween(TandemMotion.CHART_REVEAL_MILLIS, easing = LinearEasing))
     }
     Box(modifier.onSizeChanged(chartSizeChanged)) {
-        Canvas(
+        Spacer(
             Modifier
                 .fillMaxSize()
                 .reportAccessibilitySemantics(
@@ -217,10 +218,14 @@ private fun ReportCanvasContent(
                     accessibilityPosition,
                     lastAccessibilityPosition,
                     selectAccessibilityPoint,
-                ),
-        ) {
-            drawReport(kind, data, monthly, chartCategories, selection, axisValues, showMonthlyGuides, palette, reveal.value)
-        }
+                ).drawWithCache {
+                    val cache = reportDrawCache(kind, data, axisValues)
+                    onDrawBehind {
+                        val progress = reveal.value
+                        drawReport(kind, data, monthly, chartCategories, selection, axisValues, showMonthlyGuides, palette, progress, cache)
+                    }
+                },
+        )
         if (callout != null) {
             ReportCallout(
                 callout = callout,

@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.draw.CacheDrawScope
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -20,6 +21,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.ui.core.state.ReportKind
 import app.tandemforactual.ui.design.theme.TandemMotion
@@ -33,6 +35,59 @@ private class ReportChartFrame(
     val chartHeight: Float,
 )
 
+private fun Density.reportChartFrame(size: Size): ReportChartFrame {
+    val inset = ReportChartInset.toPx()
+    val chartBottom = size.height - inset
+    return ReportChartFrame(inset, inset, chartBottom, (chartBottom - inset).coerceAtLeast(1f))
+}
+
+/** The net worth line and its fill, which only change with the data and the chart's size. */
+internal class NetWorthPaths(
+    val points: List<Offset>,
+    val baseline: Float,
+    val crossesZero: Boolean,
+    val line: Path,
+    val fill: Path,
+)
+
+/** Chart geometry kept between animation frames, plus a path reused for each striped bar. */
+internal class ReportDrawCache(
+    val netWorth: NetWorthPaths?,
+    val scratch: Path = Path(),
+)
+
+internal fun CacheDrawScope.reportDrawCache(
+    kind: ReportKind,
+    data: ReportDataBundle,
+    axisValues: List<Long>?,
+) = ReportDrawCache(if (kind == ReportKind.NET_WORTH) netWorthPaths(data, axisValues, size, reportChartFrame(size)) else null)
+
+private fun netWorthPaths(
+    data: ReportDataBundle,
+    axisValues: List<Long>?,
+    size: Size,
+    frame: ReportChartFrame,
+): NetWorthPaths? {
+    val values = data.netWorth.map(NetWorthPoint::allAccountsMinor)
+    val points = netWorthPointOffsets(values, axisValues, size.width, frame.chartTop, frame.chartBottom)
+    if (points.isEmpty()) return null
+    val (minimum, maximum) = netWorthScale(values, axisValues)
+    val baseline = reportZeroY(minimum, maximum, frame.chartTop, frame.chartBottom)
+    val line =
+        Path().apply {
+            moveTo(points.first().x, points.first().y)
+            points.drop(1).forEach { lineTo(it.x, it.y) }
+        }
+    val fill =
+        Path().apply {
+            moveTo(points.first().x, baseline)
+            points.forEach { lineTo(it.x, it.y) }
+            lineTo(points.last().x, baseline)
+            close()
+        }
+    return NetWorthPaths(points, baseline, minimum < 0.0 && maximum > 0.0, line, fill)
+}
+
 internal fun DrawScope.drawReport(
     kind: ReportKind,
     data: ReportDataBundle,
@@ -43,11 +98,11 @@ internal fun DrawScope.drawReport(
     showMonthlyGuides: Boolean,
     palette: TandemPalette,
     reveal: Float = 1f,
+    cache: ReportDrawCache? = null,
 ) {
-    val inset = ReportChartInset.toPx()
-    val chartTop = inset
-    val chartBottom = size.height - inset
-    val frame = ReportChartFrame(inset, chartTop, chartBottom, (chartBottom - chartTop).coerceAtLeast(1f))
+    val frame = reportChartFrame(size)
+    val inset = frame.inset
+    val netWorth = { if (cache != null) cache.netWorth else netWorthPaths(data, axisValues, size, frame) }
     if (showMonthlyGuides) {
         val guideCount = axisValues?.size?.coerceAtLeast(2) ?: 5
         (0 until guideCount).forEach { tick ->
@@ -58,9 +113,9 @@ internal fun DrawScope.drawReport(
     when (kind) {
         ReportKind.SPENDING_BY_CATEGORY -> drawCategoryRing(chartCategories, selection, frame, palette, reveal)
         ReportKind.SPENDING_OVER_TIME -> drawSpendingBars(monthly, selection, axisValues, frame, palette, reveal)
-        ReportKind.INCOME_AND_SPENDING -> drawIncomeAndSpendingBars(monthly, selection, axisValues, frame, palette, reveal)
+        ReportKind.INCOME_AND_SPENDING -> drawIncomeAndSpendingBars(monthly, selection, axisValues, frame, palette, reveal, cache?.scratch)
         ReportKind.BUDGETED_AND_SPENT -> Unit
-        ReportKind.NET_WORTH -> drawNetWorthLine(data, selection, axisValues, frame, palette, reveal)
+        ReportKind.NET_WORTH -> drawNetWorthLine(netWorth(), selection, frame, palette, reveal)
     }
 }
 
@@ -116,9 +171,11 @@ internal fun DrawScope.drawHatchedRoundRect(
     topLeft: Offset,
     size: Size,
     cornerRadius: CornerRadius,
+    outline: Path = Path(),
 ) {
     drawRoundRect(color.copy(alpha = 0.3f), topLeft, size, cornerRadius)
-    val outline = Path().apply { addRoundRect(RoundRect(Rect(topLeft, size), cornerRadius)) }
+    outline.reset()
+    outline.addRoundRect(RoundRect(Rect(topLeft, size), cornerRadius))
     val step = 5.dp.toPx()
     clipPath(outline) {
         var x = topLeft.x - size.height
@@ -195,7 +252,9 @@ private fun DrawScope.drawIncomeAndSpendingBars(
     frame: ReportChartFrame,
     palette: TandemPalette,
     reveal: Float,
+    scratch: Path?,
 ) {
+    val outline = scratch ?: Path()
     val chartBottom = frame.chartBottom
     val maxValue =
         axisValues?.firstOrNull()?.coerceAtLeast(1L)?.toDouble() ?: (
@@ -224,44 +283,33 @@ private fun DrawScope.drawIncomeAndSpendingBars(
             Offset(bars.spendingLeft, chartBottom - spendingHeight),
             Size(bars.width, spendingHeight.coerceAtLeast(2f)),
             CornerRadius(TandemShapes.small.toPx()),
+            outline,
         )
     }
 }
 
 private fun DrawScope.drawNetWorthLine(
-    data: ReportDataBundle,
+    paths: NetWorthPaths?,
     selection: ReportChartSelection?,
-    axisValues: List<Long>?,
     frame: ReportChartFrame,
     palette: TandemPalette,
     reveal: Float,
 ) {
-    val values = data.netWorth.map(NetWorthPoint::allAccountsMinor)
-    val points = netWorthPointOffsets(values, axisValues, size.width, frame.chartTop, frame.chartBottom)
-    if (points.isEmpty()) return
-    val (minimum, maximum) = netWorthScale(values, axisValues)
-    val baseline = reportZeroY(minimum, maximum, frame.chartTop, frame.chartBottom)
-    if (minimum < 0.0 && maximum > 0.0) {
-        drawLine(palette.muted.copy(alpha = 0.6f), Offset(frame.inset, baseline), Offset(size.width - frame.inset, baseline), 1.dp.toPx())
+    if (paths == null) return
+    if (paths.crossesZero) {
+        drawLine(
+            palette.muted.copy(alpha = 0.6f),
+            Offset(frame.inset, paths.baseline),
+            Offset(size.width - frame.inset, paths.baseline),
+            1.dp.toPx(),
+        )
     }
-    val line =
-        Path().apply {
-            moveTo(points.first().x, points.first().y)
-            points.drop(1).forEach { lineTo(it.x, it.y) }
-        }
-    val fill =
-        Path().apply {
-            moveTo(points.first().x, baseline)
-            points.forEach { lineTo(it.x, it.y) }
-            lineTo(points.last().x, baseline)
-            close()
-        }
     val revealRight = size.width * TandemMotion.movementEasing.transform(reveal)
     clipRect(right = revealRight) {
-        drawPath(fill, palette.accent.copy(alpha = 0.18f))
-        drawPath(line, palette.accent, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(paths.fill, palette.accent.copy(alpha = 0.18f))
+        drawPath(paths.line, palette.accent, style = Stroke(3.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
-    points.forEachIndexed { index, point ->
+    paths.points.forEachIndexed { index, point ->
         if (point.x > revealRight) return@forEachIndexed
         val isSelected = selection?.index == index
         drawCircle(palette.accent, if (isSelected) 7.dp.toPx() else 4.dp.toPx(), point)

@@ -17,13 +17,31 @@ class ActualBatchWorkTest {
     ) : SQLiteConnection {
         val statements = mutableListOf<String>()
 
-        override fun prepare(sql: String): SQLiteStatement = connection.prepare(sql).also { statements += sql }
+        override fun prepare(sql: String): SQLiteStatement = CountingStatement(connection.prepare(sql)) { statements += sql }
 
         override fun inTransaction(): Boolean = connection.inTransaction()
 
         override fun close() = connection.close()
 
         fun count(sql: String) = statements.count { it.trim() == sql }
+    }
+
+    private class CountingStatement(
+        private val statement: SQLiteStatement,
+        private val onRun: () -> Unit,
+    ) : SQLiteStatement by statement {
+        private var fresh = true
+
+        override fun step(): Boolean {
+            if (fresh) onRun()
+            fresh = false
+            return statement.step()
+        }
+
+        override fun reset() {
+            fresh = true
+            statement.reset()
+        }
     }
 
     private class Fixture(

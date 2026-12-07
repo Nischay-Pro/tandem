@@ -35,7 +35,6 @@ import app.tandemforactual.ui.core.navigation.openTransaction
 import app.tandemforactual.ui.core.search.ActivitySearchField
 import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.search.ActivitySortOrder
-import app.tandemforactual.ui.core.search.withReceipts
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.transactions.deleteTransactionsWithUndo
 import app.tandemforactual.ui.core.state.AppNavigation
@@ -47,7 +46,6 @@ import app.tandemforactual.ui.core.state.formatCurrency
 import app.tandemforactual.ui.core.state.longValue
 import app.tandemforactual.ui.core.state.recordBody
 import app.tandemforactual.ui.core.ui.ActivitySearchInput
-import app.tandemforactual.ui.core.ui.LocalReceiptPhotoKeys
 import app.tandemforactual.ui.core.ui.ScheduledOccurrencesCard
 import app.tandemforactual.ui.core.ui.TransactionRow
 import app.tandemforactual.ui.core.ui.TransactionSelectionFloatingBar
@@ -78,6 +76,7 @@ import app.tandemforactual.ui.feature.activity.components.activitySelectionMenuA
 import app.tandemforactual.ui.feature.activity.components.rememberActivityQuickFilters
 import app.tandemforactual.ui.feature.activity.components.rememberActivitySearchEvaluation
 import app.tandemforactual.ui.feature.activity.components.rememberActivitySearchIndex
+import app.tandemforactual.ui.feature.activity.components.rememberReceiptMarkedRecords
 import app.tandemforactual.ui.feature.activity.components.rememberSaveActivitySearchState
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.activity_empty_title
@@ -104,16 +103,15 @@ internal fun ActivitySearchScreen(
     val selection = remember(state.selectedBudgetId) { ActivitySelectionState() }
     val filters = state.activitySearchFilters
     val cachedSearch = state.activitySearchCache?.takeIf { it.budgetId == state.selectedBudgetId }
+    val index = rememberActivitySearchIndex(state, mobileSession, isLiveBudget, cachedSearch)
+    val searchableRecords = rememberReceiptMarkedRecords(index.searchableRecords, state.activitySearchResultCache?.sourceRecords)
     val cachedEvaluation =
         state.activitySearchResultCache?.takeIf { cached ->
             cached.budgetId == state.selectedBudgetId &&
                 cached.query == search &&
                 cached.filters == filters &&
-                cached.sourceRecords === cachedSearch?.searchableRecords
+                cached.sourceRecords === searchableRecords
         }
-    val index = rememberActivitySearchIndex(state, mobileSession, isLiveBudget, cachedSearch)
-    val receiptKeys = LocalReceiptPhotoKeys.current
-    val searchableRecords = remember(index.searchableRecords, receiptKeys) { index.searchableRecords.withReceipts(receiptKeys) }
     val quickFilters = rememberActivityQuickFilters(searchableRecords)
     val evaluation = rememberActivitySearchEvaluation(state, search, filters, searchableRecords, quickFilters, cachedEvaluation)
     ActivitySearchSelectionTotalEffect(state.selectedBudgetId, isLiveBudget, selection, searchableRecords, onActivitySelectionTotalChanged)
@@ -263,11 +261,13 @@ private fun ColumnScope.ActivitySearchResultList(
     val dateLabels = transactionDateLabels()
     val balances =
         remember(sortedResultIndices, searchableRecords, balanceNow, todayIso) {
-            val rows =
-                sortedResultIndices.mapNotNull { index ->
-                    searchableRecords.getOrNull(index)?.let { it.dateIso to it.amountMinorUnits }
-                }
-            balanceNow?.let { runningBalances(rows, it, todayIso) }
+            balanceNow?.let { now ->
+                val rows =
+                    sortedResultIndices.mapNotNull { index ->
+                        searchableRecords.getOrNull(index)?.let { it.dateIso to it.amountMinorUnits }
+                    }
+                runningBalances(rows, now, todayIso)
+            }
         }
     val isLiveBudget = state.selectedBudgetId.isNotBlank()
     LazyColumn(

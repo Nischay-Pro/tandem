@@ -7,6 +7,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.format.formatCurrency
@@ -18,12 +19,14 @@ import app.tandemforactual.ui.core.search.ActivitySearchRecord
 import app.tandemforactual.ui.core.search.ActivitySortOrder
 import app.tandemforactual.ui.core.search.matchesActivitySearch
 import app.tandemforactual.ui.core.search.prepareActivitySearch
+import app.tandemforactual.ui.core.search.withReceipts
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.session.observeActivitySearchRecords
 import app.tandemforactual.ui.core.state.ActivitySearchCache
 import app.tandemforactual.ui.core.state.ActivitySearchResultCache
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.recordName
+import app.tandemforactual.ui.core.ui.LocalReceiptPhotoKeys
 import app.tandemforactual.ui.feature.activity.activitySearchSuggestions
 import app.tandemforactual.ui.feature.activity.buildSearchActivityRecords
 import app.tandemforactual.ui.feature.activity.recentActivitySearchMonthFilters
@@ -157,43 +160,72 @@ internal fun rememberActivitySearchIndex(
     return index
 }
 
-/** Month, status, transfer and tag filters offered before anything is typed. */
+/** The index with each record marked by whether it has a receipt photo, keeping [previous] when the marks match it. */
 @Composable
-internal fun rememberActivityQuickFilters(searchableRecords: List<ActivitySearchRecord>): List<ActivitySearchFilter> =
-    remember(searchableRecords) {
-        buildList {
-            addAll(recentActivitySearchMonthFilters(searchableRecords))
-            if (searchableRecords.any { it.cleared != null }) {
-                add(ActivitySearchFilter(ActivitySearchField.CLEARED, "", uiText(Res.string.sync_value_cleared)))
-                add(ActivitySearchFilter(ActivitySearchField.UNCLEARED, "", uiText(Res.string.sync_value_uncleared)))
-            }
-            if (searchableRecords.any { it.reconciled != null }) {
-                add(ActivitySearchFilter(ActivitySearchField.RECONCILED, "", uiText(Res.string.sync_value_reconciled)))
-                add(ActivitySearchFilter(ActivitySearchField.UNRECONCILED, "", uiText(Res.string.activity_search_unreconciled)))
-            }
-            if (searchableRecords.any { it.approved != null }) {
-                add(ActivitySearchFilter(ActivitySearchField.APPROVED, "", uiText(Res.string.activity_search_approved)))
-                add(ActivitySearchFilter(ActivitySearchField.UNAPPROVED, "", uiText(Res.string.activity_search_unapproved)))
-            }
-            if (searchableRecords.any { it.matched != null }) {
-                add(ActivitySearchFilter(ActivitySearchField.MATCHED, "", uiText(Res.string.accounts_import_action_matched)))
-                add(ActivitySearchFilter(ActivitySearchField.UNMATCHED, "", uiText(Res.string.activity_search_unmatched)))
-            }
-            if (searchableRecords.any { it.hasReceipt }) {
-                add(ActivitySearchFilter(ActivitySearchField.HAS_RECEIPT, "", uiText(Res.string.activity_search_has_receipt)))
-                add(ActivitySearchFilter(ActivitySearchField.NO_RECEIPT, "", uiText(Res.string.activity_search_no_receipt)))
-            }
-            if (searchableRecords.any { it.transfer }) {
-                add(ActivitySearchFilter(ActivitySearchField.TRANSFER, "", uiText(Res.string.transactions_type_transfer)))
-            }
-            searchableRecords
-                .asSequence()
-                .flatMap { it.tagNames.asSequence() }
-                .distinct()
-                .sortedBy(String::lowercase)
-                .take(4)
-                .forEach { tag -> add(ActivitySearchFilter(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, tag))) }
+internal fun rememberReceiptMarkedRecords(
+    records: List<ActivitySearchRecord>,
+    previous: List<ActivitySearchRecord>?,
+): List<ActivitySearchRecord> {
+    val receiptKeys = LocalReceiptPhotoKeys.current
+    return remember(records, receiptKeys) { receiptMarkedRecords(records, receiptKeys, previous) }
+}
+
+internal fun receiptMarkedRecords(
+    records: List<ActivitySearchRecord>,
+    receiptKeys: Set<String>,
+    previous: List<ActivitySearchRecord>?,
+): List<ActivitySearchRecord> {
+    if (records.none { (it.recordId?.let(receiptKeys::contains) == true) != it.hasReceipt }) return records
+    val marked = records.withReceipts(receiptKeys)
+    return previous?.takeIf { it == marked } ?: marked
+}
+
+private var lastQuickFilters: Pair<List<ActivitySearchRecord>, List<ActivitySearchFilter>>? = null
+
+/** Month, status, transfer and tag filters offered before anything is typed, worked out off the main thread. */
+@Composable
+internal fun rememberActivityQuickFilters(searchableRecords: List<ActivitySearchRecord>): List<ActivitySearchFilter> {
+    fun cached() = lastQuickFilters?.takeIf { it.first === searchableRecords }?.second
+    val filters by produceState(cached() ?: emptyList(), searchableRecords) {
+        value = cached() ?: withContext(Dispatchers.Default) { activityQuickFilters(searchableRecords) }
+        lastQuickFilters = searchableRecords to value
+    }
+    return filters
+}
+
+internal fun activityQuickFilters(searchableRecords: List<ActivitySearchRecord>): List<ActivitySearchFilter> =
+    buildList {
+        addAll(recentActivitySearchMonthFilters(searchableRecords))
+        if (searchableRecords.any { it.cleared != null }) {
+            add(ActivitySearchFilter(ActivitySearchField.CLEARED, "", uiText(Res.string.sync_value_cleared)))
+            add(ActivitySearchFilter(ActivitySearchField.UNCLEARED, "", uiText(Res.string.sync_value_uncleared)))
         }
+        if (searchableRecords.any { it.reconciled != null }) {
+            add(ActivitySearchFilter(ActivitySearchField.RECONCILED, "", uiText(Res.string.sync_value_reconciled)))
+            add(ActivitySearchFilter(ActivitySearchField.UNRECONCILED, "", uiText(Res.string.activity_search_unreconciled)))
+        }
+        if (searchableRecords.any { it.approved != null }) {
+            add(ActivitySearchFilter(ActivitySearchField.APPROVED, "", uiText(Res.string.activity_search_approved)))
+            add(ActivitySearchFilter(ActivitySearchField.UNAPPROVED, "", uiText(Res.string.activity_search_unapproved)))
+        }
+        if (searchableRecords.any { it.matched != null }) {
+            add(ActivitySearchFilter(ActivitySearchField.MATCHED, "", uiText(Res.string.accounts_import_action_matched)))
+            add(ActivitySearchFilter(ActivitySearchField.UNMATCHED, "", uiText(Res.string.activity_search_unmatched)))
+        }
+        if (searchableRecords.any { it.hasReceipt }) {
+            add(ActivitySearchFilter(ActivitySearchField.HAS_RECEIPT, "", uiText(Res.string.activity_search_has_receipt)))
+            add(ActivitySearchFilter(ActivitySearchField.NO_RECEIPT, "", uiText(Res.string.activity_search_no_receipt)))
+        }
+        if (searchableRecords.any { it.transfer }) {
+            add(ActivitySearchFilter(ActivitySearchField.TRANSFER, "", uiText(Res.string.transactions_type_transfer)))
+        }
+        searchableRecords
+            .asSequence()
+            .flatMap { it.tagNames.asSequence() }
+            .distinct()
+            .sortedBy(String::lowercase)
+            .take(4)
+            .forEach { tag -> add(ActivitySearchFilter(ActivitySearchField.TAG, tag, uiText(Res.string.activity_search_tag, tag))) }
     }
 
 /** Result indices together with the record list they point into. */
@@ -226,7 +258,8 @@ internal class ActivitySearchEvaluationState(
             currentEvaluation?.budgetId == state.selectedBudgetId &&
             currentEvaluation.query == search &&
             currentEvaluation.filters == filters &&
-            currentEvaluation.sourceRecords === searchableRecords
+            currentEvaluation.sourceRecords === searchableRecords &&
+            (search.isNotBlank() || currentEvaluation.suggestions == quickFilters)
         ) {
             matches = ActivitySearchMatches(currentEvaluation.sourceRecords, currentEvaluation.indices)
             suggestions = currentEvaluation.suggestions

@@ -46,6 +46,7 @@ import app.tandemforactual.ui.design.buttons.MIN_TOUCH_TARGET
 import app.tandemforactual.ui.design.feedback.ProgressBar
 import app.tandemforactual.ui.design.feedback.ProgressBarStyle
 import app.tandemforactual.ui.design.money.PrivacyAmountText
+import app.tandemforactual.ui.design.templates.tandemListItemModifier
 import app.tandemforactual.ui.design.theme.TandemIconSize
 import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
@@ -92,17 +93,21 @@ internal fun LazyItemScope.BudgetGroupCard(
     val openLabel = stringResource(Res.string.budget_open_named, visibleName)
     val isDragged = groupDrag.draggedItemId == group.id
     val headerShape = RoundedCornerShape(TandemShapes.large)
+    val listMotion = if (groupDrag.draggedItemId == null) tandemListItemModifier(tandemReduceMotion) else Modifier
     Row(
         modifier =
-            dragReorderItemModifier(
-                itemId = group.id,
-                dragState = groupDrag,
-                reduceMotion = tandemReduceMotion,
-                dragEnabled = isLiveBudget && !state.readOnlyMode && displayGroups.size > 1,
-                onDragStarted = { actions.startGroupDrag(group.id) },
-                onDragBy = { groupDrag.dragBy(it) },
-                onDragStopped = { actions.dropGroupDrag(group.id) },
-            ).fillMaxWidth()
+            listMotion
+                .then(
+                    dragReorderItemModifier(
+                        itemId = group.id,
+                        dragState = groupDrag,
+                        reduceMotion = tandemReduceMotion,
+                        dragEnabled = isLiveBudget && !state.readOnlyMode && displayGroups.size > 1,
+                        onDragStarted = { actions.startGroupDrag(group.id) },
+                        onDragBy = { groupDrag.dragBy(it) },
+                        onDragStopped = { actions.dropGroupDrag(group.id) },
+                    ),
+                ).fillMaxWidth()
                 .padding(top = if (groupIndex > 0) TandemSpacing.small else TandemSpacing.extraSmall)
                 .clip(headerShape)
                 .background(if (isDragged || isReordering) tandemPalette.surface else Color.Transparent)

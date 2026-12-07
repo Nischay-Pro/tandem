@@ -15,17 +15,24 @@ class ActualDatabase(
     private val connection: SQLiteConnection,
 ) {
     private var depth = 0
+    private var closed = false
+    private val statements = LinkedHashMap<String, SQLiteStatement>()
 
     init {
         connection.execSQL("PRAGMA busy_timeout = 10000")
+        connection.execSQL("PRAGMA temp_store = MEMORY")
+        runCatching {
+            connection.execSQL("PRAGMA journal_mode = WAL")
+            connection.execSQL("PRAGMA synchronous = NORMAL")
+            connection.execSQL("PRAGMA cache_size = -8000")
+        }
     }
 
     fun query(
         sql: String,
         vararg args: Any?,
     ): List<Row> =
-        connection.prepare(sql).use { statement ->
-            bind(statement, args)
+        withStatement(sql, args) { statement ->
             val rows = mutableListOf<Row>()
             while (statement.step()) {
                 val row = LinkedHashMap<String, Any?>()
@@ -44,10 +51,7 @@ class ActualDatabase(
         sql: String,
         vararg args: Any?,
     ) {
-        connection.prepare(sql).use { statement ->
-            bind(statement, args)
-            while (statement.step()) Unit
-        }
+        withStatement(sql, args) { statement -> while (statement.step()) Unit }
     }
 
     fun <T> transaction(block: () -> T): T {
@@ -73,7 +77,36 @@ class ActualDatabase(
         }
     }
 
-    fun close() = connection.close()
+    fun close() {
+        if (closed) return
+        closed = true
+        statements.values.forEach(SQLiteStatement::close)
+        statements.clear()
+        runCatching { connection.execSQL("PRAGMA wal_checkpoint(TRUNCATE)") }
+        connection.close()
+    }
+
+    private fun <T> withStatement(
+        sql: String,
+        args: Array<out Any?>,
+        block: (SQLiteStatement) -> T,
+    ): T {
+        val statement = statements.remove(sql) ?: connection.prepare(sql)
+        val result =
+            try {
+                bind(statement, args)
+                block(statement).also {
+                    statement.reset()
+                    statement.clearBindings()
+                }
+            } catch (error: Throwable) {
+                statement.close()
+                throw error
+            }
+        statements[sql] = statement
+        if (statements.size > STATEMENT_CACHE_SIZE) statements.remove(statements.keys.first())?.close()
+        return result
+    }
 
     private fun bind(
         statement: SQLiteStatement,
@@ -106,3 +139,5 @@ class ActualDatabase(
             else -> statement.getText(index)
         }
 }
+
+private const val STATEMENT_CACHE_SIZE = 32

@@ -192,6 +192,14 @@ kotlin {
   }
 }
 
+composeCompiler {
+  stabilityConfigurationFiles.add(layout.projectDirectory.file("compose-stability.conf"))
+  if (providers.gradleProperty("composeReports").isPresent) {
+    reportsDestination.set(layout.buildDirectory.dir("compose-reports"))
+    metricsDestination.set(layout.buildDirectory.dir("compose-metrics"))
+  }
+}
+
 ktlint {
   filter {
     exclude { element -> element.file.path.contains("/build/generated/") }
