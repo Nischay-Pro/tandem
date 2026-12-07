@@ -46,6 +46,7 @@ import app.tandemforactual.ui.core.ui.transactionSyncNeedsReview
 import app.tandemforactual.ui.core.ui.transactionSyncOperations
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
+import app.tandemforactual.ui.design.rows.RowMenuAction
 import app.tandemforactual.ui.design.rows.SkeletonRows
 import app.tandemforactual.ui.design.sheets.DestructiveConfirmationDialog
 import app.tandemforactual.ui.design.templates.PageLazyColumn
@@ -123,6 +124,7 @@ internal fun ActivityScreen(
                 .count() > 1
         }
     val sortedTransactions = rememberSortedActivityTransactions(state, liveTransactions, transactions, sortCache)
+    val rowContext = rememberActivityRowContext(state, mobileSession, navigation, scope, detailInPane, showAccountName, selection)
     ActivitySelectionTotalEffect(state.selectedBudgetId, isLiveBudget, selection, sortedTransactions, onActivitySelectionTotalChanged)
     Box(Modifier.fillMaxSize()) {
         val syncOperations = remember(mobileSession.pendingWrites) { transactionSyncOperations(mobileSession.pendingWrites) }
@@ -137,23 +139,21 @@ internal fun ActivityScreen(
                 ActivitySortControl(state.activitySortOrder) { state.activitySortOrder = it }
             }
             if (isLiveBudget &&
-                mobileSession.activity.activityTransactionPageBudgetId != state.selectedBudgetId &&
-                transactions.isEmpty()
+                transactions.isEmpty() &&
+                mobileSession.activity.activityTransactionPageBudgetId != state.selectedBudgetId
             ) {
                 item(key = "activity-loading") { SkeletonRows() }
             } else if (transactions.isEmpty()) {
                 activityEmptyItem(isLiveBudget, navigation)
             } else {
                 activityTransactionItems(
-                    ActivityRowContext(state, mobileSession, navigation, scope, isLiveBudget, detailInPane, showAccountName),
+                    rowContext,
                     sortedTransactions,
                     selection,
                     syncOperations,
                 )
             }
-            if (isLiveBudget &&
-                (mobileSession.activity.isLoadingActivityTransactions || mobileSession.activity.activityTransactionPageError != null)
-            ) {
+            if (isLiveBudget) {
                 activityPageStatusItem(mobileSession) {
                     scope.launch { mobileSession.activity.loadMoreActivityTransactions(state.selectedBudgetId) }
                 }
@@ -337,7 +337,25 @@ private class ActivityRowContext(
     val isLiveBudget: Boolean,
     val detailInPane: Boolean,
     val showAccountName: Boolean,
+    val selectionMenuActions: List<RowMenuAction>,
 )
+
+@Composable
+private fun rememberActivityRowContext(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    navigation: AppNavigation,
+    scope: CoroutineScope,
+    detailInPane: Boolean,
+    showAccountName: Boolean,
+    selection: ActivitySelectionState,
+): ActivityRowContext {
+    val isLiveBudget = state.selectedBudgetId.isNotBlank()
+    val menuActions = activitySelectionMenuActions(selection)
+    return remember(state, mobileSession, navigation, scope, isLiveBudget, detailInPane, showAccountName, menuActions) {
+        ActivityRowContext(state, mobileSession, navigation, scope, isLiveBudget, detailInPane, showAccountName, menuActions)
+    }
+}
 
 /** The sorted transaction rows, with date headers, selection, swipe to delete and opening. */
 private fun LazyListScope.activityTransactionItems(
@@ -353,6 +371,7 @@ private fun LazyListScope.activityTransactionItems(
         key = { index, transaction ->
             "activity:${transaction.recordId ?: "$index:${transaction.dateLabel}:${transaction.payee}:${transaction.amountMinorUnits}"}"
         },
+        contentType = { _, _ -> "activity-transaction" },
     ) { index, transaction ->
         val transactionId = transaction.recordId
         TransactionRow(
@@ -380,7 +399,7 @@ private fun LazyListScope.activityTransactionItems(
                     null
                 },
             highlighted = context.detailInPane && transactionId != null && transactionId == state.selectedTransactionRecordId,
-            selectionMenuActions = activitySelectionMenuActions(selection),
+            selectionMenuActions = context.selectionMenuActions,
             onSwipeDelete =
                 if (isLiveBudget && !state.readOnlyMode && !selection.selectionMode && transactionId != null) {
                     {

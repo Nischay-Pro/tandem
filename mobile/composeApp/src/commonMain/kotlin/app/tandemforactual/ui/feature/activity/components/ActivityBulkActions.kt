@@ -112,15 +112,16 @@ internal fun activitySearchBulkItems(
 
 /** Right-click choices for the whole selection, beside the row's own. */
 @Composable
-internal fun activitySelectionMenuActions(selection: ActivitySelectionState): List<RowMenuAction> =
-    listOf(
-        RowMenuAction(stringResource(Res.string.activity_edit_selected), Lucide.Pencil) { selection.bulkMenuOpen = true },
-        RowMenuAction(
-            stringResource(Res.string.activity_delete_selected),
-            Lucide.Trash2,
-            destructive = true,
-        ) { selection.askingToDelete = true },
-    )
+internal fun activitySelectionMenuActions(selection: ActivitySelectionState): List<RowMenuAction> {
+    val edit = stringResource(Res.string.activity_edit_selected)
+    val delete = stringResource(Res.string.activity_delete_selected)
+    return remember(selection, edit, delete) {
+        listOf(
+            RowMenuAction(edit, Lucide.Pencil) { selection.bulkMenuOpen = true },
+            RowMenuAction(delete, Lucide.Trash2, destructive = true) { selection.askingToDelete = true },
+        )
+    }
+}
 
 private fun activityBulkSources(
     mobileSession: TandemMobileSession,

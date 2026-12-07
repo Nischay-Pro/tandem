@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.Icon
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -70,15 +71,18 @@ internal fun SwipeToDeleteBox(
     var settling by remember { mutableStateOf(false) }
     var width by remember { mutableIntStateOf(0) }
     val currentHeld by rememberUpdatedState(held)
+    val currentOnDelete by rememberUpdatedState(onDelete)
     val past = { value: Float -> width > 0 && -value > width * DELETE_THRESHOLD }
-    val shown = if (settling) settle.value else dragOffset
+    val shown = { if (settling) settle.value else dragOffset }
+    val revealed by remember { derivedStateOf { shown() < 0f } }
     val deleteLabel = stringResource(Res.string.swipe_delete)
+    val deleteActions = remember(deleteLabel) { listOf(CustomAccessibilityAction(deleteLabel) { currentOnDelete().let { true } }) }
     Box(
         modifier
             .onSizeChanged { width = it.width }
-            .semantics { customActions = listOf(CustomAccessibilityAction(deleteLabel) { onDelete().let { true } }) },
+            .semantics { customActions = deleteActions },
     ) {
-        if (shown < 0f) {
+        if (revealed) {
             Row(
                 Modifier.matchParentSize().background(palette.negative).padding(end = TandemSpacing.large),
                 horizontalArrangement = Arrangement.spacedBy(TandemSpacing.small, Alignment.End),
@@ -95,7 +99,7 @@ internal fun SwipeToDeleteBox(
         }
         Box(
             Modifier
-                .offset { IntOffset(shown.roundToInt(), 0) }
+                .offset { IntOffset(shown().roundToInt(), 0) }
                 .background(palette.background)
                 .draggable(
                     orientation = Orientation.Horizontal,

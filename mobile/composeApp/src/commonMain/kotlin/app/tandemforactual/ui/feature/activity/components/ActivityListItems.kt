@@ -130,12 +130,12 @@ internal fun LazyListScope.activityEmptyItem(
     }
 }
 
-/** A spinner while the next page loads, or a retry button when it failed. */
+/** A spinner while the next page loads, or a retry button when it failed; empty otherwise. */
 internal fun LazyListScope.activityPageStatusItem(
     mobileSession: TandemMobileSession,
     onRetry: () -> Unit,
 ) {
-    item(key = "activity-page-status") {
+    item(key = "activity-page-status", contentType = "activity-page-status") {
         if (mobileSession.activity.activityTransactionPageError != null) {
             TandemActionButton(
                 stringResource(Res.string.error_state_retry),
@@ -146,7 +146,7 @@ internal fun LazyListScope.activityPageStatusItem(
                 loading = mobileSession.activity.isLoadingActivityTransactions,
                 onClick = onRetry,
             )
-        } else {
+        } else if (mobileSession.activity.isLoadingActivityTransactions) {
             Box(Modifier.fillMaxWidth().padding(TandemSpacing.medium), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(Modifier.size(22.dp), color = tandemPalette.accent, strokeWidth = 2.dp)
             }

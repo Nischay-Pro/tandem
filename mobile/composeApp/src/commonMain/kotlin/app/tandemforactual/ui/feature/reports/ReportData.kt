@@ -10,7 +10,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import app.tandemforactual.data.store.BudgetDisplaySettings
 import app.tandemforactual.ui.core.format.budgetCurrencyConverter
-import app.tandemforactual.ui.core.format.platformTodayIsoDate
+import app.tandemforactual.ui.core.format.rememberTodayIsoDate
 import app.tandemforactual.ui.core.session.TandemMobileSession
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.core.state.LiveAccountSummary
@@ -84,15 +84,17 @@ internal fun rememberReportData(
         remember(models, attempt, budgetId, window, categoryNames) {
             reportFlow(models) { it.budgetedAndSpent.observe(budgetId, window, categoryNames) }
         }
-    val today = platformTodayIsoDate()
+    val today = rememberTodayIsoDate()
     val converter = mobileSession.budgetCurrencyConverter(state)
     val netWorthFlow =
         remember(models, attempt, budgetId, netWorthWindow, today, accounts, converter) {
             reportFlow(models) { it.netWorth.observe(budgetId, netWorthWindow.monthIds, today, accounts, converter) }
         }
     val cacheKey =
-        "$budgetId|${window.startDate}|${window.throughDate}|${window.allDates}|" +
-            "${netWorthWindow.monthIds}|${categoryNames.hashCode()}|${accounts.hashCode()}|${converter.hashCode()}|$attempt"
+        remember(budgetId, window, netWorthWindow, categoryNames, accounts, converter, attempt) {
+            "$budgetId|${window.startDate}|${window.throughDate}|${window.allDates}|" +
+                "${netWorthWindow.monthIds}|${categoryNames.hashCode()}|${accounts.hashCode()}|${converter.hashCode()}|$attempt"
+        }
     val cachedData = reportsDataCache.get(cacheKey)
     val categoriesBySpend by categoryFlow.collectAsState(cachedData?.categories?.let { Result.success(it) })
     val monthly by monthlyFlow.collectAsState(cachedData?.monthly?.let { Result.success(it) })

@@ -2,8 +2,7 @@
 
 package app.tandemforactual.ui.design.theme
 
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.Animatable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.Colors
 import androidx.compose.material.LocalElevationOverlay
@@ -13,9 +12,14 @@ import androidx.compose.material.darkColors
 import androidx.compose.material.lightColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import app.tandemforactual.ui.core.format.AppLanguageController
 import app.tandemforactual.ui.core.format.AppLocaleEnvironment
 import app.tandemforactual.ui.core.format.LocalAppLanguage
@@ -45,12 +49,7 @@ internal fun TandemTheme(
     val canAnimatePalette = animateThemeChanges && previousDarkMode.isDark == dark
     SideEffect { previousDarkMode.isDark = dark }
 
-    val colorSpec =
-        tandemMotionSpec<Color>(
-            reduceMotion = reduceMotion || !canAnimatePalette,
-            durationMillis = TandemMotion.COLOR_MILLIS,
-        )
-    val animatedPalette = animatedTandemPalette(palette, colorSpec)
+    val animatedPalette = animatedTandemPalette(palette, instant = reduceMotion || !canAnimatePalette)
 
     CompositionLocalProvider(
         LocalInterfaceMode provides interfaceMode,
@@ -75,33 +74,73 @@ internal fun TandemTheme(
     }
 }
 
+/** The palette a theme change animates from and to, with one shared progress for every color. */
+private class PaletteTransition(
+    palette: TandemPalette,
+) {
+    var from by mutableStateOf(palette)
+    var to by mutableStateOf(palette)
+    val progress = Animatable(1f)
+
+    fun current(): TandemPalette {
+        val fraction = progress.value
+        return if (fraction >= 1f) to else from.lerpTo(to, fraction)
+    }
+}
+
 @Composable
 private fun animatedTandemPalette(
     palette: TandemPalette,
-    colorSpec: AnimationSpec<Color>,
-): TandemPalette =
-    TandemPalette(
-        background = animateColorAsState(palette.background, colorSpec, label = "theme-background").value,
-        surface = animateColorAsState(palette.surface, colorSpec, label = "theme-surface").value,
-        raised = animateColorAsState(palette.raised, colorSpec, label = "theme-raised").value,
-        border = animateColorAsState(palette.border, colorSpec, label = "theme-border").value,
-        outline = animateColorAsState(palette.outline, colorSpec, label = "theme-outline").value,
-        text = animateColorAsState(palette.text, colorSpec, label = "theme-text").value,
-        muted = animateColorAsState(palette.muted, colorSpec, label = "theme-muted").value,
-        accent = animateColorAsState(palette.accent, colorSpec, label = "theme-accent").value,
-        accentContent = animateColorAsState(palette.accentContent, colorSpec, label = "theme-accent-content").value,
-        accentSurface = animateColorAsState(palette.accentSurface, colorSpec, label = "theme-accent-surface").value,
-        positive = animateColorAsState(palette.positive, colorSpec, label = "theme-positive").value,
-        syncing = animateColorAsState(palette.syncing, colorSpec, label = "theme-syncing").value,
-        warning = animateColorAsState(palette.warning, colorSpec, label = "theme-warning").value,
-        negative = animateColorAsState(palette.negative, colorSpec, label = "theme-negative").value,
-        negativeContent = animateColorAsState(palette.negativeContent, colorSpec, label = "theme-negative-content").value,
-        approve = animateColorAsState(palette.approve, colorSpec, label = "theme-approve").value,
-        approveContent = animateColorAsState(palette.approveContent, colorSpec, label = "theme-approve-content").value,
-        decline = animateColorAsState(palette.decline, colorSpec, label = "theme-decline").value,
-        declineContent = animateColorAsState(palette.declineContent, colorSpec, label = "theme-decline-content").value,
-        categories = palette.categories,
+    instant: Boolean,
+): TandemPalette {
+    val transition = remember { PaletteTransition(palette) }
+    LaunchedEffect(palette) {
+        if (palette == transition.to) return@LaunchedEffect
+        transition.from = transition.current()
+        transition.to = palette
+        if (instant) {
+            transition.progress.snapTo(1f)
+        } else {
+            transition.progress.snapTo(0f)
+            transition.progress.animateTo(1f, tandemMotionSpec<Float>(reduceMotion = false, durationMillis = TandemMotion.COLOR_MILLIS))
+        }
+    }
+    val current = transition.current()
+    return if (current.categories == palette.categories) current else current.copy(categories = palette.categories)
+}
+
+internal fun TandemPalette.lerpTo(
+    target: TandemPalette,
+    fraction: Float,
+): TandemPalette {
+    fun mix(
+        start: Color,
+        stop: Color,
+    ) = lerp(start, stop, fraction)
+
+    return TandemPalette(
+        background = mix(background, target.background),
+        surface = mix(surface, target.surface),
+        raised = mix(raised, target.raised),
+        border = mix(border, target.border),
+        outline = mix(outline, target.outline),
+        text = mix(text, target.text),
+        muted = mix(muted, target.muted),
+        accent = mix(accent, target.accent),
+        accentContent = mix(accentContent, target.accentContent),
+        accentSurface = mix(accentSurface, target.accentSurface),
+        positive = mix(positive, target.positive),
+        syncing = mix(syncing, target.syncing),
+        warning = mix(warning, target.warning),
+        negative = mix(negative, target.negative),
+        negativeContent = mix(negativeContent, target.negativeContent),
+        approve = mix(approve, target.approve),
+        approveContent = mix(approveContent, target.approveContent),
+        decline = mix(decline, target.decline),
+        declineContent = mix(declineContent, target.declineContent),
+        categories = target.categories,
     )
+}
 
 private fun tandemMaterialColors(
     dark: Boolean,
