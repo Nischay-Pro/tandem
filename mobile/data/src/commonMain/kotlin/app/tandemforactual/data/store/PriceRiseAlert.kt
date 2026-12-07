@@ -3,7 +3,6 @@ package app.tandemforactual.data.store
 import app.tandemforactual.data.planning.Cadence
 import app.tandemforactual.data.planning.RecurringCharge
 import app.tandemforactual.data.planning.RecurringCharges
-import kotlinx.coroutines.flow.first
 
 /**
  * Subscriptions whose price went up, announced once per rise. The first check only notes the rises already showing,
@@ -19,7 +18,7 @@ suspend fun priceRiseAlert(
 ): LocalAlert? {
     val risen =
         RecurringCharges
-            .find(repository.observeSearchableTransactions(budgetId).first(), today)
+            .find(repository.database.budgetRecordDao().findSearchableTransactions(budgetId), today)
             .filter { !it.stopped && it.priceRise != null }
     val key = "internal:announced-price-rises:$budgetId"
     val announced =

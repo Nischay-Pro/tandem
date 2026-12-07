@@ -1,5 +1,6 @@
 package app.tandemforactual.data.store
 
+import app.tandemforactual.data.database.BudgetRecordEntity
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
@@ -39,9 +40,8 @@ suspend fun attentionCount(
             .findRecords(budgetId, "account")
             .filter { account -> (account.body()?.get("offbudget") as? JsonPrimitive)?.booleanOrNull == true }
             .mapTo(HashSet()) { it.recordId }
-    val live = repository.findRecords(budgetId, "transaction").filterNot { it.localDeleted || it.remoteDeleted }
-    val uncategorized =
-        live.filter { it.categoryId == null && !it.isParent && it.transfer != true && it.accountId !in offBudget }
+    val dao = repository.database.budgetRecordDao()
+    val uncategorized = dao.findUncategorizedTransactionIds(budgetId, offBudget.toList())
     val prefix = importReviewKey(budgetId, "")
     val waiting =
         preferences
@@ -49,11 +49,18 @@ suspend fun attentionCount(
             .flatMap { (key, settled) ->
                 val account = key.removePrefix(prefix)
                 val done = settled.split(',').toSet()
-                live.filter { tx ->
-                    tx.accountId == account && tx.recordId !in done &&
+                repository.findRecords(budgetId, "transaction", accountId = account).filter { tx ->
+                    tx.live && tx.recordId !in done &&
                         (tx.body()?.get("importedId") as? JsonPrimitive)?.contentOrNull?.isNotBlank() == true
                 }
-            }
-    val held = decodeHeldTransactions(preferences[automationReviewKey(budgetId)])
-    return (uncategorized + waiting + live.filter { it.recordId in held }).mapTo(HashSet()) { it.recordId }.size
+            }.map { it.recordId }
+    val held =
+        decodeHeldTransactions(preferences[automationReviewKey(budgetId)])
+            .chunked(400)
+            .flatMap { dao.findVisibleByIds(budgetId, "transaction", it) }
+            .filter { it.live }
+            .map { it.recordId }
+    return (uncategorized + waiting + held).toSet().size
 }
+
+private val BudgetRecordEntity.live: Boolean get() = !localDeleted && !remoteDeleted

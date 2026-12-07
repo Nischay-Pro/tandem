@@ -123,6 +123,19 @@ interface BudgetRecordDao {
 
     @Query(
         """
+    SELECT recordId, recordDate, accountId, categoryId, payeeId, amountMinor, notes,
+           cleared, reconciled, approved, matched, transfer, isParent
+    FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    ORDER BY recordDate DESC, recordId ASC
+    """,
+    )
+    suspend fun findSearchableTransactions(budgetId: String): List<SearchableBudgetTransaction>
+
+    @Query(
+        """
     SELECT substr(tx.recordDate, 1, 7) AS monthId, tx.categoryId, SUM(-tx.amountMinor) AS spendingMinor
     $REPORT_TRANSACTIONS
       AND tx.categoryId IS NOT NULL AND $REPORT_CATEGORY_IS_INCOME = 0
@@ -181,6 +194,45 @@ interface BudgetRecordDao {
 
     @Query(
         """
+    SELECT accountId, SUM(amountMinor) AS amountMinor
+    FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND accountId IS NOT NULL AND recordDate IS NOT NULL AND length(recordDate) >= 10
+      AND amountMinor IS NOT NULL
+      AND localDeleted = 0 AND remoteDeleted = 0
+      AND (localJson IS NOT NULL OR remoteJson IS NOT NULL)
+      AND isParent = 0
+      AND recordDate <= :throughDate
+    GROUP BY accountId
+    """,
+    )
+    suspend fun findAccountBalancesThrough(
+        budgetId: String,
+        throughDate: String,
+    ): List<AccountBalanceAggregate>
+
+    @Query(
+        """
+    SELECT COALESCE(SUM(amountMinor), 0)
+    FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND accountId IS NOT NULL AND recordDate IS NOT NULL AND length(recordDate) >= 10
+      AND amountMinor IS NOT NULL
+      AND localDeleted = 0 AND remoteDeleted = 0
+      AND (localJson IS NOT NULL OR remoteJson IS NOT NULL)
+      AND isParent = 0
+      AND recordDate <= :throughDate
+      AND accountId = :accountId
+    """,
+    )
+    suspend fun findAccountBalanceThrough(
+        budgetId: String,
+        accountId: String,
+        throughDate: String,
+    ): Long
+
+    @Query(
+        """
     SELECT COALESCE(SUM(amountMinor), 0)
     FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction' AND accountId = :accountId
@@ -227,6 +279,21 @@ interface BudgetRecordDao {
 
     @Query(
         """
+    SELECT recordId FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND categoryId IS NULL AND isParent = 0 AND (transfer IS NULL OR transfer = 0)
+      AND (accountId IS NULL OR accountId NOT IN (:offBudgetAccountIds))
+      AND localDeleted = 0 AND remoteDeleted = 0
+      AND (localJson IS NOT NULL OR remoteJson IS NOT NULL)
+    """,
+    )
+    suspend fun findUncategorizedTransactionIds(
+        budgetId: String,
+        offBudgetAccountIds: List<String>,
+    ): List<String>
+
+    @Query(
+        """
     SELECT * FROM budget_records
     WHERE budgetId = :budgetId AND recordType = 'transaction' AND accountId = :accountId
       AND localDeleted = 0
@@ -259,8 +326,7 @@ interface BudgetRecordDao {
     @Query(
         """
     SELECT * FROM budget_records
-    WHERE budgetId = :budgetId AND recordType = :recordType
-      AND (:accountId IS NULL OR accountId = :accountId)
+    WHERE budgetId = :budgetId AND recordType = :recordType AND accountId = :accountId
       AND (:categoryId IS NULL OR categoryId = :categoryId)
       AND (:payeeId IS NULL OR payeeId = :payeeId)
       AND (:fromDate IS NULL OR recordDate >= :fromDate)
@@ -270,12 +336,52 @@ interface BudgetRecordDao {
     ORDER BY recordDate DESC, recordId ASC
     """,
     )
-    suspend fun findVisible(
+    suspend fun findVisibleForAccount(
         budgetId: String,
         recordType: String,
-        accountId: String?,
+        accountId: String,
         categoryId: String?,
         payeeId: String?,
+        fromDate: String?,
+        throughDate: String?,
+    ): List<BudgetRecordEntity>
+
+    @Query(
+        """
+    SELECT * FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = :recordType AND categoryId = :categoryId
+      AND (:payeeId IS NULL OR payeeId = :payeeId)
+      AND (:fromDate IS NULL OR recordDate >= :fromDate)
+      AND (:throughDate IS NULL OR recordDate <= :throughDate)
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    ORDER BY recordDate DESC, recordId ASC
+    """,
+    )
+    suspend fun findVisibleForCategory(
+        budgetId: String,
+        recordType: String,
+        categoryId: String,
+        payeeId: String?,
+        fromDate: String?,
+        throughDate: String?,
+    ): List<BudgetRecordEntity>
+
+    @Query(
+        """
+    SELECT * FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = :recordType AND payeeId = :payeeId
+      AND (:fromDate IS NULL OR recordDate >= :fromDate)
+      AND (:throughDate IS NULL OR recordDate <= :throughDate)
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+    ORDER BY recordDate DESC, recordId ASC
+    """,
+    )
+    suspend fun findVisibleForPayee(
+        budgetId: String,
+        recordType: String,
+        payeeId: String,
         fromDate: String?,
         throughDate: String?,
     ): List<BudgetRecordEntity>
@@ -366,22 +472,32 @@ interface BudgetRecordDao {
     WHERE budgetId = :budgetId AND recordType = 'transaction'
       AND localDeleted = 0
       AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
-      AND (
-        :hasCursor = 0 OR
-        (:cursorDate IS NOT NULL AND
-          (recordDate IS NULL OR recordDate < :cursorDate OR
-            (recordDate = :cursorDate AND recordId > :cursorId))) OR
-        (recordDate IS NULL AND :cursorDate IS NULL AND recordId > :cursorId)
-      )
+      AND recordDate <= :cursorDate AND NOT (recordDate = :cursorDate AND recordId <= :cursorId)
     ORDER BY recordDate DESC, recordId ASC
     LIMIT :limit
     """,
     )
-    suspend fun findVisibleTransactionPage(
+    suspend fun findDatedTransactionPage(
         budgetId: String,
-        cursorDate: String?,
+        cursorDate: String,
         cursorId: String,
-        hasCursor: Boolean,
+        limit: Int,
+    ): List<BudgetRecordEntity>
+
+    @Query(
+        """
+    SELECT * FROM budget_records
+    WHERE budgetId = :budgetId AND recordType = 'transaction'
+      AND localDeleted = 0
+      AND (localJson IS NOT NULL OR (remoteJson IS NOT NULL AND remoteDeleted = 0))
+      AND recordDate IS NULL AND recordId > :cursorId
+    ORDER BY recordId ASC
+    LIMIT :limit
+    """,
+    )
+    suspend fun findUndatedTransactionPage(
+        budgetId: String,
+        cursorId: String,
         limit: Int,
     ): List<BudgetRecordEntity>
 
@@ -516,39 +632,4 @@ interface BudgetRecordDao {
         budgetId: String,
         snapshotKey: String,
     ): Int
-}
-
-@Dao
-interface BudgetSnapshotDao {
-    @Query("SELECT * FROM budget_snapshot_progress WHERE budgetId = :budgetId LIMIT 1")
-    suspend fun findProgress(budgetId: String): BudgetSnapshotProgressEntity?
-
-    @Upsert
-    suspend fun putProgress(progress: BudgetSnapshotProgressEntity)
-
-    @Query("DELETE FROM budget_snapshot_progress WHERE budgetId = :budgetId")
-    suspend fun deleteProgress(budgetId: String): Int
-
-    @Upsert
-    suspend fun putAll(records: List<BudgetSnapshotRecordEntity>)
-
-    @Query(
-        "SELECT * FROM budget_snapshot_records WHERE budgetId = :budgetId AND snapshotKey = :snapshotKey AND (:afterType IS NULL OR recordType > :afterType OR (recordType = :afterType AND recordId > :afterId)) ORDER BY recordType ASC, recordId ASC LIMIT :limit",
-    )
-    suspend fun findPage(
-        budgetId: String,
-        snapshotKey: String,
-        afterType: String?,
-        afterId: String?,
-        limit: Int,
-    ): List<BudgetSnapshotRecordEntity>
-
-    @Query("DELETE FROM budget_snapshot_records WHERE budgetId = :budgetId")
-    suspend fun deleteRecords(budgetId: String): Int
-
-    @Query("DELETE FROM budget_snapshot_records")
-    suspend fun deleteAllRecords(): Int
-
-    @Query("DELETE FROM budget_snapshot_progress")
-    suspend fun deleteAllProgress(): Int
 }
