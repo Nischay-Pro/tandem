@@ -126,7 +126,7 @@ jobs:
   ios:
     name: Build the unsigned and App Store iOS apps
     needs: icon_pack
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 180
     environment: release
     permissions:

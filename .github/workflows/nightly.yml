@@ -417,7 +417,7 @@ jobs:
       - publish_api_image
       - nightly_android_and_compose
     if: needs.nightly_android_and_compose.result == 'success'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 180
     permissions:
       attestations: write

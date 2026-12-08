@@ -339,7 +339,7 @@ jobs:
     name: Upload the iOS app to TestFlight
     needs: [version, ios, github_release]
     if: needs.ios.outputs.appstore == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     environment: release
     permissions:
