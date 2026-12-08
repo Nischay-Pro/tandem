@@ -47,6 +47,27 @@ const config: Config = {
   plugins: [
     "docusaurus-plugin-image-zoom",
     [
+      "@docusaurus/plugin-client-redirects",
+      {
+        redirects: [
+          { from: "/docs/using/install-app", to: "/docs/using/install" },
+          { from: "/docs/using/features-overview", to: "/docs/using/features" },
+          {
+            from: "/docs/using/bank-sync-and-imports",
+            to: "/docs/using/bank-sync",
+          },
+          {
+            from: "/docs/using/widgets-and-watches",
+            to: "/docs/using/widgets",
+          },
+          {
+            from: "/docs/using/security-and-connectivity",
+            to: "/docs/using/security",
+          },
+        ],
+      },
+    ],
+    [
       "@docusaurus/plugin-pwa",
       {
         debug: false,
@@ -141,7 +162,7 @@ const config: Config = {
           label: "Docs",
         },
         {
-          to: "/docs/using/features-overview",
+          to: "/docs/using/features",
           label: "Features",
           position: "left",
         },
@@ -175,11 +196,11 @@ const config: Config = {
           items: [
             {
               label: "Android",
-              to: "/docs/using/install-app#install-on-android",
+              to: "/docs/using/install",
             },
             {
               label: "iOS",
-              to: "/docs/using/install-app#install-on-iphone-and-ipad",
+              to: "/docs/using/install/iphone-and-ipad",
             },
             {
               label: "Extension Sync",
@@ -192,7 +213,7 @@ const config: Config = {
           items: [
             {
               label: "Features",
-              to: "/docs/using/features-overview",
+              to: "/docs/using/features",
             },
             {
               label: "Automations",

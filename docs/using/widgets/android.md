@@ -1,0 +1,20 @@
+# Android widgets
+
+Tandem includes **7 Home Screen widgets** on Android, plus cover-screen variants for foldable devices (such as Samsung Galaxy Z Flip cover screens) and a system **Quick Settings Tile**.
+
+## Android widget catalog
+
+| Widget                       | Sizes & surfaces                                                         | What it shows                                                                                                             |
+| ---------------------------- | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| **Budget**                   | Small, Medium, Large + **Samsung Cover** (`Budget for the cover screen`) | Ready to assign (or Saved in Tracking mode), spent this month, and a quick-add button.                                    |
+| **Left to spend** (Category) | Resizable + **Samsung Cover** (`Left to spend for the cover screen`)     | Remaining balance this month for the categories you pick, highlighting overspent categories.                              |
+| **Net worth**                | Resizable                                                                | Total net worth across your open accounts, along with Assets and Debts totals.                                            |
+| **Upcoming bills**           | Resizable                                                                | Scheduled bills due in the next two weeks, ordered soonest first. Tap a bill to open it in Tandem, ready to post or skip. |
+| **Monthly spending**         | Resizable                                                                | This month’s total spending compared against last month, plus your top spending categories.                               |
+| **Account balances**         | Resizable                                                                | Current balances of the specific accounts you choose during widget setup.                                                 |
+| **Quick add**                | Compact button                                                           | One-tap shortcut to start a new transaction directly in a chosen account.                                                 |
+
+## Android Quick Settings Tile and app shortcuts
+
+- **Quick Settings Tile**: Pull down the Android notification shade, tap **Edit**, and add the **Add transaction** tile from Tandem to open a new transaction from anywhere — even over other apps.
+- **Launcher app shortcuts**: Press and hold the Tandem app icon to jump straight to **Add transaction**, **Scan a receipt**, **Budget checkup**, or **Accounts**.

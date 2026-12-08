@@ -1,0 +1,24 @@
+# iOS widgets
+
+Tandem includes **7 WidgetKit widgets** across the iPhone and iPad Home Screen and Lock Screen, plus **iOS 18 Control Center, Lock Screen, and Action Button controls**.
+
+## iOS widget catalog
+
+| Widget               | Supported families                                                     | What it shows                                                                                                                                                                |
+| -------------------- | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Left to spend**    | Home Screen (Small, Medium, Large) · Lock Screen (Rectangular, Inline) | Remaining balance this month in the categories you pick (touch and hold → **Edit Widget** to choose categories). Medium and Large include a `+` button to add a transaction. |
+| **Ready to assign**  | Home Screen (Small, Medium) · Lock Screen (Rectangular, Inline)        | Ready to assign (or Saved in Tracking mode). Medium adds **Spent this month** and a `+` quick-add button.                                                                    |
+| **Quick add**        | Home Screen (Small) · Lock Screen (Circular)                           | Starts a new transaction in one tap.                                                                                                                                         |
+| **Net worth**        | Home Screen (Small, Medium) · Lock Screen (Rectangular, Inline)        | Open-account net worth total, with Assets and Debts breakdown on the Home Screen.                                                                                            |
+| **Upcoming bills**   | Home Screen (Medium, Large)                                            | Scheduled payments due in the next two weeks (up to 4 in Medium, up to 9 in Large). Tap a bill to open it in Tandem, ready to post or skip.                                  |
+| **Monthly spending** | Home Screen (Small, Medium, Large)                                     | This month’s spending compared against last month, plus your top spending categories.                                                                                        |
+| **Account balances** | Home Screen (Small, Medium, Large)                                     | Configurable list of balances for the accounts you pick in **Edit Widget** (up to 3 in Small, 4 in Medium, 9 in Large).                                                      |
+
+On iOS 17 and later, Home Screen widgets show an **eye** button next to their title. Tap it to hide amounts on all Tandem widgets (they show `••••`) and tap again to show them, without opening Tandem. It works alongside **Hide budget amounts** in the app, which always hides them.
+
+## iOS 18 Control Center, Lock Screen, and Action Button controls
+
+On iOS 18 and later, Tandem registers two native controls you can place in **Control Center**, swap onto the **Lock Screen** bottom buttons, or assign to the **Action Button**:
+
+- **Add transaction**: Opens Tandem straight to a new transaction form.
+- **Scan receipt**: Opens Tandem’s on-device receipt camera scanner for a new transaction.

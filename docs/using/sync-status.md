@@ -20,7 +20,7 @@ follow that action to get the latest information before deciding what to do.
 
 Direct budget sync talks to your Actual server directly without a gateway
 service. If Sync Center reports that an edit or optional extension sync feature
-requires a newer version, install a [newer app build](install-app.md) or ask
+requires a newer version, install a [newer app build](install/index.md) or ask
 your operator to [update extension sync](../deploy/upgrade.md).
 
 Conflict choices need a connection to Actual and are complete only after Actual

@@ -126,7 +126,7 @@ const FEATURES: FeatureItem[] = [
     title: "Bank Sync & On-Device Receipts",
     description:
       "Connect SimpleFIN, GoCardless, Enable Banking, Pluggy.ai, or Akahu. Import CSV, TSV, OFX, QFX, and QIF statements on-device and scan receipts with bundled local OCR.",
-    to: "/docs/using/bank-sync-and-imports",
+    to: "/docs/using/bank-sync",
     linkLabel: "Imports & bank sync →",
   },
   {
@@ -134,7 +134,7 @@ const FEATURES: FeatureItem[] = [
     title: "Widgets, Wear OS & Apple Watch",
     description:
       "Check left-to-spend, upcoming bills, net worth, and account balances from Android, Samsung Cover, iOS Home & Lock Screen widgets, Wear OS tiles, and Apple Watch complications.",
-    to: "/docs/using/widgets-and-watches",
+    to: "/docs/using/widgets",
     linkLabel: "Widgets & watch apps →",
   },
   {
@@ -142,7 +142,7 @@ const FEATURES: FeatureItem[] = [
     title: "Encrypted Budgets & Privacy Mode",
     description:
       "Biometric unlock on Android and iOS, two-finger double tap to hide amounts, optional name masking, custom proxy headers, LAN fallback, and self-signed certificate trust.",
-    to: "/docs/using/security-and-connectivity",
+    to: "/docs/using/security",
     linkLabel: "Security & connectivity →",
   },
 ];
@@ -525,7 +525,7 @@ Action:  Tandem → Log transaction
   Account:     Everyday checking
   Payee:       Shortcut Input (Merchant)
   External ID: applepay-<Transaction Time>`,
-    to: "/docs/using/automations#2-apple-shortcuts--siri-ios--ipados",
+    to: "/docs/using/automations/apple-shortcuts",
   },
   {
     id: "tasker",
@@ -540,7 +540,7 @@ Task:    Notify "Groceries overspent by %tandem_overspent_by"
 Action:  Plugin → Tandem → Add transaction
   amount: -12.40 | payee: Corner Cafe | account: Everyday checking
   Output: %tandem_transaction_id`,
-    to: "/docs/using/automations#3-android-tasker-plugin-native-integration",
+    to: "/docs/using/automations/tasker",
   },
   {
     id: "gemini",
@@ -554,7 +554,7 @@ Action:  Plugin → Tandem → Add transaction
 
 "How much is left for Groceries in Tandem?"
   → leftToSpend({ category: "Groceries" })`,
-    to: "/docs/using/automations#4-gemini--google-assistant-android",
+    to: "/docs/using/automations/gemini",
   },
   {
     id: "regex",
@@ -566,7 +566,7 @@ Action:  Plugin → Tandem → Add transaction
 
 // Also works when encrypted budgets are locked:
 // Sealed locally with P-256 ECDH + AES-256-GCM until next unlock.`,
-    to: "/docs/using/automations#5-custom-payment-message-formats-share-sheet-and-bank-alerts",
+    to: "/docs/using/automations/payment-messages",
   },
 ];
 
@@ -626,26 +626,26 @@ const DOWNLOADS: DownloadOption[] = [
     label: "Google Play",
     icon: "play",
     detail: "Android beta",
-    to: "/docs/using/install-app#google-play-beta",
+    to: "/docs/using/install/google-play",
     primary: true,
   },
   {
     label: "F-Droid",
     icon: "package",
     detail: "Tandem repository",
-    to: "/docs/using/install-app#f-droid",
+    to: "/docs/using/install/f-droid",
   },
   {
     label: "App Store",
     icon: "phone",
     detail: "TestFlight beta",
-    to: "/docs/using/install-app#testflight-beta",
+    to: "/docs/using/install/iphone-and-ipad",
   },
   {
     label: "Wear OS",
     icon: "watch",
     detail: "Watch app",
-    to: "/docs/using/install-app#install-on-a-wear-os-watch",
+    to: "/docs/using/install/wear-os",
   },
 ];
 
@@ -841,7 +841,7 @@ function FeatureBlock({
             <li key={item.name}>{item.name}</li>
           ))}
         </ul>
-        <Link className={styles.textLink} to="/docs/using/features-overview">
+        <Link className={styles.textLink} to="/docs/using/features">
           Read the feature guide →
         </Link>
       </div>
@@ -1121,7 +1121,7 @@ function HomeContent(): ReactNode {
                 Bank sync, statement imports, widgets, watches &amp; automations
               </li>
             </ul>
-            <Link className={styles.textLink} to="/docs/using/install-app">
+            <Link className={styles.textLink} to="/docs/using/install">
               Install &amp; connect to Actual →
             </Link>
           </div>
@@ -1223,7 +1223,7 @@ function HomeContent(): ReactNode {
           <div className={styles.ctaActions}>
             <Link
               className="tactile tactile-btn tactile-btn--accent"
-              to="/docs/using/install-app"
+              to="/docs/using/install"
             >
               Install Tandem
             </Link>

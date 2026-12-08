@@ -7,24 +7,173 @@ const sidebars: SidebarsConfig = {
       label: "Using Tandem",
       collapsed: false,
       items: [
-        { type: "doc", id: "using/install-app", label: "Install the app" },
-        { type: "doc", id: "using/features-overview", label: "Features" },
+        {
+          type: "category",
+          label: "Install",
+          link: { type: "doc", id: "using/install/index" },
+          items: [
+            {
+              type: "doc",
+              id: "using/install/google-play",
+              label: "Google Play",
+            },
+            { type: "doc", id: "using/install/f-droid", label: "F-Droid" },
+            { type: "doc", id: "using/install/obtainium", label: "Obtainium" },
+            {
+              type: "doc",
+              id: "using/install/android-nightly",
+              label: "Android nightly",
+            },
+            { type: "doc", id: "using/install/wear-os", label: "Wear OS" },
+            {
+              type: "doc",
+              id: "using/install/iphone-and-ipad",
+              label: "iPhone & iPad",
+            },
+            {
+              type: "doc",
+              id: "using/install/ios-nightly",
+              label: "iOS nightly",
+            },
+            {
+              type: "doc",
+              id: "using/install/connect",
+              label: "Connect to your budget",
+            },
+          ],
+        },
+        {
+          type: "category",
+          label: "Features",
+          link: { type: "doc", id: "using/features/index" },
+          items: [
+            {
+              type: "doc",
+              id: "using/features/navigation",
+              label: "Navigation & layouts",
+            },
+            { type: "doc", id: "using/features/budgeting", label: "Budgeting" },
+            { type: "doc", id: "using/features/accounts", label: "Accounts" },
+            {
+              type: "doc",
+              id: "using/features/transactions",
+              label: "Transactions",
+            },
+            {
+              type: "doc",
+              id: "using/features/schedules-and-rules",
+              label: "Schedules & rules",
+            },
+            {
+              type: "doc",
+              id: "using/features/reports",
+              label: "Reports & dashboards",
+            },
+            { type: "doc", id: "using/features/planning", label: "Planning" },
+            {
+              type: "doc",
+              id: "using/features/appearance",
+              label: "Appearance & alerts",
+            },
+          ],
+        },
         { type: "doc", id: "using/tandem-extension", label: "Extension Sync" },
-        { type: "doc", id: "using/automations", label: "Automations" },
         {
-          type: "doc",
-          id: "using/bank-sync-and-imports",
+          type: "category",
+          label: "Automations",
+          link: { type: "doc", id: "using/automations/index" },
+          items: [
+            {
+              type: "doc",
+              id: "using/automations/apple-shortcuts",
+              label: "Apple Shortcuts",
+            },
+            { type: "doc", id: "using/automations/tasker", label: "Tasker" },
+            {
+              type: "doc",
+              id: "using/automations/gemini",
+              label: "Gemini & Google Assistant",
+            },
+            {
+              type: "doc",
+              id: "using/automations/payment-messages",
+              label: "Payment messages",
+            },
+            {
+              type: "doc",
+              id: "using/automations/encrypted-budgets",
+              label: "Encrypted budgets",
+            },
+            {
+              type: "doc",
+              id: "using/automations/error-codes",
+              label: "Error codes",
+            },
+          ],
+        },
+        {
+          type: "category",
           label: "Bank sync & backups",
+          link: { type: "doc", id: "using/bank-sync/index" },
+          items: [
+            {
+              type: "doc",
+              id: "using/bank-sync/bank-connections",
+              label: "Bank sync",
+            },
+            {
+              type: "doc",
+              id: "using/bank-sync/statement-imports",
+              label: "Statement imports",
+            },
+            {
+              type: "doc",
+              id: "using/bank-sync/receipt-scanning",
+              label: "Receipt scanning",
+            },
+            {
+              type: "doc",
+              id: "using/bank-sync/backups",
+              label: "Backups & export",
+            },
+          ],
         },
         {
-          type: "doc",
-          id: "using/widgets-and-watches",
+          type: "category",
           label: "Widgets & watches",
+          link: { type: "doc", id: "using/widgets/index" },
+          items: [
+            {
+              type: "doc",
+              id: "using/widgets/android",
+              label: "Android widgets",
+            },
+            { type: "doc", id: "using/widgets/ios", label: "iOS widgets" },
+            { type: "doc", id: "using/widgets/wear-os", label: "Wear OS app" },
+            {
+              type: "doc",
+              id: "using/widgets/apple-watch",
+              label: "Apple Watch app",
+            },
+          ],
         },
         {
-          type: "doc",
-          id: "using/security-and-connectivity",
+          type: "category",
           label: "Security & connections",
+          link: { type: "doc", id: "using/security/index" },
+          items: [
+            {
+              type: "doc",
+              id: "using/security/privacy-mode",
+              label: "Privacy mode",
+            },
+            { type: "doc", id: "using/security/app-lock", label: "App lock" },
+            {
+              type: "doc",
+              id: "using/security/server-connections",
+              label: "Server connections",
+            },
+          ],
         },
         {
           type: "doc",
