@@ -105,6 +105,7 @@ private const val KEYPAD = "Amount keypad"
 private val surfaces =
     listOf(
         Surface("Task sheet") { TaskSheet() },
+        Surface("In-window task sheet") { TaskSheet(inWindow = true) },
         Surface("Choice sheet") {
             ChoiceSheet(
                 title = "Accounts to include in this report",
@@ -145,8 +146,8 @@ private class Surface(
 )
 
 @Composable
-private fun TaskSheet() {
-    TandemTaskSheet(visible = true, onDismissRequest = {}, onDismissed = {}) {
+private fun TaskSheet(inWindow: Boolean = false) {
+    TandemTaskSheet(visible = true, onDismissRequest = {}, onDismissed = {}, inWindow = inWindow) {
         SheetCard(
             header = { TandemModalHeader("Move money between the household categories", onClose = {}) },
             actions = {

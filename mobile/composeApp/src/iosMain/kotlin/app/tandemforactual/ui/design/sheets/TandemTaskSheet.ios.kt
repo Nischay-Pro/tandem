@@ -24,6 +24,8 @@ import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
 import platform.UIKit.UIScreenCapturedDidChangeNotification
 
+internal actual val taskSheetsDrawInWindow = false
+
 @Suppress("UNUSED_PARAMETER")
 internal actual fun edgeToEdgeDialogProperties(
     dismissOnBackPress: Boolean,

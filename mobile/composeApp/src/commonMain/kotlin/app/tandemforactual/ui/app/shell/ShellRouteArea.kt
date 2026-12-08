@@ -66,7 +66,7 @@ import app.tandemforactual.ui.design.theme.tandemEdgeBackGesture
 import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 
-/** The route viewport with its edge back gesture and the bottom bar floating over its foot, then the transaction task sheet. */
+/** The route viewport with its edge back gesture and the bottom bar floating over its foot. */
 @Composable
 internal fun ColumnScope.ShellRouteArea(
     chrome: ShellChromeState,
@@ -100,7 +100,6 @@ internal fun ColumnScope.ShellRouteArea(
                 .onGloballyPositioned { routeBounds = Rect(it.positionInWindow(), it.size.toSize()) }
                 .clipToBounds()
                 .then(transitionInputModifier)
-                .then(rememberTransactionSheetFileDrop(ctx))
                 .tandemEdgeBackGesture(
                     ctx.backStack.size > 1 && !ctx.transactionSheetActive,
                     ctx.navigator::handleBack,
@@ -116,7 +115,6 @@ internal fun ColumnScope.ShellRouteArea(
         }
         ShellBottomBar(chrome, layout, Modifier.align(Alignment.BottomCenter))
     }
-    if (ctx.transactionSheetActive) TransactionTaskSheet(chrome, transitionInputModifier)
 }
 
 /**
@@ -299,19 +297,20 @@ private fun AnimatedContentTransitionScope<AppRouteEntry>.routeTransform(
     }
 }
 
+/** The transaction editor, drawn over the whole app in its window. */
 @Composable
-private fun TransactionTaskSheet(
-    chrome: ShellChromeState,
-    transitionInputModifier: Modifier,
-) {
+internal fun TransactionTaskSheet(chrome: ShellChromeState) {
     val ctx = chrome.ctx
     val shell = ctx.shell
     val backStack = ctx.backStack
+    val routeTransitionInputBlockedState = rememberUpdatedState(shell.routeTransitionInputBlocked)
+    val transitionInputModifier = Modifier.transitionInputBlocker(ctx.state, routeTransitionInputBlockedState)
     TandemTaskSheet(
         visible = !shell.transactionSheetClosing,
         onDismissRequest = ctx.navigator::handleCurrentRouteBack,
         fullScreen = true,
         dismissOnBackPress = true,
+        inWindow = true,
         onDismissed = shell::finishTransactionSheetClose,
     ) {
         Box(

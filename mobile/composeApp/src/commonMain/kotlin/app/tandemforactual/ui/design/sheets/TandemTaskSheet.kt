@@ -3,10 +3,12 @@
 package app.tandemforactual.ui.design.sheets
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -30,17 +32,26 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.dialog
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemLayout
+import app.tandemforactual.ui.design.theme.TandemMotion
 import app.tandemforactual.ui.design.theme.TandemShapes
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.currentWindowSizeInfo
 import app.tandemforactual.ui.design.theme.escapeClosesSheetsInCompose
 import app.tandemforactual.ui.design.theme.tandemDialogEnter
 import app.tandemforactual.ui.design.theme.tandemDialogExit
+import app.tandemforactual.ui.design.theme.tandemMotionSpec
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.design.theme.tandemReduceMotion
 import app.tandemforactual.ui.design.theme.tandemSheetEnter
@@ -49,7 +60,8 @@ import kotlinx.coroutines.flow.first
 
 /**
  * A bottom-anchored task sheet with shared enter, dismiss, and reduce-motion behavior. A [fullScreen] sheet fills a
- * phone, and floats as a centred dialog where the window has room around it.
+ * phone, and floats as a centred dialog where the window has room around it. An [inWindow] sheet draws over the app
+ * instead of opening a dialog window, so the page under it should use [coveredBySheet].
  */
 @Composable
 internal fun TandemTaskSheet(
@@ -59,6 +71,7 @@ internal fun TandemTaskSheet(
     fullScreen: Boolean = false,
     dismissOnBackPress: Boolean = true,
     secure: Boolean = false,
+    inWindow: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val visibleState = remember { MutableTransitionState(false) }
@@ -77,32 +90,70 @@ internal fun TandemTaskSheet(
         }
     }
     val floats = fullScreen && currentWindowSizeInfo().floatsEditors
-    if (visibleState.currentState || visibleState.targetState) {
-        Dialog(
-            onDismissRequest = onDismissRequest,
-            properties =
-                edgeToEdgeDialogProperties(dismissOnBackPress, secure),
+    if (!visibleState.currentState && !visibleState.targetState) return
+    val sheet: @Composable () -> Unit = {
+        FormShortcutHost(
+            onEscape = onDismissRequest.takeIf { dismissOnBackPress && escapeClosesSheetsInCompose },
+            Modifier.fillMaxSize(),
         ) {
-            FormShortcutHost(
-                onEscape = onDismissRequest.takeIf { dismissOnBackPress && escapeClosesSheetsInCompose },
-                Modifier.fillMaxSize(),
-            ) {
-                if (floats) {
-                    FloatingSheet(visibleState, secure, content)
-                } else {
-                    TaskSheetFrame(
-                        visibleState = visibleState,
-                        fullScreen = fullScreen,
-                        dismissOnBackdropTap = !fullScreen && dismissOnBackPress,
-                        onDismissRequest = onDismissRequest,
-                        secure = secure,
-                        content = content,
-                    )
-                }
+            if (floats) {
+                FloatingSheet(visibleState, secure, content)
+            } else {
+                TaskSheetFrame(
+                    visibleState = visibleState,
+                    fullScreen = fullScreen,
+                    dismissOnBackdropTap = !fullScreen && dismissOnBackPress,
+                    onDismissRequest = onDismissRequest,
+                    secure = secure,
+                    content = content,
+                )
             }
         }
     }
+    if (inWindow && !secure && taskSheetsDrawInWindow) {
+        WindowSheetLayer(
+            shown = visibleState.targetState,
+            scrimMillis = if (floats) TandemMotion.REVEAL_MILLIS else TandemMotion.SHEET_MILLIS,
+            onBack = onDismissRequest.takeIf { dismissOnBackPress },
+            sheet = sheet,
+        )
+    } else {
+        Dialog(onDismissRequest = onDismissRequest, properties = edgeToEdgeDialogProperties(dismissOnBackPress, secure)) { sheet() }
+    }
 }
+
+/** A dialog window's dimmed backdrop, back handling and touch blocking, drawn in the app's own window. */
+@Composable
+private fun WindowSheetLayer(
+    shown: Boolean,
+    scrimMillis: Int,
+    onBack: (() -> Unit)?,
+    sheet: @Composable () -> Unit,
+) {
+    TandemBackHandler(enabled = true, onBack = { onBack?.invoke() }, onBackProgress = { _, _ -> })
+    val reduceMotion = tandemReduceMotion
+    val scrim = remember { Animatable(0f) }
+    LaunchedEffect(shown) { scrim.animateTo(if (shown) 1f else 0f, tandemMotionSpec(reduceMotion, scrimMillis)) }
+    Box(
+        Modifier
+            .fillMaxSize()
+            .drawBehind { drawRect(Color.Black, alpha = WINDOW_SCRIM_ALPHA * scrim.value) }
+            .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
+            .semantics { dialog() },
+    ) {
+        sheet()
+    }
+}
+
+/** Keeps a page under an in-window sheet out of reach of screen readers and keyboard focus, as a dialog window would. */
+internal fun Modifier.coveredBySheet(covered: Boolean): Modifier {
+    val hidden = covered && taskSheetsDrawInWindow
+    return then(if (hidden) Modifier.clearAndSetSemantics {} else Modifier)
+        .focusProperties { if (hidden) onEnter = { cancelFocusChange() } }
+        .focusGroup()
+}
+
+private const val WINDOW_SCRIM_ALPHA = 0.6f
 
 @Composable
 private fun TaskSheetFrame(
@@ -181,6 +232,9 @@ private fun FloatingSheet(
         }
     }
 }
+
+/** Whether an `inWindow` sheet is drawn in the app's window: on Android, where each dialog window costs frames and GPU memory. */
+internal expect val taskSheetsDrawInWindow: Boolean
 
 /**
  * Dialog properties that let the sheet draw behind the system bars and the keyboard, so it can pad for them itself. A

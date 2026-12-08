@@ -81,7 +81,8 @@ internal fun ShellScaffold(
     val layout = shellLayout(chrome)
     val shortcutsEnabled = layout.tabShellRoute != null && state.selectedBudgetId.isNotBlank() && !ctx.contentLocked
     val rootFocus = remember { FocusRequester() }
-    LaunchedEffect(shortcutsEnabled) { if (shortcutsEnabled) runCatching { rootFocus.requestFocus() } }
+    val focusShell = shortcutsEnabled && !ctx.transactionSheetActive
+    LaunchedEffect(focusShell) { if (focusShell) runCatching { rootFocus.requestFocus() } }
     val tabs = navigationTabs(state.interfaceMode)
     val tabRoutes = tabs.map { it.first }
     val shortcuts = remember(tabs) { shortcutTable(tabs.map { it.second }) }
