@@ -7,16 +7,6 @@ on:
         description: Release tag to build, such as 2026.12.3. Empty picks the newest release tag.
         type: string
         default: ""
-  workflow_call:
-    inputs:
-      version:
-        description: Release tag to build.
-        required: true
-        type: string
-      sha:
-        description: Commit the release was built from.
-        required: true
-        type: string
 
 permissions:
   contents: read
@@ -44,7 +34,6 @@ jobs:
         id: release
         env:
           VERSION: ${{ inputs.version }}
-          SHA: ${{ inputs.sha }}
         run: |
           set -euo pipefail
           if [[ -z "$VERSION" ]]; then
@@ -52,10 +41,6 @@ jobs:
           fi
           if [[ ! "$VERSION" =~ ^[0-9]{4}\.[0-9]+\.[0-9]+$ ]] || ! tagged="$(git rev-parse -q --verify "refs/tags/$VERSION^{commit}")"; then
             echo "$VERSION is not an existing release tag." >&2
-            exit 1
-          fi
-          if [[ -n "$SHA" && "$SHA" != "$tagged" ]]; then
-            echo "$VERSION points at $tagged, not $SHA." >&2
             exit 1
           fi
           cp scripts/build-ios-appstore.sh "$RUNNER_TEMP/"
@@ -88,4 +73,5 @@ jobs:
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           VERSION: ${{ steps.release.outputs.version }}
-        run: bash "$RUNNER_TEMP/build-ios-appstore.sh" "$VERSION" "$GITHUB_RUN_ID"
+          BUILD_NUMBER: ${{ github.run_id }}${{ github.run_attempt }}
+        run: bash "$RUNNER_TEMP/build-ios-appstore.sh" "$VERSION" "$BUILD_NUMBER"
