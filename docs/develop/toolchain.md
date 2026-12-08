@@ -32,6 +32,7 @@ macOS; a Linux build cannot validate Apple toolchains.
 - Kover: 0.9.11
 - JVM runtime: Java 25
 - Android compile SDK: 37, minSdk: 26
+- Xcode 27 with the iOS 27 SDK (GitHub `xcode-27` runner; App Store uploads need it from April 2027)
 
 These are the versions used by the build and CI. The documentation check compares
 them with the package manifests, Dockerfiles, Compose files, version catalog,
