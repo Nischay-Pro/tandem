@@ -289,7 +289,7 @@ function sourceVersion(file, text, pattern, errors) {
   const match = text.match(pattern);
   if (!match)
     errors.push("Could not read a toolchain version from " + file + ".");
-  return match?.[1];
+  return match?.slice(1).filter(Boolean).join(".");
 }
 
 export function checkVersions(repoRoot = root) {
@@ -340,7 +340,7 @@ export function checkVersions(repoRoot = root) {
     compileSdk: getSource(
       "mobile/androidApp/build.gradle.kts",
       appBuild,
-      /compileSdk\s*=\s*(\d+)/,
+      /compileSdk\s*\{\s*version\s*=\s*release\((\d+)\)(?:\s*\{\s*minorApiLevel\s*=\s*(\d+)\s*\})?/,
     ),
     minSdk: getSource(
       "mobile/androidApp/build.gradle.kts",
@@ -379,7 +379,7 @@ export function checkVersions(repoRoot = root) {
     ],
     [
       "mobile/api-client/build.gradle.kts",
-      /compileSdk\s*=\s*(\d+)/,
+      /compileSdk\s*\{\s*version\s*=\s*release\((\d+)\)(?:\s*\{\s*minorApiLevel\s*=\s*(\d+)\s*\})?/,
       versions.compileSdk,
     ],
     [
@@ -461,14 +461,14 @@ export function checkVersions(repoRoot = root) {
     [
       "docs/develop/toolchain.md",
       "Android module SDK targets",
-      /Android \(compileSdk\s+(\d+),\s*minSdk\s+(\d+)\)/i,
+      /Android \(compileSdk\s+(\d+(?:\.\d+)?),\s*minSdk\s+(\d+)\)/i,
       versions.compileSdk,
       versions.minSdk,
     ],
     [
       "docs/develop/toolchain.md",
       "Android SDK",
-      /Android compile SDK:\s*(\d+),\s*minSdk:\s*(\d+)/i,
+      /Android compile SDK:\s*(\d+(?:\.\d+)?),\s*minSdk:\s*(\d+)/i,
       versions.compileSdk,
       versions.minSdk,
     ],

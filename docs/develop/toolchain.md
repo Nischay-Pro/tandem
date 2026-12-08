@@ -15,7 +15,7 @@ persistence and sync lifecycle are documented in
 For a source build, see [Build Tandem from source](build-from-source.md). For
 the test commands and platform coverage, see [Test Tandem](testing.md).
 
-The module targets Android (compileSdk 37, minSdk 26) and iOS (device ARM64 and
+The module targets Android (compileSdk 37.1, minSdk 26) and iOS (device ARM64 and
 Apple Silicon simulator). iOS framework compilation and Xcode integration run on
 macOS; a Linux build cannot validate Apple toolchains.
 
@@ -24,14 +24,14 @@ macOS; a Linux build cannot validate Apple toolchains.
 - Node.js 26.14.0
 - pnpm 12.16.1
 - PostgreSQL 19.0
-- Kotlin Multiplatform Gradle plugin: 2.4.21
+- Kotlin Multiplatform Gradle plugin: 2.5.0
 - Android Gradle plugin: 9.5.3
-- Gradle wrapper: 9.9.2
+- Gradle wrapper: 9.9.3
 - OpenAPI KMP Gen: 1.6.0 (remains pinned in `mobile/gradle/libs.versions.toml`, though `:api-client` no longer applies the generator plugin)
 - ktlint Gradle plugin: 14.2.0
 - Kover: 0.9.11
 - JVM runtime: Java 25
-- Android compile SDK: 37, minSdk: 26
+- Android compile SDK: 37.1, minSdk: 26
 
 These are the versions used by the build and CI. The documentation check compares
 them with the package manifests, Dockerfiles, Compose files, version catalog,
