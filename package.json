@@ -1,6 +1,5 @@
 {
   "name": "tandem-for-actual",
-  "version": "0.1.0",
   "private": true,
   "license": "AGPL-3.0-or-later",
   "packageManager": "pnpm@12.16.1",
@@ -8,8 +7,8 @@
     "node": ">=26.13.0 <27"
   },
   "scripts": {
-    "api:dev": "pnpm --filter @tandem-for-actual/api dev",
-    "dev:up": "docker compose -f docker-compose.dev.yml up --build",
+    "api:dev": "TANDEM_VERSION=$(scripts/version.sh local) pnpm --filter @tandem-for-actual/api dev",
+    "dev:up": "TANDEM_VERSION=$(scripts/version.sh local) docker compose -f docker-compose.dev.yml up --build",
     "dev:down": "docker compose -f docker-compose.dev.yml down",
     "demo:up": "docker compose -f docker-compose.dev.yml run --build --rm demo-seed",
     "demo:manifest": "node scripts/demo-budget/generate.mjs",

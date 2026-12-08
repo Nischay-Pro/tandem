@@ -1,4 +1,4 @@
-name: App screenshots
+name: "CI: app screenshots"
 
 on:
   schedule:
@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   ios:
-    name: iPhone and iPad screenshots
+    name: Capture iPhone and iPad screenshots
     if: ${{ inputs.platforms == 'both' || inputs.platforms == 'ios' }}
     runs-on: macos-26
     timeout-minutes: 90
@@ -118,7 +118,7 @@ jobs:
           retention-days: 14
 
   apple_watch:
-    name: Apple Watch screenshots
+    name: Capture Apple Watch screenshots
     if: ${{ inputs.platforms == 'both' || inputs.platforms == 'ios' }}
     runs-on: macos-26
     timeout-minutes: 75
@@ -181,7 +181,7 @@ jobs:
           retention-days: 14
 
   android_build:
-    name: Android debug build for screenshots
+    name: Build the Android debug app for screenshots
     if: ${{ inputs.platforms != 'ios' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -219,7 +219,7 @@ jobs:
           retention-days: 1
 
   android:
-    name: Android ${{ matrix.set }} screenshots
+    name: Capture Android ${{ matrix.set }} screenshots
     if: ${{ contains(fromJSON('["both","android","store"]'), inputs.platforms || 'store') }}
     needs: android_build
     runs-on: ubuntu-24.04
@@ -318,7 +318,7 @@ jobs:
           retention-days: 14
 
   wear:
-    name: Wear OS ${{ matrix.set }} screenshots
+    name: Capture Wear OS ${{ matrix.set }} screenshots
     if: ${{ contains(fromJSON('["both","android","store"]'), inputs.platforms || 'store') }}
     needs: android_build
     runs-on: ubuntu-24.04
@@ -369,7 +369,7 @@ jobs:
           retention-days: 14
 
   android_features:
-    name: Android feature gallery (${{ matrix.batch }})
+    name: Capture the Android feature gallery (${{ matrix.batch }})
     if: ${{ contains(fromJSON('["features","store"]'), inputs.platforms || 'store') }}
     needs: android_build
     runs-on: ubuntu-24.04
@@ -433,7 +433,7 @@ jobs:
           retention-days: 14
 
   store_listing:
-    name: Google Play store listing
+    name: Frame the Google Play store listing
     if: ${{ !cancelled() && (inputs.platforms || 'store') == 'store' && needs.android.result == 'success' && needs.wear.result == 'success' && needs.android_features.result == 'success' }}
     needs: [android, wear, android_features]
     runs-on: ubuntu-24.04

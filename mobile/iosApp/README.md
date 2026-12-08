@@ -15,6 +15,12 @@ xcodebuild \
   build
 ```
 
+The scheme's build pre-action writes the git-ignored
+`Configuration/Version.xcconfig` with the local version, such as
+`2026.12.3-local`, through `scripts/version.sh`. Release scripts pin their own
+version in that file, and `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` or
+`TANDEM_VERSION` on the `xcodebuild` command line override it.
+
 Running on a physical iPhone requires an Apple development team selected in
 Xcode. Background refresh uses the identifier declared in `Info.plist`; the app
 registers it at launch and schedules it only when the user enables background

@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
-# Archives a store-signed Release build and uploads it to App Store Connect, where it reaches TestFlight.
+# Archives and exports a store-signed Release .ipa; upload it with upload-ios-testflight.sh.
 # Needs ASC_KEY_P8_BASE64, ASC_KEY_ID, ASC_ISSUER_ID and APPLE_TEAM_ID in the environment.
-# Usage: build-ios-appstore.sh <version, such as 2026.12.3> <build number>
+# Usage: build-ios-appstore.sh <version, such as 2026.12.3> <build number> <output.ipa>
 set -euo pipefail
 version="$1"
 build_number="$2"
+output="$(cd "$(dirname "$3")" && pwd)/$(basename "$3")"
 : "${ASC_KEY_P8_BASE64:?}" "${ASC_KEY_ID:?}" "${ASC_ISSUER_ID:?}" "${APPLE_TEAM_ID:?}"
 
 work="$(mktemp -d "${RUNNER_TEMP:-/tmp}/tandem-appstore.XXXXXX")"
@@ -31,6 +32,7 @@ xcodebuild \
   DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
   MARKETING_VERSION="$version" \
   CURRENT_PROJECT_VERSION="$build_number" \
+  TANDEM_VERSION="$version" \
   archive
 
 app="$archive/Products/Applications/TandemForActual.app"
@@ -46,7 +48,7 @@ cat > "$work/ExportOptions.plist" <<EOF
   <key>method</key>
   <string>app-store-connect</string>
   <key>destination</key>
-  <string>upload</string>
+  <string>export</string>
   <key>signingStyle</key>
   <string>automatic</string>
   <key>teamID</key>
@@ -66,4 +68,5 @@ xcodebuild \
   -exportPath "$work/export" \
   "${auth[@]}"
 
-echo "Uploaded Tandem $version ($build_number) to App Store Connect"
+cp "$work"/export/*.ipa "$output"
+echo "Exported Tandem $version ($build_number) to $output"

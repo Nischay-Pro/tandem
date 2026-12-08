@@ -1,5 +1,6 @@
 import type { Access, BudgetAccess } from "../src/actual-access.js";
 import { buildApp } from "../src/app.js";
+import { localBuild } from "../src/config.js";
 import { type ExtensionStore, InMemoryExtensionStore } from "../src/store.js";
 import type { FastifyRequest } from "fastify";
 import { createHash } from "node:crypto";
@@ -162,7 +163,7 @@ describe("extension sync", () => {
       (await server.inject({ url: "/extension/v1/capabilities" })).json(),
     ).toEqual({
       apiVersion: 1,
-      version: "dev",
+      version: localBuild().version,
       commit: null,
       buildDate: null,
       features: ["planning-records", "planning-key"],

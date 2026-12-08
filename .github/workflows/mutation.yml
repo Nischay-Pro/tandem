@@ -1,4 +1,4 @@
-name: Mutation tests
+name: "CI: mutation tests"
 
 on:
   schedule:
@@ -14,7 +14,7 @@ concurrency:
 
 jobs:
   full-mutation:
-    name: Full financial-path mutation suite
+    name: Run the financial-path mutation suite
     runs-on: ubuntu-26.04
     timeout-minutes: 30
     steps:

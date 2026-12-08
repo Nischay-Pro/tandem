@@ -26,6 +26,7 @@ services:
       HOST: 0.0.0.0
       PORT: 19753
       ACTUAL_SERVER_URL: ${ACTUAL_SERVER_URL:-http://demo-actual:5006}
+      TANDEM_VERSION: ${TANDEM_VERSION:-}
     depends_on:
       postgres:
         condition: service_healthy

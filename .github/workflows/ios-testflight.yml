@@ -1,23 +1,46 @@
-name: iOS TestFlight upload
+name: "Release: iOS apps"
 
 on:
+  workflow_call:
+    inputs:
+      sha:
+        description: Commit to build.
+        required: true
+        type: string
+      version:
+        description: Release version, such as 2026.12.3.
+        required: true
+        type: string
+      build_number:
+        description: Build number; it must grow with every TestFlight upload.
+        required: true
+        type: string
+      upload:
+        description: Upload the App Store build to TestFlight.
+        required: false
+        type: boolean
+        default: false
+    outputs:
+      appstore:
+        description: Whether a store-signed build was made; false when APPLE_TEAM_ID isn't set.
+        value: ${{ jobs.ios.outputs.appstore }}
   workflow_dispatch:
     inputs:
       version:
-        description: Release tag to build, such as 2026.12.3. Empty picks the newest release tag.
+        description: Release tag to build again, such as 2026.12.3. Empty picks the newest release tag.
         type: string
         default: ""
+      upload:
+        description: Upload the App Store build to TestFlight.
+        type: boolean
+        default: true
 
 permissions:
   contents: read
 
-concurrency:
-  group: ios-testflight
-  cancel-in-progress: false
-
 jobs:
   icon_pack:
-    name: Generate merchant icon resources on Linux
+    name: Generate merchant icons on Linux
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     permissions:
@@ -25,8 +48,9 @@ jobs:
     outputs:
       version: ${{ steps.release.outputs.version }}
       sha: ${{ steps.release.outputs.sha }}
+      build_number: ${{ steps.release.outputs.build_number }}
     steps:
-      - name: Check out the workflow's tags
+      - name: Check out the repository and its tags
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
@@ -36,18 +60,25 @@ jobs:
         id: release
         env:
           VERSION: ${{ inputs.version }}
+          SHA: ${{ inputs.sha }}
+          BUILD_NUMBER: ${{ inputs.build_number || format('{0}{1}', github.run_id, github.run_attempt) }}
         run: |
           set -euo pipefail
-          if [[ -z "$VERSION" ]]; then
-            VERSION="$(git tag --list | grep -E '^[0-9]{4}\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+          if [[ -z "$SHA" ]]; then
+            if [[ -z "$VERSION" ]]; then
+              VERSION="$(git tag --list | grep -E '^[0-9]{4}\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+            fi
+            if [[ ! "$VERSION" =~ ^[0-9]{4}\.[0-9]+\.[0-9]+$ ]] || ! SHA="$(git rev-parse -q --verify "refs/tags/$VERSION^{commit}")"; then
+              echo "$VERSION is not an existing release tag." >&2
+              exit 1
+            fi
           fi
-          if [[ ! "$VERSION" =~ ^[0-9]{4}\.[0-9]+\.[0-9]+$ ]] || ! tagged="$(git rev-parse -q --verify "refs/tags/$VERSION^{commit}")"; then
-            echo "$VERSION is not an existing release tag." >&2
-            exit 1
-          fi
-          git checkout --quiet "$tagged"
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "sha=$tagged" >> "$GITHUB_OUTPUT"
+          git checkout --quiet "$SHA"
+          {
+            echo "version=$VERSION"
+            echo "sha=$SHA"
+            echo "build_number=$BUILD_NUMBER"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Set up Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -61,7 +92,7 @@ jobs:
           run_install: false
           cache: true
 
-      - name: Install icon pack build dependencies
+      - name: Install the icon pack build tools
         run: pnpm install --frozen-lockfile
 
       - name: Generate merchant icon resources
@@ -70,35 +101,32 @@ jobs:
       - name: Share merchant icon resources with the iOS build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: testflight-merchant-icon-pack-${{ steps.release.outputs.sha }}
+          name: ios-merchant-icon-pack-${{ steps.release.outputs.sha }}
           path: mobile/composeApp/build/generated/thesvg-icon-pack/composeResources
           if-no-files-found: error
           retention-days: 1
 
-  testflight:
-    name: Sign and upload the iOS app to TestFlight
+  ios:
+    name: Build the unsigned and App Store iOS apps
     needs: icon_pack
     runs-on: macos-26
     timeout-minutes: 180
     environment: release
     permissions:
       contents: read
+    outputs:
+      appstore: ${{ steps.appstore.outputs.built || 'false' }}
     env:
       TANDEM_PREGENERATED_ICON_PACK: "true"
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      VERSION: ${{ needs.icon_pack.outputs.version }}
+      BUILD_NUMBER: ${{ needs.icon_pack.outputs.build_number }}
     steps:
-      - name: Check out the workflow's scripts
+      - name: Check out the release
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0
+          ref: ${{ needs.icon_pack.outputs.sha }}
           persist-credentials: false
-
-      - name: Check out the release
-        env:
-          SHA: ${{ needs.icon_pack.outputs.sha }}
-        run: |
-          set -euo pipefail
-          cp scripts/build-ios-appstore.sh "$RUNNER_TEMP/"
-          git checkout --quiet "$SHA"
 
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
@@ -110,7 +138,7 @@ jobs:
       - name: Download merchant icon resources built on Linux
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: testflight-merchant-icon-pack-${{ needs.icon_pack.outputs.sha }}
+          name: ios-merchant-icon-pack-${{ needs.icon_pack.outputs.sha }}
           path: mobile/composeApp/build/generated/thesvg-icon-pack/composeResources
 
       - name: Give the Release framework link more memory
@@ -124,12 +152,50 @@ jobs:
         working-directory: mobile
         run: /usr/bin/time -l ./gradlew --no-daemon --console=plain --configuration-cache :composeApp:linkReleaseFrameworkIosArm64
 
-      - name: Archive, sign and upload the iOS app
+      - name: Build the unsigned iOS app
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ios-unsigned"
+          bash scripts/build-ios-ipa.sh "$RUNNER_TEMP/ios-unsigned/Tandem-$VERSION.ipa" "$BUILD_NUMBER" "$VERSION"
+
+      - name: Keep the unsigned iOS app
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-unsigned-${{ needs.icon_pack.outputs.version }}
+          path: ${{ runner.temp }}/ios-unsigned/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Archive and sign the App Store iOS app
+        id: appstore
+        if: env.APPLE_TEAM_ID != ''
         env:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
-          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
-          VERSION: ${{ needs.icon_pack.outputs.version }}
-          BUILD_NUMBER: ${{ github.run_id }}${{ github.run_attempt }}
-        run: bash "$RUNNER_TEMP/build-ios-appstore.sh" "$VERSION" "$BUILD_NUMBER"
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/ios-appstore"
+          bash scripts/build-ios-appstore.sh "$VERSION" "$BUILD_NUMBER" "$RUNNER_TEMP/ios-appstore/Tandem-$VERSION-appstore.ipa"
+          echo "built=true" >> "$GITHUB_OUTPUT"
+
+      - name: Skip the App Store build without an Apple team
+        if: env.APPLE_TEAM_ID == ''
+        run: echo "::notice::APPLE_TEAM_ID isn't set in the release environment, so no App Store build was made."
+
+      - name: Keep the App Store iOS app
+        if: steps.appstore.outputs.built == 'true'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ios-appstore-${{ needs.icon_pack.outputs.version }}
+          path: ${{ runner.temp }}/ios-appstore/*
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Upload the App Store iOS app to TestFlight
+        if: steps.appstore.outputs.built == 'true' && inputs.upload
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: bash scripts/upload-ios-testflight.sh "$RUNNER_TEMP/ios-appstore/Tandem-$VERSION-appstore.ipa"

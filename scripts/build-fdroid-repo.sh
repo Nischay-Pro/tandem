@@ -40,7 +40,7 @@ for release in "${releases[@]}"; do
   [[ -f "$apk_cache/$apk" ]] || gh release download "$tag" --repo "$repository" --pattern "$apk" --dir "$apk_cache"
   cp "$apk_cache/$apk" "$work/repo/"
   if [[ -z "$stable_code" && "${release#* }" == false ]]; then
-    stable_code="$(git -C "$repo_root" rev-list --count "refs/tags/$tag")"
+    stable_code="$("$venv/bin/python" -c 'import sys; from fdroidserver import common; print(common.get_apk_id(sys.argv[1])[1])' "$apk_cache/$apk")"
   fi
 done
 for cached in "$apk_cache"/*.apk; do

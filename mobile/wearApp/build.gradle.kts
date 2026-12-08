@@ -9,10 +9,10 @@ val phoneVersionCode = providers.gradleProperty("tandemVersionCode").orNull?.toI
 val tandemVersionName =
   providers.gradleProperty("tandemVersionName").orElse(
     providers
-      .exec { commandLine("date", "-u", "+%Y.%m.%d") }
+      .exec { commandLine("bash", rootDir.resolve("../scripts/version.sh").path, "local") }
       .standardOutput
       .asText
-      .map { date -> date.trim().split('.').joinToString(".") { it.toInt().toString() } },
+      .map { it.trim() },
   )
 
 val signingChannel = providers.gradleProperty("tandemSigningChannel").orNull

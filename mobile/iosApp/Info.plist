@@ -48,6 +48,8 @@
   <string>$(MARKETING_VERSION)</string>
   <key>CFBundleVersion</key>
   <string>$(CURRENT_PROJECT_VERSION)</string>
+  <key>TandemVersion</key>
+  <string>$(TANDEM_VERSION)</string>
   <key>CADisableMinimumFrameDurationOnPhone</key>
   <true/>
   <key>ITSAppUsesNonExemptEncryption</key>

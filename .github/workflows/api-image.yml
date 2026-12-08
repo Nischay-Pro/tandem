@@ -1,4 +1,4 @@
-name: Publish API image
+name: "Release: API image"
 
 on:
   workflow_call:
@@ -114,7 +114,7 @@ jobs:
         run: ./scripts/test-production-deployment.sh
 
   publish:
-    name: Publish multi-architecture API image and provenance
+    name: Publish the multi-architecture API image and provenance
     needs: build_and_smoke_candidate
     runs-on: ubuntu-26.04
     timeout-minutes: 45

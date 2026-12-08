@@ -1,12 +1,15 @@
 #!/usr/bin/env bash
 # Builds an unsigned Release .ipa for iOS devices. Install it with a re-signing tool such as AltStore or Sideloadly.
-# Usage: build-ios-ipa.sh <output.ipa> <build number> [version, such as 2026.11.28; defaults to today in UTC]
+# Usage: build-ios-ipa.sh <output.ipa> <build number> [version, such as 2026.12.3-nightly.41; defaults to the local version]
 set -euo pipefail
 output="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
 build_number="$2"
-version="${3:-$(date -u +%Y.%m.%d | awk -F. '{ print $1 "." $2 + 0 "." $3 + 0 }')}"
+scripts="$(cd "$(dirname "$0")" && pwd)"
+version="${3:-$("$scripts/version.sh" local)}"
 derived="${RUNNER_TEMP:-/tmp}/tandem-ios-derived"
 staging="$(mktemp -d)"
+trap 'rm -rf "$staging" "$scripts/../mobile/iosApp/Configuration/Version.xcconfig"' EXIT
+"$scripts/version.sh" xcconfig "$version" "$build_number"
 
 xcodebuild \
   -project mobile/iosApp/TandemForActual.xcodeproj \
@@ -14,8 +17,6 @@ xcodebuild \
   -configuration Release \
   -destination "generic/platform=iOS" \
   -derivedDataPath "$derived" \
-  CURRENT_PROJECT_VERSION="$build_number" \
-  MARKETING_VERSION="$version" \
   CODE_SIGNING_ALLOWED=NO \
   CODE_SIGNING_REQUIRED=NO \
   CODE_SIGN_IDENTITY="" \
@@ -29,5 +30,4 @@ test -d "$app/Watch/TandemWatch.app"
 mkdir -p "$staging/Payload"
 cp -R "$app" "$staging/Payload/"
 (cd "$staging" && zip -qry "$output" Payload)
-rm -rf "$staging"
 echo "Built $output"

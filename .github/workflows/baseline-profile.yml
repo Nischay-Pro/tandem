@@ -1,4 +1,4 @@
-name: Baseline profile and benchmarks
+name: "CI: baseline profile and benchmarks"
 
 on:
   schedule:
