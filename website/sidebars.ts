@@ -250,6 +250,7 @@ const sidebars: SidebarsConfig = {
         },
         { type: "doc", id: "develop/testing", label: "Testing" },
         { type: "doc", id: "develop/pull-requests", label: "Pull requests" },
+        { type: "doc", id: "develop/feature-docs", label: "Feature docs" },
         { type: "doc", id: "develop/toolchain", label: "Toolchain" },
         { type: "doc", id: "develop/api-reference", label: "API reference" },
         { type: "doc", id: "develop/versioning", label: "Versioning" },

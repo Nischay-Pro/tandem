@@ -8,6 +8,7 @@ Track every kind of account Actual supports, from everyday accounts and loans to
 - **Custom account symbols and icons**: Assign custom symbols or icons to accounts (or optionally display linked bank logos under **Settings → Connected services → Show bank logos**). Logos are saved on the device and checked for a new version once a week in the background; turning the setting off deletes them and brings back the built-in icons.
 - **Running balance**: Each account register shows the running balance alongside every transaction, plus cleared, uncleared, and working totals.
 - **Reconciliation**: Reconcile an account against your bank statement balance with a built-in adjustment option when needed.
+- **Accounts header menu**: tap the menu button in the Accounts header for **Add account** and **Manage bank connections**.
 - **Sort accounts**: In the Accounts header menu, choose **Custom order**, **A → Z**, **Z → A**, **Balance ↑** or **Balance ↓**. For a custom order, long-press an account and move it.
 
 ## Account options

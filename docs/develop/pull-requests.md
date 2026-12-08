@@ -10,6 +10,9 @@ the structure for you.
   Split unrelated fixes, refactors and renames into their own PRs.
 - **Open a draft early** and push regularly, so CI runs and the direction can
   be checked before the work is finished. Mark it ready when it's done.
+- **Document new features.** A new screen, setting, widget, notification or
+  other user-facing feature ships with its docs and a `docs/features.yml`
+  entry. See [Feature docs](feature-docs.md).
 - **Stack dependent work.** When a PR builds on another open PR, base it on that
   branch and add `Stacked on #N.` to the description.
 

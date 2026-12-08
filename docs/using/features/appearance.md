@@ -20,7 +20,7 @@ Open **Settings → Language** to follow **Device language** or pick a specific 
 
 ## Granular notifications and quiet hours
 
-Open **Settings → Notifications** to choose exactly which alerts you want. In-app banners always appear for items that need attention, even if system notifications are off.
+Open **Settings → Notifications** to choose exactly which alerts you want. **Allow notifications** at the top shows whether your device lets Tandem send notifications; switch it to change that in the system's notification settings. In-app banners always appear for items that need attention, even if system notifications are off.
 
 **Settings → Permissions** shows whether notifications, background sync and, for a server on your home network, local network access are allowed on this device, with an **Allow** button for any that aren't.
 

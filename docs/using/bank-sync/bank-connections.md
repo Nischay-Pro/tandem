@@ -23,7 +23,7 @@ Depending on the provider and your Actual server setup:
 
 ## Linking an account in Tandem
 
-1. Open an account (or open **Bank sync** from the App Menu) and choose **Link bank account**.
+1. Open an account (or open **Bank connections** from the App Menu, or **Manage bank connections** in the Accounts header menu) and choose **Link bank account**.
 2. Select your provider.
 3. For browser-based providers (**GoCardless**, **Enable Banking**), Tandem opens your device’s browser to complete bank authorization, then returns you to Tandem to map the remote bank account to an Actual account.
 4. For token-based providers (**SimpleFIN**, **Pluggy.ai**, **Akahu**), enter or confirm your credentials and pick the matching bank account.

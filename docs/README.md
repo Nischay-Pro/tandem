@@ -101,6 +101,7 @@ Choose a page by what you need to do.
 | [Build from source](develop/build-from-source.md)                   | Developers building the API, Android, Wear OS, or iOS apps.           |
 | [Test Tandem](develop/testing.md)                                   | Contributors running API and mobile checks before review.             |
 | [Pull requests](develop/pull-requests.md)                           | Contributors opening a pull request.                                  |
+| [Feature docs](develop/feature-docs.md)                             | Contributors adding a screen, setting, widget or other app feature.   |
 | [Actual compatibility tests](develop/actual-compatibility-tests.md) | Contributors checking direct sync against the pinned Actual release.  |
 | [Toolchain](develop/toolchain.md)                                   | Developers setting up Gradle, Kotlin, and the handwritten API client. |
 | [UI wording](develop/ui-writing.md)                                 | Developers changing mobile interface text.                            |

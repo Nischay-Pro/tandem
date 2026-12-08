@@ -83,6 +83,12 @@ jobs:
       - name: Check local documentation links and toolchain versions
         run: node scripts/check-docs.mjs
 
+      - name: Test the feature docs check
+        run: python3 -m unittest discover -s scripts/tests -p 'test_feature_docs.py'
+
+      - name: Check every app feature maps to its docs
+        run: python3 scripts/check-feature-docs.py
+
       - name: Check documentation wording
         if: needs.changes.outputs.docs_only == 'true'
         run: python3 scripts/check-mobile-ui-vocabulary.py

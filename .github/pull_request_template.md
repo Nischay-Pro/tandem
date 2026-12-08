@@ -32,5 +32,6 @@ classes added or changed, and the checks you ran (ktlint, host tests, debug buil
 - [ ] Title is `type: summary`, without a `(#N)` suffix
 - [ ] Tests added or updated where they make sense
 - [ ] Docs updated, or not needed
+- [ ] New user-facing features have docs and a docs/features.yml entry
 - [ ] I understand every change and can explain it
 - [ ] No tool attribution in commits or this description

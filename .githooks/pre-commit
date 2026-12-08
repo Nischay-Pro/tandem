@@ -27,6 +27,8 @@ python3 scripts/check-mobile-ui-literals.py
 python3 -m unittest discover -s scripts/tests -p 'test_mobile_ui_literals.py'
 node scripts/check-docs.mjs
 node --test scripts/check-docs.test.mjs
+python3 scripts/check-feature-docs.py
+python3 -m unittest discover -s scripts/tests -p 'test_feature_docs.py'
 
 staged_javascript=$(git diff --cached --name-only --diff-filter=ACMR | grep -E '\.(cjs|js|jsx|mjs|cts|mts|ts|tsx)$' || true)
 if [ -n "$staged_javascript" ]; then

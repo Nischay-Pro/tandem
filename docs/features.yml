@@ -1,0 +1,524 @@
+# Maps every app surface listed by scripts/feature-surfaces.py to its docs. See docs/develop/feature-docs.md.
+version: 1
+surfaces:
+  android-shortcut:*:
+    docs: using/widgets/android.md#android-quick-settings-tile-and-app-shortcuts
+  android-widget:*:
+    docs: using/widgets/android.md#android-widget-catalog
+  app-action:actions.intent.OPEN_APP_FEATURE:
+    docs: using/automations/gemini.md#google-assistant-app-actions-actionsintentopen_app_feature
+  app-function:*:
+    docs: using/automations/gemini.md#android-16-appfunctions-tandemappfunctionservice
+  checkup-check:*:
+    docs: using/features/reports.md#budget-checkup
+  connection:*:
+    docs: using/features/settings.md#automation--connections
+  deep-link:*:
+    docs: using/automations/gemini.md#deep-links-apptandemforactual--android-quick-settings-tile
+  goal-template:*:
+    docs: using/features/budgeting.md#goal-templates
+  home-section:*:
+    docs: using/features/navigation.md#customizable-home-dashboard
+  ios-app-shortcut:*:
+    docs: using/automations/apple-shortcuts.md#app-intents-reference
+  ios-control:*:
+    docs: using/widgets/ios.md#ios-18-control-center-lock-screen-and-action-button-controls
+  ios-intent:*:
+    docs: using/automations/apple-shortcuts.md#app-intents-reference
+  ios-intent:ToggleWidgetAmountsIntent:
+    docs: using/widgets/ios.md#ios-widget-catalog
+    label: hide amounts on all Tandem widgets
+  ios-notification:tandem-conflicts:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Needs review alerts
+  ios-notification:tandem-overspending:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Overspending alerts
+  ios-notification:tandem-rejected-edits:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Rejected edit alerts
+  ios-notification:tandem-sync-failed:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Sync reminders
+  ios-quick-action:app.tandemforactual.add-transaction:
+    docs: using/automations/apple-shortcuts.md#ios-18-controls-quick-actions--share-extension
+  ios-widget:*:
+    docs: using/widgets/ios.md#ios-widget-catalog
+  keyboard-shortcut:*:
+    docs: using/features/navigation.md#hardware-keyboard-shortcuts-and-ipad-menu-bar
+  layout:*:
+    docs: using/features/navigation.md#several-screens-side-by-side
+  menu-action:account_icon_choose_photo:
+    docs: using/bank-sync/receipt-scanning.md
+  menu-action:accounts_add_account:
+    docs: using/features/accounts.md#account-register-and-organization
+  menu-action:header_cards:
+    docs: using/features/budgeting.md#budget-view-options
+  menu-action:header_custom_order:
+    docs: using/features/accounts.md#account-register-and-organization
+  menu-action:header_expand_all:
+    docs: using/features/budgeting.md#budget-view-options
+  menu-action:header_fully_spent_categories:
+    docs: using/features/budgeting.md#budget-view-options
+  menu-action:header_group_totals:
+    docs: using/features/budgeting.md#budget-view-options
+  menu-action:header_hide_amounts:
+    docs: using/features/budgeting.md#budget-view-options
+  menu-action:header_lock_budget:
+    docs: using/security/app-lock.md#lock-budget
+  menu-action:header_manage_bank_connections:
+    docs: using/features/accounts.md#account-register-and-organization
+  menu-action:header_rows:
+    docs: using/features/budgeting.md#budget-view-options
+  menu-action:header_status_colours:
+    docs: using/features/budgeting.md#budget-view-options
+  menu-action:menu_switch_budget:
+    docs: using/install/connect.md#switch-budgets
+  menu-action:menu_sync_center:
+    docs: using/sync-center.md
+  menu-action:transactions_take_photo:
+    docs: using/bank-sync/receipt-scanning.md
+  notification-channel:*:
+    docs: using/features/appearance.md#android-notification-channels
+  notification:BANK_SYNC_FAILURE:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Bank sync failures
+  notification:CARD_DUE:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Card payments due
+  notification:LARGE_TRANSACTION:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Large transactions
+  notification:NEEDS_REVIEW:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Needs review alerts
+  notification:OTHER_DEVICE_CHANGES:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Changes from other devices
+  notification:OVERSPENDING:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Overspending alerts
+  notification:PRICE_RISE:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Subscription price went up
+  notification:RECEIPT_PHOTOS:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Receipt photo clean-up
+  notification:REJECTED_EDIT:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Rejected edit alerts
+  notification:SYNC_FAILURE:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Sync reminders
+  notification:UNCATEGORIZED:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: New transactions to categorize
+  notification:UPCOMING_BILLS:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    label: Upcoming bills
+  qs-tile:QuickAddTileService:
+    docs: using/widgets/android.md#android-quick-settings-tile-and-app-shortcuts
+  report-kind:*:
+    docs: using/features/reports.md
+  route:ABOUT:
+    docs: using/features/settings.md#support
+    label: About, help, and licenses
+  route:ACCOUNTS:
+    docs: using/features/accounts.md
+  route:ACCOUNT_DETAIL:
+    docs: using/features/accounts.md#account-register-and-organization
+    label: account register
+  route:ACCOUNT_OPTIONS:
+    docs: using/features/accounts.md#account-options
+  route:ACTIVITY:
+    docs: using/features/transactions.md#activity
+  route:ACTIVITY_SEARCH:
+    docs: using/features/transactions.md#activity
+  route:APPEARANCE:
+    docs: using/features/appearance.md#themes-and-accent-palettes
+  route:APP_PERMISSIONS:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  route:AUTOMATION:
+    docs: using/automations/index.md
+  route:BANK_CONNECTIONS:
+    docs: using/bank-sync/bank-connections.md#linking-an-account-in-tandem
+  route:BILL_CALENDAR:
+    docs: using/features/reports.md
+  route:BUDGET:
+    docs: using/features/budgeting.md
+  route:BUDGET_CHOOSER:
+    docs: using/install/connect.md
+    label: choose a budget
+  route:BUDGET_PREFERENCES:
+    docs: using/features/settings.md#budget-preferences
+  route:BUDGET_RULES:
+    docs: using/features/schedules-and-rules.md#budget-rules
+  route:BUDGET_UNLOCK:
+    docs: using/security/app-lock.md#how-encrypted-budgets-behave-offline-and-in-background-sync
+    label: budget encryption password
+  route:CASH_FLOW:
+    docs: using/features/reports.md
+  route:CATEGORY_DETAIL:
+    docs: using/features/budgeting.md#category-insights-groups-and-goal-templates
+    label: category insights
+  route:CATEGORY_GROUP:
+    docs: using/features/budgeting.md#category-insights-groups-and-goal-templates
+    label: category groups
+  route:CHANGE_HISTORY:
+    docs: using/features/change-history.md
+  route:CHOOSE_CATEGORY:
+    internal: Category picker inside other forms; documented with those forms.
+  route:CHOOSE_PAYEE:
+    internal: Payee picker inside the transaction form; documented with transactions.
+  route:CLOSED_ACCOUNTS:
+    docs: using/features/accounts.md#account-register-and-organization
+  route:CONFLICT_INBOX:
+    docs: using/offline-sync-and-conflicts.md#review-a-conflict
+  route:CONFLICT_REVIEW:
+    docs: using/offline-sync-and-conflicts.md#review-a-conflict
+    label: compare the versions
+  route:CONNECTED_SERVICES:
+    docs: using/features/settings.md#automation--connections
+  route:CUSTOM_REPORT:
+    docs: using/features/reports.md
+    label: Custom Reports builder
+  route:CUSTOM_REPORTS:
+    docs: using/features/reports.md
+  route:DASHBOARDS:
+    docs: using/features/reports.md
+  route:DATA_HEALTH:
+    docs: using/features/reports.md#budget-checkup
+  route:DEBT_PAYOFF:
+    docs: using/features/planning.md
+  route:EDIT_TRANSACTION:
+    docs: using/features/transactions.md#adding-editing-and-protecting-transactions
+  route:EXCHANGE_RATES:
+    docs: using/features/accounts.md#multi-currency-accounts-and-exchange-rates
+  route:EXPORT:
+    docs: using/bank-sync/backups.md
+  route:EXTRA_MONEY:
+    docs: using/features/planning.md
+  route:FIRST_SYNC:
+    docs: using/install/connect.md
+    label: first sync
+  route:GOAL_TIMELINE:
+    docs: using/features/planning.md
+  route:HOME:
+    docs: using/features/navigation.md#customizable-home-dashboard
+  route:HOME_LAYOUT:
+    docs: using/features/navigation.md#customizable-home-dashboard
+  route:HOUSEHOLD:
+    docs: using/features/planning.md
+  route:HOUSEHOLD_SETUP:
+    docs: using/features/planning.md
+    label: Set up people and accounts
+  route:LOCAL_DATA:
+    docs: using/features/settings.md#your-data
+  route:LOCAL_SERVER_ADDRESS:
+    docs: using/install/connect.md#local-server-address
+  route:MANAGE_PAYEES:
+    docs: using/features/schedules-and-rules.md
+  route:MERCHANT_ICON_LICENSES:
+    internal: Licences of the bundled merchant icons, opened from About.
+  route:MONTHLY_REVIEW:
+    docs: using/features/reports.md
+  route:NEW_TRANSACTION:
+    docs: using/features/transactions.md#adding-editing-and-protecting-transactions
+  route:NOTIFICATIONS:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  route:PAYCHECK_PLANNER:
+    docs: using/features/planning.md
+  route:PENDING_CHANGES:
+    docs: using/offline-sync-and-conflicts.md#what-happens-when-you-save
+  route:PERMISSIONS:
+    docs: using/install/connect.md
+  route:PERSONALIZE:
+    docs: using/features/navigation.md#customizable-home-dashboard
+  route:PUBLIC_PENSIONS:
+    docs: using/features/planning.md
+  route:REIMBURSEMENTS:
+    docs: using/features/planning.md
+  route:RELOCATION:
+    docs: using/features/planning.md
+  route:REPORTS:
+    docs: using/features/reports.md
+  route:REPORT_DETAIL:
+    docs: using/features/reports.md
+    label: Built-in reports
+  route:RESIDENCE:
+    docs: using/features/planning.md
+  route:RESIDENCE_PERIOD:
+    docs: using/features/planning.md
+  route:RETIREMENT:
+    docs: using/features/planning.md
+  route:RETIREMENT_LIMITS:
+    docs: using/features/planning.md
+  route:RETIREMENT_MATCH:
+    docs: using/features/planning.md
+  route:RETIREMENT_SETUP:
+    docs: using/features/planning.md
+  route:REVIEW_TRANSACTIONS:
+    docs: using/features/transactions.md#transaction-review-queue
+  route:RRSP_ROOM:
+    docs: using/features/planning.md
+  route:SCHEDULES:
+    docs: using/features/schedules-and-rules.md
+  route:SECURITY_PRIVACY:
+    docs: using/security/app-lock.md
+  route:SERVER_ADDRESS:
+    docs: using/install/connect.md
+  route:SERVER_DEVICE:
+    docs: using/security/server-and-device.md
+  route:SETTINGS:
+    docs: using/features/settings.md
+  route:SETUP_COMPLETE:
+    internal: Confirmation shown once at the end of setup.
+  route:SHARED_BILL:
+    docs: using/features/planning.md
+  route:SHARED_BILLS:
+    docs: using/features/planning.md
+  route:SHARED_BILL_EDIT:
+    docs: using/features/planning.md
+  route:SHARED_BILL_PAYMENT:
+    docs: using/features/planning.md
+  route:SIGN_IN:
+    docs: using/install/connect.md
+  route:SPENDING_FORECAST:
+    docs: using/features/reports.md
+  route:SPENDING_TRENDS:
+    docs: using/features/reports.md
+  route:STARTUP:
+    internal: Splash screen while the app starts.
+  route:SUBSCRIPTIONS:
+    docs: using/features/reports.md
+  route:SWITCH_BUDGET:
+    docs: using/install/connect.md#switch-budgets
+  route:SYNC_CENTER:
+    docs: using/sync-center.md
+  route:SYNC_PREFERENCES:
+    docs: using/bank-sync/bank-connections.md#configurable-sync-intervals
+  route:TAGS:
+    docs: using/features/tags.md#the-tags-screen
+  route:TRANSACTION_DETAIL:
+    docs: using/features/transactions.md#adding-editing-and-protecting-transactions
+  route:UNCERTAIN_WRITE:
+    docs: using/sync-status.md
+    label: Status unknown
+  route:WATCH:
+    docs: using/widgets/index.md#watch-settings
+  route:WELCOME:
+    docs: using/install/connect.md#try-sample-data
+    label: welcome screen
+  route:WHAT_IF:
+    docs: using/features/planning.md
+    label: What-if scenarios
+  rule-action:*:
+    docs: using/features/schedules-and-rules.md#budget-rules
+  setting:appearance_reduce_motion:
+    docs: using/features/appearance.md#themes-and-accent-palettes
+  setting:automation_reads:
+    docs: using/automations/index.md#set-up
+  setting:automation_review_first:
+    docs: using/automations/index.md#set-up
+  setting:automation_writes:
+    docs: using/automations/index.md#set-up
+  setting:backup_encrypt:
+    docs: using/bank-sync/backups.md
+  setting:budget_pref_sync_on_open:
+    docs: using/bank-sync/bank-connections.md#configurable-sync-intervals
+  setting:budget_sync_locked_title:
+    docs: using/bank-sync/bank-connections.md#configurable-sync-intervals
+  setting:mode_advanced:
+    docs: using/features/navigation.md#minimal-mode-vs-advanced-mode
+  setting:notifications_allow:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:notifications_app_icon_badge:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:notifications_bank_sync:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:notifications_break_through_focus:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:notifications_card_payments:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:notifications_encrypted_details:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:notifications_large_transactions:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:notifications_needs_review:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:notifications_other_devices:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:notifications_overspending:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:notifications_price_rise:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:notifications_quiet_hours:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:notifications_receipt_photos:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:notifications_rejected_edits:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:notifications_sync_reminders:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:payment_format_write_pattern:
+    docs: using/automations/payment-messages.md#writing-the-pattern-yourself
+  setting:security_biometric_unlock:
+    docs: using/security/app-lock.md#biometric-unlock-android-and-ios
+  setting:security_hide_amounts:
+    docs: using/security/privacy-mode.md#hide-budget-amounts
+  setting:security_hide_names:
+    docs: using/security/privacy-mode.md#hide-budget-amounts
+  setting:security_lock_editing:
+    docs: using/security/app-lock.md#lock-editing-read-only-mode
+  setting:security_shake_to_hide:
+    docs: using/security/privacy-mode.md#hide-budget-amounts
+  setting:security_two_finger_tap:
+    docs: using/security/privacy-mode.md#hide-budget-amounts
+  setting:settings_balance_after_save:
+    docs: using/features/navigation.md#balance-after-save-toast
+  setting:settings_keep_category_over_rules:
+    docs: using/features/settings.md#general
+  setting:settings_month_starts_on:
+    docs: using/features/settings.md#reports-and-insights
+  setting:settings_new_transactions_go_to:
+    docs: using/features/settings.md#start-and-new-transactions
+  setting:settings_open_on:
+    docs: using/features/settings.md#start-and-new-transactions
+  setting:settings_receipts_age:
+    docs: using/bank-sync/receipt-scanning.md#receipt-photos
+  setting:settings_receipts_backups:
+    docs: using/bank-sync/receipt-scanning.md#receipt-photos
+  setting:settings_receipts_colour:
+    docs: using/bank-sync/receipt-scanning.md#receipt-photos
+  setting:settings_receipts_keep:
+    docs: using/bank-sync/receipt-scanning.md#receipt-photos
+  setting:settings_receipts_limit:
+    docs: using/bank-sync/receipt-scanning.md#receipt-photos
+  setting:settings_receipts_quality:
+    docs: using/bank-sync/receipt-scanning.md#receipt-photos
+  setting:settings_start_on_weekday:
+    docs: using/features/settings.md#reports-and-insights
+  setting:setup_alerts_bills:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:setup_alerts_uncategorized:
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+  setting:tap_to_pay_account:
+    docs: using/automations/apple-shortcuts.md#tap-to-pay-wallet-automation
+  setting:watch_after_unlock:
+    docs: using/widgets/index.md#watch-settings
+  setting:watch_bill_on_glance:
+    docs: using/widgets/index.md#watch-settings
+  setting:watch_categories_on_glance:
+    docs: using/widgets/index.md#watch-settings
+  setting:watch_per_day_first:
+    docs: using/widgets/index.md#watch-settings
+  setting:watch_quick_add:
+    docs: using/widgets/index.md#watch-settings
+  settings-entry:automation_title:
+    docs: using/features/settings.md#automation--connections
+  settings-entry:home_customize:
+    docs: using/features/settings.md#general
+  settings-entry:mode_advanced:
+    docs: using/features/settings.md#general
+  settings-entry:settings_about:
+    docs: using/features/settings.md#support
+  settings-entry:settings_appearance:
+    docs: using/features/settings.md#general
+  settings-entry:settings_balance_after_save:
+    docs: using/features/settings.md#general
+  settings-entry:settings_budget_preferences:
+    docs: using/features/settings.md#budget-preferences
+  settings-entry:settings_budget_rules:
+    docs: using/features/settings.md#budget--sync
+  settings-entry:settings_connected_services:
+    docs: using/features/settings.md#automation--connections
+  settings-entry:settings_export_backup:
+    docs: using/features/settings.md#your-data
+  settings-entry:settings_getting_started:
+    docs: using/features/settings.md#support
+  settings-entry:settings_keep_category_over_rules:
+    docs: using/features/settings.md#general
+  settings-entry:settings_language:
+    docs: using/features/settings.md#general
+  settings-entry:settings_local_data:
+    docs: using/features/settings.md#your-data
+  settings-entry:settings_manage_payees:
+    docs: using/features/settings.md#budget--sync
+  settings-entry:settings_notifications:
+    docs: using/features/settings.md#general
+  settings-entry:settings_permissions:
+    docs: using/features/settings.md#general
+  settings-entry:settings_search_start:
+    docs: using/features/settings.md#start-and-new-transactions
+    label: Start and new transactions
+  settings-entry:settings_security:
+    docs: using/features/settings.md#privacy--security
+  settings-entry:settings_server_device:
+    docs: using/features/settings.md#budget--sync
+  settings-entry:settings_sync_preferences:
+    docs: using/features/settings.md#budget--sync
+  settings-entry:settings_tags:
+    docs: using/features/settings.md#budget--sync
+  settings-entry:watch_title:
+    docs: using/features/settings.md#automation--connections
+  share-target:android-open-with:
+    docs: using/bank-sync/statement-imports.md#how-to-import-a-statement
+  share-target:android-share:
+    docs: using/bank-sync/receipt-scanning.md#share-an-order-confirmation-or-e-receipt
+  share-target:ios-open-in:
+    docs: using/bank-sync/statement-imports.md#how-to-import-a-statement
+    label: iOS Files, Mail
+  share-target:ios-share-extension:
+    docs: using/automations/apple-shortcuts.md#ios-18-controls-quick-actions--share-extension
+    label: iOS Share Extension
+  tasker-plugin:*:
+    docs: using/automations/tasker.md
+  theme:*:
+    docs: using/features/appearance.md#themes-and-accent-palettes
+  url-scheme:app.tandemforactual:
+    docs: using/automations/gemini.md#deep-links-apptandemforactual--android-quick-settings-tile
+  url-scheme:app.tandemforactual://open:
+    docs: using/automations/gemini.md#deep-links-apptandemforactual--android-quick-settings-tile
+  url-scheme:app.tandemforactual://signin/complete:
+    internal: OpenID sign-in returns to the app here; not for people to open.
+  watch-complication:*:
+    docs: using/widgets/apple-watch.md#apple-watch-complications-and-smart-stack
+  watch-screen:BillsView:
+    docs: using/widgets/apple-watch.md#glance-view-and-quick-add
+    label: bills page
+  watch-screen:CategoryDetailView:
+    docs: using/widgets/apple-watch.md#glance-view-and-quick-add
+    label: Category details
+  watch-screen:GlanceView:
+    docs: using/widgets/apple-watch.md#glance-view-and-quick-add
+    label: Glance view
+  watch-screen:QuickAddFlow:
+    docs: using/widgets/apple-watch.md#glance-view-and-quick-add
+    label: Quick Add
+  watch-screen:WatchRootView:
+    internal: Watch app root that hosts the glance and quick add screens.
+  wear-complication:*:
+    docs: using/widgets/wear-os.md#wear-os-complications
+  wear-screen:AMOUNT:
+    docs: using/widgets/wear-os.md#glance-view-and-quick-add
+    label: amount
+  wear-screen:CATEGORY:
+    docs: using/widgets/wear-os.md#glance-view-and-quick-add
+    label: Category details
+  wear-screen:CATEGORY_CHOICE:
+    docs: using/widgets/wear-os.md#glance-view-and-quick-add
+    label: Pick a category
+  wear-screen:CONFIRM:
+    docs: using/widgets/wear-os.md#glance-view-and-quick-add
+    label: saved to the account you used last
+  wear-screen:GLANCE:
+    docs: using/widgets/wear-os.md#glance-view-and-quick-add
+    label: Glance view
+  wear-screen:PAYEE:
+    docs: using/widgets/wear-os.md#glance-view-and-quick-add
+    label: recent payee
+  wear-screen:SENT:
+    docs: using/widgets/wear-os.md#glance-view-and-quick-add
+    label: queued through Tandem
+  wear-tile:*:
+    docs: using/widgets/wear-os.md#wear-os-tiles

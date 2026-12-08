@@ -80,6 +80,32 @@ test("checks local file links and GitHub-style heading anchors", () => {
   }
 });
 
+test("builds heading anchors the way the docs site does", () => {
+  const root = mkdtempSync(join(tmpdir(), "tandem-doc-slugs-"));
+  try {
+    writeFileSync(
+      join(root, "README.md"),
+      [
+        "[site](guide.md#local--lan-address)",
+        "[collapsed](guide.md#local-lan-address)",
+        "[code](guide.md#appfunctions-open_app_feature)",
+      ].join("\n"),
+    );
+    writeFileSync(
+      join(root, "guide.md"),
+      "# Local / LAN address\n\n## AppFunctions (\x60OPEN_APP_FEATURE\x60)\n",
+    );
+
+    assert.deepEqual(findBrokenLinks(root, ["README.md", "guide.md"]), [
+      join(root, "README.md") +
+        ": 2: missing heading #local-lan-address in " +
+        join(root, "guide.md"),
+    ]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test("reports missing files and anchors while ignoring code and external links", () => {
   const root = mkdtempSync(join(tmpdir(), "tandem-doc-links-"));
   const tick = String.fromCharCode(96);
