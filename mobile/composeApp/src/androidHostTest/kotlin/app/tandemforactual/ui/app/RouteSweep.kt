@@ -170,7 +170,7 @@ internal fun sampleScreenContext(
 ): ScreenContext =
     ScreenContext(
         route = route,
-        isForegroundRoute = true,
+        foreground = { true },
         state = state,
         deviceName = "Pixel Tablet",
         navigation = navigation,

@@ -48,7 +48,7 @@ import kotlinx.coroutines.CoroutineScope
 /** Everything the shell hands to a screen; route files read what they need from it. */
 internal class ScreenContext(
     val route: AppRoute,
-    val isForegroundRoute: Boolean,
+    private val foreground: () -> Boolean,
     val state: AppState,
     val deviceName: String,
     val navigation: AppNavigation,
@@ -90,7 +90,9 @@ internal class ScreenContext(
     val onToggleNotificationPermission: ((Boolean) -> Unit)?,
     val scope: CoroutineScope,
     val uriHandler: UriHandler,
-)
+) {
+    val isForegroundRoute: Boolean get() = foreground()
+}
 
 /** The same context for [route] shown in a pane beside its list, navigating through [navigation]. */
 internal fun ScreenContext.inPane(
@@ -99,7 +101,7 @@ internal fun ScreenContext.inPane(
 ): ScreenContext =
     ScreenContext(
         route = route,
-        isForegroundRoute = isForegroundRoute,
+        foreground = { isForegroundRoute },
         state = state,
         deviceName = deviceName,
         navigation = navigation,
