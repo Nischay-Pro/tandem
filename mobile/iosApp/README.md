@@ -53,3 +53,11 @@ its tests run in the iPhone simulator job; the watch targets are built there as
 part of the app. Signing for a device needs the App Group enabled for
 `app.tandemforactual.ios.watchkitapp` and
 `app.tandemforactual.ios.watchkitapp.complications`.
+
+Each shipped bundle (the app, `TandemShare`, `TandemWidgets`, `TandemWatch` and
+`TandemWatchComplications`) has a `PrivacyInfo.xcprivacy` in its Copy Bundle
+Resources phase, which App Store Connect requires. They declare no tracking or
+collected data, and the reason for every required-reason API the bundle uses,
+including those linked in by Compose Multiplatform and the bundled SQLite. When
+code starts using another required-reason API, add its reason to that bundle's
+manifest.
