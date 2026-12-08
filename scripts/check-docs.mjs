@@ -98,28 +98,44 @@ function withoutTags(text) {
   }
 }
 
+function withoutFenceBlocks(text) {
+  return text.replace(
+    /^ {0,3}(\x60{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[ \t]*$/gm,
+    "",
+  );
+}
+
 function withoutCode(text) {
   return withoutComments(
-    text
-      .replace(/^ {0,3}(\x60{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1[ \t]*$/gm, "")
-      .replace(/(\x60+)[^\x60\n]*\1/g, ""),
+    withoutFenceBlocks(text).replace(/(\x60+)[^\x60\n]*\1/g, ""),
   );
+}
+
+function headingText(heading) {
+  return heading
+    .split(/(\x60+[^\x60]*\x60+)/)
+    .map((part, index) =>
+      index % 2
+        ? part.replace(/^\x60+|\x60+$/g, "")
+        : withoutTags(part)
+            .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
+            .replace(/[*~]/g, "")
+            .replace(/(^|[^\p{L}\p{N}])_+|_+(?=[^\p{L}\p{N}]|$)/gu, "$1"),
+    )
+    .join("");
 }
 
 function headingIds(text) {
   const ids = new Set();
   const counts = new Map();
-  for (const match of withoutCode(text).matchAll(
+  for (const match of withoutComments(withoutFenceBlocks(text)).matchAll(
     /^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$/gm,
   )) {
-    const slug = withoutTags(match[1])
-      .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1")
-      .replace(/[\x60*_~]/g, "")
+    const slug = headingText(match[1])
       .toLowerCase()
       .replace(/[^\p{L}\p{N}_ -]/gu, "")
       .trim()
-      .replace(/\s+/g, "-")
-      .replace(/-+/g, "-");
+      .replace(/ /g, "-");
     const count = counts.get(slug) ?? 0;
     counts.set(slug, count + 1);
     ids.add(count ? slug + "-" + count : slug);

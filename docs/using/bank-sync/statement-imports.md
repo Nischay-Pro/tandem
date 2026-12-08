@@ -15,7 +15,7 @@ If you prefer not to link a bank — or your bank is not covered by a sync provi
 You can bring a statement file into Tandem in three ways:
 
 1. **In-app file picker**: Open the target account (or **Import statement** from the App Menu) and choose a file from local storage or cloud drives.
-2. **Android Open-with / Share sheet**: Download a statement from your bank’s app or browser, tap **Share** or **Open with**, and choose **Tandem** (supports both `ACTION_VIEW` and `ACTION_SEND`).
+2. **Android Open-with / Share sheet**: Download a statement from your bank’s app or browser, tap **Open with** and choose **Import into Tandem**, or tap **Share** and choose **Add to Tandem**.
 3. **iOS Files, Mail, or drag-and-drop**: Open a statement attachment from Mail or the Files app and share it to Tandem, or drag and drop the file directly into Tandem on iPad.
 
 ## Preview and duplicate matching

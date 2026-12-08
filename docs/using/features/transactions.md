@@ -4,7 +4,8 @@ Add, edit, and review transactions, including splits, templates, and scanned rec
 
 ## Adding, editing, and protecting transactions
 
-- **Fast entry**: Add expenses, income, or transfers between accounts with payee autocomplete, category lookup, date picker, cleared toggle, and notes.
+- **Fast entry**: Tap **Add transaction** to add expenses, income, or transfers between accounts with payee autocomplete, category lookup, date picker, cleared toggle, and notes.
+- **Transaction details**: Tap a transaction to see it in full, then tap **Edit transaction** to change it.
 - **Split transactions**: Divide a single transaction across multiple categories with a live remaining-amount indicator until the split balances to zero. After scanning a receipt, **Split by item** lists the items Tandem read, lets you send each to a category, spreads tax and discounts across them by price, and saves a standard Actual split.
 - **Transaction Templates**: Save recurring or frequent purchases (such as a weekly coffee shop order or a multi-way paycheck split) as one-tap templates so you can log them in seconds.
 - **Saved Activity searches**: Filter Activity by payee, category, account, date range, cleared status, or amount, and save frequent searches for one-tap reuse.
