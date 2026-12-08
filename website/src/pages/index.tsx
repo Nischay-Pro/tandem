@@ -272,6 +272,8 @@ interface CapabilityItem {
 interface CapabilityGroup {
   id: string;
   label: string;
+  heading: string;
+  summary: string;
   lightSrc: string;
   darkSrc: string;
   alt: string;
@@ -283,6 +285,9 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
   {
     id: "budgeting",
     label: "Budgeting & Control",
+    heading: "Budget by the same rules as Actual",
+    summary:
+      "Envelope or tracking budgets, rules, schedules, and payee cleanup, all editable from your phone with the full change history a tap away.",
     lightSrc: "screenshots/features/rules-schedules-payees-light.webp",
     darkSrc: "screenshots/features/rules-schedules-payees-dark.webp",
     alt: "Tandem Budget Rules, Upcoming Bills Schedules, Payees, and Bill Calendar screens",
@@ -338,6 +343,9 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
   {
     id: "reports",
     label: "Reports & Insights",
+    heading: "See where the money went",
+    summary:
+      "Reports, dashboards, forecasts, and monthly reviews are calculated on your device, so they work even when you are offline.",
     lightSrc: "screenshots/features/insights-reports-light.webp",
     darkSrc: "screenshots/features/insights-reports-dark.webp",
     alt: "Tandem Monthly Review, Spending Trends, Spending Forecast, and Cash Flow screens",
@@ -393,6 +401,9 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
   {
     id: "planning",
     label: "Financial Planning",
+    heading: "Plan the years ahead",
+    summary:
+      "Model what-ifs, savings goals, debt payoff, and retirement against your real numbers, then share bills with the people you live with.",
     lightSrc: "screenshots/features/planning-goals-debt-light.webp",
     darkSrc: "screenshots/features/planning-goals-debt-dark.webp",
     alt: "Tandem What If, Extra Money, Goal Timeline, and Debt Payoff screens",
@@ -448,6 +459,9 @@ const CAPABILITY_GROUPS: CapabilityGroup[] = [
   {
     id: "platforms",
     label: "Sync, Privacy & Platforms",
+    heading: "Private by default",
+    summary:
+      "Bank sync, statement imports, encrypted backups, and biometric lock, with sign-in that works behind your own proxy.",
     lightSrc: "screenshots/features/automations-banking-security-light.webp",
     darkSrc: "screenshots/features/automations-banking-security-dark.webp",
     alt: "Tandem Automation, Bank Connections, Security & Privacy, and Export & Backup screens",
@@ -556,6 +570,66 @@ Action:  Plugin → Tandem → Add transaction
   },
 ];
 
+interface DownloadOption {
+  label: string;
+  detail: string;
+  to: string;
+  primary?: boolean;
+}
+
+const DOWNLOADS: DownloadOption[] = [
+  {
+    label: "Google Play",
+    detail: "Android beta",
+    to: "/docs/using/install-app#google-play-beta",
+    primary: true,
+  },
+  {
+    label: "F-Droid",
+    detail: "Tandem repository",
+    to: "/docs/using/install-app#f-droid",
+  },
+  {
+    label: "iPhone & iPad",
+    detail: "Nightly build",
+    to: "/docs/using/install-app#install-on-iphone-and-ipad",
+  },
+  {
+    label: "Wear OS",
+    detail: "Watch app",
+    to: "/docs/using/install-app#install-on-a-wear-os-watch",
+  },
+];
+
+const TRUST_POINTS = [
+  "Free forever, no account",
+  "Local-first and offline-ready",
+  "Open source under AGPL-3.0",
+  "Works with your own Actual server",
+];
+
+function CheckIcon(): ReactNode {
+  return (
+    <svg
+      viewBox="0 0 20 20"
+      width="18"
+      height="18"
+      aria-hidden="true"
+      focusable="false"
+    >
+      <circle cx="10" cy="10" r="9" fill="currentColor" opacity="0.16" />
+      <path
+        d="M6 10.4l2.6 2.6L14 7.6"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
 function ThemedScreenshot({
   lightSrc,
   darkSrc,
@@ -573,7 +647,7 @@ function ThemedScreenshot({
   const mode = forcedMode ?? colorMode;
   const resolved = mode === "dark" && darkSrc ? darkSrc : lightSrc;
   const src = useBaseUrl(resolved);
-  return <img src={src} alt={alt} className={className} />;
+  return <img src={src} alt={alt} className={className} loading="lazy" />;
 }
 
 type PreviewMode = "auto" | "light" | "dark";
@@ -611,7 +685,7 @@ function TabBar({
   return (
     <div className={styles.tabBarWrap}>
       <div
-        className={styles.tabBar}
+        className="segmented"
         role="tablist"
         aria-label={label}
         onKeyDown={onKeyDown}
@@ -625,10 +699,7 @@ function TabBar({
             aria-selected={item.id === activeId}
             aria-controls={`${idPrefix}-panel`}
             tabIndex={item.id === activeId ? 0 : -1}
-            className={clsx(
-              styles.tabBtn,
-              item.id === activeId && styles.tabBtnActive,
-            )}
+            className="segmented__option tactile"
             onClick={() => onSelect(item.id)}
           >
             {item.label}
@@ -654,28 +725,92 @@ function PreviewModeToggle({
 }): ReactNode {
   return (
     <div className={styles.modeToggleRow}>
-      <span className={styles.modeToggleLabel}>Preview theme:</span>
-      {(["auto", "light", "dark"] as const).map((m) => (
-        <button
-          key={m}
-          type="button"
-          aria-pressed={mode === m}
-          className={clsx(styles.modePill, mode === m && styles.modePillActive)}
-          onClick={() => onChange(m)}
-        >
-          {m === "auto" ? "Auto" : m === "light" ? "Light" : "Dark"}
-        </button>
-      ))}
+      <span className={styles.modeToggleLabel}>Preview theme</span>
+      <div className="segmented" role="group" aria-label="Preview theme">
+        {(["auto", "light", "dark"] as const).map((m) => (
+          <button
+            key={m}
+            type="button"
+            aria-pressed={mode === m}
+            className="segmented__option tactile"
+            onClick={() => onChange(m)}
+          >
+            {m === "auto" ? "Auto" : m === "light" ? "Light" : "Dark"}
+          </button>
+        ))}
+      </div>
     </div>
   );
 }
 
+function SectionHeader({
+  eyebrow,
+  title,
+  subtitle,
+}: {
+  eyebrow: string;
+  title: string;
+  subtitle?: ReactNode;
+}): ReactNode {
+  return (
+    <div className={styles.sectionHeader}>
+      <span className={styles.sectionEyebrow}>{eyebrow}</span>
+      <h2 className={styles.sectionTitle}>{title}</h2>
+      {subtitle && <p className={styles.sectionSubtitle}>{subtitle}</p>}
+    </div>
+  );
+}
+
+function FeatureBlock({
+  group,
+  index,
+}: {
+  group: CapabilityGroup;
+  index: number;
+}): ReactNode {
+  return (
+    <article
+      className={clsx(
+        styles.featureBlock,
+        index % 2 === 1 && styles.featureBlockReverse,
+      )}
+    >
+      <div className={styles.featureBlockMedia}>
+        <ThemedScreenshot
+          lightSrc={group.lightSrc}
+          darkSrc={group.darkSrc}
+          alt={group.alt}
+          className={styles.featureBlockImg}
+        />
+        <p className={styles.featureBlockCaption}>{group.caption}</p>
+      </div>
+      <div className={styles.featureBlockCopy}>
+        <span className={styles.sectionEyebrow}>{group.label}</span>
+        <h2>{group.heading}</h2>
+        <p>{group.summary}</p>
+        <details className={styles.featureDetails}>
+          <summary>What&rsquo;s included</summary>
+          <dl>
+            {group.items.map((item) => (
+              <div key={item.name}>
+                <dt>{item.name}</dt>
+                <dd>{item.detail}</dd>
+              </div>
+            ))}
+          </dl>
+        </details>
+        <Link className={styles.textLink} to="/docs/using/features-overview">
+          Read the feature guide →
+        </Link>
+      </div>
+    </article>
+  );
+}
+
 function HomeContent(): ReactNode {
-  const markUrl = useBaseUrl("img/tandem-mark.svg");
   const { colorMode } = useColorMode();
 
   const [activeAccent, setActiveAccent] = useState(ACCENTS[0].id);
-  const [activeTab, setActiveTab] = useState(CAPABILITY_GROUPS[0].id);
   const [activeDevice, setActiveDevice] = useState(DEVICE_SHOTS[0].id);
   const [devicePreviewMode, setDevicePreviewMode] =
     useState<PreviewMode>("auto");
@@ -689,8 +824,6 @@ function HomeContent(): ReactNode {
 
   const currentAccent =
     ACCENTS.find((a) => a.id === activeAccent) ?? ACCENTS[0];
-  const currentGroup =
-    CAPABILITY_GROUPS.find((g) => g.id === activeTab) ?? CAPABILITY_GROUPS[0];
   const currentDevice =
     DEVICE_SHOTS.find((d) => d.id === activeDevice) ?? DEVICE_SHOTS[0];
   const currentRecipe =
@@ -735,147 +868,85 @@ function HomeContent(): ReactNode {
     <main className={styles.page}>
       <section className={styles.hero}>
         <div className={styles.heroInner}>
-          <img
-            src={markUrl}
-            alt="Tandem mark"
-            className={styles.heroMark}
-            width={72}
-            height={72}
-          />
-          <div className={styles.heroBrand}>Tandem</div>
-          <div>
-            <span className={styles.heroBadge}>
-              100% Free · Local-first · AGPL-3.0
-            </span>
-          </div>
           <h1 className={styles.heroTitle}>
-            Your Actual Budget,{" "}
-            <span className={styles.heroAccent}>everywhere.</span>
+            Your Actual Budget, <span>everywhere.</span>
           </h1>
           <p className={styles.heroSubtitle}>
-            Tandem is an open-source mobile app for your self-hosted Actual
-            Budget server across Android, iOS, iPad, foldables, Wear OS, and
-            Apple Watch. Work offline, automate expenses, and optionally add
-            encrypted planning sync across your devices.
+            A free, local-first mobile app for your self-hosted Actual Budget
+            server.
           </p>
-          <div className={styles.heroActions}>
-            <Link className={styles.btnPrimary} to="/docs/using/install-app">
-              Get Started
-            </Link>
-            <Link
-              className={styles.btnSecondary}
-              to="/docs/using/features-overview"
-            >
-              Explore Features
-            </Link>
-            <Link
-              className={styles.btnSecondary}
-              to="/docs/using/tandem-extension"
-            >
-              Extension Sync
-            </Link>
+          <div className={styles.downloads}>
+            {DOWNLOADS.map((option) => (
+              <Link
+                key={option.label}
+                to={option.to}
+                className={clsx(
+                  "tactile tactile-btn",
+                  option.primary && "tactile-btn--accent",
+                  styles.downloadBtn,
+                )}
+              >
+                <span className={styles.downloadLabel}>{option.label}</span>
+                <span className={styles.downloadDetail}>{option.detail}</span>
+              </Link>
+            ))}
           </div>
-
-          <div className={styles.heroScreenshotWrap}>
-            <ThemedScreenshot
-              lightSrc="screenshots/hero-light.webp"
-              darkSrc="screenshots/hero-dark.webp"
-              alt="Tandem on iPhone and Android showing a budget, recent activity, spending reports, and category insights"
-              className={styles.heroScreenshot}
-            />
-          </div>
+          <Link className={styles.textLink} to="/docs/">
+            Read the docs →
+          </Link>
         </div>
+        <div className={styles.heroShot}>
+          <ThemedScreenshot
+            lightSrc="screenshots/hero-light.webp"
+            darkSrc="screenshots/hero-dark.webp"
+            alt="Tandem on iPhone and Android showing a budget, recent activity, spending reports, and category insights"
+            className={styles.heroScreenshot}
+          />
+        </div>
+        <ul className={styles.trustRow}>
+          {TRUST_POINTS.map((point) => (
+            <li key={point}>
+              <CheckIcon />
+              {point}
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section className={styles.section}>
-        <div className={styles.sectionHeader}>
-          <span className={styles.sectionEyebrow}>What Tandem Supports</span>
-          <h2 className={styles.sectionTitle}>
-            Built for daily budgeting, engineered for self-hosters
-          </h2>
-          <p className={styles.sectionSubtitle}>
-            Actual remains your source of truth. Tandem brings native speed,
-            offline resilience, deep platform integrations, and financial
-            planning to every device you carry.
-          </p>
-        </div>
+        {CAPABILITY_GROUPS.map((group, index) => (
+          <FeatureBlock key={group.id} group={group} index={index} />
+        ))}
+      </section>
+
+      <section className={styles.section}>
+        <SectionHeader
+          eyebrow="What Tandem supports"
+          title="Built for daily budgeting, engineered for self-hosters"
+          subtitle="Actual remains your source of truth. Tandem brings native speed, offline resilience, deep platform integrations, and financial planning to every device you carry."
+        />
         <div className={styles.cardGrid}>
           {FEATURES.map((item) => (
-            <article key={item.title} className={styles.card}>
+            <Link
+              key={item.title}
+              to={item.to}
+              className={clsx("tactile tactile-card", styles.card)}
+            >
               <span className={styles.cardBadge}>{item.badge}</span>
               <h3 className={styles.cardTitle}>{item.title}</h3>
               <p className={styles.cardText}>{item.description}</p>
-              <Link className={styles.cardLink} to={item.to}>
-                {item.linkLabel}
-              </Link>
-            </article>
+              <span className={styles.cardLink}>{item.linkLabel}</span>
+            </Link>
           ))}
         </div>
       </section>
 
       <section className={styles.section}>
-        <div className={styles.sectionHeader}>
-          <span className={styles.sectionEyebrow}>Full Feature Suite</span>
-          <h2 className={styles.sectionTitle}>Everything built into Tandem</h2>
-          <p className={styles.sectionSubtitle}>
-            From rules, schedules, and payee cleanup to spending forecasts,
-            what-if modeling, retirement planning, shared bills, and home
-            personalization — every tool is included out of the box.
-          </p>
-        </div>
-        <TabBar
-          idPrefix="features"
-          label="Feature categories"
-          items={CAPABILITY_GROUPS}
-          activeId={currentGroup.id}
-          onSelect={setActiveTab}
+        <SectionHeader
+          eyebrow="Device tour"
+          title="Tailored for phones, foldables, tablets, iPad, and watches"
+          subtitle="Switch devices, flip between light and dark screenshots, and click any screenshot to zoom."
         />
-        <div {...tabPanel("features", currentGroup.id)}>
-          <div className={styles.featureGalleryPreview}>
-            <ThemedScreenshot
-              lightSrc={currentGroup.lightSrc}
-              darkSrc={currentGroup.darkSrc}
-              alt={currentGroup.alt}
-              className={styles.featureGalleryImg}
-            />
-            <p className={styles.featureGalleryCaption}>
-              {currentGroup.caption} — click screenshot to zoom
-            </p>
-          </div>
-          <div className={styles.featureListGrid}>
-            {currentGroup.items.map((item) => (
-              <article key={item.name} className={styles.featureMiniCard}>
-                <h3>{item.name}</h3>
-                <p>{item.detail}</p>
-              </article>
-            ))}
-          </div>
-        </div>
-        <div
-          className={styles.heroActions}
-          style={{ marginTop: "2rem", marginBottom: 0 }}
-        >
-          <Link
-            className={styles.btnSecondary}
-            to="/docs/using/features-overview"
-          >
-            Read the complete feature guide →
-          </Link>
-        </div>
-      </section>
-
-      <section className={styles.section}>
-        <div className={styles.sectionHeader}>
-          <span className={styles.sectionEyebrow}>Interactive Device Tour</span>
-          <h2 className={styles.sectionTitle}>
-            Tailored for phones, foldables, tablets, iPad, and watches
-          </h2>
-          <p className={styles.sectionSubtitle}>
-            Switch devices below, toggle light or dark screenshots on the spot,
-            and click any screenshot to zoom full-screen.
-          </p>
-        </div>
-
         <TabBar
           idPrefix="devices"
           label="Device screenshots"
@@ -883,9 +954,8 @@ function HomeContent(): ReactNode {
           activeId={currentDevice.id}
           onSelect={setActiveDevice}
         />
-
         <div
-          className={styles.showcaseRow}
+          className={clsx("tactile-card", styles.stage, styles.showcaseRow)}
           {...tabPanel("devices", currentDevice.id)}
         >
           <div className={styles.showcaseCopy}>
@@ -893,7 +963,10 @@ function HomeContent(): ReactNode {
             <p>{currentDevice.description}</p>
             <ul className={styles.showcaseBullets}>
               {currentDevice.bullets.map((bullet) => (
-                <li key={bullet}>{bullet}</li>
+                <li key={bullet}>
+                  <CheckIcon />
+                  {bullet}
+                </li>
               ))}
             </ul>
             {currentDevice.darkSrc && (
@@ -918,18 +991,12 @@ function HomeContent(): ReactNode {
       </section>
 
       <section className={styles.section}>
-        <div className={styles.sectionHeader}>
-          <span className={styles.sectionEyebrow}>Make It Yours</span>
-          <h2 className={styles.sectionTitle}>
-            Eight built-in accents, light, dark, and pure black themes
-          </h2>
-          <p className={styles.sectionSubtitle}>
-            Pick any accent below to preview the real Tandem app capture and
-            live-retheme this page in that palette.
-          </p>
-        </div>
-
-        <div className={styles.showcaseRow}>
+        <SectionHeader
+          eyebrow="Make it yours"
+          title="Eight accents, with light, dark, and pure black themes"
+          subtitle="Pick an accent to preview the real app and retheme this page in that palette."
+        />
+        <div className={clsx("tactile-card", styles.stage, styles.showcaseRow)}>
           <div className={styles.showcaseCopy}>
             <h3>{currentAccent.name}</h3>
             <p>
@@ -938,29 +1005,25 @@ function HomeContent(): ReactNode {
               while preserving high-contrast readability.
             </p>
             <div
-              className={styles.accentPicker}
+              className={styles.accentSwatches}
+              role="group"
               aria-label="Preview app accents"
             >
-              <div className={styles.accentSwatches}>
-                {ACCENTS.map((accent) => (
-                  <button
-                    key={accent.id}
-                    type="button"
-                    title={accent.name}
-                    aria-label={accent.name}
-                    aria-pressed={activeAccent === accent.id}
-                    className={clsx(
-                      styles.swatch,
-                      activeAccent === accent.id && styles.swatchActive,
-                    )}
-                    style={{
-                      backgroundColor:
-                        colorMode === "dark" ? accent.dark : accent.light,
-                    }}
-                    onClick={() => setActiveAccent(accent.id)}
-                  />
-                ))}
-              </div>
+              {ACCENTS.map((accent) => (
+                <button
+                  key={accent.id}
+                  type="button"
+                  title={accent.name}
+                  aria-label={accent.name}
+                  aria-pressed={activeAccent === accent.id}
+                  className={clsx("tactile", styles.swatch)}
+                  style={{
+                    backgroundColor:
+                      colorMode === "dark" ? accent.dark : accent.light,
+                  }}
+                  onClick={() => setActiveAccent(accent.id)}
+                />
+              ))}
             </div>
             <PreviewModeToggle
               mode={accentPreviewMode}
@@ -975,48 +1038,56 @@ function HomeContent(): ReactNode {
                 accentPreviewMode === "auto" ? undefined : accentPreviewMode
               }
               alt={`Tandem shown in ${currentAccent.name} accent theme`}
-              className={styles.heroAccentScreenshot}
+              className={styles.accentScreenshot}
             />
           </div>
         </div>
       </section>
 
       <section className={styles.section}>
-        <div className={styles.sectionHeader}>
-          <span className={styles.sectionEyebrow}>
-            Two Ways to Run Tandem with Actual
-          </span>
-          <h2 className={styles.sectionTitle}>
-            Start directly with Actual — add Extension Sync when you want more
-          </h2>
-          <p className={styles.sectionSubtitle}>
-            You do not need an extra server to use Tandem. Add the optional
-            Tandem Extension Sync service alongside Actual only if you want
-            end-to-end encrypted cross-device sync for Tandem planning records.
-          </p>
-        </div>
+        <SectionHeader
+          eyebrow="Two ways to run Tandem with Actual"
+          title="Start with Actual alone, add Extension Sync when you want more"
+          subtitle="You do not need an extra server to use Tandem. Add the optional Tandem Extension Sync service alongside Actual only if you want end-to-end encrypted cross-device sync for Tandem planning records."
+        />
         <div className={styles.splitCompare}>
-          <div className={styles.compareCard}>
-            <span className={styles.compareTag}>Zero Extra Server</span>
+          <div className={clsx("tactile-card", styles.compareCard)}>
+            <span className={styles.compareTag}>Zero extra server</span>
             <h3>Direct to Actual Budget</h3>
             <p>
               Point Tandem at your existing Actual Budget HTTPS address (with
               password, OpenID, custom headers, or self-signed cert trust).
             </p>
             <ul className={styles.compareList}>
-              <li>All budgets, accounts, transactions, splits, and payees</li>
-              <li>Envelope &amp; Tracking budgets, schedules, and rules</li>
-              <li>Encrypted Actual budgets with biometric unlock</li>
               <li>
+                <CheckIcon />
+                All budgets, accounts, transactions, splits, and payees
+              </li>
+              <li>
+                <CheckIcon />
+                Envelope &amp; Tracking budgets, schedules, and rules
+              </li>
+              <li>
+                <CheckIcon />
+                Encrypted Actual budgets with biometric unlock
+              </li>
+              <li>
+                <CheckIcon />
                 Bank sync, statement imports, widgets, watches &amp; automations
               </li>
             </ul>
-            <Link className={styles.cardLink} to="/docs/using/install-app">
+            <Link className={styles.textLink} to="/docs/using/install-app">
               Install &amp; connect to Actual →
             </Link>
           </div>
-          <div className={clsx(styles.compareCard, styles.compareCardAccent)}>
-            <span className={styles.compareTag}>Optional Add-On</span>
+          <div
+            className={clsx(
+              "tactile-card",
+              styles.compareCard,
+              styles.compareCardAccent,
+            )}
+          >
+            <span className={styles.compareTag}>Optional add-on</span>
             <h3>+ Tandem Extension Sync Service</h3>
             <p>
               Run a tiny Node.js + PostgreSQL service behind your reverse proxy
@@ -1024,14 +1095,24 @@ function HomeContent(): ReactNode {
               as ciphertext.
             </p>
             <ul className={styles.compareList}>
-              <li>Savings goals, timelines, and What-if scenarios</li>
-              <li>Debt payoff plans and retirement / contribution tracking</li>
               <li>
+                <CheckIcon />
+                Savings goals, timelines, and What-if scenarios
+              </li>
+              <li>
+                <CheckIcon />
+                Debt payoff plans and retirement / contribution tracking
+              </li>
+              <li>
+                <CheckIcon />
                 Shared bills, reimbursements, residence, and household data
               </li>
-              <li>Zero-knowledge encrypted: server never sees plaintext</li>
+              <li>
+                <CheckIcon />
+                Zero-knowledge encrypted: server never sees plaintext
+              </li>
             </ul>
-            <Link className={styles.cardLink} to="/docs/using/tandem-extension">
+            <Link className={styles.textLink} to="/docs/using/tandem-extension">
               Learn about Extension Sync →
             </Link>
           </div>
@@ -1039,18 +1120,11 @@ function HomeContent(): ReactNode {
       </section>
 
       <section className={styles.section}>
-        <div className={styles.sectionHeader}>
-          <span className={styles.sectionEyebrow}>Interactive Automations</span>
-          <h2 className={styles.sectionTitle}>
-            Log transactions without even opening the app
-          </h2>
-          <p className={styles.sectionSubtitle}>
-            Opt-in, privacy-gated automations with 30-day duplicate protection,
-            one-tap Undo notifications, and sealed inbox support for locked
-            encrypted budgets.
-          </p>
-        </div>
-
+        <SectionHeader
+          eyebrow="Automations"
+          title="Log transactions without opening the app"
+          subtitle="Opt-in, privacy-gated automations with 30-day duplicate protection, one-tap Undo notifications, and sealed inbox support for locked encrypted budgets."
+        />
         <TabBar
           idPrefix="automations"
           label="Automation platforms"
@@ -1062,9 +1136,8 @@ function HomeContent(): ReactNode {
             setCopyState("idle");
           }}
         />
-
         <div
-          className={styles.recipeStage}
+          className={clsx("tactile-card", styles.stage, styles.recipeStage)}
           {...tabPanel("automations", currentRecipe.id)}
         >
           <div className={styles.recipeHeader}>
@@ -1074,7 +1147,7 @@ function HomeContent(): ReactNode {
           <div className={styles.recipeCodeWrap}>
             <button
               type="button"
-              className={styles.copyBtn}
+              className={clsx("tactile tactile-btn", styles.copyBtn)}
               onClick={() => void handleCopy()}
               aria-live="polite"
             >
@@ -1088,31 +1161,32 @@ function HomeContent(): ReactNode {
               <code>{currentRecipe.snippet}</code>
             </pre>
           </div>
-          <div className={styles.recipeFooter}>
-            <Link className={styles.cardLink} to={currentRecipe.to}>
-              Read full {currentRecipe.label} guide →
-            </Link>
-          </div>
+          <Link className={styles.textLink} to={currentRecipe.to}>
+            Read the full {currentRecipe.label} guide →
+          </Link>
         </div>
       </section>
 
       <section className={styles.section}>
-        <div className={styles.ctaBanner}>
-          <h2>Ready to take Actual Budget everywhere?</h2>
+        <div className={clsx("tactile-card", styles.ctaBanner)}>
+          <h2>Take Actual Budget everywhere</h2>
           <p>
-            Install Tandem on Android, Wear OS, iPhone, iPad, or Apple Watch —
-            100% free forever — or self-host the optional Extension Sync service
+            Install Tandem on Android, Wear OS, iPhone, iPad, or Apple Watch,
+            free forever, or self-host the optional Extension Sync service
             alongside your Actual server.
           </p>
-          <div className={styles.heroActions} style={{ marginBottom: 0 }}>
-            <Link className={styles.btnPrimary} to="/docs/using/install-app">
+          <div className={styles.ctaActions}>
+            <Link
+              className="tactile tactile-btn tactile-btn--accent"
+              to="/docs/using/install-app"
+            >
               Install Tandem
             </Link>
-            <Link className={styles.btnSecondary} to="/docs/deploy/install">
+            <Link className="tactile tactile-btn" to="/docs/deploy/install">
               Deploy Extension Sync
             </Link>
             <Link
-              className={styles.btnSecondary}
+              className="tactile tactile-btn"
               href="https://github.com/Nischay-Pro/tandem"
             >
               View on GitHub

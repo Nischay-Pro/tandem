@@ -115,8 +115,8 @@ const config: Config = {
     zoom: {
       selector: ".markdown img, main img:not([width='72'])",
       background: {
-        light: "rgba(246, 244, 252, 0.92)",
-        dark: "rgba(16, 15, 25, 0.92)",
+        light: "rgba(250, 249, 254, 0.94)",
+        dark: "rgba(17, 13, 32, 0.94)",
       },
       config: {
         margin: 24,
@@ -135,8 +135,8 @@ const config: Config = {
       },
       items: [
         {
-          type: "docSidebar",
-          sidebarId: "docsSidebar",
+          to: "/docs/",
+          activeBasePath: "docs",
           position: "left",
           label: "Docs",
         },
@@ -168,7 +168,7 @@ const config: Config = {
       ],
     },
     footer: {
-      style: "dark",
+      style: "light",
       links: [
         {
           title: "Download",

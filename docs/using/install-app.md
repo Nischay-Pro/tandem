@@ -19,9 +19,12 @@ the others, so you can keep both.
    [Tandem on Google Play](https://play.google.com/store/apps/details?id=app.tandemforactual.android)
    on the phone and install it.
 
-   **Check:** the Play page shows an install button. If it says the app isn't
-   available, wait a few minutes after joining the group and open the link
-   again.
+   :::tip[Check]
+
+   The Play page shows an install button. If it says the app isn't available,
+   wait a few minutes after joining the group and open the link again.
+
+   :::
 
 ### F-Droid
 
@@ -38,7 +41,7 @@ keeps the app up to date.
    To add it by hand, use the address `https://tandem.nischay.pro/fdroid/repo`
    and check that the client shows this fingerprint:
 
-   ```text
+   ```text title="Repository fingerprint"
    F5D43D808442C5EF07456A750766E005C39A065FAC19BE135BB772CB6A132AA0
    ```
 
@@ -70,31 +73,46 @@ straight from GitHub.
    Download the phone/tablet `.apk` (the one without `-wear`) and its matching
    `.apk.sha256` file from the same release.
 
-   **Check:** both file names contain the same nightly version and source
-   commit. If either file is missing, wait for the next complete nightly
-   release.
+   :::tip[Check]
+
+   Both file names contain the same nightly version and source commit. If
+   either file is missing, wait for the next complete nightly release.
+
+   :::
 
 2. **Verify the downloaded APK** in the directory where you saved both files.
-   On Linux or WSL, run `sha256sum`.
+   On Linux or WSL, run `sha256sum`; on macOS, run `shasum`.
 
-   ```sh
+   <Tabs groupId="os">
+   <TabItem value="linux" label="Linux or WSL">
+
+   ```sh title="Verify the checksum"
    sha256sum -c Tandem-VERSION-COMMIT.apk.sha256
    ```
 
-   On macOS, run `shasum`.
+   </TabItem>
+   <TabItem value="macos" label="macOS">
 
-   ```sh
+   ```sh title="Verify the checksum"
    shasum -a 256 -c Tandem-VERSION-COMMIT.apk.sha256
    ```
 
+   </TabItem>
+   </Tabs>
+
    Replace `VERSION-COMMIT` with the version and commit shown in the release.
-   **Check:** the command prints `OK`. If it reports a mismatch, delete both
-   downloads and get them again from the same release.
+
+   :::tip[Check]
+
+   The command prints `OK`. If it reports a mismatch, delete both downloads and
+   get them again from the same release.
+
+   :::
 
    With the [GitHub CLI](https://cli.github.com/), you can also check that
    GitHub built the file from this repository:
 
-   ```sh
+   ```sh title="Verify the build attestation"
    gh attestation verify Tandem-VERSION-COMMIT.apk --repo Nischay-Pro/tandem
    ```
 
@@ -104,9 +122,13 @@ straight from GitHub.
 3. **Install the APK.** Open the verified APK file. Android may ask you to
    allow installation from that source.
 
-   **Check:** Tandem appears in the app list and opens. If Android blocks the
+   :::tip[Check]
+
+   Tandem appears in the app list and opens. If Android blocks the
    installation, use its settings prompt for that file source, then reopen the
    APK.
+
+   :::
 
 ## Connect to your budget
 
@@ -138,8 +160,12 @@ straight from GitHub.
    it's lost, create a new key in Actual's encryption settings on a device where
    the budget is still open.
 
-   **Check:** Tandem reports that the first sync is complete. If sign-in fails,
-   open the same address in a browser and confirm Actual loads.
+   :::tip[Check]
+
+   Tandem reports that the first sync is complete. If sign-in fails, open the
+   same address in a browser and confirm Actual loads.
+
+   :::
 
    While the first sync runs, you can turn on a few optional extras. All of
    them start off: connections to other services (bank logos, exchange rates)
@@ -195,17 +221,30 @@ For the nightly, the watch app is the `-wear.apk` in the same nightly release:
    then note the address it shows.
 2. **Install the watch app** from a computer with Android's platform tools:
 
-   ```sh
+   ```sh title="Connect to the watch"
    adb connect WATCH-ADDRESS
+   ```
+
+   ```sh title="Install the watch app"
    adb -s WATCH-ADDRESS install Tandem-VERSION-COMMIT-wear.apk
    ```
 
-   **Check:** Tandem appears in the watch's app list and shows the phone's
-   budget. If it asks to open the phone app, open Tandem on the phone once.
+   :::tip[Check]
+
+   Tandem appears in the watch's app list and shows the phone's budget. If it
+   asks to open the phone app, open Tandem on the phone once.
+
+   :::
 
 ## Install on iPhone and iPad
 
-Tandem isn't on the App Store or TestFlight yet. Download the unsigned `.ipa`
+:::note
+
+Tandem isn't on the App Store or TestFlight yet.
+
+:::
+
+Download the unsigned `.ipa`
 and its `.ipa.sha256` checksum file from the
 [latest nightly release](https://github.com/Nischay-Pro/tandem/releases/tag/nightly).
 If a nightly has no `.ipa`, its iOS build didn't finish; use the previous one
