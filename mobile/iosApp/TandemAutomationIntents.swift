@@ -267,7 +267,7 @@ struct LeftToSpendIntent: AppIntent {
 struct AskTandemIntent: AppIntent {
     static let title: LocalizedStringResource = "Ask Tandem"
     static let description: IntentDescription? = IntentDescription(
-        "Answers a question about your budget, such as how much you spent on dining last month, how this month compares with your average or where most of your money went this year. Needs Apple Intelligence and Allow automation apps to read balances in Tandem’s settings."
+        "Answers a question about your budget, such as how much you spent on dining last month, how this month compares with your average or where most of your money went this year. Needs on-device intelligence turned on and Allow automation apps to read balances in Tandem’s settings."
     )
     static let authenticationPolicy: IntentAuthenticationPolicy = .requiresAuthentication
 
