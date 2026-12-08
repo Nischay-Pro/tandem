@@ -63,7 +63,7 @@ internal actual fun platformAppVersionName(): String {
         } else {
             context.packageManager.getPackageInfo(context.packageName, 0)
         }
-    return packageInfo.versionName ?: "0.1.0"
+    return packageInfo.versionName ?: "dev"
 }
 
 @Composable

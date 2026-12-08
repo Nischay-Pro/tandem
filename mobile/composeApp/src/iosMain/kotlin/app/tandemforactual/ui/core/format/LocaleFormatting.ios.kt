@@ -31,7 +31,7 @@ private const val APPLE_REFERENCE_DATE_UNIX_SECONDS = 978_307_200.0
 
 @Composable
 internal actual fun platformAppVersionName(): String =
-    NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "0.1.0"
+    NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "dev"
 
 // Sideloaded nightlies have no store receipt and carry their build date, such as 2026.12.3, as their version.
 @Composable

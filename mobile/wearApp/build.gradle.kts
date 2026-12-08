@@ -6,6 +6,15 @@ plugins {
 
 val phoneVersionCode = providers.gradleProperty("tandemVersionCode").orNull?.toIntOrNull() ?: 1
 
+val tandemVersionName =
+  providers.gradleProperty("tandemVersionName").orElse(
+    providers
+      .exec { commandLine("date", "-u", "+%Y.%m.%d") }
+      .standardOutput
+      .asText
+      .map { date -> date.trim().split('.').joinToString(".") { it.toInt().toString() } },
+  )
+
 val signingChannel = providers.gradleProperty("tandemSigningChannel").orNull
 val signingKey =
   listOf("KEYSTORE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
@@ -29,7 +38,7 @@ android {
     minSdk = 30
     targetSdk = 37
     versionCode = 1_000_000_000 + phoneVersionCode
-    versionName = providers.gradleProperty("tandemVersionName").orNull ?: "0.1.0"
+    versionName = tandemVersionName.get()
   }
 
   if (signingChannel != null) {
