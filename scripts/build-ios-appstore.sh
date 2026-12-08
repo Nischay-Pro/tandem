@@ -39,6 +39,7 @@ app="$archive/Products/Applications/TandemForActual.app"
 test -d "$app/PlugIns/TandemShare.appex"
 test -d "$app/PlugIns/TandemWidgets.appex"
 test -d "$app/Watch/TandemWatch.app"
+python3 scripts/check-app-intents-metadata.py "$archive"
 
 cat > "$work/ExportOptions.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>

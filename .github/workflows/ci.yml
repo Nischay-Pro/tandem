@@ -267,6 +267,9 @@ jobs:
       - name: Test mobile UI text resource guard
         run: python3 -m unittest discover -s scripts/tests -p 'test_mobile_ui_literals.py'
 
+      - name: Test the App Intents metadata guard
+        run: python3 -m unittest discover -s scripts/tests -p 'test_app_intents_metadata.py'
+
       - name: Test pull request description guard
         run: python3 -m unittest discover -s scripts/tests -p 'test_pr_body.py'
 
@@ -615,6 +618,9 @@ jobs:
           app="$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/TandemForActual.app"
           test -d "$app/Watch/TandemWatch.app"
           test -d "$app/Watch/TandemWatch.app/PlugIns/TandemWatchComplications.appex"
+
+      - name: Check App Intents metadata for words App Store Connect rejects
+        run: python3 scripts/check-app-intents-metadata.py "$RUNNER_TEMP/derived/Build/Products/Debug-iphonesimulator/TandemForActual.app"
 
       - name: Package the simulator app for screenshots
         if: github.ref == 'refs/heads/main'

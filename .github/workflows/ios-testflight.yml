@@ -179,6 +179,14 @@ jobs:
           bash scripts/build-ios-appstore.sh "$VERSION" "$BUILD_NUMBER" "$RUNNER_TEMP/ios-appstore/Tandem-$VERSION-appstore.ipa"
           echo "built=true" >> "$GITHUB_OUTPUT"
 
+      - name: Validate the App Store iOS app with App Store Connect
+        if: steps.appstore.outputs.built == 'true'
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+        run: bash scripts/upload-ios-testflight.sh --validate "$RUNNER_TEMP/ios-appstore/Tandem-$VERSION-appstore.ipa"
+
       - name: Skip the App Store build without an Apple team
         if: env.APPLE_TEAM_ID == ''
         run: echo "::notice::APPLE_TEAM_ID isn't set in the release environment, so no App Store build was made."
