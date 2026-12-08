@@ -32,6 +32,9 @@
 		A10000000000000000000026 /* TandemWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = A20000000000000000000033 /* TandemWidgets.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		A10000000000000000000027 /* WidgetSnapshotStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000034 /* WidgetSnapshotStoreTests.swift */; };
 		A10000000000000000000028 /* IosNotificationPermissionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000035 /* IosNotificationPermissionTests.swift */; };
+		A10000000000000000000029 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000036 /* PrivacyInfo.xcprivacy */; };
+		A10000000000000000000030 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000037 /* PrivacyInfo.xcprivacy */; };
+		A10000000000000000000031 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = A20000000000000000000038 /* PrivacyInfo.xcprivacy */; };
 		B10000000000000000000001 /* PhoneWatchSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000001 /* PhoneWatchSession.swift */; };
 		B10000000000000000000002 /* WatchSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000002 /* WatchSummary.swift */; };
 		B10000000000000000000003 /* WatchAdditions.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000003 /* WatchAdditions.swift */; };
@@ -48,6 +51,8 @@
 		B10000000000000000000014 /* TandemWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = B20000000000000000000012 /* TandemWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		B10000000000000000000015 /* WatchSummaryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000014 /* WatchSummaryTests.swift */; };
 		B10000000000000000000016 /* WatchAdditionsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000015 /* WatchAdditionsTests.swift */; };
+		B10000000000000000000017 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000018 /* PrivacyInfo.xcprivacy */; };
+		B10000000000000000000018 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B20000000000000000000019 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -82,6 +87,9 @@
 		A20000000000000000000033 /* TandemWidgets.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = TandemWidgets.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		A20000000000000000000034 /* WidgetSnapshotStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotStoreTests.swift; sourceTree = "<group>"; };
 		A20000000000000000000035 /* IosNotificationPermissionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IosNotificationPermissionTests.swift; sourceTree = "<group>"; };
+		A20000000000000000000036 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A20000000000000000000037 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		A20000000000000000000038 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B20000000000000000000001 /* PhoneWatchSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWatchSession.swift; sourceTree = "<group>"; };
 		B20000000000000000000002 /* WatchSummary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSummary.swift; sourceTree = "<group>"; };
 		B20000000000000000000003 /* WatchAdditions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchAdditions.swift; sourceTree = "<group>"; };
@@ -99,6 +107,8 @@
 		B20000000000000000000015 /* WatchAdditionsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchAdditionsTests.swift; sourceTree = "<group>"; };
 		B20000000000000000000016 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B20000000000000000000017 /* Complications.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Complications.entitlements; sourceTree = "<group>"; };
+		B20000000000000000000018 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		B20000000000000000000019 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -199,6 +209,7 @@
 				A20000000000000000000027 /* WidgetSnapshotStore.swift */,
 				B20000000000000000000001 /* PhoneWatchSession.swift */,
 				A20000000000000000000017 /* TandemForActual.entitlements */,
+				A20000000000000000000036 /* PrivacyInfo.xcprivacy */,
 				A40000000000000000000005 /* ShareExtension */,
 				A40000000000000000000006 /* Widgets */,
 				B40000000000000000000001 /* Watch */,
@@ -253,6 +264,7 @@
 				A20000000000000000000013 /* ShareViewController.swift */,
 				A20000000000000000000014 /* Info.plist */,
 				A20000000000000000000015 /* ShareExtension.entitlements */,
+				A20000000000000000000037 /* PrivacyInfo.xcprivacy */,
 			);
 			path = ShareExtension;
 			sourceTree = "<group>";
@@ -265,6 +277,7 @@
 				A20000000000000000000030 /* ReadyToAssignWidget.swift */,
 				A20000000000000000000031 /* Info.plist */,
 				A20000000000000000000032 /* Widgets.entitlements */,
+				A20000000000000000000038 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Widgets;
 			sourceTree = "<group>";
@@ -298,6 +311,7 @@
 				B20000000000000000000008 /* Assets.xcassets */,
 				B20000000000000000000010 /* Info.plist */,
 				B20000000000000000000011 /* Watch.entitlements */,
+				B20000000000000000000018 /* PrivacyInfo.xcprivacy */,
 			);
 			path = App;
 			sourceTree = "<group>";
@@ -308,6 +322,7 @@
 				B20000000000000000000009 /* TandemComplications.swift */,
 				B20000000000000000000016 /* Info.plist */,
 				B20000000000000000000017 /* Complications.entitlements */,
+				B20000000000000000000019 /* PrivacyInfo.xcprivacy */,
 			);
 			path = Complications;
 			sourceTree = "<group>";
@@ -487,6 +502,7 @@
 			files = (
 				A10000000000000000000003 /* Assets.xcassets in Resources */,
 				A10000000000000000000004 /* LaunchScreen.storyboard in Resources */,
+				A10000000000000000000029 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -501,6 +517,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000030 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -508,6 +525,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				A10000000000000000000031 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -516,6 +534,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				B10000000000000000000010 /* Assets.xcassets in Resources */,
+				B10000000000000000000017 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -523,6 +542,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B10000000000000000000018 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
