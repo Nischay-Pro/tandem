@@ -71,6 +71,16 @@ No Actual server yet? On the welcome screen, tap **Try with sample data** and pi
 - It's read-only: changes are refused with a short explanation.
 - To connect your own server, tap **Connect to Actual** on the **Sample data** card in Settings or on the **Switch budget** screen. Signing in removes the sample first. You can also remove it under **Settings → Local data and storage**.
 
+## Switch budgets
+
+Tandem saves a copy of each budget you open on this device, so you can move between several.
+
+1. Tap **Switch budget** in the App Menu, or in the menu on the Budget or Accounts header.
+2. Pick a budget. The list shows the budgets on your server and the ones **Saved on this device**. Tap **Refresh budgets** in the header to update it.
+3. An encrypted budget asks for its budget encryption password before it opens, unless [biometric unlock](../security/app-lock.md#biometric-unlock-android-and-ios) has saved it.
+
+To remove a budget's copy from this device, open it and use **Settings → Local data and storage → Remove from this device**.
+
 ## Local server address
 
 If your operator provides a separate address for your home network or VPN,
