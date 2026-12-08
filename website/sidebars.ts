@@ -75,6 +75,17 @@ const sidebars: SidebarsConfig = {
               id: "using/features/appearance",
               label: "Appearance & alerts",
             },
+            { type: "doc", id: "using/features/tags", label: "Tags" },
+            {
+              type: "doc",
+              id: "using/features/change-history",
+              label: "Change history",
+            },
+            {
+              type: "doc",
+              id: "using/features/settings",
+              label: "Settings reference",
+            },
           ],
         },
         { type: "doc", id: "using/tandem-extension", label: "Extension Sync" },
@@ -173,6 +184,11 @@ const sidebars: SidebarsConfig = {
               id: "using/security/server-connections",
               label: "Server connections",
             },
+            {
+              type: "doc",
+              id: "using/security/server-and-device",
+              label: "Server and device",
+            },
           ],
         },
         {
@@ -180,6 +196,7 @@ const sidebars: SidebarsConfig = {
           id: "using/offline-sync-and-conflicts",
           label: "Offline & conflicts",
         },
+        { type: "doc", id: "using/sync-center", label: "Sync Center" },
         { type: "doc", id: "using/sync-status", label: "Sync status" },
         { type: "doc", id: "using/privacy", label: "Privacy policy" },
       ],

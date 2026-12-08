@@ -14,6 +14,7 @@ Choose a page by what you need to do.
 | [Widgets & watches](using/widgets/index.md)                       | Configuring Android, Samsung Cover, and iOS widgets, Wear OS, and Apple Watch.        |
 | [Security & connections](using/security/index.md)                 | Privacy mode, biometric lock, OpenID, custom proxy headers, LAN, and TLS trust.       |
 | [Offline sync and conflicts](using/offline-sync-and-conflicts.md) | Using Tandem offline or reviewing pending edits.                                      |
+| [Sync Center](using/sync-center.md)                               | Checking sync, fixing sync problems, and starting over.                               |
 | [Sync status names](using/sync-status.md)                         | Interpreting Pending Changes and transaction statuses.                                |
 | [Privacy policy](using/privacy.md)                                | Checking what the app does with your data and permissions.                            |
 
@@ -38,6 +39,9 @@ Choose a page by what you need to do.
 - [Reports & dashboards](using/features/reports.md)
 - [Planning](using/features/planning.md)
 - [Appearance & alerts](using/features/appearance.md)
+- [Tags](using/features/tags.md)
+- [Change history](using/features/change-history.md)
+- [Settings reference](using/features/settings.md)
 
 ### Automations
 
@@ -67,6 +71,7 @@ Choose a page by what you need to do.
 - [Privacy mode](using/security/privacy-mode.md)
 - [App lock](using/security/app-lock.md)
 - [Server connections](using/security/server-connections.md)
+- [Server and device](using/security/server-and-device.md)
 
 ## Run Tandem Extension Sync
 

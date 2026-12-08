@@ -19,7 +19,7 @@ problem is fixed. If the app offers **Refresh budget** or **Check Actual**,
 follow that action to get the latest information before deciding what to do.
 
 Direct budget sync talks to your Actual server directly without a gateway
-service. If Sync Center reports that an edit or optional extension sync feature
+service. If [Sync Center](sync-center.md) reports that an edit or optional extension sync feature
 requires a newer version, install a [newer app build](install/index.md) or ask
 your operator to [update extension sync](../deploy/upgrade.md).
 
