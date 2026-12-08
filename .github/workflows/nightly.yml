@@ -206,6 +206,23 @@ jobs:
           ref: ${{ needs.require_green_main_ci.outputs.source_sha }}
           persist-credentials: false
 
+      - name: Check out the workflow's own CI scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-tooling
+          sparse-checkout: |
+            .github
+            scripts
+          persist-credentials: false
+
+      - name: Run CI scripts and actions from the workflow commit
+        run: |
+          set -euo pipefail
+          rm -rf .github scripts
+          mv .ci-tooling/.github .ci-tooling/scripts .
+          rm -rf .ci-tooling
+
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
@@ -414,6 +431,23 @@ jobs:
         with:
           ref: ${{ needs.publish_api_image.outputs.source_sha }}
           persist-credentials: false
+
+      - name: Check out the workflow's own CI scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-tooling
+          sparse-checkout: |
+            .github
+            scripts
+          persist-credentials: false
+
+      - name: Run CI scripts and actions from the workflow commit
+        run: |
+          set -euo pipefail
+          rm -rf .github scripts
+          mv .ci-tooling/.github .ci-tooling/scripts .
+          rm -rf .ci-tooling
 
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
