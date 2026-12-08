@@ -59,6 +59,20 @@ internal fun ShellNavigator.appNavigation(): AppNavigation {
     )
 }
 
+/** An [AppNavigation] that keeps its identity across shell compositions and always acts through the [current] one. */
+internal fun latestNavigation(current: () -> AppNavigation): AppNavigation =
+    AppNavigation(
+        open = { current().open(it) },
+        openSchedule = { current().openSchedule(it) },
+        reset = { current().reset(it) },
+        replaceTop = { current().replaceTop(it) },
+        newTransaction = { current().newTransaction(it) },
+        selectTab = { current().selectTab(it) },
+        back = { current().back() },
+        backToList = { current().backToList() },
+        selectTabRoot = { current().selectTabRoot(it) },
+    )
+
 private fun ShellNavigator.openRoute(next: AppRoute) {
     val backStack = shell.backStack
     if (next != AppRoute.SCHEDULES) state.pendingScheduleToOpenId = null

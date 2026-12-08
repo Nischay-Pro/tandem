@@ -66,6 +66,8 @@ import app.tandemforactual.ui.design.templates.bottomBarPage
 import app.tandemforactual.ui.design.theme.TandemSpacing
 import app.tandemforactual.ui.design.theme.tandemPalette
 import app.tandemforactual.ui.feature.auth.needsEncryptedBudgetUnlock
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 
 /** One route page with its remembered scroll position, optionally kept in the saveable state holder. */
@@ -216,7 +218,10 @@ private fun ShellRouteContent(
             )
         }
     val receiptKeys by remember(budgetId, ctx.mobileSession.databaseGeneration) {
-        ctx.mobileSession.receiptPhotoVersions(budgetId).map { it.keys }
+        ctx.mobileSession
+            .receiptPhotoVersions(budgetId)
+            .map { it.keys }
+            .flowOn(Dispatchers.Default)
     }.collectAsState(emptySet())
     CompositionLocalProvider(
         LocalRouteScrollState provides routeScrollState,
