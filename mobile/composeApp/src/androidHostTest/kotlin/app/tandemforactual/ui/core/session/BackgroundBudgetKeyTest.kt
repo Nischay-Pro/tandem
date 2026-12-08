@@ -1,6 +1,5 @@
 package app.tandemforactual.ui.core.session
 
-import app.tandemforactual.ui.app.shell.keptPasswordChanged
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -56,5 +55,22 @@ class BackgroundBudgetKeyTest {
         assertTrue(keptPasswordChanged(store, "b1", "new"))
         assertNull(store.value)
         assertFalse(keptPasswordChanged(store, "b1", "new"))
+    }
+
+    @Test
+    fun onlyAKeyStoreThatWasReadCountsAsMissingTheKey() {
+        val unreadable =
+            object : DeviceCredentialStore {
+                override fun read(): String = error("keystore busy")
+
+                override fun write(value: String) = Unit
+
+                override fun clear() = Unit
+            }
+        assertFalse(BackgroundBudgetKey.missingFor(unreadable, "b1"))
+        assertFalse(BackgroundBudgetKey.missingFor(MemoryStore(BackgroundBudgetKey.encode("b1", "pw")), "b1"))
+        assertTrue(BackgroundBudgetKey.missingFor(MemoryStore(BackgroundBudgetKey.encode("b2", "pw")), "b1"))
+        assertTrue(BackgroundBudgetKey.missingFor(MemoryStore(), "b1"))
+        assertTrue(BackgroundBudgetKey.missingFor(null, "b1"))
     }
 }

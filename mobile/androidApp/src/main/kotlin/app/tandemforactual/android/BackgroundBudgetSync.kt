@@ -199,9 +199,15 @@ class BackgroundBudgetSyncWorker(
         val coordinator = BudgetSyncCoordinator(repository, DirectBudgetSyncRemote(sessionClient))
         var summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
         val banksSynced =
-            syncBanksIfDue(sessionClient, budgetId, password, AppPreferencesStore(database)) {
-                progress.show(R.string.progress_syncing_banks)
-            }
+            syncBanksIfDue(
+                sessionClient,
+                budgetId,
+                password,
+                AppPreferencesStore(database),
+                onFailure = {
+                    if (syncFailureAlertAllowed(preferences)) BudgetSystemNotifications.bankSyncFailed(applicationContext)
+                },
+            ) { progress.show(R.string.progress_syncing_banks) }
         if (banksSynced) {
             summary = sessionClient.withExclusiveSession { coordinator.synchronize(budgetId, password) }
         }
@@ -426,13 +432,15 @@ internal suspend fun syncBanksIfDue(
     budgetId: String,
     password: String?,
     preferences: AppPreferencesStore,
+    onFailure: (TandemApiException) -> Unit,
     onStart: () -> Unit,
 ): Boolean {
     if (!client.claimDueBankSync(budgetId, password, preferences, System.currentTimeMillis())) return false
     onStart()
     try {
         client.runBudgetBankSync(budgetId, password)
-    } catch (_: TandemApiException) {
+    } catch (error: TandemApiException) {
+        onFailure(error)
     }
     return true
 }

@@ -7,6 +7,7 @@ import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.budgetPasswordSecretId
+import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.EncryptedBudgetUnlockResult
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.TandemMobileSession
@@ -14,6 +15,7 @@ import app.tandemforactual.ui.core.session.UnlockSecret
 import app.tandemforactual.ui.core.session.unlockEncryptedBudget
 import app.tandemforactual.ui.core.session.unlockSecret
 import app.tandemforactual.ui.core.state.AppState
+import app.tandemforactual.ui.core.state.forgetChangedBackgroundPassword
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.auth_password_check_failed
 import app.tandemforactual.ui.generated.resources.auth_password_kept_for_unsent_edits
@@ -66,6 +68,7 @@ internal class EncryptedBudgetUnlocker(
     private val canUseBiometrics: Boolean,
     private val retryAtMillis: Long,
     private val prompts: UnlockPromptTitles,
+    private val backgroundKeyStore: DeviceCredentialStore? = null,
 ) {
     private val budgetId = state.selectedBudgetId
     private val secretId = budgetPasswordSecretId(budgetId)
@@ -167,6 +170,7 @@ internal class EncryptedBudgetUnlocker(
         state.unlockFailureCount = 0
         state.unlockRetryAtEpochMillis = 0L
         state.encryptedPassword = candidate
+        mobileSession.sessionScope.launch { state.forgetChangedBackgroundPassword(backgroundKeyStore, budgetId, candidate) }
         lockState.unlock()
         onUnlocked()
     }

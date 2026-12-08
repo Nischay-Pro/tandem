@@ -1355,6 +1355,7 @@
     <string name="budget_sync_locked_on">Keeps the password on this device so syncs and automation apps work while locked</string>
     <string name="budget_sync_locked_question">Sync while locked?</string>
     <string name="budget_sync_locked_title">Schedule background sync</string>
+    <string name="budget_sync_stopped">Background sync stopped because this device no longer had this budget’s password, for example after it changed in Actual. Turn on Schedule background sync to start it again.</string>
     <string name="budget_synced_transactions">%1$s synced transactions</string>
     <string name="budget_template_adjust_optional">Adjust by % (optional)</string>
     <string name="budget_template_adjust_placeholder">10 or -5</string>

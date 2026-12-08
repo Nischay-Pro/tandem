@@ -5,12 +5,19 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.core.session.AutomaticBackupResult
 import app.tandemforactual.ui.core.session.AutomaticBackupSettings
+import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.SyncNetwork
+import app.tandemforactual.ui.core.session.keptPasswordChanged
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /** When the budget syncs and backs up on its own, and what widgets may show, saved with the app's settings. */
 internal interface SyncSettings {
     var syncOnOpen: Boolean
     var backgroundSyncEnabled: Boolean
+
+    /** Background sync was turned off because this device lost what it needs, not by the person; cleared once it's back on. */
+    var backgroundSyncStopped: Boolean
     var encryptedWidgetAmounts: Boolean
     var automaticBackup: AutomaticBackupSettings
 
@@ -28,7 +35,14 @@ internal interface SyncSettings {
 
 internal class SyncSettingsState : SyncSettings {
     override var syncOnOpen by mutableStateOf(true)
-    override var backgroundSyncEnabled by mutableStateOf(false)
+    private var backgroundSync by mutableStateOf(false)
+    override var backgroundSyncEnabled: Boolean
+        get() = backgroundSync
+        set(value) {
+            backgroundSync = value
+            if (value) backgroundSyncStopped = false
+        }
+    override var backgroundSyncStopped by mutableStateOf(false)
     override var encryptedWidgetAmounts by mutableStateOf(false)
     override var automaticBackup by mutableStateOf(AutomaticBackupSettings())
     override var automaticBackupLastRun by mutableStateOf<Long?>(null)
@@ -41,6 +55,7 @@ internal fun SyncSettings.syncPreferences(): Map<String, String> =
     mapOf(
         "syncOnOpen" to syncOnOpen.toString(),
         "backgroundSyncEnabled" to backgroundSyncEnabled.toString(),
+        "backgroundSyncStopped" to backgroundSyncStopped.toString(),
         "encryptedWidgetAmounts" to encryptedWidgetAmounts.toString(),
         "syncNetwork" to syncNetwork.name,
         "hasCompletedSyncOnboarding" to hasCompletedSyncOnboarding.toString(),
@@ -49,9 +64,25 @@ internal fun SyncSettings.syncPreferences(): Map<String, String> =
 internal fun SyncSettings.restoreSyncSettings(saved: Map<String, String>) {
     syncOnOpen = saved["syncOnOpen"]?.toBooleanStrictOrNull() ?: syncOnOpen
     backgroundSyncEnabled = saved["backgroundSyncEnabled"]?.toBooleanStrictOrNull() ?: backgroundSyncEnabled
+    backgroundSyncStopped = saved["backgroundSyncStopped"]?.toBooleanStrictOrNull() ?: backgroundSyncStopped
     encryptedWidgetAmounts = saved["encryptedWidgetAmounts"]?.toBooleanStrictOrNull() ?: encryptedWidgetAmounts
     automaticBackup = AutomaticBackupSettings.from(saved)
     restoreAutomaticBackupStatus(saved)
     syncNetwork = SyncNetwork.restore(saved["syncNetwork"], saved["syncOnWifi"]?.toBooleanStrictOrNull()) ?: syncNetwork
     hasCompletedSyncOnboarding = saved["hasCompletedSyncOnboarding"]?.toBooleanStrictOrNull() ?: hasCompletedSyncOnboarding
+}
+
+/** Turns background sync off for a reason the person didn't choose, so Sync settings can say why. */
+internal fun SyncSettings.stopBackgroundSync() {
+    backgroundSyncEnabled = false
+    backgroundSyncStopped = true
+}
+
+/** After an unlock proves [password], forgets a kept one that no longer matches and stops background sync. */
+internal suspend fun SyncSettings.forgetChangedBackgroundPassword(
+    store: DeviceCredentialStore?,
+    budgetId: String,
+    password: String,
+) {
+    if (withContext(Dispatchers.Default) { keptPasswordChanged(store, budgetId, password) }) stopBackgroundSync()
 }

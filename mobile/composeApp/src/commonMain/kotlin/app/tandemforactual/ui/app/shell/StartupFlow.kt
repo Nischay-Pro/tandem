@@ -11,7 +11,6 @@ import app.tandemforactual.ui.app.navigationRoutes
 import app.tandemforactual.ui.core.format.platformTodayIsoDate
 import app.tandemforactual.ui.core.platform.ReportFullyDrawnWhen
 import app.tandemforactual.ui.core.session.BackgroundBudgetKey
-import app.tandemforactual.ui.core.session.DeviceCredentialStore
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
 import app.tandemforactual.ui.core.session.LocalLanAccess
 import app.tandemforactual.ui.core.session.OpenIdLoginProofState
@@ -28,6 +27,7 @@ import app.tandemforactual.ui.core.state.cachedBudgetsWithLocalSnapshots
 import app.tandemforactual.ui.core.state.decodeCachedBudgetCatalog
 import app.tandemforactual.ui.core.state.resolveAppStartupDestination
 import app.tandemforactual.ui.core.state.startPage
+import app.tandemforactual.ui.core.state.stopBackgroundSync
 import app.tandemforactual.ui.feature.onboarding.cleanServerAddress
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -93,18 +93,9 @@ internal fun StartupEffects(
             .forEach { lanAccess.request(it) }
     }
     LaunchedEffect(state.selectedBudgetId, state.selectedBudgetEncrypted) {
-        if (!state.selectedBudgetEncrypted) return@LaunchedEffect
+        if (!state.selectedBudgetEncrypted || !state.backgroundSyncEnabled) return@LaunchedEffect
         val store = env.backgroundBudgetKeyStore
-        val keyFor = store?.let { withContext(Dispatchers.Default) { BackgroundBudgetKey.budgetIn(it) } }
-        if (keyFor != state.selectedBudgetId) state.backgroundSyncEnabled = false
-    }
-    LaunchedEffect(state.selectedBudgetId, state.encryptedPassword) {
-        val store = env.backgroundBudgetKeyStore ?: return@LaunchedEffect
-        val budgetId = state.selectedBudgetId
-        val password = state.encryptedPassword
-        if (password.isNotBlank() && withContext(Dispatchers.Default) { keptPasswordChanged(store, budgetId, password) }) {
-            state.backgroundSyncEnabled = false
-        }
+        if (withContext(Dispatchers.Default) { BackgroundBudgetKey.missingFor(store, state.selectedBudgetId) }) state.stopBackgroundSync()
     }
     LaunchedEffect(
         shell.cacheDiscoveryComplete,
@@ -207,16 +198,4 @@ private fun openStartPage(
         state.permissionsFromStartup = true
         shell.backStack.add(navigator.newRouteEntry(AppRoute.PERMISSIONS))
     }
-}
-
-/** Forgets a kept budget password that no longer matches the one just used to unlock, because it changed in Actual. */
-internal fun keptPasswordChanged(
-    store: DeviceCredentialStore?,
-    budgetId: String,
-    password: String,
-): Boolean {
-    if (store == null || password.isBlank()) return false
-    val kept = BackgroundBudgetKey.decode(runCatching { store.read() }.getOrNull()) ?: return false
-    if (kept.first != budgetId || kept.second == password) return false
-    return runCatching { store.clear() }.isSuccess
 }
