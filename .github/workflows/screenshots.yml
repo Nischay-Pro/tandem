@@ -19,7 +19,7 @@ jobs:
   ios:
     name: Capture iPhone and iPad screenshots
     if: ${{ contains(fromJSON('["both","ios","store"]'), inputs.platforms || 'store') }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 90
     env:
       ACTUAL_URL: http://localhost:5006
@@ -120,7 +120,7 @@ jobs:
   apple_watch:
     name: Capture Apple Watch screenshots
     if: ${{ contains(fromJSON('["both","ios","store"]'), inputs.platforms || 'store') }}
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 75
     steps:
       - name: Check out source
