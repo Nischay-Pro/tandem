@@ -636,9 +636,9 @@ const DOWNLOADS: DownloadOption[] = [
     to: "/docs/using/install-app#f-droid",
   },
   {
-    label: "TestFlight",
+    label: "App Store",
     icon: "phone",
-    detail: "iPhone, iPad & Watch",
+    detail: "TestFlight beta",
     to: "/docs/using/install-app#testflight-beta",
   },
   {
