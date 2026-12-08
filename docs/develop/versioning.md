@@ -73,6 +73,14 @@ prerelease, publish it as a full release on GitHub.
 - **Google Play:** set the `PLAY_UPLOAD` variable and the
   `PLAY_SERVICE_ACCOUNT_JSON` secret to also upload both bundles to the beta
   tracks.
+- **TestFlight:** when the `release` environment has `APPLE_TEAM_ID`, a
+  release also archives the iOS app from the release tag, signs it with
+  Xcode's cloud-managed App Store certificate and uploads it to App Store
+  Connect for TestFlight. It needs `ASC_KEY_P8_BASE64` (the base64 of an
+  Admin App Store Connect API key), `ASC_KEY_ID` and `ASC_ISSUER_ID` in the
+  same environment. The build number is the workflow run id, so it always
+  grows. A failed upload doesn't stop the release; run `ios-testflight.yml`
+  by hand with a version, or none for the newest release tag, to retry.
 - **Store listing:** the text and images live in
   `fastlane/metadata/android/en-US/`. A release uploads them to Google Play
   when they changed since the previous release; a failed listing upload

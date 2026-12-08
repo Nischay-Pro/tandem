@@ -31,6 +31,7 @@ jobs:
       name: ${{ steps.version.outputs.name }}
       code: ${{ steps.version.outputs.code }}
       play_upload: ${{ vars.PLAY_UPLOAD }}
+      testflight: ${{ secrets.APPLE_TEAM_ID != '' }}
     permissions:
       actions: read
       attestations: write
@@ -249,6 +250,18 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run docs-site.yml --repo "$GITHUB_REPOSITORY" --ref main
+
+  testflight:
+    name: Upload the iOS app to TestFlight
+    needs: prerelease_android
+    if: needs.prerelease_android.outputs.published == 'true' && needs.prerelease_android.outputs.testflight == 'true' && inputs.republish == ''
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ios-testflight.yml
+    with:
+      version: ${{ needs.prerelease_android.outputs.name }}
+      sha: ${{ needs.prerelease_android.outputs.sha }}
+    secrets: inherit
 
   play_phone:
     name: Upload the phone app to Google Play
