@@ -1,4 +1,4 @@
-# Use Tandem offline and review conflicts
+# Offline use and conflicts
 
 For people using Tandem on a phone or tablet. The local budget works offline
 after it has synced successfully on this device once.

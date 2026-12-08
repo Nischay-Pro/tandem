@@ -47,6 +47,27 @@ const config: Config = {
   plugins: [
     "docusaurus-plugin-image-zoom",
     [
+      "@docusaurus/plugin-client-redirects",
+      {
+        redirects: [
+          { from: "/docs/using/install-app", to: "/docs/using/install" },
+          { from: "/docs/using/features-overview", to: "/docs/using/features" },
+          {
+            from: "/docs/using/bank-sync-and-imports",
+            to: "/docs/using/bank-sync",
+          },
+          {
+            from: "/docs/using/widgets-and-watches",
+            to: "/docs/using/widgets",
+          },
+          {
+            from: "/docs/using/security-and-connectivity",
+            to: "/docs/using/security",
+          },
+        ],
+      },
+    ],
+    [
       "@docusaurus/plugin-pwa",
       {
         debug: false,
@@ -115,8 +136,8 @@ const config: Config = {
     zoom: {
       selector: ".markdown img, main img:not([width='72'])",
       background: {
-        light: "rgba(246, 244, 252, 0.92)",
-        dark: "rgba(16, 15, 25, 0.92)",
+        light: "rgba(250, 249, 254, 0.94)",
+        dark: "rgba(17, 13, 32, 0.94)",
       },
       config: {
         margin: 24,
@@ -135,13 +156,13 @@ const config: Config = {
       },
       items: [
         {
-          type: "docSidebar",
-          sidebarId: "docsSidebar",
+          to: "/docs/",
+          activeBasePath: "docs",
           position: "left",
           label: "Docs",
         },
         {
-          to: "/docs/using/features-overview",
+          to: "/docs/using/features",
           label: "Features",
           position: "left",
         },
@@ -168,18 +189,18 @@ const config: Config = {
       ],
     },
     footer: {
-      style: "dark",
+      style: "light",
       links: [
         {
           title: "Download",
           items: [
             {
               label: "Android",
-              to: "/docs/using/install-app#install-on-android",
+              to: "/docs/using/install",
             },
             {
               label: "iOS",
-              to: "/docs/using/install-app#install-on-iphone-and-ipad",
+              to: "/docs/using/install/iphone-and-ipad",
             },
             {
               label: "Extension Sync",
@@ -192,7 +213,7 @@ const config: Config = {
           items: [
             {
               label: "Features",
-              to: "/docs/using/features-overview",
+              to: "/docs/using/features",
             },
             {
               label: "Automations",

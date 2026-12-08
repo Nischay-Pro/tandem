@@ -1,4 +1,4 @@
-# Tandem Extension Sync (On Top of Actual Budget)
+# Extension Sync
 
 Tandem talks directly to your **Actual Budget** server — the exact same way Actual's own web and desktop apps do. You do **not** need any extra server to use Tandem for day-to-day budgeting.
 

@@ -1,6 +1,8 @@
 import { useColorMode } from "@docusaurus/theme-common";
 import useBaseUrl from "@docusaurus/useBaseUrl";
 import MDXComponents from "@theme-original/MDXComponents";
+import TabItem from "@theme/TabItem";
+import Tabs from "@theme/Tabs";
 import type { ImgHTMLAttributes, ReactNode } from "react";
 
 const FEATURE_SCREENSHOTS = new Set([
@@ -62,4 +64,6 @@ function ThemedMdxImg(props: ImgHTMLAttributes<HTMLImageElement>): ReactNode {
 export default {
   ...MDXComponents,
   img: ThemedMdxImg,
+  Tabs,
+  TabItem,
 };

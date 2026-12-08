@@ -91,14 +91,14 @@ Actual remains the source of truth.
      [Google Play](https://play.google.com/store/apps/details?id=app.tandemforactual.android)
      (beta: join [tandem-testers](https://groups.google.com/g/tandem-testers)
      first), the
-     [F-Droid repository](docs/using/install-app.md#f-droid),
-     [Obtainium](docs/using/install-app.md#obtainium), or the
+     [F-Droid repository](docs/using/install/f-droid.md),
+     [Obtainium](docs/using/install/obtainium.md), or the
      [nightly APK](https://github.com/Nischay-Pro/tandem/releases/tag/nightly).
    - **iPhone, iPad, and Apple Watch:** the unsigned `.ipa` in the
      [nightly release](https://github.com/Nischay-Pro/tandem/releases/tag/nightly),
      installed with AltStore or Sideloadly.
 
-   See [Install the app](docs/using/install-app.md) for each step.
+   See [Install](docs/using/install/index.md) for each step.
 
 3. Enter your Actual server's HTTPS address and sign in with your Actual
    password, OpenID, or an API key (with optional custom proxy headers or
@@ -125,12 +125,12 @@ step. Budget calculations run on the device. See
 Browse the [documentation index](docs/README.md) or run the Docusaurus
 documentation site locally from `website/`:
 
-- [Features overview](docs/using/features-overview.md)
+- [Features](docs/using/features/index.md)
 - [Tandem Extension Sync](docs/using/tandem-extension.md)
-- [Automations (Shortcuts, Tasker & Gemini)](docs/using/automations.md)
-- [Bank sync, statement imports & backups](docs/using/bank-sync-and-imports.md)
-- [Widgets, Wear OS & Apple Watch](docs/using/widgets-and-watches.md)
-- [Privacy, security & server connectivity](docs/using/security-and-connectivity.md)
+- [Automations](docs/using/automations/index.md)
+- [Bank sync & backups](docs/using/bank-sync/index.md)
+- [Widgets & watches](docs/using/widgets/index.md)
+- [Security & connections](docs/using/security/index.md)
 
 ## Build from source
 

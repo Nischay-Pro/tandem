@@ -6,16 +6,67 @@ Choose a page by what you need to do.
 
 | Page                                                              | For                                                                                   |
 | ----------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| [Install the app](using/install-app.md)                           | Installing Tandem on Android, Wear OS, iPhone, iPad, and Apple Watch.                 |
-| [Features overview](using/features-overview.md)                   | Exploring budgeting, accounts, receipts, reports, dashboards, and planning tools.     |
+| [Install](using/install/index.md)                                 | Choosing how to install Tandem on Android, Wear OS, iPhone, iPad, and Apple Watch.    |
+| [Features](using/features/index.md)                               | Exploring budgeting, accounts, receipts, reports, dashboards, and planning tools.     |
 | [Tandem Extension Sync](using/tandem-extension.md)                | Understanding direct Actual sync vs. optional encrypted planning sync across devices. |
-| [Automations](using/automations.md)                               | Setting up Apple Shortcuts, Android Tasker, Gemini AppFunctions, and sealed inbox.    |
-| [Bank sync & imports](using/bank-sync-and-imports.md)             | Connecting banks, importing CSV/TSV/OFX/QFX/QIF statements, OCR, and backups.         |
-| [Widgets & watches](using/widgets-and-watches.md)                 | Configuring Android, Samsung Cover, and iOS widgets, Wear OS, and Apple Watch.        |
-| [Security & connectivity](using/security-and-connectivity.md)     | Privacy mode, biometric lock, OpenID, custom proxy headers, LAN, and TLS trust.       |
+| [Automations](using/automations/index.md)                         | Setting up Apple Shortcuts, Android Tasker, Gemini AppFunctions, and sealed inbox.    |
+| [Bank sync & backups](using/bank-sync/index.md)                   | Connecting banks, importing CSV/TSV/OFX/QFX/QIF statements, OCR, and backups.         |
+| [Widgets & watches](using/widgets/index.md)                       | Configuring Android, Samsung Cover, and iOS widgets, Wear OS, and Apple Watch.        |
+| [Security & connections](using/security/index.md)                 | Privacy mode, biometric lock, OpenID, custom proxy headers, LAN, and TLS trust.       |
 | [Offline sync and conflicts](using/offline-sync-and-conflicts.md) | Using Tandem offline or reviewing pending edits.                                      |
 | [Sync status names](using/sync-status.md)                         | Interpreting Pending Changes and transaction statuses.                                |
 | [Privacy policy](using/privacy.md)                                | Checking what the app does with your data and permissions.                            |
+
+### Install
+
+- [Google Play](using/install/google-play.md)
+- [F-Droid](using/install/f-droid.md)
+- [Obtainium](using/install/obtainium.md)
+- [Android nightly](using/install/android-nightly.md)
+- [Wear OS](using/install/wear-os.md)
+- [iPhone & iPad](using/install/iphone-and-ipad.md)
+- [iOS nightly](using/install/ios-nightly.md)
+- [Connect to your budget](using/install/connect.md)
+
+### Features
+
+- [Navigation & layouts](using/features/navigation.md)
+- [Budgeting](using/features/budgeting.md)
+- [Accounts](using/features/accounts.md)
+- [Transactions](using/features/transactions.md)
+- [Schedules & rules](using/features/schedules-and-rules.md)
+- [Reports & dashboards](using/features/reports.md)
+- [Planning](using/features/planning.md)
+- [Appearance & alerts](using/features/appearance.md)
+
+### Automations
+
+- [Apple Shortcuts](using/automations/apple-shortcuts.md)
+- [Tasker](using/automations/tasker.md)
+- [Gemini & Google Assistant](using/automations/gemini.md)
+- [Payment messages](using/automations/payment-messages.md)
+- [Encrypted budgets](using/automations/encrypted-budgets.md)
+- [Error codes](using/automations/error-codes.md)
+
+### Bank sync & backups
+
+- [Bank sync](using/bank-sync/bank-connections.md)
+- [Statement imports](using/bank-sync/statement-imports.md)
+- [Receipt scanning](using/bank-sync/receipt-scanning.md)
+- [Backups & export](using/bank-sync/backups.md)
+
+### Widgets & watches
+
+- [Android widgets](using/widgets/android.md)
+- [iOS widgets](using/widgets/ios.md)
+- [Wear OS app](using/widgets/wear-os.md)
+- [Apple Watch app](using/widgets/apple-watch.md)
+
+### Security & connections
+
+- [Privacy mode](using/security/privacy-mode.md)
+- [App lock](using/security/app-lock.md)
+- [Server connections](using/security/server-connections.md)
 
 ## Run Tandem Extension Sync
 

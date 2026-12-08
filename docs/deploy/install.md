@@ -25,7 +25,7 @@ flowchart LR
    default, or set `TANDEM_INSTALL_DIRECTORY`) and writes `docker-compose.yml`
    and `.env` into that folder:
 
-   ```sh
+   ```sh title="Run the setup script"
    curl -fsSL https://raw.githubusercontent.com/Nischay-Pro/tandem/main/deploy/tandem-setup.sh | bash
    ```
 
@@ -44,7 +44,7 @@ flowchart LR
    `.env`.
 3. Move into the install folder (default `tandem`) and start the services:
 
-   ```sh
+   ```sh title="Start the services"
    cd tandem
    docker compose up -d
    ```
@@ -52,6 +52,10 @@ flowchart LR
 4. Route `/extension/v1/` on your Actual hostname to the service. See
    [reverse proxy](reverse-proxy.md).
 
+:::tip[Check]
+
 The service is ready when
 `curl http://127.0.0.1:19753/extension/v1/health/ready` on the server returns
 `{"status":"ok"}`. The reverse proxy hides the health checks from outside.
+
+:::
