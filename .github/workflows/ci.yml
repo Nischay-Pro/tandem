@@ -608,6 +608,8 @@ jobs:
             ARCHS=arm64 \
             ONLY_ACTIVE_ARCH=YES \
             CODE_SIGNING_ALLOWED=NO \
+            MARKETING_VERSION="$(date -u +%Y.%m.%d | awk -F. '{ print $1 "." $2 + 0 "." $3 + 0 }')" \
+            CURRENT_PROJECT_VERSION="$GITHUB_RUN_NUMBER" \
             test
 
       - name: Check the Apple Watch app and its complications are embedded
