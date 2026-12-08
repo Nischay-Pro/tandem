@@ -1,0 +1,77 @@
+name: iOS TestFlight upload
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release tag to build, such as 2026.12.3. Empty picks the newest release tag.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-testflight
+  cancel-in-progress: false
+
+jobs:
+  testflight:
+    name: Sign and upload the iOS app to TestFlight
+    runs-on: macos-26
+    timeout-minutes: 180
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the workflow's scripts and tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Pick the release to build
+        id: release
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [[ -z "$VERSION" ]]; then
+            VERSION="$(git tag --list | grep -E '^[0-9]{4}\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)"
+          fi
+          if [[ ! "$VERSION" =~ ^[0-9]{4}\.[0-9]+\.[0-9]+$ ]] || ! tagged="$(git rev-parse -q --verify "refs/tags/$VERSION^{commit}")"; then
+            echo "$VERSION is not an existing release tag." >&2
+            exit 1
+          fi
+          cp scripts/build-ios-appstore.sh "$RUNNER_TEMP/"
+          git checkout --quiet "$tagged"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Set up mobile build tools
+        uses: ./.github/actions/setup-mobile-build
+        with:
+          gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
+          gradle_cache_key: ios-arm64
+          cache_kotlin_native: "true"
+          setup_node: "true"
+
+      - name: Give the Release framework link more memory
+        run: |
+          {
+            echo "org.gradle.jvmargs=-XX:MaxRAMPercentage=70 -XX:MaxMetaspaceSize=2g -Dfile.encoding=UTF-8"
+            echo "kotlin.daemon.jvmargs=-XX:MaxRAMPercentage=15 -XX:MaxMetaspaceSize=1g"
+          } >> "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
+
+      - name: Build the Release Kotlin framework
+        working-directory: mobile
+        run: ./gradlew --no-daemon --console=plain --configuration-cache :composeApp:linkReleaseFrameworkIosArm64
+
+      - name: Archive, sign and upload the iOS app
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          VERSION: ${{ steps.release.outputs.version }}
+          BUILD_NUMBER: ${{ github.run_id }}${{ github.run_attempt }}
+        run: bash "$RUNNER_TEMP/build-ios-appstore.sh" "$VERSION" "$BUILD_NUMBER"
