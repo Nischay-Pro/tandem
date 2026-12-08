@@ -1,4 +1,4 @@
-name: Dependabot PR description
+name: "Maintenance: Dependabot PR description"
 
 # Dependabot writes its own description, so add the Summary and Testing sections the PR body check needs.
 # This never checks out or runs the pull request's code. Dependabot's pull_request runs may request write access.

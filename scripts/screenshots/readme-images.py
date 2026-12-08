@@ -3,7 +3,7 @@
 # requires-python = ">=3.10"
 # dependencies = ["pillow>=10"]
 # ///
-"""Builds the README screenshots in docs/images/screenshots/ from a downloaded App screenshots run.
+"""Builds the README screenshots in docs/images/screenshots/ from a downloaded "CI: app screenshots" run.
 
 Usage: uv run scripts/screenshots/readme-images.py <artifacts dir> [output dir]
 """

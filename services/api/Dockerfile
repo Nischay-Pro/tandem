@@ -21,7 +21,7 @@ ENV NODE_ENV=production \
 WORKDIR /app
 COPY --from=build --chown=node:node /production/api ./
 
-ARG TANDEM_VERSION=dev
+ARG TANDEM_VERSION=""
 ARG TANDEM_COMMIT=""
 ARG TANDEM_BUILD_DATE=""
 ENV TANDEM_VERSION=$TANDEM_VERSION \

@@ -63,11 +63,8 @@ internal actual fun platformAppVersionName(): String {
         } else {
             context.packageManager.getPackageInfo(context.packageName, 0)
         }
-    return packageInfo.versionName ?: "dev"
+    return packageInfo.versionName.orEmpty()
 }
-
-@Composable
-internal actual fun platformBuildVersionName(): String = platformAppVersionName()
 
 internal actual fun platformFormatCurrency(
     minorUnits: Long,

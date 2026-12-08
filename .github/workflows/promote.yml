@@ -1,4 +1,4 @@
-name: Promote beta to stable
+name: "Release: promote beta to stable"
 
 on:
   schedule:
@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   choose:
-    name: Choose the release to promote
+    name: Pick the release to promote
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
     timeout-minutes: 10
@@ -144,3 +144,32 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run docs-site.yml --repo "$GITHUB_REPOSITORY" --ref main
+
+  testflight_public_beta:
+    name: Add the iOS build to the TestFlight public beta
+    needs: [choose, promote]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Check out the TestFlight script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Add the iOS build to the Public beta group
+        if: env.APPLE_TEAM_ID != ''
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          VERSION: ${{ needs.choose.outputs.version }}
+        run: node scripts/testflight-public-beta.mjs "$VERSION" "Public beta"
+
+      - name: Skip iOS without an Apple team
+        if: env.APPLE_TEAM_ID == ''
+        run: echo "::notice::APPLE_TEAM_ID isn't set in the release environment, so no iOS build was promoted."

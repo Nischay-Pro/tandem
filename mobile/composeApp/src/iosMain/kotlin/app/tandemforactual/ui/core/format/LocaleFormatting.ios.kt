@@ -16,7 +16,6 @@ import platform.Foundation.NSDateComponents
 import platform.Foundation.NSDateFormatter
 import platform.Foundation.NSDateFormatterMediumStyle
 import platform.Foundation.NSDateFormatterShortStyle
-import platform.Foundation.NSFileManager
 import platform.Foundation.NSLocale
 import platform.Foundation.NSLocaleCurrencyCode
 import platform.Foundation.NSNumber
@@ -29,20 +28,14 @@ import platform.Foundation.timeIntervalSince1970
 
 private const val APPLE_REFERENCE_DATE_UNIX_SECONDS = 978_307_200.0
 
-@Composable
-internal actual fun platformAppVersionName(): String =
-    NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String ?: "dev"
+/** The full version, such as 2026.12.5-nightly.412; CFBundleShortVersionString holds only its three numbers. */
+internal fun iosVersionName(): String =
+    NSBundle.mainBundle.objectForInfoDictionaryKey("TandemVersion") as? String
+        ?: NSBundle.mainBundle.objectForInfoDictionaryKey("CFBundleShortVersionString") as? String
+        ?: ""
 
-// Sideloaded nightlies have no store receipt and carry their build date, such as 2026.12.3, as their version.
 @Composable
-internal actual fun platformBuildVersionName(): String {
-    val version = platformAppVersionName()
-    val fromStore =
-        NSBundle.mainBundle.appStoreReceiptURL
-            ?.path
-            ?.let { path -> NSFileManager.defaultManager.fileExistsAtPath(path) } == true
-    return if (fromStore) version else "$version-nightly"
-}
+internal actual fun platformAppVersionName(): String = iosVersionName()
 
 internal actual fun platformFormatCurrency(
     minorUnits: Long,

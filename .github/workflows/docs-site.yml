@@ -1,4 +1,4 @@
-name: Documentation site
+name: "Docs: site and F-Droid repository"
 
 on:
   push:
@@ -70,7 +70,7 @@ jobs:
           retention-days: 1
 
   build:
-    name: Build Docusaurus site
+    name: Build the documentation site
     needs: fdroid_repo
     if: ${{ !cancelled() && (needs.fdroid_repo.result == 'success' || needs.fdroid_repo.result == 'skipped') }}
     runs-on: ubuntu-26.04
@@ -114,7 +114,7 @@ jobs:
           path: website/build
 
   deploy:
-    name: Deploy to GitHub Pages
+    name: Deploy the documentation site to GitHub Pages
     if: github.event_name != 'pull_request'
     needs: build
     runs-on: ubuntu-26.04

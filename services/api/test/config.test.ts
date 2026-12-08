@@ -1,4 +1,4 @@
-import { ConfigError, parseConfig } from "../src/config.js";
+import { ConfigError, localBuild, parseConfig } from "../src/config.js";
 import { describe, expect, it } from "vitest";
 
 const base = {
@@ -14,7 +14,7 @@ describe("config", () => {
       databaseUrl: "postgresql://db",
       actualServerUrl: "https://actual.example",
       trustProxy: false,
-      build: { version: "dev", commit: null, buildDate: null },
+      build: localBuild(),
       quota: { records: 100_000, bytes: 2_147_483_648 },
     });
     expect(
@@ -31,7 +31,15 @@ describe("config", () => {
     });
     expect(
       parseConfig({ ...base, TANDEM_VERSION: " ", TANDEM_COMMIT: "" }).build,
-    ).toEqual({ version: "dev", commit: null, buildDate: null });
+    ).toEqual(localBuild());
+    expect(localBuild(new Date("2026-12-31T23:59:59Z"))).toEqual({
+      version: "2026.12.0-local",
+      commit: null,
+      buildDate: null,
+    });
+    expect(localBuild(new Date("2027-01-01T00:00:00Z")).version).toBe(
+      "2027.1.0-local",
+    );
     expect(parseConfig({ ...base, TRUST_PROXY: " true " }).trustProxy).toBe(
       true,
     );
