@@ -37,7 +37,7 @@ class ServerUpdateNoticesTest {
         assertEquals(TandemBuild.Release(ReleaseVersion(2026, 12, 5)), parseTandemBuild("2026.12.5"))
         assertEquals(TandemBuild.Nightly(20261203), parseTandemBuild("2026.12.03-nightly.412"))
         assertEquals(TandemBuild.Nightly(20261203), parseTandemBuild("2026.12.3-nightly"))
-        for (text in listOf(null, "dev", "0.1.0", "2026.13.1", "2026.12.32-nightly.1", "2026.0.1-nightly", "2026.12.03-beta", "1999.1.1")) {
+        for (text in listOf(null, "dev", "1.0.0", "2026.13.1", "2026.12.32-nightly.1", "2026.0.1-nightly", "2026.12.03-beta", "1999.1.1")) {
             assertNull(parseTandemBuild(text), text)
         }
         assertEquals(20261201, parseTandemBuild("2026.12.5")!!.earliestDay)
@@ -93,7 +93,7 @@ class ServerUpdateNoticesTest {
     fun unknownVersionsStayQuiet() {
         assertEquals(emptyList(), serverUpdateNotices(null, "2026.12.4"))
         for (gateway in listOf(null, "dev", "", "1.0.0")) assertTrue(!gatewayNotice(gateway, "2026.12.4"), gateway)
-        for (app in listOf(null, "0.1.0", "dev", "0.1.0-nightly")) assertTrue(!gatewayNotice("2026.11.0", app), app)
+        for (app in listOf(null, "1.0.0", "dev", "1.0.0-nightly")) assertTrue(!gatewayNotice("2026.11.0", app), app)
         for (actual in listOf("dev", "", "edge")) {
             assertEquals(emptyList(), serverUpdateNotices(ServerVersions(actual, null), "2026.12.4"), actual)
         }
