@@ -8,7 +8,7 @@ output="$2"
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 repository="${GITHUB_REPOSITORY:-Nischay-Pro/tandem}"
 app=app.tandemforactual.android
-image=registry.gitlab.com/fdroid/docker-executable-fdroidserver@sha256:bfafb88b9df30051d960d82a84707122cb94685b1bbcf10169c531bc3d43e84d
+image=registry.gitlab.com/fdroid/docker-executable-fdroidserver@sha256:2ad114edee50aad92fcc83fe7d801d8922780a021db070ae9f4c49f6f647c037
 keep="${FDROID_KEEP_RELEASES:-4}"
 
 mapfile -t releases < <(
