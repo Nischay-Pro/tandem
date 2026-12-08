@@ -7,6 +7,7 @@ The Wear OS app connects to Tandem on your paired Android device. Nothing on the
 ## Glance view and Quick Add
 
 - **Glance view**: Shows your headline **Left to spend** figure (either per day for the rest of the month or the month’s total), your next upcoming bill, and your pinned categories.
+- **Category details**: Tap a pinned category to see what's **Budgeted**, **Spent**, and **Left** (or **Over**) this month, and its **Recent** transactions.
 - **Quick Add (keypad & voice)**: Tap **Add** on the watch to log a new transaction in three quick steps:
   1. Enter the **amount** using the watch keypad or **voice input** (microphone button).
   2. Pick a **category**.

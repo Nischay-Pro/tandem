@@ -80,7 +80,7 @@ Budget events are evaluated **after background sync**. To protect your financial
 
 ### Recipe 2: Overspent category alert (notification, webhook, or smart light)
 
-1. In Tandem, turn on **Read balances** in **Settings → Automation** and turn on **Sync in the background** in **Settings → Sync preferences**.
+1. In Tandem, turn on **Read balances** in **Settings → Automation** and turn on **Schedule background sync** in **Settings → Sync preferences**.
 2. In Tasker, create a **Profile** → **Event** → **Plugin → Tandem → Category overspent**.
    - Leave **Category** blank to watch all categories, or enter `Dining Out` to watch one.
 3. In the linked **Task**:

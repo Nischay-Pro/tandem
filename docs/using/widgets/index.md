@@ -16,7 +16,7 @@ Configure how your watch behaves in Tandem under **Settings → Watch**:
 - **Lead with an amount a day**: Shows what is left split across the remaining days of the month first (for example, `$93 a day`). Turn this off to lead with the month’s total instead.
 - **Next bill on the glance**: Shows the next upcoming bill directly under your left-to-spend headline in addition to the bills page.
 - **Categories on the glance**: Lists your pinned categories under the headline. Turning this off keeps the glance minimal while complications can still follow individual categories.
-- **Pinned categories**: Pick up to **6 categories** in the exact order you want them on the watch. If you do not pick any, the watch shows your first 6 categories.
+- **Pinned categories**: Pick up to **6 categories** in the exact order you want them on the watch. If you do not pick any, the watch shows the categories you pinned on Budget, or else the first 6 categories with money budgeted this month.
 
 ## Privacy and encrypted budgets
 

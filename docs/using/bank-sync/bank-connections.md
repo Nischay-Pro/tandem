@@ -32,7 +32,15 @@ Once linked, Tandem runs bank sync on your configured schedule during background
 
 ## Configurable sync intervals
 
-Under **Settings → Sync preferences**, you can configure how often Tandem syncs in the background and which network it uses under **Sync over** (**Wi-Fi**, **Mobile**, or **Both**). Manual **Sync now** and on-demand bank syncs are always available on any connection.
+Under **Settings → Sync preferences**:
+
+- **Sync when opening a budget**: check for server changes when you return to a budget.
+- **Schedule background sync**: sync about every six hours, even when Tandem is closed. For an encrypted budget, this keeps a background sync key on the device; see [App lock](../security/app-lock.md#how-encrypted-budgets-behave-offline-and-in-background-sync).
+- **Sync over**: the network automatic syncs use: **Wi-Fi**, **Mobile**, or **Both**. Hotspots and metered Wi-Fi count as mobile data.
+
+Manual **Sync now** and on-demand bank syncs are always available on any connection. **Sync Center** at the bottom opens [Sync Center](../sync-center.md).
+
+On Android, a sync that runs while Tandem is closed shows a silent progress notification in the **Background sync** channel. Turn that channel off in Android's notification settings to hide it.
 
 ## Troubleshooting bank connection failures
 

@@ -16,3 +16,6 @@ Tandem is a local-first app for [Actual Budget](https://actualbudget.org). It ke
 - [Reports & dashboards](reports.md): reports, custom dashboards, and insights.
 - [Planning](planning.md): goals, debt payoff, and what-if plans.
 - [Appearance & alerts](appearance.md): themes, language, and notifications.
+- [Tags](tags.md): color, rename, and find the `#tags` in transaction notes.
+- [Change history](change-history.md): see and undo recent edits from every device.
+- [Settings reference](settings.md): every section of Settings and where it's explained.
