@@ -41,6 +41,7 @@ import app.tandemforactual.ui.design.feedback.LocalNoticeClearance
 import app.tandemforactual.ui.design.feedback.NoticeClearance
 import app.tandemforactual.ui.design.feedback.NoticeEdge
 import app.tandemforactual.ui.design.feedback.reservesNoticeSpace
+import app.tandemforactual.ui.design.sheets.coveredBySheet
 import app.tandemforactual.ui.design.theme.LocalTabletopFold
 import app.tandemforactual.ui.design.theme.TandemBackHandler
 import app.tandemforactual.ui.design.theme.TandemSystemBars
@@ -114,10 +115,17 @@ internal fun ShellFrame(
         typing.TrackTyping {
             val toggleAmounts = { state.privacyModeEnabled = !state.privacyModeEnabled }
             ShakeListener(state.hideAmountsShake && isAppInForeground, toggleAmounts)
-            Box(Modifier.fillMaxSize().twoFingerDoubleTap(state.hideAmountsGesture, toggleAmounts)) {
+            val editorOpen = ctx.transactionSheetActive && !ctx.contentLocked
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .twoFingerDoubleTap(state.hideAmountsGesture, toggleAmounts)
+                    .coveredBySheet(editorOpen),
+            ) {
                 ShellScaffold(chrome, typing)
             }
             ShellOverlays(chrome, isAppInForeground)
+            if (editorOpen) TransactionTaskSheet(chrome)
         }
     }
 }

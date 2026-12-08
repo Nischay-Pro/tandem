@@ -6,6 +6,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 
+internal actual val taskSheetsDrawInWindow = true
+
 internal actual fun edgeToEdgeDialogProperties(
     dismissOnBackPress: Boolean,
     secure: Boolean,

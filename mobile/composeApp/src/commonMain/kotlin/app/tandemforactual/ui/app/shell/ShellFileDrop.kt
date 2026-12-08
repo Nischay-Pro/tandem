@@ -15,7 +15,11 @@ import app.tandemforactual.ui.feature.auth.needsEncryptedBudgetUnlock
 @Composable
 internal fun rememberShellFileDrop(ctx: ShellContext): Modifier {
     val state = ctx.state
-    val ready = state.selectedBudgetId.isNotBlank() && !state.readOnlyMode && !needsEncryptedBudgetUnlock(state, ctx.route)
+    val ready =
+        state.selectedBudgetId.isNotBlank() &&
+            !state.readOnlyMode &&
+            !ctx.transactionSheetActive &&
+            !needsEncryptedBudgetUnlock(state, ctx.route)
     val canAddTransactions = ready && ctx.shell.liveAccounts.any { !it.offBudget }
     return rememberFileDropTarget(
         onStatement =
@@ -45,7 +49,7 @@ internal fun rememberShellFileDrop(ctx: ShellContext): Modifier {
     )
 }
 
-/** Receipt photos dropped on the new transaction sheet, which sits in its own window above the app. */
+/** Receipt photos dropped on the new transaction sheet, which covers the app's own drop target while it's open. */
 @Composable
 internal fun rememberTransactionSheetFileDrop(ctx: ShellContext): Modifier =
     rememberFileDropTarget(
