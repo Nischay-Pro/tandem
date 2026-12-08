@@ -54,6 +54,15 @@ internal object BudgetSystemNotifications {
         )
     }
 
+    fun bankSyncFailed(context: Context) {
+        show(
+            context,
+            SYNC_FAILURE_ID,
+            context.getString(R.string.notification_bank_sync_failed_title),
+            context.getString(R.string.notification_bank_sync_failed),
+        )
+    }
+
     fun signInRequired(context: Context) {
         show(
             context,

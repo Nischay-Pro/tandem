@@ -8,6 +8,8 @@
   <string name="notification_automation_hidden_title">Transaction added</string>
   <string name="notification_automation_saved">From %1$s. Added when you open Tandem.</string>
   <string name="notification_automation_saved_title">Transaction saved</string>
+  <string name="notification_bank_sync_failed">Tandem couldn’t download new bank transactions. Open Tandem and sync your banks to see what went wrong.</string>
+  <string name="notification_bank_sync_failed_title">Bank sync needs attention</string>
   <string name="notification_channel_automation">Added by automation apps</string>
   <string name="notification_channel_automation_description">Each transaction an app such as Tasker adds, with Undo</string>
   <string name="notification_channel_background_sync">Background sync</string>

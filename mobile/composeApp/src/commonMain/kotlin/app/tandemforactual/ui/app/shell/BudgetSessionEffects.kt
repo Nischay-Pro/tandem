@@ -12,6 +12,7 @@ import app.tandemforactual.ui.core.session.observeSelectedBudgetMonth
 import app.tandemforactual.ui.core.session.unbindEncryptedBudgetDatabase
 import app.tandemforactual.ui.core.session.unlockSecret
 import app.tandemforactual.ui.core.state.AppRoute
+import app.tandemforactual.ui.core.state.forgetChangedBackgroundPassword
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.auth_prompt_use_biometrics_for
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +90,7 @@ private fun FirstSyncEffect(ctx: ShellContext) {
             if (mobileSession.syncComplete(state.selectedBudgetId) && state.selectedBudgetEncrypted && unlockedPassword.isNotBlank()) {
                 val secretId = budgetPasswordSecretId(state.selectedBudgetId)
                 withContext(Dispatchers.Default) { deviceAuthenticator?.rememberPasswordCheck(secretId, unlockedPassword) }
+                state.forgetChangedBackgroundPassword(ctx.env.backgroundBudgetKeyStore, state.selectedBudgetId, unlockedPassword)
                 if (state.rememberBudgetPasswordWithBiometrics && deviceAuthenticator?.canStoreSecrets() == true) {
                     deviceAuthenticator.storeSecret(
                         secretId,

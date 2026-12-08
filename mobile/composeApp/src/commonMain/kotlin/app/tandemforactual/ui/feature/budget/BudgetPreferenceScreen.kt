@@ -18,6 +18,7 @@ import app.tandemforactual.ui.core.state.AppRoute
 import app.tandemforactual.ui.core.state.AppState
 import app.tandemforactual.ui.design.buttons.SegmentedSelector
 import app.tandemforactual.ui.design.cards.SurfaceCard
+import app.tandemforactual.ui.design.feedback.AnimatedReveal
 import app.tandemforactual.ui.design.feedback.InlineMessage
 import app.tandemforactual.ui.design.feedback.InlineMessageKind
 import app.tandemforactual.ui.design.rows.DividerLine
@@ -57,6 +58,7 @@ import app.tandemforactual.ui.generated.resources.budget_pref_when_to_sync
 import app.tandemforactual.ui.generated.resources.budget_rollover_balance
 import app.tandemforactual.ui.generated.resources.budget_rollover_overspending
 import app.tandemforactual.ui.generated.resources.budget_sync_locked_title
+import app.tandemforactual.ui.generated.resources.budget_sync_stopped
 import app.tandemforactual.ui.generated.resources.menu_sync_center
 import app.tandemforactual.ui.generated.resources.setup_about_every_six_hours_even
 import com.composables.icons.lucide.CloudSync
@@ -152,6 +154,9 @@ internal fun SyncPreferencesScreen(
             } else {
                 InfoBubble(stringResource(Res.string.budget_pref_background_sync_unavailable))
             }
+        }
+        AnimatedReveal(state.backgroundSyncStopped) {
+            InlineMessage(stringResource(Res.string.budget_sync_stopped), InlineMessageKind.WARNING)
         }
         SectionCard(
             stringResource(Res.string.budget_pref_sync_over),

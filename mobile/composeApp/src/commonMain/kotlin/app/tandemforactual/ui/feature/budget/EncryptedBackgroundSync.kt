@@ -56,7 +56,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun EncryptedBackgroundSyncToggle(state: AppState) {
     val store = LocalBackgroundBudgetKeyStore.current
     var allowed by remember(state.selectedBudgetId, store) {
-        mutableStateOf(BackgroundBudgetKey.budgetIn(store) == state.selectedBudgetId)
+        mutableStateOf(!BackgroundBudgetKey.missingFor(store, state.selectedBudgetId))
     }
     var confirming by remember { mutableStateOf(false) }
     var failure by remember(state.selectedBudgetId) { mutableStateOf<StringResource?>(null) }

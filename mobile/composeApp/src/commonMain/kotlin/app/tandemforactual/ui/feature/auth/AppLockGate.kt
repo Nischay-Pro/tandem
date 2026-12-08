@@ -43,6 +43,7 @@ import app.tandemforactual.ui.core.format.uiText
 import app.tandemforactual.ui.core.security.BiometricKind
 import app.tandemforactual.ui.core.security.DeviceAuthResult
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
+import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.security.budgetPasswordSecretId
 import app.tandemforactual.ui.core.security.failureMessage
 import app.tandemforactual.ui.core.session.EncryptedBudgetVault
@@ -222,6 +223,7 @@ private fun EncryptedBudgetUnlock(
             canUseBiometrics,
             retryAtMillis,
             prompts,
+            LocalBackgroundBudgetKeyStore.current,
         )
     LaunchedEffect(budgetId, appInForeground) {
         if (form.hasStoredPassword && !form.usePassword && appInForeground) unlocker.unlockWithBiometrics()
