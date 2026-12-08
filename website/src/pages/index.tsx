@@ -636,10 +636,10 @@ const DOWNLOADS: DownloadOption[] = [
     to: "/docs/using/install-app#f-droid",
   },
   {
-    label: "iPhone & iPad",
+    label: "TestFlight",
     icon: "phone",
-    detail: "Nightly build",
-    to: "/docs/using/install-app#install-on-iphone-and-ipad",
+    detail: "iPhone, iPad & Watch",
+    to: "/docs/using/install-app#testflight-beta",
   },
   {
     label: "Wear OS",

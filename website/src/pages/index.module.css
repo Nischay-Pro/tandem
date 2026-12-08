@@ -15,7 +15,7 @@
 }
 
 .heroInner {
-  max-width: 56rem;
+  max-width: 58rem;
   margin: 0 auto;
   text-align: center;
 }
@@ -47,7 +47,7 @@
 .downloads {
   display: grid;
   max-width: 100%;
-  grid-template-columns: repeat(4, minmax(0, 12.75rem));
+  grid-template-columns: repeat(4, minmax(0, 13.25rem));
   justify-content: center;
   gap: 0.85rem;
   margin-bottom: 1.35rem;

@@ -1,8 +1,8 @@
 # Install the Tandem app
 
 Tandem is available for Android on Google Play (beta), from its own F-Droid
-repository, and as APKs on GitHub. iPhone and iPad builds are nightly and
-unsigned until the App Store release.
+repository, and as APKs on GitHub. iPhone, iPad, and Apple Watch get the weekly
+beta through TestFlight, and unsigned nightly builds on GitHub.
 
 ## Install on Android
 
@@ -238,11 +238,24 @@ For the nightly, the watch app is the `-wear.apk` in the same nightly release:
 
 ## Install on iPhone and iPad
 
-:::note
+### TestFlight (beta)
 
-Tandem isn't on the App Store or TestFlight yet.
+1. **Install TestFlight.** Get [TestFlight](https://apps.apple.com/app/testflight/id899247664)
+   from the App Store on your iPhone or iPad.
+2. **Join the Tandem beta.** Open the
+   [Tandem public beta link](https://testflight.apple.com/join/TANDEM-LINK) on the
+   device, then tap **Accept** and **Install**.
+3. **Add the watch app.** The Apple Watch app comes with the iPhone app: open the
+   Watch app on your iPhone and install Tandem from **Available apps**.
+
+:::tip[Check]
+
+Tandem appears on the home screen with a TestFlight dot next to its name.
+TestFlight installs each weekly beta for you.
 
 :::
+
+### Nightly IPA from GitHub
 
 Download the unsigned `.ipa`
 and its `.ipa.sha256` checksum file from the
