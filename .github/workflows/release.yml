@@ -111,6 +111,23 @@ jobs:
           ref: ${{ needs.version.outputs.sha }}
           persist-credentials: false
 
+      - name: Check out the workflow's own CI scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.workflow_sha }}
+          path: .ci-tooling
+          sparse-checkout: |
+            .github
+            scripts
+          persist-credentials: false
+
+      - name: Run CI scripts and actions from the workflow commit
+        run: |
+          set -euo pipefail
+          rm -rf .github scripts
+          mv .ci-tooling/.github .ci-tooling/scripts .
+          rm -rf .ci-tooling
+
       - name: Set up mobile build tools
         uses: ./.github/actions/setup-mobile-build
         with:
@@ -322,16 +339,15 @@ jobs:
     name: Upload the iOS app to TestFlight
     needs: [version, ios, github_release]
     if: needs.ios.outputs.appstore == 'true'
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 30
     environment: release
     permissions:
       contents: read
     steps:
-      - name: Check out the release commit
+      - name: Check out the TestFlight upload script
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.version.outputs.sha }}
           persist-credentials: false
 
       - name: Download the App Store iOS app
