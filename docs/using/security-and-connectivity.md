@@ -1,4 +1,4 @@
-# Privacy, security, and server connectivity
+# Security and connections
 
 For anyone protecting sensitive budget figures on this device, using encrypted Actual budgets, or connecting Tandem through reverse proxies, local networks, or self-signed TLS certificates.
 

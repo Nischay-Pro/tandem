@@ -1,4 +1,4 @@
-# Complete feature guide
+# Features
 
 For anyone using Tandem on Android, iOS, iPadOS, foldables, or tablets. This guide walks through every budgeting, tracking, reporting, and planning feature built into the app.
 

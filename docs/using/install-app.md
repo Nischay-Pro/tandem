@@ -1,4 +1,4 @@
-# Install the Tandem app
+# Install the app
 
 Tandem is available for Android on Google Play (beta), from its own F-Droid
 repository, and as APKs on GitHub. iPhone, iPad, and Apple Watch get the weekly

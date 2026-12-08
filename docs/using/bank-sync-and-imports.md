@@ -1,4 +1,4 @@
-# Bank sync, statement imports, and backups
+# Bank sync, imports, and backups
 
 For anyone connecting bank accounts, importing bank statements, scanning paper receipts, or protecting their budget with automatic backups in Tandem.
 
@@ -148,7 +148,7 @@ Tandem generates a standard CSV file on this device containing dates, accounts, 
 
 ## Related guides
 
-- [Complete feature guide](features-overview.md)
+- [Features](features-overview.md)
 - [Privacy, security, and server connectivity](security-and-connectivity.md)
 - [Use Tandem offline and review conflicts](offline-sync-and-conflicts.md)
 - [Privacy policy](privacy.md)

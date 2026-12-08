@@ -1,4 +1,4 @@
-# Widgets, Wear OS, and Apple Watch
+# Widgets and watches
 
 For anyone checking budget balances from their Home Screen, Lock Screen, cover display, or wrist, and logging quick expenses without opening the full app.
 
@@ -135,5 +135,5 @@ Tandem protects your financial figures consistently across every widget and watc
 
 - [Install the app (including Wear OS and Apple Watch)](install-app.md)
 - [Privacy, security, and server connectivity](security-and-connectivity.md)
-- [Complete feature guide](features-overview.md)
+- [Features](features-overview.md)
 - [Automations (Tasker, Shortcuts, and assistants)](automations.md)

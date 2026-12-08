@@ -1,4 +1,4 @@
-# Automations (Apple Shortcuts, Android Tasker, Gemini & Google Assistant)
+# Automations
 
 Tandem supports hands-free transaction logging, balance lookups, and budget alerts through **Apple Shortcuts and Siri** on iOS and iPadOS, a native **Tasker plugin** on Android, **Gemini / Android 16+ AppFunctions**, **Google Assistant App Actions**, **deep links**, and **custom payment message formats** for shared bank alerts.
 
