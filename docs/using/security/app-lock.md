@@ -6,8 +6,16 @@ Lock Tandem behind biometrics, block edits, and see how encrypted budgets behave
 
 Open **Settings → Security and privacy → Biometric unlock** to protect Tandem with your device’s fingerprint, Face ID, or screen lock on **both Android and iOS**:
 
-- **Standard budgets**: Requires biometric or device authentication to open Tandem, with a short monotonic grace period so brief app switches (such as checking a bank app or authenticator) do not force repeated prompts.
+- **Standard budgets**: Requires biometric or device authentication to open Tandem.
 - **Encrypted budgets**: Tandem can store your budget’s encryption password in the device’s hardware-backed keystore / Keychain, protected by your biometrics. Once enabled, unlocking Tandem with biometrics also unlocks your encrypted budget automatically. Turning **Biometric unlock** off requires confirming with biometrics first and immediately deletes all saved budget passwords from this device.
+
+### Lock after
+
+While **Biometric unlock** is on, **Lock after** sets how long Tandem can stay in the background before it asks again: **Immediately**, **1 min** (the default), **5 min** or **15 min**. A short setting means checking another app, such as your bank's, makes you unlock again.
+
+## Lock budget
+
+When an encrypted budget is unlocked, tap the menu button in the Budget header and choose **Lock budget**. Tandem forgets the budget encryption password for this session. To open the budget again, enter the password, or use biometrics if **Biometric unlock** saved it.
 
 ## Lock editing (read-only mode)
 

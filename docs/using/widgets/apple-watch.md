@@ -7,6 +7,7 @@ The Apple Watch app is bundled with the iOS app. After installing Tandem on iPho
 ## Glance view and Quick Add
 
 - **Glance view**: Displays your headline **Left to spend** amount (per-day or monthly total), optional next bill, and pinned categories, plus a dedicated bills page.
+- **Category details**: Tap a pinned category to see what's **Budgeted**, **Spent**, and **Left** (or **Over**) this month, and its **Recent** transactions.
 - **Quick Add**: Enter an amount, choose a category, and optionally pick a recent payee. Tandem on iPhone records the transaction to your last-used account and marks it from the watch in Change History.
 
 ## Apple Watch Complications and Smart Stack
