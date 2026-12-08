@@ -570,32 +570,80 @@ Action:  Plugin → Tandem → Add transaction
   },
 ];
 
+type DownloadIcon = "play" | "package" | "phone" | "watch";
+
 interface DownloadOption {
   label: string;
   detail: string;
   to: string;
+  icon: DownloadIcon;
   primary?: boolean;
+}
+
+const DOWNLOAD_ICON_PATHS: Record<DownloadIcon, ReactNode> = {
+  play: (
+    <path d="M7 4.5v15a.8.8 0 0 0 1.2.7l12.2-7.5a.8.8 0 0 0 0-1.4L8.2 3.8A.8.8 0 0 0 7 4.5Z" />
+  ),
+  package: (
+    <>
+      <path d="m21 8-9-5-9 5v8l9 5 9-5V8Z" />
+      <path d="m3 8 9 5 9-5M12 13v8" />
+    </>
+  ),
+  phone: (
+    <>
+      <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+      <path d="M11 18.5h2" />
+    </>
+  ),
+  watch: (
+    <>
+      <circle cx="12" cy="12" r="5.5" />
+      <path d="M12 9.5V12l1.5 1.5M9 6.8 9.6 3h4.8l.6 3.8M9 17.2 9.6 21h4.8l.6-3.8" />
+    </>
+  ),
+};
+
+function DownloadGlyph({ icon }: { icon: DownloadIcon }): ReactNode {
+  return (
+    <svg
+      className={styles.downloadIcon}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      {DOWNLOAD_ICON_PATHS[icon]}
+    </svg>
+  );
 }
 
 const DOWNLOADS: DownloadOption[] = [
   {
     label: "Google Play",
+    icon: "play",
     detail: "Android beta",
     to: "/docs/using/install-app#google-play-beta",
     primary: true,
   },
   {
     label: "F-Droid",
+    icon: "package",
     detail: "Tandem repository",
     to: "/docs/using/install-app#f-droid",
   },
   {
     label: "iPhone & iPad",
+    icon: "phone",
     detail: "Nightly build",
     to: "/docs/using/install-app#install-on-iphone-and-ipad",
   },
   {
     label: "Wear OS",
+    icon: "watch",
     detail: "Watch app",
     to: "/docs/using/install-app#install-on-a-wear-os-watch",
   },
@@ -788,17 +836,11 @@ function FeatureBlock({
         <span className={styles.sectionEyebrow}>{group.label}</span>
         <h2>{group.heading}</h2>
         <p>{group.summary}</p>
-        <details className={styles.featureDetails}>
-          <summary>What&rsquo;s included</summary>
-          <dl>
-            {group.items.map((item) => (
-              <div key={item.name}>
-                <dt>{item.name}</dt>
-                <dd>{item.detail}</dd>
-              </div>
-            ))}
-          </dl>
-        </details>
+        <ul className={styles.featureList}>
+          {group.items.map((item) => (
+            <li key={item.name}>{item.name}</li>
+          ))}
+        </ul>
         <Link className={styles.textLink} to="/docs/using/features-overview">
           Read the feature guide →
         </Link>
@@ -886,8 +928,11 @@ function HomeContent(): ReactNode {
                   styles.downloadBtn,
                 )}
               >
-                <span className={styles.downloadLabel}>{option.label}</span>
-                <span className={styles.downloadDetail}>{option.detail}</span>
+                <DownloadGlyph icon={option.icon} />
+                <span className={styles.downloadText}>
+                  <span className={styles.downloadLabel}>{option.label}</span>
+                  <span className={styles.downloadDetail}>{option.detail}</span>
+                </span>
               </Link>
             ))}
           </div>
