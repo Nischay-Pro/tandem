@@ -53,10 +53,14 @@ internal fun TandemMobileSession.observeClearedAccountBalance(
 
 internal suspend fun TandemMobileSession.observeLocalRecords(budgetId: String) {
     observedBudgetId = budgetId
+    isLoadingAccountRecords = repository != null
     try {
         observeLocalRecordsOf(budgetId)
     } finally {
-        if (observedBudgetId == budgetId) observedBudgetId = ""
+        if (observedBudgetId == budgetId) {
+            observedBudgetId = ""
+            isLoadingAccountRecords = false
+        }
     }
 }
 
@@ -82,7 +86,12 @@ private suspend fun TandemMobileSession.observeLocalRecordsOf(budgetId: String) 
                 cachedTransactionCount = it.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
             }
         }
-        launch { localRepository.observeRecords(budgetId, "account").collect { accountRecords = it } }
+        launch {
+            localRepository.observeRecords(budgetId, "account").collect {
+                accountRecords = it
+                isLoadingAccountRecords = false
+            }
+        }
         launch { localRepository.observeRecords(budgetId, "account-group").collect { accountGroupRecords = it } }
         launch { localRepository.observeRecords(budgetId, "schedule").collect { scheduleRecords = it } }
         launch { localRepository.observeRecords(budgetId, "rule").collect { ruleRecords = it } }

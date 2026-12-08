@@ -383,6 +383,10 @@ internal class TandemMobileSession(
     override var accountRecords by mutableStateOf<List<BudgetRecordEntity>>(emptyList())
         internal set
 
+    /** True from the start of reading a budget's local records until its accounts have been read. */
+    var isLoadingAccountRecords by mutableStateOf(false)
+        internal set
+
     var accountGroupRecords by mutableStateOf<List<BudgetRecordEntity>>(emptyList())
         internal set
 
