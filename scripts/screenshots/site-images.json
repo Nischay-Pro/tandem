@@ -1,0 +1,171 @@
+{
+  "layouts": {
+    "hero": { "height": 900, "margin": 45, "gap": 48, "radius": 26 },
+    "phone": { "height": 900, "margin": 45, "gap": 0, "radius": 26 },
+    "phone-trio": { "height": 860, "margin": 42, "gap": 44, "radius": 26 },
+    "large": { "height": 760, "margin": 38, "gap": 0, "radius": 32 },
+    "foldable": { "height": 760, "margin": 38, "gap": 0, "radius": 40 },
+    "feature-strip": { "height": 820, "margin": 40, "gap": 40, "radius": 26 },
+    "accent": { "height": 840, "margin": 36, "gap": 0, "radius": 30 },
+    "apple-watch": { "height": 440, "margin": 36, "gap": 40, "radius": 88 },
+    "wear-os": { "height": 420, "margin": 36, "gap": 36, "round": true }
+  },
+  "images": {
+    "hero-{mode}": {
+      "layout": "hero",
+      "shots": [
+        "iphone-17-{mode}-budget",
+        "phone-{mode}-activity",
+        "iphone-17-{mode}-reports",
+        "phone-{mode}-category"
+      ]
+    },
+    "category-insights-{mode}": {
+      "layout": "phone",
+      "shots": ["iphone-17-{mode}-category"]
+    },
+    "phone-accounts-reports-{mode}": {
+      "layout": "phone-trio",
+      "shots": [
+        "phone-{mode}-accounts",
+        "iphone-17-{mode}-activity",
+        "phone-{mode}-reports"
+      ]
+    },
+    "foldable-two-pane-{mode}": {
+      "layout": "foldable",
+      "shots": ["foldable-1-1-inner-{mode}-activity"]
+    },
+    "ipad-accounts-{mode}": {
+      "layout": "large",
+      "shots": ["ipad-{mode}-accounts"]
+    },
+    "ipad-reports-{mode}": {
+      "layout": "large",
+      "shots": ["ipad-{mode}-reports"]
+    },
+    "tablet-budget-{mode}": {
+      "layout": "large",
+      "shots": ["tablet-{mode}-budget"]
+    },
+    "apple-watch-showcase": {
+      "layout": "apple-watch",
+      "shots": [
+        "apple-watch-46mm-glance",
+        "apple-watch-46mm-bills",
+        "apple-watch-46mm-add"
+      ]
+    },
+    "wear-os-showcase": {
+      "layout": "wear-os",
+      "shots": [
+        "wear-large-round-glance",
+        "wear-large-round-tile",
+        "wear-large-round-bills",
+        "wear-large-round-add"
+      ]
+    },
+    "features/budgeting-control-{mode}": {
+      "layout": "feature-strip",
+      "shots": [
+        "feature-{mode}-home",
+        "feature-{mode}-home-layout",
+        "feature-{mode}-budget-checkup",
+        "feature-{mode}-change-history"
+      ]
+    },
+    "features/rules-schedules-payees-{mode}": {
+      "layout": "feature-strip",
+      "shots": [
+        "feature-{mode}-rules",
+        "feature-{mode}-schedules",
+        "feature-{mode}-payees",
+        "feature-{mode}-bill-calendar"
+      ]
+    },
+    "features/insights-reports-{mode}": {
+      "layout": "feature-strip",
+      "shots": [
+        "feature-{mode}-monthly-review",
+        "feature-{mode}-spending-trends",
+        "feature-{mode}-spending-forecast",
+        "feature-{mode}-cash-flow"
+      ]
+    },
+    "features/dashboards-subscriptions-{mode}": {
+      "layout": "feature-strip",
+      "shots": [
+        "feature-{mode}-dashboards",
+        "feature-{mode}-custom-reports",
+        "feature-{mode}-subscriptions"
+      ]
+    },
+    "features/planning-goals-debt-{mode}": {
+      "layout": "feature-strip",
+      "shots": [
+        "feature-{mode}-what-if",
+        "feature-{mode}-extra-money",
+        "feature-{mode}-goal-timeline",
+        "feature-{mode}-debt-payoff"
+      ]
+    },
+    "features/retirement-life-{mode}": {
+      "layout": "feature-strip",
+      "shots": [
+        "feature-{mode}-retirement",
+        "feature-{mode}-residence",
+        "feature-{mode}-reimbursements",
+        "feature-{mode}-shared-bills"
+      ]
+    },
+    "features/household-currencies-{mode}": {
+      "layout": "feature-strip",
+      "shots": [
+        "feature-{mode}-household",
+        "feature-{mode}-currencies",
+        "feature-{mode}-appearance"
+      ]
+    },
+    "features/automations-banking-security-{mode}": {
+      "layout": "feature-strip",
+      "shots": [
+        "feature-{mode}-automation",
+        "feature-{mode}-bank-connections",
+        "feature-{mode}-security",
+        "feature-{mode}-export"
+      ]
+    },
+    "accents/actual_purple-{mode}": {
+      "layout": "accent",
+      "shots": ["accent-{mode}-actual_purple"]
+    },
+    "accents/clarity-{mode}": {
+      "layout": "accent",
+      "shots": ["accent-{mode}-clarity"]
+    },
+    "accents/warm-{mode}": {
+      "layout": "accent",
+      "shots": ["accent-{mode}-warm"]
+    },
+    "accents/teal-{mode}": {
+      "layout": "accent",
+      "shots": ["accent-{mode}-teal"]
+    },
+    "accents/blue-{mode}": {
+      "layout": "accent",
+      "shots": ["accent-{mode}-blue"]
+    },
+    "accents/violet-{mode}": {
+      "layout": "accent",
+      "shots": ["accent-{mode}-violet"]
+    },
+    "accents/amber-{mode}": {
+      "layout": "accent",
+      "shots": ["accent-{mode}-amber"]
+    },
+    "accents/rose-{mode}": {
+      "layout": "accent",
+      "shots": ["accent-{mode}-rose"]
+    }
+  }
+}

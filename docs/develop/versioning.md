@@ -102,9 +102,10 @@ an existing release to Google Play again.
   `fastlane/metadata/android/en-US/`. A release uploads them to Google Play
   when they changed since the previous release; a failed listing upload
   doesn't stop the release. On the 2nd of each month the screenshot workflow
-  frames fresh captures with `scripts/screenshots/store-assets.mjs` and opens
-  a pull request when the images changed. Play's API has no foldable
-  screenshots, so upload those in Play Console.
+  frames fresh captures with `scripts/screenshots/store-assets.mjs`, rebuilds
+  the website screenshots with `scripts/screenshots/site-assets.mjs` (mapped in
+  `site-images.json`), and opens a pull request when the images changed. Play's
+  API has no foldable screenshots, so upload those in Play Console.
 - **F-Droid:** the documentation site serves an F-Droid repository at
   `/fdroid/repo`, built by `scripts/build-fdroid-repo.sh` from the phone APKs
   of the last four releases, which the site hosts. F-Droid clients don't follow
