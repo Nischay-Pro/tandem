@@ -46,6 +46,18 @@ updates:
           - minor
           - patch
 
+  - package-ecosystem: pip
+    directory: /fdroid/tools
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "08:00"
+      timezone: America/Los_Angeles
+    groups:
+      fdroidserver-updates:
+        patterns:
+          - "*"
+
   - package-ecosystem: docker-compose
     directory: /
     schedule:
