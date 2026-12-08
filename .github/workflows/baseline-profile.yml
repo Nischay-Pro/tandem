@@ -115,7 +115,7 @@ jobs:
 
       - name: Run the macrobenchmarks
         id: benchmarks
-        if: ${{ success() && inputs.benchmarks != false }}
+        if: ${{ success() && (github.event_name != 'workflow_dispatch' || inputs.benchmarks) }}
         timeout-minutes: 60
         continue-on-error: true
         uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
