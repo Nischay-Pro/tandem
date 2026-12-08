@@ -53,7 +53,7 @@ jobs:
           echo "ios=$(bash scripts/ci-ios-needed.sh "$BASE_SHA" "$BUILD_SHA")" >> "$GITHUB_OUTPUT"
 
   docs:
-    name: Documentation links and toolchain versions
+    name: Check documentation links and toolchain versions
     needs: changes
     runs-on: ubuntu-26.04
     timeout-minutes: 5
@@ -170,7 +170,7 @@ jobs:
           retention-days: 1
 
   actual_fixtures:
-    name: Actual parity fixtures match the pinned release
+    name: Check the Actual parity fixtures match the pinned release
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
@@ -200,7 +200,7 @@ jobs:
         run: ./scripts/check-actual-fixtures.sh
 
   mobile_static:
-    name: Mobile text and design-token checks
+    name: Check mobile text and design tokens
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
@@ -271,7 +271,7 @@ jobs:
         run: python3 -m unittest discover -s scripts/tests -p 'test_pr_body.py'
 
   api_android_jvm:
-    name: API client · Android and JVM
+    name: Test the API client on Android and JVM
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
@@ -319,7 +319,7 @@ jobs:
         run: ./scripts/test-actual-compatibility.sh
 
   data_android_jvm:
-    name: Data · Android and JVM
+    name: Test the data layer on Android and JVM
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
@@ -368,7 +368,7 @@ jobs:
           retention-days: 7
 
   compose_android:
-    name: Compose · Android host
+    name: Test the Compose UI on the Android host
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
@@ -395,7 +395,7 @@ jobs:
           :composeApp:ktlintCheck
 
   android_app_unit_tests:
-    name: Android app · unit tests
+    name: Test the Android app
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
@@ -427,7 +427,7 @@ jobs:
           :wearApp:ktlintCheck
 
   android_app_release_lint:
-    name: Android app · release lint
+    name: Lint the Android release build
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
@@ -453,7 +453,7 @@ jobs:
             :wearApp:lintRelease
 
   android_app_release:
-    name: Android app · release assembly
+    name: Assemble the Android release build
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
@@ -521,7 +521,7 @@ jobs:
           retention-days: 7
 
   ios:
-    name: iOS · Kotlin and Xcode simulator tests
+    name: Test the iOS app on iPhone and iPad simulators
     needs: [changes, merchant_icon_pack]
     if: needs.changes.outputs.docs_only == 'false' && needs.changes.outputs.ios == 'true'
     runs-on: macos-26
@@ -598,6 +598,7 @@ jobs:
               echo "::notice::No iPhone Duo simulator on this runner image; testing iPhone and iPad only."
             fi
           fi
+          ../scripts/version.sh xcconfig "$(../scripts/version.sh local)" "$GITHUB_RUN_NUMBER"
           xcodebuild \
             -project iosApp/TandemForActual.xcodeproj \
             -scheme TandemForActual \
@@ -685,7 +686,7 @@ jobs:
         run: exit 1
 
   quality:
-    name: API quality gate
+    name: Check the API quality gate
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04
@@ -710,7 +711,7 @@ jobs:
         run: docker compose -f docker-compose.dev.yml down --volumes --remove-orphans
 
   deployment:
-    name: Production image and disposable deployment gate
+    name: Test the production API image in a disposable deployment
     needs: changes
     if: needs.changes.outputs.docs_only == 'false'
     runs-on: ubuntu-26.04

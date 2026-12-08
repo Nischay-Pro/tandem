@@ -11,6 +11,15 @@ plugins {
   alias(libs.plugins.cyclonedx)
 }
 
+val tandemVersionName =
+  providers.gradleProperty("tandemVersionName").orElse(
+    providers
+      .exec { commandLine("bash", rootDir.resolve("../scripts/version.sh").path, "local") }
+      .standardOutput
+      .asText
+      .map { it.trim() },
+  )
+
 val signingChannel = providers.gradleProperty("tandemSigningChannel").orNull
 val signingKey =
   listOf("KEYSTORE", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
@@ -38,7 +47,7 @@ android {
     minSdk = 26
     targetSdk = 37
     versionCode = providers.gradleProperty("tandemVersionCode").orNull?.toIntOrNull() ?: 1
-    versionName = providers.gradleProperty("tandemVersionName").orNull ?: "0.1.0"
+    versionName = tandemVersionName.get()
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
 
@@ -184,6 +193,6 @@ tasks.named<CyclonedxDirectTask>("cyclonedxDirectBom") {
   projectType = Component.Type.APPLICATION
   componentGroup = "app.tandemforactual"
   componentName = "Tandem"
-  componentVersion = providers.gradleProperty("tandemVersionName").orElse("0.1.0")
+  componentVersion = tandemVersionName
   xmlOutput.convention(null as RegularFile?)
 }

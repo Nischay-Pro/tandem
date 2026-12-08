@@ -1,4 +1,4 @@
-name: Weekly Android prerelease
+name: "Release: build and publish all platforms"
 
 on:
   schedule:
@@ -18,24 +18,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  prerelease_android:
-    name: Sign and publish the weekly Android prerelease
+  version:
+    name: Pick the release commit and version
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-26.04
-    timeout-minutes: 60
-    environment: release
+    timeout-minutes: 10
+    permissions:
+      actions: read
+      contents: read
     outputs:
-      published: ${{ steps.publish.outputs.published || steps.version.outputs.published }}
-      skip: ${{ steps.version.outputs.skip }}
+      build: ${{ steps.version.outputs.build }}
+      republish: ${{ steps.version.outputs.republish }}
       sha: ${{ steps.version.outputs.sha }}
       name: ${{ steps.version.outputs.name }}
       code: ${{ steps.version.outputs.code }}
+      build_number: ${{ github.run_id }}${{ github.run_attempt }}
       play_upload: ${{ vars.PLAY_UPLOAD }}
-    permissions:
-      actions: read
-      attestations: write
-      contents: write
-      id-token: write
     steps:
       - name: Check out main and its tags
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -56,11 +54,11 @@ jobs:
               exit 1
             fi
             {
-              echo "skip=true"
-              echo "published=true"
+              echo "build=false"
+              echo "republish=true"
               echo "sha=$sha"
               echo "name=$REPUBLISH"
-              echo "code=$(git rev-list --count "$sha")"
+              echo "code=$(scripts/version.sh code release "$sha")"
             } >> "$GITHUB_OUTPUT"
             exit 0
           fi
@@ -78,21 +76,42 @@ jobs:
           fi
           if git tag --points-at "$sha" | grep -qE '^[0-9]{4}\.[0-9]+\.[0-9]+$'; then
             echo "$sha is already released; nothing new this week."
-            echo "skip=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "build=false"
+              echo "republish=false"
+            } >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git checkout --quiet "$sha"
-          month="$(date -u +%Y.%-m)"
-          last="$(git tag --list "$month.*" | sed "s/^$month\.//" | grep -E '^[0-9]+$' | sort -n | tail -n 1 || true)"
+          name="$(scripts/version.sh next)"
           {
-            echo "skip=false"
+            echo "build=true"
+            echo "republish=false"
             echo "sha=$sha"
-            echo "name=$month.$(( ${last:--1} + 1 ))"
-            echo "code=$(git rev-list --count "$sha")"
+            echo "name=$name"
+            echo "code=$(scripts/version.sh code release "$sha")"
           } >> "$GITHUB_OUTPUT"
+          echo "Releasing $sha as $name."
+
+  android:
+    name: Build and sign the Android and Wear OS apps
+    needs: version
+    if: needs.version.outputs.build == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: read
+    env:
+      VERSION_CODE: ${{ needs.version.outputs.code }}
+      VERSION_NAME: ${{ needs.version.outputs.name }}
+    steps:
+      - name: Check out the release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
 
       - name: Set up mobile build tools
-        if: steps.version.outputs.skip == 'false'
         uses: ./.github/actions/setup-mobile-build
         with:
           gradle_cache_encryption_key: ${{ secrets.GRADLE_ENCRYPTION_KEY }}
@@ -101,7 +120,6 @@ jobs:
           setup_android: "true"
 
       - name: Write the release signing key
-        if: steps.version.outputs.skip == 'false'
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_RELEASE_KEYSTORE_BASE64 }}
         run: |
@@ -113,16 +131,13 @@ jobs:
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/tandem-release.p12"
           chmod 600 "$RUNNER_TEMP/tandem-release.p12"
 
-      - name: Build signed APKs and App Bundles
-        if: steps.version.outputs.skip == 'false'
+      - name: Build signed Android APKs and App Bundles
         working-directory: mobile
         env:
           TANDEM_ANDROID_KEYSTORE: ${{ runner.temp }}/tandem-release.p12
           TANDEM_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
           TANDEM_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
           TANDEM_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
-          VERSION_CODE: ${{ steps.version.outputs.code }}
-          VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           ./gradlew \
             :androidApp:assembleRelease \
@@ -134,11 +149,7 @@ jobs:
             -PtandemVersionCode="$VERSION_CODE" \
             -PtandemVersionName="$VERSION_NAME"
 
-      - name: Verify and collect the release files
-        if: steps.version.outputs.skip == 'false'
-        env:
-          VERSION_CODE: ${{ steps.version.outputs.code }}
-          VERSION_NAME: ${{ steps.version.outputs.name }}
+      - name: Verify and collect the Android files
         run: |
           set -euo pipefail
           out="$RUNNER_TEMP/release"
@@ -160,14 +171,9 @@ jobs:
           done
           cp mobile/androidApp/build/reports/cyclonedx-direct/bom.json "$out/Tandem-$VERSION_NAME-sbom.cdx.json"
           (cd deploy && sha256sum docker-compose.yml example.env configure-docker-nginx.sh) > "$out/Tandem-$VERSION_NAME-deploy.sha256"
-          (cd "$out" && sha256sum Tandem-* > SHA256SUMS)
 
-      - name: Require the signed APKs to match an unsigned rebuild
-        if: steps.version.outputs.skip == 'false'
+      - name: Require the signed Android APKs to match an unsigned rebuild
         working-directory: mobile
-        env:
-          VERSION_CODE: ${{ steps.version.outputs.code }}
-          VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           set -euo pipefail
           ./gradlew \
@@ -183,29 +189,87 @@ jobs:
               --unsigned "$module/build/outputs/apk/release/$module-release-unsigned.apk"
           done
 
+      - name: Keep the Android files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-${{ needs.version.outputs.name }}
+          path: ${{ runner.temp }}/release/*
+          if-no-files-found: error
+          retention-days: 7
+
+  ios:
+    name: Build the iOS apps
+    needs: version
+    if: needs.version.outputs.build == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ios-testflight.yml
+    with:
+      sha: ${{ needs.version.outputs.sha }}
+      version: ${{ needs.version.outputs.name }}
+      build_number: ${{ needs.version.outputs.build_number }}
+    secrets: inherit
+
+  api_image:
+    name: Build and test the API image
+    needs: version
+    if: needs.version.outputs.build == 'true'
+    permissions:
+      attestations: write
+      contents: read
+      id-token: write
+      packages: write
+    uses: ./.github/workflows/api-image.yml
+    with:
+      source_sha: ${{ needs.version.outputs.sha }}
+      version: ${{ needs.version.outputs.name }}
+      tags: release-${{ needs.version.outputs.sha }}
+
+  github_release:
+    name: Publish the GitHub prerelease
+    needs: [version, android, ios, api_image]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 15
+    permissions:
+      attestations: write
+      contents: write
+      id-token: write
+    env:
+      SOURCE_SHA: ${{ needs.version.outputs.sha }}
+      VERSION_NAME: ${{ needs.version.outputs.name }}
+    steps:
+      - name: Download the Android files
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: android-${{ needs.version.outputs.name }}
+          path: ${{ runner.temp }}/release
+
+      - name: Download the unsigned iOS app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-unsigned-${{ needs.version.outputs.name }}
+          path: ${{ runner.temp }}/release
+
+      - name: Write the checksums
+        run: cd "$RUNNER_TEMP/release" && sha256sum Tandem-* > SHA256SUMS
+
       - name: Attest the release files
-        if: steps.version.outputs.skip == 'false'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: ${{ runner.temp }}/release/Tandem-*
 
-      - name: Attest the SBOM of the phone app
-        if: steps.version.outputs.skip == 'false'
+      - name: Attest the SBOM of the Android phone app
         uses: actions/attest-sbom@c604332985a26aa8cf1bdc465b92731239ec6b9e # v4.1.0
         with:
-          subject-path: ${{ runner.temp }}/release/Tandem-${{ steps.version.outputs.name }}.apk
-          sbom-path: ${{ runner.temp }}/release/Tandem-${{ steps.version.outputs.name }}-sbom.cdx.json
+          subject-path: ${{ runner.temp }}/release/Tandem-${{ needs.version.outputs.name }}.apk
+          sbom-path: ${{ runner.temp }}/release/Tandem-${{ needs.version.outputs.name }}-sbom.cdx.json
 
       - name: Publish the GitHub prerelease
-        id: publish
-        if: steps.version.outputs.skip == 'false'
         env:
           GH_TOKEN: ${{ github.token }}
-          SOURCE_SHA: ${{ steps.version.outputs.sha }}
-          VERSION_NAME: ${{ steps.version.outputs.name }}
         run: |
           set -euo pipefail
-          notes="Install Tandem-$VERSION_NAME.apk on the phone and Tandem-$VERSION_NAME-wear.apk on a Wear OS watch. The .aab files are for Google Play. Tandem-$VERSION_NAME-sbom.cdx.json lists the dependencies of the Android app.
+          notes="Install Tandem-$VERSION_NAME.apk on an Android phone and Tandem-$VERSION_NAME-wear.apk on a Wear OS watch. The .aab files are for Google Play. Tandem-$VERSION_NAME.ipa is the unsigned iOS app with its Apple Watch app; install it with AltStore or Sideloadly. Tandem-$VERSION_NAME-sbom.cdx.json lists the dependencies of the Android app.
 
           The matching extension sync image is ghcr.io/nischay-pro/tandem-api:$VERSION_NAME, also tagged beta.
 
@@ -217,29 +281,76 @@ jobs:
             --notes "$notes" \
             --generate-notes \
             --prerelease
-          echo "published=true" >> "$GITHUB_OUTPUT"
 
-  publish_api_image:
-    name: Build, test and publish the release API image
-    needs: prerelease_android
-    if: always() && needs.prerelease_android.outputs.published == 'true' && inputs.republish == ''
+  api_beta:
+    name: Tag the API image as beta
+    needs: [version, github_release]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
     permissions:
-      attestations: write
       contents: read
-      id-token: write
       packages: write
-    uses: ./.github/workflows/api-image.yml
-    with:
-      source_sha: ${{ needs.prerelease_android.outputs.sha }}
-      version: ${{ needs.prerelease_android.outputs.name }}
-      tags: |
-        ${{ needs.prerelease_android.outputs.name }}
-        beta
+    env:
+      IMAGE: ghcr.io/nischay-pro/tandem-api
+      SOURCE_SHA: ${{ needs.version.outputs.sha }}
+      VERSION_NAME: ${{ needs.version.outputs.name }}
+    steps:
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Sign in to GitHub Container Registry
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Point the version and beta tags at the tested API image
+        run: |
+          set -euo pipefail
+          digest="$(docker buildx imagetools inspect "$IMAGE:release-$SOURCE_SHA" --format '{{json .Manifest}}' | jq -r .digest)"
+          docker buildx imagetools create -t "$IMAGE:$VERSION_NAME" -t "$IMAGE:beta" "$IMAGE@$digest"
+          for tag in "$VERSION_NAME" beta; do
+            moved="$(docker buildx imagetools inspect "$IMAGE:$tag" --format '{{json .Manifest}}' | jq -r .digest)"
+            if [[ "$moved" != "$digest" ]]; then
+              echo "$IMAGE:$tag resolves to $moved instead of $digest." >&2
+              exit 1
+            fi
+          done
+
+  testflight:
+    name: Upload the iOS app to TestFlight
+    needs: [version, ios, github_release]
+    if: needs.ios.outputs.appstore == 'true'
+    runs-on: macos-26
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the release commit
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.version.outputs.sha }}
+          persist-credentials: false
+
+      - name: Download the App Store iOS app
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ios-appstore-${{ needs.version.outputs.name }}
+          path: ${{ runner.temp }}/ios-appstore
+
+      - name: Upload the App Store iOS app to TestFlight
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          VERSION_NAME: ${{ needs.version.outputs.name }}
+        run: bash scripts/upload-ios-testflight.sh "$RUNNER_TEMP/ios-appstore/Tandem-$VERSION_NAME-appstore.ipa"
 
   refresh_fdroid:
     name: Refresh the F-Droid repository
-    needs: prerelease_android
-    if: needs.prerelease_android.outputs.published == 'true' && inputs.republish == ''
+    needs: github_release
     runs-on: ubuntu-26.04
     timeout-minutes: 5
     permissions:
@@ -251,9 +362,9 @@ jobs:
         run: gh workflow run docs-site.yml --repo "$GITHUB_REPOSITORY" --ref main
 
   play_phone:
-    name: Upload the phone app to Google Play
-    needs: prerelease_android
-    if: needs.prerelease_android.outputs.published == 'true' && needs.prerelease_android.outputs.play_upload == 'true'
+    name: Upload the Android phone app to Google Play
+    needs: [version, github_release]
+    if: ${{ !cancelled() && needs.version.outputs.play_upload == 'true' && (needs.github_release.result == 'success' || needs.version.outputs.republish == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     environment: release
@@ -263,12 +374,12 @@ jobs:
       - name: Check out the released commit and its tags
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prerelease_android.outputs.sha }}
+          ref: ${{ needs.version.outputs.sha }}
           fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
 
-      - name: Write the Play release notes
+      - name: Write the Google Play release notes
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/whatsnew"
@@ -280,26 +391,26 @@ jobs:
             > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
           cat "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
 
-      - name: Download the phone bundle from the GitHub release
+      - name: Download the Android phone bundle from the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION_NAME: ${{ needs.prerelease_android.outputs.name }}
+          VERSION_NAME: ${{ needs.version.outputs.name }}
         run: gh release download "$VERSION_NAME" --repo ${{ github.repository }} --pattern "Tandem-$VERSION_NAME.aab" --dir "$RUNNER_TEMP/release"
 
-      - name: Upload the phone bundle to the Google Play testing track
+      - name: Upload the Android phone bundle to the Google Play testing track
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: app.tandemforactual.android
-          releaseFiles: ${{ runner.temp }}/release/Tandem-${{ needs.prerelease_android.outputs.name }}.aab
-          releaseName: ${{ needs.prerelease_android.outputs.name }}
+          releaseFiles: ${{ runner.temp }}/release/Tandem-${{ needs.version.outputs.name }}.aab
+          releaseName: ${{ needs.version.outputs.name }}
           whatsNewDirectory: ${{ runner.temp }}/whatsnew
           track: ${{ vars.PLAY_TRACK || 'alpha' }}
 
   play_wear:
-    name: Upload the watch app to Google Play
-    needs: [prerelease_android, play_phone]
-    if: ${{ !cancelled() && needs.prerelease_android.outputs.published == 'true' && needs.prerelease_android.outputs.play_upload == 'true' }}
+    name: Upload the Wear OS app to Google Play
+    needs: [version, github_release, play_phone]
+    if: ${{ !cancelled() && needs.version.outputs.play_upload == 'true' && (needs.github_release.result == 'success' || needs.version.outputs.republish == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     environment: release
@@ -309,12 +420,12 @@ jobs:
       - name: Check out the released commit and its tags
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prerelease_android.outputs.sha }}
+          ref: ${{ needs.version.outputs.sha }}
           fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
 
-      - name: Write the Play release notes
+      - name: Write the Google Play release notes
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/whatsnew"
@@ -326,26 +437,26 @@ jobs:
             > "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
           cat "$RUNNER_TEMP/whatsnew/whatsnew-en-US"
 
-      - name: Download the watch bundle from the GitHub release
+      - name: Download the Wear OS bundle from the GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
-          VERSION_NAME: ${{ needs.prerelease_android.outputs.name }}
+          VERSION_NAME: ${{ needs.version.outputs.name }}
         run: gh release download "$VERSION_NAME" --repo ${{ github.repository }} --pattern "Tandem-$VERSION_NAME-wear.aab" --dir "$RUNNER_TEMP/release"
 
-      - name: Upload the watch bundle to the Google Play Wear OS testing track
+      - name: Upload the Wear OS bundle to the Google Play Wear OS testing track
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: app.tandemforactual.android
-          releaseFiles: ${{ runner.temp }}/release/Tandem-${{ needs.prerelease_android.outputs.name }}-wear.aab
-          releaseName: ${{ needs.prerelease_android.outputs.name }}
+          releaseFiles: ${{ runner.temp }}/release/Tandem-${{ needs.version.outputs.name }}-wear.aab
+          releaseName: ${{ needs.version.outputs.name }}
           whatsNewDirectory: ${{ runner.temp }}/whatsnew
           track: wear:${{ vars.PLAY_WEAR_TRACK || vars.PLAY_TRACK || 'alpha' }}
 
   play_listing:
     name: Upload the store listing to Google Play
-    needs: [prerelease_android, play_wear]
-    if: ${{ !cancelled() && needs.prerelease_android.outputs.published == 'true' && needs.prerelease_android.outputs.play_upload == 'true' }}
+    needs: [version, github_release, play_wear]
+    if: ${{ !cancelled() && needs.version.outputs.play_upload == 'true' && (needs.github_release.result == 'success' || needs.version.outputs.republish == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     environment: release
@@ -355,7 +466,7 @@ jobs:
       - name: Check out the released commit and its tags
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ needs.prerelease_android.outputs.sha }}
+          ref: ${{ needs.version.outputs.sha }}
           fetch-depth: 0
           fetch-tags: true
           persist-credentials: false
@@ -374,7 +485,7 @@ jobs:
 
       - name: Set up Ruby
         if: steps.listing.outputs.changed == 'true'
-        uses: ruby/setup-ruby@13841a643d859a0b8166ebb0211afbf488121be4 # v1.346.0
+        uses: ruby/setup-ruby@7eaac3fe3108dfb746bef3a3c1a21344d57923c7 # v1.348.0
         with:
           ruby-version: "3.4"
 
@@ -388,7 +499,7 @@ jobs:
           LC_ALL: C.UTF-8
           LANG: C.UTF-8
           TRACK: ${{ vars.PLAY_TRACK || 'alpha' }}
-          VERSION_CODE: ${{ needs.prerelease_android.outputs.code }}
+          VERSION_CODE: ${{ needs.version.outputs.code }}
         run: |
           set -euo pipefail
           gem install fastlane --version 2.242.0 --no-document

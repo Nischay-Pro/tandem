@@ -11,10 +11,8 @@ internal val SUPPORTED_ACTUAL_RELEASES = ActualRelease.entries.map { it.firstVer
 internal val MINIMUM_ACTUAL_VERSION = SUPPORTED_ACTUAL_RELEASES.first()
 
 private const val FIRST_CALENDAR_YEAR = 2024
-private const val LAST_DAY = 31
 private val THREE_PART_VERSION = Regex("""(\d{1,9})\.(\d{1,9})\.(\d{1,9})""")
-private val NIGHTLY_VERSION = Regex("""(\d{4})\.(\d{1,2})\.(\d{1,2})-nightly(\.\d+)?""")
-private val ISO_DATE = Regex("""(\d{4})-(\d{2})-(\d{2})""")
+private val TANDEM_VERSION = Regex("""(\d{4})\.([1-9]\d?)\.(0|[1-9]\d{0,8})(?:-nightly\.(\d{1,9})|(-local))?""")
 
 /** A three-part version, such as Tandem's 2026.12.4 or Actual's 26.11.0. */
 internal data class ReleaseVersion(
@@ -25,38 +23,27 @@ internal data class ReleaseVersion(
     override fun compareTo(other: ReleaseVersion): Int = compareValuesBy(this, other, { it.major }, { it.minor }, { it.patch })
 }
 
-/** A Tandem app or gateway build: a release such as 2026.12.5, or a nightly such as 2026.12.03-nightly.412. */
-internal sealed interface TandemBuild {
-    /** The earliest and latest day, as yyyymmdd, the build can be from. */
-    val earliestDay: Int
-    val latestDay: Int
+/**
+ * A Tandem app or gateway build: a release such as 2026.12.5, or a build made before it, such as the nightly
+ * 2026.12.5-nightly.412 or the local build 2026.12.5-local, which come after 2026.12.4.
+ */
+internal data class TandemBuild(
+    val release: ReleaseVersion,
+    val nightlyRun: Int? = null,
+    val local: Boolean = false,
+) {
+    val preRelease: Boolean
+        get() = nightlyRun != null || local
 
-    data class Release(
-        val version: ReleaseVersion,
-    ) : TandemBuild {
-        override val earliestDay = dayNumber(version.major, version.minor, 1)
-        override val latestDay = dayNumber(version.major, version.minor, LAST_DAY)
-    }
-
-    data class Nightly(
-        val day: Int,
-    ) : TandemBuild {
-        override val earliestDay = day
-        override val latestDay = day
-    }
+    /** Whether this build certainly came before [other]; a local build and a nightly of the same release can't be ordered. */
+    fun isOlderThan(other: TandemBuild): Boolean =
+        when {
+            release != other.release -> release < other.release
+            !other.preRelease -> preRelease
+            nightlyRun != null && other.nightlyRun != null -> nightlyRun < other.nightlyRun
+            else -> false
+        }
 }
-
-private fun dayNumber(
-    year: Int,
-    month: Int,
-    day: Int,
-) = year * 10_000 + month * 100 + day
-
-private fun validDay(
-    year: Int,
-    month: Int,
-    day: Int,
-): Int? = dayNumber(year, month, day).takeIf { year >= FIRST_CALENDAR_YEAR && month in 1..12 && day in 1..LAST_DAY }
 
 /** Exactly three numbers. */
 internal fun parseReleaseVersion(text: String?): ReleaseVersion? {
@@ -64,25 +51,11 @@ internal fun parseReleaseVersion(text: String?): ReleaseVersion? {
     return ReleaseVersion(major.toInt(), minor.toInt(), patch.toInt())
 }
 
-/** A release or nightly Tandem version; "dev" and anything else is unknown. */
+/** A release, nightly or local Tandem version; anything else is unknown. */
 internal fun parseTandemBuild(text: String?): TandemBuild? {
-    val trimmed = text?.trim() ?: return null
-    NIGHTLY_VERSION.matchEntire(trimmed)?.destructured?.let { (year, month, date) ->
-        return validDay(year.toInt(), month.toInt(), date.toInt())?.let { TandemBuild.Nightly(it) }
-    }
-    val release = parseReleaseVersion(trimmed) ?: return null
-    return TandemBuild.Release(release).takeIf { validDay(release.major, release.minor, 1) != null }
-}
-
-/** The day of an ISO date such as 2026-12-06 or 2026-12-06T08:23:00Z, as yyyymmdd. */
-internal fun parseBuildDate(text: String?): Int? {
-    val (year, month, date) =
-        text
-            ?.trim()
-            ?.take(10)
-            ?.let(ISO_DATE::matchEntire)
-            ?.destructured ?: return null
-    return validDay(year.toInt(), month.toInt(), date.toInt())
+    val (year, month, patch, run, local) = text?.trim()?.let(TANDEM_VERSION::matchEntire)?.destructured ?: return null
+    if (year.toInt() < FIRST_CALENDAR_YEAR || month.toInt() > 12) return null
+    return TandemBuild(ReleaseVersion(year.toInt(), month.toInt(), patch.toInt()), run.toIntOrNull(), local.isNotEmpty())
 }
 
 /** Actual's version, ignoring a pre-release or build suffix. */
@@ -94,20 +67,6 @@ internal fun parseActualVersion(text: String?): ReleaseVersion? =
             ?.substringBefore('+')
             ?.substringBefore('-'),
     )
-
-/**
- * Whether the gateway is certainly older than the app: release against release by number, otherwise by build day, where
- * a release without a build date could be from any day of its month.
- */
-internal fun gatewayIsOlder(
-    gateway: TandemBuild,
-    gatewayBuildDay: Int?,
-    app: TandemBuild,
-): Boolean =
-    when {
-        gateway is TandemBuild.Release && app is TandemBuild.Release -> gateway.version < app.version
-        else -> (gatewayBuildDay ?: gateway.latestDay) < app.earliestDay
-    }
 
 internal sealed interface ServerUpdateNotice {
     val version: String
@@ -131,8 +90,7 @@ internal sealed interface ServerUpdateNotice {
 
 /**
  * Notices for a Tandem gateway older than this app, an Actual server older than every release in [supportedActual],
- * and one on the oldest release of a full window of [window] releases. Anything unknown or unparseable, including
- * development builds, stays quiet.
+ * and one on the oldest release of a full window of [window] releases. Anything unknown or unparseable stays quiet.
  */
 internal fun serverUpdateNotices(
     versions: ServerVersions?,
@@ -147,7 +105,7 @@ internal fun serverUpdateNotices(
     val supported = supportedActual.map { parseReleaseVersion(it) }
     val minimum = supported.firstOrNull()
     val next = supported.getOrNull(1)?.takeIf { supported.size >= window }
-    val gatewayOutdated = app != null && gateway != null && gatewayIsOlder(gateway, parseBuildDate(versions.gatewayBuildDate), app)
+    val gatewayOutdated = app != null && gateway != null && gateway.isOlderThan(app)
     val version = versions.actual?.trim()
     return listOfNotNull(
         versions.gateway?.takeIf { gatewayOutdated }?.let { ServerUpdateNotice.Gateway(it.trim()) },

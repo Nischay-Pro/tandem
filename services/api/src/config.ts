@@ -12,11 +12,20 @@ export interface ExtensionConfig {
   quota: StorageQuota;
 }
 
-/** The release this build came from; "dev" with no commit or date for local builds. */
+/** The release this build came from; a local build has no commit or date. */
 export interface BuildInfo {
   version: string;
   commit: string | null;
   buildDate: string | null;
+}
+
+/** A build without TANDEM_VERSION: a local build of this month's first release, such as 2026.12.0-local. */
+export function localBuild(now = new Date()): BuildInfo {
+  return {
+    version: `${now.getUTCFullYear()}.${now.getUTCMonth() + 1}.0-local`,
+    commit: null,
+    buildDate: null,
+  };
 }
 
 export class ConfigError extends Error {}
@@ -64,7 +73,7 @@ export function parseConfig(environment: Environment): ExtensionConfig {
       ),
     },
     build: {
-      version: environment.TANDEM_VERSION?.trim() || "dev",
+      version: environment.TANDEM_VERSION?.trim() || localBuild().version,
       commit: environment.TANDEM_COMMIT?.trim() || null,
       buildDate: environment.TANDEM_BUILD_DATE?.trim() || null,
     },

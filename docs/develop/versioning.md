@@ -29,16 +29,32 @@ Release versions and `apiVersion` are independent. Keep
 
 ## Version strings
 
-| Build         | Version                    | Used for                                                                         |
-| ------------- | -------------------------- | -------------------------------------------------------------------------------- |
-| Release       | `YYYY.M.N`                 | Git tag, GitHub release, Android and Wear OS `versionName`, extension sync image |
-| Nightly       | `YYYY.MM.DD-nightly.<run>` | Nightly app and the extension sync image built in the same run                   |
-| Local and dev | `dev`                      | Anything built outside the release workflows                                     |
+Tandem follows Home Assistant's calendar versioning. `scripts/version.sh` is
+the one place that computes a version; every workflow, build script and the
+Gradle and Xcode fallbacks call it.
 
-The extension sync image takes its version as the `TANDEM_VERSION`,
-`TANDEM_COMMIT` and `TANDEM_BUILD_DATE` build arguments, which become
-environment variables and the `org.opencontainers.image.version`, `.revision`
-and `.created` labels.
+| Build   | Version                  | Used for                                                        |
+| ------- | ------------------------ | --------------------------------------------------------------- |
+| Release | `YYYY.M.N`               | Git tag, GitHub release, every app, the extension sync image    |
+| Nightly | `YYYY.M.N-nightly.<run>` | Nightly apps and the extension sync image built in the same run |
+| Local   | `YYYY.M.N-local`         | Gradle, Xcode and API builds outside the release workflows      |
+
+`N` counts the releases in a month from `0`. Nightly and local builds carry
+the version of the next release, so they sort after the previous release and
+before their own; the app compares the gateway's version in that order.
+
+- **iOS:** `CFBundleShortVersionString` holds only `YYYY.M.N`, which is all
+  Apple allows. The full version is in the `TandemVersion` Info.plist key,
+  which the app shows. Every target takes its version from
+  `mobile/iosApp/Configuration/Base.xcconfig`, which includes the generated,
+  git-ignored `Version.xcconfig`.
+- **Android version codes:** `400000000 + commits × 10`, plus `9` for a
+  release, so a nightly always sits between the releases around it.
+- **Extension sync:** the image takes its version as the `TANDEM_VERSION`,
+  `TANDEM_COMMIT` and `TANDEM_BUILD_DATE` build arguments, which become
+  environment variables and the `org.opencontainers.image.version`,
+  `.revision` and `.created` labels. Without `TANDEM_VERSION` the service
+  reports `YYYY.M.0-local` for the current month.
 
 The image is reproducible: `TANDEM_BUILD_DATE` is the commit time, and the
 same time is used as `SOURCE_DATE_EPOCH` for file timestamps. To check a
@@ -49,17 +65,20 @@ match the published `linux/amd64` image's.
 
 ## Releases
 
-Android versions follow the calendar: `YYYY.M.N`, where `N` counts the
-releases in that month from `0`. Every Sunday the prerelease workflow takes
-the newest `main` commit that passed CI and, if it isn't released yet, signs
-the phone and Wear OS apps with the release key and publishes the APKs, App
-Bundles, a CycloneDX SBOM of the phone app's libraries
-(`Tandem-YYYY.M.N-sbom.cdx.json`) and `SHA256SUMS` as a GitHub prerelease with
-build provenance attestations and an SBOM attestation on the phone APK. It then builds, tests and pushes the extension sync image from
-the same commit as `tandem-api:YYYY.M.N` and `tandem-api:beta`, with the same
-provenance and signature as the nightly image. Nightly pruning never removes
-release images. Run the workflow by hand for an extra release. To ship a
-prerelease, publish it as a full release on GitHub.
+Every Sunday `release.yml` takes the newest `main` commit that passed CI and,
+if it isn't released yet, builds every platform before it publishes anything:
+
+1. **Build:** the signed phone and Wear OS APKs and App Bundles with a
+   CycloneDX SBOM of the phone app, the unsigned iOS app, the App Store
+   iOS app (`ios-testflight.yml`), and the extension sync image, tested and
+   pushed only as `tandem-api:release-<commit>`.
+2. **Publish**, once every build succeeded: the GitHub prerelease with
+   `SHA256SUMS`, build provenance and an SBOM attestation; the Google Play
+   beta tracks and store listing; TestFlight; the F-Droid repository; and the
+   `tandem-api:YYYY.M.N` and `beta` tags.
+
+Run the workflow by hand for a hotfix release, or with `republish` to upload
+an existing release to Google Play again.
 
 - **Signing:** the key lives only in the `release` environment, which only
   `main` can use, as `ANDROID_RELEASE_KEYSTORE_BASE64`,
@@ -67,12 +86,18 @@ prerelease, publish it as a full release on GitHub.
   `ANDROID_RELEASE_KEY_PASSWORD`. Nightly builds use their own key and the
   `app.tandemforactual.android.nightly` id, kept in the `nightly` environment,
   which only `main` can use. The nightly APKs, SBOM and `.ipa` carry the same
-  attestations as a weekly release.
-- **Version codes:** the commit count of the released commit, shared by the
-  phone and watch apps, so every release installs over the last.
+  attestations as a release.
 - **Google Play:** set the `PLAY_UPLOAD` variable and the
   `PLAY_SERVICE_ACCOUNT_JSON` secret to also upload both bundles to the beta
   tracks.
+- **TestFlight:** when the `release` environment has `APPLE_TEAM_ID`, the
+  release archives the iOS app, signs it with Xcode's cloud-managed App Store
+  certificate and uploads it after the GitHub release. It needs
+  `ASC_KEY_P8_BASE64` (the base64 of an Admin App Store Connect API key),
+  `ASC_KEY_ID` and `ASC_ISSUER_ID` in the same environment. Without
+  `APPLE_TEAM_ID` the iOS store jobs are skipped. The build number is the run
+  id followed by the attempt. Run `ios-testflight.yml` by hand with a version,
+  or none for the newest release tag, to build and upload it again.
 - **Store listing:** the text and images live in
   `fastlane/metadata/android/en-US/`. A release uploads them to Google Play
   when they changed since the previous release; a failed listing upload
@@ -96,8 +121,9 @@ A daily workflow promotes the newest prerelease that is at least seven days old
 and newer than the current stable release. A newer prerelease from a manual
 run (a hotfix) blocks older ones until it has had its own week; newer Sunday
 prereleases don't. Promotion marks the GitHub release as a full release and
-latest, and points the extension sync image's `stable` and `latest` tags at the
-release's image without rebuilding it.
+latest, points the extension sync image's `stable` and `latest` tags at the
+release's image without rebuilding it, and adds the iOS build to the
+external TestFlight group `Public beta` when that group exists.
 
 - **Hold one release:** add `[hold]` to its GitHub release title.
 - **Hold all promotion:** set the `RELEASE_HOLD` repository variable to `true`.

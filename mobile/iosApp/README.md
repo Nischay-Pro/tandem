@@ -15,6 +15,12 @@ xcodebuild \
   build
 ```
 
+The scheme's build pre-action writes the git-ignored
+`Configuration/Version.xcconfig` with the local version, such as
+`2026.12.3-local`, through `scripts/version.sh`. Release scripts pin their own
+version in that file, and `MARKETING_VERSION`, `CURRENT_PROJECT_VERSION` or
+`TANDEM_VERSION` on the `xcodebuild` command line override it.
+
 Running on a physical iPhone requires an Apple development team selected in
 Xcode. Background refresh uses the identifier declared in `Info.plist`; the app
 registers it at launch and schedules it only when the user enables background
@@ -53,3 +59,11 @@ its tests run in the iPhone simulator job; the watch targets are built there as
 part of the app. Signing for a device needs the App Group enabled for
 `app.tandemforactual.ios.watchkitapp` and
 `app.tandemforactual.ios.watchkitapp.complications`.
+
+Each shipped bundle (the app, `TandemShare`, `TandemWidgets`, `TandemWatch` and
+`TandemWatchComplications`) has a `PrivacyInfo.xcprivacy` in its Copy Bundle
+Resources phase, which App Store Connect requires. They declare no tracking or
+collected data, and the reason for every required-reason API the bundle uses,
+including those linked in by Compose Multiplatform and the bundled SQLite. When
+code starts using another required-reason API, add its reason to that bundle's
+manifest.

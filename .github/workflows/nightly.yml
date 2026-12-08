@@ -1,4 +1,4 @@
-name: Nightly API and Android artifacts
+name: "Nightly: build all platforms"
 
 on:
   schedule:
@@ -9,12 +9,12 @@ permissions:
   contents: read
 
 concurrency:
-  group: nightly-api-${{ github.ref }}
+  group: nightly-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   require_green_main_ci:
-    name: Require green CI for the current main commit
+    name: Wait for green CI on main
     runs-on: ubuntu-26.04
     timeout-minutes: 60
     permissions:
@@ -24,12 +24,14 @@ jobs:
       eligible: ${{ steps.check.outputs.eligible }}
       source_sha: ${{ steps.check.outputs.source_sha }}
       version_name: ${{ steps.version.outputs.name }}
+      version_code: ${{ steps.version.outputs.code }}
       date_tag: ${{ steps.version.outputs.date_tag }}
       short_sha: ${{ steps.version.outputs.short_sha }}
     steps:
-      - name: Check out the scheduled source commit
+      - name: Check out the scheduled source commit and the release tags
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Wait for this exact main commit to pass CI
@@ -149,14 +151,17 @@ jobs:
         env:
           SOURCE_SHA: ${{ steps.check.outputs.source_sha }}
         run: |
+          set -euo pipefail
+          git fetch --quiet origin "$SOURCE_SHA"
           {
-            printf 'name=%s-nightly.%s\n' "$(date -u +%Y.%m.%d)" "$GITHUB_RUN_NUMBER"
+            printf 'name=%s\n' "$(scripts/version.sh nightly "$GITHUB_RUN_NUMBER")"
+            printf 'code=%s\n' "$(scripts/version.sh code nightly "$SOURCE_SHA")"
             printf 'date_tag=%s\n' "$(date -u +%Y%m%d)"
             printf 'short_sha=%s\n' "${SOURCE_SHA:0:12}"
           } >> "$GITHUB_OUTPUT"
 
   publish_api_image:
-    name: Build, test and publish the nightly API image
+    name: Build, test and publish the API image
     needs: require_green_main_ci
     if: needs.require_green_main_ci.outputs.eligible == 'true'
     permissions:
@@ -169,6 +174,7 @@ jobs:
       source_sha: ${{ needs.require_green_main_ci.outputs.source_sha }}
       version: ${{ needs.require_green_main_ci.outputs.version_name }}
       tags: |
+        ${{ needs.require_green_main_ci.outputs.version_name }}
         latest-nightly
         nightly
         nightly-${{ needs.require_green_main_ci.outputs.date_tag }}
@@ -176,7 +182,7 @@ jobs:
       prune_nightlies: true
 
   nightly_android_and_compose:
-    name: Build downloadable Android APK and pinned Compose bundle
+    name: Build and sign the Android and Wear OS apps
     needs:
       - require_green_main_ci
       - publish_api_image
@@ -235,12 +241,12 @@ jobs:
         id: version
         env:
           NIGHTLY_VERSION_NAME: ${{ needs.require_green_main_ci.outputs.version_name }}
+          NIGHTLY_VERSION_CODE: ${{ needs.require_green_main_ci.outputs.version_code }}
         run: |
-          # Above every earlier date-based code, and one higher with each run, so updates always install.
-          printf 'code=%s\n' "$((300000000 + GITHUB_RUN_NUMBER))" >> "$GITHUB_OUTPUT"
+          printf 'code=%s\n' "$NIGHTLY_VERSION_CODE" >> "$GITHUB_OUTPUT"
           printf 'name=%s\n' "$NIGHTLY_VERSION_NAME" >> "$GITHUB_OUTPUT"
 
-      - name: Assemble and verify signed nightly Android and Wear OS APKs
+      - name: Build signed nightly Android and Wear OS APKs
         working-directory: mobile
         env:
           TANDEM_ANDROID_KEYSTORE: ${{ runner.temp }}/tandem-nightly.p12
@@ -258,7 +264,7 @@ jobs:
             -PtandemVersionCode="$NIGHTLY_VERSION_CODE" \
             -PtandemVersionName="$NIGHTLY_VERSION_NAME"
 
-      - name: Verify APK signature and write checksums
+      - name: Verify the Android APK signatures and write checksums
         env:
           NIGHTLY_VERSION_CODE: ${{ steps.version.outputs.code }}
           NIGHTLY_VERSION_NAME: ${{ steps.version.outputs.name }}
@@ -380,7 +386,7 @@ jobs:
               fi
             done
 
-      - name: Upload installable Android APK
+      - name: Keep the Android APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tandem-android-nightly-${{ needs.publish_api_image.outputs.source_sha }}
@@ -389,7 +395,7 @@ jobs:
           retention-days: 14
 
   nightly_ios:
-    name: Unsigned nightly iOS app
+    name: Build the unsigned iOS app
     needs:
       - publish_api_image
       - nightly_android_and_compose
@@ -441,9 +447,7 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/nightly-ios"
           ipa="$RUNNER_TEMP/nightly-ios/Tandem-$NIGHTLY_VERSION_NAME-$SOURCE_SHA.ipa"
-          # iOS versions are up to three plain numbers, so the date without its suffix or leading zeros.
-          ios_version="$(awk -F'[.-]' '{ print $1 "." $2 + 0 "." $3 + 0 }' <<<"$NIGHTLY_VERSION_NAME")"
-          bash scripts/build-ios-ipa.sh "$ipa" "$GITHUB_RUN_NUMBER" "$ios_version"
+          bash scripts/build-ios-ipa.sh "$ipa" "$GITHUB_RUN_NUMBER" "$NIGHTLY_VERSION_NAME"
           (cd "$RUNNER_TEMP/nightly-ios" && shasum -a 256 "$(basename "$ipa")" > "$(basename "$ipa").sha256")
 
       - name: Attest the unsigned iOS app
@@ -457,7 +461,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload nightly "$RUNNER_TEMP"/nightly-ios/* --clobber --repo "$GITHUB_REPOSITORY"
 
-      - name: Upload installable iOS app
+      - name: Keep the unsigned iOS app
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: tandem-ios-nightly-${{ needs.publish_api_image.outputs.source_sha }}
@@ -466,7 +470,7 @@ jobs:
           retention-days: 14
 
   report_nightly_failure:
-    name: Report failed nightly build
+    name: Report a failed nightly build
     needs:
       - require_green_main_ci
       - publish_api_image
@@ -497,6 +501,6 @@ jobs:
           fi
           body_file="$(mktemp)"
           trap 'rm -f "$body_file"' EXIT
-          printf 'The nightly Android and API release workflow failed for source commit %s.\n\nWorkflow run: %s/%s/actions/runs/%s\n\nReview the failed job logs, fix the release gate, then rerun the workflow.\n' \
+          printf 'The nightly build workflow failed for source commit %s.\n\nWorkflow run: %s/%s/actions/runs/%s\n\nReview the failed job logs, fix the release gate, then rerun the workflow.\n' \
             "$SOURCE_SHA" "$GITHUB_SERVER_URL" "$GITHUB_REPOSITORY" "$GITHUB_RUN_ID" > "$body_file"
           gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file "$body_file"

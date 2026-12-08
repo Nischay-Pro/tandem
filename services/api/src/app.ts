@@ -1,5 +1,5 @@
 import type { BudgetAccess } from "./actual-access.js";
-import type { BuildInfo } from "./config.js";
+import { type BuildInfo, localBuild } from "./config.js";
 import type { ExtensionStore, RecordWrite, WrappedKey } from "./store.js";
 import rateLimit from "@fastify/rate-limit";
 import swagger from "@fastify/swagger";
@@ -16,7 +16,6 @@ import { createHash } from "node:crypto";
 const RECORD_ID = "^[A-Za-z0-9:._-]{1,100}$";
 
 export const API_VERSION = 1;
-const DEV_BUILD: BuildInfo = { version: "dev", commit: null, buildDate: null };
 const MAX_CIPHERTEXT = 65_536;
 const MAX_DELETION_CIPHERTEXT = 256;
 const MAX_INT = 2_147_483_647;
@@ -318,7 +317,7 @@ export async function buildApp(options: AppOptions): Promise<FastifyInstance> {
     },
     async () => ({
       apiVersion: API_VERSION,
-      ...(options.build ?? DEV_BUILD),
+      ...(options.build ?? localBuild()),
       features: ["planning-records", "planning-key"],
       budgetQuota: options.store.quota,
     }),

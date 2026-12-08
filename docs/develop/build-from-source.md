@@ -90,7 +90,7 @@ APK apart from the signature. Use the versions in the
    pnpm install --frozen-lockfile
    cd mobile
    ./gradlew :androidApp:assembleRelease :wearApp:assembleRelease \
-     -PtandemVersionCode="$(git rev-list --count HEAD)" \
+     -PtandemVersionCode="$(../scripts/version.sh code release HEAD)" \
      -PtandemVersionName=<version>
    ```
 

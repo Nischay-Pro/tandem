@@ -7,7 +7,7 @@ import androidx.compose.runtime.remember
 import app.tandemforactual.ui.app.AppMenu
 import app.tandemforactual.ui.app.appMenuItems
 import app.tandemforactual.ui.app.navigationRoutes
-import app.tandemforactual.ui.core.format.platformBuildVersionName
+import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.format.syncMomentFormatTemplates
 import app.tandemforactual.ui.core.session.serverUpdateNotices
@@ -43,7 +43,7 @@ internal fun ShellMenu(chrome: ShellChromeState) {
         state = state,
         syncStatus = chrome.mainCloudStatus,
         syncCaption = chrome.syncCaption(stringResource(Res.string.shell_sample_caption), syncMomentFormatTemplates())?.resolve(),
-        syncUpdateAvailable = serverUpdateNotices(mobileSession.serverVersions, platformBuildVersionName()).isNotEmpty(),
+        syncUpdateAvailable = serverUpdateNotices(mobileSession.serverVersions, platformAppVersionName()).isNotEmpty(),
         items =
             appMenuItems(
                 advanced = state.interfaceMode == InterfaceMode.ADVANCED,

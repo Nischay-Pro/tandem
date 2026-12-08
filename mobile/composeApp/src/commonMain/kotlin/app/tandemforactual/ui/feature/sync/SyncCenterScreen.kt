@@ -18,7 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.tandemforactual.data.actual.LinkedAccount
 import app.tandemforactual.ui.core.format.UiText
-import app.tandemforactual.ui.core.format.platformBuildVersionName
+import app.tandemforactual.ui.core.format.platformAppVersionName
 import app.tandemforactual.ui.core.format.resolve
 import app.tandemforactual.ui.core.security.LocalEncryptedBudgetVault
 import app.tandemforactual.ui.core.session.BudgetSyncOverview
@@ -87,7 +87,7 @@ internal fun SyncCenterScreen(
     var retrying by remember { mutableStateOf(false) }
     var confirmingDownload by remember { mutableStateOf(false) }
     val budgetOverview by rememberBudgetSyncOverview(state, mobileSession)
-    val versionNotices = serverUpdateNotices(mobileSession.serverVersions, platformBuildVersionName())
+    val versionNotices = serverUpdateNotices(mobileSession.serverVersions, platformAppVersionName())
     SyncCenterLinkedAccountsEffect(state, mobileSession)
     PageLazyColumn {
         serverVersionNoticeItems(versionNotices)
