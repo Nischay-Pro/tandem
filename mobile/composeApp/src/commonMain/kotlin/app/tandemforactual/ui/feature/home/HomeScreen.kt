@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -71,6 +72,7 @@ import app.tandemforactual.ui.generated.resources.sync_open_label
 import app.tandemforactual.ui.generated.resources.sync_review
 import com.composables.icons.lucide.CircleAlert
 import com.composables.icons.lucide.Lucide
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -149,8 +151,10 @@ internal fun HomeScreen(
     }
     val reviewCard: @Composable () -> Unit = { ReviewInboxCard(HomeModule.REVIEW_INBOX, state, navigation, uncategorized, money) }
     val hasToBudget = toBudget != null
+    val loaded = rememberHomeLoaded(state, mobileSession, accounts, month)
     val cards =
-        remember(plan, hasToBudget, showReview) {
+        remember(plan, hasToBudget, showReview, loaded) {
+            if (!loaded) return@remember emptyList<DashboardCard>()
             val pinned =
                 listOfNotNull(
                     DashboardCard("home-to-budget", fullWidth = true, content = toBudgetCard).takeIf { hasToBudget },
@@ -165,6 +169,48 @@ internal fun HomeScreen(
         onSyncNow.takeIf { state.selectedBudgetId.isNotBlank() && mobileSession.isAuthenticated },
     )
     AutoAssignSheet(autoAssigning, state, mobileSession, month) { autoAssigning = false }
+}
+
+/** How long Home holds its cards back for the local budget before showing what it has. */
+private const val HOME_LOAD_LIMIT_MS = 1_000L
+
+/** Whether Home is still waiting on the local budget, so a card that arrives late would push the others down. */
+internal fun homeStillLoading(
+    accountsLoading: Boolean,
+    hasAccountRecords: Boolean,
+    accounts: List<LiveAccountSummary>,
+    monthLoading: Boolean,
+    hasMonthRecord: Boolean,
+    month: LiveBudgetMonthSummary?,
+): Boolean = accountsLoading || monthLoading || (hasAccountRecords && accounts.isEmpty()) || (hasMonthRecord && month == null)
+
+/** Home shows its cards together once the budget's accounts and month are read, and keeps them shown after that. */
+@Composable
+private fun rememberHomeLoaded(
+    state: AppState,
+    mobileSession: TandemMobileSession,
+    accounts: List<LiveAccountSummary>,
+    month: LiveBudgetMonthSummary?,
+): Boolean {
+    val monthRecord =
+        mobileSession.selectedBudgetMonthRecord?.takeIf {
+            it.budgetId == state.selectedBudgetId && it.recordId == state.selectedMonthId
+        }
+    val loading =
+        homeStillLoading(
+            mobileSession.isLoadingAccountRecords,
+            mobileSession.accountRecords.isNotEmpty(),
+            accounts,
+            mobileSession.isLoadingSelectedBudgetMonth,
+            monthRecord != null,
+            month,
+        )
+    var loaded by remember(state.selectedBudgetId) { mutableStateOf(false) }
+    LaunchedEffect(state.selectedBudgetId, loading) {
+        if (loading) delay(HOME_LOAD_LIMIT_MS)
+        loaded = true
+    }
+    return loaded || !loading
 }
 
 /** Home's cards under the sync notice; sync progress only touches the notice and the refresh indicator. */
