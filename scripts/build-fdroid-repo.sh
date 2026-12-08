@@ -4,11 +4,10 @@ set -euo pipefail
 
 apk_cache="$1"
 output="$2"
-: "${FDROID_REPO_KEYSTORE:?}" "${FDROID_REPO_KEYSTORE_PASSWORD:?}"
+: "${FDROID_REPO_KEYSTORE:?}" "${FDROID_REPO_KEYSTORE_PASSWORD:?}" "${ANDROID_HOME:?}"
 repo_root="$(cd "$(dirname "$0")/.." && pwd)"
 repository="${GITHUB_REPOSITORY:-Nischay-Pro/tandem}"
 app=app.tandemforactual.android
-image=registry.gitlab.com/fdroid/docker-executable-fdroidserver@sha256:bfafb88b9df30051d960d82a84707122cb94685b1bbcf10169c531bc3d43e84d
 keep="${FDROID_KEEP_RELEASES:-4}"
 
 mapfile -t releases < <(
@@ -22,7 +21,11 @@ if [[ ${#releases[@]} -eq 0 ]]; then
 fi
 
 work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
+venv="$(mktemp -d)"
+trap 'rm -rf "$work" "$venv"' EXIT
+python3 -m venv "$venv"
+"$venv/bin/pip" install --quiet --disable-pip-version-check --require-hashes \
+  -r "$repo_root/fdroid/tools/requirements.txt"
 mkdir -p "$apk_cache" "$work/repo/icons" "$work/metadata/$app/en-US/images"
 cp "$repo_root/fdroid/config.yml" "$work/config.yml"
 chmod 600 "$work/config.yml"
@@ -51,12 +54,10 @@ listing="$repo_root/fastlane/metadata/android/en-US"
 cp "$listing"/*.txt "$work/metadata/$app/en-US/"
 cp -r "$listing/images/icon.png" "$listing/images/featureGraphic.png" "$listing/images/phoneScreenshots" \
   "$listing/images/sevenInchScreenshots" "$listing/images/tenInchScreenshots" "$work/metadata/$app/en-US/images/"
+cp "$listing/images/icon.png" "$work/icon.png"
 cp "$listing/images/icon.png" "$work/repo/icons/icon.png"
 
-docker run --rm -e FDROID_REPO_KEYSTORE_PASSWORD -e OWNER="$(id -u):$(id -g)" \
-  -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0="*" \
-  -v "$work:/repo" -w /repo --entrypoint sh "$image" \
-  -c '. /etc/profile.d/bsenv.sh && "$fdroidserver/fdroid" update --pretty; status=$?; chown -R "$OWNER" /repo; exit $status'
+(cd "$work" && "$venv/bin/fdroid" update --pretty)
 
 mkdir -p "$output"
 rm -rf "$output/repo"

@@ -6,7 +6,7 @@ repo_description: >-
   Turn on unstable updates in your F-Droid client to get the weekly betas.
 archive_older: 0
 repo_keyalias: tandem-fdroid-repo
-keystore: /repo/keystore.p12
+keystore: keystore.p12
 keystorepass:
   env: FDROID_REPO_KEYSTORE_PASSWORD
 keypass:
