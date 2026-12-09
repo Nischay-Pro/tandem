@@ -1,0 +1,37 @@
+title = "Tandem secret scan"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Gradle task names such as :api-client:compileKotlinIosArm64 look like API keys"
+regexTarget = "match"
+regexes = ['''api-client:compileKotlin\w+''']
+
+[[allowlists]]
+description = "Cloudflare Web Analytics beacon token, public by design and served in every website page"
+condition = "AND"
+paths = ['''^website/docusaurus\.config\.ts$''']
+regexes = ['''^beecdc2cb93f47a082bdc5b268639ef3$''']
+
+[[allowlists]]
+description = "Made-up keys, salts, tokens and ids in mobile unit test fixtures"
+condition = "AND"
+paths = ['''^mobile/.*/src/\w*Test/''']
+regexes = [
+  '''^c2FsdC1mb3ItdGFuZGVt$''',
+  '''^aHR0cHM6Ly9icmlkZ2U=$''',
+  '''^4f0c6a1e-2b1d-4c51-9d4e-1a2b3c4d5e6f$''',
+  '''^enrpLX31X8XrJ/bPJQxKkA==$''',
+  '''^operation-key-1$''',
+]
+
+[[allowlists]]
+description = "Made-up encryption keys in API service tests"
+condition = "AND"
+paths = ['''^services/api/test/''']
+regexes = [
+  '''^5323b1ab617c73bf862318e07e388d79d4f902170d607b5be38e6a6f66e2eb3c$''',
+  '''^4b20f1d87e39a6c0542fb718a6d3e90c1375b2e94f06ca85d1273e8b6c491a20$''',
+  '''^7ae6f9330c158db42704b15e6a92f08d631c45bf0cda872e3b915d70268f4c1a$''',
+]

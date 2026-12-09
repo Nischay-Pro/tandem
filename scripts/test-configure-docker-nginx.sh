@@ -102,7 +102,7 @@ YAML
   cat > "$root/nginx.conf" <<'NGINX'
 server {
     listen [::]:443 ssl;
-    server_name budget.nischay.pro;
+    server_name budget.example.com;
     ssl_certificate /etc/letsencrypt/live/budget/fullchain.pem;
     ssl_certificate_key /etc/letsencrypt/live/budget/privkey.pem;
 
@@ -206,7 +206,7 @@ grep -Fq 'the custom-edge network 172.30.0.0/16' "$custom_root/run.log"
 case_root="$test_root/mixed-case"
 make_install_tree "$case_root"
 printf 'TANDEM_API_HOST_PORT=19753\n' > "$case_root/install/.env"
-sed -i 's/server_name budget.nischay.pro;/server_name Budget.Nischay.PRO;/' "$case_root/nginx.conf"
+sed -i 's/server_name budget.example.com;/server_name Budget.Example.COM;/' "$case_root/nginx.conf"
 printf 'y\n' | TANDEM_NGINX_TEST_CONFIG="$case_root/nginx.conf" \
   TANDEM_NGINX_TEST_COMPOSE_DIRECTORY="$case_root/actual-budget" \
   TANDEM_NGINX_TEST_NETWORK_STATE="$case_root/network-attached" \
@@ -272,7 +272,7 @@ TANDEM_NGINX_TEST_CONFIG="$http_root/nginx.conf" \
   bash "$project_root/deploy/configure-docker-nginx.sh" \
     "$http_root/install" \
     > "$http_root/run.log"
-grep -Fq 'No existing HTTPS Nginx vhost matched budget.nischay.pro' "$http_root/run.log"
+grep -Fq 'No existing HTTPS Nginx vhost matched budget.example.com' "$http_root/run.log"
 test ! -e "$http_root/network-attached"
 test ! -e "$http_root/actual-budget/compose.override.yaml"
 if grep -Fq 'TANDEM-SETUP-MANAGED-ROUTES' "$http_root/nginx.conf"; then
