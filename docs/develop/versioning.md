@@ -99,10 +99,13 @@ an existing release to Google Play again.
   id followed by the attempt. Run `ios-testflight.yml` by hand with a version,
   or none for the newest release tag, to build and upload it again.
 - **TestFlight public beta:** the external group is named `Public beta` and has
-  its public link on: [testflight.apple.com/join/1WNxNEbT](https://testflight.apple.com/join/1WNxNEbT). Promotion
-  adds each release's build to it. External testing needs a feedback email, a
-  privacy policy URL (`https://tandem.nischay.pro/docs/using/privacy`) and
-  "What to Test" text; Apple reviews the first build sent to the group.
+  its public link on: [testflight.apple.com/join/1WNxNEbT](https://testflight.apple.com/join/1WNxNEbT). The release
+  adds its build to the group right after the upload: it waits for Apple to
+  process the build, answers export compliance (no non-exempt encryption),
+  sets the "What to Test" text from the release's `feat` and `fix` commits and
+  submits the build for beta review. External testing also needs a feedback
+  email and a privacy policy URL
+  (`https://tandem.nischay.pro/docs/using/privacy`).
 - **Store listing:** the text and images live in
   `fastlane/metadata/android/en-US/`. A release uploads them to Google Play
   when they changed since the previous release; a failed listing upload
@@ -128,8 +131,7 @@ and newer than the current stable release. A newer prerelease from a manual
 run (a hotfix) blocks older ones until it has had its own week; newer Sunday
 prereleases don't. Promotion marks the GitHub release as a full release and
 latest, points the extension sync image's `stable` and `latest` tags at the
-release's image without rebuilding it, and adds the iOS build to the
-external TestFlight group `Public beta` when that group exists.
+release's image without rebuilding it.
 
 - **Hold one release:** add `[hold]` to its GitHub release title.
 - **Hold all promotion:** set the `RELEASE_HOLD` repository variable to `true`.

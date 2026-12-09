@@ -363,6 +363,52 @@ jobs:
           VERSION_NAME: ${{ needs.version.outputs.name }}
         run: bash scripts/upload-ios-testflight.sh "$RUNNER_TEMP/ios-appstore/Tandem-$VERSION_NAME-appstore.ipa"
 
+  testflight_public_beta:
+    name: Send the iOS app to the TestFlight public beta
+    needs: [version, testflight]
+    runs-on: ubuntu-26.04
+    timeout-minutes: 60
+    environment: release
+    permissions:
+      contents: read
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Check out main and its tags
+        if: env.APPLE_TEAM_ID != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Write the What to Test notes
+        if: env.APPLE_TEAM_ID != ''
+        env:
+          SOURCE_SHA: ${{ needs.version.outputs.sha }}
+        run: |
+          set -euo pipefail
+          previous="$(git describe --tags --abbrev=0 --match '[0-9][0-9][0-9][0-9].*' "$SOURCE_SHA^" 2>/dev/null || true)"
+          git log --format=%s "${previous:+$previous..}$SOURCE_SHA" \
+            | sed -nE 's/^(feat|fix)(\([^)]*\))?!?: (.*)$/\3/p' \
+            | sed -E 's/ \(#[0-9]+\)$//; s/^(.)/\U\1/; s/^/• /' \
+            > "$RUNNER_TEMP/testflight-notes.txt"
+          cat "$RUNNER_TEMP/testflight-notes.txt"
+
+      - name: Add the iOS build to the Public beta group
+        if: env.APPLE_TEAM_ID != ''
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          TESTFLIGHT_NOTES_FILE: ${{ runner.temp }}/testflight-notes.txt
+          VERSION_NAME: ${{ needs.version.outputs.name }}
+        run: node scripts/testflight-public-beta.mjs "$VERSION_NAME" "Public beta"
+
+      - name: Skip iOS without an Apple team
+        if: env.APPLE_TEAM_ID == ''
+        run: echo "::notice::APPLE_TEAM_ID isn't set in the release environment, so no iOS build went to the public beta."
+
   refresh_fdroid:
     name: Refresh the F-Droid repository
     needs: github_release
