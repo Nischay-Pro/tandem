@@ -1,0 +1,14 @@
+Tandem is a client for a self-hosted Actual Budget server. We run a demo server with made-up data for review:
+
+1. On the welcome screen, tap Connect to Actual.
+2. Enter the server URL from the sign-in details and tap Continue.
+3. Enter the password from the sign-in details. The server has no user name; Actual signs in with a password only.
+4. Choose the budget "Demo household" and wait for the first sync.
+
+The demo server resets to the same data every day at 03:30 UTC and is unavailable for about 30 seconds while it does.
+
+Without the server, Try with sample data on the welcome screen opens a read-only sample budget.
+
+Apple Watch: the watch app installs with the iPhone app from the Watch app's Available apps list. It shows the summary the signed-in iPhone sends it and adds transactions through the iPhone; it never signs in itself.
+
+Widgets, Control Center controls and Shortcuts actions use the budget open on the iPhone or iPad.

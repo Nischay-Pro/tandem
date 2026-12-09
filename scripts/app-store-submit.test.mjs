@@ -40,6 +40,13 @@ function happyRoutes(overrides = {}) {
     "GET /apps/app-1/appStoreVersions?appStoreState": none,
     "POST /appStoreVersions": { status: 201, json: { data: version() } },
     "PATCH /appStoreVersions/version-1/relationships/build": { status: 204 },
+    "GET /appStoreVersions/version-1/appStoreVersionLocalizations": {
+      status: 200,
+      json: {
+        data: [{ id: "text-1", attributes: { locale: "en-US", whatsNew: "" } }],
+      },
+    },
+    "PATCH /appStoreVersionLocalizations/text-1": { status: 200, json: {} },
     "GET /reviewSubmissions": none,
     "POST /reviewSubmissions": {
       status: 201,
@@ -51,10 +58,11 @@ function happyRoutes(overrides = {}) {
   };
 }
 
-function run(fetch) {
+function run(fetch, whatsNew = "") {
   const logs = [];
   return submitForReview({
     version: "2026.12.1",
+    whatsNew,
     fetch,
     getToken: () => "token",
     log: (line) => logs.push(line),
@@ -75,6 +83,7 @@ test("creates the version, attaches the newest valid build and submits it", asyn
   assert.deepEqual(created.body.data.attributes, {
     platform: "IOS",
     versionString: "2026.12.1",
+    releaseType: "MANUAL",
   });
   assert.equal(created.body.data.relationships.app.data.id, "app-1");
   const attached = calls.find((call) =>
@@ -195,4 +204,58 @@ test("stops with a notice when the app or build is missing", async () => {
     /::notice::TestFlight has no processed iOS build 2026\.12\.1/,
   );
   assert.equal(noBuild.calls.length, 2);
+});
+
+test("fills an empty What's New with the release notes", async () => {
+  const { calls, fetch } = appStoreConnect(happyRoutes());
+  await run(fetch, "• Faster sync\n");
+  const saved = calls.find(
+    (call) => call.path === "/appStoreVersionLocalizations/text-1",
+  );
+  assert.deepEqual(saved.body.data.attributes, { whatsNew: "• Faster sync" });
+  const empty = appStoreConnect(happyRoutes());
+  await run(empty.fetch);
+  assert.equal(
+    empty.calls.find(
+      (call) => call.path === "/appStoreVersionLocalizations/text-1",
+    ).body.data.attributes.whatsNew,
+    "Bug fixes and improvements.",
+  );
+});
+
+test("keeps a What's New that is already written", async () => {
+  const { calls, fetch } = appStoreConnect(
+    happyRoutes({
+      "GET /appStoreVersions/version-1/appStoreVersionLocalizations": {
+        status: 200,
+        json: {
+          data: [
+            { id: "text-1", attributes: { locale: "en-US", whatsNew: "Hi" } },
+          ],
+        },
+      },
+    }),
+  );
+  await run(fetch, "• Faster sync");
+  assert.ok(
+    !calls.some((call) =>
+      call.path.startsWith("/appStoreVersionLocalizations"),
+    ),
+  );
+});
+
+test("submits the first version, which can't have What's New", async () => {
+  const { fetch } = appStoreConnect(
+    happyRoutes({
+      "PATCH /appStoreVersionLocalizations/text-1": {
+        status: 409,
+        json: {
+          errors: [{ source: { pointer: "/data/attributes/whatsNew" } }],
+        },
+      },
+    }),
+  );
+  const logs = await run(fetch, "• Faster sync");
+  assert.ok(logs.some((line) => /first App Store version/.test(line)));
+  assert.match(logs.at(-1), /Submitted iOS/);
 });

@@ -102,6 +102,7 @@ jobs:
             xcrun simctl shutdown "$udid"
           }
           shoot iphone-17 "$(pick '^iPhone 17$')"
+          shoot iphone-pro-max "$(pick '^iPhone [0-9]+ Pro Max$')"
           shoot iphone-duo "$(pick 'iPhone Duo')"
           shoot ipad "$(pick 'iPad Pro 13')"
           ls -la "$out"
@@ -179,6 +180,47 @@ jobs:
           path: ${{ runner.temp }}/screenshots
           if-no-files-found: warn
           retention-days: 14
+
+  app_store_screenshots:
+    name: Sort the App Store screenshot sets
+    if: ${{ !cancelled() && needs.ios.result == 'success' }}
+    needs: [ios, apple_watch]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Download the iPhone and iPad screenshots
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: ios-screenshots
+          path: ${{ runner.temp }}/captures
+
+      - name: Download the Apple Watch screenshots
+        if: needs.apple_watch.result == 'success'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: apple-watch-screenshots
+          path: ${{ runner.temp }}/captures
+
+      - name: Sort into App Store sets
+        run: node scripts/screenshots/app-store-sets.mjs "$RUNNER_TEMP/captures" "$RUNNER_TEMP/app-store" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload the App Store screenshots
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: app-store-screenshots
+          path: ${{ runner.temp }}/app-store
+          if-no-files-found: error
+          retention-days: 90
 
   android_build:
     name: Build the Android debug app for screenshots

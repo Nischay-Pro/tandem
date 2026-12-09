@@ -118,6 +118,8 @@ an existing release to Google Play again.
   the website screenshots with `scripts/screenshots/site-assets.mjs` (mapped in
   `site-images.json`), and opens a pull request when the images changed. Play's
   API has no foldable screenshots, so upload those in Play Console.
+- **App Store listing:** the text lives in `fastlane/metadata/ios/`; see
+  [App Store listing](#app-store-listing).
 - **F-Droid:** the documentation site serves an F-Droid repository at
   `/fdroid/repo`, built by `scripts/build-fdroid-repo.sh` from the phone APKs
   of the last four releases, which the site hosts. F-Droid clients don't follow
@@ -142,10 +144,11 @@ environment also move it to the stores; both are off until set to `true`:
   testing tracks to `production` and `wear:production`, keeping the bundles and
   release notes. Turn it on once Google grants the app production access.
 - **`APP_STORE_SUBMIT`:** creates the App Store version, attaches the newest
-  processed TestFlight build of the release and submits it for review. Turn it
-  on once the App Store listing is complete (screenshots, description, privacy
-  answers, age rating and review contact). It needs `APPLE_TEAM_ID` and the App
-  Store Connect key used for TestFlight.
+  processed TestFlight build of the release, fills an empty What's New from the
+  release's `feat` and `fix` commits and submits it for review. Versions are
+  released by hand after approval. Turn it on once the
+  [App Store listing](#app-store-listing) is complete. It needs `APPLE_TEAM_ID`
+  and the App Store Connect key used for TestFlight.
 
 A switch that is off leaves a notice on the run and the store keeps the beta.
 
@@ -156,3 +159,63 @@ A switch that is off leaves a notice on the run and the store keeps the beta.
   an older version moves `stable`, `latest` and the GitHub latest marker back;
   automatic promotion resumes with the first release newer than the one rolled
   back from.
+
+## App Store listing
+
+The App Store page for iPhone, iPad and Apple Watch is kept in
+`fastlane/metadata/ios/` in fastlane `deliver`'s layout:
+
+- `en-US/`: name, subtitle, description, keywords, promotional text and the
+  support, marketing and privacy URLs.
+- `primary_category.txt` and `secondary_category.txt`: App Store category ids.
+- `copyright.txt`: the holder; the upload puts the current year in front.
+- `review_information/notes.txt`: notes for App Review. The demo server's
+  address and password come from the `APP_REVIEW_USERNAME` and
+  `APP_REVIEW_PASSWORD` secrets, never the repo.
+
+`scripts/check-app-store-metadata.py` runs in CI and enforces App Store
+Connect's character limits, no "apple" in the listing text, no other
+platforms or prices, and no keywords that repeat the name.
+
+To update the listing:
+
+1. Edit the files and merge the change.
+2. For new screenshots, run `screenshots.yml` with `ios` or `store`. It
+   captures an iPhone Pro Max (6.9"), a 13" iPad Pro and an Apple Watch Ultra
+   and uploads them as the `app-store-screenshots` artifact, sorted into
+   `en-US/` and kept for 90 days.
+3. Run `app-store-listing.yml` with the release `version`, and tick
+   `include_screenshots` to replace the screenshots too. It finds the App Store
+   version for that release, renames an unsubmitted version with another
+   number (such as `1.0`) or creates one, and sets the text, What's New from
+   the release's `feat` and `fix` commits, the categories, the copyright, a
+   manual release and the review details. Running it again changes only what
+   differs; screenshot sets whose files match are left alone.
+
+The run needs the App Store Connect key used for TestFlight and, in the
+`release` environment, the secrets `APP_REVIEW_USERNAME` (the demo server URL)
+and `APP_REVIEW_PASSWORD` (its password), `APP_REVIEW_EMAIL` and
+`APP_REVIEW_PHONE`, and the variables `APP_REVIEW_FIRST_NAME` and
+`APP_REVIEW_LAST_NAME`.
+
+### Set by hand in App Store Connect
+
+The API can't set these, so set them once in App Store Connect:
+
+- **App Privacy:** answer **No, we do not collect data from this app**. Tandem
+  sends budget data only to servers the user runs or picks (their Actual
+  server, extension sync server and WebDAV), and the opt-in lookups send no
+  personal data and keep nothing for the developer (see the
+  [privacy policy](../using/privacy.md)). The page then shows **Data Not
+  Collected**.
+- **Age rating:** answer **None** or **No** to every question, including
+  unrestricted web access (links open in the browser), user-generated content,
+  messaging, advertising, gambling and contests. The rating is 4+.
+- **Content rights:** answer that the app contains, shows or accesses
+  third-party content and that you have the rights to it: bank logos and
+  investment prices appear when the user turns those lookups on.
+- **Pricing and Availability:** price **Free** in every country. Remove
+  **China mainland**, which needs a security assessment and an AIGC filing.
+- **Agreements:** the Free Apps agreement is active by default; accept any
+  updated agreement under **Business**. Declare the EU trader status under
+  **Business** so the app can be offered in the EU.

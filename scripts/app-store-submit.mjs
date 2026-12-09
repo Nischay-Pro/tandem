@@ -1,70 +1,22 @@
 #!/usr/bin/env node
 
 import {
+  appStoreVersion,
   BUNDLE_ID,
   client,
+  EDITABLE_STATES,
+  expect,
+  fillWhatsNew,
   find,
   findApp,
   tokenFromEnv,
+  versionState,
 } from "./app-store-connect.mjs";
 import console from "node:console";
+import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-
-const EDITABLE_STATES = [
-  "PREPARE_FOR_SUBMISSION",
-  "DEVELOPER_REJECTED",
-  "REJECTED",
-  "METADATA_REJECTED",
-  "INVALID_BINARY",
-];
-
-function versionState(appStoreVersion) {
-  const { appVersionState, appStoreState } = appStoreVersion.attributes;
-  return appVersionState ?? appStoreState;
-}
-
-function expect(result, statuses, what) {
-  if (!statuses.includes(result.status)) {
-    throw new Error(`${what} failed with ${result.status}.`);
-  }
-  return result.json;
-}
-
-async function appStoreVersion(call, appId, version) {
-  const versions = `/apps/${appId}/appStoreVersions?filter[platform]=IOS`;
-  const existing = await find(
-    call,
-    `${versions}&filter[versionString]=${encodeURIComponent(version)}&limit=1`,
-  );
-  if (existing) {
-    return existing;
-  }
-  const editable = await find(
-    call,
-    `${versions}&filter[appStoreState]=${EDITABLE_STATES.join(",")}&limit=1`,
-  );
-  if (editable) {
-    const renamed = await call("PATCH", `/appStoreVersions/${editable.id}`, {
-      data: {
-        type: "appStoreVersions",
-        id: editable.id,
-        attributes: { versionString: version },
-      },
-    });
-    return expect(renamed, [200], `Renaming App Store version ${editable.id}`)
-      .data;
-  }
-  const created = await call("POST", "/appStoreVersions", {
-    data: {
-      type: "appStoreVersions",
-      attributes: { platform: "IOS", versionString: version },
-      relationships: { app: { data: { type: "apps", id: appId } } },
-    },
-  });
-  return expect(created, [201], `Creating App Store version ${version}`).data;
-}
 
 async function reviewSubmission(call, appId) {
   const draft = await find(
@@ -86,6 +38,7 @@ async function reviewSubmission(call, appId) {
 
 export async function submitForReview({
   version,
+  whatsNew = "",
   fetch,
   getToken,
   log = console.log,
@@ -121,6 +74,7 @@ export async function submitForReview({
     [204],
     `Attaching build ${build.id} to iOS ${version}`,
   );
+  await fillWhatsNew(call, storeVersion.id, whatsNew, log);
   const submission = await reviewSubmission(call, app.id);
   expect(
     await call("POST", "/reviewSubmissionItems", {
@@ -158,8 +112,10 @@ async function main() {
   if (!version) {
     throw new Error("Usage: app-store-submit.mjs <version>");
   }
+  const notesFile = process.env.APP_STORE_WHATS_NEW_FILE;
   await submitForReview({
     version,
+    whatsNew: notesFile ? await readFile(notesFile, "utf8") : "",
     fetch: globalThis.fetch,
     getToken: tokenFromEnv(),
   });

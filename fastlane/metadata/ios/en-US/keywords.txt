@@ -1,0 +1,1 @@
+envelope,zero-based,expense,tracker,money,finance,bills,savings,net worth,offline,self-hosted,sync
