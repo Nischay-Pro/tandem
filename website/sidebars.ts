@@ -52,30 +52,163 @@ const sidebars: SidebarsConfig = {
               id: "using/features/navigation",
               label: "Navigation & layouts",
             },
-            { type: "doc", id: "using/features/budgeting", label: "Budgeting" },
-            { type: "doc", id: "using/features/accounts", label: "Accounts" },
+            { type: "doc", id: "using/features/home", label: "Home" },
             {
-              type: "doc",
-              id: "using/features/transactions",
+              type: "category",
+              label: "Budgeting",
+              link: { type: "doc", id: "using/features/budgeting" },
+              items: [
+                {
+                  type: "doc",
+                  id: "using/features/categories",
+                  label: "Categories",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/goal-templates",
+                  label: "Goal templates",
+                },
+              ],
+            },
+            {
+              type: "category",
+              label: "Accounts",
+              link: { type: "doc", id: "using/features/accounts" },
+              items: [
+                {
+                  type: "doc",
+                  id: "using/features/reconcile",
+                  label: "Reconcile",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/credit-cards",
+                  label: "Credit cards",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/loans-and-deposits",
+                  label: "Loans and deposits",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/holdings",
+                  label: "Holdings",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/currencies",
+                  label: "Currencies",
+                },
+              ],
+            },
+            {
+              type: "category",
               label: "Transactions",
+              link: { type: "doc", id: "using/features/transactions" },
+              items: [
+                {
+                  type: "doc",
+                  id: "using/features/activity",
+                  label: "Activity",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/review-queue",
+                  label: "Review queue",
+                },
+                { type: "doc", id: "using/features/tags", label: "Tags" },
+              ],
             },
             {
-              type: "doc",
-              id: "using/features/schedules-and-rules",
+              type: "category",
               label: "Schedules & rules",
+              link: { type: "doc", id: "using/features/schedules-and-rules" },
+              items: [
+                {
+                  type: "doc",
+                  id: "using/features/schedules",
+                  label: "Schedules",
+                },
+                { type: "doc", id: "using/features/rules", label: "Rules" },
+                { type: "doc", id: "using/features/payees", label: "Payees" },
+              ],
             },
             {
-              type: "doc",
-              id: "using/features/reports",
+              type: "category",
               label: "Reports & dashboards",
+              link: { type: "doc", id: "using/features/reports" },
+              items: [
+                {
+                  type: "doc",
+                  id: "using/features/insights",
+                  label: "Insights",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/checkup",
+                  label: "Budget checkup",
+                },
+              ],
             },
-            { type: "doc", id: "using/features/planning", label: "Planning" },
+            {
+              type: "category",
+              label: "Planning",
+              link: { type: "doc", id: "using/features/planning" },
+              items: [
+                { type: "doc", id: "using/features/what-if", label: "What if" },
+                {
+                  type: "doc",
+                  id: "using/features/extra-money",
+                  label: "Extra money",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/paychecks",
+                  label: "Paycheck planner",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/goal-timeline",
+                  label: "Goal timeline",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/debt-payoff",
+                  label: "Debt payoff",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/retirement",
+                  label: "Retirement",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/residence",
+                  label: "Where you've lived",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/shared-bills",
+                  label: "Shared bills",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/reimbursements",
+                  label: "Reimbursements",
+                },
+                {
+                  type: "doc",
+                  id: "using/features/household",
+                  label: "Household",
+                },
+              ],
+            },
             {
               type: "doc",
               id: "using/features/appearance",
               label: "Appearance & alerts",
             },
-            { type: "doc", id: "using/features/tags", label: "Tags" },
             {
               type: "doc",
               id: "using/features/change-history",
