@@ -1,57 +1,22 @@
 #!/usr/bin/env node
 
-import { Buffer } from "node:buffer";
+import {
+  BUNDLE_ID,
+  client,
+  find,
+  findApp,
+  tokenFromEnv,
+} from "./app-store-connect.mjs";
 import console from "node:console";
-import { createPrivateKey, sign } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { dirname, resolve } from "node:path";
 import process from "node:process";
 import { setTimeout as delay } from "node:timers/promises";
 import { fileURLToPath } from "node:url";
 
-const API = "https://api.appstoreconnect.apple.com/v1";
-const BUNDLE_ID = "app.tandemforactual.ios";
-const TOKEN_LIFETIME_SECONDS = 15 * 60;
-const TOKEN_REFRESH_SECONDS = 10 * 60;
 const WHATS_NEW_LIMIT = 4000;
 export const FEEDBACK_LINE =
   "Send feedback with a screenshot in Tandem (Share Beta Feedback), share a crash report from Settings → About → Crash reports, or open an issue at github.com/Nischay-Pro/tandem/issues.";
-
-function base64url(value) {
-  return Buffer.from(value).toString("base64url");
-}
-
-function signToken({ keyId, issuerId, privateKey }, nowSeconds) {
-  const header = base64url(
-    JSON.stringify({ alg: "ES256", kid: keyId, typ: "JWT" }),
-  );
-  const claims = base64url(
-    JSON.stringify({
-      iss: issuerId,
-      iat: nowSeconds,
-      exp: nowSeconds + TOKEN_LIFETIME_SECONDS,
-      aud: "appstoreconnect-v1",
-    }),
-  );
-  const signature = sign("sha256", Buffer.from(`${header}.${claims}`), {
-    key: createPrivateKey(privateKey),
-    dsaEncoding: "ieee-p1363",
-  });
-  return `${header}.${claims}.${base64url(signature)}`;
-}
-
-export function tokenSource(makeToken, now = Date.now) {
-  let token;
-  let issuedAt = -Infinity;
-  return () => {
-    const seconds = Math.floor(now() / 1000);
-    if (seconds - issuedAt >= TOKEN_REFRESH_SECONDS) {
-      token = makeToken(seconds);
-      issuedAt = seconds;
-    }
-    return token;
-  };
-}
 
 export function whatsNew(changes) {
   const body = changes.trim() || "Bug fixes and improvements.";
@@ -65,29 +30,6 @@ export function whatsNew(changes) {
     kept = next;
   }
   return `${kept}\n\n${FEEDBACK_LINE}`;
-}
-
-function client(fetch, getToken) {
-  return async (method, path, body) => {
-    const response = await fetch(`${API}${path}`, {
-      method,
-      headers: {
-        authorization: `Bearer ${getToken()}`,
-        ...(body ? { "content-type": "application/json" } : {}),
-      },
-      body: body ? JSON.stringify(body) : undefined,
-    });
-    const text = await response.text();
-    return { status: response.status, json: text ? JSON.parse(text) : null };
-  };
-}
-
-async function find(call, path) {
-  const { status, json } = await call("GET", path);
-  if (status !== 200) {
-    throw new Error(`GET ${path} failed with ${status}.`);
-  }
-  return json.data[0];
 }
 
 async function waitForBuild(call, appId, version, options) {
@@ -183,10 +125,7 @@ export async function publishPublicBeta({
   log = console.log,
 }) {
   const call = client(fetch, getToken);
-  const app = await find(
-    call,
-    `/apps?filter[bundleId]=${encodeURIComponent(BUNDLE_ID)}&limit=1`,
-  );
+  const app = await findApp(call);
   if (!app) {
     log(`::notice::App Store Connect has no app ${BUNDLE_ID}.`);
     return;
@@ -245,11 +184,6 @@ async function main() {
     "utf8",
   );
   const notesFile = process.env.TESTFLIGHT_NOTES_FILE;
-  const credentials = {
-    keyId: process.env.ASC_KEY_ID,
-    issuerId: process.env.ASC_ISSUER_ID,
-    privateKey: Buffer.from(process.env.ASC_KEY_P8_BASE64, "base64"),
-  };
   await publishPublicBeta({
     version,
     groupName,
@@ -257,7 +191,7 @@ async function main() {
     declaresNoEncryption:
       /<key>ITSAppUsesNonExemptEncryption<\/key>\s*<false\/>/.test(plist),
     fetch: globalThis.fetch,
-    getToken: tokenSource((seconds) => signToken(credentials, seconds)),
+    getToken: tokenFromEnv(),
   });
 }
 

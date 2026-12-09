@@ -77,6 +77,10 @@ if it isn't released yet, builds every platform before it publishes anything:
    beta tracks and store listing; TestFlight; the F-Droid repository; and the
    `tandem-api:YYYY.M.N` and `beta` tags.
 
+Each Sunday release is a beta on both stores: the Google Play testing track
+and the TestFlight public beta. Promotion moves it to production a week later
+(see [Promotion to stable](#promotion-to-stable)).
+
 Run the workflow by hand for a hotfix release, or with `republish` to upload
 an existing release to Google Play again.
 
@@ -131,7 +135,19 @@ and newer than the current stable release. A newer prerelease from a manual
 run (a hotfix) blocks older ones until it has had its own week; newer Sunday
 prereleases don't. Promotion marks the GitHub release as a full release and
 latest, points the extension sync image's `stable` and `latest` tags at the
-release's image without rebuilding it.
+release's image without rebuilding it. Two switches in the `release`
+environment also move it to the stores; both are off until set to `true`:
+
+- **`PLAY_PRODUCTION`:** moves the phone and Wear OS releases from their
+  testing tracks to `production` and `wear:production`, keeping the bundles and
+  release notes. Turn it on once Google grants the app production access.
+- **`APP_STORE_SUBMIT`:** creates the App Store version, attaches the newest
+  processed TestFlight build of the release and submits it for review. Turn it
+  on once the App Store listing is complete (screenshots, description, privacy
+  answers, age rating and review contact). It needs `APPLE_TEAM_ID` and the App
+  Store Connect key used for TestFlight.
+
+A switch that is off leaves a notice on the run and the store keeps the beta.
 
 - **Hold one release:** add `[hold]` to its GitHub release title.
 - **Hold all promotion:** set the `RELEASE_HOLD` repository variable to `true`.

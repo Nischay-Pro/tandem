@@ -144,3 +144,80 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run docs-site.yml --repo "$GITHUB_REPOSITORY" --ref main
+
+  store_gate:
+    name: Check whether store promotion is on
+    needs: choose
+    if: needs.choose.outputs.version != ''
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    environment: release
+    permissions: {}
+    outputs:
+      play: ${{ vars.PLAY_PRODUCTION }}
+      app_store: ${{ vars.APP_STORE_SUBMIT }}
+    steps:
+      - name: Report the store promotion settings
+        run: echo "PLAY_PRODUCTION is '${{ vars.PLAY_PRODUCTION }}'; APP_STORE_SUBMIT is '${{ vars.APP_STORE_SUBMIT }}'."
+
+      - name: Keep Google Play on the testing track
+        if: vars.PLAY_PRODUCTION != 'true'
+        run: echo "::notice::PLAY_PRODUCTION isn't true in the release environment; Play stays on the testing track."
+
+      - name: Keep the App Store on TestFlight
+        if: vars.APP_STORE_SUBMIT != 'true'
+        run: echo "::notice::APP_STORE_SUBMIT isn't true in the release environment; iOS stays on the TestFlight public beta."
+
+  play_production:
+    name: Move ${{ needs.choose.outputs.version }} to Google Play production
+    needs: [choose, promote, store_gate]
+    if: needs.store_gate.outputs.play == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+    steps:
+      - name: Check out the Google Play promotion script
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Move the phone and Wear OS releases to production
+        env:
+          PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          PHONE_TRACK: ${{ vars.PLAY_TRACK || 'alpha' }}
+          WEAR_TRACK: ${{ vars.PLAY_WEAR_TRACK || vars.PLAY_TRACK || 'alpha' }}
+          VERSION: ${{ needs.choose.outputs.version }}
+        run: node scripts/play-promote.mjs "$VERSION" "$PHONE_TRACK=production" "wear:$WEAR_TRACK=wear:production"
+
+  app_store:
+    name: Submit ${{ needs.choose.outputs.version }} for App Store review
+    needs: [choose, promote, store_gate]
+    if: needs.store_gate.outputs.app_store == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+    env:
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+    steps:
+      - name: Check out the App Store submission script
+        if: env.APPLE_TEAM_ID != ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Submit the TestFlight build for App Store review
+        if: env.APPLE_TEAM_ID != ''
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          VERSION: ${{ needs.choose.outputs.version }}
+        run: node scripts/app-store-submit.mjs "$VERSION"
+
+      - name: Skip iOS without an Apple team
+        if: env.APPLE_TEAM_ID == ''
+        run: echo "::notice::APPLE_TEAM_ID isn't set in the release environment, so nothing was submitted to the App Store."
