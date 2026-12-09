@@ -85,6 +85,26 @@ Markdown-only commit never hides code that failed or was never tested.
    `scripts/ktlint.sh`, which downloads the pinned ktlint once, checks its
    SHA-256 and needs only Java. CI still builds and tests every change.
 
+## Secret and personal details checks
+
+The pre-commit hook and CI block secrets and personal details before they
+reach GitHub:
+
+- **gitleaks** scans staged changes on commit, and every commit plus the
+  checked-out tree in CI. Install it from the
+  [gitleaks releases](https://github.com/gitleaks/gitleaks/releases) or your
+  package manager (`brew install gitleaks`). Without it, the hook prints a
+  notice and skips the scan; CI still runs it.
+- **`scripts/check-personal-details.py`** rejects private hostnames under the
+  project domain, email addresses and international phone numbers. It prints
+  the file, line and kind of match, never the value. Use `example.com`,
+  `example.org` or `example.net` addresses in tests and docs.
+
+To allow a false positive, fix the text if you can. Otherwise add a narrow
+entry with a short reason: an `[[allowlists]]` entry in `.gitleaks.toml`, or
+an `EMAIL_ALLOWLIST` entry in `scripts/check-personal-details.py`. Never
+allowlist a real secret; rotate it instead.
+
 ## Demo budget
 
 `pnpm demo:up` starts a local Actual server on `http://localhost:5006`
