@@ -132,7 +132,7 @@ class SealedInboxTest {
             assertFalse(AppPreferencesStore(main).read().values.any { it.contains(Base64.encode(pair.privateKey)) })
             InboxPublicKeys.forget(main, BUDGET)
             assertNull(InboxPublicKeys.read(main, BUDGET))
-            AppPreferencesStore(main).putValue("internal:inbox-public-key-v1:$BUDGET", "%%%")
+            AppPreferencesStore(main).putValue("internal:inbox-public-key-v2:$BUDGET", "%%%")
             assertNull(InboxPublicKeys.read(main, BUDGET))
             InboxPublicKeys.publish(main, BUDGET, pair)
             InboxPublicKeys.publish(main, "budget-2", pair)
@@ -146,11 +146,11 @@ class SealedInboxTest {
     fun damagedKeyringRecordsAreIgnored() =
         runBlocking {
             val store = AppPreferencesStore(vault)
-            store.putValue("internal:inbox-keys-v1:$BUDGET", "not json")
+            store.putValue("internal:inbox-keys-v2:$BUDGET", "not json")
             assertTrue(keyring.keys().isEmpty())
             val key = Base64.encode(SealedBox.newKeyPair().publicKey)
             store.putValue(
-                "internal:inbox-keys-v1:$BUDGET",
+                "internal:inbox-keys-v2:$BUDGET",
                 """[1,{"public":"%%"},{"public":"$key"},{"public":"$key","private":"$key"}]""",
             )
             assertTrue(keyring.keys().isEmpty())

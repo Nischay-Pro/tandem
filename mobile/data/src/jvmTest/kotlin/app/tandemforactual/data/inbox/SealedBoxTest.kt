@@ -32,8 +32,8 @@ class SealedBoxTest {
         val second = SealedBox.seal(pair.publicKey, BUDGET, entryId, payload)
 
         assertContentEquals(first.copyOf(33), second.copyOf(33))
-        assertNotEquals(first.copyOfRange(33, 98).toList(), second.copyOfRange(33, 98).toList())
-        assertNotEquals(first.copyOfRange(98, 110).toList(), second.copyOfRange(98, 110).toList())
+        assertNotEquals(first.copyOfRange(33, 130).toList(), second.copyOfRange(33, 130).toList())
+        assertNotEquals(first.copyOfRange(130, 142).toList(), second.copyOfRange(130, 142).toList())
         assertEquals(pair.keyId, SealedBox.keyId(pair.publicKey))
         assertEquals(32, SealedBox.newEntryId().length)
     }
@@ -47,7 +47,7 @@ class SealedBoxTest {
             assertFailsWith<SealedEntryException> { SealedBox.open(pair, BUDGET, tampered) }
         }
         assertNull(SealedBox.header(sealed.copyOf(100)))
-        assertNull(SealedBox.header(byteArrayOf(2) + sealed.copyOfRange(1, sealed.size)))
+        assertNull(SealedBox.header(byteArrayOf(1) + sealed.copyOfRange(1, sealed.size)))
         val movedEntry = sealed.copyOf().also { it[20] = (it[20].toInt() xor 1).toByte() }
         assertNotEquals(entryId, SealedBox.header(movedEntry)?.entryId)
         assertFailsWith<SealedEntryException> { SealedBox.open(pair, BUDGET, movedEntry) }

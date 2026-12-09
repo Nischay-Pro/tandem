@@ -9,7 +9,7 @@ import dev.whyoleg.cryptography.algorithms.ECDH
 import dev.whyoleg.cryptography.algorithms.SHA256
 import dev.whyoleg.cryptography.random.CryptographyRandom
 
-/** A budget's inbox key pair: [publicKey] is uncompressed P-256, [privateKey] PKCS#8 and kept only inside the vault. */
+/** A budget's inbox key pair: [publicKey] is uncompressed P-384, [privateKey] PKCS#8 and kept only inside the vault. */
 class InboxKeyPair(
     val keyId: String,
     val publicKey: ByteArray,
@@ -31,15 +31,15 @@ class OpenedEntry(
 class SealedEntryException : IllegalArgumentException("This entry is damaged or wasn't sealed for this budget.")
 
 /**
- * Sealed boxes for the automation inbox. Each entry gets its own ephemeral P-256 key; ECDH with the budget's inbox key
+ * Sealed boxes for the automation inbox. Each entry gets its own ephemeral P-384 key; ECDH with the budget's inbox key
  * and HKDF-SHA256, bound to the budget, key id and both public keys, give a one-use AES-256-GCM key. The whole header
  * and the budget id are authenticated, so an entry can't be moved to another budget, key or entry id.
  */
 @OptIn(DelicateCryptographyApi::class)
 object SealedBox {
-    const val VERSION: Byte = 1
+    const val VERSION: Byte = 2
     private const val ID_BYTES = 16
-    private const val POINT_BYTES = 65
+    private const val POINT_BYTES = 97
     private const val NONCE_BYTES = 12
     private const val TAG_BYTES = 16
     private const val KEY_ID_AT = 1
@@ -47,12 +47,12 @@ object SealedBox {
     private const val POINT_AT = ENTRY_ID_AT + ID_BYTES
     private const val NONCE_AT = POINT_AT + POINT_BYTES
     private const val HEADER_BYTES = NONCE_AT + NONCE_BYTES
-    private const val INFO = "tandem-inbox/v1"
+    private const val INFO = "tandem-inbox/v2"
 
     private val ecdh get() = CryptographyProvider.Default.get(ECDH)
 
     fun newKeyPair(): InboxKeyPair {
-        val pair = ecdh.keyPairGenerator(EC.Curve.P256).generateKeyBlocking()
+        val pair = ecdh.keyPairGenerator(EC.Curve.P384).generateKeyBlocking()
         val publicKey = pair.publicKey.encodeToByteArrayBlocking(EC.PublicKey.Format.RAW)
         return InboxKeyPair(keyId(publicKey), publicKey, pair.privateKey.encodeToByteArrayBlocking(EC.PrivateKey.Format.DER))
     }
@@ -73,8 +73,8 @@ object SealedBox {
         entryId: String,
         payload: ByteArray,
     ): ByteArray {
-        val recipient = ecdh.publicKeyDecoder(EC.Curve.P256).decodeFromByteArrayBlocking(EC.PublicKey.Format.RAW, publicKey)
-        val ephemeral = ecdh.keyPairGenerator(EC.Curve.P256).generateKeyBlocking()
+        val recipient = ecdh.publicKeyDecoder(EC.Curve.P384).decodeFromByteArrayBlocking(EC.PublicKey.Format.RAW, publicKey)
+        val ephemeral = ecdh.keyPairGenerator(EC.Curve.P384).generateKeyBlocking()
         val point = ephemeral.publicKey.encodeToByteArrayBlocking(EC.PublicKey.Format.RAW)
         val shared = ephemeral.privateKey.sharedSecretGenerator().generateSharedSecretToByteArrayBlocking(recipient)
         val keyId = keyId(publicKey)
@@ -100,10 +100,10 @@ object SealedBox {
         val header = header(sealed)?.takeIf { it.keyId == pair.keyId } ?: throw SealedEntryException()
         return try {
             val point = sealed.copyOfRange(POINT_AT, NONCE_AT)
-            val ephemeral = ecdh.publicKeyDecoder(EC.Curve.P256).decodeFromByteArrayBlocking(EC.PublicKey.Format.RAW, point)
+            val ephemeral = ecdh.publicKeyDecoder(EC.Curve.P384).decodeFromByteArrayBlocking(EC.PublicKey.Format.RAW, point)
             val shared =
                 ecdh
-                    .privateKeyDecoder(EC.Curve.P256)
+                    .privateKeyDecoder(EC.Curve.P384)
                     .decodeFromByteArrayBlocking(EC.PrivateKey.Format.DER, pair.privateKey)
                     .sharedSecretGenerator()
                     .generateSharedSecretToByteArrayBlocking(ephemeral)

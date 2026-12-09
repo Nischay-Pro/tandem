@@ -23,7 +23,7 @@ class InboxKeyring(
     private val budgetId: String,
 ) {
     private val store = AppPreferencesStore(database)
-    private val keysName = "internal:inbox-keys-v1:$budgetId"
+    private val keysName = "internal:inbox-keys-v2:$budgetId"
     private val appliedName = "internal:inbox-applied-v1:$budgetId"
 
     suspend fun keys(): List<InboxKeyPair> = stored().map { it.pair }
@@ -91,7 +91,7 @@ private val CHECK_SALT = "tandem-inbox-password-check".encodeToByteArray()
 /** Each budget's inbox public key, kept on the device in the clear so automation can seal entries while it's locked. */
 @OptIn(ExperimentalEncodingApi::class)
 object InboxPublicKeys {
-    private const val PREFIX = "internal:inbox-public-key-v1:"
+    private const val PREFIX = "internal:inbox-public-key-v2:"
 
     private fun name(budgetId: String) = PREFIX + budgetId
 
