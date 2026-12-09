@@ -132,3 +132,19 @@ New budgets made in the app start from
 the file Actual itself creates for a new budget with every migration run.
 After updating `@actual-app/api`, run `node scripts/empty-budget/generate.mjs`
 and commit the new file so new budgets match the server's Actual version.
+
+## iOS build for a registered device
+
+`ios-device-build.yml` (run by hand) builds a Release app signed for
+development, so it installs only on the iPad registered by the
+`IOS_DEVICE_UDID` secret and accepts presses from the accessibility
+inspector for driving and profiling it over USB.
+
+- The workflow registers the device and revokes development certificates
+  left by earlier runs (`scripts/ios-device.mjs`), then archives and signs with
+  the App Store Connect key.
+- The `.ipa` is encrypted to the certificate in the
+  `IOS_DEVICE_BUILD_RECIPIENT` secret before it becomes an artifact. The artifact is kept for one day.
+- Only the holder of the matching private key can decrypt it:
+  `openssl smime -decrypt -binary -inform DER -inkey recipient-key.pem -in Tandem-device.ipa.p7m -out Tandem-device.ipa`
+- The device identifier lives only in the secret and is never printed.
