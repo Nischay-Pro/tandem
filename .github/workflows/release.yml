@@ -33,7 +33,6 @@ jobs:
       name: ${{ steps.version.outputs.name }}
       code: ${{ steps.version.outputs.code }}
       build_number: ${{ github.run_id }}${{ github.run_attempt }}
-      play_upload: ${{ vars.PLAY_UPLOAD }}
     steps:
       - name: Check out main and its tags
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -377,10 +376,24 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run docs-site.yml --repo "$GITHUB_REPOSITORY" --ref main
 
+  play_gate:
+    name: Check whether Google Play uploads are on
+    needs: [version, github_release]
+    if: ${{ !cancelled() && (needs.github_release.result == 'success' || needs.version.outputs.republish == 'true') }}
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    environment: release
+    permissions: {}
+    outputs:
+      upload: ${{ vars.PLAY_UPLOAD }}
+    steps:
+      - name: Report the Google Play upload setting
+        run: echo "PLAY_UPLOAD is '${{ vars.PLAY_UPLOAD }}'."
+
   play_phone:
     name: Upload the Android phone app to Google Play
-    needs: [version, github_release]
-    if: ${{ !cancelled() && needs.version.outputs.play_upload == 'true' && (needs.github_release.result == 'success' || needs.version.outputs.republish == 'true') }}
+    needs: [version, github_release, play_gate]
+    if: ${{ !cancelled() && needs.play_gate.outputs.upload == 'true' && (needs.github_release.result == 'success' || needs.version.outputs.republish == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     environment: release
@@ -425,8 +438,8 @@ jobs:
 
   play_wear:
     name: Upload the Wear OS app to Google Play
-    needs: [version, github_release, play_phone]
-    if: ${{ !cancelled() && needs.version.outputs.play_upload == 'true' && (needs.github_release.result == 'success' || needs.version.outputs.republish == 'true') }}
+    needs: [version, github_release, play_gate, play_phone]
+    if: ${{ !cancelled() && needs.play_gate.outputs.upload == 'true' && (needs.github_release.result == 'success' || needs.version.outputs.republish == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     environment: release
@@ -471,8 +484,8 @@ jobs:
 
   play_listing:
     name: Upload the store listing to Google Play
-    needs: [version, github_release, play_wear]
-    if: ${{ !cancelled() && needs.version.outputs.play_upload == 'true' && (needs.github_release.result == 'success' || needs.version.outputs.republish == 'true') }}
+    needs: [version, github_release, play_gate, play_wear]
+    if: ${{ !cancelled() && needs.play_gate.outputs.upload == 'true' && (needs.github_release.result == 'success' || needs.version.outputs.republish == 'true') }}
     runs-on: ubuntu-26.04
     timeout-minutes: 20
     environment: release

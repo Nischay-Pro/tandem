@@ -87,9 +87,9 @@ an existing release to Google Play again.
   `app.tandemforactual.android.nightly` id, kept in the `nightly` environment,
   which only `main` can use. The nightly APKs, SBOM and `.ipa` carry the same
   attestations as a release.
-- **Google Play:** set the `PLAY_UPLOAD` variable and the
-  `PLAY_SERVICE_ACCOUNT_JSON` secret to also upload both bundles to the beta
-  tracks.
+- **Google Play:** set the `PLAY_UPLOAD` variable to `true` and the
+  `PLAY_SERVICE_ACCOUNT_JSON` secret in the `release` environment to also
+  upload both bundles to the beta tracks.
 - **TestFlight:** when the `release` environment has `APPLE_TEAM_ID`, the
   release archives the iOS app, signs it with Xcode's cloud-managed App Store
   certificate and uploads it after the GitHub release. It needs
