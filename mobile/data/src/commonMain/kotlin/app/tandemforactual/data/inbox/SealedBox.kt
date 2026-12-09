@@ -9,12 +9,18 @@ import dev.whyoleg.cryptography.algorithms.ECDH
 import dev.whyoleg.cryptography.algorithms.SHA256
 import dev.whyoleg.cryptography.random.CryptographyRandom
 
-/** A budget's inbox key pair: [publicKey] is uncompressed P-384, [privateKey] PKCS#8 and kept only inside the vault. */
+/**
+ * A budget's inbox key pair. [publicKey] is the uncompressed P-384 point, followed by the ML-KEM-768 public key when the
+ * pair is hybrid; [privateKey] is PKCS#8 P-384 and [mlKemPrivateKey] the platform's ML-KEM key, both kept only in the vault.
+ */
 class InboxKeyPair(
     val keyId: String,
     val publicKey: ByteArray,
     val privateKey: ByteArray,
-)
+    val mlKemPrivateKey: ByteArray?,
+) {
+    val isHybrid: Boolean get() = mlKemPrivateKey != null
+}
 
 /** What a sealed entry says about itself without opening it. */
 data class SealedHeader(
@@ -31,30 +37,37 @@ class OpenedEntry(
 class SealedEntryException : IllegalArgumentException("This entry is damaged or wasn't sealed for this budget.")
 
 /**
- * Sealed boxes for the automation inbox. Each entry gets its own ephemeral P-384 key; ECDH with the budget's inbox key
- * and HKDF-SHA256, bound to the budget, key id and both public keys, give a one-use AES-256-GCM key. The whole header
- * and the budget id are authenticated, so an entry can't be moved to another budget, key or entry id.
+ * Sealed boxes for the automation inbox. Each entry gets its own ephemeral P-384 key and, for a hybrid budget key, its
+ * own ML-KEM-768 encapsulation. HKDF-SHA256 over both shared secrets, bound to the budget, key id, both ciphertexts and
+ * both public keys, gives a one-use AES-256-GCM key that stays safe while either half holds. The whole header and the
+ * budget id are authenticated, so an entry can't be moved to another budget, key or entry id.
  */
 @OptIn(DelicateCryptographyApi::class)
 object SealedBox {
-    const val VERSION: Byte = 2
+    const val P384_VERSION: Byte = 2
+    const val HYBRID_VERSION: Byte = 3
     private const val ID_BYTES = 16
     private const val POINT_BYTES = 97
+    private const val MLKEM_KEY_BYTES = 1184
+    private const val MLKEM_CIPHERTEXT_BYTES = 1088
     private const val NONCE_BYTES = 12
     private const val TAG_BYTES = 16
     private const val KEY_ID_AT = 1
     private const val ENTRY_ID_AT = KEY_ID_AT + ID_BYTES
     private const val POINT_AT = ENTRY_ID_AT + ID_BYTES
-    private const val NONCE_AT = POINT_AT + POINT_BYTES
-    private const val HEADER_BYTES = NONCE_AT + NONCE_BYTES
-    private const val INFO = "tandem-inbox/v2"
+    private const val MLKEM_AT = POINT_AT + POINT_BYTES
+    private const val P384_HEADER_BYTES = MLKEM_AT + NONCE_BYTES
+    private const val HYBRID_HEADER_BYTES = MLKEM_AT + MLKEM_CIPHERTEXT_BYTES + NONCE_BYTES
 
     private val ecdh get() = CryptographyProvider.Default.get(ECDH)
 
-    fun newKeyPair(): InboxKeyPair {
+    /** A new pair, hybrid when [kem] is there. */
+    fun newKeyPair(kem: MlKem?): InboxKeyPair {
         val pair = ecdh.keyPairGenerator(EC.Curve.P384).generateKeyBlocking()
-        val publicKey = pair.publicKey.encodeToByteArrayBlocking(EC.PublicKey.Format.RAW)
-        return InboxKeyPair(keyId(publicKey), publicKey, pair.privateKey.encodeToByteArrayBlocking(EC.PrivateKey.Format.DER))
+        val mlKem = kem?.newKeyPair()
+        val publicKey = pair.publicKey.encodeToByteArrayBlocking(EC.PublicKey.Format.RAW) + (mlKem?.publicKey ?: ByteArray(0))
+        val privateKey = pair.privateKey.encodeToByteArrayBlocking(EC.PrivateKey.Format.DER)
+        return InboxKeyPair(keyId(publicKey), publicKey, privateKey, mlKem?.privateKey)
     }
 
     fun keyId(publicKey: ByteArray): String =
@@ -67,25 +80,37 @@ object SealedBox {
 
     fun newEntryId(): String = CryptographyRandom.nextBytes(ID_BYTES).toHex()
 
+    /**
+     * Seals [payload] as version 3 when [publicKey] has an ML-KEM part and [kem] is there, and as P-384-only version 2
+     * otherwise.
+     */
     fun seal(
         publicKey: ByteArray,
         budgetId: String,
         entryId: String,
         payload: ByteArray,
+        kem: MlKem?,
     ): ByteArray {
-        val recipient = ecdh.publicKeyDecoder(EC.Curve.P384).decodeFromByteArrayBlocking(EC.PublicKey.Format.RAW, publicKey)
+        require(publicKey.size == POINT_BYTES || publicKey.size == POINT_BYTES + MLKEM_KEY_BYTES) { "Not an inbox public key." }
+        val recipient = p384PublicKey(publicKey.copyOf(POINT_BYTES))
         val ephemeral = ecdh.keyPairGenerator(EC.Curve.P384).generateKeyBlocking()
         val point = ephemeral.publicKey.encodeToByteArrayBlocking(EC.PublicKey.Format.RAW)
         val shared = ephemeral.privateKey.sharedSecretGenerator().generateSharedSecretToByteArrayBlocking(recipient)
+        val mlKem = kem?.takeIf { publicKey.size > POINT_BYTES }?.encapsulate(publicKey.copyOfRange(POINT_BYTES, publicKey.size))
+        require(mlKem == null || mlKem.ciphertext.size == MLKEM_CIPHERTEXT_BYTES) { "Not an ML-KEM-768 ciphertext." }
+        val version = if (mlKem == null) P384_VERSION else HYBRID_VERSION
         val keyId = keyId(publicKey)
-        val header = byteArrayOf(VERSION) + keyId.hexBytes() + entryId.hexBytes() + point + CryptographyRandom.nextBytes(NONCE_BYTES)
-        val key = entryKey(shared, point, publicKey, budgetId, keyId)
-        return header + aes(key).encryptWithIvBlocking(header.nonce(), payload, header + budgetId.encodeToByteArray())
+        val ciphertext = mlKem?.ciphertext ?: ByteArray(0)
+        val nonce = CryptographyRandom.nextBytes(NONCE_BYTES)
+        val header = byteArrayOf(version) + keyId.hexBytes() + entryId.hexBytes() + point + ciphertext + nonce
+        val key = entryKey(version, shared + (mlKem?.sharedSecret ?: ByteArray(0)), point + ciphertext, publicKey, budgetId, keyId)
+        return header + aes(key).encryptWithIvBlocking(nonce, payload, header + budgetId.encodeToByteArray())
     }
 
     /** The key and entry ids of [sealed], or null when it isn't a version Tandem can read. */
     fun header(sealed: ByteArray): SealedHeader? {
-        if (sealed.size < HEADER_BYTES + TAG_BYTES || sealed[0] != VERSION) return null
+        val size = sealed.firstOrNull()?.let(::headerBytes) ?: return null
+        if (sealed.size < size + TAG_BYTES) return null
         return SealedHeader(
             sealed.copyOfRange(KEY_ID_AT, ENTRY_ID_AT).toHex(),
             sealed.copyOfRange(ENTRY_ID_AT, POINT_AT).toHex(),
@@ -96,35 +121,60 @@ object SealedBox {
         pair: InboxKeyPair,
         budgetId: String,
         sealed: ByteArray,
+        kem: MlKem?,
     ): OpenedEntry {
         val header = header(sealed)?.takeIf { it.keyId == pair.keyId } ?: throw SealedEntryException()
         return try {
-            val point = sealed.copyOfRange(POINT_AT, NONCE_AT)
-            val ephemeral = ecdh.publicKeyDecoder(EC.Curve.P384).decodeFromByteArrayBlocking(EC.PublicKey.Format.RAW, point)
+            val version = sealed[0]
+            val headerBytes = checkNotNull(headerBytes(version))
+            val point = sealed.copyOfRange(POINT_AT, MLKEM_AT)
+            val ciphertext = sealed.copyOfRange(MLKEM_AT, headerBytes - NONCE_BYTES)
+            val ephemeral = p384PublicKey(point)
             val shared =
                 ecdh
                     .privateKeyDecoder(EC.Curve.P384)
                     .decodeFromByteArrayBlocking(EC.PrivateKey.Format.DER, pair.privateKey)
                     .sharedSecretGenerator()
                     .generateSharedSecretToByteArrayBlocking(ephemeral)
-            val head = sealed.copyOf(HEADER_BYTES)
-            val key = entryKey(shared, point, pair.publicKey, budgetId, pair.keyId)
-            val body = sealed.copyOfRange(HEADER_BYTES, sealed.size)
+            val mlKemShared = if (version == HYBRID_VERSION) decapsulate(kem, pair, ciphertext) else ByteArray(0)
+            val head = sealed.copyOf(headerBytes)
+            val key = entryKey(version, shared + mlKemShared, point + ciphertext, pair.publicKey, budgetId, pair.keyId)
+            val body = sealed.copyOfRange(headerBytes, sealed.size)
             OpenedEntry(header.entryId, aes(key).decryptWithIvBlocking(head.nonce(), body, head + budgetId.encodeToByteArray()))
         } catch (_: Exception) {
             throw SealedEntryException()
         }
     }
 
+    private fun decapsulate(
+        kem: MlKem?,
+        pair: InboxKeyPair,
+        ciphertext: ByteArray,
+    ) = checkNotNull(kem).decapsulate(checkNotNull(pair.mlKemPrivateKey), ciphertext)
+
+    private fun p384PublicKey(point: ByteArray) =
+        ecdh.publicKeyDecoder(EC.Curve.P384).decodeFromByteArrayBlocking(EC.PublicKey.Format.RAW, point)
+
+    private fun headerBytes(version: Byte): Int? =
+        when (version) {
+            P384_VERSION -> P384_HEADER_BYTES
+            HYBRID_VERSION -> HYBRID_HEADER_BYTES
+            else -> null
+        }
+
     private fun entryKey(
-        shared: ByteArray,
-        point: ByteArray,
+        version: Byte,
+        secrets: ByteArray,
+        transcript: ByteArray,
         publicKey: ByteArray,
         budgetId: String,
         keyId: String,
-    ): ByteArray = PlanningKeys.hkdf(shared, point + publicKey, "$INFO|$budgetId|$keyId".encodeToByteArray())
+    ): ByteArray {
+        val recipient = if (version == HYBRID_VERSION) publicKey else publicKey.copyOf(POINT_BYTES)
+        return PlanningKeys.hkdf(secrets, transcript + recipient, "tandem-inbox/v$version|$budgetId|$keyId".encodeToByteArray())
+    }
 
-    private fun ByteArray.nonce() = copyOfRange(NONCE_AT, HEADER_BYTES)
+    private fun ByteArray.nonce() = copyOfRange(size - NONCE_BYTES, size)
 
     private fun aes(key: ByteArray) =
         CryptographyProvider.Default

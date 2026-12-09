@@ -15,12 +15,14 @@ import kotlinx.serialization.json.put
 
 /**
  * A budget's inbox keys and the entries already added, kept inside its encrypted vault. The newest pair is the one
- * published; older pairs stay a while so entries sealed just before a change still open.
+ * published; older pairs stay a while so entries sealed just before a change still open. Pairs are hybrid with
+ * ML-KEM-768 wherever the device has [kem].
  */
 @OptIn(ExperimentalEncodingApi::class)
 class InboxKeyring(
     database: TandemDatabase,
     private val budgetId: String,
+    private val kem: MlKem? = platformMlKem(),
 ) {
     private val store = AppPreferencesStore(database)
     private val keysName = "internal:inbox-keys-v2:$budgetId"
@@ -28,12 +30,15 @@ class InboxKeyring(
 
     suspend fun keys(): List<InboxKeyPair> = stored().map { it.pair }
 
-    /** The pair to publish: the newest one, or a new one when there's none yet or the budget password changed. */
+    /**
+     * The pair to publish: the newest one, or a new one when there's none yet, the budget password changed, or the
+     * device gained ML-KEM since the newest pair was made.
+     */
     suspend fun ensure(password: String): InboxKeyPair {
         val check = passwordCheck(password)
         val stored = stored()
-        stored.lastOrNull()?.takeIf { it.check == check }?.let { return it.pair }
-        val pair = SealedBox.newKeyPair()
+        stored.lastOrNull()?.takeIf { it.check == check && (kem == null || it.pair.isHybrid) }?.let { return it.pair }
+        val pair = SealedBox.newKeyPair(kem)
         save((stored + StoredPair(pair, check)).takeLast(MAX_KEYS))
         return pair
     }
@@ -54,7 +59,7 @@ class InboxKeyring(
             val publicKey = bytes("public") ?: return@mapNotNull null
             val privateKey = bytes("private") ?: return@mapNotNull null
             val check = (item["check"] as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
-            StoredPair(InboxKeyPair(SealedBox.keyId(publicKey), publicKey, privateKey), check)
+            StoredPair(InboxKeyPair(SealedBox.keyId(publicKey), publicKey, privateKey, bytes("mlKemPrivate")), check)
         }
 
     private suspend fun save(pairs: List<StoredPair>) {
@@ -64,6 +69,7 @@ class InboxKeyring(
                     buildJsonObject {
                         put("public", Base64.encode(it.pair.publicKey))
                         put("private", Base64.encode(it.pair.privateKey))
+                        it.pair.mlKemPrivateKey?.let { key -> put("mlKemPrivate", Base64.encode(key)) }
                         put("check", it.check)
                     }
                 },

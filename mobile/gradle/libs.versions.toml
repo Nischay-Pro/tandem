@@ -15,6 +15,7 @@ ksp = "2.3.14"
 robolectric = "4.18.1"
 coroutines = "1.11.0"
 cryptography = "0.6.0"
+bouncyCastle = "1.87"
 serialization = "1.13.0"
 androidxTest = "1.7.0"
 espresso = "3.7.0"
@@ -86,6 +87,7 @@ robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectr
 konsist = { module = "com.lemonappdev:konsist", version.ref = "konsist" }
 cryptographyCore = { module = "dev.whyoleg.cryptography:cryptography-core", version.ref = "cryptography" }
 cryptographyOptimal = { module = "dev.whyoleg.cryptography:cryptography-provider-optimal", version.ref = "cryptography" }
+bouncyCastle = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncyCastle" }
 coroutinesCore = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-core", version.ref = "coroutines" }
 coroutinesTest = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-test", version.ref = "coroutines" }
 serializationJson = { module = "org.jetbrains.kotlinx:kotlinx-serialization-json", version.ref = "serialization" }
