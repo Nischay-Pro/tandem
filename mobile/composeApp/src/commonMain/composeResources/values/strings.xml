@@ -3885,6 +3885,9 @@
     <string name="server_local_address_unconfirmed">Tandem couldn’t confirm your server at this address on this network. It will keep using your main address and try again when the network changes.</string>
     <string name="server_local_in_use">In use</string>
     <string name="server_local_not_in_use">Not in use</string>
+    <string name="server_network_cronet">Cronet (post-quantum TLS)</string>
+    <string name="server_network_security">Connection security</string>
+    <string name="server_network_standard">Standard</string>
     <string name="server_no_device_signed_in">No device is signed in</string>
     <string name="server_not_signed_in">Not signed in</string>
     <string name="server_remove_local_address">Remove local address</string>
