@@ -257,7 +257,7 @@ struct CategoryProvider: AppIntentTimelineProvider {
 
     func recommendations() -> [AppIntentRecommendation<CategoryChoiceIntent>] {
         savedCategories().map { category in
-            var intent = CategoryChoiceIntent()
+            let intent = CategoryChoiceIntent()
             intent.category = category
             return AppIntentRecommendation(intent: intent, description: category.name)
         }
