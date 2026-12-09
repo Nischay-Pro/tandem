@@ -55,8 +55,8 @@ class AppStoreMetadataTests(unittest.TestCase):
     def test_rejects_long_keywords_and_name_words(self) -> None:
         self.write("en-US/keywords.txt", "envelope," + "x" * 92)
         self.assert_fails("keywords.txt has 101 characters")
-        self.write("en-US/keywords.txt", "envelope,budget planner")
-        self.assert_fails("repeats words from the name: budget")
+        self.write("en-US/keywords.txt", "envelope,actual planner")
+        self.assert_fails("repeats words from the name: actual")
         self.write("en-US/keywords.txt", "envelope, money")
         self.assert_fails("without spaces around commas")
 
