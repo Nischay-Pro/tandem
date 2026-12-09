@@ -1,0 +1,171 @@
+# Insights
+
+![Tandem Monthly Review, Spending Trends, Spending Forecast, and Cash Flow screens](../../images/screenshots/features/insights-reports-light.webp)
+
+Insights are screens that look back at a month, compare it with earlier ones, or look ahead. Tandem works them all out on this device from your synced budget.
+
+Open each one from the App Menu:
+
+- **Monthly review**: How this month went.
+- **Spending trends**: Compared with past months.
+- **Spending forecast**: Where this month lands.
+- **Subscriptions**: What repeats and what it costs.
+- **Cash flow**: Your balance ahead.
+- **Bill calendar**: Bills and paydays by day.
+
+**Spending trends** and **Spending forecast** are also linked from the [Reports](reports.md) screen.
+
+With **Hide amounts** on, amounts are hidden. See [Privacy mode](../security/privacy-mode.md).
+
+## Monthly review
+
+A look back at one month: what came in, what went out, where it went, and the biggest purchases. It covers the month you have selected on the Budget tab. Off-budget accounts and transfers are left out.
+
+- The headline reads "_Month_ in review" and then **Saved** with the amount, or **Spent ... more than earned**.
+- **Money in**: what came into income categories this month, plus deposits that have no category yet. Starting balances aren't counted. Under it, the number of deposits.
+- **Money out**: the month's spending across all non-income categories. Refunds lower it. Under it, the number of purchases.
+- A warning names up to three categories that are overspent, meaning their balance is below zero.
+- **Where it went**: your 6 biggest spending categories, each with a bar against the largest. A red bar means the category is overspent. Under each, what you budgeted this month, or **Nothing budgeted**. Tap a category to see its transactions.
+- **Biggest purchases**: the month's 5 largest payments, with payee, category and date.
+
+If nothing has been recorded for the month, it says **Nothing recorded this month yet**.
+
+## Spending trends
+
+Spending in each category this month against an earlier baseline, with the biggest changes first.
+
+1. Pick the month on the Budget tab.
+2. Open **Spending trends**.
+3. Pick what to compare with: **Last month**, **3-month average** or **6-month average**.
+
+The top shows **Spent in** the month, the total, and how it compares, for example "$120.00 more than last month".
+
+**By category** lists each category with this month's spending, the baseline amount ("... last month" or "... on average"), and a badge:
+
+- An up arrow and a percentage (shown in red) when spending went up.
+- A down arrow and a percentage (shown in green) when it went down.
+- **About the same** when the change is within 5%.
+- **New** when there was nothing in that category in the baseline.
+
+Tap a category to see its transactions.
+
+How it's counted:
+
+- Spending is money out of non-income categories, minus refunds. Spending with no category is grouped as uncategorized. Transfers and income aren't counted.
+- While the month isn't over, both sides are counted only up to today's day of the month, so a half-finished month is compared fairly. A note says which day.
+- An average covers only months since you started recording. With less history, the label changes to match, for example "your 2-month average".
+- Months follow the **Month starts on** setting. See [Settings reference](settings.md#reports-and-insights).
+
+With no earlier month to compare with, it says **Not enough history yet**. With no spending at all, it says **No spending to compare**.
+
+## Spending forecast
+
+Where this month's spending is likely to land, in total and per category, and which budgets look set to run out.
+
+The forecast only looks ahead from today, so it works for the current month. If another month is selected, it says **Forecasts look ahead from today**. Tap **Show this month** to switch.
+
+The top shows the projected total for the month, then how much you've spent so far and how many days are left. When you have budgeted categories, a bar compares what those categories are projected to spend with what they have, with a marker at the budgeted amount.
+
+A category's budget here is what it had to spend this month: what you budgeted plus anything carried over from last month. A category with nothing to spend is projected but never flagged.
+
+### How the forecast works
+
+For each category:
+
+- **From history**: Tandem looks at up to 6 earlier months, starting from when the category was first used. It finds how much you usually spend after this day of the month, then scales that by your pace. Your pace is what you've spent so far compared with what you usually had spent by this day. The pace is kept between half and double, so one unusual purchase doesn't swing the forecast too far.
+- **From this month's pace**: with no history yet, spending so far is stretched evenly over the whole month.
+- If you usually spend nothing in the category by this day, the forecast is your usual full month, or what you've spent if that's more.
+- A forecast is never lower than what you've already spent.
+
+Each row in **By category** shows the projected amount, a bar of what you've spent with a marker at the budget, and a line such as "$80.00 spent · $200.00 budgeted · from 6 months of history".
+
+### Heads up
+
+**Heads up** lists the categories that may overspend, those already over first, then by the day they could run out:
+
+- "... is already ... over budget" when spending has passed the budget.
+- "At this pace, ... could run out around _date_, _n_ days early and end ... over." Tandem spreads the projected spending evenly over the days left to find the day the budget runs out.
+- "... could end ... over budget" in other cases.
+
+When every budgeted category is on track, it says "Every budgeted category is on pace to stay within its budget."
+
+The forecast uses calendar months and leaves out off-budget accounts, transfers and income. It's a guide, not a promise.
+
+## Cash flow
+
+Your on-budget balance projected day by day from today, using your schedules. It warns before the balance dips below zero.
+
+1. Open **Cash flow**.
+2. Pick how far ahead to look: **30 days**, **60 days** (the default) or **90 days**.
+3. Touch and drag along the chart to read the balance on any day.
+
+The top shows the projected balance at the end of the period, or on the day you touch. Under it, "Today ... across _n_ on-budget accounts" shows the starting point.
+
+How it's worked out:
+
+- It starts from the total balance of your open on-budget accounts today.
+- Each scheduled transaction is added on the days it falls, using Actual's repeat rules.
+- A schedule with an amount range uses the middle of the range.
+- A transfer between two on-budget accounts doesn't change the total, so it's left out. A transfer to or from an off-budget account counts as money out or in.
+- Amounts in another currency are converted into the budget's currency. If an account has no exchange rate, a message asks you to add one.
+- Only schedules are counted here. Everyday spending that isn't scheduled is in [Months ahead](#months-ahead).
+
+If the balance goes below zero, a warning says "Your balance dips to ... on _date_."
+
+**Coming up** lists up to 40 scheduled transactions in the period. A schedule whose due date has passed without being posted is marked **Overdue** and counted today. Tap an overdue one to post or skip it. See [Schedules](schedules.md#post-skip-edit-or-delete).
+
+With no schedules in the period, it says **No scheduled transactions**. Add schedules for bills and paychecks to see where your balance is heading.
+
+## Months ahead
+
+**Months ahead** sits below the Cash flow chart. It looks further out and adds the spending and income your schedules don't cover.
+
+Pick **3 months**, **6 months** (the default), **12 months** or **24 months**. The headline shows the expected balance at the end, or on the day you touch, and "Likely between ... and ...".
+
+How it's worked out:
+
+- **Expected**: today's on-budget balance, plus your schedules on their days, plus your usual unscheduled money spread evenly over the days.
+- Your usual unscheduled money comes from the last 6 full months: how much your on-budget balance changed each month, on average, minus what your schedules account for in an average month. Starting balances aren't counted.
+- **Likely range**: how far recent months strayed from that average. It holds about 8 in 10 outcomes if months vary like recent ones. It widens the further ahead you look.
+
+The note under the chart changes with your history:
+
+- With no full month of history yet, only schedules are projected.
+- With one full month, there's no likely range yet. It appears once there are two.
+
+If the expected line goes below zero, a warning says when. If only the low end of the range does, a note says your balance could fall that low in a lean stretch.
+
+## Bill calendar
+
+A month calendar of your scheduled bills and income.
+
+- Use **Previous month** and **Next month** to change months.
+- Under the month, a line totals the month, for example "$1,200.00 in bills · $3,000.00 coming in". It only counts money moving in or out of your open on-budget accounts.
+- Each day shows up to three dots: a filled red dot for a bill and an outlined green dot for money coming in.
+- Tap a day to list what's scheduled on it. In the current month, today is picked to start with. In other months the list shows the whole month until you pick a day.
+
+The calendar shows schedules only. A schedule with an amount range shows the middle of the range. With no schedules in the budget, it says **No schedules yet**. Schedules come from Actual; see [Schedules](schedules.md).
+
+## Subscriptions
+
+Charges that repeat, what they cost, and which went up or stopped. Tandem finds them in your transactions on this device. You don't need to set anything up.
+
+The top shows what your active subscriptions cost in an average month, and "_n_ active · ... a year".
+
+How Tandem finds a subscription:
+
+- The same payee charged you at least three times, in any account. Transfers don't count.
+- The usual gap between charges is about a week (6 to 8 days), a month (26 to 35 days), a quarter (84 to 98 days) or a year (350 to 380 days). At least two in three gaps must fit.
+- Each charge is between three quarters and double the one before, so it's the same kind of payment.
+
+The lists:
+
+- **Price increases**: the price went up by 2% or more on one of the last two charges. Smaller changes, such as exchange rates, are ignored. Each row reads, for example, "Up from $15.49 · +16% · +$30.00 a year". With **Hide amounts** on, it only shows the percentage.
+- **Active**: each subscription with how often it charges (**Weekly**, **Monthly**, **Every 3 months** or **Yearly**), when the next charge is likely, and **scheduled** when the payee already has a schedule.
+- **Stopped**: no charge for more than one and a half times the usual gap, so it may have been cancelled. Each row shows when it was last charged.
+
+Amounts are the latest charge. The monthly total spreads weekly, quarterly and yearly charges across months.
+
+If nothing qualifies, it says **No subscriptions found**.
+
+You can get a notification when a subscription's price goes up. See [Appearance & alerts](appearance.md).
