@@ -18,3 +18,14 @@ TestFlight installs each weekly beta for you.
 :::
 
 Next, [connect to your budget](connect.md).
+
+## Send feedback
+
+- **Screenshot feedback:** take a screenshot in Tandem and tap **Share Beta
+  Feedback**, or open the TestFlight app, choose Tandem and tap **Send Beta
+  Feedback**.
+- **Crashes:** TestFlight asks to send a report after a crash. Tandem also keeps
+  one on the device: go to **Settings → About → Crash reports** and tap **Share
+  latest crash report**.
+- **Bugs and ideas:** open an issue on
+  [GitHub](https://github.com/Nischay-Pro/tandem/issues).

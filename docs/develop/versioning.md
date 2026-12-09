@@ -98,6 +98,11 @@ an existing release to Google Play again.
   `APPLE_TEAM_ID` the iOS store jobs are skipped. The build number is the run
   id followed by the attempt. Run `ios-testflight.yml` by hand with a version,
   or none for the newest release tag, to build and upload it again.
+- **TestFlight public beta:** the external group is named `Public beta` and has
+  its public link on: <https://testflight.apple.com/join/1WNxNEbT>. Promotion
+  adds each release's build to it. External testing needs a feedback email, a
+  privacy policy URL (`https://tandem.nischay.pro/docs/using/privacy`) and
+  "What to Test" text; Apple reviews the first build sent to the group.
 - **Store listing:** the text and images live in
   `fastlane/metadata/android/en-US/`. A release uploads them to Google Play
   when they changed since the previous release; a failed listing upload
