@@ -1,7 +1,7 @@
+import { tokenSource } from "./app-store-connect.mjs";
 import {
   FEEDBACK_LINE,
   publishPublicBeta,
-  tokenSource,
   whatsNew,
 } from "./testflight-public-beta.mjs";
 import assert from "node:assert/strict";
