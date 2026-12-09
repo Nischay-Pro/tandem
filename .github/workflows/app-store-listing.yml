@@ -1,0 +1,124 @@
+name: "Release: update the App Store listing"
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Release whose App Store version gets the listing (YYYY.M.N). An unsubmitted version with another number is renamed to it.
+        required: true
+      include_screenshots:
+        description: Replace the screenshots with the newest app-store-screenshots artifact from the screenshot workflow.
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: app-store-listing
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: Check the Apple team
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 5
+    environment: release
+    permissions: {}
+    outputs:
+      apple: ${{ steps.team.outputs.apple }}
+    steps:
+      - name: Check the Apple team
+        id: team
+        env:
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+        run: |
+          if [[ -z "$APPLE_TEAM_ID" ]]; then
+            echo "::notice::APPLE_TEAM_ID isn't set in the release environment, so the App Store listing wasn't updated."
+            echo "apple=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "apple=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  listing:
+    name: Upload the App Store listing for ${{ inputs.version }}
+    needs: gate
+    if: needs.gate.outputs.apple == 'true'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 30
+    environment: release
+    permissions:
+      actions: read
+      contents: read
+    env:
+      VERSION: ${{ inputs.version }}
+    steps:
+      - name: Check the version
+        run: |
+          if [[ ! "$VERSION" =~ ^[0-9]{4}\.[0-9]{1,2}\.[0-9]+$ ]]; then
+            echo "::error::$VERSION isn't a release version (YYYY.M.N)."
+            exit 1
+          fi
+
+      - name: Check out main and its tags
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .node-version
+
+      - name: Check the listing text
+        run: python3 scripts/check-app-store-metadata.py
+
+      - name: Write What's New from the release
+        run: |
+          set -euo pipefail
+          if git rev-parse --verify --quiet "refs/tags/$VERSION" >/dev/null; then
+            bash scripts/release-notes.sh "$VERSION" > "$RUNNER_TEMP/whats-new.txt"
+          else
+            echo "::notice::There's no $VERSION tag yet, so What's New stays as it is."
+            : > "$RUNNER_TEMP/whats-new.txt"
+          fi
+          cat "$RUNNER_TEMP/whats-new.txt"
+
+      - name: Download the newest App Store screenshots
+        if: inputs.include_screenshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          run_id="$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=app-store-screenshots&per_page=1" \
+            --jq '.artifacts[] | select(.expired | not) | .workflow_run.id')"
+          if [[ -z "$run_id" ]]; then
+            echo "::error::No app-store-screenshots artifact; run the screenshot workflow first."
+            exit 1
+          fi
+          gh run download "$run_id" --repo "$GITHUB_REPOSITORY" --name app-store-screenshots --dir "$RUNNER_TEMP/app-store-screenshots"
+          echo "Screenshots from $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run_id" | tee -a "$GITHUB_STEP_SUMMARY"
+          find "$RUNNER_TEMP/app-store-screenshots" -type f | sort
+
+      - name: Upload the listing to App Store Connect
+        env:
+          ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APP_REVIEW_USERNAME: ${{ secrets.APP_REVIEW_USERNAME }}
+          APP_REVIEW_PASSWORD: ${{ secrets.APP_REVIEW_PASSWORD }}
+          APP_REVIEW_FIRST_NAME: ${{ vars.APP_REVIEW_FIRST_NAME }}
+          APP_REVIEW_LAST_NAME: ${{ vars.APP_REVIEW_LAST_NAME }}
+          APP_REVIEW_EMAIL: ${{ secrets.APP_REVIEW_EMAIL }}
+          APP_REVIEW_PHONE: ${{ secrets.APP_REVIEW_PHONE }}
+          SCREENSHOTS: ${{ inputs.include_screenshots && format('{0}/app-store-screenshots', runner.temp) || '' }}
+        run: |
+          set -euo pipefail
+          args=("$VERSION" --whats-new "$RUNNER_TEMP/whats-new.txt")
+          if [[ -n "$SCREENSHOTS" ]]; then
+            args+=(--screenshots "$SCREENSHOTS")
+          fi
+          node scripts/app-store-listing.mjs "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -203,11 +203,19 @@ jobs:
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
     steps:
-      - name: Check out the App Store submission script
+      - name: Check out the App Store submission script and the release tags
         if: env.APPLE_TEAM_ID != ''
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
+          fetch-tags: true
           persist-credentials: false
+
+      - name: Write What's New from the release
+        if: env.APPLE_TEAM_ID != ''
+        env:
+          VERSION: ${{ needs.choose.outputs.version }}
+        run: bash scripts/release-notes.sh "$VERSION" | tee "$RUNNER_TEMP/whats-new.txt"
 
       - name: Submit the TestFlight build for App Store review
         if: env.APPLE_TEAM_ID != ''
@@ -215,6 +223,7 @@ jobs:
           ASC_KEY_P8_BASE64: ${{ secrets.ASC_KEY_P8_BASE64 }}
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          APP_STORE_WHATS_NEW_FILE: ${{ runner.temp }}/whats-new.txt
           VERSION: ${{ needs.choose.outputs.version }}
         run: node scripts/app-store-submit.mjs "$VERSION"
 
