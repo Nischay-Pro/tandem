@@ -2,43 +2,180 @@
 
 Track every kind of account Actual supports, from everyday accounts and loans to term deposits, holdings, and other currencies.
 
+More on specific tasks and account kinds:
+
+- [Reconcile](reconcile.md): tick off a bank statement and mark transactions reconciled.
+- [Credit cards](credit-cards.md): card terms, payment readiness, billing cycles and statements.
+- [Loans and deposits](loans-and-deposits.md): loan payoff, recording a loan payment, and term deposits.
+- [Holdings](holdings.md): what an investment account holds and what it is worth.
+- [Currencies](currencies.md): accounts in other currencies and exchange rates.
+
 ## Account register and organization
 
-- **On-budget, off-budget, and closed accounts**: View all three account groups, open new accounts, close accounts with a zero balance, or reopen closed accounts.
-- **Custom account symbols and icons**: Assign custom symbols or icons to accounts (or optionally display linked bank logos under **Settings → Connected services → Show bank logos**). Logos are saved on the device and checked for a new version once a week in the background; turning the setting off deletes them and brings back the built-in icons.
-- **Running balance**: Each account register shows the running balance alongside every transaction, plus cleared, uncleared, and working totals.
-- **Reconciliation**: Reconcile an account against your bank statement balance with a built-in adjustment option when needed.
-- **Accounts header menu**: tap the menu button in the Accounts header for **Add account** and **Manage bank connections**.
-- **Sort accounts**: In the Accounts header menu, choose **Custom order**, **A → Z**, **Z → A**, **Balance ↑** or **Balance ↓**. For a custom order, long-press an account and move it.
+The **Accounts** screen lists every open account in the budget, grouped by type: **Bank accounts**, **Savings**, **Credit cards**, **Cash**, **Investments**, **Loans**, **Mortgages** and **Other**. Each group header shows the group's total. Each account shows its name, its type, when the budget last synced (or **Not synced yet**), **Off budget** when it is excluded from the budget, and its balance.
+
+A small badge on an account's icon shows its bank link: **Linked to a bank**, **Bank sync is behind** (no bank sync for more than three days), or **Bank sync failed**. See [Bank sync](../bank-sync/bank-connections.md).
+
+Pull down on the list to run bank sync for linked accounts.
+
+### Find an account
+
+- Tap the search button in the header, or tap the **Accounts** tab again, to **Search accounts**. Search matches the account's name, type, sync status and group.
+- Use the chips above the list to show only **Bank** (bank, savings and cash), **Credit**, **Loans** (loans and mortgages) or **Other** (investments and other) accounts. **All** shows everything.
+
+If nothing matches, Tandem shows **No matching accounts**.
+
+### Header menu
+
+Tap the menu button in the Accounts header for:
+
+- **Add account**.
+- **Manage bank connections**.
+- **Sort accounts**: **Custom order**, **A → Z**, **Z → A**, **Balance ↑** or **Balance ↓**. The current sort is ticked.
+- **Switch budget** and **Sync Center**.
+
+The same **Add account** and **Manage bank connections** buttons sit at the bottom of the list.
+
+### Sort and reorder
+
+A sort saves the budget's account order, so Actual's sidebar and your other devices show it too. Accounts are sorted within Actual's own sections (on budget, off budget, closed), and Tandem's type groups follow that order.
+
+For a custom order:
+
+1. Long-press an account. It shows a pencil and a drag handle.
+2. Drag it to a new place within its group.
+3. Tap an account to finish (**Finish reordering**).
+
+The pencil opens [Account options](#account-options). On a computer or tablet with a mouse, right-click an account for **Open**, **Account options** and **Reorder accounts**. Reordering is off in [read-only mode](../security/app-lock.md#lock-editing-read-only-mode).
+
+### Closed accounts
+
+When a budget has closed accounts, a **Closed** section at the bottom of the list shows how many there are. Tap it, or open **Closed accounts** from the App Menu, to see them. If there are none, the screen says **No closed accounts**.
+
+### Accounts in other currencies
+
+When any open account is kept in another currency, a **Net worth** row appears at the top of the list. It shows an approximate total of all open accounts in the budget's currency, and names any currency that still needs a rate. Tap it to open [Currencies](currencies.md). Group totals are converted the same way.
+
+### No accounts yet
+
+A budget with no accounts shows **No accounts yet** with **Sync now** (to load accounts from Actual) and **Add account**. With no budget open, Tandem asks you to **Choose a budget**.
+
+## Add an account
+
+1. Tap **Add account** in the header menu or at the bottom of the list.
+2. Enter a **Name**, for example "Checking". Names can be up to 100 characters.
+3. Check the **Type**. Tandem suggests one from the name and says **Suggested from the name**. For example, "mortgage" or "heloc" suggests **Mortgage**, "visa" or "card" suggests **Credit card**, "ISA" or "emergency" suggests **Savings**, and "401k", "IRA", "RRSP" or "TFSA" suggests **Investment**. If nothing in the name hints at a type, it says **Choose what this account is**.
+4. Optionally pick an **Account group**, or leave it as **No group**.
+5. Turn on **Off budget** if the account should be **Excluded from the budget**, such as an investment or a loan.
+6. Tap **Add account**.
+
+The new account is added to Actual on the next sync.
+
+## The account screen
+
+Tap an account to open it. The top shows its icon, name, **On budget** or **Off budget**, and its balance. The balance label depends on the type:
+
+- **Available balance** for money you hold.
+- **Balance owed** for a credit card, loan or mortgage that owes money.
+- **Balance** otherwise, such as an asset account that has gone negative.
+
+For an account in another currency, the approximate value in the budget's currency is shown under the balance.
+
+### Quick actions
+
+Four buttons sit under the balance:
+
+- **Add**: add a transaction to this account.
+- **Reconcile**: tick off a statement. See [Reconcile](reconcile.md).
+- **Import**: import a statement file. See [Statement imports](../bank-sync/statement-imports.md).
+- **Balance**: set the balance by hand. See [below](#update-the-balance).
+
+They are off for a closed account and in read-only mode. **Reconcile** is also off when every transaction is already reconciled.
+
+### Register
+
+Under the quick actions:
+
+- **Scheduled**: the account's missed, due and upcoming scheduled transactions. See [Schedules](schedules.md).
+- **To approve**: imported transactions waiting for review, when **Review imports first** is on. See [below](#review-imports-first).
+- **Recent activity**: the six newest transactions. Tap one to open it. Tap **See all** for the full register in [Activity](activity.md).
+
+In the full register, each transaction shows the account's [running balance](activity.md#running-balance) after it, when the list is sorted newest first with no search text. Transactions dated after today are added on top of today's balance.
+
+An account with no transactions shows **No activity yet** with **Add transaction** and **Import statement**.
+
+Further down, depending on the account's type and terms: [Payment readiness](credit-cards.md#payment-readiness) and [Billing cycle](credit-cards.md#billing-cycle-and-statements) for a credit card, the [Loan](loans-and-deposits.md#loan-payoff) card, the account's note, the [Deposit](loans-and-deposits.md#term-deposits) card, and [Holdings](holdings.md). The last row opens **Account options**.
+
+### Update the balance
+
+Use this for an account nothing syncs, such as a house, a car or a loan, when you know what it is worth today.
+
+1. Tap **Balance**.
+2. Enter the **New balance**. Use the plus/minus button to make it negative, since some number pads have no minus key.
+3. Tandem shows the change, for example "Adds a $120.00 adjustment dated today."
+4. Tap **Save**.
+
+Tandem adds one transaction dated today with the note **Balance adjustment** and no payee or category, the way Actual's reconcile does. It compares with the balance as of today, so future-dated transactions don't count. If the number already matches, it says **That's already the balance.**
+
+### Account note
+
+Each account has an **Account note**, kept in Actual. Use it for who uses the account or what it's for.
 
 ## Account options
 
 Open an account and tap the pencil at the top, or **Account options** at the bottom. From here you can:
 
-- **Rename account**.
-- Set its **Type**, such as **Bank account**, **Credit card** or **Loan**. Tandem suggests one from the name. A credit card also takes a **Card network**.
-- Set its **Currency**. See [below](#multi-currency-accounts-and-exchange-rates).
-- Add **Card terms** or **Loan terms** for an account that owes money.
-- Turn on **Review imports first** so new bank-synced transactions wait under **To approve** until you approve them.
-- Tap **Where is this used?** to see its transactions, rules and more.
-- **Close account**, or reopen a closed one.
+- **Rename account**: tap the pencil next to the name, enter the new **Name** and tap **Save**.
+- **Icon**: pick a symbol for the account, or **Automatic** to use the icon for its type. **Choose a photo** uses a square photo instead; the photo stays on this device. **Remove photo** goes back to the icon.
+- **Type**: **Bank account**, **Savings**, **Credit card**, **Cash**, **Investment**, **Loan**, **Mortgage** or **Other**. Until you pick one, Tandem shows its guess with **Suggested from the name**. The type is kept in Tandem's planning details, not in Actual.
+- **Card network**: for a credit card, **Visa**, **Mastercard**, **American Express**, **Discover**, **JCB**, **Diners Club** or **None**. You pick it; Tandem never reads card numbers.
+- **Balance** and **Budget status** (**On budget** or **Off budget**) are shown for reference.
+- **Currency**: what the account holds. Tap it to open [Currencies](currencies.md).
+- **Card terms** or **Loan terms**: shown for a credit card, loan or mortgage. See [Credit cards](credit-cards.md#card-terms) and [Loans and deposits](loans-and-deposits.md#loan-terms).
+- **Review imports first**: see [below](#review-imports-first).
+- **Where is this used?**: how many transactions and rules use the account. Tap a count to open them.
+- **Close account**, or **Reopen account** for a closed one.
+
+With **Settings → Connected services → Show bank logos** on, linked accounts show their bank's logo unless you picked an icon or photo. Logos are saved on the device and checked for a new version once a week in the background; turning the setting off deletes them and brings back the built-in icons.
+
+### Review imports first
+
+Turn on **Review imports first** to hold new imported transactions for a look before they join the register. This covers bank-synced transactions and statement imports added after you turn it on. Transactions already in the account are left alone.
+
+Waiting transactions appear under **To approve** on the account screen, with a count of how many are **waiting, not in the register yet**. For each one:
+
+- Tap it to open and edit it.
+- **Approve** lets it into the register.
+- **Reject** deletes it. You can undo this.
+- **Approve all** approves every waiting transaction.
+
+This setting is kept on this device.
+
+### Close an account
+
+1. Open **Account options** and tap **Close account**.
+2. Tandem shows what still uses the account.
+3. If the account still has a balance, choose an account under **Transfer balance to**. Tandem moves the balance there before closing. You can also pick a **Budget category (optional)** for the transfer; it defaults to **Uncategorized**.
+4. Tap **Close account**.
+
+Actual closes the account and unlinks its bank connection. If the account has future-dated transactions, Tandem says so and counts them in the balance to move.
+
+To reopen a closed account, open it from **Closed accounts**, go to **Account options** and tap **Reopen account**.
 
 ## Debt and loan tracking
 
-Track credit cards, mortgages, auto loans, and personal loans with APR, minimum payment, and due-day metadata. Credit cards with a due day and a balance owed can also trigger **Card payments due** reminders.
+Credit cards, loans and mortgages can hold terms: APR, minimum payment and due day, and for cards a statement closing day, credit limit and debt category. Tandem uses them for payment readiness, card statements, loan payoff, the [debt payoff planner](debt-payoff.md), and **Card payments due** reminders for cards with a due day and a balance owed.
+
+See [Credit cards](credit-cards.md) and [Loans and deposits](loans-and-deposits.md).
 
 ## Term deposits
 
-Record fixed-term deposits and CDs with principal, interest rate, compounding cadence, and maturity date so you can see projected maturity values and upcoming maturity dates alongside your other accounts.
+Add a yearly rate, compounding, a monthly amount and a maturity date to a savings account to see what it will hold at maturity. See [Loans and deposits](loans-and-deposits.md#term-deposits).
 
 ## Investment holdings
 
-Record what an off-budget investment account holds (ticker or name, units, cost basis and an optional price) to see its market value, gain or loss and mix. Holdings stay in Tandem's encrypted planning details; **Update balance to match** adds the difference as one adjustment in Actual, the way Actual's reconcile updates an asset's value. Prices are entered by hand unless you turn on **Settings → Connected services → Look up investment prices**, which sends only tickers to Yahoo Finance.
+Record what an off-budget investment account holds to see its market value, gain or loss and mix, and bring its balance in line. See [Holdings](holdings.md).
 
 ## Multi-currency accounts and exchange rates
 
-Manage accounts in different currencies within the same budget:
-
-- Set each account’s currency and view converted totals in your budget’s primary currency.
-- Open **Currencies** from the App Menu, or from **Account options → Currency**. It lists each account's currency and the rates Tandem uses. Tap a rate to add one by hand, with the date you checked it. Earlier rates are kept. Actual's balances never change; converted values are estimates.
-- Optionally turn on **Settings → Connected services → Fetch exchange rates** to pull daily reference rates from [Frankfurter](https://www.frankfurter.app) (only currency codes and dates are sent, never amounts). You can also point Tandem at your own self-hosted Frankfurter `/v2` server.
+Mark accounts that hold another currency and add exchange rates. Tandem shows their balances in their own currency and an approximate total in the budget's currency. Actual's balances never change. See [Currencies](currencies.md).
