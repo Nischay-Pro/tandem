@@ -12,21 +12,21 @@ import kotlinx.cinterop.rawValue
 import kotlinx.cinterop.reinterpret
 import kotlinx.cinterop.toKString
 import kotlinx.cinterop.value
+import platform.CoreFoundation.CFBooleanRef
 import platform.CoreFoundation.CFDictionaryRef
 import platform.CoreFoundation.CFRelease
 import platform.CoreFoundation.CFStringRef
 import platform.CoreFoundation.CFTypeRefVar
+import platform.CoreFoundation.kCFBooleanTrue
 import platform.Foundation.CFBridgingRelease
 import platform.Foundation.CFBridgingRetain
 import platform.Foundation.NSData
 import platform.Foundation.NSMutableDictionary
-import platform.Foundation.NSNumber
 import platform.Foundation.NSString
 import platform.Foundation.NSUTF8StringEncoding
 import platform.Foundation.UTF8String
 import platform.Foundation.create
 import platform.Foundation.dataUsingEncoding
-import platform.Foundation.numberWithBool
 import platform.Foundation.setObject
 import platform.Security.SecItemAdd
 import platform.Security.SecItemCopyMatching
@@ -46,6 +46,7 @@ import platform.Security.kSecMatchLimit
 import platform.Security.kSecMatchLimitOne
 import platform.Security.kSecReturnData
 import platform.Security.kSecValueData
+import platform.darwin.NSObject
 
 internal class IosCredentialUnavailableBeforeFirstUnlockException(
     status: Int,
@@ -161,7 +162,7 @@ internal class SecurityIosKeychainClient(
             query.setObject(NSString.create(account), forKey = kSecAttrAccount.asNSString())
         }
         if (includeReadResult) {
-            query.setObject(NSNumber.numberWithBool(true), forKey = kSecReturnData.asNSString())
+            query.setObject(kCFBooleanTrue.asNSObject(), forKey = kSecReturnData.asNSString())
             query.setObject(kSecMatchLimitOne.asNSString(), forKey = kSecMatchLimit.asNSString())
         }
         if (data != null) {
@@ -187,3 +188,7 @@ internal class SecurityIosKeychainClient(
 @OptIn(ExperimentalForeignApi::class)
 private fun CFStringRef?.asNSString(): NSString =
     interpretObjCPointer(this?.rawValue ?: error("Required Security string constant is unavailable"))
+
+@OptIn(ExperimentalForeignApi::class)
+private fun CFBooleanRef?.asNSObject(): NSObject =
+    interpretObjCPointer(this?.rawValue ?: error("Required CoreFoundation boolean is unavailable"))
