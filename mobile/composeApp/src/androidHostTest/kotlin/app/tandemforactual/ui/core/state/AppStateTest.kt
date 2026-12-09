@@ -253,11 +253,22 @@ class AppStateTest {
             ),
         )
         assertEquals(
-            AppStartupDestination.WELCOME,
+            AppStartupDestination.WAIT,
             resolveAppStartupDestination(
                 cacheDiscoveryComplete = true,
                 hasCachedBudget = false,
                 preferencesReady = false,
+                preferencesFailed = false,
+                sessionRestoreComplete = true,
+                isAuthenticated = false,
+            ),
+        )
+        assertEquals(
+            AppStartupDestination.WELCOME,
+            resolveAppStartupDestination(
+                cacheDiscoveryComplete = true,
+                hasCachedBudget = false,
+                preferencesReady = true,
                 preferencesFailed = false,
                 sessionRestoreComplete = true,
                 isAuthenticated = false,
@@ -269,7 +280,7 @@ class AppStateTest {
                 cacheDiscoveryComplete = true,
                 hasCachedBudget = false,
                 preferencesReady = false,
-                preferencesFailed = false,
+                preferencesFailed = true,
                 sessionRestoreComplete = true,
                 isAuthenticated = true,
             ),

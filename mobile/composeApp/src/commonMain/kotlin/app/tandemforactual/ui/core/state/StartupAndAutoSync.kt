@@ -55,10 +55,8 @@ internal fun resolveAppStartupDestination(
     sessionRestoreComplete: Boolean,
     isAuthenticated: Boolean,
 ): AppStartupDestination {
-    if (!cacheDiscoveryComplete) return AppStartupDestination.WAIT
-    if (hasCachedBudget) {
-        return if (preferencesReady || preferencesFailed) AppStartupDestination.CACHED_BUDGET else AppStartupDestination.WAIT
-    }
+    if (!cacheDiscoveryComplete || !(preferencesReady || preferencesFailed)) return AppStartupDestination.WAIT
+    if (hasCachedBudget) return AppStartupDestination.CACHED_BUDGET
     if (!sessionRestoreComplete) return AppStartupDestination.WAIT
     return if (isAuthenticated) AppStartupDestination.BUDGET_CHOOSER else AppStartupDestination.WELCOME
 }
