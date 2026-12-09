@@ -80,10 +80,25 @@ Automatically record every Apple Pay purchase the moment you tap your device.
 
 ## Tap to pay (Wallet automation)
 
-Log every Apple Pay purchase without opening Tandem, worldwide and without any special entitlement:
+Log every Apple Pay purchase with a personal Shortcuts automation, without opening Tandem. It works in every country and needs no special entitlement. **Tap to pay** is in **Settings → Automation** on iPhone and iPad; tap **How to set it up** there for the same steps.
 
-1. In Tandem, go to **Settings → Automation → Tap to pay** and **Link a card**: type the card's name as Wallet shows it and pick the budget account its payments go to.
-2. In Shortcuts, open **Automation → New Automation → Wallet**, pick your cards and choose **Run Immediately**.
-3. Add Tandem's **Log card payment** action and pass it the **Amount**, **Merchant** and **Card** from the shortcut input.
+1. In Tandem, turn on **Add transactions** in **Settings → Automation**.
+2. Under **Tap to pay**, tap **Link a card**. Enter the **Card name, as Wallet shows it**, choose the **Account** its payments go to, and tap **Save**.
+3. In Shortcuts, open **Automation** and tap **New Automation**.
+4. Choose **Wallet**, pick your cards and choose **Run Immediately**.
+5. Add Tandem's **Log card payment** action and give it the **Amount**, **Merchant** and **Card** from the shortcut input.
+6. Optionally turn on **Review before adding** to approve each payment first.
 
-Wallet amounts such as `$4.50`, `1.234,56 €` or `₹1,234` are read as money out. Merchant text is cleaned up and Actual's rules run as for any automation. With **Review before adding** on, each payment waits under **To approve**. If a payment can't be logged (an unlinked card, an unreadable amount, a locked budget), Tandem posts a notification that opens it as a new transaction, so nothing is lost.
+### Linked cards
+
+Each linked card shows with its account. Card links belong to the budget open in Tandem, and payments go to that budget. Tandem matches the card name without regard to case or extra spaces. If the linked account has since closed, the row reads **Account no longer open**; tap the card to pick another account. To stop logging a card, tap it, then **Unlink**; Tandem asks **Unlink this card?** first. **Link a card** is unavailable until the budget has an open account.
+
+### What gets logged
+
+Wallet amounts such as `$4.50`, `1.234,56 €` or `₹1,234` are read as money out: the last `.` or `,` is the decimal mark only when one or two digits follow it. The merchant becomes the payee, cleaned up and matched as for any automation, and Actual's rules run on sync. With **Review before adding** on, each payment waits under **To approve**.
+
+If a payment can't be logged, Tandem posts a notification that opens it as a new transaction with the amount and merchant filled in, so nothing is lost. Common reasons:
+
+- the card isn't linked: **Link this card to an account in Tandem under Settings → Automation → Tap to pay.**
+- **Wallet didn't give an amount Tandem can read.**
+- **Add transactions** is off, read-only is on, or no budget is open.

@@ -9,14 +9,22 @@ For anyone checking budget balances from their Home Screen, Lock Screen, cover d
 
 ## Watch settings
 
-Configure how your watch behaves in Tandem under **Settings → Watch**:
+**Settings → Watch** shows only when a watch is paired, and the same page serves Wear OS and Apple Watch. Your watch shows what's left to spend and your next bills, and adds transactions through Tandem on this device. Nothing on the watch signs in or keeps a copy of your budget.
 
-- **Quick add from the watch**: Turn quick-adding transactions from the watch on or off.
-- **Send summary only after unlock**: When **Biometric unlock** is enabled, the watch receives fresh numbers only after you unlock Tandem on your main device and shows **Locked** until then. Turn this off if you want background syncs to update the watch automatically. _(Encrypted budgets always wait until you unlock them.)_
-- **Lead with an amount a day**: Shows what is left split across the remaining days of the month first (for example, `$93 a day`). Turn this off to lead with the month’s total instead.
-- **Next bill on the glance**: Shows the next upcoming bill directly under your left-to-spend headline in addition to the bills page.
-- **Categories on the glance**: Lists your pinned categories under the headline. Turning this off keeps the glance minimal while complications can still follow individual categories.
-- **Pinned categories**: Pick up to **6 categories** in the exact order you want them on the watch. If you do not pick any, the watch shows the categories you pinned on Budget, or else the first 6 categories with money budgeted this month.
+- **Quick add from the watch** (on by default): the watch can add an amount, a category and optionally a recent payee, to the account you used last. Each one goes to the open budget like any other new transaction, and Change History names the watch. An encrypted budget takes them only after you unlock it in Tandem; until then the watch says **Saved · added when you unlock**. While this is off, the watch says **Quick add is off. Turn it on in Tandem under Settings › Watch.** While **Lock editing** is on, it says **Lock editing is on in Tandem. Turn it off to add from your watch.**
+- **Send summary only after unlock** (on by default): with **Biometric unlock** on, the watch gets new numbers only after you unlock Tandem on your phone and shows **Locked** until then. Turn this off to let background syncs update the watch too. An encrypted budget always waits for you to unlock it.
+- **Lead with an amount a day** (on by default): the watch leads with what's left split over the rest of the month, such as `$93 a day`. The days counted include today. When nothing is left, the amount isn't split across days. Turn this off to lead with the month's total.
+- **Next bill on the glance** (off by default): shows the next bill under left to spend, as well as on the bills page.
+- **Categories on the glance** (on by default): lists your pinned categories under left to spend. Turn this off for just the headline; complications can still follow a category.
+
+### Pinned categories
+
+Under **Pinned categories**, tick up to 6 categories, in the order you pick them; once 6 are ticked, the rest are unavailable until you untick one. The list shows the open budget's categories for this month, without income or hidden categories. If it says **Open the budget once to pick its categories.**, open the budget so this device has the month.
+
+With none picked:
+
+- **Wear OS** shows the categories you pinned on Budget, or else up to 6 categories with money budgeted this month.
+- **Apple Watch** shows the first 6 categories in budget order.
 
 ## Privacy and encrypted budgets
 

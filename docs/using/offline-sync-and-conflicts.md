@@ -7,17 +7,17 @@ after it has synced successfully on this device once.
 
 Tandem saves supported changes on this device first. When Actual is reachable,
 Tandem sends the change directly to your Actual server and waits for Actual to
-confirm it. The change stays in **Pending Changes** while Tandem waits for
+confirm it. The change stays in **Pending changes** while Tandem waits for
 confirmation. If the connection drops after you send an edit, it may already
 have reached Actual. Check its status before trying again.
 
 ```mermaid
 flowchart TD
-  save[Save edit in Tandem] --> outbox["Local-first outbox<br/>Pending Changes"]
+  save[Save edit in Tandem] --> outbox["Local-first outbox<br/>Pending changes"]
   outbox --> ready{"Can Tandem reach Actual?"}
   ready -->|Offline| outbox
   ready -->|Online| send[Direct sync to Actual]
-  send -->|Confirmed| synced[Synced]
+  send -->|Confirmed| synced[Saved]
   send -->|Edits conflict| review[Needs review]
   review -->|Choose version & sync| resolved[Resolved & synced]
   send -->|Edit refused| rejected[Rejected]
@@ -27,21 +27,29 @@ flowchart TD
 
 Tandem tries again when you sync, return to the app, or the connection returns.
 The device may defer background work, so use **Sync now** when you need it to
-try now. See [sync status names](sync-status.md) for the labels shown in the
-app.
+try now. See [Sync status](sync-status.md) for the labels shown in the app.
+
+## Pending changes
+
+**Pending changes** lists the edits saved on this device that Actual hasn't confirmed yet. Open it from **Pending changes** in [Sync Center](sync-center.md), or from the waiting-changes card in Activity.
+
+- The heading says **Pending changes.** with how many are waiting, **Nothing waiting to sync.** when only changes needing review are left, or **All caught up.** when every change is in Actual.
+- Changes are grouped under **Activity** (transactions), **Scheduled** (schedule actions such as skip or post) and **Budget** (assigned amounts, categories, accounts, payees and other budget edits). Each row shows what changed, such as the new amount, category, payee or date. Budget amount changes show the old and new amount.
+- Tap a transaction or budget change to see its status. Tap a schedule action to open it in Schedules.
+- **Sync N changes** sends them now.
+
+When nothing is waiting but some changes need a decision, tap **Review in Sync Center**.
 
 ## What works without a connection
 
-| Area                                            | Works offline                                                                                                            | Needs a connection                                                            |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
-| Budget, accounts, activity, search, and reports | Read the budget and transactions saved on this device.                                                                   | First sign-in, opening a budget never synced here, or refreshing from Actual. |
-| Transactions                                    | Add, edit, and delete locally. New transactions can use a payee or account that is still waiting to sync.                | Actual must confirm the change before Tandem marks it synced.                 |
-| Payees, categories, and budget plan             | Queue supported payee, category, group, and assigned-amount changes.                                                     | Actual must confirm queued changes before other devices see them.             |
-| Accounts                                        | Queue supported account creation, rename, close, reopen, and order changes.                                              | Actual must confirm the change.                                               |
-| Schedules                                       | View saved schedules; create new schedules and queue edits, deletes, posts, and skips.                                   | Actual must confirm queued actions.                                           |
-| Statement import                                | Parse CSV, TSV, OFX, QFX, and QIF files on-device, match duplicates against the local budget copy, and queue the import. | Actual must confirm the queued import before other devices see it.            |
-| Bank sync and budget discovery                  | Keep using a previously synced budget.                                                                                   | Sign-in, finding budgets, and bank sync through Actual.                       |
-| Encrypted budgets                               | Read and unlock a previously synced encrypted budget offline on both Android and iOS.                                    | Reaching Actual to exchange new sync messages.                                |
+- **Budget, accounts, activity, search, and reports**: read the budget and transactions saved on this device. First sign-in, opening a budget never synced here, or refreshing from Actual needs a connection.
+- **Transactions**: add, edit, and delete locally. New transactions can use a payee or account that is still waiting to sync. Actual must confirm the change before Tandem marks it synced.
+- **Payees, categories, and budget plan**: queue supported payee, category, group, and assigned-amount changes. Actual must confirm queued changes before other devices see them.
+- **Accounts**: queue supported account creation, rename, close, reopen, and order changes. Actual must confirm the change.
+- **Schedules**: view saved schedules; create new schedules and queue edits, deletes, posts, and skips. Actual must confirm queued actions.
+- **Statement import**: parse CSV, TSV, OFX, QFX, and QIF files on-device, match duplicates against the local budget copy, and queue the import. Actual must confirm the queued import before other devices see it.
+- **Bank sync and budget discovery**: keep using a previously synced budget. Sign-in, finding budgets, and bank sync through Actual need a connection.
+- **Encrypted budgets**: read and unlock a previously synced encrypted budget offline on both Android and iOS. Exchanging new sync messages with Actual needs a connection.
 
 The local copy belongs to the server and Actual account used to sign in. A
 different account cannot use it. For details about what Actual and this device
@@ -53,24 +61,85 @@ protection and support optional background sync for encrypted budgets.
 
 Actual may have changed or deleted a transaction while this device had another
 edit waiting. Tandem keeps the local edit and marks it **Needs review** so you
-can compare it with Actual.
+can compare the versions and choose what to keep. Nothing is discarded until you choose a version.
 
-1. Open **Pending Changes** and select the item marked **Needs review**.
-2. Compare the versions and choose one of the actions shown on the screen.
-3. Keep Tandem open until Actual confirms the choice.
+Open conflicts from **Needs review** or **Resolve conflicts** in [Sync Center](sync-center.md#fix-sync-problems), from **Needs review** in the App Menu, or from the note on the transaction. The **Needs review.** list shows each transaction with its date, amount, account and category. Tap one, or **Review first change**.
+
+1. Read the summary. The heading says **Change 1 of 3** (or similar) and whether the transaction changed in both places or was deleted in Actual. The details card shows your version, and each field you edited shows what it was before.
+2. Read why. A line such as **Actual changed the amount and date while your edit was waiting.** names what changed in Actual. Other reasons include a deletion in Actual, a changed transfer or split, or a transaction that already exists.
+3. Tap **What changed?** to compare each field side by side: **This device** and **Actual**.
+4. Choose a card:
+   - **This device**: your edit, with the fields you changed. If Actual deleted the transaction, this card says **Can't be kept because Actual deleted this transaction** and can't be chosen. If your edit was a delete, it says **Remove this transaction from Actual**.
+   - **Actual**: the version in Actual, or **Already removed in Actual**.
+5. Tap **Keep this version** (or **Delete transaction** when keeping your delete) and confirm:
+   - Keeping your edit asks **Replace Actual's version?** Your edit overwrites the version in Actual, including any change someone else made there. Tap **Replace**.
+   - Keeping your delete asks **Delete transaction?** It's removed from Actual for everyone on this budget. Tap **Delete transaction**.
+   - Keeping Actual's version asks **Discard your edit?** Tandem checks Actual's latest version, then removes your edit from this device. Actual isn't changed. Tap **Discard edit**.
+6. Keep Tandem open until Actual confirms the choice. **Choice saved.** then says how many are left. Tap **Review next change**, or **Back to Sync Center** when none are left.
+
+Only that one transaction is replaced.
+
+Tandem checks Actual's latest version before you choose. While it can't, the card is labeled **Last synced Actual** and Tandem says **Showing the last synced Actual version. Tandem checks it again before applying your choice.** If no Actual version is saved on this device yet, connect and tap **Check again**. If Actual changes the transaction again while you review, Tandem says **Actual changed again**; tap **Review latest version** before choosing.
+
+Choices aren't offered while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
 
 **Check:** the item leaves the review list only after Actual confirms the
 resolution through direct sync. If the device goes offline, the choice cannot be
 completed; reconnect and try again. If the status is unknown, check the edit
 status before trying again or removing the edit. See
-[sync status names](sync-status.md).
+[Sync status](sync-status.md).
+
+## Changes Tandem couldn't confirm
+
+A transaction edit marked **Status unknown** was sent, but Tandem didn't get a final answer. Actual may already have it, so don't simply send it again.
+
+1. Open it from Sync Center or the Budget card, and tap **Check status**.
+2. Tandem asks Actual and shows what it found:
+   - **Saved to Actual**: nothing more to do. Tap **Done**.
+   - **Waiting to sync**: Actual didn't save it. It's still on this device and is sent on the next sync.
+   - **Needs review** or **Rejected**: tap **Review** or **Review change**.
+   - **Status not found**: Actual has no record of this edit. Leave it here, **Check again**, **Try again** or **Remove edit**.
+   - **Status unknown**: Actual still couldn't confirm it. Check your budget in Actual, then **Try again** or **Remove edit**.
+   - **Couldn't check this change**: the check failed. Tap **Check again**.
+
+**Remove edit** asks first. It removes the edit from this device only. If Actual already saved it, removing it here doesn't undo it there.
+
+Opening a waiting change from [Pending changes](#pending-changes) shows the same screen with **Waiting to sync** or **Syncing**.
+
+## Rejected changes
+
+A transaction edit marked **Rejected** didn't reach Actual, and Actual kept the previous value. The screen shows your edit's amount and **WHY IT WAS REJECTED**:
+
+- The account no longer exists in Actual, or is closed.
+- The payee or category no longer exists in Actual.
+- The category is hidden in Actual.
+- The edit touched part of a split that Actual manages through the full transaction. Update the full transaction in Actual.
+
+Edit the transaction again with another account, payee or category. To drop the rejected edit, tap **Remove edit** and confirm.
+
+## Budget changes
+
+Budget changes, such as assigned amounts, moving money, categories, groups, accounts, payees and notes, have their own review screen. It shows the outcome, the change with the old and new amounts, and **WHAT HAPPENED** or **WHY IT WAS REJECTED**.
+
+The buttons depend on what happened:
+
+- **Try again**: safe to send again, for example after an interrupted send.
+- **Refresh budget**: Tandem needs the latest budget from Actual before it can tell what happened.
+- **Check Actual**: Actual may already have the change. Tandem checks before doing anything.
+- **Discard change**: removes it from this device. For a change with an unknown status, Tandem warns that Actual may already have saved it.
+- **Correct category name**: for a rejected category rename. Enter a new **Category name** and tap **Save correction**, or **Cancel correction**.
+
+For an encrypted budget, unlock it first; until then Tandem can't refresh or try again. **WHAT TO DO NEXT** appears when an assignment or reorder needs you to act in Budget or Actual.
+
+None of these are offered while [read-only](security/app-lock.md#lock-editing-read-only-mode) is on.
 
 ## Keep local changes safe
 
-Do not clear app data, uninstall Tandem, or sign out while **Pending Changes**
+Do not clear app data, uninstall Tandem, or sign out while **Pending changes**
 contains work that is pending, needs review, or has an unknown status. This
 device must receive confirmation from Actual before a conflict is resolved. Wait
-for **Synced** before relying on the change being saved in Actual.
+for the change to leave **Pending changes** before relying on it being saved in
+Actual.
 
 For server-side trust and encrypted budgets, see [Architecture and trust](../concepts/architecture-and-trust.md).
 For what Tandem sends to Actual, see [Actual compatibility](../concepts/actual-compatibility.md).

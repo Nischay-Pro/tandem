@@ -1,20 +1,23 @@
 # Server connections
 
-How Tandem signs in to your Actual server and reaches it through proxies, local networks, and self-signed certificates.
+How Tandem signs in to your Actual server and reaches it through access proxies, local networks and self-signed certificates.
 
 ## Password vs. OpenID sign-in
 
-When you enter your Actual server address during setup, Tandem automatically checks which sign-in methods your server advertises:
+When you enter your Actual server address, Tandem shows **Checking sign-in options…** and asks the server which sign-in methods it offers:
 
-- **Actual password**: Sign in directly with your Actual server password. Your password is used only to obtain a session token and is not saved on this device.
-- **OpenID sign-in**: If your Actual server is configured for OpenID Connect (OIDC), Tandem displays **Continue with OpenID**, opens your device’s browser to complete sign-in with your identity provider, and returns you to Tandem automatically.
+- **Actual password**: the password you type when Actual asks you to sign in on the web. It's used only to sign in and isn't saved on this device. It isn't the login for a page in front of your server, such as Cloudflare Access or Authelia, and it isn't a budget's encryption password.
+- **OpenID**: if your Actual server signs people in with OpenID Connect, Tandem shows **Continue with OpenID**, opens your browser at the same sign-in page you use for Actual on the web, and returns to Tandem when you're done.
+- **API key**: when your server supports API keys, a switch above the field lets you choose **API key** instead of the password or OpenID. Make a key in Actual under **Settings → Security** and paste it. Tandem opens only the budgets the key was made for, and you can revoke it in Actual at any time. A key can't unlock an encrypted budget; Tandem asks for that budget's encryption password later. Some actions, such as using the server's shared bank connections, need a key made with that permission or a password or OpenID sign-in.
+
+If the server uses another sign-in method, Tandem says **Tandem can't use this sign-in method. Change Actual to password or OpenID.** If the server has no password yet, open it in a browser to set one first.
 
 ## Custom HTTP headers (Cloudflare Access, Authelia, Authentik, and more)
 
-If your Actual server sits behind an access proxy that requires custom HTTP headers — such as **Cloudflare Access** service tokens (`CF-Access-Client-Id` and `CF-Access-Client-Secret`), **Authelia**, **Authentik**, or a custom reverse-proxy secret — you can configure them directly in Tandem:
+If your Actual server sits behind an access proxy that requires its own headers, such as **Cloudflare Access** service tokens (`CF-Access-Client-Id` and `CF-Access-Client-Secret`), **Authelia**, **Authentik** or a custom reverse-proxy secret, give Tandem those headers. Tandem can't fill in the proxy's login page itself, so ask whoever set it up for a service token. These headers aren't your Actual password.
 
-1. **During sign-in**: Expand **Custom headers** on the server setup screen and enter headers one per line in `Header-Name: value` format.
-2. **After signing in**: Open **Settings → Server and device → Custom headers**, edit your headers (one per line), and tap **Save headers**.
+1. **During sign-in**: on the server screen, open **Custom headers** and enter one header per line as `Name: value`.
+2. **After signing in**: open **Settings → Server and device**, edit **Headers, one per line** under **Custom headers**, and tap **Save headers**.
 
 Example for Cloudflare Access:
 
@@ -23,40 +26,43 @@ CF-Access-Client-Id: your-client-id.access
 CF-Access-Client-Secret: your-client-secret
 ```
 
-Tandem sends these headers with every request to your Actual server.
+Tandem sends these headers with every request to your Actual server, background sync included. Blank lines are skipped. Tandem refuses the text, and says which line is wrong, when:
+
+- a line isn't written as `Name: value`, or the name has characters a header name can't have;
+- a header has no value;
+- the same header appears twice (names are compared without regard to case);
+- a value has control characters or characters outside plain ASCII;
+- the header is one Tandem manages itself: `Host`, `Content-Length`, `Transfer-Encoding` or `X-Actual-Token`.
 
 ## Local / LAN server address fallback
 
-If you host Actual at home and want faster, direct syncing while on your home Wi-Fi or VPN — without giving up remote access when you are away — configure a **Local address**:
+**Settings → Server and device → Local address** takes a second address for your Actual server on your home network or VPN, such as `http://192.168.1.10:5006` or `https://actual.home.arpa`.
 
 1. Open **Settings → Server and device → Local address**.
-2. Enter your LAN or VPN address (for example, `http://192.168.1.10:5006` or `https://actual.home.arpa`).
+2. Enter the full address, including `http://` or `https://` and the port.
 3. Tap **Save and check**.
 
-Tandem verifies that the server at the local address proves it is the same Actual server before using it. Whenever you leave your home network or VPN, Tandem automatically falls back to your main public HTTPS address and re-checks the local address when your network changes.
+Tandem saves the address and asks your server to confirm it. **Your server confirmed this address. Tandem uses it on this network.** means it's in use. Otherwise Tandem says it couldn't confirm your server at this address, keeps using your main **Server URL**, and tries again when the network changes. The **Local address** row on **Server and device** shows **In use** or **Not in use**. To stop using it, tap **Remove local address**.
+
+> **Note:** In this version Tandem connects to Actual directly and can't yet confirm a local address, so the check always reports that it couldn't confirm your server and every request goes to your main **Server URL**. Saving a local address does no harm.
 
 ## Self-signed certificate trust
 
-If your Actual server uses a self-signed TLS certificate or a private Certificate Authority that your device does not trust by default:
+If your Actual server uses a self-signed TLS certificate or a private certificate authority that your device doesn't trust by default:
 
-1. When Tandem connects and detects an untrusted certificate, it displays the certificate’s **SHA-256 fingerprint** instead of silently failing or disabling TLS checks.
-2. Compare the shown SHA-256 fingerprint against the certificate on your Actual server (for example, with `openssl x509 -noout -fingerprint -sha256 -in cert.pem`).
+1. When you enter the server address, Tandem refuses the connection and shows the certificate's **SHA-256 fingerprint** instead of turning off TLS checks.
+2. Compare the fingerprint with the one your server shows (for example, with `openssl x509 -noout -fingerprint -sha256 -in cert.pem`).
 3. If it matches, tap **Trust this certificate for this server**.
 
-Tandem pins that exact certificate fingerprint for your server only — TLS verification remains strictly enforced for every other connection, and if the server’s certificate changes unexpectedly later, Tandem alerts you again.
+Tandem trusts that exact certificate for that host only, including in background sync. Every other connection still needs a certificate your device trusts. If the server's certificate changes later, Tandem refuses the new one until you check and trust it the same way.
 
 ## How Tandem routes requests to your Actual server
 
 ```mermaid
 flowchart TD
-    A["Tandem on this device"] --> B{"Local address configured\n& on home LAN / VPN?"}
-    B -- "Yes" --> C["Verify server identity\nat Local address"]
-    C -- "Confirmed" --> D["Direct LAN / VPN\nrequest"]
-    C -- "Unavailable" --> E["Fallback to public\nHTTPS address"]
-    B -- "No" --> E
-    D --> F["Attach Custom HTTP Headers\n(if configured)"]
-    E --> F
+    A["Tandem on this device"] --> B["Your Server URL"]
+    B --> F["Attach custom headers\n(if any)"]
     F --> G{"TLS certificate check"}
-    G -- "System CA trusted\nor pinned SHA-256 match" --> H["Your Actual Budget server"]
-    G -- "Untrusted / changed" --> I["Pause & show SHA-256\nfingerprint for approval"]
+    G -- "Trusted by the device\nor trusted for this host" --> H["Your Actual server"]
+    G -- "Untrusted or changed" --> I["Refuse and show the\nSHA-256 fingerprint at sign-in"]
 ```
