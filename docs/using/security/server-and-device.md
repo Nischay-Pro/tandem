@@ -6,6 +6,7 @@ Open **Settings → Server and device** to see which server Tandem uses, change 
 
 - **Server URL**: your Actual server's address, with **Connected** or **Disconnected**. Tap it to enter a different address, then sign in to that server.
 - **Local address**: an optional second address for your home network or VPN. Its row shows **Optional · faster on your home network** until you add one, then **In use** or **Not in use**. See [Server connections](server-connections.md#local--lan-server-address-fallback).
+- **Connection security**: Android only. **Cronet (post-quantum TLS)** when requests to the server in use go through Cronet from Google Play services, otherwise **Standard**. See [Server connections](server-connections.md#post-quantum-tls-on-android).
 - **Check connection**: shows while you're signed in. Tap it to ask your server again; the **Server URL** row then shows whether it answered. The row reads **Checking…**, then **Checked just now** for a minute, then **Checked at** and the time.
 
 ## Custom headers

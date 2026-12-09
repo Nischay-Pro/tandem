@@ -45,6 +45,9 @@ object TrustedCertificates {
         fingerprint: String,
     ): Boolean = fingerprint in byHost[host.lowercase()].orEmpty()
 
+    /** Whether the user trusted any certificate for [host], which keeps it on the client that checks them. */
+    internal fun hasTrusted(host: String): Boolean = !byHost[host.lowercase()].isNullOrEmpty()
+
     fun trust(certificate: PresentedCertificate) {
         val host = certificate.host.lowercase()
         update { State(it.byHost + (host to (it.byHost[host].orEmpty() + certificate.fingerprint)), it.refusalsByHost, it.lastRefused) }

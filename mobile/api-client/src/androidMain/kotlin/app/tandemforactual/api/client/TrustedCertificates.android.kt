@@ -17,7 +17,10 @@ import okhttp3.OkHttpClient
 
 internal actual fun platformHttpClient(block: HttpClientConfig<*>.() -> Unit): HttpClient =
     HttpClient(OkHttp) {
-        engine { config { trustPinnedCertificates() } }
+        engine {
+            config { trustPinnedCertificates() }
+            addInterceptor(PostQuantumTransport.interceptor)
+        }
         block()
     }
 

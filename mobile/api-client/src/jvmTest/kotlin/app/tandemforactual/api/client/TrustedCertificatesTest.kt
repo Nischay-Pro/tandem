@@ -23,6 +23,8 @@ class TrustedCertificatesTest {
         TrustedCertificates.trust(PresentedCertificate("budget.home", "CC:DD"))
         assertTrue(TrustedCertificates.trusts("BUDGET.home", "AA:BB"))
         assertFalse(TrustedCertificates.trusts("other.home", "AA:BB"))
+        assertTrue(TrustedCertificates.hasTrusted("budget.HOME"))
+        assertFalse(TrustedCertificates.hasTrusted("other.home"))
         val saved = TrustedCertificates.encode()
         assertEquals("budget.home=AA:BB\nbudget.home=CC:DD", saved)
         TrustedCertificates.forget("budget.home")
