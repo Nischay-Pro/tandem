@@ -94,7 +94,9 @@ Actual remains the source of truth.
      [F-Droid repository](docs/using/install/f-droid.md),
      [Obtainium](docs/using/install/obtainium.md), or the
      [nightly APK](https://github.com/Nischay-Pro/tandem/releases/tag/nightly).
-   - **iPhone, iPad, and Apple Watch:** the unsigned `.ipa` in the
+   - **iPhone, iPad, and Apple Watch:** the
+     [TestFlight beta](https://testflight.apple.com/join/1WNxNEbT), or the
+     unsigned `.ipa` in the
      [nightly release](https://github.com/Nischay-Pro/tandem/releases/tag/nightly),
      installed with AltStore or Sideloadly.
 
