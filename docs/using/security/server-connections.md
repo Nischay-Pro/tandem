@@ -56,6 +56,19 @@ If your Actual server uses a self-signed TLS certificate or a private certificat
 
 Tandem trusts that exact certificate for that host only, including in background sync. Every other connection still needs a certificate your device trusts. If the server's certificate changes later, Tandem refuses the new one until you check and trust it the same way.
 
+## Post-quantum TLS on Android
+
+On Android, Tandem uses Cronet from Google Play services when the device has it. Cronet offers hybrid post-quantum key exchange (X25519MLKEM768), which protects recorded traffic against future quantum computers on servers that support it. Other servers get standard TLS from Cronet.
+
+Tandem uses Android's standard connection instead when:
+
+- the device has no Google Play services, or Cronet isn't ready yet;
+- the address starts with `http://`, or points at your home network, such as a private IP address, a `.local` or `.home.arpa` name, or a name without a dot;
+- you trusted a self-signed or private certificate for that server;
+- Cronet couldn't complete the TLS handshake with the server. Tandem sends that request again with standard TLS, and uses standard TLS for that server until the app restarts.
+
+**Settings → Server and device → Connection security** shows **Cronet (post-quantum TLS)** or **Standard** for the server in use.
+
 ## How Tandem routes requests to your Actual server
 
 ```mermaid

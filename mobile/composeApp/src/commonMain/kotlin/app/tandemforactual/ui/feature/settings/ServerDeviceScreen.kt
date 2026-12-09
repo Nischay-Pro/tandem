@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import app.tandemforactual.api.client.AuthenticatedDevice
 import app.tandemforactual.ui.core.format.UiText
 import app.tandemforactual.ui.core.format.resolve
+import app.tandemforactual.ui.core.platform.usesPostQuantumTls
 import app.tandemforactual.ui.core.security.DeviceAuthenticator
 import app.tandemforactual.ui.core.security.LocalBackgroundBudgetKeyStore
 import app.tandemforactual.ui.core.security.LocalDeviceAuthenticator
@@ -66,6 +67,9 @@ import app.tandemforactual.ui.generated.resources.server_local_address
 import app.tandemforactual.ui.generated.resources.server_local_address_hint
 import app.tandemforactual.ui.generated.resources.server_local_in_use
 import app.tandemforactual.ui.generated.resources.server_local_not_in_use
+import app.tandemforactual.ui.generated.resources.server_network_cronet
+import app.tandemforactual.ui.generated.resources.server_network_security
+import app.tandemforactual.ui.generated.resources.server_network_standard
 import app.tandemforactual.ui.generated.resources.server_no_device_signed_in
 import app.tandemforactual.ui.generated.resources.server_not_signed_in
 import app.tandemforactual.ui.generated.resources.server_saved_sign_in
@@ -101,6 +105,7 @@ import com.composables.icons.lucide.LogIn
 import com.composables.icons.lucide.LogOut
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Server
+import com.composables.icons.lucide.ShieldCheck
 import com.composables.icons.lucide.Smartphone
 import com.composables.icons.lucide.Trash2
 import kotlinx.coroutines.launch
@@ -215,11 +220,24 @@ private fun ServerSection(
             onClick = { navigation.open(AppRoute.LOCAL_SERVER_ADDRESS) },
             subtitleContent = state.localServerUrl.ifBlank { null }?.let { address -> { ServerAddressText(address) } },
         )
+        NetworkSecurityRow(if (mobileSession.isUsingLocalServer) state.localServerUrl else state.serverUrl)
         if (mobileSession.isAuthenticated) {
             DividerLine()
             CheckConnectionRow(mobileSession)
         }
     }
+}
+
+/** Whether requests to this server use Cronet’s post-quantum TLS, where the platform makes that choice. */
+@Composable
+private fun NetworkSecurityRow(serverUrl: String) {
+    val postQuantum = usesPostQuantumTls(serverUrl).takeIf { serverUrl.isNotBlank() } ?: return
+    DividerLine()
+    ListRow(
+        stringResource(Res.string.server_network_security),
+        trailing = stringResource(if (postQuantum) Res.string.server_network_cronet else Res.string.server_network_standard),
+        leading = RowLeading.Icon(Lucide.ShieldCheck),
+    )
 }
 
 /** This device's name, the budgets it can open and how its sign-in is kept. */

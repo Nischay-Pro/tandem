@@ -1,1 +1,3 @@
 -dontwarn com.google.android.play.core.aipacks.**
+-keep class com.google.android.gms.net.PlayServicesCronetProvider { <init>(android.content.Context); }
+-keep class com.google.android.gms.net.GmsCoreCronetProvider { <init>(android.content.Context); }

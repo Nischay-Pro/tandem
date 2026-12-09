@@ -15,6 +15,9 @@ android {
 dependencies {
   api(project(":watch-protocol"))
   api(libs.playServicesWearable)
+  api(libs.okhttp)
+  implementation(libs.playServicesCronet)
+  implementation(libs.cronetOkhttp)
   implementation(libs.coroutinesPlayServices)
   implementation(libs.coroutinesCore)
 }
