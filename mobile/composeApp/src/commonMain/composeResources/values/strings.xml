@@ -21,6 +21,7 @@
         <item quantity="other">%1$d used directly by the app</item>
     </plurals>
     <string name="about_library_androidx_activity">App lock and screens on Android</string>
+    <string name="about_library_bouncy_castle">Post-quantum sealing for automation on Android</string>
     <string name="about_library_compose">Interface on Android and iOS</string>
     <string name="about_library_compose_icons">Icon components</string>
     <string name="about_library_coroutines">Background work</string>

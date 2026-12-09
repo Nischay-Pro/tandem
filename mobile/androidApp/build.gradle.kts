@@ -108,7 +108,7 @@ android {
 
   packaging {
     jniLibs.keepDebugSymbols += "**/*.so"
-    resources.excludes += "DebugProbesKt.bin"
+    resources.excludes += listOf("DebugProbesKt.bin", "META-INF/versions/*/OSGI-INF/MANIFEST.MF")
   }
 }
 

@@ -565,7 +565,7 @@ Action:  Plugin → Tandem → Add transaction
     snippet: `Spent (?<amount>[0-9.,]+) at (?<payee>.+?) on (?<account>.+?)\\s+Ref (?<ref>\\w+)
 
 // Also works when encrypted budgets are locked:
-// Sealed locally with P-384 ECDH + AES-256-GCM until next unlock.`,
+// Sealed locally with a P-384 + ML-KEM-768 hybrid until next unlock.`,
     to: "/docs/using/automations/payment-messages",
   },
 ];

@@ -10,6 +10,7 @@ plugins {
 }
 
 kotlin {
+  applyDefaultHierarchyTemplate()
   jvm()
   android {
     namespace = "app.tandemforactual.data"
@@ -65,6 +66,14 @@ kotlin {
     commonTest.dependencies {
       implementation(kotlin("test"))
     }
+    val jvmAndAndroidMain by creating {
+      dependsOn(commonMain.get())
+      dependencies {
+        implementation(libs.bouncyCastle)
+      }
+    }
+    jvmMain.get().dependsOn(jvmAndAndroidMain)
+    getByName("androidMain").dependsOn(jvmAndAndroidMain)
     getByName("androidHostTest") {
       dependencies {
         implementation(kotlin("test"))

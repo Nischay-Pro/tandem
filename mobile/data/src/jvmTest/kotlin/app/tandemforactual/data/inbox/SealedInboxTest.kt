@@ -103,6 +103,28 @@ class SealedInboxTest {
         }
 
     @Test
+    fun aDeviceThatGainsMlKemMakesAHybridPairAndOldEntriesStillOpen() =
+        runBlocking {
+            val before = InboxKeyring(vault, BUDGET, null).ensure(PASSWORD)
+            assertFalse(before.isHybrid)
+            SealedInbox(file, BUDGET, null).seal(before.publicKey, "p384".encodeToByteArray())
+            assertEquals(SealedBox.P384_VERSION, sealedLines().single()[0])
+
+            val after = keyring.ensure(PASSWORD)
+            assertTrue(after.isHybrid)
+            assertNotEquals(before.keyId, after.keyId)
+            assertEquals(after.keyId, keyring.ensure(PASSWORD).keyId)
+            assertEquals(after.keyId, InboxKeyring(vault, BUDGET, null).ensure(PASSWORD).keyId)
+            assertContentEquals(after.mlKemPrivateKey, keyring.keys().last().mlKemPrivateKey)
+            inbox.seal(after.publicKey, "hybrid".encodeToByteArray())
+            assertEquals(SealedBox.HYBRID_VERSION, sealedLines().last()[0])
+
+            val seen = mutableListOf<String>()
+            assertEquals(InboxDrain(2, 0), inbox.drain(keyring) { seen += it.payload.decodeToString() })
+            assertEquals(listOf("p384", "hybrid"), seen)
+        }
+
+    @Test
     fun tamperedAndForeignEntriesAreDroppedUnread() =
         runBlocking {
             val publicKey = keyring.ensure(PASSWORD).publicKey
@@ -113,7 +135,7 @@ class SealedInboxTest {
             file.append("e " + Base64.encode(sealed))
             file.append("e not base64!")
             file.append("e " + Base64.encode(byteArrayOf(9, 9, 9)))
-            inbox.seal(SealedBox.newKeyPair().publicKey, "foreign".encodeToByteArray())
+            inbox.seal(SealedBox.newKeyPair(null).publicKey, "foreign".encodeToByteArray())
             file.append("something else")
 
             val seen = mutableListOf<String>()
@@ -148,7 +170,7 @@ class SealedInboxTest {
             val store = AppPreferencesStore(vault)
             store.putValue("internal:inbox-keys-v2:$BUDGET", "not json")
             assertTrue(keyring.keys().isEmpty())
-            val key = Base64.encode(SealedBox.newKeyPair().publicKey)
+            val key = Base64.encode(SealedBox.newKeyPair(null).publicKey)
             store.putValue(
                 "internal:inbox-keys-v2:$BUDGET",
                 """[1,{"public":"%%"},{"public":"$key"},{"public":"$key","private":"$key"}]""",
@@ -157,6 +179,8 @@ class SealedInboxTest {
             store.putValue("internal:inbox-applied-v1:$BUDGET", """[{"id":1}]""")
             assertFalse(keyring.isApplied("1"))
         }
+
+    private fun sealedLines(): List<ByteArray> = file.lines.map { Base64.decode(it.removePrefix("e ")) }
 
     private class MemoryInboxFile : InboxFile {
         val lines = mutableListOf<String>()

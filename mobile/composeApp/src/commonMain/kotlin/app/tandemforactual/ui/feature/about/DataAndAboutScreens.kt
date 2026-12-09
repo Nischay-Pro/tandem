@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
 import app.tandemforactual.ui.generated.resources.Res
 import app.tandemforactual.ui.generated.resources.about_library_androidx_activity
+import app.tandemforactual.ui.generated.resources.about_library_bouncy_castle
 import app.tandemforactual.ui.generated.resources.about_library_compose
 import app.tandemforactual.ui.generated.resources.about_library_compose_icons
 import app.tandemforactual.ui.generated.resources.about_library_coroutines
@@ -37,6 +38,7 @@ internal val OPEN_SOURCE_LIBRARIES =
         OpenSourceLibrary("Compose Multiplatform", Res.string.about_library_compose, "Apache-2.0"),
         OpenSourceLibrary("Ktor", Res.string.about_library_ktor, "Apache-2.0"),
         OpenSourceLibrary("cryptography-kotlin", Res.string.about_library_cryptography, "Apache-2.0"),
+        OpenSourceLibrary("Bouncy Castle", Res.string.about_library_bouncy_castle, "MIT"),
         OpenSourceLibrary("SQLCipher", Res.string.about_library_sqlcipher, "BSD-3-Clause"),
         OpenSourceLibrary("AndroidX Room and SQLite", Res.string.about_library_room, "Apache-2.0"),
         OpenSourceLibrary("AndroidX Activity, Fragment and Biometric", Res.string.about_library_androidx_activity, "Apache-2.0"),

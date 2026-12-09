@@ -164,6 +164,9 @@ private final class TandemAppDelegate: NSObject, UIApplicationDelegate {
         IosBackgroundSyncScheduler.shared.register()
         TandemAutomationNotifications.shared.install()
         OnDeviceText.shared.reader = OnDevicePaymentReader()
+        if #available(iOS 26.0, *) {
+            PostQuantumInbox.shared.install(kem: CryptoKitMlKem())
+        }
         TandemAppShortcuts.updateAppShortcutParameters()
         PhoneWatchSession.shared.activate()
         return true

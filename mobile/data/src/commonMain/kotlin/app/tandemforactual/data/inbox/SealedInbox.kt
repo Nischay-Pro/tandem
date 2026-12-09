@@ -29,6 +29,7 @@ data class InboxDrain(
 class SealedInbox(
     private val file: InboxFile,
     private val budgetId: String,
+    private val kem: MlKem? = platformMlKem(),
 ) {
     suspend fun seal(
         publicKey: ByteArray,
@@ -36,7 +37,7 @@ class SealedInbox(
     ): String =
         lock.withLock {
             val entryId = SealedBox.newEntryId()
-            file.append(ENTRY + Base64.encode(SealedBox.seal(publicKey, budgetId, entryId, payload)))
+            file.append(ENTRY + Base64.encode(SealedBox.seal(publicKey, budgetId, entryId, payload, kem)))
             entryId
         }
 
@@ -85,7 +86,7 @@ class SealedInbox(
     private fun open(
         pair: InboxKeyPair?,
         sealed: ByteArray,
-    ): OpenedEntry? = pair?.let { runCatching { SealedBox.open(it, budgetId, sealed) }.getOrNull() }
+    ): OpenedEntry? = pair?.let { runCatching { SealedBox.open(it, budgetId, sealed, kem) }.getOrNull() }
 
     private fun headerOf(line: String): SealedHeader? = decode(line)?.let(SealedBox::header)
 

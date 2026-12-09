@@ -1,1 +1,2 @@
 -dontwarn com.google.android.play.core.aipacks.**
+-dontwarn javax.naming.**
