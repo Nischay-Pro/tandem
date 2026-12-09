@@ -4,32 +4,43 @@ Tags are words that start with `#` in a transaction's notes, such as `#vacation`
 
 ## Add tags to a transaction
 
-Type `#` in a transaction's notes. Tandem suggests your saved tags as you type. Tap one to finish the word.
+Type `#` in a transaction's **Notes**. While you type the tag, Tandem suggests up to 12 saved tags: names that start with what you typed first, then names that contain it. Tap one to finish the word.
 
-To tag many transactions at once, select them in [Activity](transactions.md#activity) and choose **Add tag** or **Remove tag**.
+A tag runs from the `#` to the next space or `#`, so it can't contain spaces. `##` isn't a tag.
+
+To tag many transactions at once, select them in [Activity](activity.md#change-many-at-once) and choose **Add tag** or **Remove tag**.
 
 ## The Tags screen
 
-Open **Settings → Tags**, or find **Tags** in the App Menu. Each tag shows its color, its description, and how many transactions use it.
+Open **Settings → Tags**, or find **Tags** in the App Menu. The top shows how many tags you have, with **Add tag** beside it. Each tag shows its color, its description, and how many transactions use it. A hidden tag looks faded.
 
-- Tap a tag to see its transactions in **Search transactions**.
+- Tap a tag to see its transactions in **Search transactions**. See [Activity](activity.md#tags).
 - Tap the pencil to edit it.
-- Use **Find a tag** to filter the list.
+- With more than eight tags, use **Find a tag** to filter the list.
+
+With no saved tags, the screen says **No tags yet**.
 
 ## Create or edit a tag
 
 1. Tap **Add tag**, or the pencil next to a tag.
-2. Enter a **Name** and, if you like, a **Description**.
-3. Pick a **Color**. **Theme color** uses your accent color.
-4. Turn on **Hide tag** to fade it in lists and suggestions, as in Actual.
-5. Tap **Save**.
+2. Enter a **Name**. Don't type the `#`; spaces and `#` aren't allowed. Tandem says **A tag with this name already exists.** if it's taken.
+3. Add a **Description** if you like.
+4. Pick a **Color**. **Theme color** uses your accent color; the other swatches are Actual's tag colors.
+5. When editing, turn on **Hide tag** to fade it in lists and suggestions, as in Actual.
+6. Tap **Save**.
 
-Renaming a tag also renames it in every transaction's notes.
+A preview at the top shows how the tag will look.
 
-Deleting a tag removes only its color and description. Transactions keep the `#tag` in their notes.
+Renaming a tag also renames it in every transaction's notes. The editor says so before you save.
+
+If you close the editor with unsaved changes, Tandem asks before discarding them.
+
+## Delete a tag
+
+Open the tag and tap **Delete**, then **Delete** again to confirm, or **Keep tag**. Deleting a tag removes only its color and description. Transactions keep the `#tag` in their notes.
 
 ## Found in notes
 
-Tags you've typed in notes but never saved appear under **Found in notes**. Tap **Save these tags** to add them to the list so you can give them colors.
+Tags you've typed in notes but never saved appear under **Found in notes**, up to 24 at a time. Tap **Save these tags** to add them all to the list so you can give them colors.
 
-Editing tags isn't possible while [read-only](../security/app-lock.md#lock-editing-read-only-mode) is on.
+Editing tags isn't possible while [read-only mode](../security/app-lock.md#lock-editing-read-only-mode) is on.

@@ -1,32 +1,150 @@
 # Transactions
 
-Add, edit, and review transactions, including splits, templates, and scanned receipts.
+Add, edit, split and delete transactions. Every change is saved on this device first and sent to Actual on the next sync.
 
 ## Adding, editing, and protecting transactions
 
-- **Fast entry**: Tap **Add transaction** to add expenses, income, or transfers between accounts with payee autocomplete, category lookup, date picker, cleared toggle, and notes.
-- **Transaction details**: Tap a transaction to see it in full, then tap **Edit transaction** to change it.
-- **Split transactions**: Divide a single transaction across multiple categories with a live remaining-amount indicator until the split balances to zero. After scanning a receipt, **Split by item** lists the items Tandem read, lets you send each to a category, spreads tax and discounts across them by price, and saves a standard Actual split.
-- **Transaction Templates**: Save recurring or frequent purchases (such as a weekly coffee shop order or a multi-way paycheck split) as one-tap templates so you can log them in seconds.
-- **Saved Activity searches**: Filter Activity by payee, category, account, date range, cleared status, or amount, and save frequent searches for one-tap reuse.
-- **Reconciled transaction protection**: Tandem warns you before editing or deleting a reconciled transaction so your reconciled balance stays intact.
+- [Add a transaction](#add-a-transaction) with the amount keypad, a payee, a category, an account and a date.
+- [Transfer](#transfers) money between two of your accounts.
+- [Split](#split-a-transaction) one transaction across several categories.
+- Save frequent purchases as [templates](#templates) and add them in one tap.
+- [Open a transaction](#transaction-details) to see it in full, edit it, add it again or turn it into a schedule.
+- Tandem asks before you [edit or delete a reconciled transaction](#reconciled-transactions), so a balance you already reconciled stays intact.
+
+None of this is possible while [read-only mode](../security/app-lock.md#lock-editing-read-only-mode) is on; the form shows **Read-only mode** instead. It shows the same when your Actual server's version is no longer supported. Update Actual to edit again.
+
+## Add a transaction
+
+1. Tap **Add transaction**. You can also use a [widget](../widgets/index.md), an app shortcut or the [keyboard shortcut](navigation.md#hardware-keyboard-shortcuts-and-ipad-menu-bar).
+2. Type the amount on the keypad.
+3. Tap the type under the amount to choose **Spending**, **Income** or **Transfer**. A new transaction starts as **Spending**.
+4. Tap **Choose payee**, **Choose category**, **Choose account** and **Choose date** to fill in each one.
+5. Add **Notes** if you like. Type `#` to add a [tag](tags.md).
+6. Tap **Save transaction**, or **Save and add another** to keep the form open for the next one.
+
+A new transaction starts dated today, in the account set under **New transactions go to** in [Settings](settings.md). By default that's the last on-budget account you used.
+
+**Save and add another** keeps the account and date, clears the rest and opens the keypad again. Long-pressing **Save transaction** does the same.
+
+To leave without saving, tap **Cancel** or go back. If you've typed something, Tandem asks **Discard this transaction?** first.
+
+### Payee
+
+**Choose payee** opens your payee list. When you have more than eight payees, a search field and a **Recent** section with the payees you used most recently appear at the top.
+
+- Pick **No payee** to leave it empty.
+- Type a name that isn't in the list, then tap **Add** with that name, or press Done on the keyboard, to create the payee.
+- Press Done when only one payee matches to pick it.
+- The tag button at the top opens **Manage payees**. See [Payees](payees.md).
+
+When the transaction has no category yet, picking a payee fills one in: the payee's [default category](payees.md#default-category), or else the category last used with that payee.
+
+### Category
+
+**Choose category** lists this month's categories by group. The five used most recently are under **Recent**, and any outside a group are under **Other**. Spending shows expense categories with their balances; income shows income categories. Hidden categories aren't listed. Pick **Uncategorized** to leave it empty.
+
+If what you type matches nothing, **Create category** appears. Pick the **Category group**, then tap **Create** with the name. Names can be up to 100 characters.
+
+A spending or income transaction in an on-budget account needs a category before it saves. If it has none, Tandem says "Choose a category to save this transaction." and scrolls to the category row. Transactions in off-budget accounts have no category row.
+
+### Account and date
+
+**Choose account** lists your open accounts, with a search field when you have more than six. **Choose date** opens a calendar.
+
+## Enter the amount
+
+The amount keypad opens when you add a transaction. Tap the amount to open it again, or tap anywhere else on the form to close it. In a wide window the keypad sits beside the form. In a short window it starts closed.
+
+- Digits fill in from the right, so `1`, `2`, `5`, `0` gives `12.50`.
+- Tap the decimal key to type whole units first: `1`, `2`, decimal key, `5` also gives `12.50`. A budget without decimals has no decimal key.
+- Tap delete to remove the last digit. Long-press it to clear the amount.
+- Use **+**, **−**, **×** and **÷** to work out a sum, then **=** to put the result in the amount. Tap **Done** to close the keypad.
+- With a hardware keyboard, type digits, `.` or `,`, `+`, `-`, `*`, `/` and `=`.
+
+Amounts are always positive; the type decides whether money goes out or comes in. If you go over the largest amount Tandem accepts, it tells you what that is.
+
+### Budget number format
+
+Tandem reads amounts in your budget's number format. If what you typed doesn't fit that format, it tells you how to write it, for example "Use a comma for decimals in this budget, such as 12,00." If it can read the amount but your budget writes it differently, the form shows **Budget format** with the amount as it will be saved, and **Confirm amount** asks before saving. Tap **Save** to keep it or **Edit** to change it.
+
+## Transfers
+
+Choose **Transfer** as the type. The rows change to **Choose source account** and **Choose destination account**. The destination list shows only your other accounts. A transfer has no payee, category or split.
+
+Switching to **Transfer** clears the payee, category and any split. Switching back clears the destination.
+
+## Split a transaction
+
+1. Tap **Split transaction** under the amount.
+2. The first part starts with the whole amount and the category you chose. Pick a category for the second part and type its amount.
+3. Tap **Add a category** for more parts. A new part starts with whatever is still unassigned.
+4. Tap the cross next to a part to remove it. A split always keeps at least two parts.
+
+The card shows how much is left to assign, how much the parts go over the total, or **Every part is assigned**. A split saves only when it has at least two parts, every part has a category and a non-zero amount, and the parts add up to the total exactly. A part with a negative amount runs the other way, such as a refund inside a purchase.
+
+Tap **Remove split** to go back to one category. The first part's category is kept. Transfers and transactions in off-budget accounts can't be split.
+
+After you scan a receipt or share an order, **Split by item** can build the split for you. See [Receipt scanning](../bank-sync/receipt-scanning.md#split-by-item).
+
+## Templates
+
+Templates are saved payee and amount pairs, shown as chips at the top of the add form.
+
+- Fill in a payee and an amount, then tap **Save as template**. The template also keeps the type, category and account.
+- Tap a template to fill in the form. If its account is closed or gone, the form keeps its current account.
+- Long-press a template and tap **Remove** to delete it. Transactions you already added stay as they are.
+
+Transfers and splits can't be saved as templates. Templates are kept with your encrypted planning details, not in Actual.
+
+## Save checks
+
+Before saving, Tandem checks:
+
+- **Category**: needed for spending and income in an on-budget account, unless the transaction is split.
+- **Date**: dates before 1 January 1995 aren't accepted. A date more than 10 years from today asks **Confirm future date** first. Tap **Save date** to keep it or **Change date** to pick another.
+- **Amount format**: see [Budget number format](#budget-number-format).
+
+## Transaction details
+
+Tap a transaction to see its details:
+
+- The payee or category icon, the amount, and a cloud that shows whether it's **Synced to Actual** or has **Changes not synced to Actual**. While a change is waiting, a notice says **Waiting to sync**, **Syncing**, **Status unknown**, **Change rejected** or **Needs review**. Tap it to see your pending changes. See [Sync status names](../sync-status.md).
+- **Account**, **Category**, **Date** and **Notes**.
+- **Payee text**, when the payee came in under a different name. See [Original payee text](#original-payee-text).
+- **Split**, with each part's category and amount, when it's split.
+- **Expect a reimbursement**, for spending. Enter **Who pays you back**, the **Amount owed** and an optional **Claim by** date, then tap **Track it**. It's kept with your planning details, not in Actual. See [Reimbursements](reimbursements.md).
+- **Receipt**, to add or view a receipt photo. See [Receipt scanning](../bank-sync/receipt-scanning.md#photos-on-a-transaction).
+
+At the bottom:
+
+- **Edit transaction**, or **Edit split** for a split.
+- **Add again** opens a new transaction with the same account, payee, category, amount, type and notes, dated today. Not shown for transfers.
+- **Make this a schedule** opens Schedules with a new schedule based on this transaction. Not shown for splits. See [Schedules & rules](schedules-and-rules.md).
+
+## Edit or delete a transaction
+
+The edit form works like the add form. **Save transaction** appears once you change something, and shows a tick when it's saved.
+
+Tap **Delete** to remove the transaction. You can undo until the budget syncs.
+
+If you go back with unsaved changes, **Discard changes?** asks first. **Discard** leaves the transaction as it was. **Keep editing** returns to the form.
+
+### Reconciled transactions
+
+Tapping **Edit transaction** on a reconciled transaction asks **Edit a reconciled transaction?** first, because changing it can make the account stop matching its statement. Tap **Edit anyway** to go on. Deleting one from Activity asks **Delete a reconciled transaction?**, and bulk edits ask too. See [Activity](activity.md#change-many-at-once).
+
+## Original payee text
+
+A rule may have cleaned up the payee of a synced or imported transaction. When the text it came in with differs from the payee, the details show **Payee text**: **Came in as** and that text. Tap **Use this as the payee** to use that text instead. Tandem picks an existing payee with the same name, or creates one.
 
 ## Activity
 
-The **Activity** tab lists your transactions, newest first, with each one's sync status.
-
-- **Search and filter**: tap search to open **Search transactions**. Filter by payee, notes, tag, account, category, date, cleared, reconciled or approved status, transfers, amount, or whether it has a receipt photo. Save a search you use often.
-- **Sort**: **Newest first**, **Oldest first**, **Highest amount**, **Lowest amount** or **Payee A–Z**.
-- **Select several**: long-press a transaction, then tap others, or **Select all**.
-  - Tap the pencil to **Set category**, **Set payee**, **Move to account**, **Mark cleared** or **Mark uncleared**, **Add tag** or **Remove tag**, **Link to schedule**, **Duplicate** them, or **Merge** two transactions with the same amount. The menu also shows the **Selected total**.
-  - Tap delete to remove them. You can undo until the budget syncs.
-
-Selecting isn't possible while [read-only](../security/app-lock.md#lock-editing-read-only-mode) is on.
+The **Activity** tab lists all your transactions. You can search, filter, sort and change many at once. See [Activity](activity.md).
 
 ## On-device receipt OCR scanner
 
-Capture a paper receipt with the camera or share a receipt photo directly into Tandem from another app. Tandem runs bundled on-device machine-learning models (`detect.tflite` and `read.tflite`) to extract the **total amount**, **merchant**, and **date** and prefill a new transaction. With **Keep receipt photos** turned on under **Settings → Receipt photos** (off by default), the photo is kept with the transaction: view, replace or remove it from the transaction's details, or add one to any transaction later. Choose the photo size and colour, how long photos are kept and a storage limit; the oldest photos are deleted first. Tandem stores it encrypted with your planning details, so it travels only through extension sync and Tandem backups and is never sent to Actual, which has no attachments. You can also share an order confirmation or e-receipt, as text, an HTML email, or a PDF, to fill in the merchant, date, total, and items the same way. See [Bank sync, statement imports, and backups](../bank-sync/receipt-scanning.md) for details.
+Tap **Scan receipt** on the add form to read a receipt photo on this device and fill in the amount, date and payee. You can keep the photo with the transaction, and share order confirmations into Tandem the same way. See [Receipt scanning](../bank-sync/receipt-scanning.md).
 
 ## Transaction Review queue
 
-The **Review** queue gathers newly imported, synced, or uncategorized transactions in one place so you can categorize, approve, split, or flag them quickly. You can also turn on **Count on the app icon** under **Settings → Notifications** to show a badge for how many transactions still need a category or approval.
+**Review transactions** shows your uncategorized transactions one card at a time, so you can categorize them quickly. See [Review queue](review-queue.md).
