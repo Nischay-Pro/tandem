@@ -1,27 +1,50 @@
 # Server and device
 
-Open **Settings → Server and device** to see which server Tandem uses, how this device is signed in, and to sign out.
+Open **Settings → Server and device** to see which server Tandem uses, change the headers it sends, see how this device is signed in, and sign out.
 
 ## Server
 
 - **Server URL**: your Actual server's address, with **Connected** or **Disconnected**. Tap it to enter a different address, then sign in to that server.
-- **Local address**: an optional address for your home network or VPN. See [Server connections](server-connections.md).
-- **Check connection**: asks your server whether it answers now and shows when it last checked.
-- **Custom headers**: see [Server connections](server-connections.md#custom-http-headers-cloudflare-access-authelia-authentik-and-more).
+- **Local address**: an optional second address for your home network or VPN. Its row shows **Optional · faster on your home network** until you add one, then **In use** or **Not in use**. See [Server connections](server-connections.md#local--lan-server-address-fallback).
+- **Check connection**: shows while you're signed in. Tap it to ask your server again; the **Server URL** row then shows whether it answered. The row reads **Checking…**, then **Checked just now** for a minute, then **Checked at** and the time.
+
+## Custom headers
+
+Headers Tandem sends with every request to this server, for servers behind an access proxy such as Cloudflare Access or Authelia.
+
+1. Under **Custom headers**, type one header per line as `Name: value` in **Headers, one per line**.
+2. Tap **Save headers**. It's only enabled when the text changed and every line can be read.
+
+Tandem confirms with **Headers saved. Tandem sends them with every request to this server.** To remove all headers, clear the field and save. See [Server connections](server-connections.md#custom-http-headers-cloudflare-access-authelia-authentik-and-more) for the rules and an example.
 
 ## This device
 
 - **Device name**: the name this device signed in with. It comes from the device's own name. To name the device in change history, use **Household → Devices** instead.
 - **Budgets this device can open**: how many budgets the sign-in can open. An API key opens only the budgets it was made for.
-- **Saved sign-in**: whether the sign-in is kept protected on this device, or lasts only until the app closes.
+- **Saved sign-in**: **Protected on this device** when the sign-in is kept in the device's protected storage, or **Available until the app closes** when it isn't. The status reads **Saved**, **Active** or **None**.
 
-Your Actual password is only used to sign in. It isn't saved on this device.
+When no device is signed in, the section says **No device is signed in** and each row reads **Not signed in**.
+
+Your Actual password is only used to sign in and isn't saved on this device.
 
 ## Sign out
 
 Signing out never changes your budgets in Actual.
 
-- **Sign out**: unlinks this device. Your saved budgets and unsynced edits stay here for when you sign in again.
-- **Sign out on this device only**: shows when the server can't be reached. It clears the sign-in saved here, but the server keeps the device linked until you unlink it from another signed-in device.
+- **Sign out**: unlinks this device. Your saved budgets and unsynced edits stay here for when you sign in again. Tandem asks **Sign out?** first and reminds you that changes waiting to sync stay on this device until you sign in to the same server and account.
+- **Sign out on this device only**: shows when the server can't be reached. It clears the sign-in saved here, but the server keeps the device linked until you unlink it from another signed-in device. Confirm with **Sign out here**.
 - **Sign in to this server**: shows after you've signed out, to link this device again.
-- **Sign out and erase data**: signs out and deletes every saved budget from this device. Edits must be synced first. If some Tandem extras aren't saved anywhere else, Tandem offers **Back up first**.
+- **Sign out and erase data**: signs out and deletes every saved budget from this device, along with saved budget passwords, the background sync key and backup passwords. Confirm with **Erase**.
+
+If a sign-out can't reach the server, a **Couldn't sign out** banner explains why, with **Try again**.
+
+### Before erasing
+
+Tandem checks what erasing would lose before **Erase** is enabled:
+
+- **Wait for the current sync or change to finish before signing out.**
+- **Sync or resolve pending changes before signing out.** Edits must reach Actual first.
+- **A locked encrypted budget has changes Actual doesn't have yet. Unlock it and sync before signing out.**
+- **Couldn't verify pending changes. Try again before signing out.**
+
+If some Tandem extras, such as goals, deposits, retirement plans or payment formats, haven't synced anywhere else, Tandem lists them and warns that erasing deletes them for good. Tap **Back up first** to open **Export & backup**. Extras from other budgets need each budget opened and backed up.

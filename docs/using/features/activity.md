@@ -1,0 +1,105 @@
+# Activity
+
+The **Activity** tab lists every transaction in your budget. Search it, filter it, sort it, and change many transactions at once.
+
+## The Activity list
+
+- Transactions are grouped under date headers. The account name shows when the list has more than one account.
+- Each part of a split shows as its own row.
+- A row shows its sync status, such as **Waiting** or **Unconfirmed**, until Actual has it. See [Sync status names](../sync-status.md). A receipt icon means it has a receipt photo.
+- When changes are waiting, a card at the top says how many. Tap it to see them. If any need review, it says so and opens [Sync Center](../sync-center.md).
+- Pull down to sync. More transactions load as you scroll; if loading fails, tap **Retry**.
+- Tap a transaction to open its [details](transactions.md#transaction-details).
+- Swipe a transaction to delete it. You can undo until the budget syncs. A reconciled one asks **Delete a reconciled transaction?** first.
+- With a mouse, right-click a row for **Open**, **Select** and **Delete**.
+
+With no budget open, the tab says **Choose a budget**.
+
+## Sort
+
+Tap **Sort** above the list and choose **Newest first**, **Oldest first**, **Highest amount**, **Lowest amount** or **Payee A–Z**. Amount sorts compare size only, so spending and income mix. Ties are listed newest first. Any order other than **Newest first** loads all your transactions first.
+
+## Search transactions
+
+Tap **Search transactions** at the top of Activity, or use the [keyboard shortcut](navigation.md#hardware-keyboard-shortcuts-and-ipad-menu-bar). Type in **Payee, account, category or amount**.
+
+Plain text finds transactions whose payee, account, category, notes or date contains it. A typed amount, such as `12.50`, also finds transactions of that size, spending or income. Tandem reads the amount in your budget's number format and ignores currency symbols.
+
+### Dates
+
+Type a date to find transactions on it, for example:
+
+- `2026-03-15`, `3/15/2026`, `15.03.2026` or `March 15, 2026` for one day. With dots, the day comes first; with slashes, the month comes first when that's a real date.
+- `March 2026` or `3/2026` for a month.
+- `March` for March in any year, or `March 15` or `3/15` for that day in any year.
+- A range: `Jan 2026 to Mar 2026`, `2026-01-01..2026-01-31`, `between March 1 and March 15, 2026`. A range without years, such as `Nov to Feb`, crosses the new year.
+
+Start with `date:` to match dates only, not text.
+
+### Tags
+
+Type `tag:` and a name, such as `tag:vacation`, to find transactions with exactly that [tag](tags.md) in their notes. Typing `#` and a name finds notes that contain that text, and **Suggestions** lists your tags that start with it.
+
+### Suggestions
+
+While you type, **Suggestions** offers more exact searches. Tap one to add it as a filter:
+
+- **Anything contains**, **Payee contains** and **Notes contain** your text.
+- **Account is**, **Category is**, **Payee is** and **Tag** for names that contain your text.
+- **Date is** for matching dates and months.
+- For an amount: **Spending is**, **Spending at least**, **Spending at most**, **Income is**, **Income at least** and **Income at most**.
+- For a status word: `cleared`, `uncleared`, `reconciled`, `unreconciled`, `approved`, `unapproved`, `matched`, `unmatched`, `transfer`, `receipt` or `no receipt`.
+
+## Filters
+
+Filters show as chips under the search field. Tap a chip to remove it. A transaction must match every filter and the text. Only one date filter applies at a time; picking another date replaces it.
+
+Before you type, **Quick filters** offers the three most recent months, **Cleared** and **Uncleared**, **Reconciled** and **Unreconciled**, **Approved** and **Unapproved**, **Matched** and **Unmatched**, **Has receipt** and **No receipt**, **Transfer**, and your tags. Only filters your transactions can use are shown, up to eight. Tap one to turn it on or off.
+
+The header shows **Results** and how many match, or **All transactions** with no search. When nothing matches, it says **No matching transactions**.
+
+## Saved searches
+
+1. Search or add filters.
+2. Tap **Save search**.
+3. Enter a **Name** (up to 80 characters). It starts as your text or your filters.
+4. Tap **Save**.
+
+Saved searches appear as cards at the top of **Search transactions**, with their text and how many filters they have. Tap one to run it again. Tap its cross to delete it; you can undo. Saving with an existing name replaces that search.
+
+Saved searches belong to the budget and are kept with your encrypted planning details, so they reach your other devices through [extension sync](../tandem-extension.md). They aren't sent to Actual.
+
+## Running balance
+
+When you open an account's transactions, the search has that account as its only filter. With **Newest first** and no text, each row also shows the account's balance after that transaction. Future-dated transactions are counted on top of today's balance. The account's scheduled transactions show above the list. See [Accounts](accounts.md#account-register-and-organization).
+
+## Select transactions
+
+Long-press a transaction to start selecting, then tap others. The header shows the total of what you've selected. The bar at the bottom has:
+
+- **Select all**, or **Deselect all**. On the Activity tab this loads and selects every transaction. In search it selects the results.
+- The pencil to edit the selection.
+- The bin to delete it. Tandem asks first, with how many you picked and how many are reconciled. Tap **Delete**, or **Keep them**. You can undo until the budget syncs.
+
+With a mouse, right-click a selected row for **Edit selected** and **Delete selected**.
+
+Selecting isn't possible while [read-only mode](../security/app-lock.md#lock-editing-read-only-mode) is on.
+
+## Change many at once
+
+Tap the pencil. The menu shows the **Selected total**, then:
+
+- **Set category**: pick a category, or **No category**. Off-budget transactions and transfers between budget accounts keep theirs.
+- **Set payee**: pick a payee, or **No payee**.
+- **Move to account**: pick an open account. Moved transactions are no longer reconciled. A split moves whole. Moving to an off-budget account clears the category.
+- **Mark cleared** when any is uncleared, otherwise **Mark uncleared**. Reconciled transactions stay cleared.
+- **Add tag**: pick a tag, or type a new one and tap **Add** with its name.
+- **Remove tag**: pick one of the tags in the selected notes. It's greyed out with **No tags in these notes** when there are none.
+- **Link to schedule**: pick a schedule, or **No schedule** to unlink them.
+- **Duplicate**: copies each one with the same date and details. A copy is never reconciled. A split is copied whole, and a transfer once.
+- **Merge**: for exactly two transactions with the same amount, neither split. The bank-synced one is kept, then a file-imported one, otherwise the first. It takes the other's payee, category and notes where it has none, and is cleared or reconciled if either was. The other is deleted. Sync both first if either has a change waiting.
+- **Delete**.
+
+If any selected transaction is reconciled, **Change reconciled transactions?** asks first; tap **Continue**. Marking cleared or uncleared doesn't ask.
+
+After a change, a notice says what happened, and how many were left unchanged if any, with undo. If some changes already synced, undo them from [Change history](change-history.md).

@@ -1,42 +1,101 @@
 # App lock
 
-Lock Tandem behind biometrics, block edits, and see how encrypted budgets behave.
+Lock Tandem behind biometrics, block edits on this device, and see how encrypted budgets lock and unlock. The settings on this page are in **Settings → Security and privacy → App access** unless it says otherwise.
 
 ## Biometric unlock (Android and iOS)
 
-Open **Settings → Security and privacy → Biometric unlock** to protect Tandem with your device’s fingerprint, Face ID, or screen lock on **both Android and iOS**:
+**Biometric unlock** protects Tandem with your device's fingerprint, face unlock, Face ID, Touch ID or screen lock, on both Android and iOS.
 
-- **Standard budgets**: Requires biometric or device authentication to open Tandem.
-- **Encrypted budgets**: Tandem can store your budget’s encryption password in the device’s hardware-backed keystore / Keychain, protected by your biometrics. Once enabled, unlocking Tandem with biometrics also unlocks your encrypted budget automatically. Turning **Biometric unlock** off requires confirming with biometrics first and immediately deletes all saved budget passwords from this device.
+1. Open **Settings → Security and privacy**.
+2. Turn on **Biometric unlock**.
+3. Confirm with your fingerprint, face or device lock when your device asks.
+
+What it does depends on the budget that's open:
+
+- **Standard budgets**: Tandem asks for your device lock each time it starts, and again after it has been in the background for the **Lock after** time.
+- **Encrypted budgets**: Tandem saves the budget encryption password on this device, in the Android Keystore or the iOS Keychain, protected by your biometrics. From then on your fingerprint or face opens the budget instead of the password. Unlock the budget with its password first; until then the switch says **Unlock this budget before setting up biometric unlock**.
+
+When the switch can't be turned on, its description says why:
+
+- **Set up a screen lock on this device first**: the device has no screen lock.
+- **Set up fingerprint or secure face unlock on this device first**: an encrypted budget needs strong biometrics, not only a PIN or a face unlock your device rates as weak.
+- **Not available on this device**: the device can't check biometrics at all.
+
+To turn it off, switch off **Biometric unlock** and confirm with your biometrics. As the switch says, turning it off removes all saved budget encryption passwords on this device. If the check fails, the reason shows under the switch.
 
 ### Lock after
 
 While **Biometric unlock** is on, **Lock after** sets how long Tandem can stay in the background before it asks again: **Immediately**, **1 min** (the default), **5 min** or **15 min**. A short setting means checking another app, such as your bank's, makes you unlock again.
 
+The same time applies to an unlocked encrypted budget, even with **Biometric unlock** off: once Tandem has been in the background that long, it forgets the budget encryption password and the budget asks to be unlocked again.
+
+## Unlock screens
+
+With **Biometric unlock** on and a standard budget open, Tandem opens on **Tandem is locked.** Your device's prompt appears on its own. If you cancel it, tap **Unlock** to try again. Nothing behind the lock screen is shown, read aloud or opened until you pass it.
+
+An encrypted budget opens on **Unlock your budget.** instead:
+
+- With a saved password, the button reads **Unlock with** followed by your fingerprint, face, Face ID or Touch ID. Tap **Use password instead** to type the password.
+- Without one, enter the **Budget encryption password** and tap **Unlock**. Tick **Use biometrics to unlock this budget** to save it behind your biometrics for next time. If a password is already saved, **Use biometrics instead** goes back to it.
+- Tap **Choose another budget** to leave this one locked and open a different budget.
+
+When you pick an encrypted budget from the budget list, Tandem asks for its **Budget encryption password** the same way and opens it with **Unlock budget**. **Don't have this password?** explains that whoever turned on encryption in Actual chose it, and neither Tandem nor your server can reset it.
+
+If the password doesn't open the budget, Tandem says why:
+
+- **That budget encryption password didn't unlock this budget. It may have changed in Actual.**
+- **Your saved budget encryption password no longer works.** Tandem deletes the saved copy and asks for the current password.
+- **That budget encryption password doesn't open this device's copy, which has changes Actual doesn't have yet.** If the password changed in Actual, enter the one the budget had before, so those changes aren't lost.
+- **Connect to the internet to unlock this budget for the first time.** Tandem checks a new password with Actual. After one online unlock, the same password also opens the budget offline.
+- **Too many incorrect passwords. Try again in a few minutes.**
+
+After 5 wrong passwords in a row, Tandem makes you wait 30 seconds before the next try, and the button counts down (**Try again in** a number of seconds). Each further 5 wrong tries waits longer: 2 minutes, then 10 minutes, then 30 minutes. A correct password resets the count.
+
 ## Lock budget
 
 When an encrypted budget is unlocked, tap the menu button in the Budget header and choose **Lock budget**. Tandem forgets the budget encryption password for this session. To open the budget again, enter the password, or use biometrics if **Biometric unlock** saved it.
 
+## Encrypted budget
+
+The **Encrypted budget** row at the end of **Settings → Security and privacy** shows the open budget's state:
+
+- **Not used by this budget**: the budget isn't encrypted in Actual.
+- **Unlocked**: **Unlocked for this session**.
+- **Locked**: **Enter the budget encryption password to open it**.
+
 ## Lock editing (read-only mode)
 
-Turn on **Settings → Security and privacy → Lock editing** to put Tandem into read-only mode on this device. Tandem asks you to confirm first and lists what it will hold back. While it’s on, you can browse budgets, accounts, and reports freely, and syncing still downloads changes made elsewhere, but nothing on this device changes the budget:
+Turn on **Settings → Security and privacy → Lock editing** to put Tandem into read-only mode on this device. Its description reads **Blocks budget changes on this device**.
+
+Tandem asks **Turn on read-only?** first and lists what it will hold back. The list shows how many changes are waiting to sync, if any, and the bank history warning only when the budget has linked bank accounts. Tap **Turn on** to confirm. Turning it off needs no confirmation.
+
+While it's on, you can browse budgets, accounts and reports freely, and syncing still downloads changes made elsewhere, but nothing on this device changes the budget:
 
 - Changes waiting in **Pending Changes** stay on this device, unsent, until you turn read-only off.
-- Scheduled transactions aren’t posted from this device.
-- Bank sync, automatic receipt photo clean-ups, and automatic exchange-rate updates pause.
+- Scheduled transactions aren't posted from this device.
+- Bank sync and automatic clean-ups, such as receipt photo clean-ups and exchange-rate updates, pause.
 - Transactions sealed for a locked encrypted budget stay sealed until read-only is off.
-- Automations, Siri, Shortcuts, the watch, and notification actions such as **Undo** are refused.
+- Automations, Siri, Shortcuts, the watch and notification actions such as **Undo** are refused.
 
-A change you try in the app shows **Read-only is on — this change wasn’t saved**, with **Turn off** to open the setting. Changes refused outside the app, and changes a background sync left waiting, are summed up in one notification that updates in place; tap it to open the setting.
+A change you try in the app shows **Read-only is on — this change wasn't saved.**, with **Turn off** to open the setting. Changes refused outside the app, and changes a background sync left waiting, are summed up in one **Read-only is on** notification that updates in place; tap it to open the setting.
 
 > **Note:** Banks only keep a limited history for bank sync (GoCardless access lasts 90 days). If read-only stays on for a long time, the oldest missed bank transactions may not be fetchable afterwards.
 
-The sample budget is always read-only, and so is a budget on an Actual server release Tandem no longer supports.
+The sample budget is always read-only. So is a budget on an Actual server release Tandem no longer supports; **Lock editing** then reads **Locked until your Actual server is updated**.
+
+## Planning recovery key
+
+**Planning recovery key** shows in **Settings** under **Privacy & security** when the open budget isn't encrypted and planning sync is on. It shows this device's key as 8 groups of 8 characters, and screenshots of it are blocked on Android.
+
+- To add a device, enter the key from a device you already use under **Key from another device** on the new device and tap **Use this key**. Tandem asks for all 64 characters.
+- **Lost a device? Replace this key** makes a new key. The lost device can't read anything synced from then on, so enter the new key on every device you still use. It isn't offered while read-only is on.
+
+See [Extension Sync](../tandem-extension.md#how-encryption-keys-work) for how the keys work.
 
 ## How encrypted budgets behave offline and in background sync
 
-Actual’s end-to-end encrypted budgets use a separate **budget encryption password** (distinct from your Actual server sign-in password):
+Actual's end-to-end encrypted budgets use a separate **budget encryption password** (distinct from your Actual server sign-in password):
 
 - **At rest**: Your local budget copy stays encrypted on this device.
 - **Offline use**: Once unlocked in Tandem, you can view balances and save new edits offline just like any other budget. Edits are encrypted before leaving this device.
-- **Background sync**: By default, Tandem forgets the budget password when the app closes, so encrypted budgets sync only while unlocked. On Android, if you explicitly turn on background sync for an encrypted budget, Tandem keeps a device-protected background sync key so scheduled syncs and authorized automations can run safely. See [Use Tandem offline and review conflicts](../offline-sync-and-conflicts.md) and [Automations](../automations/index.md) for details.
+- **Background sync**: By default, Tandem forgets the budget password when the app closes or locks, so encrypted budgets sync only while unlocked. On Android, if you explicitly turn on background sync for an encrypted budget, Tandem keeps a device-protected background sync key so scheduled syncs and authorized automations can run safely. See [Use Tandem offline and review conflicts](../offline-sync-and-conflicts.md) and [Automations](../automations/index.md) for details.

@@ -1,23 +1,40 @@
 # Settings reference
 
-Every section of **Settings**, in the order the app shows them, and where each one is explained.
+Every section of **Settings**, in the order the app shows them, and where each one is explained. In Minimal mode, Settings is a tab. In Advanced mode, open it from the App Menu.
+
+On a tablet, an iPad or an unfolded foldable, the page you open shows beside the list, and its row stays marked.
 
 ## Search settings
 
-Type in **Search settings** at the top to find a setting by name or by a related word, such as `backup`, `biometric` or `sync`. Tap a result to open its page.
+Type in **Search settings** at the top to find a setting by name, by its section, or by a related word, such as `backup`, `biometric`, `payday` or `wi-fi`. Every word you type must match. Titles that start with your first word come first. Tap a result to open its page. A setting that lives on the Settings page itself, such as **Balance after saving**, clears the search so you can see it. When nothing matches, Tandem says **No settings match**.
+
+## Sample data
+
+While the sample budget is open, a **Sample data** card comes first. The sample is a made-up household that stays on this device, never syncs and can't be changed.
+
+- **Remove sample** deletes it and goes back to the start.
+- **Connect to Actual** opens the server address screen so you can sign in to your own server.
+
+The **Budget & sync** section and **Receipt photos** don't show for the sample.
 
 ## General
 
-- **Appearance**, **Language** and **Notifications**: see [Appearance & alerts](appearance.md).
-- **Permissions**: see [Appearance & alerts](appearance.md#granular-notifications-and-quiet-hours).
-- **Personalize Home**, **Advanced** and **Reset personalization**: see [Navigation & layouts](navigation.md).
-- **Balance after saving**: see [Navigation & layouts](navigation.md#balance-after-save-toast).
+- **Appearance**: theme, accent color, background, motion and budget layout. The row shows your theme and accent. See [Appearance & alerts](appearance.md#themes-and-accent-palettes).
+- **Language**: see [Appearance & alerts](appearance.md#in-app-language-picker).
+- **Notifications**: see [Appearance & alerts](appearance.md#granular-notifications-and-quiet-hours).
+- **Permissions**: see [Appearance & alerts](appearance.md#permissions).
+- **Personalize Home**: sections, order and goals. See [Home](home.md#personalize-home).
+- **Advanced**: switch between Minimal and Advanced mode. See [Navigation & layouts](navigation.md#minimal-mode-vs-advanced-mode).
+- **Balance after saving**: on by default. See [Navigation & layouts](navigation.md#balance-after-save-toast).
 - **Keep my category over rules**: on by default. When it's off, Actual's rules can change the category you picked when you add a transaction.
+- **Reset personalization**: shows once you've personalized this budget. See [Home](home.md#reset-personalization).
 
 ## Start and new transactions
 
+Search finds this section as **Start page and new transactions**.
+
 - **Open on**: the tab Tandem opens on: **Home**, **Budget**, **Accounts**, **Activity** or **Reports**. Accounts and Reports are tabs only in Advanced mode. If the tab you chose isn't shown, Tandem opens on Home.
-- **New transactions go to**: the account a new transaction starts in. **The last account used** is the default, or pick an open account.
+- **New transactions go to**: the account a new transaction starts in. **The last account used** is the default, or pick an open account. If that account is closed or removed, Tandem goes back to the last account used. Adding a transaction from an account's page always starts in that account.
 
 ## Reports and insights
 
@@ -31,39 +48,89 @@ Spending trends and custom reports use this month.
 These rows show only for your own budgets, not the sample.
 
 - **Budget preferences**: see [below](#budget-preferences).
-- **Manage payees** and **Budget rules**: see [Schedules & rules](schedules-and-rules.md).
+- **Manage payees**: see [Payees](payees.md).
+- **Budget rules**: see [Rules](rules.md).
 - **Tags**: see [Tags](tags.md).
 - **Sync preferences**: see [Bank sync](../bank-sync/bank-connections.md#configurable-sync-intervals).
-- **Server and device**: see [Server and device](../security/server-and-device.md).
+- **Server and device**: the row shows your server's address. See [Server and device](../security/server-and-device.md).
 
 ## Budget preferences
 
-- **Number format**: the **Currency** comes from the Actual budget, and **Start of week** follows the device. Without an Actual budget, both follow the device.
-- **Budget type**: switch between **Envelope** and **Tracking**. Tandem asks first and says what changes. Your amounts for the other type are kept and come back if you switch again.
-- **Planning**: how category amounts show (**Available category amounts** or **Remaining category amounts**) comes from the Actual budget. Rollover is set per category, from the category's page in Budget.
+- **Number format**: reads **Uses Actual budget settings** when a budget is open, or **Device locale fallback** without one. The **Currency** comes from the **Selected Actual budget**, or follows the device locale without one. **Start of week** always follows the device locale.
+- **Budget type**: shows while a budget is open. Switch between **Envelope** and **Tracking**. Tandem asks first and says what changes. Your amounts for the other type are kept and come back if you switch again.
+- **Planning**: how category amounts show comes **From the Actual budget**: **Available category amounts** for an envelope budget, **Remaining category amounts** for a tracking one.
+- **Roll overspending into next month** (envelope) or **Roll the balance into next month** (tracking): set **Per category**. Turn it on for a category from its page in Budget.
+
+Under Planning, a note explains rollover. For an envelope budget: "Unused money always stays in its category. Overspending rollover only changes where a shortfall comes from." For a tracking budget: "Without rollover, each month starts from its own plan. With it, a category's leftover or overspending carries forward."
 
 ## Privacy & security
 
-- **Security and privacy**: see [App lock](../security/app-lock.md) and [Privacy mode](../security/privacy-mode.md).
-- **Planning recovery key**: see [Extension Sync](../tandem-extension.md#how-encryption-keys-work).
+- **Security and privacy**: app lock, encryption and hidden amounts. See [App lock](../security/app-lock.md) and [Privacy mode](../security/privacy-mode.md).
+- **Planning recovery key**: shows when extension sync is on and the budget isn't encrypted in Actual. Use it to add another device to your synced planning. See [Extension Sync](../tandem-extension.md#how-encryption-keys-work).
 
 ## Your data
 
-- **Export & backup**: see [Backups & export](../bank-sync/backups.md).
-- **Local data and storage**: shows the copy of the open budget saved on this device, with its cached records, pending changes and anything that needs review. **Remove from this device** deletes that copy, including any saved password for it. Your budget in Actual isn't changed, and you can download it again. If it holds Tandem extras that aren't saved anywhere else, Tandem offers **Back up first**.
-- **Receipt photos**: see [Receipt scanning](../bank-sync/receipt-scanning.md#receipt-photos).
+- **Export & backup**: backups, restore and exports. See [Backups & export](../bank-sync/backups.md).
+- **Local data and storage**: see [below](#local-data-and-storage).
+- **Receipt photos**: shows for your own budgets. See [Receipt scanning](../bank-sync/receipt-scanning.md#receipt-photos).
+
+### Local data and storage
+
+This page shows the copy of the open budget saved on this device:
+
+- **Cached records**: how many records are saved here and **Available offline**.
+- **On this device**: the number of **Transactions** and **Accounts**, the **Pending changes** waiting to sync, and what **Needs review**. When other changes need attention, such as an edit Actual rejected, they're counted too. The card's subtitle says whether the copy is **Ready**, **Syncing**, **Not synced** yet or **Needs attention**.
+- When edits haven't been sent yet, Tandem notes that **Pending edits stay on this device.**
+
+Under **Storage**, **Remove from this device** deletes this device's copy, including any saved password for it. Your budget in Actual isn't changed, and you can download it again from your server.
+
+1. Tap **Remove from this device**.
+2. If this budget has changes that haven't synced, Tandem asks you to sync or resolve them first and doesn't let you remove it yet.
+3. If it holds Tandem extras, such as goals or debt details, that aren't saved anywhere else, Tandem says what would be lost and offers **Back up first**.
+4. Tap **Remove**. Tandem goes back to the budget list.
+
+### Delete from server
+
+Under **Server**, **Delete from server** removes the shared copy from Actual. It shows while you're signed in and the budget isn't read-only.
+
+1. Tap **Delete from server**.
+2. Tap **Back up first** if you might need the budget again. Actual can't restore it.
+3. Type the budget's name to confirm. Case and spaces around it don't matter.
+4. Tap **Delete**.
+
+Other devices can no longer sync the budget, though copies already saved on them may remain. Tandem keeps this device's copy as a dated backup and goes back to the budget list.
 
 ## Automation & connections
 
 - **Automation**: see [Automations](../automations/index.md).
-- **Connected services**: **Show bank logos**, **Fetch exchange rates** and **Look up investment prices**, all off by default. **What's shared** says what each one sends. See [Accounts](accounts.md).
+- **Connected services**: see [below](#connected-services).
 - **Watch**: shows only when a watch is paired. See [Widgets & watches](../widgets/index.md#watch-settings).
+
+### Connected services
+
+Tandem only contacts services other than your Actual server when you turn them on. Each is off by default, and the row in Settings lists which are on.
+
+- **Show bank logos**: downloads each linked bank's logo from that bank's website. The bank can see that your device asked, but nothing about your budget.
+- **Fetch exchange rates**: downloads daily reference rates for your budget's currencies from Frankfurter, a free, open-source service. Only currency codes and dates are sent. While it's on, **Custom Frankfurter server (optional)** lets you use your own server: enter an `https://` address, or `http://` on your local network, ending in `/v2`, and tap **Use this server**. Leave it empty to use the public one.
+- **Look up investment prices**: looks up the latest delayed price of each holding's ticker from Yahoo Finance. Only tickers are sent, never amounts or account details.
+
+**What's shared** sums up what each one sends. **Every service Tandem contacts** opens **About, help, and licenses**. See [Accounts](accounts.md) for where exchange rates and investment prices are used.
 
 ## Support
 
-- **Getting started**: three quick tips: tap a category, add a transaction, and sync with Actual.
-- **About, help, and licenses**: the app version, the **Supported Actual server** version this release needs, the open-source license, the services Tandem can connect to, and the licenses of the libraries, models and icons it uses.
+- **Getting started**: three quick tips: **Tap a category** to see its activity and change what's assigned, **Add a transaction**, which is saved on this device first and then synced, and **Sync with Actual** by pulling down on Budget or tapping the cloud.
+- **About, help, and licenses**: see [below](#about-help-and-licenses).
+
+### About, help, and licenses
+
+This row opens **About and help**:
+
+- The app's **Version**, and a note that your budget stays on this device and works offline. Tandem isn't affiliated with, endorsed by or supported by Actual Budget.
+- **Project**: the **Supported Actual server** version this release needs, and the **Open-source license**, GNU AGPL-3.0-or-later.
+- **Services Tandem connects to**: every service Tandem can contact, and when. **Your Actual server** always, which is also how bank sync runs. **Frankfurter**, **Yahoo Finance** and **Bank websites** only if you turn them on in Connected services. **Your WebDAV server** only if you set up backup upload. **Pages in your browser** only when you tap something that opens one, such as OpenID sign-in, linking a bank or **Share feedback**. Nothing else is contacted, and there's no tracking or analytics.
+- **Crash reports**: see [below](#crash-reports).
+- **Open-source licenses**: opens **Licenses**, the libraries, models and merchant icons Tandem uses, with their licenses. Search by library, icon, license or source. Each icon lists where it came from.
 
 ### Crash reports
 
-If Tandem crashes, it saves a report on this device under **About, help, and licenses → Crash reports**. Nothing is sent. Tap **Share latest crash report** to send it yourself, or **Delete crash reports** to remove them.
+If Tandem crashes, it saves a report on this device under **About, help, and licenses → Crash reports**. Nothing is sent. Tap **Share latest crash report** to send it yourself, or **Delete crash reports** to remove them. With no reports, it reads **No crash reports**.

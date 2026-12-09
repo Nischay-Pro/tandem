@@ -1,89 +1,172 @@
 # Connect to your budget
 
-After installing Tandem on any device, connect it to your Actual server.
+After installing Tandem on any device, connect it to your Actual server. Setup has four numbered steps, **Server**, **Sign in**, **Budget** and **First sync**, shown at the top of each screen. Two optional screens follow: permissions and personalizing Tandem.
 
-1. **Connect to your budget.** Enter your Actual server's HTTPS address and
-   sign in. Three different passwords can come up, and each setup screen has a
-   short question you can tap to see which one it wants:
-   - **Password sign-in:** enter your Actual server password, the one you type
-     when Actual asks you to sign in on the web.
-   - **OpenID sign-in:** if your Actual server uses OpenID, Tandem opens your
-     browser to complete sign-in and returns to the app.
-   - **API key:** with Actual 26.12 or newer, choose **API key** and paste a key
-     made in Actual under **Settings → Security**. Tandem opens only the budgets
-     the key was made for, and revoking the key in Actual signs Tandem out.
-     Creating, uploading or deleting budgets and changing server settings still
-     need your password or OpenID.
-   - **Custom HTTP headers:** if a login page sits in front of your server
-     (such as Cloudflare Access or Authelia), turn on **Custom headers** on the
-     server screen and enter the headers it gives apps, such as a service
-     token's `CF-Access-Client-Id` and `CF-Access-Client-Secret`. Tandem can't
-     fill in that login page, so when it stops sign-in Tandem says so and points
-     you back to this option.
-   - **Self-signed certificates:** if your server uses a self-signed TLS
-     certificate, Tandem shows its SHA-256 fingerprint so you can verify and
-     trust it on this device.
+The language button at the top of the welcome and setup screens changes the app's language.
 
-   Then choose a budget. Encrypted budgets ask for their budget encryption
-   password, which you chose when you turned on encryption in Actual. It's not
-   your Actual password, and neither Tandem nor your server can reset it. If
-   it's lost, create a new key in Actual's encryption settings on a device where
-   the budget is still open.
+## Start
 
-   :::tip[Check]
+The welcome screen offers:
 
-   Tandem reports that the first sync is complete. If sign-in fails, open the
-   same address in a browser and confirm Actual loads.
+- **Connect to Actual**: starts setup with your server address.
+- **Try with sample data**: explore a made-up budget without a server. See [Try sample data](#try-sample-data).
+- **How Tandem works**: opens a short guide.
 
-   :::
+If you were signed out, for example because the server ended your session, the welcome screen says why.
 
-   While the first sync runs, you can turn on a few optional extras. All of
-   them start off: connections to other services (bank logos, exchange rates)
-   and automation from Shortcuts, Siri, Tasker or assistants. Automation isn't
-   offered here for encrypted budgets; set it up later in Settings.
+## Enter your server address
 
-   Next, Tandem lists the permissions you might otherwise miss, each with why
-   it helps and whether it's allowed. Tap **Allow** for the system prompt, or
-   for its settings page if the prompt can't be shown again, or **Not now**.
-   Nothing here is required. What's listed depends on your device:
-   - **Notifications** (iOS and Android 13 or later). Allowing them turns no
-     alert on; Tandem then shows alerts for upcoming bills, overspending and
-     new transactions to categorize, all off until you choose.
-   - **Local network**, only when your server address is on your home
-     network (Android 17 or later).
-   - **Background sync**: on Android, set battery use to **Unrestricted** in
-     App info; on iOS, turn on **Background App Refresh**.
+1. On **Connect to your server.**, type the address you use for Actual into **Server URL**, such as `budget.example.com` or `192.168.1.20:5006`.
+2. Tap **Continue**.
 
-   The camera and biometric unlock are asked for only when you first use
-   them. Change any of these later under **Settings → Permissions**.
+Tandem fills in the start of the address for you. Home network addresses (such as `192.168.x.x`, `10.x.x.x`, `localhost` or a private IPv6 address) get `http://`. Everything else gets `https://`. Type `http://` or `https://` yourself to choose.
 
-2. **Choose how Tandem syncs.** After the first sync, choose whether Tandem
-   should sync in the background. Under **Sync over**, choose **Wi-Fi**,
-   **Mobile**, or **Both** for automatic sync. Tandem
-   treats hotspots and metered Wi-Fi as mobile data. **Sync now** is available
-   on any connection. You can change these choices in Settings.
+While you type:
+
+- Up to three suggestions appear: addresses you used before (**Used before**) and the completed address (**Secure connection** or **Home network address**). Tap one to use it. Tandem remembers your last five addresses.
+- A lock icon shows whether the address uses HTTPS.
+- If what you typed can't be an address, Tandem says so and **Continue** stays off.
+- A public address over plain HTTP shows **Use HTTPS to protect budget data on public networks.**
+
+On Android 17 and later, Tandem asks for local network access when you continue with an address on your home network.
+
+If you change the address and then leave without signing in, Tandem puts back the address of the server you're signed in to.
+
+### Custom headers
+
+If a login page sits in front of your server, such as Cloudflare Access or Authelia, Tandem can't fill it in. Ask whoever set it up for a service token instead.
+
+1. Turn on **Custom headers** on the server screen. **Do I need these?** explains when they're needed.
+2. Under **Headers, one per line**, enter each header as `Name: value`, for example `CF-Access-Client-Id` and `CF-Access-Client-Secret` on separate lines.
+
+Tandem checks the headers as you type and says what's wrong:
+
+- Each line needs a name, a colon and a value.
+- A header can appear only once.
+- Values can't contain control or non-ASCII characters.
+- `Host`, `Content-Length`, `Transfer-Encoding` and `X-ACTUAL-TOKEN` are managed by Tandem and can't be set.
+
+Headers belong to one server. If you change the address to a different host, Tandem clears them so they're never sent to another server. Turning **Custom headers** off also clears them. To change them after setup, see [Server connections](../security/server-connections.md#custom-http-headers-cloudflare-access-authelia-authentik-and-more).
+
+## Sign in
+
+The sign-in screen shows the **SERVER** you're connecting to, with **Change** to go back and edit it. Tandem asks the server which sign-in methods it uses. While it checks, it shows **Checking sign-in options…**, then **Server is reachable** once the server answers.
+
+What you see next depends on your server:
+
+- **Password sign-in**: enter your **Actual password** and tap **Sign in**. It's the password you type when Actual asks you to sign in on the web. Tandem uses it only to sign in and doesn't save it. **Which password is this?** explains how it differs from a login page's password and a budget's encryption password.
+- **OpenID sign-in**: tap **Continue with OpenID**. Tandem opens your browser at the same sign-in page you use for Actual on the web, then returns to the app. When the server offers both, **Continue with OpenID** appears under **Sign in**.
+- **API key**: with Actual 26.12 or newer, a switch above the field offers **Password** (or **OpenID**) and **API key**. Choose **API key** and paste a key made in Actual under **Settings → Security**. Tandem opens only the budgets the key was made for, and revoking the key in Actual signs Tandem out. A key can't unlock an encrypted budget. Creating, uploading or deleting budgets and changing server settings still need your password or OpenID.
+
+Other messages you might see:
+
+- **This Actual server has no Actual password yet.** Open the server in a browser, set a password there, then come back.
+- **Tandem can't use this sign-in method.** The server uses a method other than password or OpenID. Change it in Actual.
+- A login page stopped Tandem, or Tandem reached a page that isn't Actual. Tap **Edit address**, add the headers under [Custom headers](#custom-headers), then **Try again**.
+- If the server didn't answer, tap **Edit address** to fix the address or **Try again** to ask it again.
+- An address on a public network over plain HTTP shows **Data may not be secure over this public HTTP connection. Use HTTPS.**
+
+### Self-signed certificates
+
+If your server uses a certificate this device doesn't trust, such as a self-signed one, sign-in stops and Tandem shows the server's **SHA-256 fingerprint**.
+
+1. Check that it matches the fingerprint your server shows.
+2. Tap **Trust this certificate for this server**. Tandem trusts it for that server only and checks the server again.
+
+See [Server connections](../security/server-connections.md#self-signed-certificate-trust) for how to read the fingerprint on your server.
+
+## Choose a budget
+
+**Choose a budget.** lists the budgets under **AVAILABLE BUDGETS**. Each one says where it is:
+
+- **Available on this server** or **Encrypted Actual budget**: on your server.
+- **Saved on this device** or **Encrypted budget · saved on this device**: a copy on this device that the server list doesn't include, for example while you're offline.
+
+If Tandem can't reach the server but has saved copies, the screen becomes **Choose a saved budget.** and lists only those.
+
+Pick a budget and tap **Continue**.
+
+If the list is empty:
+
+- **No budgets available**: your account can't see any budget. Ask the budget owner to grant access, then tap **Try again**.
+- **Sign in first**: this device isn't signed in yet. Tap **Sign in**.
+
+To start a new budget instead, see [Create a budget](#create-a-budget).
+
+### Unlock an encrypted budget
+
+An encrypted budget asks for its **Budget encryption password** on **Unlock your budget.**, then **Unlock budget**. It's the separate password chosen when encryption was turned on in Actual. It's not your Actual sign-in password, and neither Tandem nor your server can reset it. If it's lost, create a new key in Actual's encryption settings on a device where the budget is still open, then enter the new password.
+
+If the device supports it, turn on **Use biometrics to unlock this budget** to keep the password on this device, protected by your fingerprint or face. Otherwise Tandem keeps it only while the app is unlocked. See [App lock](../security/app-lock.md#biometric-unlock-android-and-ios).
+
+## First sync
+
+**Making it yours.** downloads a full copy of the budget so it works offline.
+
+- It shows **Downloading your budget…**, then **Saving N transactions on this device…**. Keep Tandem open for the first download.
+- When it's done, it shows **Complete offline copy saved** and how many transactions were saved. Tap **Continue**.
+- If it fails, Tandem shows **Couldn't save a complete offline copy.** with the reason. Tap **Try again**, or **Cancel** to go back. If an earlier copy of this budget is still on the device and the budget isn't encrypted, **Open saved copy** opens it.
+
+:::tip[Check]
+
+Tandem reports that the first sync is complete. If sign-in fails, open the same address in a browser and confirm Actual loads.
+
+:::
+
+While the first sync runs, you can turn on optional extras. All start off.
+
+- **Connections to other services**: **Show bank logos** (from each linked bank's website), **Fetch exchange rates** (daily rates from Frankfurter; only currency codes and dates are sent) and **Look up investment prices** (delayed prices from Yahoo Finance; only tickers are sent).
+- **Automation**: **Add transactions** logs new transactions from other apps, and **Read balances** shares left to spend and balances with them. This isn't offered here for encrypted budgets; set it up later in Settings. See [Automations](../automations/index.md).
+
+## Permissions
+
+Next, **Don't miss a thing** lists the permissions you might otherwise miss, each with why it helps and **Allowed** or **Not allowed**. Tap **Allow** for the system prompt, or for its settings page if the prompt can't be shown again, or **Not now**. Nothing here is required. What's listed depends on your device:
+
+- **Notifications** (iOS and Android 13 or later). Allowing them turns no alert on. Once allowed, three alerts appear, all off until you choose: **Upcoming bills**, **Overspending** and **New transactions to categorize**.
+- **Local network**, only when your server address is on your home network (Android 17 or later).
+- **Background sync**: on Android, set battery use to **Unrestricted** in App info; on iOS, turn on **Background App Refresh**.
+
+The camera and biometric unlock are asked for only when you first use them. Change any of these later under **Settings → Permissions**.
+
+## Finish setup
+
+1. On a new device, **Personalize Tandem** asks what you'd like to do with your money. See [Navigation & layouts](../features/navigation.md#customizable-home-dashboard).
+2. **You're all set.** confirms the budget is ready. Tap **Open budget**.
+
+Setup doesn't ask how Tandem syncs. Background sync and **Sync over** (**Wi-Fi**, **Mobile** or **Both**) are under **Settings → Sync preferences**. See [Bank sync](../bank-sync/bank-connections.md#configurable-sync-intervals).
 
 ## Try sample data
 
 No Actual server yet? On the welcome screen, tap **Try with sample data** and pick an **Envelope budget** or a **Tracking budget**. Tandem builds a made-up household with a year of history on your device, dated up to today, and opens it.
 
-- The sample never syncs and never reaches a server, widget, watch or automation app.
+- The sample never syncs and never reaches a server, widget, watch or automation app. Sync Center shows **Saved on this device**.
 - It's read-only: changes are refused with a short explanation.
-- To connect your own server, tap **Connect to Actual** on the **Sample data** card in Settings or on the **Switch budget** screen. Signing in removes the sample first. You can also remove it under **Settings → Local data and storage**.
+- To connect your own server, tap **Connect to Actual** on the **Sample data** card in Settings or on the **Switch budget** screen. Signing in removes the sample first. To remove it without signing in, tap **Remove sample** on the **Sample data** card.
 
 ## Switch budgets
 
 Tandem saves a copy of each budget you open on this device, so you can move between several.
 
 1. Tap **Switch budget** in the App Menu, or in the menu on the Budget or Accounts header.
-2. Pick a budget. The list shows the budgets on your server and the ones **Saved on this device**. Tap **Refresh budgets** in the header to update it.
+2. Pick a budget under **Budgets**. The open one is marked **Open**. Each one says **On this server**, **Encrypted**, **Saved on this device** or **Encrypted · saved on this device**. Tap **Refresh budgets** in the header to update the list.
 3. An encrypted budget asks for its budget encryption password before it opens, unless [biometric unlock](../security/app-lock.md#biometric-unlock-android-and-ios) has saved it.
 
-To remove a budget's copy from this device, open it and use **Settings → Local data and storage → Remove from this device**.
+When this device isn't signed in, **Connect to Actual** appears under the list. If the server list can't load, the error shows with **Try again**.
+
+To remove a budget's copy from this device, open it and use **Settings → Local data and storage → Remove from this device**. Your budget in Actual isn't changed.
+
+### Create a budget
+
+On **Switch budget**, tap **New budget**. It isn't offered in [read-only mode](../security/app-lock.md#lock-editing-read-only-mode).
+
+1. Enter a **Budget name**.
+2. Tap **Create**.
+
+Tandem creates an empty budget on your Actual server with Actual's usual starter categories, then opens it. Add accounts and rename categories once it's open. If the server can't take it, Tandem says so; check your connection and try again.
 
 ## Local server address
 
-If your operator provides a separate address for your home network or VPN,
-open **Settings → Server and device → Local address**. Enter the address and
-tap **Save and check**. Tandem uses it after verifying the server's identity.
-It falls back to your main address when the local address is unavailable.
+You can save a second address for your home network or VPN under
+**Settings → Server and device → Local address**. See
+[Local / LAN server address fallback](../security/server-connections.md#local--lan-server-address-fallback)
+for what Tandem does with it today.

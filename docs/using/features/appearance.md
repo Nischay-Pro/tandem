@@ -2,34 +2,57 @@
 
 ![Tandem Household, Currencies, and Appearance screens](../../images/screenshots/features/household-currencies-light.webp)
 
-![Tandem Home, Personalize Home, Budget Checkup, and Change History screens](../../images/screenshots/features/budgeting-control-light.webp)
-
 ## Themes and accent palettes
 
-Open **Settings → Appearance** to customize how Tandem looks and moves:
+Open **Settings → Appearance** to change how Tandem looks and moves. Changes apply straight away.
 
-- **Theme mode**: Choose **System**, **Light**, **Dark**, or **Pure black** (for OLED screens).
-- **Color theme**: pick **Modern** (Tandem violet with soft lavender surfaces, the default), **Clarity** (calm green) or **Warm** (terracotta tones).
-- **More accent colors**: use **Lagoon**, **Cobalt**, **Orchid**, **Saffron** or **Rose** with the Modern surfaces.
-- **Background and motion**: Choose a subtle background style and reduce motion if preferred.
-- **Budget layout**: **Comfortable**, **Compact** or **Essentials**. **Compact** fits more category rows on the Budget screen.
+- **Theme**: **System** (the default, following your device), **Light**, **Dark** or **Pure black**, a black background for OLED screens.
+- **Color theme**: **Modern** (Tandem violet with soft lavender surfaces, the default), **Clarity** (calm green for everyday budgeting) or **Warm** (terracotta tones with a softer feel). Each shows a small preview in your current theme.
+- **More accent colors**: **Lagoon**, **Cobalt**, **Orchid**, **Saffron** or **Rose**, used with the Modern surfaces.
+- **Background and motion**: the background is **Solid surface** (the default), **Soft gradient** or **Low-motion glow**, a soft glow in your accent color. **Pure black** always uses a solid black background.
+- **Reduce motion**: follows your device's reduced motion setting until you switch it. Once you have, **Use device setting** appears and says whether reduced motion is on for your device. Tap it to follow the device again.
+- **Budget layout**: **Comfortable** (the default), **Compact** or **Essentials**. **Compact** uses tighter spacing on the Budget screen so more category rows fit. **Essentials** looks the same as Comfortable today.
+
+The **Appearance** row in Settings shows your theme and accent, such as `System · Tandem violet`.
 
 ## In-app language picker
 
-Open **Settings → Language** to follow **Device language** or pick a specific language for Tandem independently of your device’s system language.
+Open **Settings → Language** to pick a language for Tandem that's different from your device's. **Device language** follows the language set on the device. Each language is listed in its own name. Languages not fully translated show **Partial** with how much is done, and the rest shows in English.
+
+Tandem is available in English, English (UK), Czech, Danish, German, Spanish, French, French (Canada), Italian, Norwegian Bokmål, Dutch, Polish, Portuguese (Brazil), Swedish, Telugu and Chinese (Simplified).
 
 ## Granular notifications and quiet hours
 
-Open **Settings → Notifications** to choose exactly which alerts you want. **Allow notifications** at the top shows whether your device lets Tandem send notifications; switch it to change that in the system's notification settings. In-app banners always appear for items that need attention, even if system notifications are off.
+Open **Settings → Notifications** to choose which alerts you want. Every alert starts off. Turning one on asks for permission to send notifications if Tandem doesn't have it yet. Alerts on Home and in the app still show for anything that needs attention.
 
-**Settings → Permissions** shows whether notifications, background sync and, for a server on your home network, local network access are allowed on this device, with an **Allow** button for any that aren't.
+**Allow notifications** at the top shows whether your device lets Tandem send notifications. Switch it to change that in the system's notification settings. Where Tandem can't read that, it shows **Turn on** or a button to open the system **Settings** instead.
 
-| Category            | Available alerts                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Sync and safety** | **Sync reminders** (background sync failures), **Needs review alerts**, **Rejected edit alerts**, **Changes from other devices** (after a background sync, naming the device as set on Household; Actual records devices, not people), and **Bank sync failures**                                                                                                                                                                                                                                                                                                  |
-| **Money**           | **Upcoming bills** (1, 3, or 7 days ahead; on iOS, **Break through Focus** sends bills due today as time-sensitive notifications), **Card payments due**, **Receipt photo clean-up** (when old receipt photos are deleted to keep within your receipt photo settings), **Overspending alerts**, **Subscription price went up** (once per rise, opens Subscriptions), **New transactions to categorize** (on iOS with a **Categorize** action that opens Review transactions), **Count on the app icon** badge, and **Large transactions** (configurable threshold) |
-| **Quiet hours**     | Silence non-urgent notifications during your chosen overnight window                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
-| **Privacy**         | When **Hide budget amounts** is on, notifications omit amounts automatically. **Show details on all encrypted budgets** lets alerts from encrypted budgets show names and amounts; when it's off, they leave them out.                                                                                                                                                                                                                                                                                                                                             |
+### Sync and safety
+
+- **Sync reminders**: when background sync fails.
+- **Needs review alerts**: when a change needs review.
+- **Rejected edit alerts**: when Actual rejects an edit.
+- **Changes from other devices**: after a background sync, when another device edited this budget. Devices are named as on [Household](household.md). Actual records devices, not people.
+- **Bank sync failures**: when a linked account can't sync with its bank. Each failing account is announced once until it syncs again.
+
+### Money
+
+- **Upcoming bills**: before a scheduled bill is due. Choose **1 day ahead**, **3 days ahead** (the default) or **7 days ahead**. Each payment is announced once. A skipped or moved payment is announced again for its new date. With several due, one alert names the first and counts the rest.
+- **Break through Focus** (iPhone and iPad): shows while **Upcoming bills** is on. Bills due today arrive as time-sensitive notifications.
+- **Card payments due**: credit cards with a due day and a balance owed, as many days ahead as Upcoming bills.
+- **Receipt photo clean-up**: when old receipt photos are deleted to keep within your [receipt photo settings](../bank-sync/receipt-scanning.md#receipt-photos).
+- **Overspending alerts**: when a category goes over budget this month.
+- **Subscription price went up**: when a subscription charges more than before. Each rise is announced once, and the alert opens Subscriptions.
+- **New transactions to categorize**: when new transactions from the last two weeks come in without a category, in on-budget accounts. Transfers don't count. Turning it on doesn't announce what's already waiting. On iPhone and iPad, the alert has a **Categorize** action that opens Review transactions.
+- **Count on the app icon** (iPhone and iPad): a badge with how many transactions need a category or approval.
+- **Large transactions**: spending of at least the amount you pick from four steps, such as 100, 250, 500 (the default) or 1,000 in your budget's currency. Tandem checks the last three days, counts a split by its total, and never counts transfers. Turning it on doesn't announce what's already there.
+- **Show details on all encrypted budgets**: shows only while an encrypted budget is open. When it's off, alerts from every encrypted budget leave out names and amounts and only say what kind of news it is, such as "A bill is due soon." When it's on, they can show names and amounts, and your device decides what shows on the lock screen.
+
+When **Hide budget amounts** is on in [Privacy mode](../security/privacy-mode.md), Tandem notes that notifications leave amounts out.
+
+### Quiet hours
+
+Turn on **Quiet hours** to keep Tandem silent overnight. Choose **22:00 – 07:00**, **23:00 – 06:00** or **21:00 – 08:00**, shown in your device's time format. Tandem posts no alerts during quiet hours. Bills, card payments, large transactions, new transactions to categorize and bank sync failures that come up during quiet hours are announced once they end. Sync failures and changes from other devices during quiet hours aren't announced.
 
 ### Android notification channels
 
@@ -41,3 +64,13 @@ On Android, you can also turn each kind of notification on or off in the system'
 - **Background sync**: shows while Tandem syncs your budget in the background.
 
 The **Backups** and **Background sync** notifications are silent and show only while Tandem isn't open.
+
+## Permissions
+
+**Settings → Permissions** lists, under **On this device**, the same permissions Tandem asks for when you first set it up, so you can allow one you turned down. Each shows **Allowed** or **Not allowed**, with **Allow** for any that aren't:
+
+- **Notifications**: only for alerts you choose. Allowing doesn't turn any on.
+- **Local network**: shows when your server, or its address on your home network, is on your local network. It lets Tandem reach it there.
+- **Background sync**: on Android, set battery use to Unrestricted in App info so sync, backups and alerts run on time. On iPhone and iPad, turn on Background App Refresh so sync and backups run while Tandem is closed.
+
+When nothing applies, it reads **Nothing to allow on this device.** Tandem asks for the camera and biometric unlock only when you first use them.

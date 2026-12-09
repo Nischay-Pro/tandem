@@ -1,0 +1,119 @@
+# Rules
+
+Rules are Actual's budget rules. They change transactions that match their conditions, for example to set a category or rename a payee. Tandem lets you find, add, edit and delete them. The rules live in your Actual budget, so Actual and every other device use the same ones.
+
+## Open your rules
+
+1. Open **Settings**.
+2. Tap **Budget rules**.
+
+Each rule shows its conditions, its actions and, when it isn't **Normal**, **Runs first** or **Runs last**. The count above the list says how many rules there are.
+
+- **Find a rule** searches the conditions and actions as you see them.
+- Tap **+** (**Add rule**) to make a new rule.
+- Tap a rule to edit it.
+
+When there are no rules you see **No rules**. On a wide screen the editor opens beside the list.
+
+### Rules that name a payee, category or account
+
+Open a payee, category or account and tap **Where is this used?**, then the rules count. The list then shows only those rules, with **Only rules that name it** at the top. Tap **Show all rules** to clear the filter.
+
+## Add or edit a rule
+
+1. Tap **Add rule**, or tap a rule.
+2. Choose a **Run order**.
+3. Under **If**, choose **All match** or **Any match**, then set up each condition.
+4. Under **Then**, set up each action.
+5. Check the preview, then tap **Add rule** or **Save rule**.
+
+Use **Add condition** and **Add action** for more rows. Each row has a remove button once there is more than one. If you close the editor with unsaved changes, Tandem asks before discarding them.
+
+A rule needs at least one condition and one action. If something is missing, Tandem names it when you save, for example **Enter an amount for “Amount”.** or **Add at least one action.**
+
+You can't add or edit rules while [read-only](../security/app-lock.md#lock-editing-read-only-mode) is on. If you see **Update your Tandem server to add or edit rules here.**, your server is too old for rule editing.
+
+## Run order
+
+**Run order** decides when a rule runs compared with the others:
+
+- **First**: runs before other rules, so later rules can build on what it sets.
+- **Normal**: runs with most rules, after any set to run first.
+- **Last**: runs after every other rule, so its changes win.
+
+Within the same run order, Actual runs broader rules before more specific ones, so the more specific rule's changes win. More conditions make a rule more specific, and so do exact comparisons such as **is** or **is one of** compared with ranges such as **is more than**.
+
+## Conditions
+
+**All match** needs every condition to match the transaction. **Any match** needs just one.
+
+For each condition, choose a **Field**, then a **Comparison**, then the value.
+
+### Payee, Account and Category
+
+Pick one or more items from your budget. Comparisons:
+
+- **is** and **is not**: one item.
+- **is one of** and **is not one of**: several items. Tick them, then tap **Done**.
+
+### Imported payee and Notes
+
+**Imported payee** is the text your bank or import sent before any renaming. Comparisons:
+
+- **is** and **is not**: the whole text.
+- **contains** and **doesn’t contain**: part of the text.
+- **matches pattern**: a regular expression. Tandem checks that the pattern is valid before saving.
+
+Text comparisons ignore upper and lower case.
+
+### Amount, Money out and Money in
+
+- **Amount** compares the signed amount. Money out is negative, so type a minus sign for spending, for example `-50`.
+- **Money out** only matches spending, and compares its size without the sign.
+- **Money in** only matches income, and compares its size without the sign.
+
+Comparisons:
+
+- **is**: exactly this amount.
+- **is about**: within 7.5% of the amount either way.
+- **is between**: from one amount to another, both included. For **Amount**, enter the lower amount first.
+- **is more than**, **is at least**, **is less than**, **is at most**.
+
+### Date
+
+Comparisons: **is**, **is about** (within two days either way), **is between** (both dates included), **is more than**, **is at least**, **is less than** and **is at most**. **is between** for dates needs Actual 26.12 or later.
+
+## Actions
+
+- **Set category**: sets the category.
+- **Set payee**: sets the payee. Use it with an **Imported payee** condition to rename what your bank sends.
+- **Set account**: moves the transaction to an account.
+- **Set notes**: replaces the notes. Leave the text empty to clear them.
+- **Add to start of notes** and **Add to end of notes**: add text before or after the existing notes. Adding a `#tag` this way tags the transaction.
+- **Set cleared**: marks the transaction **Cleared** or **Not cleared**.
+
+A rule can set each field only once. Two actions that set the same field show **Each field can only be set once in a rule.**
+
+## Preview
+
+While you edit, Tandem shows which transactions the finished conditions match, newest first, from this budget. It looks at your most recent 5,000 transactions, lists the first five, and shows **Matches no transactions yet** or **Matches 50 or more transactions** at the ends of the range. The preview only checks conditions; it doesn't change anything.
+
+## Rules Tandem can't edit
+
+Actual rules can use options Tandem doesn't edit yet, such as splits, formulas, other fields, or other comparisons. Tandem shows **This rule uses options Tandem can’t edit yet, such as splits or formulas. Edit it in Actual.** You can still delete it.
+
+## Delete a rule
+
+1. Open the rule.
+2. Tap **Delete rule**.
+3. The alert shows how many schedules use the rule. Tap **Delete** to confirm, or **Keep rule**.
+
+Actual stops applying the rule to new and imported transactions. Transactions it already changed stay as they are.
+
+**Where is this used?** under a saved rule shows the schedules that use it.
+
+## When rules run
+
+Actual applies rules when a transaction is added or imported, including transactions that schedules post. When you add a transaction in Tandem, rules can change the category you picked only if you turn off **Keep my category over rules** in [Settings](settings.md).
+
+To set a payee's usual category without building a rule yourself, use [Default category](payees.md#default-category). To get suggested rename rules from your history, see [Payees that need a rule](payees.md#payees-that-need-a-rule).

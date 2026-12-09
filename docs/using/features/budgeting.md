@@ -2,70 +2,258 @@
 
 ![Android tablet showing the two-pane monthly budget grid and category details](../../images/screenshots/tablet-budget-light.webp)
 
-Tandem supports both budgeting styles available in Actual Budget and calculates every month’s numbers locally on this device.
+Tandem supports both budgeting styles available in Actual Budget and calculates every month's numbers locally on this device, the same way Actual does.
+
+## The Budget screen
+
+Budget shows one month at a time. Tap the month in the header to open **Choose month**: step through years with the arrows and tap a month. Pull down to sync.
+
+From top to bottom, the screen shows:
+
+- Alerts when something needs you: **Sign in to sync** if your session ended, a notice when your Actual server's version is no longer supported or soon won't be, and **Needs review**, **Rejected** or unconfirmed changes from [syncing](../offline-sync-and-conflicts.md). Tap the alert's button to deal with it.
+- **Getting started**: three tips for a new budget. Tap **Got it** to hide it.
+- **Copy last month** and **Plan templates**. See [Copy last month](#copy-last-month) and [Plan templates](#plan-templates).
+- The month summary. See [Envelope budgeting](#envelope-budgeting) and [Tracking budgeting](#tracking-budgeting).
+- **Month note**: plans or reminders for the month. Actual keeps it as the month's note, so it syncs.
+- **Pinned**: categories you pinned. See [Categories](categories.md#pin-a-category).
+- **Months side by side**, on wide windows. See [Months side by side](#months-side-by-side).
+- Your category groups and their categories. Tap a group's name to open it, or its arrow to collapse it. Tap a category to open it. See [Categories](categories.md).
+- Upcoming bills from your schedules, and **Recent activity** with your latest three transactions.
+
+If the month has no budget yet, Budget shows **No plan for this month**. Sync a month that exists in Actual, or pick another month.
+
+Use **Add group** at the bottom to create a category group, and the add button for a new transaction.
+
+A small sync icon next to an amount means the change is saved on this device and **Waiting to sync**. When you change an amount, move money or hold money, Tandem shows a notice with a button to undo it.
+
+In [read-only mode](../security/app-lock.md#lock-editing-read-only-mode), you can look at everything but can't change amounts.
 
 ## Envelope budgeting
 
-In **Envelope** mode, every unit of income is assigned to a category before you spend it:
+In **Envelope** mode, every unit of income is given to a category before you spend it. What you don't spend stays in the category.
 
-- **Assigning funds**: Tap any category’s budgeted cell to assign money directly from **Ready to assign** (To budget).
-- **Per-category rollover**: Positive balances roll over automatically into next month. You can also toggle overspending rollover per category when tracking reimbursements or intentional carryovers.
-- **Move money**: Transfer funds directly between two categories in the same month without returning them to Ready to assign.
-- **Hold for next month**: Set aside part or all of Ready to assign so it waits in next month’s budget.
-- **Copy last month & bulk grid actions**: Fill an entire month from last month’s budgeted amounts, set categories to last month’s spending, clear budgeted amounts, or apply bulk actions across the budget grid.
+### The month summary
+
+The **summary** card for the month shows how much money still needs a job:
+
+- **To Budget**, in green: money you haven't assigned yet.
+- **Overbudgeted**, in red: you assigned more than you have. The amount shows how much too much.
+- **All money assigned**: exactly zero is left.
+
+Open the card to see more rows:
+
+- **Auto-assign**: shares out what's left to budget. Shows only while there's money to budget. See [Auto-assign](#auto-assign).
+- **Hold for next month**: what you've set aside for next month. Tap it to change it. See [Hold for next month](#hold-for-next-month).
+- **You can still spend**: shown for the current month only. See [You can still spend](#you-can-still-spend).
+
+### How To budget is worked out
+
+To budget follows Actual's sum:
+
+**Available** − **Overspent last month** − **Budgeted** − **Held** = **To budget**
+
+- **Available**: income received this month, plus what was left to budget last month, plus anything held last month for this month.
+- **Overspent last month**: the total that categories went below zero last month, for categories that don't roll overspending over. That money has to come from this month.
+- **Budgeted**: the total assigned to all spending categories this month.
+- **Held**: money held for next month.
+
+When [Months side by side](#months-side-by-side) is on, Tandem writes this sum out for the selected month, with real amounts, under the switch. Terms that are zero are left out.
+
+### Assign money
+
+1. Tap a category, then tap **Assigned** under **This month**.
+2. Type the amount, or tap a quick amount:
+   - **Same as last month**: what the category had assigned last month.
+   - **Last month's spending**: what it spent last month.
+   - **Cover overspending**: enough to bring a negative balance back to zero.
+   - **All of To budget**: the category's current amount plus everything left to budget.
+3. **To budget left** shows what would be left to budget. It turns red below zero.
+4. Tap **Save**.
+
+Quick amounts only show when they apply. For example, **Cover overspending** shows only for an overspent category.
+
+On a wide window, you can also type amounts straight into the [budget grid](#months-side-by-side).
+
+### Move money
+
+Move money changes two categories in the same month at once, without going through To budget. It works between spending categories.
+
+1. Open a spending category and tap **Move money** under **This month**.
+2. Pick **From** and **To**. Each list starts with **To budget**, then every category under its group with what it has available.
+3. Enter an **Amount**, or tap **Move all** to move everything the **From** category has.
+4. Tap **Move money**.
+
+Tandem fills the sheet in for you. If the category is overspent, it moves money in from the category with the most left, up to what covers the overspending. Otherwise it moves this category's money to the most overspent category, up to what covers it.
+
+Moving from or to **To budget** only changes the category's assigned amount.
+
+### Hold for next month
+
+Holding takes money out of this month's To budget and adds it to next month's.
+
+1. Open the month summary and tap **Hold for next month**.
+2. The sheet starts with all of To budget. Change it with the keypad. You can use `+`, `−`, `×` and `÷`.
+3. Tap **Hold amount**.
+
+You can hold more than zero and no more than what's left to budget. Holding again adds to what's already held. **Release all** puts everything held back into To budget. If the month is overbudgeted, Tandem asks you to move money back, or to release the hold to cover it.
+
+### Auto-assign
+
+Auto-assign shares out what's left to budget this month. Pick a rule:
+
+- **Cover overspending**: bring categories that are below zero back to zero.
+- **Spent last month**: give each category what it spent last month.
+- **3-month average spent**: give each category its average monthly spending over the three months before, as far as this device has them.
+- **Assigned last month**: match what each category was given last month.
+
+Auto-assign only adds money. A category that already has as much as the rule asks for is left alone. The biggest needs are filled first, and it never assigns more than is left to budget. Tandem lists every change and how much is left before anything is saved. Tap **Assign** and the total to save them all as one change.
+
+To budget from your goal templates instead, see [Goal templates](goal-templates.md).
+
+### You can still spend
+
+For the current month, **You can still spend** adds up what's left in every spending category, leaving out overspent ones. Underneath:
+
+- **About X a day**: that total divided by the days left in the month, counting today.
+- **X of bills still due**: the scheduled payments still due from today to the end of the month, and how much of that is overdue. For a schedule with an amount range, the larger payment counts. This is for your information: it isn't taken off the total.
+
+### Rollover
+
+In an envelope budget, money left in a category always rolls into next month.
+
+Overspending is different. By default, a category's overspending comes out of next month's To budget, as **Overspent last month**, and the category starts next month at zero. Turn on **Roll overspending into next month** on a category's page to keep the shortfall in the category instead. Its next month then starts below zero, and To budget isn't touched.
+
+The switch applies from the month you change it in and every month after.
+
+On an income category, the same switch holds that category's income for next month automatically, as Actual does, unless you set a hold yourself.
 
 ## Tracking budgeting
 
-If your Actual budget uses **Tracking** mode, Tandem switches its totals and widgets automatically to focus on income, spending, and **Saved** rather than envelope assignments.
+If your Actual budget uses **Tracking** mode, each category gets a monthly plan instead of money. There's no To budget, holding or moving money, and income categories get an expected amount.
 
-To switch a budget between the two, open **Settings → Budget preferences → Budget type**. See [Settings reference](settings.md#budget-preferences).
+The month summary shows:
+
+- **Income**: what income categories received, against what they expected.
+- **Spending**: what spending categories spent, against what they budgeted. The bar turns red once spending is over the plan.
+- **Saved**: income received minus spending. It reads **Overspent** if spending was more than income. Under it, Tandem compares it with your plan, which is expected income minus what you budgeted: **on plan**, **ahead** or **behind**, and by how much.
+- **Over budget**: how many spending categories have gone below zero, and by how much in total.
+- **You can still spend**, as for [envelope budgets](#you-can-still-spend), using each category's remaining amount.
+
+With [Months side by side](#months-side-by-side) on, Tandem writes the month out as **Income** − **Spent** = **Saved**. If refunds were bigger than spending, it shows **Income** + **Refunds** instead.
+
+### Rollover in tracking budgets
+
+Without rollover, each month starts from its own plan. Turn on **Roll the balance into next month** on a category's page and what's left over, or overspent, carries into next month's balance for that category. The switch applies from that month on.
+
+## Switch budget type
+
+To switch a budget between envelope and tracking:
+
+1. Open **Settings → Budget preferences → Budget type**.
+2. Tap **Envelope** or **Tracking**.
+3. Tandem says what changes. Tap **Switch**, or keep the type you have.
+
+Your amounts for the other type are kept and come back if you switch again. See also [Settings reference](settings.md#budget-preferences).
+
+## Copy last month
+
+**Copy last month** replaces this month's budgeted amounts with last month's. Tandem asks first. Tap **Copy**.
+
+Hidden categories are skipped. In an envelope budget, income categories are skipped too.
+
+## Plan templates
+
+Tap **Plan templates** on Budget to open a sheet with two tools.
+
+**Templates in category notes** applies the goal templates written in your category notes to the whole month. See [Goal templates](goal-templates.md#apply-templates-to-the-whole-month).
+
+Saved plans let you reuse a whole month's amounts:
+
+1. Type a **Template name**.
+2. Tap the save button, such as **Save June 2027 plan**. Tandem saves every category's amount this month.
+3. Later, open any month and tap **Apply** on a saved plan. If this would change amounts you've already set, Tandem asks first: tap **Replace amounts** or **Keep amounts**.
+
+Saved plans are kept on this device, for this budget only. A plan can hold up to 500 categories, and Tandem keeps up to 40 plans. Saving with a name you've used replaces that plan. A plan can't be applied if one of its categories has been hidden or deleted since. Use the delete button next to a plan to remove it.
+
+## Months side by side
+
+On a wide window, such as a tablet or a large desktop-size window, Budget can show several months at once as a grid: as many as fit, up to six. **Months side by side** turns it on or off. Turn it off to reorder groups and categories.
+
+- Each month's header shows its name, **To budget**, and for the current month a bar showing how far through the month today is. Tap a header to select that month.
+- Choose what each cell shows: **All**, **Budgeted**, **Spent** or **Balance**.
+- Each cell has a thin bar for how much of the category's money is spent, carryover included. It's green while under, amber from 90% and red once the category is overspent.
+- Income categories aren't in the grid. Tap them to open them.
+
+### Edit amounts in the grid
+
+Tap a cell, or press `Enter`, to type a new budgeted amount. You can type a sum such as `120+35`, `3*40` or `(100-20)/2`. An amount that doesn't add up turns the field red. `Enter`, `Tab` and the arrow keys save and move on. `Esc` drops the change.
+
+Hold `Shift` with the arrows to select several cells. Moving past the first or last month slides the months along. For every key, see [Hardware keyboard shortcuts](navigation.md#hardware-keyboard-shortcuts-and-ipad-menu-bar).
+
+Right-click or long-press a cell for the same changes. They apply to every selected cell:
+
+- **Edit amount**: start typing in the cell.
+- **Copy last month**: each cell gets what its category had budgeted the month before.
+- **Budget what was spent**: each cell gets what its category spent in that month.
+- **Set to zero**: clear the budgeted amounts.
+- **Fill…**: open the fill sheet below.
+- **Cover overspending**: for an overspent category, open **Move money** ready to cover it. Envelope budgets only.
+- **Move money**: open **Move money** for the category. Envelope budgets only.
+- **Open category**.
+
+With a keyboard you can also:
+
+- **Fill down**: copy the top row of the selection into the rows below. With one row selected, copy the row above into it.
+- **Fill right**: copy the first month of the selection into the months after it. With one month selected, copy the month before into it.
+- **Copy** and **Paste**: amounts copy as tab-separated text, so you can paste blocks to and from a spreadsheet. One copied value fills the whole selection. If any value can't be read as an amount, nothing is pasted.
+- **Undo** and **Redo**: the last 50 grid changes.
+
+### Fill several cells
+
+**Fill…** opens a sheet titled with how many cells it fills. Pick how to fill them:
+
+- **Amount**: the amount you type. Negative amounts become zero.
+- **Change by %**: the current budgeted amount, changed by **Adjust by %**.
+- **Last year**: what the category budgeted in the same month a year earlier.
+- **3-month avg**, **6-month avg** or **12-month avg**: the category's average spending over the months before each cell's month. Months this device doesn't have are left out of the average.
+
+Every fill except **Amount** can be moved up or down with **Adjust by %**, such as `10` or `-5`. Results below zero become zero.
+
+The sheet lists every cell as category, month and its current amount, with the new amount filled in. Change any of them by hand. Leave one blank to keep it **Unchanged**. A cell with nothing to base the fill on stays unchanged too. Tap **Fill** to save. One **Undo** reverses the whole fill.
 
 ## Category insights, groups, and Goal Templates
 
-- **Category insights**: Open any category to see how this month’s spending is pacing, whether it is on track or overspent, and how it compares against last month.
-- **Category groups**: Create, rename, reorder, collapse, or hide category groups and individual categories.
-- **Goal Templates and Auto-Assign**: Tandem reads Actual’s `#template` notes on categories and lets you run **Auto-Assign** to fund categories automatically according to your templates, schedules, and priorities.
-- **Pinned categories**: Tap **Pin** on a category's page. Pinned categories show in a **Pinned** section at the top of Budget. The watch shows them too, unless you pick its categories under **Settings → Watch**.
-- **Category icons**: Tandem picks an icon from the category's name. To choose your own, tap the icon on the category's page, or use **Icon** in **Edit category**. Pick **Automatic** to go back.
+Open any category to see how its spending is pacing, change its amount, roll it over, pin it and more. Open a group to add, reorder, hide and delete its categories. See [Categories](categories.md), which also covers [category insights](categories.md#insights) and [category groups](categories.md#category-groups).
 
-![A category showing it is over budget and what was spent last month](../../images/screenshots/category-insights-light.webp)
-
-<p align="center"><em>Category insights show monthly pacing and a direct comparison with last month’s spending.</em></p>
+Goal Templates budget categories for you from `#template` lines in their notes, the way Actual does. See [Goal templates](#goal-templates).
 
 ## Goal templates
 
-Add a template from a category's page in Budget:
+Add a template from a category's page under **Templates**, then apply it to that category or to every category at once. Each type of template, its fields and how it's worked out are in [Goal templates](goal-templates.md):
 
-1. Under **Templates**, tap **Add**.
-2. Pick a type and fill in its fields. Tandem shows the line it adds to the note.
-3. Tap **Add**. The template is written into the category's note in Actual's `#template` format, so Actual reads it too.
-
-| Type                  | What it budgets                                                                               |
-| --------------------- | --------------------------------------------------------------------------------------------- |
-| **Fixed amount**      | The same amount **Each month**, optionally **Up to** a limit.                                 |
-| **Save by a date**    | Enough each month to reach a **Target** by a month, optionally **Repeat every year**.         |
-| **Percent of income** | A **Percent** of all income, one income category or available funds, optionally last month's. |
-| **Average spending**  | What you spent on average over recent months, optionally adjusted by a percentage.            |
-| **Schedule**          | Enough to cover a named schedule, or its full amount when it's due.                           |
-| **Up to a cap**       | Tops the category up to a cap a day, week or month, optionally keeping any extra.             |
-| **Remainder**         | A share of what's left after other templates, by **Weight**.                                  |
-| **Balance goal**      | Sets a **Balance to reach** as the category's goal.                                           |
-
-Most types take an optional **Priority**: lower numbers are funded first.
-
-The category's page shows whether it's on track or underfunded. Tap **Apply to** and the month to budget this category from its templates, or use **Auto-assign** to share out what's left to budget. To remove a template, tap the remove button next to it.
+- [**Fixed amount**](goal-templates.md#fixed-amount)
+- [**Save by a date**](goal-templates.md#save-by-a-date)
+- [**Percent of income**](goal-templates.md#percent-of-income)
+- [**Average spending**](goal-templates.md#average-spending)
+- [**Schedule**](goal-templates.md#schedule)
+- [**Up to a cap**](goal-templates.md#up-to-a-cap)
+- [**Remainder**](goal-templates.md#remainder)
+- [**Balance goal**](goal-templates.md#balance-goal)
 
 ## Budget view options
 
 Tap the menu button in the Budget header to change how the budget looks. Your choices are saved on this device.
 
-- **Category amounts**: **Rows** shows each category as a compact row. **Cards** shows each one as a card with a progress bar.
-- **Show**:
-  - **Fully spent categories**: turn off to hide categories whose money is all spent.
-  - **Status colours**: show overspent categories in red.
-  - **Group totals**: show each group's totals in its header.
+- **Lock budget**: shows for an unlocked encrypted budget. See [App lock](../security/app-lock.md#lock-budget).
+- **Switch budget**: see [Connect to your budget](../install/connect.md#switch-budgets).
 - **Expand all** or **Collapse all**: open or close every category group.
+- **Category amounts**:
+  - **Rows** shows each category as a compact row: what it spent and what's available, or remaining in a tracking budget. Income shows what was received.
+  - **Cards** shows each one as a card with a progress bar, what it spent of the money it had, and how much is remaining or over.
+- **Show**:
+  - **Fully spent categories**: turn off to hide spending categories whose balance is exactly zero after spending this month.
+  - **Status colours**: show overspent categories and groups in red. With **Cards**, categories that aren't overspent show in green.
+  - **Group totals**: show each group's planned amount under its name, and its available amount (remaining in a tracking budget, received for income) on the right.
 - **Hide amounts**: see [Privacy mode](../security/privacy-mode.md).
-- **Switch budget** and **Lock budget**: see [Connect to your budget](../install/connect.md#switch-budgets) and [App lock](../security/app-lock.md#lock-budget).
 
 For tighter rows, choose **Compact** under **Settings → Appearance → Budget layout**.

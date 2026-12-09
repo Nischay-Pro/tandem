@@ -1,0 +1,237 @@
+# Retirement
+
+**Retirement & savings** tracks your retirement and tax-advantaged accounts country by country. It shows how much room is left in each plan this year, whether you're collecting your full 401(k) employer match, how much of that match is yours yet, and whether your savings are likely to last. Open it from **Retirement & savings** in the App Menu.
+
+Tandem reads contributions from the Actual accounts you link to each plan. Everything you enter here (plans, birth year, match, limits, pension estimates and assumptions) is kept in this budget's encrypted planning data, not in Actual, and can sync across your devices through the [Tandem extension sync service](../tandem-extension.md). Nothing here changes your Actual accounts.
+
+## Set up your accounts
+
+The first time, the page shows **Track your retirement accounts**. Tap **Set up** to open **Retirement accounts**. Later, tap **Change accounts** at the bottom of the page to come back to it. Each step shows **Step 1 of 4** and so on, with **Continue** and **Back**.
+
+1. **Where do you save?** Pick every country you have retirement or tax-advantaged accounts in. Each country card lists its main plans.
+   - **SUGGESTED** shows up to three countries: where you live now and have lived (from [Where you've lived](residence.md)), then the country of your budget's currency.
+   - **Find a country** searches by country name, code or plan name, so "RRSP" finds Canada.
+   - **Browse 2 more countries** shows the rest; **Hide other countries** folds them away.
+   - Tandem has plans for the United States, Canada and India.
+2. **Your United States accounts** (one step per country). Tick each plan you have. Less common plans sit behind **Advanced**. Under each ticked plan, pick the Actual account it's **Tracked in Actual as**. Tandem preselects an account whose name looks right, such as one with "RRSP" or "401" in it. Open accounts are listed, off-budget ones first.
+   - If the plan isn't in Actual, choose **Not in Actual**. Tandem suggests **Connect it** through [bank sync](../bank-sync/bank-connections.md) so it can read your contributions.
+3. **A little about you.** Enter the **Year you were born** (optional). It sets catch-up limits as you get older and is needed for the retirement simulation. If you chose an HSA, pick your **Health coverage**: **Just me** or **Family**.
+4. Tap **Finish**.
+
+Plans you untick, and plans in a country you remove, stop being tracked. Plans you keep keep their match, limits and room figures.
+
+If you saved an age with an older version of Tandem, the page asks you to **Confirm the year you were born so catch-up limits stay right each year**. Tap it to open setup.
+
+## Plans Tandem knows
+
+### United States
+
+- **401(k)**: employer plan, including 403(b) and 457(b). Catch-up from age 50, and the larger catch-up for ages 60 to 63 from 2025. See [Employer match and vesting](#employer-match-and-vesting).
+- **IRA**: Traditional and Roth IRAs combined under one limit. Catch-up from 50.
+- **HSA**: health savings account. Self-only or family limit, from your **Health coverage** choice. Catch-up from 55.
+- **Health FSA**: health flexible spending account through an employer.
+- **Dependent care FSA** (under **Advanced**): per household.
+
+### Canada
+
+- **RRSP**: the yearly dollar limit, or your own room from your notice of assessment. See [Room from CRA](#room-from-cra).
+- **TFSA**: yearly dollar limit, or room carried forward from CRA's figure.
+- **Group RRSP** (under **Advanced**): an RRSP through work. It uses your RRSP room.
+- **RPP** (under **Advanced**): a registered pension plan through work. Its limit is the money purchase limit.
+- **FHSA** (under **Advanced**): first home savings account, $8,000 a year up to $40,000 for life.
+
+### India
+
+Indian plans follow the April to March financial year, shown as **FY 2026–27**.
+
+- **EPF**: Employees' Provident Fund. The limit is the ₹2.5 lakh a year of your own contributions whose interest stays tax-free.
+- **PPF**: Public Provident Fund.
+- **NPS (80CCD(1B))**: the extra NPS deduction beyond section 80C.
+- **EPS** (under **Advanced**): Employees' Pension Scheme, the pension part of your employer's PF share.
+- **VPF** (under **Advanced**): Voluntary Provident Fund. It shares EPF's ₹2.5 lakh limit.
+
+Amounts on plan cards are whole units in the plan's own currency, such as CA$ for Canadian plans and ₹ with lakh grouping for Indian plans.
+
+## Contribution room
+
+The page groups plans under each country, in the order you picked them. If [Where you've lived](residence.md) says you live somewhere else now, the country shows **You don't live here now. These plans keep their history; check the rules before paying in.**
+
+Each plan card shows:
+
+- **Linked to** the Actual account, or **No Actual account linked**.
+- **Room left in 2026**: what you can still put in this year.
+- **Your limit**: the year's limit for you, including any catch-up for your age.
+- A bar showing how much of your limit you've used.
+- **$2,000 put in**, or **$2,000 from you and $500 from your employer**. With no linked account: **Link an Actual account to read contributions.**
+
+Room left is your limit minus what you put in, never below zero. When a later year has no published limit yet, the card says, for example, **2027 limits aren't published yet; showing 2026.**
+
+When your linked accounts have deposits from earlier years, year pills at the top let you look back. The current year shows the plan year you're in now, so an Indian plan in February shows the financial year that started last April.
+
+### What counts as a contribution
+
+Tandem reads every transaction in the linked account and sorts it:
+
+- **Your contributions**: anything that goes in and isn't one of the kinds below. These use up room.
+- **Employer money**: deposits whose payee or notes say "employer", "match", "company contribution", "profit sharing", "safe harbor" or "nonelective". Shown, but they don't use your room.
+- **Growth**: entries whose payee or notes mention dividends, interest, capital gains, distributions, reinvestment, gains, market value, valuation, fees or reconciliation. Not counted.
+- **Moves between your own plans**: transfers to or from another account linked to a plan. Not counted.
+- **Withdrawals**: money going out. Not counted against room, but a TFSA gets it back the next year.
+
+### Plans that share room
+
+A **Group RRSP** uses your RRSP room, and **VPF** uses EPF's limit. When you have both, the shared plan has no card of its own. Its deposits are added to the main plan's card, which says **Includes Group RRSP, which shares this room**.
+
+### 401(k) room
+
+A 401(k) has two limits. Your own deferrals can't pass your limit (with catch-up). Everything that goes in, from you and your employer, also has an overall yearly cap, with catch-up on top. Room left is the smaller of the two. The employer match Tandem counts is held within the overall cap too.
+
+## Employer match and vesting
+
+On a **401(k)** card, a line shows the match:
+
+- **Set up your employer match** when you haven't entered one.
+- **$1,200 of employer match still available this year** when putting in more would earn more match.
+- **Full employer match on track** when what you've put in this year already collects all of it.
+
+Tap the line to open **Employer match**:
+
+1. Start from a common formula: **50% of the first 6% of pay**, **100% of the first 3%, 50% of the next 2%**, **100% of the first 4% of pay** or **100% of the first $1,000, 50% of the next $1,000**.
+2. Or build your own under **Match tiers**. Tiers are applied in order to what you put in. For each tier (**First tier**, then **Then**), enter **Employer adds (%)** and the band it applies to: **Of the next (% of pay)** or **Of the next ($)**, switched with **% of pay** and **Dollar amount**. Tap **Add a tier** or **Remove tier**.
+3. Enter **Yearly match cap ($, optional)** if your employer caps the match.
+4. Enter **Your yearly salary ($)** and **You plan to contribute (% of pay)**.
+5. Tap **Save match**.
+
+**Preview for 2026** shows the match at your planned contribution: **At 6% you put in $9,000.**, **Your employer adds $4,500.**, and either **That collects the full match.** or how much to put in to collect the rest.
+
+Tandem works out the match on salary up to the IRS compensation limit for the year.
+
+### Splitting deposits
+
+Many 401(k) accounts get one deposit per paycheck that includes the match. If none of the year's deposits are named as employer money, and you've entered a salary and a match, Tandem works backwards to split them into your part and the employer's. Percent-of-pay tiers count only the share of the year's pay up to your latest deposit, since matches are usually paid per paycheck.
+
+### Vesting
+
+Employer money can take a few years to become yours. Under **Advanced** on **Employer match**:
+
+1. Pick a **Vesting schedule**: **Right away**, **3-year cliff** (all of it after 3 years) or **6-year graded** (20% after 2 years, 20% more each year, all of it after 6).
+2. Or enter your employer's own steps: **After (years)** and **Yours (%)**. Tap **Add a step** or **Remove step**.
+3. Enter the **Year you joined** and the **Month you joined**. Service counts from that month. Without a month, Tandem counts from December of that year, so it never overstates your service.
+
+While some of it isn't yours yet, the 401(k) card shows, for example, **$3,000 of the employer's $5,000 so far is yours; all of it from Jun 2028**. It counts all employer money in the linked account up to the year you're looking at.
+
+## Room from CRA
+
+For Canadian plans, Tandem can use your own room instead of the yearly dollar limit. Open **Room from CRA** from the link on an **RRSP**, **TFSA** or **FHSA** card.
+
+### RRSP
+
+Your RRSP room is 18% of last year's earned income, up to the yearly limit, less any pension adjustment from a workplace plan, plus unused room from earlier years. Enter, from your notice of assessment:
+
+- **Earned income in 2025**
+- **Pension adjustment (T4 box 52)**
+- **Unused room carried forward**
+
+Tandem shows the result as **RRSP room for 2026**. It should match the RRSP deduction limit on your notice of assessment. Group RRSP deposits count against it too. Tap **Save**.
+
+This room applies to the current year only. Earlier years use the yearly dollar limit. The RRSP card then says **Your own room, from your notice of assessment**. Without these figures it says **Work out your own room from your notice of assessment**.
+
+Tandem never works out your pension adjustment. Enter it from your T4.
+
+### TFSA
+
+Enter **TFSA room on January 1, 2026** from CRA My Account. Tandem carries it forward each year: each new year adds that year's dollar limit and gives back last year's withdrawals, and your contributions use it up. The card says **Includes room carried forward from CRA's figure**. Without it, the card uses only the year's dollar limit and says **Add your room from CRA to include unused room from earlier years**.
+
+### FHSA
+
+Tandem works out FHSA room from the first year your linked account has deposits: $8,000 a year plus up to $8,000 unused from the year before, never more than what's left of the $40,000 lifetime limit. Withdrawals don't give room back. To use CRA's figure instead, enter **FHSA participation room for 2026**. The card says **Includes up to $8,000 carried forward, within the $40,000 lifetime limit**.
+
+Tap **Use the yearly limits instead** to clear the figures you entered and go back to the yearly limits.
+
+## Plan limits
+
+Limits come from each country's published figures, built into Tandem. If a rule changes before Tandem is updated, enter the new limit yourself:
+
+1. Tap **Advanced** on the Retirement & savings page to open **Plan limits**.
+2. Pick this year or next year.
+3. Each plan has a field such as **IRA limit for 2026**. The hint shows the figure Tandem would use: **Published: $7,500**, or **Not published yet; $7,500 last known**.
+4. Enter a whole amount, or leave it blank to use the published one.
+5. Tap **Save limits**.
+
+A limit you enter replaces the whole limit for that year, including catch-up, carried-forward room and room from CRA. The card says **Using the limit you entered for 2026.** Plans that share room don't get their own field.
+
+## Public pensions
+
+Government pensions are income to expect later, not money you hold, so they aren't added to your savings. They count as income in the [retirement simulation](#will-your-money-last).
+
+On the Retirement & savings page, tap **Public pensions** (**Add your Social Security, CPP, OAS or EPS estimate**). The list shows the pensions for the countries you picked in setup:
+
+- **Social Security** (United States): start at 62, 67 or 70. Find it in your Social Security Statement at ssa.gov/myaccount.
+- **CPP** (Canada): start at 60, 65 or 70. Find it in your Statement of Contributions in My Service Canada Account.
+- **QPP** (Canada, for work in Québec): start at 60, 65 or 72. Find it in your Statement of Participation at Retraite Québec.
+- **OAS** (Canada, based on years lived in Canada): start at 65 or 70. Find it in your OAS estimate in My Service Canada Account.
+- **EPS pension** (India, after 10 years of service): start at 50, 58 or 60. Find it in your EPFO passbook and the EPS pension formula at epfindia.gov.in.
+
+For each one:
+
+1. Pick when it starts, such as **Start at 67**.
+2. Enter the **Monthly estimate at 67** from your latest statement, in whole units of that country's currency.
+3. Tap **Save estimates**. Leave a field blank to remove that estimate.
+
+The page then lists each pension with **From age 67** and **$2,100 a month**.
+
+Tandem never estimates a pension for you. Enter the figure from your own statement.
+
+## Will your money last?
+
+This card runs a simulation of your savings across 2,000 possible market paths and shows how likely they are to last. All amounts are in today's money and your budget's currency.
+
+The card needs your birth year. Without it, it says **Add your birth year in retirement setup to run the simulation.** The first time, tap **Set up** to enter your assumptions. Later, tap **Edit**.
+
+### Assumptions
+
+**Retirement assumptions** has these fields:
+
+- **Retire at age**: when contributions stop and spending starts. Starts at 65, or your age if you're older.
+- **Plan to age**: how long the money should last. Starts at 95. It must be after you retire, up to 120.
+- **Yearly spending in retirement**: what you'll take out each year, in today's money. Required.
+- **Yearly savings until you retire**: what you'll add each year until you retire. Optional.
+- **Average yearly return**: the average investment return before inflation. Starts at 6%.
+- **Yearly swings (standard deviation)**: how much returns vary from year to year. Starts at 12%. Higher means a wider spread of outcomes.
+- **Inflation**: starts at 2.5%.
+
+Enter rates as percentages, like 6.5. Tap **Save**. The assumptions are kept encrypted in Tandem; nothing is written to Actual.
+
+The simulation also uses:
+
+- **Your savings today**: the current balances of the Actual accounts linked to your plans, converted to your budget's currency.
+- **Your age**: this year minus your birth year.
+- **Public pensions**: each estimate counts as yearly income (12 times the monthly amount) from its start age.
+
+If an account or pension is in a currency with no exchange rate, it's left out and the card says which currency needs a rate.
+
+### How the simulation works
+
+For each of 2,000 paths, Tandem steps through your life one year at a time, from your age now to your plan-to age:
+
+1. **Money in or out.** Before your retire-at age, it adds your yearly savings. From your retire-at age, it takes out your yearly spending. Any public pension that has started is added.
+2. **Running short.** If the balance would fall below zero, that path has run short at that age. The balance stays at zero.
+3. **Growth.** The balance grows (or shrinks) by a random return for that year. Returns are drawn from a bell curve centred on your average return, spread by your yearly swings, then reduced by inflation so everything stays in today's money.
+
+Because spending, savings and pensions are in today's money, they effectively rise with inflation. The random draws use a fixed seed, so the same inputs always give the same result.
+
+The simulation doesn't model taxes, plan limits or withdrawal rules, and it uses one person's age.
+
+### Reading the result
+
+- **The big percentage**, such as **82% chance your savings last to age 95**: the share of paths that never ran short before your plan-to age. It's green at 85% or more, amber from 60%, and red below 60%.
+- **Median at age 95**: the middle path's savings at your plan-to age. Half of paths end with more, half with less.
+- **When they run short, it's usually around age 88**: among the paths that ran short, the middle age they did. Shown only when some paths run short.
+- **The chart** shows savings by age. The line is the **Median**. The darker band, **Half of paths**, holds the middle 50% of paths (25th to 75th percentile). The lighter band, **8 in 10 paths**, holds the middle 80% (10th to 90th percentile).
+- **Touch and drag the chart** to see one age: **Age 70**, the median there, and **Likely between $X and $Y**, the 10th to 90th percentile range.
+
+Below the chart, a line repeats your return, swings and inflation assumptions.
+
+## Moving countries
+
+Tap **Moving countries** on the Retirement & savings page for a checklist of what to look at when you move. See [Moving countries](residence.md#moving-countries).

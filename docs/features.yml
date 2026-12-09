@@ -9,16 +9,68 @@ surfaces:
     docs: using/automations/gemini.md#google-assistant-app-actions-actionsintentopen_app_feature
   app-function:*:
     docs: using/automations/gemini.md#android-16-appfunctions-tandemappfunctionservice
-  checkup-check:*:
-    docs: using/features/reports.md#budget-checkup
+  checkup-check:FUTURE_DATED:
+    docs: using/features/checkup.md#dated-in-the-future
+  checkup-check:MISSING_PAYEE:
+    docs: using/features/checkup.md#without-a-payee
+  checkup-check:NOT_RECONCILED:
+    docs: using/features/checkup.md#accounts-to-reconcile
+  checkup-check:OLD_UNCLEARED:
+    docs: using/features/checkup.md#uncleared-for-over-a-month
+  checkup-check:POSSIBLE_DUPLICATES:
+    docs: using/features/checkup.md#possible-duplicates
+  checkup-check:UNCATEGORIZED:
+    docs: using/features/checkup.md#uncategorized
+  checkup-check:UNUSED_PAYEES:
+    docs: using/features/checkup.md#unused-payees
   connection:*:
-    docs: using/features/settings.md#automation--connections
+    docs: using/features/settings.md#connected-services
+  connection:connections_exchange_rates:
+    docs: using/features/currencies.md#fetch-rates-automatically
   deep-link:*:
     docs: using/automations/gemini.md#deep-links-apptandemforactual--android-quick-settings-tile
-  goal-template:*:
-    docs: using/features/budgeting.md#goal-templates
-  home-section:*:
-    docs: using/features/navigation.md#customizable-home-dashboard
+  goal-template:AVERAGE:
+    docs: using/features/goal-templates.md#average-spending
+  goal-template:BY_DATE:
+    docs: using/features/goal-templates.md#save-by-a-date
+  goal-template:CAP:
+    docs: using/features/goal-templates.md#up-to-a-cap
+  goal-template:FIXED:
+    docs: using/features/goal-templates.md#fixed-amount
+  goal-template:GOAL:
+    docs: using/features/goal-templates.md#balance-goal
+  goal-template:PERCENT:
+    docs: using/features/goal-templates.md#percent-of-income
+  goal-template:REMAINDER:
+    docs: using/features/goal-templates.md#remainder
+  goal-template:SCHEDULE:
+    docs: using/features/goal-templates.md#schedule
+  home-section:ACCOUNTS:
+    docs: using/features/home.md#accounts
+  home-section:BUDGET_SUMMARY:
+    docs: using/features/home.md#budget
+  home-section:CARD_READINESS:
+    docs: using/features/home.md#card-payments
+  home-section:CATEGORY_PROGRESS:
+    docs: using/features/home.md#spending-at-a-glance
+  home-section:DEBT_OVERVIEW:
+    docs: using/features/home.md#debt-overview
+  home-section:MONTH_SUMMARY:
+    docs: using/features/home.md#this-month
+  home-section:NET_WORTH:
+    docs: using/features/home.md#net-worth
+  home-section:RECENT_ACTIVITY:
+    docs: using/features/home.md#recent-activity
+  home-section:REVIEW_INBOX:
+    docs: using/features/home.md#what-sits-at-the-top
+  home-section:SAFE_TO_SPEND:
+    docs: using/features/home.md#safe-to-spend-today
+  home-section:SAVINGS_GOALS:
+    docs: using/features/home.md#savings-goals
+  home-section:SHARED_BILLS:
+    docs: using/features/home.md#shared-bills
+  home-section:UPCOMING_BILLS:
+    docs: using/features/home.md#upcoming-bills
   ios-app-shortcut:*:
     docs: using/automations/apple-shortcuts.md#app-intents-reference
   ios-control:*:
@@ -51,11 +103,11 @@ surfaces:
   menu-action:account_icon_choose_photo:
     docs: using/bank-sync/receipt-scanning.md
   menu-action:accounts_add_account:
-    docs: using/features/accounts.md#account-register-and-organization
+    docs: using/features/accounts.md#add-an-account
   menu-action:header_cards:
     docs: using/features/budgeting.md#budget-view-options
   menu-action:header_custom_order:
-    docs: using/features/accounts.md#account-register-and-organization
+    docs: using/features/accounts.md#sort-and-reorder
   menu-action:header_expand_all:
     docs: using/features/budgeting.md#budget-view-options
   menu-action:header_fully_spent_categories:
@@ -63,11 +115,11 @@ surfaces:
   menu-action:header_group_totals:
     docs: using/features/budgeting.md#budget-view-options
   menu-action:header_hide_amounts:
-    docs: using/features/budgeting.md#budget-view-options
+    docs: using/security/privacy-mode.md#hide-budget-amounts
   menu-action:header_lock_budget:
     docs: using/security/app-lock.md#lock-budget
   menu-action:header_manage_bank_connections:
-    docs: using/features/accounts.md#account-register-and-organization
+    docs: using/bank-sync/bank-connections.md#open-bank-connections
   menu-action:header_rows:
     docs: using/features/budgeting.md#budget-view-options
   menu-action:header_status_colours:
@@ -77,7 +129,7 @@ surfaces:
   menu-action:menu_sync_center:
     docs: using/sync-center.md
   menu-action:transactions_take_photo:
-    docs: using/bank-sync/receipt-scanning.md
+    docs: using/bank-sync/receipt-scanning.md#scan-a-receipt
   notification-channel:*:
     docs: using/features/appearance.md#android-notification-channels
   notification:BANK_SYNC_FAILURE:
@@ -118,51 +170,56 @@ surfaces:
     label: Upcoming bills
   qs-tile:QuickAddTileService:
     docs: using/widgets/android.md#android-quick-settings-tile-and-app-shortcuts
-  report-kind:*:
-    docs: using/features/reports.md
+  report-kind:BUDGETED_AND_SPENT:
+    docs: using/features/reports.md#budgeted-and-spent
+  report-kind:INCOME_AND_SPENDING:
+    docs: using/features/reports.md#income-and-spending
+  report-kind:NET_WORTH:
+    docs: using/features/reports.md#net-worth
+  report-kind:SPENDING_BY_CATEGORY:
+    docs: using/features/reports.md#spending-by-category
+  report-kind:SPENDING_OVER_TIME:
+    docs: using/features/reports.md#spending-over-time
   route:ABOUT:
-    docs: using/features/settings.md#support
-    label: About, help, and licenses
+    docs: using/features/settings.md#about-help-and-licenses
   route:ACCOUNTS:
     docs: using/features/accounts.md
   route:ACCOUNT_DETAIL:
-    docs: using/features/accounts.md#account-register-and-organization
-    label: account register
+    docs: using/features/accounts.md#the-account-screen
   route:ACCOUNT_OPTIONS:
     docs: using/features/accounts.md#account-options
   route:ACTIVITY:
-    docs: using/features/transactions.md#activity
+    docs: using/features/activity.md#the-activity-list
   route:ACTIVITY_SEARCH:
-    docs: using/features/transactions.md#activity
+    docs: using/features/activity.md#search-transactions
   route:APPEARANCE:
     docs: using/features/appearance.md#themes-and-accent-palettes
   route:APP_PERMISSIONS:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#permissions
   route:AUTOMATION:
-    docs: using/automations/index.md
+    docs: using/automations/index.md#security-gates
   route:BANK_CONNECTIONS:
-    docs: using/bank-sync/bank-connections.md#linking-an-account-in-tandem
+    docs: using/bank-sync/bank-connections.md#open-bank-connections
   route:BILL_CALENDAR:
-    docs: using/features/reports.md
+    docs: using/features/insights.md#bill-calendar
   route:BUDGET:
     docs: using/features/budgeting.md
   route:BUDGET_CHOOSER:
-    docs: using/install/connect.md
+    docs: using/install/connect.md#choose-a-budget
     label: choose a budget
   route:BUDGET_PREFERENCES:
     docs: using/features/settings.md#budget-preferences
   route:BUDGET_RULES:
-    docs: using/features/schedules-and-rules.md#budget-rules
+    docs: using/features/rules.md#open-your-rules
   route:BUDGET_UNLOCK:
-    docs: using/security/app-lock.md#how-encrypted-budgets-behave-offline-and-in-background-sync
-    label: budget encryption password
+    docs: using/security/app-lock.md#unlock-screens
   route:CASH_FLOW:
-    docs: using/features/reports.md
+    docs: using/features/insights.md#cash-flow
   route:CATEGORY_DETAIL:
-    docs: using/features/budgeting.md#category-insights-groups-and-goal-templates
+    docs: using/features/categories.md
     label: category insights
   route:CATEGORY_GROUP:
-    docs: using/features/budgeting.md#category-insights-groups-and-goal-templates
+    docs: using/features/categories.md#category-groups
     label: category groups
   route:CHANGE_HISTORY:
     docs: using/features/change-history.md
@@ -171,126 +228,126 @@ surfaces:
   route:CHOOSE_PAYEE:
     internal: Payee picker inside the transaction form; documented with transactions.
   route:CLOSED_ACCOUNTS:
-    docs: using/features/accounts.md#account-register-and-organization
+    docs: using/features/accounts.md#closed-accounts
   route:CONFLICT_INBOX:
     docs: using/offline-sync-and-conflicts.md#review-a-conflict
   route:CONFLICT_REVIEW:
     docs: using/offline-sync-and-conflicts.md#review-a-conflict
     label: compare the versions
   route:CONNECTED_SERVICES:
-    docs: using/features/settings.md#automation--connections
+    docs: using/features/settings.md#connected-services
   route:CUSTOM_REPORT:
-    docs: using/features/reports.md
+    docs: using/features/reports.md#build-a-report
     label: Custom Reports builder
   route:CUSTOM_REPORTS:
-    docs: using/features/reports.md
+    docs: using/features/reports.md#custom-reports
   route:DASHBOARDS:
-    docs: using/features/reports.md
+    docs: using/features/reports.md#dashboards
   route:DATA_HEALTH:
-    docs: using/features/reports.md#budget-checkup
+    docs: using/features/checkup.md#open-budget-checkup
   route:DEBT_PAYOFF:
-    docs: using/features/planning.md
+    docs: using/features/debt-payoff.md
   route:EDIT_TRANSACTION:
-    docs: using/features/transactions.md#adding-editing-and-protecting-transactions
+    docs: using/features/transactions.md#edit-or-delete-a-transaction
   route:EXCHANGE_RATES:
-    docs: using/features/accounts.md#multi-currency-accounts-and-exchange-rates
+    docs: using/features/currencies.md
   route:EXPORT:
     docs: using/bank-sync/backups.md
   route:EXTRA_MONEY:
-    docs: using/features/planning.md
+    docs: using/features/extra-money.md
   route:FIRST_SYNC:
-    docs: using/install/connect.md
+    docs: using/install/connect.md#first-sync
     label: first sync
   route:GOAL_TIMELINE:
-    docs: using/features/planning.md
+    docs: using/features/goal-timeline.md
   route:HOME:
-    docs: using/features/navigation.md#customizable-home-dashboard
+    docs: using/features/home.md
   route:HOME_LAYOUT:
-    docs: using/features/navigation.md#customizable-home-dashboard
+    docs: using/features/home.md#personalize-home
   route:HOUSEHOLD:
-    docs: using/features/planning.md
+    docs: using/features/household.md
   route:HOUSEHOLD_SETUP:
-    docs: using/features/planning.md
-    label: Set up people and accounts
+    docs: using/features/household.md#set-up-people-and-accounts
   route:LOCAL_DATA:
-    docs: using/features/settings.md#your-data
+    docs: using/features/settings.md#local-data-and-storage
   route:LOCAL_SERVER_ADDRESS:
-    docs: using/install/connect.md#local-server-address
+    docs: using/security/server-connections.md#local--lan-server-address-fallback
   route:MANAGE_PAYEES:
-    docs: using/features/schedules-and-rules.md
+    docs: using/features/payees.md#open-your-payees
   route:MERCHANT_ICON_LICENSES:
     internal: Licences of the bundled merchant icons, opened from About.
   route:MONTHLY_REVIEW:
-    docs: using/features/reports.md
+    docs: using/features/insights.md#monthly-review
   route:NEW_TRANSACTION:
-    docs: using/features/transactions.md#adding-editing-and-protecting-transactions
+    docs: using/features/transactions.md#add-a-transaction
   route:NOTIFICATIONS:
     docs: using/features/appearance.md#granular-notifications-and-quiet-hours
   route:PAYCHECK_PLANNER:
-    docs: using/features/planning.md
+    docs: using/features/paychecks.md
   route:PENDING_CHANGES:
-    docs: using/offline-sync-and-conflicts.md#what-happens-when-you-save
+    docs: using/offline-sync-and-conflicts.md#pending-changes
   route:PERMISSIONS:
-    docs: using/install/connect.md
+    docs: using/install/connect.md#permissions
   route:PERSONALIZE:
-    docs: using/features/navigation.md#customizable-home-dashboard
+    docs: using/features/home.md#personalize-tandem
   route:PUBLIC_PENSIONS:
-    docs: using/features/planning.md
+    docs: using/features/retirement.md#public-pensions
   route:REIMBURSEMENTS:
-    docs: using/features/planning.md
+    docs: using/features/reimbursements.md#the-reimbursements-screen
   route:RELOCATION:
-    docs: using/features/planning.md
+    docs: using/features/residence.md#moving-countries
   route:REPORTS:
-    docs: using/features/reports.md
+    docs: using/features/reports.md#open-reports
   route:REPORT_DETAIL:
-    docs: using/features/reports.md
+    docs: using/features/reports.md#what-the-built-in-reports-count
     label: Built-in reports
   route:RESIDENCE:
-    docs: using/features/planning.md
+    docs: using/features/residence.md
   route:RESIDENCE_PERIOD:
-    docs: using/features/planning.md
+    docs: using/features/residence.md#add-or-edit-a-period
   route:RETIREMENT:
-    docs: using/features/planning.md
+    docs: using/features/retirement.md
   route:RETIREMENT_LIMITS:
-    docs: using/features/planning.md
+    docs: using/features/retirement.md#plan-limits
   route:RETIREMENT_MATCH:
-    docs: using/features/planning.md
+    docs: using/features/retirement.md#employer-match-and-vesting
   route:RETIREMENT_SETUP:
-    docs: using/features/planning.md
+    docs: using/features/retirement.md#set-up-your-accounts
   route:REVIEW_TRANSACTIONS:
-    docs: using/features/transactions.md#transaction-review-queue
+    docs: using/features/review-queue.md
   route:RRSP_ROOM:
-    docs: using/features/planning.md
+    docs: using/features/retirement.md#room-from-cra
   route:SCHEDULES:
-    docs: using/features/schedules-and-rules.md
+    docs: using/features/schedules.md#upcoming-bills
   route:SECURITY_PRIVACY:
     docs: using/security/app-lock.md
   route:SERVER_ADDRESS:
-    docs: using/install/connect.md
+    docs: using/install/connect.md#enter-your-server-address
   route:SERVER_DEVICE:
     docs: using/security/server-and-device.md
   route:SETTINGS:
     docs: using/features/settings.md
   route:SETUP_COMPLETE:
-    internal: Confirmation shown once at the end of setup.
+    docs: using/install/connect.md#finish-setup
+    label: all set
   route:SHARED_BILL:
-    docs: using/features/planning.md
+    docs: using/features/shared-bills.md#read-a-bill
   route:SHARED_BILLS:
-    docs: using/features/planning.md
+    docs: using/features/shared-bills.md
   route:SHARED_BILL_EDIT:
-    docs: using/features/planning.md
+    docs: using/features/shared-bills.md#edit-or-delete-a-bill
   route:SHARED_BILL_PAYMENT:
-    docs: using/features/planning.md
+    docs: using/features/shared-bills.md#add-a-payment-by-hand
   route:SIGN_IN:
-    docs: using/install/connect.md
+    docs: using/install/connect.md#sign-in
   route:SPENDING_FORECAST:
-    docs: using/features/reports.md
+    docs: using/features/insights.md#spending-forecast
   route:SPENDING_TRENDS:
-    docs: using/features/reports.md
+    docs: using/features/insights.md#spending-trends
   route:STARTUP:
     internal: Splash screen while the app starts.
   route:SUBSCRIPTIONS:
-    docs: using/features/reports.md
+    docs: using/features/insights.md#subscriptions
   route:SWITCH_BUDGET:
     docs: using/install/connect.md#switch-budgets
   route:SYNC_CENTER:
@@ -300,30 +357,29 @@ surfaces:
   route:TAGS:
     docs: using/features/tags.md#the-tags-screen
   route:TRANSACTION_DETAIL:
-    docs: using/features/transactions.md#adding-editing-and-protecting-transactions
+    docs: using/features/transactions.md#transaction-details
   route:UNCERTAIN_WRITE:
-    docs: using/sync-status.md
+    docs: using/offline-sync-and-conflicts.md#changes-tandem-couldnt-confirm
     label: Status unknown
   route:WATCH:
     docs: using/widgets/index.md#watch-settings
   route:WELCOME:
-    docs: using/install/connect.md#try-sample-data
+    docs: using/install/connect.md#start
     label: welcome screen
   route:WHAT_IF:
-    docs: using/features/planning.md
-    label: What-if scenarios
+    docs: using/features/what-if.md
   rule-action:*:
-    docs: using/features/schedules-and-rules.md#budget-rules
+    docs: using/features/rules.md#actions
   setting:appearance_reduce_motion:
     docs: using/features/appearance.md#themes-and-accent-palettes
   setting:automation_reads:
-    docs: using/automations/index.md#set-up
+    docs: using/automations/index.md#read-balances
   setting:automation_review_first:
-    docs: using/automations/index.md#set-up
+    docs: using/automations/index.md#add-transactions
   setting:automation_writes:
-    docs: using/automations/index.md#set-up
+    docs: using/automations/index.md#add-transactions
   setting:backup_encrypt:
-    docs: using/bank-sync/backups.md
+    docs: using/bank-sync/backups.md#backup-encryption
   setting:budget_pref_sync_on_open:
     docs: using/bank-sync/bank-connections.md#configurable-sync-intervals
   setting:budget_sync_locked_title:
@@ -333,33 +389,33 @@ surfaces:
   setting:notifications_allow:
     docs: using/features/appearance.md#granular-notifications-and-quiet-hours
   setting:notifications_app_icon_badge:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#money
   setting:notifications_bank_sync:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#sync-and-safety
   setting:notifications_break_through_focus:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#money
   setting:notifications_card_payments:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#money
   setting:notifications_encrypted_details:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#money
   setting:notifications_large_transactions:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#money
   setting:notifications_needs_review:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#sync-and-safety
   setting:notifications_other_devices:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#sync-and-safety
   setting:notifications_overspending:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#money
   setting:notifications_price_rise:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#money
   setting:notifications_quiet_hours:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#quiet-hours
   setting:notifications_receipt_photos:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#money
   setting:notifications_rejected_edits:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#sync-and-safety
   setting:notifications_sync_reminders:
-    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
+    docs: using/features/appearance.md#sync-and-safety
   setting:payment_format_write_pattern:
     docs: using/automations/payment-messages.md#writing-the-pattern-yourself
   setting:security_biometric_unlock:
@@ -403,7 +459,7 @@ surfaces:
   setting:setup_alerts_uncategorized:
     docs: using/features/appearance.md#granular-notifications-and-quiet-hours
   setting:tap_to_pay_account:
-    docs: using/automations/apple-shortcuts.md#tap-to-pay-wallet-automation
+    docs: using/automations/apple-shortcuts.md#linked-cards
   setting:watch_after_unlock:
     docs: using/widgets/index.md#watch-settings
   setting:watch_bill_on_glance:
@@ -417,21 +473,21 @@ surfaces:
   settings-entry:automation_title:
     docs: using/features/settings.md#automation--connections
   settings-entry:home_customize:
-    docs: using/features/settings.md#general
+    docs: using/features/home.md#personalize-home
   settings-entry:mode_advanced:
-    docs: using/features/settings.md#general
+    docs: using/features/navigation.md#minimal-mode-vs-advanced-mode
   settings-entry:settings_about:
-    docs: using/features/settings.md#support
+    docs: using/features/settings.md#about-help-and-licenses
   settings-entry:settings_appearance:
-    docs: using/features/settings.md#general
+    docs: using/features/appearance.md#themes-and-accent-palettes
   settings-entry:settings_balance_after_save:
-    docs: using/features/settings.md#general
+    docs: using/features/navigation.md#balance-after-save-toast
   settings-entry:settings_budget_preferences:
     docs: using/features/settings.md#budget-preferences
   settings-entry:settings_budget_rules:
-    docs: using/features/settings.md#budget--sync
+    docs: using/features/rules.md#open-your-rules
   settings-entry:settings_connected_services:
-    docs: using/features/settings.md#automation--connections
+    docs: using/features/settings.md#connected-services
   settings-entry:settings_export_backup:
     docs: using/features/settings.md#your-data
   settings-entry:settings_getting_started:
@@ -439,15 +495,15 @@ surfaces:
   settings-entry:settings_keep_category_over_rules:
     docs: using/features/settings.md#general
   settings-entry:settings_language:
-    docs: using/features/settings.md#general
+    docs: using/features/appearance.md#in-app-language-picker
   settings-entry:settings_local_data:
-    docs: using/features/settings.md#your-data
+    docs: using/features/settings.md#local-data-and-storage
   settings-entry:settings_manage_payees:
-    docs: using/features/settings.md#budget--sync
+    docs: using/features/payees.md#open-your-payees
   settings-entry:settings_notifications:
-    docs: using/features/settings.md#general
+    docs: using/features/appearance.md#granular-notifications-and-quiet-hours
   settings-entry:settings_permissions:
-    docs: using/features/settings.md#general
+    docs: using/features/appearance.md#permissions
   settings-entry:settings_search_start:
     docs: using/features/settings.md#start-and-new-transactions
     label: Start and new transactions

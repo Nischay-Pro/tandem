@@ -1,27 +1,88 @@
 # Statement imports
 
-If you prefer not to link a bank — or your bank is not covered by a sync provider — you can import bank statements directly into Tandem. All parsing, column mapping, and duplicate detection run **100% on this device**.
+If you prefer not to link a bank, or your bank is not covered by a sync provider, you can import bank statements directly into Tandem. Reading the file, mapping its columns and comparing it with the account all happen **on this device**, against its copy of your budget.
 
 ## Supported file formats
 
-- **CSV** (`.csv`) — with interactive column mapping (date, payee, notes, inflow/outflow or signed amount, delimiter, and date format)
-- **TSV** (`.tsv`) — tab-separated statements
-- **OFX** (`.ofx`) — Open Financial Exchange files
-- **QFX** (`.qfx`) — Quicken Financial Exchange files
-- **QIF** (`.qif`) — Quicken Interchange Format files
+- **CSV** (`.csv`) and other delimited files. Tandem works out whether values are separated by commas, semicolons, tabs or pipes, and skips a bank's intro lines above the header and summary lines at the end.
+- **TSV** (`.tsv`): tab-separated statements.
+- **OFX** (`.ofx`): Open Financial Exchange files.
+- **QFX** (`.qfx`): Quicken Financial Exchange files.
+- **QIF** (`.qif`): Quicken Interchange Format files.
+
+Tandem reads the format from the file's contents, not its name.
+
+PDF statements can't be read: "Export a CSV, QIF, OFX, or QFX file from your bank." Other limits:
+
+- Files up to 10 MB.
+- Up to 1,000 transactions at a time.
+- Transactions dated before January 1, 1995 are skipped, and so are zero-value rows.
+- Amounts are read with your budget's number format and decimal places. Sync the budget once first so Tandem knows them.
 
 ## How to import a statement
 
-You can bring a statement file into Tandem in three ways:
+You can bring a statement file into Tandem in several ways:
 
-1. **In-app file picker**: Open the target account (or **Import statement** from the App Menu) and choose a file from local storage or cloud drives.
-2. **Android Open-with / Share sheet**: Download a statement from your bank’s app or browser, tap **Open with** and choose **Import into Tandem**, or tap **Share** and choose **Add to Tandem**.
-3. **iOS Files, Mail, or drag-and-drop**: Open a statement attachment from Mail or the Files app and share it to Tandem, or drag and drop the file directly into Tandem on iPad.
+1. **From the account**: open the account and tap **Import**, or **Import statement** on an account with no activity yet. Choose a file from local storage or cloud drives.
+2. **From the App Menu**: **Import a statement** opens Accounts. Open the account, then tap **Import**.
+3. **Android Open with or Share**: download a statement from your bank's app or browser, tap **Open with** and choose **Import into Tandem**, or tap **Share** and choose **Add to Tandem**.
+4. **iOS Files, Mail**: open a statement attachment from Mail or the Files app and share it to Tandem.
+5. **Drag and drop**: drop the file onto Tandem, for example on iPad or a tablet.
+
+For a shared or dropped file, Tandem opens Accounts and says "Choose the account to import statement.csv into." (with your file's name). Open the account, and the import starts. Close the message to cancel.
+
+Importing isn't available for a closed account or in [read-only mode](../security/app-lock.md#lock-editing-read-only-mode).
+
+## CSV columns and date format
+
+For a CSV or TSV file, Tandem guesses each column from its name, in English and some German, Dutch, Spanish and French bank formats, or from the values when a name doesn't say. If it can't find a date and an amount, it opens the column editor.
+
+1. Tap **CSV columns** → **Change** to open the editor (**Done** closes it).
+2. Pick the column for each field, or **Not used**:
+   - **Date** (required).
+   - **Amount** for one signed amount column, or **Debit** and **Credit** for separate money-out and money-in columns.
+   - **Reference**: the bank's own transaction id, if the file has one. It helps spot repeats.
+   - **Payee** and **Notes**.
+3. Under **Date format**, choose **MM/DD/YYYY** or **DD/MM/YYYY** if the dates are ambiguous.
+
+Tandem remembers your columns and date format for that account and the same set of column headers, so the next statement from the same bank is read the same way.
+
+QIF files also show **Date format**. OFX and QFX files need no setup.
+
+If some rows can't be read, Tandem says "Couldn't read 3 rows. They will be skipped." with the first issue, such as a date that doesn't fit the chosen format or an ambiguous amount.
 
 ## Preview and duplicate matching
 
-Before any transaction is saved to your budget:
+Before any transaction is saved to your budget, Tandem compares every row with the account's transactions in Actual ("Comparing with this account…"). You need to be signed in for this; otherwise it says "Connect to Tandem to check for duplicates and import this statement." with **Try again**.
 
-1. **Preview**: Tandem parses the file on this device and shows every detected transaction with its date, payee, and amount. For CSV/TSV files, you can adjust column mappings, flip inflow/outflow signs, or skip header rows on the fly.
-2. **Duplicate matching**: Tandem compares every incoming row against your local account register (checking imported IDs, dates, amounts, and payees) and flags likely duplicates automatically so you do not import the same charge twice.
-3. **Review and confirm**: Toggle individual rows on or off, then confirm to queue the selected transactions as local edits. They sync to Actual on the next sync just like any other transaction, and Actual’s rules apply automatically.
+### How rows are matched
+
+- **Already in Actual**: a row imported before, by this or another statement, is recognized by its import id and skipped. If most of the file was imported before, Tandem says "You've imported this statement before. Rows already in Actual are skipped."
+- **Matched**: a row pairs with a transaction in Actual only when the signed amount is exactly the same and the dates are within 7 days of each other. It is matched on its own only when there is exactly one such transaction and no other row could take it. Similar payee or note words rank the choices but never create a match.
+- **Choose**: when several transactions in Actual fit, the row is left for **Later** until you pick one. When several rows from the same merchant on the same day have the same amount, Tandem asks you to pair each one with its transaction.
+- **Duplicate**: a row that repeats an earlier row in the same file. If both have the same bank reference, it is skipped as a duplicate. If they only look the same, it is left for later: "Looks the same as row 4. Import it only if you made both."
+- **New**: everything else. Tandem explains why it found no match, for example "Nothing in Actual has this exact amount within 7 days." or "The closest $12.50 in Actual is Mar 3, more than 7 days away."
+
+### Spending shown as positive
+
+Some banks export spending as positive amounts. When at least half of the unmatched rows have the opposite sign of a nearby transaction in Actual, Tandem warns "This statement seems to show spending as positive amounts, so its rows don't match this account." Tap **Reverse signs** to flip every amount and match again. **Undo** flips them back.
+
+### Review and apply
+
+1. Use the filters to look through the rows: **To review** (rows that need a decision), **All**, **Matched**, **New** and **Skipped**. Long lists show 50 rows at a time with **Show more**.
+2. Each row shows its payee, amount, date, row number and what will happen to it: **Matched**, **New**, **Duplicate**, **Already in Actual** or **Later**.
+3. Tap a row to see why, and to change it:
+   - Under **Transactions in Actual**, tap a transaction to match the row to it. Each choice shows its date, how many days apart it is, **similar name** when the words match, **reconciled**, and **paired with row 5** when another row already has it. Choosing a transaction that another row had moves that row back to **Later**.
+   - **New** adds the row as a new transaction.
+   - **Duplicate** (or **Skip** for a row already in Actual) skips it.
+   - **Later** leaves it out of this import.
+4. Check the summary above the button, such as "12 matched · 3 new · 2 skipped · 1 for later".
+5. Tap **Apply**, which shows the number of changes, such as **Apply 15 changes**.
+
+What Apply does:
+
+- A matched row links to its transaction in Actual. The transaction keeps its payee, category and notes, filling any that are blank from the statement, and records the row's import id so the same row is recognized next time. Reconciled transactions are never changed.
+- A new row is added after running your budget's rules on it, as Actual's import does.
+- Duplicates and rows left for later write nothing.
+
+The import is queued as one change and sent to Actual on the next sync. If **Review imports first** is on for the account, the new transactions wait under **To approve**. See [Accounts](../features/accounts.md#review-imports-first).

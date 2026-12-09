@@ -1,0 +1,109 @@
+# Categories
+
+Tap a category on Budget to open its page. Tap a group's name to open the group. Both pages show the month selected on Budget.
+
+## The category page
+
+At the top are the category's icon, the month and a pencil to [edit the category](#edit-or-delete-a-category). The big number depends on the category and the budget type:
+
+- Envelope spending category: **Available**, with what was assigned under it.
+- Tracking spending category: **Remaining**, with what was budgeted.
+- Income category: **Received**. A tracking budget also shows what was expected.
+
+Below it, in order: [**Insights**](#insights), [**This month**](#this-month), [**Templates**](goal-templates.md), [**Category note**](#notes), **Where is this used?** and [**Pin**](#pin-a-category).
+
+If the category isn't part of the selected month's budget, the page says **Not in this month's plan**.
+
+## Insights
+
+![A category showing it is over budget and what was spent last month](../../images/screenshots/category-insights-light.webp)
+
+<p align="center"><em>Category insights show monthly pacing and a direct comparison with last month's spending.</em></p>
+
+Category insights compare this month's spending with an even spread of the category's money through the month. The money is what was assigned or budgeted plus anything carried in from last month. Pacing shows for spending categories in the current month only:
+
+- **On track**: spending is at or under the even spread, or less than 10% above it.
+- **Spending faster than planned**: spending is more than 10% above the even spread for today's date.
+- **Over budget**: spending is more than the category's money.
+
+Under the status, Tandem shows what's left and about how much a day you can spend for the rest of the month, counting today. On the last day it shows what's left today. Once over, it shows how much more than assigned you spent.
+
+**Last month** shows what the category spent last month. For a month that's already over, it also says how much more or less was spent than the month before.
+
+If a spending category has nothing assigned this month and spent something last month, **Assign last month's spending** sets it to that amount in one tap. In a tracking budget it reads **Budget last month's spending**. It shows for the current month and later months.
+
+Refunds count against spending, so a category's spending never goes below zero.
+
+## This month
+
+- **Assigned** (envelope), **Budgeted** (tracking) or **Expected** (tracking income): tap to change the amount. See [Assign money](budgeting.md#assign-money). Envelope income categories have no amount to set.
+- **Activity**: the month's net spending or income. Tap to see the transactions in Activity.
+- **Roll overspending into next month** (envelope) or **Roll the balance into next month** (tracking). See [Rollover](budgeting.md#rollover).
+- **Move money**: envelope spending categories only. See [Move money](budgeting.md#move-money).
+- **Icon**: the category's icon, or **Automatic**.
+- **Available** (envelope) or **Remaining** (tracking): the category's balance, including anything rolled over.
+
+## Notes
+
+**Category note** holds what the category is for, and its `#template` lines. Tandem saves it as the category's note in Actual, so it syncs. Category groups have a **Group note**, and each month has a **Month note** on Budget.
+
+## Pin a category
+
+Tap **Pin** at the bottom of a category's page. Pinned categories show in a **Pinned** section at the top of Budget. Tap **Unpin** to remove it.
+
+The watch shows pinned categories too, unless you pick its categories under **Settings → Watch**.
+
+## Category icons
+
+Tandem picks an icon from the category's name. To choose your own, tap the icon on the category's page, or use **Icon** in **Edit category**. Pick **Automatic** to go back.
+
+## Where is this used?
+
+Tap **Where is this used?** to see the transactions and rules that use the category. Tap one to open the matching transactions in Activity, or the rules.
+
+## Edit or delete a category
+
+1. Tap the pencil on the category's page.
+2. Change the **Name**, move it to another **Category group**, or change its **Icon**.
+3. Tap **Save**.
+
+To delete it:
+
+1. In **Edit category**, tap **Delete**.
+2. Under **Move transactions to**, pick another category, or **Leave unassigned**. Only categories of the same kind are offered: income for an income category, spending for a spending one.
+3. Tap **Continue**, then **Delete** to confirm, or **Keep category**.
+
+## Category groups
+
+A category group's page shows what was assigned this month and how much is available. In a tracking budget it shows what was budgeted and what remains. For the income group it shows what was received, and in a tracking budget what was expected.
+
+Each category shows a line such as what it spent and what's left. Tap one to open it.
+
+### Create a group or category
+
+- **New group**: on Budget, tap **Add group**. Enter a **Group name** and tap **Create group**.
+- **New category**: on a group's page, tap **Add category**, enter a name and tap **Save**.
+
+### Rename or delete a group
+
+1. On the group's page, tap the pencil next to the month.
+2. Change the name or the group's icon, and tap **Save**.
+
+To delete the group, tap **Delete group** in the same dialog. If it still has categories, the group's categories are deleted too. Under **Reassign to**, pick where their budget amounts and transactions go:
+
+- A category in another group of the same kind: budget amounts and transaction history move there.
+- **Leave unassigned**: transactions lose their category, and the deleted categories' budget amounts are removed.
+
+Then tap **Delete group**, or **Keep group**. The dialog also shows where the group is used.
+
+### Reorder categories and groups
+
+Long-press a category or a group header and drag it. Screen readers can use the **Show reorder controls** action, which shows up and down arrows. On Budget, turn **Months side by side** off first.
+
+On a group's page, the reorder controls also have a hide button to hide or show that category.
+
+### Hidden categories and groups
+
+On a group's page, turn on **Show hidden items** to list its hidden categories and the budget's hidden category groups. Tap a hidden category, or **Show** next to a hidden group, to bring it back. Long-press a hidden category to reorder it.
+
+Tandem can show hidden groups again, but it can't hide a group. Hide groups in Actual.

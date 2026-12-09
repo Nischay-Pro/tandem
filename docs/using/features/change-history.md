@@ -1,21 +1,40 @@
 # Change history
 
-**Change history** lists recent edits to the open budget, newest first, from this device and from others. Open it from **Change history** in the App Menu.
+**Change history** lists recent edits to the open budget, newest first, from this device and from others. Open it from **Change history** in the App Menu. When you undo a deleted transaction that has already synced, the notice also points here.
+
+Tandem reads the history from Actual, so open the budget while connected. If it can't, it shows **Couldn't read the change history**. Pull down to refresh.
 
 ## Read the list
 
-Each change shows when it was made and where it came from:
+Changes are grouped by day, with **Today** for today. Each change has a short title, such as "Added transaction Coffee · 4.50", "Changed amount and date on Groceries · 52.10" or "Deleted 3 transactions". A transaction is named by its payee and amount, and other records by their name. A change that touched several kinds of records reads "Changed 4 items".
+
+Under the title are the time and where the change came from:
 
 - **This device**, or the name a device was given under **Household → Devices**. Other devices without a name show as **Another device**.
 - The source of a transaction added from outside the app, such as Tasker, Shortcuts or the watch.
 
-Filter the list with **All**, **Transactions**, **Budget**, **Payees & rules** or **Other devices**. Tap **Show details** to see every field a change touched.
+Filter the list:
 
-Only edits made after this device first opened the budget appear here.
+- **All**.
+- **Transactions**.
+- **Budget**: assigned amounts, categories and category groups.
+- **Payees & rules**: payees, rules and schedules.
+- **Other devices**: changes not made on this device.
+
+Tap a change, or **Show details**, to see each field it touched and the new value, such as **Amount**, **Category**, **Budgeted** or **Hidden**. Up to six records show; the rest are counted as **and N more**.
+
+The list shows the latest 60 changes. Only edits made after this device first opened the budget appear here. With none yet, it shows **No changes yet**.
 
 ## Undo a change
 
-1. Tap **Undo this change** on a change.
+1. Tap a change to open it, then tap **Undo this change**.
 2. Confirm with **Undo**.
 
-The change is reverted in Actual for everyone who uses the budget. Fields that were changed again since stay as they are. Undo isn't offered while [read-only](../security/app-lock.md#lock-editing-read-only-mode) is on.
+The change is reverted in Actual for everyone who uses the budget. Fields that were changed again since stay as they are. Tandem then says what happened:
+
+- **Change undone.**
+- **Undone, except fields that were changed again later.**
+- **Nothing to undo. These fields were changed again later.**
+- **Couldn't undo this change.**, or why it failed.
+
+Undo isn't offered while [read-only](../security/app-lock.md#lock-editing-read-only-mode) is on.
