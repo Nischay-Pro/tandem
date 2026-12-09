@@ -99,7 +99,7 @@ an existing release to Google Play again.
   id followed by the attempt. Run `ios-testflight.yml` by hand with a version,
   or none for the newest release tag, to build and upload it again.
 - **TestFlight public beta:** the external group is named `Public beta` and has
-  its public link on: <https://testflight.apple.com/join/1WNxNEbT>. Promotion
+  its public link on: [testflight.apple.com/join/1WNxNEbT](https://testflight.apple.com/join/1WNxNEbT). Promotion
   adds each release's build to it. External testing needs a feedback email, a
   privacy policy URL (`https://tandem.nischay.pro/docs/using/privacy`) and
   "What to Test" text; Apple reviews the first build sent to the group.
