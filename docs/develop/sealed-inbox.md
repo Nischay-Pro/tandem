@@ -5,30 +5,30 @@ locked. Adding never needs the budget password; reading what was added does.
 
 ## Keys
 
-- On unlock, Tandem makes a P-256 key pair for the budget. The private key is
+- On unlock, Tandem makes a P-384 key pair for the budget. The private key is
   kept only in the budget's encrypted vault; the public key is kept on the
-  device in the clear (`internal:inbox-public-key-v1:<budget>`).
+  device in the clear (`internal:inbox-public-key-v2:<budget>`).
 - The key id is the first 16 bytes of SHA-256 over the uncompressed public key.
 - A new pair is made when the budget password changes. The vault keeps the last
   four pairs, so entries sealed just before the change still open.
 - Removing the budget, downloading it again or signing out deletes the inbox
   file and forgets the public key.
 
-## Entry format (version 1)
+## Entry format (version 2)
 
 | Bytes | Field                                    |
 | ----- | ---------------------------------------- |
-| 1     | Version, `0x01`                          |
+| 1     | Version, `0x02`                          |
 | 16    | Key id                                   |
 | 16    | Entry id, random                         |
-| 65    | Ephemeral P-256 public key, uncompressed |
+| 97    | Ephemeral P-384 public key, uncompressed |
 | 12    | AES-GCM nonce, random                    |
 | rest  | AES-256-GCM ciphertext and 16-byte tag   |
 
 1. A fresh ephemeral key pair per entry; ECDH with the budget's public key.
 2. HKDF-SHA256: salt = ephemeral public key ‖ budget public key, info =
-   `tandem-inbox/v1|<budget id>|<key id hex>`, 32 bytes.
-3. AES-256-GCM with the additional data = the 110-byte header ‖ budget id.
+   `tandem-inbox/v2|<budget id>|<key id hex>`, 32 bytes.
+3. AES-256-GCM with the additional data = the 142-byte header ‖ budget id.
 
 Every key is used once, so a nonce never repeats under a key. Changing any
 header byte, or opening the entry for another budget, fails the tag check.

@@ -4,7 +4,7 @@ End-to-end encrypted Actual budgets keep their password out of memory while lock
 
 ## Automated Writes While Locked (Sealed Automation Inbox)
 
-When you unlock an encrypted budget, Tandem generates a **P-256 key pair** for that budget:
+When you unlock an encrypted budget, Tandem generates a **P-384 key pair** for that budget:
 
 - The **private key** stays strictly inside the budget's encrypted vault.
 - The **public key** is saved on this device in the clear so background automations can seal new entries without needing the budget password.
@@ -12,7 +12,7 @@ When you unlock an encrypted budget, Tandem generates a **P-256 key pair** for t
 When an automation adds a transaction or transfer while the encrypted budget is locked:
 
 1. Tandem validates the basic fields (amount sign, account, date, cleared flag).
-2. It encrypts the payload using a fresh ephemeral **P-256 ECDH** key + **HKDF-SHA256** + **AES-256-GCM** (authenticated against the entry header and budget ID) and appends it to a local, backup-excluded inbox file.
+2. It encrypts the payload using a fresh ephemeral **P-384 ECDH** key + **HKDF-SHA256** + **AES-256-GCM** (authenticated against the entry header and budget ID) and appends it to a local, backup-excluded inbox file.
 3. The caller receives _"Saved. It will be added when you next open Tandem."_ and Tandem posts a **generic notification with Undo** that shows no amount, payee, or account.
 4. The next time you open and unlock the budget in Tandem, Tandem decrypts the sealed entries in order, skips any that were withdrawn via Undo, runs payee matching and the 30-day `externalId` check, adds them to the outbox, and syncs them to Actual (where Actual's rules run).
 
@@ -25,7 +25,7 @@ sequenceDiagram
     participant Actual as Actual Budget Server
 
     Caller->>Inbox: Log transaction while budget is locked
-    Note over Inbox: Generate ephemeral P-256 key<br/>ECDH + HKDF-SHA256 + AES-256-GCM<br/>using budget's public key
+    Note over Inbox: Generate ephemeral P-384 key<br/>ECDH + HKDF-SHA256 + AES-256-GCM<br/>using budget's public key
     Inbox-->>Caller: "Saved. It will be added when you next open Tandem."
     Inbox->>User: Generic notification ("Transaction saved") + Undo
 
